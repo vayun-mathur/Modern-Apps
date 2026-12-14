@@ -3,113 +3,197 @@
   Concise eSIM LPA strings for profile management, carrier downloads, and device info.
 -->
 <resources>
+    <!-- Manifest label and EuiccHomeScreen/EuiccLoadingScreen title; proper app name, not an action. -->
     <string name="app_name" translatable="false">EUICC</string>
 
     <!-- Home / profile list -->
+    <!-- EuiccHomeScreen section heading above currently enabled eSIM profiles. -->
     <string name="esim_enabled">eSIM enabled</string>
+    <!-- EuiccHomeScreen section heading above installed but disabled profiles; carriers available to enable. -->
     <string name="available_carriers">Available carriers</string>
+    <!-- Button/row opening Add SIM flow in EuiccHomeScreen, EuiccDetailPlaceholder and empty-state screen; add a profile. -->
     <string name="add_profile_title">Add SIM</string>
+    <!-- EuiccHomeScreen empty-state heading when no eSIM profiles are installed; setup invitation. -->
     <string name="no_profiles_title">Set up an eSIM</string>
+    <!-- EuiccHomeScreen empty-state body explaining an eSIM is added by QR code or activation code. -->
     <string name="no_profiles_body">Add an eSIM using a QR or activation code.</string>
+    <!-- EuiccDetailPlaceholder wide-screen heading prompting selection of a profile from the list. -->
     <string name="select_profile_title">Select a profile</string>
+    <!-- EuiccDetailPlaceholder body explaining the selected profile can be viewed or managed. -->
     <string name="select_profile_body">Choose an eSIM profile from the list to view details or manage it.</string>
 
     <!-- Profile status -->
+    <!-- Profile status value in EuiccHomeScreen/ProfileDetailScreen: this profile is currently enabled. -->
     <string name="profile_status_enabled">Enabled</string>
+    <!-- Profile status value in EuiccHomeScreen/ProfileDetailScreen: this profile is currently disabled. -->
     <string name="profile_status_disabled">Disabled</string>
+    <!-- ProfileDetailScreen field label for the profile's ICCID identifier value shown beside it. -->
     <string name="profile_iccid">ICCID</string>
+    <!-- ProfileDetailScreen field label; its value is Enabled or Disabled, not an action. -->
     <string name="profile_status">Status</string>
+    <!-- ProfileDetailScreen field label for the carrier/service-provider name shown beside it. -->
     <string name="profile_provider">Provider</string>
 
     <!-- Profile actions -->
+    <!-- ProfileDetailScreen row and EnableProfileDialog confirm button: enable/switch to this profile (verb). -->
     <string name="enable_profile_title">Enable</string>
+    <!-- ProfileDetailScreen row and DisableProfileDialog confirm button: disable this profile (verb). -->
     <string name="disable_profile_title">Disable</string>
+    <!-- ProfileDetailScreen row and EraseProfileDialog confirm button: permanently erase this eSIM profile (verb). -->
     <string name="erase_sim_confirm_button">Erase</string>
+    <!-- RenameDialog title for changing a profile's nickname. -->
     <string name="rename_profile_title">Rename profile</string>
+    <!-- RenameDialog text-field label for the profile nickname being edited. -->
     <string name="rename_profile_label">Nickname</string>
 
     <!-- Confirmations. %1$s is the carrier being switched to, %2$s the one being left. -->
+    <!-- EnableProfileDialog title asking whether to switch carrier; %1$s pattern not used here, question form. -->
     <string name="enable_carrier_dialog_title">Switch carrier?</string>
+    <!-- EnableProfileDialog body: connect to new carrier %1$s instead of current carrier %2$s. -->
     <string name="enable_carrier_dialog_text">Connect to %1$s instead of %2$s.</string>
+    <!-- EnableProfileDialog body when no carrier is current: connect to carrier %1$s. -->
     <string name="enable_carrier_dialog_text_no_current">Connect to %1$s.</string>
+    <!-- DisableProfileDialog title asking whether to disable the carrier/profile. -->
     <string name="disable_carrier_dialog_title">Disable carrier?</string>
+    <!-- DisableProfileDialog body: disconnect this device from carrier %1$s. -->
     <string name="disable_carrier_dialog_text">Disconnect this device from %1$s.</string>
+    <!-- EraseProfileDialog title asking whether to erase profile/carrier %1$s; destructive confirmation. -->
     <string name="erase_sim_dialog_title">Erase %1$s?</string>
+    <!-- EraseProfileDialog body: removes %1$s from device without cancelling the mobile plan/subscription. -->
     <string name="erase_sim_dialog_text">Removes %1$s from this device without canceling your plan.</string>
 
     <!-- Device info -->
+    <!-- Navigation row/screen title opening DeviceInfoScreen with EID, eUICC and notification details. -->
     <string name="device_info_title">Device info</string>
+    <!-- DeviceInfoScreen field label for the device EID identifier value shown beside it. -->
     <string name="eid_number">EID number</string>
+    <!-- EidDialog title presenting the device EID and its QR code. -->
     <string name="eid_qr_code_dialog_title">Your device EID</string>
+    <!-- Accessibility content description for the EID QR code image in EidDialog; not visible text. -->
     <string name="eid_qr_content_description">QR code for device EID</string>
+    <!-- Transient confirmation message after the EID is copied to the clipboard in EidDialog. -->
     <string name="eid_copied">EID copied</string>
+    <!-- DeviceInfoScreen fallback value when no EID is available; EID not found, not a search result. -->
     <string name="eid_not_found">EID not found</string>
+    <!-- DeviceInfoScreen section heading for eUICC hardware/firmware information. -->
     <string name="euicc_info_title">eUICC info</string>
+    <!-- DeviceInfoScreen field label for the SGP.22 specification version value shown beside it. -->
     <string name="sgp22_version">SGP.22 version</string>
+    <!-- DeviceInfoScreen section heading for pending eUICC notifications awaiting handling. -->
     <string name="notifications_title">Pending notifications</string>
+    <!-- DeviceInfoScreen notification row: sequence number %1$d, separator, then operation %2$s. -->
     <string name="notification_title">%1$d \u00b7 %2$s</string>
+    <!-- Accessibility description for removing notification %1$d (%2$s) in DeviceInfoScreen; not visible text. -->
     <string name="remove_notification_description">Remove notification %1$d, %2$s</string>
+    <!-- Transient confirmation in EuiccViewModel after a pending notification is removed. -->
     <string name="notification_removed">Notification removed</string>
+    <!-- DeviceInfoScreen disabled row shown when there are no pending notifications. -->
     <string name="no_notifications">No pending notifications</string>
 
     <!-- Add SIM -->
+    <!-- AddSimScreen subtitle: add by scanning a QR code or entering an activation code. -->
     <string name="add_sim_body">Scan a QR code or enter an activation code.</string>
+    <!-- AddSimScreen button opening the QR scanner to scan a carrier activation QR code. -->
     <string name="scan_qr_button">Scan QR code</string>
+    <!-- ActivationCodeScreen secondary button switching from manual code entry to QR scanning instead. -->
     <string name="activation_code_scan_button">Scan QR code instead</string>
+    <!-- AddSimScreen button opening manual activation-code entry. -->
     <string name="enter_code_button">Enter activation code</string>
 
     <!-- Activation code entry -->
+    <!-- ActivationCodeScreen title for manually entering a carrier activation code. -->
     <string name="activation_code_title">Enter activation code</string>
+    <!-- ActivationCodeScreen subtitle instructing entry of the activation code from the carrier. -->
     <string name="activation_code_text">Enter the activation code from your carrier.</string>
+    <!-- ActivationCodeScreen field hint showing valid activation-code prefixes 1$ or LPA:1$. -->
     <string name="activation_code_hint">Starts with 1$ or LPA:1$</string>
+    <!-- ActivationCodeScreen text-field label for the activation code being entered. -->
     <string name="activation_code_label">Activation code</string>
+    <!-- ActivationCodeScreen optional text-field label for the device IMEI, when carrier requires it. -->
     <string name="device_imei_label">IMEI (optional)</string>
+    <!-- ActivationCodeScreen field hint: IMEI is used only if the carrier binds profiles to IMEI. -->
     <string name="device_imei_hint">Used if your carrier binds profiles to IMEI.</string>
+    <!-- ActivationCodeScreen optional text-field label for the carrier confirmation code in the download wizard. -->
     <string name="wizard_confirmation_code_label">Confirmation code (optional)</string>
+    <!-- ActivationCodeScreen hint: confirmation code is required if the activation code ends in $1. -->
     <string name="wizard_confirmation_code_hint">Required if the code ends in $1.</string>
+    <!-- QrScannerScreen title while scanning a carrier activation QR code. -->
     <string name="scan_qr_title">Scan QR code</string>
+    <!-- Accessibility description for the camera viewfinder in QrScannerScreen; not visible text. -->
     <string name="qr_scanner_viewfinder_description">QR code camera viewfinder</string>
+    <!-- QrScannerScreen error when camera is unavailable, directing user to enter the activation code manually. -->
     <string name="qr_scanner_camera_error">Camera unavailable. Enter the activation code manually instead.</string>
+    <!-- QrScannerScreen permission screen/dialog title and denied message: camera permission is required to scan. -->
     <string name="camera_permission_required">Camera permission required</string>
+    <!-- QrScannerScreen explanation that camera access is needed to scan the carrier's QR code. -->
     <string name="camera_permission_rationale">Needed to scan your carrier\'s QR code.</string>
+    <!-- QrScannerScreen button granting/allowing camera permission. -->
     <string name="camera_permission_grant">Allow camera</string>
+    <!-- QrScannerScreen button opening system settings to grant camera permission. -->
     <string name="camera_permission_settings">Open settings</string>
+    <!-- FailedContent primary button retrying a failed eSIM download/setup. -->
     <string name="try_again">Try again</string>
 
     <!-- Carrier confirmation -->
+    <!-- ConfirmCarrierContent download-step title asking user to confirm the carrier/network before setup. -->
     <string name="carrier_confirm_title">Confirm your network</string>
+    <!-- ConfirmCarrierContent subtitle warning user to make sure they recognize the carrier. -->
     <string name="carrier_confirm_subtitle">Make sure you recognize this carrier.</string>
+    <!-- ConfirmCarrierContent primary button starting eSIM download/setup for the confirmed carrier. -->
     <string name="download_esim_button">Set up eSIM</string>
 
     <!-- Confirmation code -->
+    <!-- ConfirmationCodeContent title and ActivationCodeScreen supporting text: enter the confirmation code. -->
     <string name="confirmation_code_title">Enter confirmation code</string>
+    <!-- ConfirmationCodeContent subtitle: carrier %1$s requires a confirmation code to proceed. -->
     <string name="confirmation_code_text">%1$s requires a confirmation code.</string>
+    <!-- ConfirmationCodeContent subtitle when carrier is unnamed: your carrier requires a confirmation code. -->
     <string name="confirmation_code_text_no_carrier">Your carrier requires a confirmation code.</string>
+    <!-- ConfirmationCodeContent text-field label for the confirmation code being entered. -->
     <string name="confirmation_code_label">Confirmation code</string>
+    <!-- ConfirmationCodeContent error shown after an incorrect confirmation code is submitted. -->
     <string name="confirmation_code_wrong">Incorrect code. Try again.</string>
 
     <!-- Installing -->
+    <!-- InstallingContent screen and DownloadService notification title while the eSIM is being set up/installed. -->
     <string name="installing_title">Setting up your eSIM</string>
+    <!-- InstallingContent subtitle and DownloadService notification body: stay online, setup may take minutes. -->
     <string name="installing_text">Stay online; this may take a few minutes.</string>
+    <!-- Accessibility progress description in InstallingContent: setting up eSIM, %1$d percent complete. -->
     <string name="installing_progress_description">Setting up eSIM, %1$d%%</string>
 
     <!-- Complete -->
+    <!-- CompleteContent title confirming the eSIM was successfully set up/installed. -->
     <string name="download_complete_title">eSIM set up</string>
+    <!-- CompleteContent subtitle: eSIM is installed and ready to enable in the profile list. -->
     <string name="download_complete_text">Installed and ready to enable in the profile list.</string>
 
     <!-- Failure -->
+    <!-- FailedContent title when eSIM setup could not be completed. -->
     <string name="download_fail_dialog_title">Couldn\'t set up eSIM</string>
+    <!-- FailedContent generic recovery advice: check connection and activation code, then try again. -->
     <string name="download_fail_generic">Check your connection and activation code, then try again.</string>
+    <!-- EuiccViewModel fallback error when the eUICC hardware/service is unavailable. -->
     <string name="euicc_unavailable">eUICC unavailable</string>
+    <!-- EuiccViewModel error message for a failed operation with numeric error code %1$d in parentheses. -->
     <string name="operation_failed_code">Operation failed (code %1$d)</string>
+    <!-- EuiccViewModel generic fallback error when an eUICC operation fails without a specific message. -->
     <string name="operation_failed">Operation failed</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Generic dismiss/abort button in dialogs and download/QR flows; cancels without applying changes (verb). -->
     <string name="cancel">Cancel</string>
+    <!-- Generic primary button in ActivationCode/ConfirmationCode flows: proceed to the next step (verb). -->
     <string name="continue_label">Continue</string>
+    <!-- EidDialog button copying the displayed EID to the clipboard (verb, not a noun/copy text). -->
     <string name="copy">Copy</string>
+    <!-- Generic closing/finish button in EidDialog and download CompleteContent; completes/dismisses the flow. -->
     <string name="done">Done</string>
+    <!-- DeviceInfoScreen button removing the selected pending notification (verb); not erasing an eSIM profile. -->
     <string name="remove">Remove</string>
+    <!-- ProfileDetailScreen top-bar button opening RenameDialog for the profile nickname (verb). -->
     <string name="rename">Rename</string>
+    <!-- RenameDialog button saving the edited profile nickname (verb). -->
     <string name="save">Save</string>
+    <!-- DeviceInfoScreen fallback value when the SGP.22 version is unknown; adjective, not a person. -->
     <string name="unknown">Unknown</string>
 </resources>

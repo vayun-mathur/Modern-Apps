@@ -1,70 +1,137 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Manifest android:label; face name shown in picker/launcher. 'Watch Modular'=this face's proper name. -->
     <string name="watch_face_name">Watch Modular</string>
+    <!-- raw/watchface.xml ColorConfiguration themeColor displayName; heading in face editor. 'Color'=face colour theme. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- raw/watchface.xml ColorOption multicolor displayName under Color; editor option. palette with many colours, not one single colour. -->
     <string name="opt_theme_color_multicolor">Multicolor</string>
+    <!-- raw/watchface.xml ColorOption fog displayName under Color; editor option. pale misty grey-blue; 'fog'=mist, not a weather forecast. -->
     <string name="opt_theme_color_fog">Fog</string>
+    <!-- raw/watchface.xml ColorOption canyon displayName under Color; editor option. warm rock-red; evokes canyon rock, not a landscape label. -->
     <string name="opt_theme_color_canyon">Canyon</string>
+    <!-- raw/watchface.xml ColorOption olive displayName under Color; editor option. muted green-brown; colour evoked by olive fruit. -->
     <string name="opt_theme_color_olive">Olive</string>
+    <!-- raw/watchface.xml ColorOption obsidian displayName under Color; editor option. dark black-blue; evokes obsidian volcanic glass. -->
     <string name="opt_theme_color_obsidian">Obsidian</string>
+    <!-- raw/watchface.xml ColorOption flare displayName under Color; editor option. vivid pink-red burst; not a warning flare or camera flare. -->
     <string name="opt_theme_color_flare">Flare</string>
+    <!-- raw/watchface.xml ColorOption pistachio displayName under Color; editor option. pale green; colour evoked by pistachio nut. -->
     <string name="opt_theme_color_pistachio">Pistachio</string>
+    <!-- raw/watchface.xml ColorOption linen displayName under Color; editor option. warm off-white; colour evoked by linen fabric. -->
     <string name="opt_theme_color_linen">Linen</string>
+    <!-- raw/watchface.xml ColorOption grapefruit displayName under Color; editor option. pink-orange; colour evoked by grapefruit citrus fruit. -->
     <string name="opt_theme_color_grapefruit">Grapefruit</string>
+    <!-- raw/watchface.xml ColorOption pigeon displayName under Color; editor option. soft grey-blue; colour evoked by pigeon bird feathers. -->
     <string name="opt_theme_color_pigeon">Pigeon</string>
+    <!-- raw/watchface.xml ColorOption dusk displayName under Color; editor option. dim evening blue-purple; evokes dusk, not a time setting. -->
     <string name="opt_theme_color_dusk">Dusk</string>
+    <!-- raw/watchface.xml ColorOption moonstone displayName under Color; editor option. pale bluish; evokes moonstone gemstone. -->
     <string name="opt_theme_color_moonstone">Moonstone</string>
+    <!-- raw/watchface.xml ColorOption ivy displayName under Color; editor option. green; colour evoked by ivy plant leaves. -->
     <string name="opt_theme_color_ivy">Ivy</string>
+    <!-- raw/watchface.xml ColorOption porcelain displayName under Color; editor option. pale warm white; evokes porcelain ceramic. -->
     <string name="opt_theme_color_porcelain">Porcelain</string>
+    <!-- raw/watchface.xml ColorOption iris displayName under Color; editor option. purple-blue; evokes iris flower, not the eye's iris. -->
     <string name="opt_theme_color_iris">Iris</string>
+    <!-- raw/watchface.xml ColorOption lemongrass displayName under Color; editor option. pale yellow-green; evokes lemongrass herb. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- raw/watchface.xml ColorOption jade displayName under Color; editor option. green; evokes jade gemstone. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- raw/watchface.xml ColorOption indigo displayName under Color; editor option. deep blue-purple dye colour. -->
     <string name="opt_theme_color_indigo">Indigo</string>
+    <!-- raw/watchface.xml ColorOption peony displayName under Color; editor option. pink; evokes peony flower. -->
     <string name="opt_theme_color_peony">Peony</string>
+    <!-- raw/watchface.xml ColorOption terra displayName under Color; editor option. earthy brown-pink; 'terra'=earth/soil. -->
     <string name="opt_theme_color_terra">Terra</string>
+    <!-- raw/watchface.xml ColorOption pebble displayName under Color; editor option. warm grey; evokes a pebble stone. -->
     <string name="opt_theme_color_pebble">Pebble</string>
+    <!-- raw/watchface.xml ColorOption moss displayName under Color; editor option. muted green; evokes moss plant. -->
     <string name="opt_theme_color_moss">Moss</string>
+    <!-- raw/watchface.xml ColorOption meadow displayName under Color; editor option. fresh green; evokes a grass meadow. -->
     <string name="opt_theme_color_meadow">Meadow</string>
+    <!-- raw/watchface.xml ColorOption glacier displayName under Color; editor option. icy blue; evokes glacier ice. -->
     <string name="opt_theme_color_glacier">Glacier</string>
+    <!-- raw/watchface.xml ColorOption atlantic displayName under Color; editor option. sea blue; name evokes the Atlantic Ocean. -->
     <string name="opt_theme_color_atlantic">Atlantic</string>
+    <!-- raw/watchface.xml ColorOption azalea displayName under Color; editor option. pink; evokes azalea flower. -->
     <string name="opt_theme_color_azalea">Azalea</string>
+    <!-- raw/watchface.xml ColorOption hibiscus displayName under Color; editor option. vivid pink-red; evokes hibiscus flower. -->
     <string name="opt_theme_color_hibiscus">Hibiscus</string>
+    <!-- raw/watchface.xml ColorOption sunflower displayName under Color; editor option. bright yellow; evokes sunflower flower. -->
     <string name="opt_theme_color_sunflower">Sunflower</string>
+    <!-- raw/watchface.xml ColorOption redeye displayName under Color; editor option. grey palette with red accent; palette name, not eye/flight sense. -->
     <string name="opt_theme_color_redeye">Redeye</string>
+    <!-- raw/watchface.xml ColorOption bloom displayName under Color; editor option. soft floral pink-green; 'bloom'=flowering. -->
     <string name="opt_theme_color_bloom">Bloom</string>
+    <!-- raw/watchface.xml ColorOption autumn displayName under Color; editor option. warm fall tones; evokes autumn season, not a date. -->
     <string name="opt_theme_color_autumn">Autumn</string>
+    <!-- raw/watchface.xml ColorOption sonic displayName under Color; editor option. blue-grey with yellow accent; palette name evoking speed/sound, not audio. -->
     <string name="opt_theme_color_sonic">Sonic</string>
+    <!-- raw/watchface.xml ColorOption cottoncandy displayName under Color; editor option. pink-blue; evokes cotton candy (candyfloss) confection. -->
     <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <!-- raw/watchface.xml ColorOption rosebush displayName under Color; editor option. pink-green; evokes a rose bush plant. -->
     <string name="opt_theme_color_rosebush">Rosebush</string>
+    <!-- raw/watchface.xml ColorOption icecream displayName under Color; editor option. pastel dessert tones; evokes ice cream food. -->
     <string name="opt_theme_color_icecream">Icecream</string>
+    <!-- raw/watchface.xml ColorOption cedar displayName under Color; editor option. warm brown-green; evokes cedar tree/wood. -->
     <string name="opt_theme_color_cedar">Cedar</string>
+    <!-- raw/watchface.xml ColorOption jester displayName under Color; editor option. bright harlequin colours; evokes a jester's costume, not an insult. -->
     <string name="opt_theme_color_jester">Jester</string>
+    <!-- raw/watchface.xml ColorOption beachball displayName under Color; editor option. bright multi-colour; evokes a beach ball toy. -->
     <string name="opt_theme_color_beachball">Beachball</string>
+    <!-- raw/watchface.xml ColorOption ooze displayName under Color; editor option. bright slime green; 'ooze'=slime as palette name, not a verb. -->
     <string name="opt_theme_color_ooze">Ooze</string>
+    <!-- raw/watchface.xml ColorOption system displayName under Color; editor option. palette named System; not an OS or Settings label. -->
     <string name="opt_theme_color_system">System</string>
+    <!-- raw/watchface.xml ColorOption nocturnal displayName under Color; editor option. dark night palette; 'nocturnal'=night-active. -->
     <string name="opt_theme_color_nocturnal">Nocturnal</string>
+    <!-- raw/watchface.xml ColorOption petal displayName under Color; editor option. soft pink; evokes a flower petal. -->
     <string name="opt_theme_color_petal">Petal</string>
+    <!-- raw/watchface.xml ColorOption carnival displayName under Color; editor option. bright festive multi-colour; evokes a carnival festival. -->
     <string name="opt_theme_color_carnival">Carnival</string>
+    <!-- raw/watchface.xml ColorOption paradise displayName under Color; editor option. vivid tropical colours; palette name evoking paradise. -->
     <string name="opt_theme_color_paradise">Paradise</string>
+    <!-- raw/watchface.xml ColorOption nightcrawler displayName under Color; editor option. vivid dark palette name; not a creature or instruction. -->
     <string name="opt_theme_color_nightcrawler">Nightcrawler</string>
+    <!-- raw/watchface.xml ColorOption cosmic displayName under Color; editor option. vivid neon space-like colours; evokes outer space. -->
     <string name="opt_theme_color_cosmic">Cosmic</string>
+    <!-- raw/watchface.xml ColorOption unicorn displayName under Color; editor option. pastel fantasy colours; named for the mythical unicorn. -->
     <string name="opt_theme_color_unicorn">Unicorn</string>
+    <!-- raw/watchface.xml ColorOption campari displayName under Color; editor option. red; evokes Campari drink (proper drink name). -->
     <string name="opt_theme_color_campari">Campari</string>
+    <!-- raw/watchface.xml ColorOption terminus displayName under Color; editor option. grey-green palette name; 'terminus' used as a name, not a station label. -->
     <string name="opt_theme_color_terminus">Terminus</string>
+    <!-- raw/watchface.xml ColorOption freeze displayName under Color; editor option. icy grey-white; 'freeze'=ice, not stop/hang action. -->
     <string name="opt_theme_color_freeze">Freeze</string>
+    <!-- raw/watchface.xml ColorOption aquifer displayName under Color; editor option. water blue; evokes an aquifer (underground water). -->
     <string name="opt_theme_color_aquifer">Aquifer</string>
+    <!-- raw/watchface.xml ColorOption sterling displayName under Color; editor option. silvery grey; evokes sterling silver metal. -->
     <string name="opt_theme_color_sterling">Sterling</string>
+    <!-- raw/watchface.xml ColorOption parakeet displayName under Color; editor option. green-accent; evokes parakeet bird plumage. -->
     <string name="opt_theme_color_parakeet">Parakeet</string>
+    <!-- raw/watchface.xml ColorOption chlorophyll displayName under Color; editor option. bright green; named for chlorophyll plant pigment. -->
     <string name="opt_theme_color_chlorophyll">Chlorophyll</string>
+    <!-- raw/watchface.xml ColorOption celadon displayName under Color; editor option. pale green; evokes celadon ceramic glaze. -->
     <string name="opt_theme_color_celadon">Celadon</string>
+    <!-- raw/watchface.xml ColorOption vermillion displayName under Color; editor option. vivid red pigment; source spells Vermillion (=vermilion). -->
     <string name="opt_theme_color_vermillion">Vermillion</string>
+    <!-- raw/watchface.xml ColorOption sunbeam displayName under Color; editor option. warm pale yellow; evokes a sunbeam (ray of sunlight). -->
     <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <!-- raw/watchface.xml ColorOption montauk displayName under Color; editor option. blue palette; Montauk is a place name, do not translate it. -->
     <string name="opt_theme_color_montauk">Montauk</string>
+    <!-- raw/watchface.xml ColorOption algae displayName under Color; editor option. green; evokes algae organisms. -->
     <string name="opt_theme_color_algae">Algae</string>
+    <!-- raw/watchface.xml ColorOption kiwi displayName under Color; editor option. green-brown; evokes kiwi fruit, not bird or New Zealander. -->
     <string name="opt_theme_color_kiwi">Kiwi</string>
+    <!-- raw/watchface.xml ColorOption icy displayName under Color; editor option. very pale ice colours; adjective, not a road-weather warning. -->
     <string name="opt_theme_color_icy">Icy</string>
+    <!-- raw/watchface.xml ColorOption beetle displayName under Color; editor option. iridescent colours; evokes a beetle insect. -->
     <string name="opt_theme_color_beetle">Beetle</string>
+    <!-- raw/watchface.xml ColorOption tourmaline displayName under Color; editor option. pink-teal; evokes tourmaline gemstone. -->
     <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <!-- raw/watchface.xml ColorOption peacock displayName under Color; editor option. blue-green; evokes peacock bird feathers. -->
     <string name="opt_theme_color_peacock">Peacock</string>
+    <!-- raw/watchface.xml ColorOption mariner displayName under Color; editor option. deep sea blue; evokes a mariner/sailor theme, not a job label. -->
     <string name="opt_theme_color_mariner">Mariner</string>
 </resources>

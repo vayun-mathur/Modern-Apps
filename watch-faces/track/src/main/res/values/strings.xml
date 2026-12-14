@@ -1,63 +1,123 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- AndroidManifest.xml app label and face picker: proper face name; Track=progress-arc track, not location tracking, railway or a music track. -->
     <string name="watch_face_name">Watch Track</string>
+    <!-- watchface.xml ColorConfiguration themeColor label in face editor: colour-palette category; Color=hue (noun), not the verb to colour. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- watchface.xml ColorOption moonstone under Color in face editor: colour-palette name; gemstone moonstone. -->
     <string name="opt_theme_color_moonstone">Moonstone</string>
+    <!-- watchface.xml ColorOption ivy under Color in face editor: colour-palette name; climbing ivy plant. -->
     <string name="opt_theme_color_ivy">Ivy</string>
+    <!-- watchface.xml ColorOption porcelain under Color in face editor: colour-palette name; porcelain ceramic. -->
     <string name="opt_theme_color_porcelain">Porcelain</string>
+    <!-- watchface.xml ColorOption iris under Color in face editor: colour-palette name; iris flower, not the eye iris. -->
     <string name="opt_theme_color_iris">Iris</string>
+    <!-- watchface.xml ColorOption lemongrass under Color in face editor: colour-palette name; lemongrass herb. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- watchface.xml ColorOption jade under Color in face editor: colour-palette name; green jade gemstone. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- watchface.xml ColorOption indigo under Color in face editor: colour-palette name; indigo blue dye/colour. -->
     <string name="opt_theme_color_indigo">Indigo</string>
+    <!-- watchface.xml ColorOption peony under Color in face editor: colour-palette name; peony flower. -->
     <string name="opt_theme_color_peony">Peony</string>
+    <!-- watchface.xml ColorOption terra under Color in face editor: colour-palette name; earth/terracotta (Latin terra=earth). -->
     <string name="opt_theme_color_terra">Terra</string>
+    <!-- watchface.xml ColorOption pebble under Color in face editor: colour-palette name; small stone pebble, not a smartwatch brand. -->
     <string name="opt_theme_color_pebble">Pebble</string>
+    <!-- watchface.xml ColorOption moss under Color in face editor: colour-palette name; green moss plant. -->
     <string name="opt_theme_color_moss">Moss</string>
+    <!-- watchface.xml ColorOption meadow under Color in face editor: colour-palette name; grass meadow/field. -->
     <string name="opt_theme_color_meadow">Meadow</string>
+    <!-- watchface.xml ColorOption glacier under Color in face editor: colour-palette name; glacier ice mass. -->
     <string name="opt_theme_color_glacier">Glacier</string>
+    <!-- watchface.xml ColorOption atlantic under Color in face editor: colour-palette name; Atlantic Ocean (proper name). -->
     <string name="opt_theme_color_atlantic">Atlantic</string>
+    <!-- watchface.xml ColorOption azalea under Color in face editor: colour-palette name; azalea flowering shrub. -->
     <string name="opt_theme_color_azalea">Azalea</string>
+    <!-- watchface.xml ColorOption hibiscus under Color in face editor: colour-palette name; hibiscus flower. -->
     <string name="opt_theme_color_hibiscus">Hibiscus</string>
+    <!-- watchface.xml ColorOption sunflower under Color in face editor: colour-palette name; sunflower flower. -->
     <string name="opt_theme_color_sunflower">Sunflower</string>
+    <!-- watchface.xml ColorOption redeye under Color in face editor: colour-palette name; red-eye/red accent (proper palette name), not an overnight flight. -->
     <string name="opt_theme_color_redeye">Redeye</string>
+    <!-- watchface.xml ColorOption bloom under Color in face editor: colour-palette name; flower bloom/blossom, not a glow effect. -->
     <string name="opt_theme_color_bloom">Bloom</string>
+    <!-- watchface.xml ColorOption autumn under Color in face editor: colour-palette name; autumn/fall season. -->
     <string name="opt_theme_color_autumn">Autumn</string>
+    <!-- watchface.xml ColorOption sonic under Color in face editor: colour-palette name; sound/high-speed (proper palette name), not a game character. -->
     <string name="opt_theme_color_sonic">Sonic</string>
+    <!-- watchface.xml ColorOption cottoncandy under Color in face editor: colour-palette name; cotton-candy spun sugar (value is one word). -->
     <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <!-- watchface.xml ColorOption rosebush under Color in face editor: colour-palette name; rose bush shrub. -->
     <string name="opt_theme_color_rosebush">Rosebush</string>
+    <!-- watchface.xml ColorOption icecream under Color in face editor: colour-palette name; ice-cream frozen dessert (value is one word). -->
     <string name="opt_theme_color_icecream">Icecream</string>
+    <!-- watchface.xml ColorOption cedar under Color in face editor: colour-palette name; cedar tree/wood. -->
     <string name="opt_theme_color_cedar">Cedar</string>
+    <!-- watchface.xml ColorOption jester under Color in face editor: colour-palette name; court jester/clown. -->
     <string name="opt_theme_color_jester">Jester</string>
+    <!-- watchface.xml ColorOption beachball under Color in face editor: colour-palette name; inflatable beach ball (value is one word). -->
     <string name="opt_theme_color_beachball">Beachball</string>
+    <!-- watchface.xml ColorOption ooze under Color in face editor: colour-palette name; slime/soft mud (noun). -->
     <string name="opt_theme_color_ooze">Ooze</string>
+    <!-- watchface.xml ColorOption system under Color in face editor: colour-palette name; following the system/OS theme. -->
     <string name="opt_theme_color_system">System</string>
+    <!-- watchface.xml ColorOption nocturnal under Color in face editor: colour-palette name; night-active (adjective). -->
     <string name="opt_theme_color_nocturnal">Nocturnal</string>
+    <!-- watchface.xml ColorOption petal under Color in face editor: colour-palette name; flower petal. -->
     <string name="opt_theme_color_petal">Petal</string>
+    <!-- watchface.xml ColorOption carnival under Color in face editor: colour-palette name; carnival festival/fair. -->
     <string name="opt_theme_color_carnival">Carnival</string>
+    <!-- watchface.xml ColorOption paradise under Color in face editor: colour-palette name; paradise/idyllic place (proper palette name). -->
     <string name="opt_theme_color_paradise">Paradise</string>
+    <!-- watchface.xml ColorOption nightcrawler under Color in face editor: colour-palette name; nightcrawler worm/creature (proper palette name). -->
     <string name="opt_theme_color_nightcrawler">Nightcrawler</string>
+    <!-- watchface.xml ColorOption cosmic under Color in face editor: colour-palette name; outer-space cosmic (adjective). -->
     <string name="opt_theme_color_cosmic">Cosmic</string>
+    <!-- watchface.xml ColorOption unicorn under Color in face editor: colour-palette name; mythical unicorn. -->
     <string name="opt_theme_color_unicorn">Unicorn</string>
+    <!-- watchface.xml ColorOption campari under Color in face editor: colour-palette name; Campari aperitif (proper name). -->
     <string name="opt_theme_color_campari">Campari</string>
+    <!-- watchface.xml ColorOption terminus under Color in face editor: colour-palette name; terminus/final end point. -->
     <string name="opt_theme_color_terminus">Terminus</string>
+    <!-- watchface.xml ColorOption freeze under Color in face editor: colour-palette name; frozen/icy state (noun), not the verb to stop. -->
     <string name="opt_theme_color_freeze">Freeze</string>
+    <!-- watchface.xml ColorOption aquifer under Color in face editor: colour-palette name; underground water-bearing aquifer. -->
     <string name="opt_theme_color_aquifer">Aquifer</string>
+    <!-- watchface.xml ColorOption sterling under Color in face editor: colour-palette name; sterling silver. -->
     <string name="opt_theme_color_sterling">Sterling</string>
+    <!-- watchface.xml ColorOption parakeet under Color in face editor: colour-palette name; parakeet bird. -->
     <string name="opt_theme_color_parakeet">Parakeet</string>
+    <!-- watchface.xml ColorOption chlorophyll under Color in face editor: colour-palette name; green plant pigment chlorophyll. -->
     <string name="opt_theme_color_chlorophyll">Chlorophyll</string>
+    <!-- watchface.xml ColorOption celadon under Color in face editor: colour-palette name; pale-green celadon ceramic glaze. -->
     <string name="opt_theme_color_celadon">Celadon</string>
+    <!-- watchface.xml ColorOption vermillion under Color in face editor: colour-palette name; bright-red vermillion pigment (spelling as in value). -->
     <string name="opt_theme_color_vermillion">Vermillion</string>
+    <!-- watchface.xml ColorOption sunbeam under Color in face editor: colour-palette name; ray of sunlight. -->
     <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <!-- watchface.xml ColorOption montauk under Color in face editor: colour-palette name; Montauk place name (proper name). -->
     <string name="opt_theme_color_montauk">Montauk</string>
+    <!-- watchface.xml ColorOption algae under Color in face editor: colour-palette name; algae aquatic organisms (plural). -->
     <string name="opt_theme_color_algae">Algae</string>
+    <!-- watchface.xml ColorOption kiwi under Color in face editor: colour-palette name; kiwi fruit, not the bird or a New Zealander. -->
     <string name="opt_theme_color_kiwi">Kiwi</string>
+    <!-- watchface.xml ColorOption icy under Color in face editor: colour-palette name; ice-covered (adjective). -->
     <string name="opt_theme_color_icy">Icy</string>
+    <!-- watchface.xml ColorOption beetle under Color in face editor: colour-palette name; beetle insect. -->
     <string name="opt_theme_color_beetle">Beetle</string>
+    <!-- watchface.xml ColorOption tourmaline under Color in face editor: colour-palette name; tourmaline gemstone. -->
     <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <!-- watchface.xml ColorOption peacock under Color in face editor: colour-palette name; peacock bird. -->
     <string name="opt_theme_color_peacock">Peacock</string>
+    <!-- watchface.xml ColorOption mariner under Color in face editor: colour-palette name; sailor/mariner. -->
     <string name="opt_theme_color_mariner">Mariner</string>
+    <!-- watchface.xml ListConfiguration layout label in face editor: arrangement of the complication arcs; Layout=noun, not the verb to lay out. -->
     <string name="cfg_layout">Layout</string>
+    <!-- watchface.xml ListOption stacked under Layout: one full progress arc; Single=one (count), not unmarried or a music single. -->
     <string name="opt_layout_stacked">Single</string>
+    <!-- watchface.xml ListOption bulb under Layout: rounded bulb-shaped arc arrangement; Bulb=rounded shape, not an electric light bulb. -->
     <string name="opt_layout_bulb">Bulb</string>
+    <!-- watchface.xml ListOption linear under Layout: two side progress arcs; Double=two (count), not twice an amount or a double bed. -->
     <string name="opt_layout_linear">Double</string>
 </resources>

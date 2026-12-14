@@ -1,63 +1,94 @@
 <resources>
-    <!-- App name displayed in launcher -->
+    <!-- Used as: Android launcher label and top-app-bar title on list/detail/loading screens; app name, not a recording title. -->
     <string name="app_name">Recorder</string>
-
-    <!-- Recordings list -->
+    <!-- Used as: empty-state title on the recordings list when no recordings exist yet and no search is active. -->
     <string name="no_recordings">No recordings yet</string>
+    <!-- Used as: empty-state message under 'No recordings yet' on the recordings list; hint to tap the mic FAB (microphone button) to start. -->
     <string name="no_recordings_hint">Tap the mic to start</string>
+    <!-- Used as: empty-state title on the recordings list when the in-app search over title/transcript matches nothing. -->
     <string name="no_matching_recordings">No matching recordings</string>
+    <!-- Used as: live status heading on the active-capture card (list/placeholder) while capturing; sense: recording (audio capture in progress), verb/noun. -->
     <string name="recording">Recording…</string>
+    <!-- Used as: mic FAB content description and placeholder button to begin capture; sense: start recording = begin audio capture. -->
     <string name="start_recording">Start recording</string>
+    <!-- Used as: mic FAB content description and placeholder button while capturing; sense: stop recording = end and save the audio capture. -->
     <string name="stop_recording">Stop recording</string>
+    <!-- Used as: click-action label for a recording row in the list; sense: open = navigate to that recording's detail/player, not open a file dialog. -->
     <string name="open_recording">Open recording</string>
+    <!-- Used as: two-pane detail placeholder text when no recording is selected; prompt to pick one to play or start a new audio recording. -->
     <string name="select_recording_prompt">Select a recording to play or start a new one</string>
+    <!-- Used as: messenger message when RECORD_AUDIO permission is denied, and transcriber failure when mic permission is missing. -->
     <string name="microphone_permission_needed">Microphone permission required</string>
+    <!-- Used as: messenger confirmation after a capture stops and its row/audio file are saved; sense: recording = saved audio recording (noun). -->
     <string name="recording_saved">Recording saved</string>
+    <!-- Used as: messenger error when a capture fails (e.g. too-short take); sense: recording = audio capture that did not save. -->
     <string name="recording_failed">Recording failed</string>
+    <!-- Used as: messenger notice on next start that a previous capture was interrupted (e.g. process death) and its partial file was cleaned up. -->
     <string name="recording_interrupted">Previous recording was interrupted</string>
+    <!-- Used as: messenger error in RecorderViewModel when a storage/I-O action on a recording fails; wording is generic 'Unable to update recording'. -->
     <string name="storage_error">Unable to update recording</string>
-
-    <!-- Recording detail / player -->
+    <!-- Used as: button on the recording detail screen that opens the rename dialog; sense: rename the recording's title. -->
     <string name="rename">Rename</string>
+    <!-- Used as: button on the recording detail screen and confirm label in the delete dialog; sense: delete the recording and its audio file. -->
     <string name="delete">Delete</string>
+    <!-- Used as: share icon content description on the detail screen; sense: share = send the audio file via the system share sheet, audio only. -->
     <string name="share_recording">Share recording</string>
+    <!-- Used as: messenger error on the detail page when sharing the recording's audio file fails or the file is missing/out of scope. -->
     <string name="share_failed">Unable to share recording</string>
+    <!-- Used as: empty-state title on the detail screen after loading when the requested recording row no longer exists. -->
     <string name="recording_not_found">Recording not found</string>
+    <!-- Used as: messenger/transcriber error when audio playback for listening or transcription fails; sense: playback, not capture. -->
     <string name="playback_failed">Playback failed</string>
+    <!-- Used as: play/pause button content description on the detail player when paused; sense: play = play back the saved audio, not record. -->
     <string name="play_recording">Play recording</string>
+    <!-- Used as: play/pause button content description on the detail player when playing; sense: pause playback of the saved audio. -->
     <string name="pause_recording">Pause recording</string>
+    <!-- Used as: play/pause button state description on the detail player while audio is playing; sense: playback state, not capturing. -->
     <string name="playback_state_playing">Playing</string>
+    <!-- Used as: play/pause button state description on the detail player while audio is paused; sense: playback state, not capturing. -->
     <string name="playback_state_paused">Paused</string>
+    <!-- Used as: content description for the seek slider on the detail player; sense: playback position within the saved audio. -->
     <string name="playback_position">Playback position</string>
-    <!-- %1$s = current playback position, %2$s = total duration. -->
+    <!-- Used as: seek-slider value text on the detail player; %1$s = current playback position, %2$s = total duration (both formatted). -->
     <string name="playback_position_state">%1$s of %2$s</string>
-    <!-- %1$s = formatted elapsed duration. -->
+    <!-- Used as: accessibility text for elapsed time in capture card and player; %1$s = formatted elapsed duration; sense varies by caller (capture/playback). -->
     <string name="elapsed_time_description">Elapsed %1$s</string>
-    <!-- %1$s = formatted total duration. -->
+    <!-- Used as: accessibility text for the total length on the detail player; %1$s = formatted total duration of the saved recording. -->
     <string name="total_duration_description">Total duration %1$s</string>
-
-    <!-- Dialogs -->
+    <!-- Used as: title of the rename dialog; sense: rename recording = change the recording's title (dialog header). -->
     <string name="rename_recording">Rename recording</string>
+    <!-- Used as: text-field label in the rename dialog; sense: title = the recording's display name, not a job title. -->
     <string name="recording_title">Title</string>
+    <!-- Used as: confirm label in the rename dialog and save-transcript button on detail; sense: save = persist the title/transcript edit. -->
     <string name="save">Save</string>
+    <!-- Used as: dismiss label in the rename and delete dialogs; sense: cancel = close without applying the change/deletion. -->
     <string name="cancel">Cancel</string>
+    <!-- Used as: title of the delete confirmation dialog; sense: delete recording = permanently remove that recording (dialog header). -->
     <string name="delete_recording">Delete recording</string>
-    <!-- %1$s = recording title. -->
+    <!-- Used as: body of the delete confirmation dialog; %1$s = recording title; confirms deleting that recording and its audio file. -->
     <string name="delete_recording_message">Delete \"%1$s\" and its audio file?</string>
-
-    <!-- Transcription (on-device only, Recorder-private) -->
+    <!-- Used as: button on the detail screen when no transcript exists yet; sense: transcribe = run on-device speech recognition on the recording. -->
     <string name="transcribe">Transcribe</string>
+    <!-- Used as: button on the detail screen when a transcript already exists; sense: re-transcribe = replace it by recognising the audio again. -->
     <string name="retranscribe">Re-transcribe</string>
+    <!-- Used as: disabled-state button label on the detail screen while transcription runs; sense: transcribing (speech-to-text in progress). -->
     <string name="transcribing">Transcribing…</string>
+    <!-- Used as: section heading and text-field label for the transcript on the detail screen; sense: transcript = recognised text of the audio (noun). -->
     <string name="transcript">Transcript</string>
+    <!-- Used as: live-region hint during transcription on the detail screen, because transcription plays the audio aloud for the recogniser. -->
     <string name="transcript_playback_hint">Plays aloud; keep volume up</string>
+    <!-- Used as: messenger error on the detail page when no on-device speech recogniser is available; transcription is offline-only. -->
     <string name="transcript_unavailable">On-device speech recognition unavailable</string>
+    <!-- Used as: placeholder in the editable transcript field on the detail screen when no transcript has been produced yet. -->
     <string name="transcript_empty_hint">No transcript yet</string>
+    <!-- Used as: messenger confirmation on the detail page after edited transcript text is persisted to the recording row. -->
     <string name="transcript_saved">Transcript saved</string>
+    <!-- Used as: messenger message on the detail page when recognition completes but recognises no speech in the recording. -->
     <string name="transcript_no_speech">No speech recognized</string>
+    <!-- Used as: transcriber failure message when on-device speech recognition errors; sense: speech recognition (speech-to-text), not voice commands. -->
     <string name="speech_recognition_error">Speech recognition failed</string>
+    <!-- Used as: transcriber failure message when the speech recogniser is busy/unavailable to start; sense: recognizer = on-device speech recogniser. -->
     <string name="recognizer_busy">Speech recognizer busy</string>
-
-    <!-- Generic -->
+    <!-- Used as: search-field placeholder in the scaffold on list/loading screens; sense: search = filter recordings by title/transcript, generic verb/noun. -->
     <string name="search">Search</string>
 </resources>

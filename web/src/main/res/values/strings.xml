@@ -1,176 +1,327 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App name in launcher/settings; the browser app, not a website name. -->
     <string name="app_name">Web</string>
+    <!-- Omnibox hint on new tab: search the web or type a URL/address, not a street address. -->
     <string name="search_or_enter_address">Search or enter address</string>
+    <!-- Omnibox hint: %1$s is search engine name; search with it or type a URL, not a street address. -->
     <string name="search_with_engine_or_enter_address">Search with %1$s or enter address</string>
+    <!-- Menu/list title: saved bookmarked pages, not book markers. -->
     <string name="bookmarks">Bookmarks</string>
+    <!-- Menu/settings: browsing history list, not history as a subject. -->
     <string name="history">History</string>
+    <!-- Menu/tab switcher: open a new browser tab; tab = browser tab, not a UI tab strip label. -->
     <string name="new_tab">New tab</string>
+    <!-- Menu: open a private/incognito browser tab; tab = browser tab. -->
     <string name="new_private_tab">New private tab</string>
+    <!-- Menu/settings: downloaded files list, not the act of downloading. -->
     <string name="downloads">Downloads</string>
+    <!-- Menu/settings: websites installed as PWAs, shown as installed apps. -->
     <string name="installed_apps">Installed apps</string>
+    <!-- Menu/settings: per-site stored data (cookies, storage, permissions). -->
     <string name="site_data">Site data</string>
+    <!-- Label for app-name field when installing a site as an app; not the Web app name. -->
     <string name="app_name_2">App name</string>
+    <!-- Omnibox section: recent pages/tabs; recent = lately visited, not recent files. -->
     <string name="recent">Recent</string>
+    <!-- Tab tile prefix marking a private tab: Private plus bullet; keep trailing space/bullet. -->
     <string name="private_prefix">Private • </string>
+    <!-- Empty state in Downloads: no downloaded files yet. -->
     <string name="no_downloads">No downloads</string>
+    <!-- Settings section heading: general browser settings. -->
     <string name="general">General</string>
+    <!-- Settings row/dialog: which search engine the omnibox uses. -->
     <string name="search_engine">Search engine</string>
+    <!-- Settings dialog: how the WebView cache is used (default, cache first, no cache, offline). -->
     <string name="cache_mode">Cache mode</string>
+    <!-- Settings toggle: JavaScript execution on web pages (proper name, do not translate). -->
     <string name="javascript">JavaScript</string>
+    <!-- Supporting text under JavaScript toggle: most sites need JavaScript to work. -->
     <string name="required_by_most_sites">Required by most sites</string>
+    <!-- Settings toggle: block cookies from domains other than the visited site. -->
     <string name="block_third_party_cookies">Block third-party cookies</string>
+    <!-- Supporting text: blocking cookies may break site logins; logins = sign-ins, not network connections. -->
     <string name="may_break_logins">May break logins</string>
+    <!-- Settings toggle: request desktop version of sites; desktop = computer layout, not home screen. -->
     <string name="desktop_mode">Desktop mode</string>
+    <!-- Supporting text for Desktop mode: ask sites for their desktop/computer version. -->
     <string name="request_desktop_site">Request desktop site</string>
+    <!-- Settings toggle: place browser toolbar at bottom of screen. -->
     <string name="toolbar_at_bottom">Toolbar at bottom</string>
+    <!-- Supporting text for toolbar setting: address bar at bottom, within thumb reach. -->
     <string name="keeps_the_address_bar_within_thumb_reach">Address bar at bottom</string>
+    <!-- Settings section heading: privacy and data controls. -->
     <string name="privacy_data">Privacy &amp; data</string>
+    <!-- Settings row: erase browsing data; clear = erase/delete data, not make transparent or close tabs. -->
     <string name="clear_browsing_data">Clear browsing data</string>
+    <!-- Supporting text listing what clear browsing data covers: cookies, cache, history, storage, permissions. -->
     <string name="cookies_cache_history_storage_permission">Cookies, cache, history, storage, permissions</string>
+    <!-- Title of confirmation dialog to erase browsing data; question form of clear_browsing_data. -->
     <string name="clear_browsing_data_2">Clear browsing data?</string>
+    <!-- Dialog body: deletes cookies, cache, history and site data; open tabs stay open. -->
     <string name="clears_cookies_cache_storage_history_dow">Deletes cookies, cache, history, and site data; tabs stay open.</string>
+    <!-- Note in permission prompt: manage the per-site permission choice anytime in Site data. -->
     <string name="your_choice_is_saved_per_site_change_it">Manage anytime in Site data.</string>
+    <!-- Button in permission/file prompts: allow/grant the requested access. -->
     <string name="allow">Allow</string>
+    <!-- Button in permission prompt: block/deny the requested access. -->
     <string name="block">Block</string>
+    <!-- Title of location permission prompt: allow a site to use device location? -->
     <string name="allow_location">Allow location?</string>
+    <!-- Title of file-picker prompt: choose files to upload to a site. -->
     <string name="choose_files">Choose files</string>
+    <!-- Body of file-picker prompt: select files to upload. -->
     <string name="select_files_to_upload">Select files to upload.</string>
+    <!-- Button in file-picker prompt: pick/choose files; pick = select, not pick up physically. -->
     <string name="pick_files">Pick files</string>
+    <!-- Site data row/heading: storage used by sites (cookies/local storage). -->
     <string name="storage">Storage</string>
+    <!-- Site data row/heading: site permissions granted or denied. -->
     <string name="permissions">Permissions</string>
+    <!-- Empty state in Site data: no site permissions have been set. -->
     <string name="no_permissions_set">No permissions set</string>
+    <!-- Empty state: no sites installed as apps yet. -->
     <string name="no_installed_apps">No installed apps</string>
+    <!-- Bookmarks menu item: delete a bookmark folder. -->
     <string name="delete_folder">Delete folder</string>
+    <!-- Empty state in Bookmarks: no bookmarks saved yet. -->
     <string name="no_bookmarks_yet">No bookmarks yet</string>
+    <!-- Empty state: this bookmark folder contains no bookmarks. -->
     <string name="no_bookmarks_in_this_folder">No bookmarks in this folder</string>
+    <!-- Dialog title/button: create a new bookmark folder. -->
     <string name="new_folder">New folder</string>
+    <!-- Placeholder/label for bookmark folder name input. -->
     <string name="folder_name">Folder name</string>
+    <!-- Title of confirmation dialog to delete a bookmark. -->
     <string name="delete_bookmark">Delete bookmark?</string>
+    <!-- Title of confirmation dialog to delete a bookmark folder; question form. -->
     <string name="delete_folder_2">Delete folder?</string>
+    <!-- Empty state in History: no browsing history yet. -->
     <string name="no_history_yet">No history yet</string>
+    <!-- Title of confirmation dialog to erase all browsing history. -->
     <string name="clear_history">Clear history?</string>
+    <!-- Dialog body: delete all browsing history permanently. -->
     <string name="this_will_permanently_delete_your_browsi">Delete all browsing history.</string>
+    <!-- Plural in tab switcher: %1$s browser tabs; one/other counts of browser tabs. -->
     <plurals name="tabs">
         <item quantity="one">%1$s tab</item>
         <item quantity="other">%1$s tabs</item>
     </plurals>
+    <!-- Settings Site data summary: %1$s is site count, %2$s is permission count. -->
     <string name="sites_permission_grants">%1$s sites • %2$s permissions</string>
+    <!-- Plural for History/Downloads counts: %1$s entries/items in a list. -->
     <plurals name="entries">
         <item quantity="one">%1$s entry</item>
         <item quantity="other">%1$s entries</item>
     </plurals>
+    <!-- Plural for Downloads count: %1$s downloaded files. -->
     <plurals name="files">
         <item quantity="one">%1$s file</item>
         <item quantity="other">%1$s files</item>
     </plurals>
+    <!-- Plural for installed sites count: %1$s PWAs (installed web apps); PWA usually untranslated. -->
     <plurals name="pwas">
         <item quantity="one">%1$s PWA</item>
         <item quantity="other">%1$s PWAs</item>
     </plurals>
+    <!-- Plural in Site data: %1$d cookies stored by a site. -->
     <plurals name="cookies">
         <item quantity="one">%1$d cookie</item>
         <item quantity="other">%1$d cookies</item>
     </plurals>
+    <!-- Site data size: %1$d KB; KB = kilobytes, keep abbreviation per locale convention. -->
     <string name="kilobytes">%1$d KB</string>
+    <!-- Site data line: %1$s is permission name, state Allowed/granted. -->
     <string name="permission_status_allowed">%1$s: Allowed</string>
+    <!-- Site data line: %1$s is permission name, state Blocked/denied. -->
     <string name="permission_status_blocked">%1$s: Blocked</string>
+    <!-- Menu item: install current site as a standalone app (PWA). -->
     <string name="install_app">Install app</string>
+    <!-- Menu item: add shortcut to current site on device home screen; home = launcher home, not homepage. -->
     <string name="add_to_home_screen">Add to Home screen</string>
+    <!-- Title of install confirmation dialog: install this site as an app? -->
     <string name="install_app_confirm">Install app?</string>
+    <!-- Title of confirmation dialog: add shortcut to home screen? home = launcher home. -->
     <string name="add_to_home_screen_confirm">Add to Home screen?</string>
+    <!-- Dialog body: installed site opens as a standalone app window. -->
     <string name="install_app_description">Opens as a standalone app.</string>
+    <!-- Dialog body: adds a shortcut to the device home screen; home = launcher home. -->
     <string name="add_to_home_screen_description">Adds a shortcut to your home screen.</string>
+    <!-- Menu item: save current page as a bookmark. -->
     <string name="add_bookmark">Add bookmark</string>
+    <!-- Menu item: remove current page from bookmarks. -->
     <string name="remove_bookmark">Remove bookmark</string>
+    <!-- Loading indicator text while search results/content load. -->
     <string name="loading">Loading…</string>
+    <!-- Title of permission prompt: allow %1$s (site/host) to access the requested permission? -->
     <string name="allow_to_access">Allow %1$s to access?</string>
+    <!-- Body of location prompt: %1$s (site) wants your device location. -->
     <string name="wants_to_know_your_location">%1$s wants your location.</string>
+    <!-- File-picker line: Accepted: %1$s lists accepted MIME/file types; accepted = allowed types, not agreed. -->
     <string name="accepted">Accepted: %1$s</string>
+    <!-- Empty state in Site data: no site data stored yet. -->
     <string name="no_site_data_yet_cookies_localstorage_in">No site data</string>
+    <!-- Empty state hint: install a site from the browser menu to see it here. -->
     <string name="open_a_site_and_tap_menu_install_app_add">Install a site from the browser menu.</string>
+    <!-- Delete-folder dialog body: bookmarks inside folder %1$s will also be deleted. -->
     <string name="bookmarks_inside_will_also_be_deleted">Bookmarks inside \"%1$s\" will also be deleted.</string>
+    <!-- Menu/share action: share the current page link/URL. -->
     <string name="share_link">Share link</string>
+    <!-- Tab switcher action: close/remove all browser tabs; clear here = close tabs, not erase browsing data. -->
     <string name="clear_all_tabs">Clear all tabs</string>
+    <!-- Tab switcher: open a new browser window. -->
     <string name="new_window">New Window</string>
+    <!-- Tab switcher: open a new private/incognito browser window. -->
     <string name="new_incognito_window">New Incognito Window</string>
+    <!-- Tab switcher: open a new private/incognito browser tab; tab = browser tab. -->
     <string name="new_incognito_tab">New Incognito Tab</string>
+    <!-- Menu/settings: Shields privacy protection feature (ads/trackers/fingerprinting); product feature name. -->
     <string name="shields">Shields</string>
+    <!-- Shields panel status: Shields off/disabled for this site; down = off, not a server outage. -->
     <string name="shields_down">Shields down for this site</string>
+    <!-- Shields panel title: Shields settings for %1$s (site host). -->
     <string name="shields_for_host">Shields for %1$s</string>
+    <!-- Shields heading: protection level (Off, Standard, Aggressive). -->
     <string name="shields_level">Protection level</string>
+    <!-- Description of Off level: no ad, tracker or fingerprint blocking. -->
     <string name="shields_level_off_desc">No ad, tracker or fingerprint blocking</string>
+    <!-- Shields level name: Standard protection. -->
     <string name="shields_level_standard">Standard</string>
+    <!-- Description of Standard level: blocks ads and trackers. -->
     <string name="shields_level_standard_desc">Blocks ads and trackers</string>
+    <!-- Shields level name: Aggressive (strictest) protection. -->
     <string name="shields_level_aggressive">Aggressive</string>
+    <!-- Description of Aggressive level: stricter fingerprinting and WebRTC blocking. -->
     <string name="shields_level_aggressive_desc">Stricter fingerprinting and WebRTC blocking</string>
+    <!-- Shields toggle: block ads and trackers. -->
     <string name="shields_block_trackers">Block ads and trackers</string>
+    <!-- Description: blocks known ads and trackers. -->
     <string name="shields_block_trackers_desc">Blocks known ads and trackers</string>
+    <!-- Shields toggle: hide empty placeholders left by blocked ads; cosmetic = placeholder hiding, not appearance theme. -->
     <string name="shields_cosmetic">Hide ad placeholders</string>
+    <!-- Description: removes empty ad spaces/placeholders. -->
     <string name="shields_cosmetic_desc">Removes empty ad spaces</string>
+    <!-- Shields toggle: block fingerprinting (device identification via browser signals). -->
     <string name="shields_fingerprint">Block fingerprinting</string>
+    <!-- Description: randomizes device fingerprint data. -->
     <string name="shields_fingerprint_desc">Randomizes device fingerprint data</string>
+    <!-- Shields toggle: upgrade HTTP connections to HTTPS where possible. -->
     <string name="shields_https">Upgrade connections to HTTPS</string>
+    <!-- Description: uses HTTPS and strips tracking parameters from links. -->
     <string name="shields_https_desc">Uses HTTPS and strips tracking links</string>
+    <!-- Shields panel note/button hint: reload the page to apply changed settings. -->
     <string name="shields_reload_to_apply">Reload to apply</string>
+    <!-- Shields settings heading: per-site exceptions/overrides to global Shields settings. -->
     <string name="shields_site_exceptions">Site exceptions</string>
+    <!-- Empty state: no per-site Shields exceptions set. -->
     <string name="shields_no_site_exceptions">No site exceptions</string>
+    <!-- Shields panel action: reset this site Shields settings to defaults. -->
     <string name="shields_reset_site">Reset to defaults</string>
+    <!-- Shields settings action: clear/remove all per-site exceptions; clear = remove, not erase browsing data. -->
     <string name="shields_clear_exceptions">Clear all site exceptions</string>
+    <!-- Link context menu: copy link URL to clipboard. -->
     <string name="copy_link">Copy link</string>
+    <!-- Link context menu: open the tapped link. -->
     <string name="open_link">Open link</string>
+    <!-- Link context menu: open link in a new browser tab; tab = browser tab. -->
     <string name="open_in_new_tab">Open in new tab</string>
+    <!-- Confirmation message: link URL copied to clipboard. -->
     <string name="link_copied">Link copied</string>
+    <!-- Error title: insecure HTTP (cleartext) connection blocked; cleartext = unencrypted HTTP, not clear text styling. -->
     <string name="cleartext_blocked_title">Insecure connection blocked</string>
+    <!-- Error body: %1$s uses insecure HTTP, allowed on local networks only. -->
     <string name="cleartext_blocked_message">%1$s uses insecure HTTP, allowed on local networks only.</string>
+    <!-- Permission prompt title: allow access to a site on the local network? -->
     <string name="local_network_title">Allow local network access?</string>
+    <!-- Permission prompt body: allow loading %1$s on your local network. -->
     <string name="local_network_message">Allow loading %1$s on your local network.</string>
+    <!-- Search results tab: Web (text results); here tab = results category, not a browser tab. -->
     <string name="search_tab_text">Web</string>
+    <!-- Search results tab: Images results; here tab = results category, not a browser tab. -->
     <string name="search_tab_images">Images</string>
+    <!-- Search results tab: News results; here tab = results category, not a browser tab. -->
     <string name="search_tab_news">News</string>
+    <!-- Error message in native search results: search failed. -->
     <string name="search_failed">Search failed</string>
+    <!-- Empty state in native search results: no results found. -->
     <string name="search_no_results">No results found</string>
+    <!-- Button in search results: load more results. -->
     <string name="search_more_results">More results</string>
+    <!-- Button: retry a failed search/load; retry = try again. -->
     <string name="retry">Retry</string>
+    <!-- Plural in Shields panel: %1$d items blocked on this page; one/other forms. -->
     <plurals name="shields_blocked_count">
         <item quantity="one">1 blocked on this page</item>
         <item quantity="other">%1$d blocked on this page</item>
     </plurals>
+    <!-- Error message: a file download failed. -->
     <string name="download_failed">Download failed</string>
+    <!-- Error message: could not open a link. -->
     <string name="open_failed">Could not open link</string>
+    <!-- Error message: could not save bookmark. -->
     <string name="bookmark_save_failed">Could not save bookmark</string>
+    <!-- Error message: could not delete bookmark. -->
     <string name="bookmark_delete_failed">Could not delete bookmark</string>
+    <!-- Error message: could not create bookmark folder. -->
     <string name="folder_create_failed">Could not create folder</string>
+    <!-- Error message: could not delete bookmark folder. -->
     <string name="folder_delete_failed">Could not delete folder</string>
+    <!-- Error message: could not clear/erase browsing history. -->
     <string name="history_clear_failed">Could not clear history</string>
+    <!-- Error message: could not clear/erase site data. -->
     <string name="site_data_clear_failed">Could not clear site data</string>
+    <!-- Error message: could not clear the downloads list/records. -->
     <string name="downloads_clear_failed">Could not clear downloads</string>
+    <!-- Error message: could not install site as app (PWA). -->
     <string name="pwa_install_failed">Could not install app</string>
+    <!-- Error message: could not remove installed app (PWA). -->
     <string name="pwa_remove_failed">Could not remove app</string>
+    <!-- Accessibility label for the address/URL bar (omnibox). -->
     <string name="address_bar">Address bar</string>
+    <!-- Accessibility label: Address bar with current URL %1$s. -->
     <string name="address_bar_with_url">Address bar: %1$s</string>
+    <!-- Accessibility label for button that opens the tab switcher; tab = browser tab. -->
     <string name="tab_switcher_open">Switch tabs</string>
+    <!-- Plural accessibility description: %1$d open browser tabs, switch tabs; tab = browser tab. -->
     <plurals name="tab_switcher_desc">
         <item quantity="one">1 open tab, switch tabs</item>
         <item quantity="other">%1$d open tabs, switch tabs</item>
     </plurals>
+    <!-- Accessibility label: close browser tab named %1$s; tab = browser tab. -->
     <string name="close_tab_named">Close tab %1$s</string>
+    <!-- Accessibility/state label for the currently active browser tab. -->
     <string name="active_tab">Active tab</string>
+    <!-- Button in omnibox editor: clear/erase the typed address text; clear = delete text, not browsing data. -->
     <string name="clear_address">Clear address</string>
+    <!-- Button: close the address-bar editor/omnibox. -->
     <string name="close_address_bar">Close address bar</string>
+    <!-- Site data action: clear/erase stored data for site %1$s; clear = erase data. -->
     <string name="clear_site_data_for">Clear data for %1$s</string>
+    <!-- Accessibility/action label: remove installed app %1$s (PWA). -->
     <string name="remove_installed_app">Remove %1$s</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Generic Add button (install app dialog, bookmark folder flows): add the item, not add an address. -->
     <string name="add">Add</string>
+    <!-- Bookmarks filter chip: All bookmarks/folders; all = every item shown, not everything in general. -->
     <string name="all">All</string>
+    <!-- Generic Cancel button in dialogs/menus: cancel the action. -->
     <string name="cancel">Cancel</string>
+    <!-- Confirm/Site data button: Clear = erase browsing history, browsing data or site data, not close tabs or clear text. -->
     <string name="clear">Clear</string>
+    <!-- Confirm button in New folder dialog: create the bookmark folder. -->
     <string name="create">Create</string>
+    <!-- Generic Delete confirm button in bookmark/folder dialogs: delete permanently. -->
     <string name="delete">Delete</string>
+    <!-- Shields level name: Off (protection disabled); off = disabled, not turned away. -->
     <string name="off">Off</string>
+    <!-- Permission name in Site data: Camera access. -->
     <string name="permission_name_camera">Camera</string>
+    <!-- Permission name in Site data: Location access. -->
     <string name="permission_name_location">Location</string>
+    <!-- Permission name in Site data: Microphone access. -->
     <string name="permission_name_microphone">Microphone</string>
+    <!-- Permission name in Site data: Notifications permission. -->
     <string name="permission_name_notifications">Notifications</string>
+    <!-- Menu/settings title: app settings screen; settings = preferences/options. -->
     <string name="settings">Settings</string>
 </resources>

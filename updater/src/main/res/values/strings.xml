@@ -1,56 +1,102 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- App label (manifest android:label) and top-bar title on Updater/Loading screens; 'System update' is the OS update feature, not an app refresh. -->
     <string name="app_name">System update</string>
 
+    <!-- Status line on UpdaterScreen while an update check runs; 'Checking' is the verb 'looking for OS updates', ellipsis marks work in progress. -->
     <string name="checking">Checking for updates…</string>
+
+    <!-- Status line after a check finds nothing newer; 'system' is the OS/firmware and 'up to date' means already on the latest build. -->
     <string name="up_to_date">Your system is up to date</string>
+
+    <!-- Initial status line on UpdaterScreen before the first update check has ever run. -->
     <string name="not_checked_yet">Not checked yet</string>
+
+    <!-- Status line after an update check fails; 'check' is the verb 'query the server for updates', shown when that query could not complete. -->
     <string name="check_failed">Could not check for updates</string>
+
+    <!-- Status line when a newer OS build is found; %1$s is the build number (e.g. 2026090700) and 'Update' is a noun. -->
     <string name="update_available">Update available: <xliff:g id="build" example="2026090700">%1$s</xliff:g></string>
 
+    <!-- Label plus value on UpdaterScreen for the OS build now running; %1$s is the build number. 'Build' means OS build, not construction. -->
     <string name="current_build">Current build <xliff:g id="build" example="2026090500">%1$s</xliff:g></string>
+
+    <!-- Fallback text on UpdaterScreen when the current OS build identifier cannot be read. -->
     <string name="build_unknown">Current build unknown</string>
 
+    <!-- Button on UpdaterScreen that starts a manual update check; imperative verb. -->
     <string name="check_now">Check now</string>
+
+    <!-- Loading announcement on UpdaterLoadingScreen while initial build/preference state loads; not download progress. -->
     <string name="loading_status">Loading update status…</string>
+
+    <!-- Section heading on UpdaterScreen above the auto-install and mobile-data toggles. -->
     <string name="update_preferences">Update preferences</string>
 
+    <!-- Toggle label for installing OS updates automatically; not app updates. -->
     <string name="auto_install">Install updates automatically</string>
+
+    <!-- Supporting text under the auto-install toggle; 'idle' means the device is unused and 'restart' means reboot to finish the install. -->
     <string name="auto_install_desc">Install in the background and restart when idle</string>
 
+    <!-- Toggle label allowing OTA downloads over mobile data; 'mobile data' is cellular data used for the download. -->
     <string name="metered_allowed">Use mobile data</string>
+
+    <!-- Supporting text under the mobile-data toggle; 'metered' means billed/capped per usage, and '1+ GB' warns the download is large. -->
     <string name="metered_allowed_desc">Allow downloads on metered networks (1+ GB)</string>
 
+    <!-- Transient error message (UpdaterViewModel via AppMessages) shown when saving update preferences fails. -->
     <string name="error_save_preferences">Could not save update preferences</string>
 
-    <!-- Notification channel: the ongoing progress of a download and installation. -->
+    <!-- Notification channel name shown in system Settings for the ongoing download/install progress notification. -->
     <string name="channel_progress">Installing updates</string>
+
+    <!-- Notification channel description in system Settings for the progress channel (channel_progress). -->
     <string name="channel_progress_desc">System update download and install progress</string>
-    <!-- Notification channel: one-off results, e.g. an update finished or failed. -->
+
+    <!-- Notification channel name shown in system Settings for one-off update result notifications (finished, failed or reboot pending). -->
     <string name="channel_result">Update status</string>
+
+    <!-- Notification channel description in system Settings for the result channel (channel_result). -->
     <string name="channel_result_desc">System update status and failure alerts</string>
 
-    <!-- Progress notification titles, shown one at a time on a single notification. -->
+    <!-- Title of the ongoing progress notification (UpdateInstallService) while the OTA is prepared before download. -->
     <string name="notify_preparing">Preparing system update…</string>
+
+    <!-- Title of the ongoing progress notification while the OS update package downloads. -->
     <string name="notify_downloading">Downloading system update…</string>
+
+    <!-- Title of the ongoing progress notification while the package is verified; verification means signature/integrity checking, not searching. -->
     <string name="notify_verifying">Verifying system update…</string>
+
+    <!-- Title of the ongoing progress notification while the update is written to the inactive A/B slot. -->
     <string name="notify_installing">Installing system update…</string>
 
-    <!-- Notification shown once the update is installed and only a restart is left. -->
+    <!-- Title of the notification shown when only a reboot remains; 'Restart' here means reboot the device to finish updating. -->
     <string name="notify_reboot_title">Restart to finish updating</string>
+
+    <!-- Body of the reboot-pending notification; %1$s is the ready build number and 'when idle' means when the device is unused. -->
     <string name="notify_reboot_text">Build <xliff:g id="build" example="2026090700">%1$s</xliff:g> ready; restarts when idle</string>
-    <!-- Action button on the restart notification. -->
+
+    <!-- Action button on the reboot-pending notification; restarts (reboots) the device immediately. -->
     <string name="notify_restart_now">Restart now</string>
 
-    <!-- Notification shown when an update exists but automatic installation is held back. -->
+    <!-- Title of the notification when an OS update exists but auto-install is held back (e.g. off, or metered-only connection). -->
     <string name="notify_available_title">System update available</string>
+
+    <!-- Body of the update-available notification; %1$s is the build number and 'ready to download' means not yet downloaded. -->
     <string name="notify_available_text">Build <xliff:g id="build" example="2026090700">%1$s</xliff:g> is ready to download.</string>
 
-    <!-- Notification shown when an update could not be installed; the body is the reason. -->
+    <!-- Title of the failure notification (UpdateNotifications.failed); the notification body carries the specific failure reason. -->
     <string name="notify_failed_title">System update failed</string>
 
-    <!-- Failure reasons, shown in the notification body. -->
+    <!-- Failure reason shown as the notification body (UpdateInstallService) when the current build cannot be identified. -->
     <string name="error_unknown_build">Could not identify current build</string>
+
+    <!-- Failure reason shown as the notification body when no update package exists for this (current) build. -->
     <string name="error_no_package">No update package for this build</string>
+
+    <!-- Failure reason shown as the notification body when verifying or installing the update cannot finish. -->
     <string name="error_install_failed">Could not finish installing the update</string>
+
 </resources>

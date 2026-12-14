@@ -1,50 +1,97 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Face name in AndroidManifest label and watch face picker; Rotation = rotating index-disc design, not display/screen rotation. -->
     <string name="watch_face_name">Watch Rotation</string>
+    <!-- Label of Colour configuration in watch-face editor (ColorConfiguration displayName); theme colour palette choice, US spelling pattern. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Colour theme option in editor; Burnt Sage = dark muted grey-green shade, burnt = darkened, not cooked herb. -->
     <string name="opt_theme_color_burnt_sage">Burnt Sage</string>
+    <!-- Colour theme option in editor; Skyrise = pale bluish theme name (sky + high-rise), a palette name, not a building. -->
     <string name="opt_theme_color_skyrise">Skyrise</string>
+    <!-- Colour theme option in editor; Umber = earthy brown pigment/shade, not amber. -->
     <string name="opt_theme_color_umber">Umber</string>
+    <!-- Colour theme option in editor; Rain Forest = lush green-teal palette name, two-word nature theme, not a weather forecast. -->
     <string name="opt_theme_color_rain_forest">Rain Forest</string>
+    <!-- Colour theme option in editor; Neon Sage = bright vivid sage-green palette, neon = fluorescent intensity, not a neon sign. -->
     <string name="opt_theme_color_neon_sage">Neon Sage</string>
+    <!-- Colour theme option in editor; Ember = glowing reddish-orange shade, ember = smouldering coal, not a flame icon. -->
     <string name="opt_theme_color_ember">Ember</string>
+    <!-- Colour theme option in editor; Graphite = dark grey shade, graphite = carbon material/colour, not pencil function. -->
     <string name="opt_theme_color_graphite">Graphite</string>
+    <!-- Colour theme option in editor; Cloud = soft pale grey-white shade, cloud = sky vapour metaphor, not cloud storage. -->
     <string name="opt_theme_color_cloud">Cloud</string>
+    <!-- Colour theme option in editor; Almond = warm pale beige shade named after almond nut colour, not food content. -->
     <string name="opt_theme_color_almond">Almond</string>
+    <!-- Colour theme option in editor; Watermelon = pink-red shade named after melon flesh, not the fruit/food itself. -->
     <string name="opt_theme_color_watermelon">Watermelon</string>
+    <!-- Colour theme option in editor; Coral = pinkish-orange shade, coral as colour name, not marine coral/animal. -->
     <string name="opt_theme_color_coral">Coral</string>
+    <!-- Colour theme option in editor; Pomelo = pale pink-citrus shade named after pomelo fruit, not food content. -->
     <string name="opt_theme_color_pomelo">Pomelo</string>
+    <!-- Colour theme option in editor; Guava = soft pink shade named after guava flesh, not food content. -->
     <string name="opt_theme_color_guava">Guava</string>
+    <!-- Colour theme option in editor; Peach = pale orange-pink shade/fruit colour name, not the fruit itself. -->
     <string name="opt_theme_color_peach">Peach</string>
+    <!-- Colour theme option in editor; Champagne = pale golden-beige shade named after champagne wine colour, not a drink offer. -->
     <string name="opt_theme_color_champagne">Champagne</string>
+    <!-- Colour theme option in editor; Chai = warm spiced-tea brown shade named after chai tea colour, not a beverage item. -->
     <string name="opt_theme_color_chai">Chai</string>
+    <!-- Colour theme option in editor; Sand = pale tan shade named after beach sand colour, not sand material. -->
     <string name="opt_theme_color_sand">Sand</string>
+    <!-- Colour theme option in editor; Honey = warm golden shade named after honey colour, not food/sweetener. -->
     <string name="opt_theme_color_honey">Honey</string>
+    <!-- Colour theme option in editor; Melon = soft yellow-orange shade named after melon flesh, not food content. -->
     <string name="opt_theme_color_melon">Melon</string>
+    <!-- Colour theme option in editor; Wheat = pale golden-beige shade named after wheat grain colour, not crop/food. -->
     <string name="opt_theme_color_wheat">Wheat</string>
+    <!-- Colour theme option in editor; Dandelion = bright yellow shade named after dandelion flower, not a plant label. -->
     <string name="opt_theme_color_dandelion">Dandelion</string>
+    <!-- Colour theme option in editor; Limoncello = pale lemon-yellow shade named after limoncello liqueur colour, not a drink. -->
     <string name="opt_theme_color_limoncello">Limoncello</string>
+    <!-- Colour theme option in editor; Lemongrass = pale yellow-green shade named after lemongrass plant, not an ingredient. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Colour theme option in editor; Lime = vivid yellow-green shade/fruit colour name, not lime fruit or calcium lime. -->
     <string name="opt_theme_color_lime">Lime</string>
+    <!-- Colour theme option in editor; Pear = pale green shade named after pear fruit colour, not the fruit itself. -->
     <string name="opt_theme_color_pear">Pear</string>
+    <!-- Colour theme option in editor; Spearmint = fresh medium-green shade named after spearmint leaves, not flavouring/food. -->
     <string name="opt_theme_color_spearmint">Spearmint</string>
+    <!-- Colour theme option in editor; Fern = leafy medium-green shade named after fern plant, not a plant label. -->
     <string name="opt_theme_color_fern">Fern</string>
+    <!-- Colour theme option in editor; Forest = deep green shade (forest foliage), not woodland/trees content. -->
     <string name="opt_theme_color_forest">Forest</string>
+    <!-- Colour theme option in editor; Mint = pale fresh green shade, mint as colour/flavour plant metaphor, not currency mint. -->
     <string name="opt_theme_color_mint">Mint</string>
+    <!-- Colour theme option in editor; Jade = muted green shade named after jade gemstone colour, not jewellery. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Colour theme option in editor; Sage = muted grey-green shade named after sage leaves; colour sense, not wise person/herb use. -->
     <string name="opt_theme_color_sage">Sage</string>
+    <!-- Colour theme option in editor; Stream = pale blue shade, stream = small river metaphor, not media streaming. -->
     <string name="opt_theme_color_stream">Stream</string>
+    <!-- Colour theme option in editor; Aqua = bright cyan-blue shade, Latin water colour name, not water feature. -->
     <string name="opt_theme_color_aqua">Aqua</string>
+    <!-- Colour theme option in editor; Sky = light blue shade named after sky colour, not weather/sky view. -->
     <string name="opt_theme_color_sky">Sky</string>
+    <!-- Colour theme option in editor; Ocean = medium blue shade named after ocean water colour, not sea content. -->
     <string name="opt_theme_color_ocean">Ocean</string>
+    <!-- Colour theme option in editor; Sapphire = deep blue shade named after sapphire gemstone, not jewellery. -->
     <string name="opt_theme_color_sapphire">Sapphire</string>
+    <!-- Colour theme option in editor; Amethyst = purple shade named after amethyst gemstone, not jewellery. -->
     <string name="opt_theme_color_amethyst">Amethyst</string>
+    <!-- Colour theme option in editor; Lilac = pale purple shade named after lilac flower, not a plant label. -->
     <string name="opt_theme_color_lilac">Lilac</string>
+    <!-- Colour theme option in editor; Lavender = soft purple shade named after lavender flower, not scent/herb use. -->
     <string name="opt_theme_color_lavender">Lavender</string>
+    <!-- Colour theme option in editor; Flamingo = bright pink shade named after flamingo bird plumage, not the animal. -->
     <string name="opt_theme_color_flamingo">Flamingo</string>
+    <!-- Colour theme option in editor; Bubble Gum = bright pink shade named after bubble-gum colour (two words), not chewing gum. -->
     <string name="opt_theme_color_bubble_gum">Bubble Gum</string>
+    <!-- Label of Layout list in watch-face editor (ListConfiguration displayName); chooses complication/tick layout density. -->
     <string name="cfg_layout">Layout</string>
+    <!-- Layout option in editor; Max = maximum/fullest layout with all complications, max short for maximum, not a name. -->
     <string name="opt_layout_max">Max</string>
+    <!-- Layout option in editor; Indices = hour index/tick marks shown on dial (plural of index), not book/database indices. -->
     <string name="opt_layout_indices">Indices</string>
+    <!-- Layout option in editor; Minimal = sparsest layout hiding indices/disc, minimal = least elements, not minimum value. -->
     <string name="opt_layout_minimal">Minimal</string>
 </resources>

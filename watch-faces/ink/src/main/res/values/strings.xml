@@ -1,48 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Watch-face name in AndroidManifest app label and face picker; 'Ink' names the fluid-ink artwork, a proper name, not a setting. -->
     <string name="watch_face_name">Watch Ink</string>
+    <!-- Editor label for themeColor ColorConfiguration in raw/watchface.xml; 'Color' is the face colour-theme picker, not a colour value. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Editor option for themeColor colour 'graphite' in raw/watchface.xml; 'Graphite' is a grey colour named after the graphite mineral; colour sense only, not the mineral itself. -->
     <string name="opt_theme_color_graphite">Graphite</string>
+    <!-- Editor option for themeColor colour 'cloud' in raw/watchface.xml; 'Cloud' is a pale grey-white colour; colour sense only, not a weather cloud or cloud storage. -->
     <string name="opt_theme_color_cloud">Cloud</string>
+    <!-- Editor option for themeColor colour 'almond' in raw/watchface.xml; 'Almond' is a pale cream colour named after the almond kernel; colour sense only, not the nut as food. -->
     <string name="opt_theme_color_almond">Almond</string>
+    <!-- Editor option for themeColor colour 'watermelon' in raw/watchface.xml; 'Watermelon' is a pink-red colour named after watermelon flesh; colour sense only, not the fruit as food. -->
     <string name="opt_theme_color_watermelon">Watermelon</string>
+    <!-- Editor option for themeColor colour 'coral' in raw/watchface.xml; 'Coral' is a pink-orange colour named after sea coral; colour sense only, not the marine organism. -->
     <string name="opt_theme_color_coral">Coral</string>
+    <!-- Editor option for themeColor colour 'pomelo' in raw/watchface.xml; 'Pomelo' is a pale pink colour named after pomelo citrus fruit; colour sense only, not the fruit as food. -->
     <string name="opt_theme_color_pomelo">Pomelo</string>
+    <!-- Editor option for themeColor colour 'guava' in raw/watchface.xml; 'Guava' is a soft pink colour named after guava flesh; colour sense only, not the fruit as food. -->
     <string name="opt_theme_color_guava">Guava</string>
+    <!-- Editor option for themeColor colour 'peach' in raw/watchface.xml; 'Peach' is a pale orange-pink colour named after peach fruit; colour sense only, not the fruit as food. -->
     <string name="opt_theme_color_peach">Peach</string>
+    <!-- Editor option for themeColor colour 'champagne' in raw/watchface.xml; 'Champagne' is a pale beige-gold colour named after champagne wine; colour sense only, not the drink. -->
     <string name="opt_theme_color_champagne">Champagne</string>
+    <!-- Editor option for themeColor colour 'chai' in raw/watchface.xml; 'Chai' is a warm brown colour named after spiced chai tea; colour sense only, not the drink. -->
     <string name="opt_theme_color_chai">Chai</string>
+    <!-- Editor option for themeColor colour 'sand' in raw/watchface.xml; 'Sand' is a beige colour like sand; colour sense only, not beach/desert material. -->
     <string name="opt_theme_color_sand">Sand</string>
+    <!-- Editor option for themeColor colour 'honey' in raw/watchface.xml; 'Honey' is a golden colour like honey; colour sense only, not the food substance. -->
     <string name="opt_theme_color_honey">Honey</string>
+    <!-- Editor option for themeColor colour 'melon' in raw/watchface.xml; 'Melon' is a pale orange colour named after melon flesh; colour sense only, not the fruit as food. -->
     <string name="opt_theme_color_melon">Melon</string>
+    <!-- Editor option for themeColor colour 'wheat' in raw/watchface.xml; 'Wheat' is a pale gold colour named after wheat grain; colour sense only, not the crop as food. -->
     <string name="opt_theme_color_wheat">Wheat</string>
+    <!-- Editor option for themeColor colour 'dandelion' in raw/watchface.xml; 'Dandelion' is a bright yellow colour named after the dandelion flower; colour sense only, not the plant. -->
     <string name="opt_theme_color_dandelion">Dandelion</string>
+    <!-- Editor option for themeColor colour 'limoncello' in raw/watchface.xml; 'Limoncello' is a pale lemon-yellow colour named after limoncello liqueur; colour sense only, not the drink. -->
     <string name="opt_theme_color_limoncello">Limoncello</string>
+    <!-- Editor option for themeColor colour 'lemongrass' in raw/watchface.xml; 'Lemongrass' is a pale green colour named after lemongrass; colour sense only, not the herb as ingredient. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Editor option for themeColor colour 'lime' in raw/watchface.xml; 'Lime' is a yellow-green colour named after lime fruit; colour sense only, not the fruit or mineral lime. -->
     <string name="opt_theme_color_lime">Lime</string>
+    <!-- Editor option for themeColor colour 'pear' in raw/watchface.xml; 'Pear' is a pale green colour named after pear fruit; colour sense only, not the fruit as food. -->
     <string name="opt_theme_color_pear">Pear</string>
+    <!-- Editor option for themeColor colour 'spearmint' in raw/watchface.xml; 'Spearmint' is a green colour named after spearmint; colour sense only, not the herb as ingredient. -->
     <string name="opt_theme_color_spearmint">Spearmint</string>
+    <!-- Editor option for themeColor colour 'fern' in raw/watchface.xml; 'Fern' is a green colour named after a fern; colour sense only, not the plant itself. -->
     <string name="opt_theme_color_fern">Fern</string>
+    <!-- Editor option for themeColor colour 'forest' in raw/watchface.xml; 'Forest' is a deep green colour evoking a forest; colour sense only, not a wooded place. -->
     <string name="opt_theme_color_forest">Forest</string>
+    <!-- Editor option for themeColor colour 'mint' in raw/watchface.xml; 'Mint' is a pale green colour named after mint; colour sense only, not the herb, candy, or coin-making. -->
     <string name="opt_theme_color_mint">Mint</string>
+    <!-- Editor option for themeColor colour 'jade' in raw/watchface.xml; 'Jade' is a green colour named after jade stone; colour sense only, not the gemstone itself. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Editor option for themeColor colour 'sage' in raw/watchface.xml; 'Sage' is a grey-green colour named after sage leaves; colour sense only, not the herb or a wise person. -->
     <string name="opt_theme_color_sage">Sage</string>
+    <!-- Editor option for themeColor colour 'stream' in raw/watchface.xml; 'Stream' is a blue colour evoking stream water; colour sense only, not a watercourse or media stream. -->
     <string name="opt_theme_color_stream">Stream</string>
+    <!-- Editor option for themeColor colour 'aqua' in raw/watchface.xml; 'Aqua' is a blue-green colour name from the word for water; colour sense only, not water itself. -->
     <string name="opt_theme_color_aqua">Aqua</string>
+    <!-- Editor option for themeColor colour 'sky' in raw/watchface.xml; 'Sky' is a pale blue colour like the sky; colour sense only, not the sky itself. -->
     <string name="opt_theme_color_sky">Sky</string>
+    <!-- Editor option for themeColor colour 'ocean' in raw/watchface.xml; 'Ocean' is a blue colour like the ocean; colour sense only, not the body of water. -->
     <string name="opt_theme_color_ocean">Ocean</string>
+    <!-- Editor option for themeColor colour 'sapphire' in raw/watchface.xml; 'Sapphire' is a blue colour named after sapphire; colour sense only, not the gemstone itself. -->
     <string name="opt_theme_color_sapphire">Sapphire</string>
+    <!-- Editor option for themeColor colour 'amethyst' in raw/watchface.xml; 'Amethyst' is a purple colour named after amethyst; colour sense only, not the gemstone itself. -->
     <string name="opt_theme_color_amethyst">Amethyst</string>
+    <!-- Editor option for themeColor colour 'lilac' in raw/watchface.xml; 'Lilac' is a pale purple colour named after lilac blossom; colour sense only, not the flower itself. -->
     <string name="opt_theme_color_lilac">Lilac</string>
+    <!-- Editor option for themeColor colour 'lavender' in raw/watchface.xml; 'Lavender' is a pale purple colour named after lavender blossom; colour sense only, not the plant itself. -->
     <string name="opt_theme_color_lavender">Lavender</string>
+    <!-- Editor option for themeColor colour 'flamingo' in raw/watchface.xml; 'Flamingo' is a pink colour named after flamingo plumage; colour sense only, not the bird itself. -->
     <string name="opt_theme_color_flamingo">Flamingo</string>
+    <!-- Editor option for themeColor colour 'bubble_gum' in raw/watchface.xml; 'Bubble Gum' is a pink colour named after bubble gum candy; colour sense only, not the candy itself. -->
     <string name="opt_theme_color_bubble_gum">Bubble Gum</string>
+    <!-- Editor label for tickStyle ListConfiguration in raw/watchface.xml; 'Styles' selects the dial tick-mark/numeral style. -->
     <string name="cfg_tick_style">Styles</string>
+    <!-- Editor option for tickStyle 'cardinal_i' in raw/watchface.xml; 'Cardinal I' is cardinal-point dial style variant 1; I is a variant number. -->
     <string name="opt_tick_style_cardinal_i">Cardinal I</string>
+    <!-- Editor option for tickStyle 'cardinal_ii' in raw/watchface.xml; 'Cardinal II' is cardinal-point dial style variant 2; II is a variant number. -->
     <string name="opt_tick_style_cardinal_ii">Cardinal II</string>
+    <!-- Editor option for tickStyle 'cardinal_iii' in raw/watchface.xml; 'Cardinal III' is cardinal-point dial style variant 3; III is a variant number. -->
     <string name="opt_tick_style_cardinal_iii">Cardinal III</string>
+    <!-- Editor option for tickStyle 'hours_i' in raw/watchface.xml; 'Hours I' is all-hour-marks dial style variant 1; I is a variant number. -->
     <string name="opt_tick_style_hours_i">Hours I</string>
+    <!-- Editor option for tickStyle 'hours_ii' in raw/watchface.xml; 'Hours II' is all-hour-marks dial style variant 2; II is a variant number. -->
     <string name="opt_tick_style_hours_ii">Hours II</string>
+    <!-- Editor toggle label for solidHourHand BooleanConfiguration in raw/watchface.xml; 'Hand' is the hour hand (watch pointer), not a human hand. -->
     <string name="cfg_solid_hour_hand">Solid Hand</string>
+    <!-- Editor toggle label for showSeconds BooleanConfiguration in raw/watchface.xml; 'Seconds' toggles the seconds hand, the time-unit/hand sense. -->
     <string name="cfg_show_seconds">Seconds</string>
 </resources>

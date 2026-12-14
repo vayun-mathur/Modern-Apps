@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App name (proper noun): launcher label and loading-screen top-bar title; the developer-tools companion app, not a person or job role. -->
     <string name="app_name">Developer</string>
 </resources>

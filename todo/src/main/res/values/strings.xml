@@ -1,7 +1,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name displayed in launcher -->
+    <!-- App name in launcher, drawer and watch home; proper noun, the to-do app (not a generic task). -->
     <string name="app_name">Todo</string>
-    <!-- TodoDetailScreen: screen title. Noun. -->
+    <!-- TodoDetailScreen title; noun: a single to-do task (not a job assignment). -->
     <string name="todo_details">Task</string>
     <!-- TodoDetailScreen: Label for the task title field. Noun. -->
     <string name="todo_title">Title</string>
@@ -13,41 +13,41 @@
     <string name="delete_todo_confirm">Deleted across synced devices.</string>
     <!-- TodoDetailScreen: Delete confirmation confirm button. Verb. -->
     <string name="delete">Delete</string>
-    <!-- Dialog confirm button. Noun. -->
+    <!-- Date/time picker confirm button; interjection confirming the chosen value (not a noun). -->
     <string name="ok">OK</string>
     <!-- TodoListScreen: fallback title for untitled tasks. Noun. -->
     <string name="untitled">Untitled</string>
 
-    <!-- TodoListScreen: search field placeholder naming the open view, e.g. "Search Inbox". -->
+    <!-- TodoListScreen search field placeholder, arg is the open view name, e.g. Search Inbox; verb: find tasks. -->
     <string name="search_in">Search <xliff:g id="view" example="Inbox">%s</xliff:g></string>
-    <!-- QuickAddBar: placeholder of the inline add field. Verb phrase. -->
+    <!-- QuickAddBar and watch quick-add input placeholder; imperative verb phrase: type a new task. -->
     <string name="add_task_hint">Add a task</string>
     <!-- QuickAddBar: content description of the submit button. Verb phrase. -->
     <string name="add_task">Add task</string>
 
     <!-- Smart view title: tasks not in any list. Noun. -->
     <string name="view_inbox">Inbox</string>
-    <!-- Smart view title: tasks due today or overdue. Noun. -->
+    <!-- Smart view/drawer title; noun: tasks due today or overdue (the current day, not the present moment). -->
     <string name="view_today">Today</string>
     <!-- Smart view title: tasks with an upcoming due date. Noun. -->
     <string name="view_upcoming">Upcoming</string>
-    <!-- Smart view title: tasks with a priority set. Noun. -->
+    <!-- Smart view title; noun: tasks with an urgency priority set (not importance in general). -->
     <string name="view_priority">Priority</string>
     <!-- Smart view title: every task. Noun phrase. -->
     <string name="view_all">All tasks</string>
-    <!-- Smart view title: finished tasks. Adjective used as noun. -->
+    <!-- Smart view title; adjective-as-noun: finished tasks (not a completed form). -->
     <string name="view_completed">Completed</string>
     <!-- Smart view title: recurring tasks with streaks. Noun. -->
     <string name="view_habits">Habits</string>
-    <!-- Row meta: current habit streak, e.g. "7 day streak". -->
+    <!-- TodoRow habit meta, args are count and unit, e.g. 7 day streak; noun: consecutive completed days/weeks. -->
     <string name="habit_streak">%1$d %2$s streak</string>
-    <!-- Streak unit for daily habits. -->
+    <!-- Habit streak unit in TodoRow meta; singular noun: one calendar day in a streak. -->
     <string name="habit_unit_day">day</string>
-    <!-- Streak unit for weekly habits. -->
+    <!-- Habit streak unit in TodoRow meta; singular noun: one calendar week in a streak. -->
     <string name="habit_unit_week">week</string>
-    <!-- Streak unit for monthly habits. -->
+    <!-- Habit streak unit in TodoRow meta; singular noun: one calendar month in a streak. -->
     <string name="habit_unit_month">month</string>
-    <!-- Streak unit for yearly habits. -->
+    <!-- Habit streak unit in TodoRow meta; singular noun: one calendar year in a streak. -->
     <string name="habit_unit_year">year</string>
     <!-- Smart view title: grocery-tagged and shopping-list tasks. Noun. -->
     <string name="view_groceries">Groceries</string>
@@ -58,13 +58,13 @@
 
     <!-- TodoListScreen: group header for overdue tasks. Adjective. -->
     <string name="bucket_overdue">Overdue</string>
-    <!-- Group header / due label: due today. Noun. -->
+    <!-- Group header and due label; noun: due on the current calendar day. -->
     <string name="bucket_today">Today</string>
     <!-- Group header / due label: due tomorrow. Noun. -->
     <string name="bucket_tomorrow">Tomorrow</string>
     <!-- TodoListScreen: group header for tasks due within 7 days. Noun phrase. -->
     <string name="bucket_this_week">This week</string>
-    <!-- TodoListScreen: group header for tasks due after this week. Adverb. -->
+    <!-- TodoListScreen group header; adverb: due after this week (later in time, not subsequently). -->
     <string name="bucket_later">Later</string>
     <!-- TodoListScreen: group header for tasks without a due date. Noun phrase. -->
     <string name="bucket_no_date">No date</string>
@@ -77,7 +77,7 @@
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> day ago</item>
         <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> days ago</item>
     </plurals>
-    <!-- TodoRow: label shown on a task waiting on another task. Adjective. -->
+    <!-- TodoRow and watch task label; adjective: waiting on another task (not banned or obstructed). -->
     <string name="blocked">Blocked</string>
     <!-- TodoRow: subtask progress, done of total. -->
     <string name="subtask_progress"><xliff:g id="done" example="2">%1$d</xliff:g>/<xliff:g id="total" example="5">%2$d</xliff:g></string>
@@ -87,10 +87,10 @@
         <item quantity="one">Completed (<xliff:g id="count" example="1">%d</xliff:g>)</item>
         <item quantity="other">Completed (<xliff:g id="count" example="4">%d</xliff:g>)</item>
     </plurals>
-    <!-- TodoListScreen: deletes every completed task in view. Verb. -->
+    <!-- CompletedHeader button in TodoListScreen; verb: delete all completed tasks in view (not make transparent). -->
     <string name="clear_completed">Clear</string>
 
-    <!-- Snackbar after completing a task. -->
+    <!-- Snackbar in TodoListScreen after finishing a task; adjective: the task is done. -->
     <string name="task_completed">Task completed</string>
     <!-- Snackbar after completing a repeating task; the argument is the next due date. -->
     <string name="task_rolled">Next due <xliff:g id="date" example="Tomorrow">%s</xliff:g></string>
@@ -101,10 +101,10 @@
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> task deleted</item>
         <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> tasks deleted</item>
     </plurals>
-    <!-- Snackbar action reverting the last change. Verb. -->
+    <!-- Snackbar action in TodoListScreen; verb: reverse the last completion or deletion. -->
     <string name="undo">Undo</string>
 
-    <!-- SortMenu: user-defined drag order. Adjective. -->
+    <!-- SortMenu option; adjective: hand-ordered by dragging (not a handbook, not by hand tool). -->
     <string name="sort_manual">Manual</string>
     <!-- SortMenu: by due date. Noun phrase. -->
     <string name="sort_due">Due date</string>
@@ -112,16 +112,16 @@
     <string name="sort_priority">Priority</string>
     <!-- SortMenu: most recently created first. Adjective phrase. -->
     <string name="sort_created">Newest first</string>
-    <!-- SortMenu: alphabetical. Noun. -->
+    <!-- SortMenu option; noun: sort alphabetically by task title (not a person's name, not to name). -->
     <string name="sort_title">Name</string>
 
-    <!-- Empty state title. Noun phrase. -->
+    <!-- TodoEmptyState and watch page title when a view has no tasks; noun phrase: no tasks exist here. -->
     <string name="empty_title">No tasks</string>
-    <!-- Empty state body. -->
+    <!-- TodoEmptyState body under No tasks; imperative hint: use the quick-add field above. -->
     <string name="empty_body">Add a task above</string>
     <!-- Empty state when search finds nothing. -->
     <string name="empty_search">No matching tasks</string>
-    <!-- Empty state when everything in view is done. Exclamation. -->
+    <!-- TodoEmptyState and Today widget when nothing remains; exclamation: every task is finished. -->
     <string name="all_done">All done!</string>
 
     <!-- Multi-line paste dialog title. -->
@@ -141,20 +141,20 @@
     </plurals>
     <!-- BulkActionBar / editor: move to another list. Verb phrase. -->
     <string name="move_to">Move to…</string>
-    <!-- Due shortcut: next Monday. Noun phrase. -->
+    <!-- Bulk and due-date shortcut; noun phrase Next week: set due date to next Monday (not the whole week view). -->
     <string name="next_week">Next week</string>
-    <!-- Due shortcut: open the date picker. Verb phrase. -->
+    <!-- Due-date shortcut opening the calendar picker; verb phrase Pick a date: choose a due day. -->
     <string name="pick_date">Pick a date…</string>
     <!-- Priority option label; the argument is 1 (highest) to 4 (lowest). -->
     <string name="priority_n">Priority <xliff:g id="level" example="1">%d</xliff:g></string>
-    <!-- Priority option clearing the priority. Noun phrase. -->
+    <!-- Priority menu option clearing urgency; noun phrase: no priority level set (not unimportant). -->
     <string name="no_priority">No priority</string>
     <!-- Selection actions: select every task in view. Verb phrase. -->
     <string name="select_all">Select all</string>
 
-    <!-- Accessibility state of a finished task. Adjective. -->
+    <!-- Accessibility state on a task row; adjective: this task is finished (announced to screen readers). -->
     <string name="state_completed">Completed</string>
-    <!-- Accessibility state of an open task. Adjective phrase. -->
+    <!-- Accessibility state on a task row; adjective phrase: this task is still open (announced to screen readers). -->
     <string name="state_not_completed">Not completed</string>
     <!-- Accessibility action: mark the task done. Verb phrase. -->
     <string name="action_mark_done">Mark done</string>
@@ -206,11 +206,11 @@
     <string name="kind_repeating">Repeating</string>
     <!-- Editor section header: due date, repeat and reminder. Noun. -->
     <string name="section_schedule">Schedule</string>
-    <!-- Editor section header: list, priority and tags. Verb. -->
+    <!-- Task editor section header grouping list, priority and tags; verb-form header: Organize (arrange the task). -->
     <string name="section_organize">Organize</string>
     <!-- Editor section header: hide-until, estimate and dependencies. Noun, plural. -->
     <string name="section_details">Details</string>
-    <!-- Editor chip with no due date set. Verb phrase. -->
+    <!-- Editor chip and DueDateSheet title when no due date is set; noun phrase: the deadline date (not to add). -->
     <string name="add_due_date">Due date</string>
     <!-- Repeating task chip: when it is next due; argument is e.g. "Tomorrow 8:00 AM". -->
     <string name="next_due">Next: <xliff:g id="when" example="Tomorrow">%s</xliff:g></string>
@@ -220,15 +220,15 @@
     <string name="add_time">Add time</string>
     <!-- Due sheet: changes the time of day. Verb phrase. -->
     <string name="change_time">Change time</string>
-    <!-- Due sheet: removes the time, making the task all-day. Adjective phrase. -->
+    <!-- DueDateSheet option removing a time; adjective phrase: lasting the whole day, with no specific time. -->
     <string name="all_day">All day</string>
     <!-- Repeat sheet title. Noun phrase. -->
     <string name="repeat_how_often">How often?</string>
-    <!-- Repeat option: Monday to Friday. Noun. -->
+    <!-- RecurrenceSheet repeat option; noun phrase: every Monday-to-Friday day (not any weekday name). -->
     <string name="weekdays">Every weekday</string>
-    <!-- Repeat option: open the custom repeat editor. Adjective. -->
+    <!-- RecurrenceSheet option opening the custom repeat editor; adjective: user-defined (not a tradition). -->
     <string name="custom">Custom…</string>
-    <!-- Custom repeat: label before the interval field. Adverb. -->
+    <!-- RecurrenceSheet label before the interval number; adverb: at each interval, e.g. Every 3 days. -->
     <string name="every">Every</string>
     <!-- Custom repeat unit. Noun, plural. -->
     <string name="unit_days">days</string>
@@ -242,7 +242,7 @@
     <string name="from_completion">Count from completion</string>
     <!-- Custom repeat: monthly on the last day. Noun phrase. -->
     <string name="last_day_of_month">On the last day</string>
-    <!-- Editor chip with no reminder set / reminder sheet title for one-time tasks. Verb phrase. -->
+    <!-- Editor chip and ReminderSheet title for one-time tasks; verb phrase: Remind me, first-person request. -->
     <string name="reminder">Remind me</string>
     <!-- Reminder sheet title for repeating tasks: the reminder fires for every occurrence. -->
     <string name="remind_each_time">Remind me each time</string>
@@ -257,9 +257,9 @@
     <string name="reminder_on_the_day">On the day at <xliff:g id="time" example="9:00 AM">%s</xliff:g></string>
     <!-- Reminder option for an all-day task: the day before; argument is a time. -->
     <string name="reminder_day_before_at">The day before at <xliff:g id="time" example="9:00 AM">%s</xliff:g></string>
-    <!-- Reminder option for repeating tasks: choose a time of day. Verb phrase. -->
+    <!-- ReminderSheet option for repeating tasks; verb phrase Pick a time: choose a time of day. -->
     <string name="pick_time">Pick a time…</string>
-    <!-- Reminder option clearing it. Noun phrase. -->
+    <!-- Reminder menu option clearing the reminder; noun phrase: no reminder set (not a memory aid). -->
     <string name="no_reminder">No reminder</string>
     <!-- Reminder option: when the task is due. Noun phrase. -->
     <string name="reminder_at_due">At due time</string>
@@ -278,32 +278,32 @@
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> day before</item>
         <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> days before</item>
     </plurals>
-    <!-- Reminder option: choose an exact date and time. Verb phrase. -->
+    <!-- ReminderSheet custom reminder option; verb phrase: choose an exact reminder date and time. -->
     <string name="pick_date_time">Pick date and time…</string>
-    <!-- Editor chip with no priority. Noun. -->
+    <!-- Editor chip when no priority is set; noun: urgency level 1-4 (not a general importance claim). -->
     <string name="priority">Priority</string>
-    <!-- Editor chip for the owning list. Noun. -->
+    <!-- Editor chip and list picker for the owning task list; noun: a named collection of tasks (not to list). -->
     <string name="list">List</string>
-    <!-- Editor chip with no tags. Noun, plural. -->
+    <!-- Editor chip and tag dialog; noun plural: short labels attached to a task (not price tags or to tag). -->
     <string name="tags">Tags</string>
     <!-- Tag dialog: field placeholder. Verb phrase. -->
     <string name="add_tag">Add a tag</string>
-    <!-- Editor chip with no time estimate. Noun. -->
+    <!-- Editor chip when no estimate is set; noun: expected time duration for the task (not a guess verb). -->
     <string name="estimate">Time estimate</string>
     <!-- Estimate value in minutes. -->
     <plurals name="estimate_minutes">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> min</item>
         <item quantity="other"><xliff:g id="count" example="30">%d</xliff:g> min</item>
     </plurals>
-    <!-- Estimate option clearing it. Noun phrase. -->
+    <!-- Estimate menu option clearing duration; noun phrase: no time estimate set. -->
     <string name="no_estimate">No estimate</string>
-    <!-- Editor chip with no start date: keep the task out of Today/Upcoming until a date. Verb phrase. -->
+    <!-- Editor chip when unset; verb phrase Hide until: keep task out of Today/Upcoming until that date. -->
     <string name="start_date">Hide until</string>
     <!-- Editor chip with a start date; argument is the date. -->
     <string name="starts_on">Hidden until <xliff:g id="date" example="Mar 9">%s</xliff:g></string>
-    <!-- Start date option clearing it. Verb phrase. -->
+    <!-- Start-date option clearing Hide until; verb phrase Show it now: make the task visible immediately. -->
     <string name="no_start_date">Show it now</string>
-    <!-- Editor chip / dialog title for task dependencies. Verb phrase. -->
+    <!-- Editor chip and dependency dialog title; verb phrase Waiting on: tasks that must finish first. -->
     <string name="blocked_by">Waiting on…</string>
     <!-- Editor chip with dependencies set. -->
     <plurals name="waiting_on">
@@ -320,12 +320,12 @@
     <string name="edited_at">Edited <xliff:g id="when" example="Mar 9, 2026">%s</xliff:g></string>
     <!-- Editor footer: completion time. -->
     <string name="completed_at">Completed <xliff:g id="when" example="Mar 9, 2026">%s</xliff:g></string>
-    <!-- Editor overflow: copy the task. Verb. -->
+    <!-- TodoDetailScreen overflow action; verb: copy this task (not a noun copy, not to deceive). -->
     <string name="duplicate">Duplicate</string>
-    <!-- Dialog confirm button for a multi-choice dialog. Verb. -->
+    <!-- Dialog confirm button in tag, blocked-by and repeat dialogs; adjective: finished, close and apply. -->
     <string name="done_action">Done</string>
 
-    <!-- Drawer section header for user lists. Noun, plural. -->
+    <!-- Drawer section header; noun plural: the user's named task lists. -->
     <string name="lists">Lists</string>
     <!-- Drawer item / dialog title creating a list. Verb phrase. -->
     <string name="new_list">New list</string>
@@ -337,9 +337,9 @@
     <string name="sections">Sections</string>
     <!-- List dialog: add-section field placeholder. Verb phrase. -->
     <string name="add_section">New section</string>
-    <!-- Generic add button. Verb. -->
+    <!-- ListEditDialog add-section button; verb: create the typed section (not arithmetic addition). -->
     <string name="add">Add</string>
-    <!-- Generic save button. Verb. -->
+    <!-- ListEditDialog confirm button; verb: keep the list changes (not rescue or save money). -->
     <string name="save">Save</string>
     <!-- List dialog: delete button. Verb phrase. -->
     <string name="delete_list">Delete list</string>
@@ -347,7 +347,7 @@
     <string name="delete_list_title">Delete \"<xliff:g id="name" example="Work">%s</xliff:g>\"?</string>
     <!-- Delete list confirmation message. -->
     <string name="delete_list_message">Tasks move to Inbox.</string>
-    <!-- Drawer item and settings screen title. Noun. -->
+    <!-- Drawer item and Settings screen title; noun plural: app preferences (not a place setting). -->
     <string name="settings">Settings</string>
     <!-- Settings section header. Adjective. -->
     <string name="settings_general">General</string>
@@ -364,17 +364,17 @@
 
     <!-- Settings section header. Noun, plural. -->
     <string name="settings_reminders">Reminders</string>
-    <!-- Settings: daily digest toggle. Noun phrase. -->
+    <!-- Reminder settings toggle; noun phrase Daily summary: morning digest notification (not a food digest). -->
     <string name="settings_digest">Daily summary</string>
-    <!-- Settings: daily digest explanation. -->
+    <!-- Reminder settings explanation under Daily summary; sentence: morning summary of due and overdue tasks. -->
     <string name="settings_digest_summary">Morning summary of due and overdue tasks</string>
     <!-- Settings: daily digest time. Noun phrase. -->
     <string name="settings_digest_time">Summary time</string>
     <!-- Settings: exact alarm access row, shown only when missing. Noun phrase. -->
     <string name="settings_exact_alarms">Allow exact reminders</string>
-    <!-- Settings: exact alarm access explanation. -->
+    <!-- Reminder settings explanation under Allow exact reminders; sentence: reminders may be late without permission. -->
     <string name="settings_exact_alarms_summary">Reminders may arrive late without it</string>
-    <!-- Notification channel name for the daily digest. Noun phrase. -->
+    <!-- Notification channel name for the daily summary; noun phrase: the morning task digest channel. -->
     <string name="digest_channel">Daily summary</string>
     <!-- Daily digest notification title. Noun phrase. -->
     <string name="digest_title">Today\'s tasks</string>
@@ -388,20 +388,20 @@
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> overdue</item>
         <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> overdue</item>
     </plurals>
-    <!-- Reminder notification action: mark done. Verb. -->
+    <!-- Reminder notification action button; verb: mark the reminded task done (not entire or whole). -->
     <string name="complete_action">Complete</string>
-    <!-- Reminder notification action: remind again in an hour. Verb phrase. -->
+    <!-- Reminder notification action; verb phrase: remind again in 1 hour (snooze an alarm, not nap). -->
     <string name="snooze_hour">In 1 hour</string>
-    <!-- Reminder notification action: remind again tomorrow morning. Adverb. -->
+    <!-- Reminder notification action; adverb: remind again tomorrow morning (not the whole next day label alone). -->
     <string name="snooze_tomorrow">Tomorrow</string>
 
-    <!-- Share sheet label for sending text to this app. Verb phrase. -->
+    <!-- Android share sheet target label; verb phrase Add as task: send shared text into Todo as a task. -->
     <string name="share_label">Add as task</string>
-    <!-- Launcher shortcut: start a new task. Verb phrase. -->
+    <!-- Launcher long-press shortcut; noun phrase New task: start creating a task. -->
     <string name="shortcut_new_task">New task</string>
-    <!-- Quick Settings tile label. Verb phrase. -->
+    <!-- Quick Settings tile label; verb phrase Add task: open quick-add (not a floor tile name). -->
     <string name="tile_label">Add task</string>
-    <!-- Widget picker label for the Today widget. Noun. -->
+    <!-- Widget picker label for the Today widget; noun Today: tasks due today (widget name, not date alone). -->
     <string name="widget_today_label">Today</string>
     <!-- Widget picker description for the Today widget. -->
     <string name="widget_today_description">Tasks due today</string>
@@ -415,39 +415,39 @@
     <string name="widget_preview_2">Buy oat milk</string>
     <!-- Today widget preview row. -->
     <string name="widget_preview_3">Call Sam about Saturday</string>
-    <!-- Quick add: voice input button description. Verb phrase. -->
+    <!-- QuickAddBar voice button content description; verb phrase Speak a task: dictate a new task aloud. -->
     <string name="voice_input">Speak a task</string>
 
-    <!-- Name of the local calendar holding mirrored tasks. Noun. -->
+    <!-- CalendarMirror local calendar name; noun: the read-only calendar holding mirrored tasks, named Tasks. -->
     <string name="calendar_name">Tasks</string>
     <!-- Settings section header for sync and calendar. Noun. -->
     <string name="settings_sync">Sync</string>
     <!-- Settings: calendar mirror toggle. Verb phrase. -->
     <string name="settings_calendar_mirror">Show tasks in calendar</string>
-    <!-- Settings: calendar mirror explanation. -->
+    <!-- Sync settings explanation; sentence: mirror due tasks to a read-only local calendar. -->
     <string name="settings_calendar_mirror_summary">Mirror due tasks to a read-only calendar</string>
     <!-- Settings: EverySync sync status row title. Proper noun. -->
     <string name="settings_everysync">EverySync</string>
-    <!-- Settings: sync status when never synced. -->
+    <!-- Sync settings status when EverySync was never set up; sentence prompting setup in EverySync. -->
     <string name="settings_everysync_never">Set up sync in EverySync</string>
     <!-- Settings: local changes not yet synced. -->
     <plurals name="pending_changes">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> change waiting</item>
         <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> changes waiting</item>
     </plurals>
-    <!-- Settings: import row title. Verb phrase. -->
+    <!-- Data settings row; verb phrase: bring tasks in from a file (not goods import). -->
     <string name="import_tasks">Import tasks</string>
-    <!-- Settings: import row explanation. -->
+    <!-- Data settings explanation under Import tasks; noun list: supported file formats todo.txt, CSV or iCalendar. -->
     <string name="import_summary">todo.txt, CSV, or iCalendar</string>
-    <!-- Settings: export as todo.txt. Verb phrase. -->
+    <!-- Data settings row; verb phrase: write tasks out as a todo.txt file. -->
     <string name="export_todo_txt">Export as todo.txt</string>
-    <!-- Settings: export as CSV. Verb phrase. -->
+    <!-- Data settings row; verb phrase: write tasks out as a CSV file. -->
     <string name="export_csv">Export as CSV</string>
-    <!-- Settings: export as iCalendar. Verb phrase. -->
+    <!-- Data settings row; verb phrase: write tasks out as an iCalendar (.ics) file. -->
     <string name="export_ics">Export as iCalendar</string>
-    <!-- Snackbar after exporting. -->
+    <!-- Snackbar after a successful export in Data settings; sentence: the task file was written. -->
     <string name="export_done">Tasks exported</string>
-    <!-- Snackbar when the chosen file had no tasks. -->
+    <!-- Snackbar after picking a file with no tasks; sentence: no tasks were found to import. -->
     <string name="import_nothing">No tasks found</string>
     <!-- Import confirmation title. -->
     <plurals name="import_confirm">
@@ -461,9 +461,9 @@
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> task imported</item>
         <item quantity="other"><xliff:g id="count" example="12">%d</xliff:g> tasks imported</item>
     </plurals>
-    <!-- Snackbar when exporting tasks fails. -->
+    <!-- Snackbar when writing an export file fails; sentence: the export did not complete. -->
     <string name="export_failed">Export failed</string>
-    <!-- Snackbar when importing tasks fails. -->
+    <!-- Snackbar when reading an import file fails; sentence: the import did not complete. -->
     <string name="import_failed">Import failed</string>
     <!-- Snackbar when no speech recognition app can handle voice input. -->
     <string name="voice_input_unavailable">Voice input is not available</string>
@@ -471,9 +471,9 @@
     <string name="file_picker_unavailable">No file picker available</string>
     <!-- Two-pane detail placeholder prompt before a task is selected. -->
     <string name="select_task_prompt">Select a task to view or edit its details</string>
-    <!-- Two-pane detail placeholder button to create a task. Verb phrase. -->
+    <!-- Two-pane detail placeholder button; noun phrase New task: create a task (not a job assignment). -->
     <string name="new_task">New task</string>
-    <!-- Accessibility long-click label on a task row to toggle multi-select. Verb. -->
+    <!-- Accessibility long-press action on a task row; verb: select this task for multi-select (not choose in general). -->
     <string name="action_select">Select</string>
     <!-- Accessibility state for an expanded collapsible section. Adjective. -->
     <string name="state_expanded">Expanded</string>
@@ -503,7 +503,8 @@
     <string name="list_color_purple">Purple</string>
     <!-- Accessibility name for list color swatch: brown. -->
     <string name="list_color_brown">Brown</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Dialog dismiss button (delete, list, picker and editor dialogs); verb: abandon without applying changes. -->
     <string name="cancel">Cancel</string>
+    <!-- TodoLoadingScreen search field placeholder when no view title yet; verb/noun: find tasks by text. -->
     <string name="search">Search</string>
 </resources>

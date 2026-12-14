@@ -1,102 +1,118 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name displayed in launcher -->
+    <!-- App name displayed in launcher "notes" here means written notes in this app, not musical notes. -->
     <string name="app_name">Notes</string>
-    <!-- NotePage: Placeholder hint for note title field. Noun. -->
+    <!-- NotePage: Placeholder hint for note title field. Noun. "title" here means a heading/title text, not a job title or title deed. -->
     <string name="title">Title</string>
     <!-- Fallback title for a note with no title. Adjective. -->
     <string name="untitled">Untitled</string>
-    <!-- NotesList: empty state when the user has no notes yet. -->
+    <!-- NotesList: empty state when the user has no notes yet. "notes" here means written notes in this app, not musical notes. -->
     <string name="no_notes_yet">No notes yet</string>
-    <!-- NotePage: Block type label for ink drawing. Noun. -->
+    <!-- NotePage: Block type label for ink drawing. Noun. "drawing" here means an ink drawing/sketch, not drawing a card or lottery. -->
     <string name="drawing">Drawing</string>
-    <!-- NotePage: Button to add an image block. Verb phrase. -->
+    <!-- NotePage: Button to add an image block. Verb phrase. "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_image">Add image</string>
-    <!-- NotePage: Button to add a drawing/ink block. Verb phrase. -->
+    <!-- NotePage: Button to add a drawing/ink block. Verb phrase. "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_drawing">Add drawing</string>
-    <!-- ExternalNoteScreen: Toast after external file saved -->
+    <!-- ExternalNoteScreen: Toast after external file saved "file" here means a document/file on storage, not to file something away. -->
     <string name="external_saved">Saved to file</string>
-    <!-- ExternalNoteScreen: Error toast when file could not be saved, read-only -->
+    <!-- ExternalNoteScreen: Error toast when file could not be saved, read-only "save" here means write/save to storage, not rescue someone. -->
     <string name="external_save_failed">Couldn\'t save (file may be read-only)</string>
-    <!-- ExternalNoteScreen: Error toast when file could not be opened -->
+    <!-- ExternalNoteScreen: Error toast when file could not be opened "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="external_read_failed">Couldn\'t open file</string>
 
-    <!-- NotePage: Clipboard label for note content. Noun, lowercase intentional. -->
+    <!-- NotePage: Clipboard label for note content. Noun, lowercase intentional. "note" here means a written note in this app, not a musical note. -->
     <string name="note">note</string>
+    <!-- Note: user sees or taps "Share Note"; "share" here means send/share with another app or person, not a portion/part. -->
     <string name="share_note">Share Note</string>
-    <!-- NotePage tag row: placeholder of the field that adds a tag to the note. Verb phrase. -->
+    <!-- NotePage tag row: placeholder of the field that adds a tag to the note. Verb phrase. "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_tag">Add tag</string>
-    <!-- NotePage tag row: accessibility label of the x on a tag chip. %1$s is the tag. -->
+    <!-- NotePage tag row: accessibility label of the x on a tag chip. %1$s is the tag. "remove" here means remove/delete an item, not move to another place. -->
     <string name="remove_tag">Remove tag %1$s</string>
-    <!-- NotePage tag row: shown instead of the add field once a note has the maximum number of tags. -->
+    <!-- NotePage tag row: shown instead of the add field once a note has the maximum number of tags. "tag" here means a label/tag on an item, not the game of tag. -->
     <plurals name="tag_limit_reached">
         <item quantity="one">Up to %1$d tag</item>
         <item quantity="other">Up to %1$d tags</item>
     </plurals>
-    <!-- NotesList filter row: accessibility action for long-pressing a tag chip (opens Rename / Delete). -->
+    <!-- NotesList filter row: accessibility action for long-pressing a tag chip (opens Rename / Delete). "tag" here means a label/tag on an item, not the game of tag. -->
     <string name="tag_options">Tag options</string>
     <!-- NotesList: empty state when a search matches nothing. %1$s is the query. -->
     <string name="no_results_for">No results for \"%1$s\"</string>
-    <!-- NotesList: clears the current search from the no-results empty state. -->
+    <!-- NotesList: clears the current search from the no-results empty state. "clear" here means erase/remove what is shown or entered, not cloudless sky. -->
     <string name="clear_search">Clear search</string>
-    <!-- Rename tag dialog: title. -->
+    <!-- Rename tag dialog: title. "tag" here means a label/tag on an item, not the game of tag. -->
     <string name="rename_tag_title">Rename tag</string>
-    <!-- Rename tag dialog: text field label. Noun. -->
+    <!-- Rename tag dialog: text field label. Noun. "tag" here means a label/tag on an item, not the game of tag. -->
     <string name="tag_name">Tag name</string>
-    <!-- Rename tag dialog: shown when the new name is an existing tag. %1$s is that tag. -->
+    <!-- Rename tag dialog: shown when the new name is an existing tag. %1$s is that tag. "tag" here means a label/tag on an item, not the game of tag. -->
     <string name="rename_tag_merges">Merges into \"%1$s\"</string>
-    <!-- Delete tag dialog: title. %1$s is the tag. -->
+    <!-- Delete tag dialog: title. %1$s is the tag. "delete" here means permanently delete. -->
     <string name="delete_tag_title">Delete tag \"%1$s\"?</string>
-    <!-- Delete tag dialog: body. %1$d is how many notes carry the tag. -->
+    <!-- Delete tag dialog: body. %1$d is how many notes carry the tag. "tag" here means a label/tag on an item, not the game of tag. -->
     <plurals name="delete_tag_message">
         <item quantity="one">Removes tag from %1$d note; note is kept.</item>
         <item quantity="other">Removes tag from %1$d notes; notes are kept.</item>
     </plurals>
-    <!-- Wide-screen detail placeholder when no note is open. -->
+    <!-- Wide-screen detail placeholder when no note is open. "note" here means a written note in this app, not a musical note. -->
     <string name="select_note_prompt">Select a note or create a new one</string>
-    <!-- Wide-screen detail placeholder primary button. Verb phrase. -->
+    <!-- Wide-screen detail placeholder primary button. Verb phrase. "new" here means create or newly made, not brand-new in condition only. -->
     <string name="new_note">New note</string>
     <!-- NotePage: Error message when importing an image fails. -->
     <string name="import_image_failed">Couldn\'t import image</string>
-    <!-- NotePage: Error message when copying a note to clipboard fails. -->
+    <!-- NotePage: Error message when copying a note to clipboard fails. "note" here means a written note in this app, not a musical note. -->
     <string name="copy_note_failed">Couldn\'t copy note</string>
-    <!-- NotesViewModel: Error message when preparing a note share fails. -->
+    <!-- NotesViewModel: Error message when preparing a note share fails. "share" here means send/share with another app or person, not a portion/part. -->
     <string name="share_note_failed">Couldn\'t share note</string>
-    <!-- NotesViewModel: Error message when importing dropped files fails or skips oversized files. -->
+    <!-- NotesViewModel: Error message when importing dropped files fails or skips oversized files. "file" here means a document/file on storage, not to file something away. -->
     <string name="import_file_failed">Couldn\'t import file</string>
-    <!-- NotesListScreen: Accessibility label for long-pressing a note to start multi-select. -->
+    <!-- NotesListScreen: Accessibility label for long-pressing a note to start multi-select. "note" here means a written note in this app, not a musical note. -->
     <string name="select_note">Select note</string>
-    <!-- NotesListScreen: Accessibility announcement for how many notes are selected. -->
+    <!-- NotesListScreen: Accessibility announcement for how many notes are selected. "note" here means a written note in this app, not a musical note. -->
     <plurals name="selected_notes_count">
         <item quantity="one">%1$d note selected</item>
         <item quantity="other">%1$d notes selected</item>
     </plurals>
-    <!-- NoteScreen: Accessibility label for tapping whitespace below blocks to focus editor. -->
+    <!-- NoteScreen: Accessibility label for tapping whitespace below blocks to focus editor. "edit" here means change/modify content, not an edited edition. -->
     <string name="edit_note_body">Edit note body</string>
-    <!-- ImageBlock: Accessibility content description for an embedded note image. -->
+    <!-- ImageBlock: Accessibility content description for an embedded note image. "note" here means a written note in this app, not a musical note. -->
     <string name="note_image">Note image</string>
-    <!-- InkBlock: Accessibility label for tapping a drawing preview to edit it. -->
+    <!-- InkBlock: Accessibility label for tapping a drawing preview to edit it. "edit" here means change/modify content, not an edited edition. -->
     <string name="edit_drawing">Edit drawing</string>
     <!-- InkEditor: Tool labels for TalkBack. -->
     <string name="ink_tool_pen">Pen</string>
+    <!-- InkEditor: user sees or taps "Highlighter". -->
     <string name="ink_tool_highlighter">Highlighter</string>
+    <!-- InkEditor: user sees or taps "Eraser". -->
     <string name="ink_tool_eraser">Eraser</string>
     <!-- InkEditor: Slider accessibility label. -->
     <string name="ink_stroke_width">Stroke width</string>
     <!-- InkEditor: Preset ink color names for TalkBack. -->
     <string name="ink_color_slate">Slate</string>
+    <!-- InkEditor: user sees or taps "Silver". -->
     <string name="ink_color_silver">Silver</string>
+    <!-- InkEditor: user sees or taps "Red". -->
     <string name="ink_color_red">Red</string>
+    <!-- InkEditor: user sees or taps "Orange". -->
     <string name="ink_color_orange">Orange</string>
+    <!-- InkEditor: user sees or taps "Yellow". -->
     <string name="ink_color_yellow">Yellow</string>
+    <!-- InkEditor: user sees or taps "Green". -->
     <string name="ink_color_green">Green</string>
+    <!-- InkEditor: user sees or taps "Blue". -->
     <string name="ink_color_blue">Blue</string>
+    <!-- InkEditor: user sees or taps "Purple". -->
     <string name="ink_color_purple">Purple</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="all">All</string>
+    <!-- RenameTag: user sees or taps "Cancel". -->
     <string name="cancel">Cancel</string>
+    <!-- TagFilterRow: user sees or taps "Delete"; "delete" here means permanently delete. -->
     <string name="delete">Delete</string>
+    <!-- InkEditor: user sees or taps "Done". -->
     <string name="done">Done</string>
+    <!-- Note: user sees or taps "No app can open this link"; "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="no_app_found">No app can open this link</string>
+    <!-- TagFilterRow: user sees or taps "Rename". -->
     <string name="rename">Rename</string>
+    <!-- NotesList: user sees or taps "Search"; "search" here means look up by typing a query (verb/noun for the search action), not a physical search of a place. -->
     <string name="search">Search</string>
 </resources>

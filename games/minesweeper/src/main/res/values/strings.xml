@@ -1,112 +1,123 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- Manifest / HomeScreen TopAppBar: App name. Noun, proper -->
+    <!-- Manifest / HomeScreen TopAppBar: app name; mine = explosive device in the mine-clearing game, not possessive pronoun. Proper noun -->
     <string name="app_name" translatable="false">Minesweeper</string>
 
-    <!-- HomeScreen: Section heading above the per-size statistics cards. Noun -->
+    <!-- HomeScreen: heading above per-size statistics cards; statistics = games won/played and best times. Noun -->
     <string name="stats_heading">Statistics</string>
-    <!-- GameConfigDialog: Title of the size and density picker dialog. Noun phrase -->
+    <!-- GameConfigDialog: title of size/density picker; field = minefield grid/board, not meadow or academic field. Noun phrase -->
     <string name="new_field">New Field</string>
-    <!-- GameConfigDialog: Label above the field size segmented buttons. Noun -->
+    <!-- GameConfigDialog: label above field-size segmented buttons; field = minefield grid dimensions. Noun -->
     <string name="field_size">Field size</string>
-    <!-- GameConfigDialog: Label above the mine density segmented buttons. Noun -->
+    <!-- GameConfigDialog: label above mine-density buttons; Mines = count of explosive mines, not possessive pronoun. Noun -->
     <string name="difficulty">Mines</string>
 
-    <!-- GameConfigDialog: Smallest field, 8 columns by 10 rows. Adjective -->
+    <!-- DisplayNames/GameConfigDialog: smallest field, 8x10 cells; small = board dimensions, not difficulty. Adjective -->
     <string name="size_small">Small</string>
-    <!-- GameConfigDialog: Largest field, 12 columns by 18 rows. Adjective -->
+    <!-- DisplayNames/GameConfigDialog: largest field, 12x18 cells; large = board dimensions, not difficulty. Adjective -->
     <string name="size_large">Large</string>
 
-    <!-- GameConfigDialog: Highest mine density, close to a quarter of the field. Adjective -->
+    <!-- DisplayNames/GameConfigDialog: highest mine density (~quarter of field); expert = hardest difficulty level, not a person. Adjective -->
     <string name="difficulty_expert">Expert</string>
 
-    <!-- GameBoardScreen: Hint under the field explaining the two gestures. Imperative sentence -->
+    <!-- GameBoardScreen: hint under field; tap opens cell, long-press to flag = mark suspected mine (flag marker, not banner). Imperative -->
     <string name="how_to_play">Tap to open, long press to flag</string>
-    <!-- GameBoardScreen: Hint under the field while flag mode is selected, before the first move. Imperative sentence -->
+    <!-- GameBoardScreen: hint in flag mode before first move; flag = mark suspected mine (verb, not banner); first tap opens safely. Imperative -->
     <string name="how_to_play_flag">First tap opens; tap to flag, long press to open</string>
-    <!-- TapModeToggle: Tap uncovers a cell. Verb, imperative -->
+    <!-- TapModeToggle/GameBoardScreen: mode where tap digs = uncovers a cell (not excavating soil). Verb, imperative -->
     <string name="mode_dig">Dig</string>
-    <!-- TapModeToggle: Tap plants a flag on a suspected mine. Noun used as a verb, imperative -->
+    <!-- TapModeToggle/GameBoardScreen: mode where tap flags = marks suspected mine with flag marker (not banner). Verb, imperative -->
     <string name="mode_flag">Flag</string>
-    <!-- GameBoardScreen TopAppBar: Subtitle giving the total mine count, after the size name. Quantified noun -->
+    <!-- GameBoardScreen TopAppBar: subtitle total mine count after size name; mine = explosive device, not possessive. Plurals, quantified noun -->
     <plurals name="mine_count">
         <!-- Singular, only reachable on the very smallest field at the lowest density -->
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> mine</item>
         <item quantity="other"><xliff:g id="count" example="21">%1$d</xliff:g> mines</item>
     </plurals>
-    <!-- GameBoardScreen action bar: Abandons the field, recorded as a loss. Verb phrase -->
+    <!-- GameBoardScreen action bar: button abandons field, recorded as loss; give up = surrender/quit game, not donate. Verb phrase -->
     <string name="give_up">Give Up</string>
-    <!-- GameBoardScreen restart confirmation: Title asking whether to throw away the field in progress. Question -->
+    <!-- GameBoardScreen restart confirmation: title asking to discard current field; field = minefield board in progress. Question -->
     <string name="confirm_new_field_title">Start a new field?</string>
-    <!-- GameBoardScreen restart confirmation: Explains the current field is discarded. Sentence -->
+    <!-- GameBoardScreen restart confirmation: explains current minefield board will be discarded. Sentence -->
     <string name="confirm_new_field_message">Your current field will be discarded.</string>
-    <!-- GameBoardScreen give-up confirmation: Title asking whether to abandon the field. Question -->
+    <!-- GameBoardScreen give-up confirmation: title asking to abandon current minefield board. Question -->
     <string name="confirm_give_up_title">Give up this field?</string>
-    <!-- GameBoardScreen give-up confirmation: Explains abandoning counts as a loss. Sentence -->
+    <!-- GameBoardScreen give-up confirmation: explains abandoning this game counts as a loss. Sentence -->
     <string name="confirm_give_up_message">This counts as a loss.</string>
 
-    <!-- WinOverlay: Celebratory title shown when the field is cleared. Declarative -->
+    <!-- GameBoardScreen win overlay: celebratory title when field is completed; cleared = won/completed, not emptied or deleted. Exclamation -->
     <string name="cleared">Field Cleared!</string>
-    <!-- LossOverlay: Title shown when a mine is opened. Declarative, sympathetic -->
+    <!-- GameBoardScreen loss overlay: title when a mine explodes; Boom = explosion sound/effect, not economic boom. Exclamation -->
     <string name="boom">Boom!</string>
-    <!-- HomeScreen stat card: Label under the cleared-of-played ratio. Verb past participle -->
+    <!-- HomeScreen stat card: label under cleared-of-played ratio; cleared = games won/completed, not deleted. Past participle -->
     <string name="cleared_count">cleared</string>
 
-    <!-- GameBoardScreen: Content description of a covered cell. Adjective -->
+    <!-- MineFieldGrid/GameBoardScreen: TalkBack description of a covered cell; covered = unopened/hidden cell, not insured. Adjective -->
     <string name="cd_covered">Covered</string>
-    <!-- GameBoardScreen: Content description of a flagged cell. Verb past participle -->
+    <!-- MineFieldGrid/GameBoardScreen: TalkBack description of flagged cell; flagged = marked as suspected mine (flag marker, not banner). Participle -->
     <string name="cd_flagged">Flagged</string>
-    <!-- GameBoardScreen: Content description, after a loss, of a flag the player put on a cell with no mine. Noun phrase -->
+    <!-- MineFieldGrid after loss: TalkBack description of flag on cell with no mine; flag = player mine marker, mine = explosive device. Noun phrase -->
     <string name="cd_wrong_flag">Wrong flag, no mine</string>
-    <!-- GameBoardScreen: Content description of a revealed mine. Noun -->
+    <!-- MineFieldGrid after loss: TalkBack description of revealed mine; mine = explosive device, not possessive pronoun or excavation. Noun -->
     <string name="cd_mine">Mine</string>
-    <!-- GameBoardScreen: Content description of the mine that exploded and ended the game. Noun phrase -->
+    <!-- MineFieldGrid after loss: TalkBack description of detonated mine that ended game; mine = explosive device, not possessive. Noun phrase -->
     <string name="cd_exploded_mine">Exploded mine</string>
-    <!-- GameBoardScreen: Content description of an open cell touching no mines. Adjective -->
+    <!-- MineFieldGrid/GameBoardScreen: TalkBack description of open cell touching no mines; empty = zero adjacent mines. Adjective -->
     <string name="cd_empty">Empty</string>
-    <!-- GameBoardScreen: Content description of an open cell, giving its mine count. %1$d = number of adjacent mines, 1 to 8, e.g. 3 -->
+    <!-- MineFieldGrid/GameBoardScreen: TalkBack description of open cell adjacent-mine count; mine = explosive device, not possessive. Plurals, %1$d=1-8 -->
     <plurals name="cd_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> mine nearby</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> mines nearby</item>
     </plurals>
-    <!-- GameBoardScreen: Content description prefix locating a cell. %1$d = row number starting at 1, e.g. 4. %2$d = column number starting at 1, e.g. 6 -->
+    <!-- MineFieldGrid/GameBoardScreen: TalkBack prefix locating cell; row/column = grid coordinates from 1. %1$d=row, %2$d=column -->
     <string name="cd_position">Row <xliff:g id="row" example="4">%1$d</xliff:g>, column <xliff:g id="column" example="6">%2$d</xliff:g></string>
-    <!-- GameBoardScreen: TalkBack description for remaining unflagged mines. %1$d = count >= 0 -->
+    <!-- GameBoardScreen flag counter: TalkBack description of remaining unflagged mines; mine = explosive device, not possessive. Plurals, %1$d&gt;=0 -->
     <plurals name="cd_mines_remaining">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> mine remaining</item>
         <item quantity="other"><xliff:g id="count" example="21">%1$d</xliff:g> mines remaining</item>
     </plurals>
-    <!-- GameBoardScreen: TalkBack description when more flags are placed than mines exist. %1$d = excess flags >= 1 -->
+    <!-- GameBoardScreen flag counter: TalkBack when flags exceed mines; over-flagged = too many mine markers placed. Plurals, %1$d=excess&gt;=1 -->
     <plurals name="cd_overflagged">
         <item quantity="one">Over-flagged by <xliff:g id="count" example="1">%1$d</xliff:g> mine</item>
         <item quantity="other">Over-flagged by <xliff:g id="count" example="2">%1$d</xliff:g> mines</item>
     </plurals>
-    <!-- GameBoardScreen: TalkBack description for the game timer in the app bar. %1$s = formatted duration e.g. 01:05 -->
+    <!-- GameBoardScreen app bar: TalkBack description of timer; elapsed time = play duration, not time of day. %1$s=duration e.g. 01:05 -->
     <string name="cd_elapsed_time">Elapsed time: <xliff:g id="time" example="01:05">%1$s</xliff:g></string>
-    <!-- GameBoardScreen: TalkBack description for each Dig/Flag mode button. %1$s = Dig or Flag -->
+    <!-- GameBoardScreen TapModeToggle: TalkBack label for Dig/Flag button; dig=uncover cell, flag=mark mine. %1$s=Dig or Flag -->
     <string name="cd_tap_mode_option">Tap mode: <xliff:g id="mode" example="Dig">%1$s</xliff:g></string>
-    <!-- MineFieldGrid: TalkBack action label for digging a cell. Verb, imperative -->
+    <!-- MineFieldGrid: TalkBack action to dig = uncover a covered cell (not excavate soil). Verb, imperative -->
     <string name="cd_action_dig">Dig</string>
-    <!-- MineFieldGrid: TalkBack action label for toggling a flag on a cell. Verb, imperative -->
+    <!-- MineFieldGrid: TalkBack action to flag = toggle mine marker on a cell (flag marker, not banner). Verb, imperative -->
     <string name="cd_action_flag">Flag</string>
-    <!-- MineFieldGrid: TalkBack action label for chording a revealed number cell. Verb phrase -->
+    <!-- MineFieldGrid: TalkBack action on revealed number to open neighbours; chord = Minesweeper technique, not musical chord. Verb phrase -->
     <string name="cd_action_chord">Open neighbours</string>
-    <!-- GameConfigDialog: TalkBack summary of the selected mine count and board size. %1$d = mines, %2$d = total cells -->
+    <!-- GameConfigDialog: TalkBack summary of chosen setup; mines = explosive count, cells = grid squares. %1$d=mines, %2$d=cells -->
     <string name="cd_mine_summary"><xliff:g id="mines" example="21">%1$d</xliff:g> mines in <xliff:g id="cells" example="140">%2$d</xliff:g> cells</string>
-    <!-- HomeScreen: TalkBack summary of a size statistics card without a best time. %1$s = size name, %2$d = won, %3$d = played -->
+    <!-- HomeScreen stat card: TalkBack summary without best time; cleared = games won. %1$s=size name, %2$d=won, %3$d=played -->
     <string name="cd_size_stats"><xliff:g id="size" example="Medium">%1$s</xliff:g>, <xliff:g id="won" example="3">%2$d</xliff:g> of <xliff:g id="played" example="5">%3$d</xliff:g> cleared</string>
-    <!-- HomeScreen: TalkBack summary of a size statistics card with a best time. %1$s = size name, %2$d = won, %3$d = played, %4$s = formatted best time -->
+    <!-- HomeScreen stat card: TalkBack summary with best time; cleared = won, best time = fastest win duration. %1$s=size, %2$d=won, %3$d=played, %4$s=time -->
     <string name="cd_size_stats_with_best"><xliff:g id="size" example="Medium">%1$s</xliff:g>, <xliff:g id="won" example="3">%2$d</xliff:g> of <xliff:g id="played" example="5">%3$d</xliff:g> cleared, best time <xliff:g id="best" example="00:45">%4$s</xliff:g></string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- GameConfigDialog dismiss button: returns without starting a game; Back = navigation return, not body back or reverse side. Button label -->
     <string name="back">Back</string>
+    <!-- GameBoardScreen confirmation dialogs: dismiss button keeping current game; Cancel = abort dialog, not cancel a subscription/order. Button -->
     <string name="cancel">Cancel</string>
+    <!-- HomeScreen: button resuming an in-progress saved field; Continue = resume existing game, not start a new one. Button label -->
     <string name="continue_label">Continue</string>
+    <!-- DisplayNames/GameConfigDialog: lowest difficulty, fewest mines; easy = low difficulty, not physically effortless object. Adjective -->
     <string name="easy">Easy</string>
+    <!-- GameBoardScreen win/loss overlay (GameResultOverlay): button leaving board/result to home; Back = navigation return, not body back. Button -->
     <string name="game_back">Back</string>
+    <!-- GameBoardScreen win/loss overlay (GameResultOverlay): button starting a fresh field after game ends; Play Again = restart game. Button -->
     <string name="game_play_again">Play Again</string>
+    <!-- GameBoardScreen win overlay: label before elapsed duration on a win; Time = elapsed play duration, not time of day. Noun label -->
     <string name="game_time">Time</string>
+    <!-- DisplayNames/GameConfigDialog: high difficulty, many mines; hard = difficult level, not physically hard/solid. Adjective -->
     <string name="hard">Hard</string>
+    <!-- DisplayNames: middle board size and middle difficulty; medium = intermediate size/level, not a psychic or artistic medium. Adjective -->
     <string name="medium">Medium</string>
+    <!-- HomeScreen and GameConfigDialog confirm button: starts a fresh minefield game; New Game = new board/match, not a new app. Button label -->
     <string name="new_game">New Game</string>
+    <!-- Navigation/Game Center screen: title of achievements hub; Game Center = games/achievements hub, not a physical centre. Noun phrase -->
     <string name="title_game_center">Game Center</string>
 </resources>

@@ -15,13 +15,21 @@
     <string name="unknown_artist">Unknown Artist</string>
     <!-- NowPlaying: Shown when track has no embedded lyrics -->
     <string name="no_lyrics_available">No lyrics available</string>
+    <!-- Songs tab: empty-state title when no songs are on the device. A song here is an audio track/file. -->
     <string name="empty_songs_title">No songs yet</string>
+    <!-- Songs tab: empty-state supporting text under the No songs yet title when the device library is empty. -->
     <string name="empty_songs_message">Music on this device will appear here.</string>
+    <!-- Albums content: empty-state title when no albums are on the device. -->
     <string name="empty_albums_title">No albums yet</string>
+    <!-- Albums content: empty-state supporting text under the No albums yet title when the device library is empty. -->
     <string name="empty_albums_message">Albums on this device will appear here.</string>
+    <!-- Artists content: empty-state title when no artists are on the device. -->
     <string name="empty_artists_title">No artists yet</string>
+    <!-- Artists content: empty-state supporting text under the No artists yet title when the device library is empty. -->
     <string name="empty_artists_message">Artists on this device will appear here.</string>
+    <!-- Playlists content: empty-state title when the user has created no playlists yet. -->
     <string name="empty_playlists_title">No playlists yet</string>
+    <!-- Playlists content: empty-state supporting text under the No playlists yet title; playlists the user creates appear here. -->
     <string name="empty_playlists_message">Playlists you create will appear here.</string>
 
     <!-- Detail screen: Overline label for album type. Noun. -->
@@ -82,43 +90,70 @@
 
     <!-- NowPlaying / wide layout pane tabs -->
     <string name="label_queue">Queue</string>
+    <!-- Now Playing wide-layout pane tab: shows the current song's lyrics. Lyrics means the song's sung words/text. -->
     <string name="label_lyrics">Lyrics</string>
 
     <!-- Cast status messages -->
     <string name="cast_connect_failed">Could not start casting</string>
+    <!-- Cast button: message shown when the Cast device picker cannot open. Cast means streaming audio to a TV/speaker, not actors. -->
     <string name="cast_picker_unavailable">Cast picker unavailable</string>
 
     <!-- Audio preview popup fallback title and error -->
     <string name="audio_preview_default_title">Audio</string>
+    <!-- Audio preview popup: error text shown when the previewed audio file fails to play back. -->
     <string name="audio_preview_error">Unable to play audio</string>
 
     <!-- Accessibility descriptions and action labels -->
     <string name="a11y_show_lyrics">Show lyrics</string>
+    <!-- Now Playing: accessibility label for the toggle that switches the view from lyrics back to album art (cover image). -->
     <string name="a11y_show_album_art">Show album art</string>
+    <!-- Now Playing and audio preview: accessibility description for the playback-position slider. Seek means moving the playback position. -->
     <string name="a11y_seek_bar">Playback position</string>
+    <!-- Now Playing and audio preview: accessibility readout of slider position. %1$s=current position, %2$s=total duration. -->
     <string name="a11y_seek_position"><xliff:g id="position" example="1:00">%1$s</xliff:g> of <xliff:g id="duration" example="4:00">%2$s</xliff:g></string>
+    <!-- Now Playing transport: accessibility state for the repeat button when repeat is off. Repeat means looping playback, not saying again. -->
     <string name="a11y_repeat_off">Repeat off</string>
+    <!-- Now Playing transport: accessibility state for the repeat button when the whole queue/list repeats at the end. -->
     <string name="a11y_repeat_all">Repeat all</string>
+    <!-- Now Playing transport: accessibility state for the repeat button when the current track loops. A track is a song/audio file. -->
     <string name="a11y_repeat_one">Repeat one</string>
+    <!-- Now Playing transport: accessibility state for the shuffle button when shuffle is on. Shuffle means playing in random order. -->
     <string name="a11y_shuffle_on">Shuffle on</string>
+    <!-- Now Playing transport: accessibility state for the shuffle button when shuffle is off and tracks play in list order. -->
     <string name="a11y_shuffle_off">Shuffle off</string>
+    <!-- Mini-player bar: accessibility label for tapping it to open the full Now Playing screen for the current track. -->
     <string name="a11y_open_now_playing">Open now playing</string>
+    <!-- Album detail and Now Playing: accessibility label for a tap target that opens the artist's page. -->
     <string name="a11y_open_artist">Open artist</string>
+    <!-- Now Playing: accessibility label for a tap target that opens the album's detail page. -->
     <string name="a11y_open_album">Open album</string>
+    <!-- Shuffle floating button: accessibility label; starts shuffled playback of all songs in the library. -->
     <string name="a11y_shuffle_all">Shuffle all songs</string>
+    <!-- Playlist detail: accessibility label for the button that removes a track from this playlist, without deleting the audio file. -->
     <string name="a11y_remove_from_playlist">Remove from playlist</string>
+    <!-- Cast button: accessibility description (live region) while a connection to a Cast device is being established. -->
     <string name="a11y_cast_connecting">Connecting to cast device</string>
+    <!-- Cast button: accessibility description while a track is prepared for casting. %1$s=receiver name; a track is a song, not tracking. -->
     <string name="a11y_cast_preparing">Preparing track for <xliff:g id="receiver" example="Living Room TV">%1$s</xliff:g>, tap to disconnect</string>
+    <!-- Cast button: accessibility description when casting to a device; tapping disconnects. %1$s=receiver (TV/speaker) name. -->
     <string name="a11y_cast_connected_to">Casting to <xliff:g id="receiver" example="Living Room TV">%1$s</xliff:g>, tap to disconnect</string>
+    <!-- Audio preview popup: accessibility click label for the scrim/close action that dismisses the preview without choosing anything. -->
     <string name="a11y_dismiss">Dismiss</string>
 
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Cancel</string>
+    <!-- Create Playlist dialog: confirm button that creates the new playlist. Verb. -->
     <string name="create">Create</string>
+    <!-- Delete Playlist dialog: destructive confirm button that deletes the playlist, not the audio files in it. Verb. -->
     <string name="delete">Delete</string>
+    <!-- Main tabs: label for the Home tab, the library start/songs screen. Noun for the app's start page, not a house or smart home. -->
     <string name="home">Home</string>
+    <!-- Add to Playlist dialog: confirm button that applies the selection. OK here means confirm/apply, not just dismiss. -->
     <string name="ok">OK</string>
+    <!-- Detail screens' Play/Shuffle row: button that starts playback in order. Play means start audio playback, not a stage play or game. -->
     <string name="play">Play</string>
+    <!-- Rename Playlist dialog: confirm button that applies the new playlist name. Verb. -->
     <string name="rename">Rename</string>
+    <!-- Library screens (Songs/Albums/Artists/Playlists): placeholder text in the search field that filters the music library. -->
     <string name="search">Search</string>
 </resources>

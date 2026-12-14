@@ -1,75 +1,147 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- WFF face name in picker and app label. "Watch Create" is this face's proper name, not a "create a watch" action. -->
     <string name="watch_face_name">Watch Create</string>
+    <!-- WFF editor: label for the colour-theme configuration. "Color" here means the face colour palette, not a single colour swatch. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- WFF editor: colour-theme option label. "Multicolor" here means many colours together, not a single hue. -->
     <string name="opt_theme_color_multicolor">Multicolor</string>
+    <!-- WFF editor: colour-theme option label. "Dynamic" here means palette that follows system/dynamic colour, not motion. -->
     <string name="opt_theme_color_dynamic">Dynamic</string>
+    <!-- WFF editor: colour-theme option label. "Fog" here means pale grey-blue palette named for mist, not weather on the face. -->
     <string name="opt_theme_color_fog">Fog</string>
+    <!-- WFF editor: colour-theme option label. "Canyon" here means warm earthy palette named for a canyon, not a location shown. -->
     <string name="opt_theme_color_canyon">Canyon</string>
+    <!-- WFF editor: colour-theme option label. "Olive" here means muted green palette named for the olive colour, not the fruit/food. -->
     <string name="opt_theme_color_olive">Olive</string>
+    <!-- WFF editor: colour-theme option label. "Obsidian" here means dark palette named for black volcanic glass, not the note app. -->
     <string name="opt_theme_color_obsidian">Obsidian</string>
+    <!-- WFF editor: colour-theme option label. "Flare" here means bright accent palette named for a flare of light, not a warning flare. -->
     <string name="opt_theme_color_flare">Flare</string>
+    <!-- WFF editor: colour-theme option label. "Pistachio" here means pale green palette named for the pistachio colour, not the nut/food. -->
     <string name="opt_theme_color_pistachio">Pistachio</string>
+    <!-- WFF editor: colour-theme option label. "Linen" here means soft off-white palette named for linen cloth colour, not bedding. -->
     <string name="opt_theme_color_linen">Linen</string>
+    <!-- WFF editor: colour-theme option label. "Grapefruit" here means pink-orange palette named for the grapefruit colour, not the fruit/food. -->
     <string name="opt_theme_color_grapefruit">Grapefruit</string>
+    <!-- WFF editor: colour-theme option label. "Pigeon" here means grey-blue palette named for pigeon plumage, not the bird. -->
     <string name="opt_theme_color_pigeon">Pigeon</string>
+    <!-- WFF editor: colour-theme option label. "Dusk" here means dim blue-orange palette named for twilight, not a time shown on the face. -->
     <string name="opt_theme_color_dusk">Dusk</string>
+    <!-- WFF editor: colour-theme option label. "Moonstone" here means pale iridescent palette named for the moonstone gem, not the Moon. -->
     <string name="opt_theme_color_moonstone">Moonstone</string>
+    <!-- WFF editor: colour-theme option label. "Ivy" here means green palette named for ivy leaves, not the plant shown. -->
     <string name="opt_theme_color_ivy">Ivy</string>
+    <!-- WFF editor: colour-theme option label. "Porcelain" here means pale smooth palette named for porcelain ceramic colour, not tableware. -->
     <string name="opt_theme_color_porcelain">Porcelain</string>
+    <!-- WFF editor: colour-theme option label. "Iris" here means purple-blue palette named for the iris flower, not the eye or camera iris. -->
     <string name="opt_theme_color_iris">Iris</string>
+    <!-- WFF editor: colour-theme option label. "Lemongrass" here means pale yellow-green palette named for lemongrass, not a herb/food item. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- WFF editor: colour-theme option label. "Jade" here means green palette named for the jade gemstone, not a person name. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- WFF editor: colour-theme option label. "Indigo" here means deep blue-purple palette named for the indigo dye colour. -->
     <string name="opt_theme_color_indigo">Indigo</string>
+    <!-- WFF editor: colour-theme option label. "Peony" here means pink palette named for the peony flower, not a plant shown. -->
     <string name="opt_theme_color_peony">Peony</string>
+    <!-- WFF editor: colour-theme option label. "Terra" here means earthy palette named for terra (earth/clay), not land on the face. -->
     <string name="opt_theme_color_terra">Terra</string>
+    <!-- WFF editor: colour-theme option label. "Pebble" here means grey-beige palette named for a pebble stone colour, not the Pebble watch. -->
     <string name="opt_theme_color_pebble">Pebble</string>
+    <!-- WFF editor: colour-theme option label. "Moss" here means muted green palette named for moss, not a plant shown. -->
     <string name="opt_theme_color_moss">Moss</string>
+    <!-- WFF editor: colour-theme option label. "Meadow" here means fresh green palette named for a meadow, not a location shown. -->
     <string name="opt_theme_color_meadow">Meadow</string>
+    <!-- WFF editor: colour-theme option label. "Glacier" here means icy blue palette named for a glacier, not a location shown. -->
     <string name="opt_theme_color_glacier">Glacier</string>
+    <!-- WFF editor: colour-theme option label. "Atlantic" here means blue palette named for the Atlantic ocean colour, not the ocean shown. -->
     <string name="opt_theme_color_atlantic">Atlantic</string>
+    <!-- WFF editor: colour-theme option label. "Azalea" here means pink palette named for the azalea flower, not a plant shown. -->
     <string name="opt_theme_color_azalea">Azalea</string>
+    <!-- WFF editor: colour-theme option label. "Hibiscus" here means vivid pink-red palette named for the hibiscus flower, not a plant shown. -->
     <string name="opt_theme_color_hibiscus">Hibiscus</string>
+    <!-- WFF editor: colour-theme option label. "Sunflower" here means yellow palette named for the sunflower colour, not a plant shown. -->
     <string name="opt_theme_color_sunflower">Sunflower</string>
+    <!-- WFF editor: colour-theme option label. "Redeye" here means red-accent palette; "Redeye" is the palette name, not a red-eye photo effect or overnight flight. -->
     <string name="opt_theme_color_redeye">Redeye</string>
+    <!-- WFF editor: colour-theme option label. "Bloom" here means bright floral palette named for a bloom (flowering), not a bloom filter effect. -->
     <string name="opt_theme_color_bloom">Bloom</string>
+    <!-- WFF editor: colour-theme option label. "Autumn" here means warm orange-brown palette named for the autumn season, not a date/season shown. -->
     <string name="opt_theme_color_autumn">Autumn</string>
+    <!-- WFF editor: colour-theme option label. "Sonic" here means bright blue palette; "Sonic" is the palette name, not sound or a character. -->
     <string name="opt_theme_color_sonic">Sonic</string>
+    <!-- WFF editor: colour-theme option label. "Cottoncandy" here means pink-blue palette named for cotton candy colour; one-word palette name, not food. -->
     <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <!-- WFF editor: colour-theme option label. "Rosebush" here means pink-green palette named for a rose bush, not a plant shown. -->
     <string name="opt_theme_color_rosebush">Rosebush</string>
+    <!-- WFF editor: colour-theme option label. "Icecream" here means pastel palette; "Icecream" is the one-word palette name, not food. -->
     <string name="opt_theme_color_icecream">Icecream</string>
+    <!-- WFF editor: colour-theme option label. "Cedar" here means warm green-brown palette named for cedar wood colour, not timber. -->
     <string name="opt_theme_color_cedar">Cedar</string>
+    <!-- WFF editor: colour-theme option label. "Jester" here means bright mixed palette; "Jester" is the palette name, not a clown shown. -->
     <string name="opt_theme_color_jester">Jester</string>
+    <!-- WFF editor: colour-theme option label. "Beachball" here means bright multi-colour palette named for a beach ball, not a ball shown. -->
     <string name="opt_theme_color_beachball">Beachball</string>
+    <!-- WFF editor: colour-theme option label. "Ooze" here means bright green palette; "Ooze" is the palette name, not slime shown. -->
     <string name="opt_theme_color_ooze">Ooze</string>
+    <!-- WFF editor: colour-theme option label. "System" here means palette that follows the system theme, not an operating-system setting page. -->
     <string name="opt_theme_color_system">System</string>
+    <!-- WFF editor: colour-theme option label. "Nocturnal" here means dark night palette; "Nocturnal" means night-themed, not a sleep mode. -->
     <string name="opt_theme_color_nocturnal">Nocturnal</string>
+    <!-- WFF editor: colour-theme option label. "Petal" here means soft pink palette named for a flower petal, not a plant part shown. -->
     <string name="opt_theme_color_petal">Petal</string>
+    <!-- WFF editor: colour-theme option label. "Carnival" here means bright festive palette named for a carnival, not an event shown. -->
     <string name="opt_theme_color_carnival">Carnival</string>
+    <!-- WFF editor: colour-theme option label. "Paradise" here means bright tropical palette; "Paradise" is the palette name, not a place shown. -->
     <string name="opt_theme_color_paradise">Paradise</string>
+    <!-- WFF editor: colour-theme option label. "Nightcrawler" here means dark vivid palette; "Nightcrawler" is the palette name, not a worm or character shown. -->
     <string name="opt_theme_color_nightcrawler">Nightcrawler</string>
+    <!-- WFF editor: colour-theme option label. "Cosmic" here means vivid space-toned palette; "Cosmic" means outer-space themed, not astronomy data. -->
     <string name="opt_theme_color_cosmic">Cosmic</string>
+    <!-- WFF editor: colour-theme option label. "Unicorn" here means pastel palette; "Unicorn" is the palette name, not a creature shown. -->
     <string name="opt_theme_color_unicorn">Unicorn</string>
+    <!-- WFF editor: colour-theme option label. "Campari" here means red palette named for the Campari drink colour, not a drink served. -->
     <string name="opt_theme_color_campari">Campari</string>
+    <!-- WFF editor: colour-theme option label. "Terminus" here means green-accent palette; "Terminus" is the palette name, not a station/end point. -->
     <string name="opt_theme_color_terminus">Terminus</string>
+    <!-- WFF editor: colour-theme option label. "Freeze" here means pale icy palette; "Freeze" here means icy/frozen-toned, not stop/freeze the face. -->
     <string name="opt_theme_color_freeze">Freeze</string>
+    <!-- WFF editor: colour-theme option label. "Aquifer" here means blue palette named for an aquifer (water), not a water complication. -->
     <string name="opt_theme_color_aquifer">Aquifer</string>
+    <!-- WFF editor: colour-theme option label. "Sterling" here means silver-grey palette named for sterling silver, not currency. -->
     <string name="opt_theme_color_sterling">Sterling</string>
+    <!-- WFF editor: colour-theme option label. "Parakeet" here means green-blue palette named for parakeet plumage, not the bird shown. -->
     <string name="opt_theme_color_parakeet">Parakeet</string>
+    <!-- WFF editor: colour-theme option label. "Chlorophyll" here means bright green palette named for chlorophyll (leaf pigment), not a science label. -->
     <string name="opt_theme_color_chlorophyll">Chlorophyll</string>
+    <!-- WFF editor: colour-theme option label. "Celadon" here means pale green palette named for celadon ceramic glaze, not tableware. -->
     <string name="opt_theme_color_celadon">Celadon</string>
+    <!-- WFF editor: colour-theme option label. "Vermillion" here means red-orange palette; spelling "Vermillion" is the palette name (vermilion colour), not a typo to fix. -->
     <string name="opt_theme_color_vermillion">Vermillion</string>
+    <!-- WFF editor: colour-theme option label. "Sunbeam" here means warm pale palette named for a sunbeam (light ray), not weather shown. -->
     <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <!-- WFF editor: colour-theme option label. "Montauk" here means blue palette; "Montauk" is the palette proper name, not a place shown. -->
     <string name="opt_theme_color_montauk">Montauk</string>
+    <!-- WFF editor: colour-theme option label. "Algae" here means green palette named for algae, not plants shown on the face. -->
     <string name="opt_theme_color_algae">Algae</string>
+    <!-- WFF editor: colour-theme option label. "Kiwi" here means green palette named for the kiwi fruit colour, not the bird or food item. -->
     <string name="opt_theme_color_kiwi">Kiwi</string>
+    <!-- WFF editor: colour-theme option label. "Icy" here means pale icy palette; "Icy" means ice-toned colours, not slippery/weather state. -->
     <string name="opt_theme_color_icy">Icy</string>
+    <!-- WFF editor: colour-theme option label. "Beetle" here means iridescent palette named for beetle shell colours, not an insect shown. -->
     <string name="opt_theme_color_beetle">Beetle</string>
+    <!-- WFF editor: colour-theme option label. "Tourmaline" here means pink-green palette named for the tourmaline gemstone. -->
     <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <!-- WFF editor: colour-theme option label. "Peacock" here means blue-green palette named for peacock plumage, not the bird shown. -->
     <string name="opt_theme_color_peacock">Peacock</string>
+    <!-- WFF editor: colour-theme option label. "Mariner" here means blue palette; "Mariner" here means sailor/sea-toned palette name, not a person shown. -->
     <string name="opt_theme_color_mariner">Mariner</string>
+    <!-- WFF editor: label for the layout configuration. "Layout" here means arrangement of time/complications on the face, not a page layout. -->
     <string name="cfg_layout">Layout</string>
+    <!-- WFF editor: layout option. "Standard" here means the default face arrangement, not a standard/specification. -->
     <string name="opt_layout_standard">Standard</string>
+    <!-- WFF editor: layout option with complications arranged in arcs. "Arcs" here means curved arc slots, not electric arcs. -->
     <string name="opt_layout_arcs">Arcs</string>
+    <!-- WFF editor: layout option with elements arranged horizontally. "Horizontal" here means left-to-right arrangement. -->
     <string name="opt_layout_horizontal">Horizontal</string>
 </resources>

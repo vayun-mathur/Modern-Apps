@@ -28,9 +28,9 @@
         <item quantity="other">Due in <xliff:g id="count" example="3">%1$d</xliff:g> days</item>
     </plurals>
 
-    <!-- K2RewardPage: Celebratory button with house emoji to return to K2 home. Noun -->
+    <!-- K2RewardPage button: "Home" here means app home screen, not a house; house emoji is decorative. -->
     <string name="home_1">🏠  Home</string>
-    <!-- LessonPage: Section header above video list. Verb -->
+    <!-- LessonPage/K2LessonPage video header/tile: "Watch" here means watch videos (verb), not a wristwatch. -->
     <string name="watch">Watch</string>
     <!-- ParentGatePage: Dialog title for PIN gate protecting parent settings -->
     <string name="grown_ups_only">Grown-ups only</string>
@@ -38,15 +38,15 @@
     <string name="pin">PIN</string>
     <!-- ParentGatePage: Error shown under PIN field when wrong PIN entered -->
     <string name="incorrect_pin">Incorrect PIN</string>
-    <!-- Generic verb. Submit PIN -->
+    <!-- ParentGatePage PIN submit button: "Enter" here means submit the PIN (verb), not enter a place. -->
     <string name="enter">Enter</string>
     <!-- ParentPage: TopAppBar title for parent settings screen -->
     <string name="parent_settings">Parent settings</string>
-    <!-- Generic noun. Field label for learner name -->
+    <!-- ParentPage learner field: "Name" here means the learner's personal name (noun), not a course name. -->
     <string name="name">Name</string>
-    <!-- ParentPage: Dropdown label for grade selection. Noun -->
+    <!-- ParentPage grade dropdown: "Grade" here means school year level (noun), not a test score. -->
     <string name="grade">Grade</string>
-    <!-- ParentPage: Label for band override dropdown to force K2/Explorer/Scholar shell. Noun -->
+    <!-- ParentPage override dropdown: "Band" here means age/level grouping (K2/Explorer/Scholar), not music. -->
     <string name="band_override">Band override</string>
     <!-- ParentPage: Dropdown option for automatic band selection based on grade -->
     <string name="automatic_by_grade">Automatic (by grade)</string>
@@ -54,19 +54,19 @@
     <string name="new_pin">New PIN</string>
     <!-- QuizPage: Text button to reveal next hint for question. Verb phrase -->
     <string name="show_a_hint">Show a hint</string>
-    <!-- QuizPage: Button to check submitted answer. Verb -->
+    <!-- QuizScreen Check button: "Check" here means verify the answer (verb), not a checkmark or cheque. -->
     <string name="check">Check</string>
     <!-- QuizPage: Button to go to next question. Navigation verb -->
     <string name="next">Next</string>
     <!-- QuizPage: Button on last question to finish and grade exercise. Verb -->
     <string name="finish">Finish</string>
-    <!-- QuizPage: Label for generic free-text or numeric answer input. Noun -->
+    <!-- QuizQuestionInputs answer field: "Answer" here means a response to a question (noun), not answering a door. -->
     <string name="answer">Answer</string>
     <!-- ResultsPage: TopAppBar title after grading. Noun -->
     <string name="results">Results</string>
     <!-- ResultsPage: Button to continue learning from results. Verb phrase encouraging -->
     <string name="keep_going">Keep going</string>
-    <!-- Generic noun. Button to return to Scholar Home. Distinct from home_1 which has emoji for K2 -->
+    <!-- ResultsPage button: "Home" here means app home screen (noun), not a house; no emoji, unlike home_1. -->
     <string name="home">Home</string>
     <!-- VideoPlayerPage: Error message when video cannot be loaded -->
     <string name="couldn_t_load_this_video">Couldn\'t load video</string>
@@ -79,7 +79,7 @@
     <string name="my_stickers">My Stickers</string>
     <!-- BadgesPage Scholar/Explorer: Title for achievements list. Noun plural -->
     <string name="badges">Badges</string>
-    <!-- CoursePage: Fallback TopAppBar title when course not found. Noun -->
+    <!-- CoursePage fallback title: "Course" here means a learning course (noun), not a meal or route. -->
     <string name="course">Course</string>
     <!-- CoursePage unit card: Subtitle showing number of lessons in unit. %1$s = count e.g. 5 -->
     <plurals name="lessons">
@@ -140,11 +140,11 @@
     <string name="due">Due <xliff:g id="date" example="May 20">%1$s</xliff:g></string>
     <!-- ParentPage deadline row: Button to set initial due date. Verb phrase -->
     <string name="set_date">Set date</string>
-    <!-- Generic verb. Button to change existing value (deadline or PIN). -->
+    <!-- ParentPage change button: "Change" here means modify a value (verb), not loose coins. -->
     <string name="change">Change</string>
     <!-- Generic confirmation that value was saved. Short status -->
     <string name="saved">Saved</string>
-    <!-- QuizPage: TopAppBar fallback title when exercise title blank. Noun, practice mode -->
+    <!-- QuizPage fallback title: "Practice" here means a practice exercise (noun), not a profession. -->
     <string name="practice">Practice</string>
     <!-- QuizPage: Progress header counting questions. %1$s = current index, %2$s = total -->
     <string name="question_of">Question <xliff:g id="current" example="2">%1$s</xliff:g> of <xliff:g id="total" example="10">%2$s</xliff:g></string>
@@ -158,9 +158,9 @@
     <string name="choose">Choose…</string>
     <!-- ResultsPage score: Summary line showing score. %1$s = correct count, %2$s = total -->
     <string name="correct"><xliff:g id="correct" example="7">%1$s</xliff:g> / <xliff:g id="total" example="10">%2$s</xliff:g> correct</string>
-    <!-- UnitPage: Fallback title when unit not found. Noun -->
+    <!-- UnitPage fallback title: "Unit" here means a curriculum module (noun), not a measurement unit. -->
     <string name="unit">Unit</string>
-    <!-- UnitPage lesson row: Suffix appended when lesson has exercise after videos. Noun with dot separator -->
+    <!-- UnitPage lesson row suffix: "exercise" here means a practice activity (noun), not physical exercise. -->
     <string name="exercise"> · exercise</string>
     <!-- UnitPage: Button/fallback for unit-final quiz challenge. Noun phrase -->
     <string name="unit_quiz">Unit quiz</string>
@@ -220,6 +220,7 @@
     <string name="grade_kindergarten">Kindergarten</string>
     <!-- Grade label: Grade with number. %1$d = grade number e.g. 3 -->
     <string name="grade_number">Grade <xliff:g id="number" example="3">%1$d</xliff:g></string>
+    <!-- K2LessonPage exercise tile: "Play" here means start the interactive exercise (verb), not play a video or a theatre play. -->
     <string name="play">Play</string>
 
     <!-- StarRow: TalkBack description for star mastery row. %1$d = earned, %2$d = max -->
@@ -234,25 +235,32 @@
     </plurals>
     <!-- K2QuizScreen: Content description for speaker narration button -->
     <string name="read_aloud">Read aloud</string>
-    <!-- ParentSettingsControls: Content descriptions for daily goal stepper buttons -->
+    <!-- ParentSettingsControls DailyGoalRow: TalkBack description for the decrease (minus) stepper button. -->
     <string name="decrease_daily_goal">Decrease daily goal</string>
+    <!-- ParentSettingsControls DailyGoalRow: TalkBack description for the increase (plus) stepper button. -->
     <string name="increase_daily_goal">Increase daily goal</string>
-    <!-- QuizQuestionInputs: Content descriptions for ordering reorder buttons. %1$s = item text -->
+    <!-- QuizSequenceInputs ordering row: TalkBack description to move an item up. %1$s = item text -->
     <string name="move_up_item">Move <xliff:g id="item" example="1">%1$s</xliff:g> up</string>
+    <!-- QuizSequenceInputs ordering row: TalkBack description to move an item down. %1$s = item text -->
     <string name="move_down_item">Move <xliff:g id="item" example="1">%1$s</xliff:g> down</string>
     <!-- TracingCanvas: Content description for finger-tracing area. %1$s = glyph -->
     <string name="trace_glyph">Trace <xliff:g id="glyph" example="A">%1$s</xliff:g></string>
-    <!-- BadgesPage: TalkBack state descriptions for badges -->
+    <!-- BadgesPage badge row: TalkBack state when a badge/sticker is earned and unlocked. -->
     <string name="badge_unlocked">Unlocked</string>
+    <!-- BadgesPage badge row: TalkBack state when a badge/sticker is not yet earned and locked. -->
     <string name="badge_locked">Locked</string>
     <!-- VideoPlayerPage: Content description for playback seek slider -->
     <string name="video_seek_bar">Video progress</string>
-    <!-- EducationViewModel: User-facing error messages when Room I/O fails -->
+    <!-- EducationViewModel: Error shown when saving learner/progress changes to Room fails. -->
     <string name="failed_to_save_changes">Could not save changes</string>
+    <!-- EducationViewModel: Error shown when loading learner/progress data from Room fails. -->
     <string name="failed_to_load_data">Could not load progress</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- ParentGatePage/Deadline dialog dismiss button: "Cancel" here means close without saving (verb), not cancel a subscription. -->
     <string name="cancel">Cancel</string>
+    <!-- DeadlineDatePickerDialog confirm button: "OK" here means confirm the chosen date, not a status. -->
     <string name="ok">OK</string>
+    <!-- ParentSettingsControls ChangePinRow button: "Save" here means persist the new PIN (verb), not rescue or save money. -->
     <string name="save">Save</string>
+    <!-- ExplorerHomePage search field placeholder: "Search" here means find topics by typing (verb), not research. -->
     <string name="search">Search</string>
 </resources>

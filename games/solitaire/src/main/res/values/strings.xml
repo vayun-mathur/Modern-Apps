@@ -3,7 +3,7 @@
     <string name="app_name">Solitaire</string>
     <!-- MainActivity: Game mode name Klondike. Noun, proper variant name -->
     <string name="klondike">Klondike</string>
-    <!-- MainActivity: Game mode name Spider (8 suits). Noun, proper -->
+    <!-- MainActivity / GameModeDisplayName: Spider solitaire variant name, not the animal. Noun, proper -->
     <string name="spider">Spider</string>
     <!-- MainActivity: Game mode name FreeCell. Noun, proper -->
     <string name="freecell">FreeCell</string>
@@ -15,11 +15,11 @@
     <string name="confirm_give_up_title">Give up this game?</string>
     <!-- GameBoardScreen give-up confirmation: Explains abandoning counts as a loss. Sentence -->
     <string name="confirm_give_up_message">Counts as a loss.</string>
-    <!-- GameScreen TopAppBar / WinOverlay: Label for move counter HUD. Noun -->
+    <!-- GameScreen TopAppBar / WinOverlay: Label for move counter HUD (moves = actions taken). Noun -->
     <string name="moves">Moves</string>
-    <!-- MainActivity: Klondike draw mode option 1 card. Noun phrase -->
+    <!-- MainActivity / GameConfigDialog: Klondike option to draw (take) 1 card from the stock. Noun phrase -->
     <string name="draw_one">Draw 1</string>
-    <!-- MainActivity: Klondike draw mode option 3 cards. Noun phrase -->
+    <!-- MainActivity / GameConfigDialog: Klondike option to draw (take) 3 cards from the stock. Noun phrase -->
     <string name="draw_three">Draw 3</string>
     <!-- WinOverlay: Title when player wins, celebratory, large bold primary colored. Declarative -->
     <string name="congratulations">Congratulations!</string>
@@ -31,7 +31,7 @@
     <string name="mode_relaxed">Relaxed</string>
     <!-- GameConfigDialog: Caption above the Klondike option row choosing how many times the player may go through the draw pile (stock). Noun phrase -->
     <string name="stock_passes">Stock passes</string>
-    <!-- GameConfigDialog: Spoken label of the Klondike option allowing unlimited passes through the stock (shown as ∞); KlondikeBoard: spoken label of the empty stock in such a game. Noun phrase -->
+    <!-- GameConfigDialog / KlondikeBoard: Spoken label for unlimited passes through the stock (shown as ∞), incl. empty stock. Noun phrase -->
     <string name="passes_unlimited">Unlimited passes</string>
     <!-- GameConfigDialog: Spoken label of a Klondike option allowing %1$d passes through the stock (shown as the bare number). Noun phrase -->
     <plurals name="passes_count">
@@ -75,22 +75,39 @@
     <string name="card_action_deselect">Deselect card</string>
     <!-- DraggableCard: TalkBack action dropping the selected card (or run) onto this card's pile. Verb phrase -->
     <string name="card_action_move_selected_here">Move selected card here</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Ace (value 1). Noun -->
     <string name="rank_ace">Ace</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Two (value 2). Noun -->
     <string name="rank_two">Two</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Three (value 3). Noun -->
     <string name="rank_three">Three</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Four (value 4). Noun -->
     <string name="rank_four">Four</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Five (value 5). Noun -->
     <string name="rank_five">Five</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Six (value 6). Noun -->
     <string name="rank_six">Six</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Seven (value 7). Noun -->
     <string name="rank_seven">Seven</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Eight (value 8). Noun -->
     <string name="rank_eight">Eight</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Nine (value 9). Noun -->
     <string name="rank_nine">Nine</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Ten (value 10). Noun -->
     <string name="rank_ten">Ten</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: face-card rank Jack, not a person. Noun -->
     <string name="rank_jack">Jack</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: face-card rank Queen, not a monarch. Noun -->
     <string name="rank_queen">Queen</string>
+    <!-- DraggableCard rankStringRes, in card_face_up TalkBack: face-card rank King, not a monarch. Noun -->
     <string name="rank_king">King</string>
+    <!-- DraggableCard suitStringRes, in card_face_up TalkBack: suit Hearts (red), not organs. Noun, plural -->
     <string name="suit_hearts">Hearts</string>
+    <!-- DraggableCard suitStringRes, in card_face_up TalkBack: suit Diamonds (red), not gems. Noun, plural -->
     <string name="suit_diamonds">Diamonds</string>
+    <!-- DraggableCard suitStringRes, in card_face_up TalkBack: suit Spades (black), not tools. Noun, plural -->
     <string name="suit_spades">Spades</string>
+    <!-- DraggableCard suitStringRes, in card_face_up TalkBack: suit Clubs (black), not groups/weapons. Noun, plural -->
     <string name="suit_clubs">Clubs</string>
 
     <!-- KlondikeBoard / PyramidBoard: Spoken label of the face-down stock pile showing cards remaining. Noun phrase -->
@@ -100,28 +117,37 @@
     </plurals>
     <!-- KlondikeBoard / PyramidBoard: Spoken label when stock is empty and cannot be recycled. Noun phrase -->
     <string name="stock_empty">Empty stock</string>
-    <!-- KlondikeBoard / PyramidBoard: Spoken label for an empty waste pile. Noun phrase -->
+    <!-- KlondikeBoard / PyramidBoard: Spoken label for an empty waste (discard) pile, not rubbish. Noun phrase -->
     <string name="waste_empty">Empty waste pile</string>
     <!-- SpiderBoard: Spoken label of the Spider stock deal stack showing deals remaining. Noun phrase -->
     <plurals name="spider_stock_deals_left">
         <item quantity="one">Deal from stock, <xliff:g id="count" example="1">%1$d</xliff:g> deal left</item>
         <item quantity="other">Deal from stock, <xliff:g id="count" example="5">%1$d</xliff:g> deals left</item>
     </plurals>
-    <!-- FoundationSlot: Spoken label for an empty suit foundation slot. %1$s = suit name. Noun phrase -->
+    <!-- FoundationSlot: Spoken label for an empty foundation (suit pile built Ace to King, not a base). %1$s = suit name. Noun phrase -->
     <string name="foundation_empty_suit">Empty <xliff:g id="suit" example="Hearts">%1$s</xliff:g> foundation</string>
-    <!-- FreeCellSlot: Spoken label for an empty free cell slot. %1$d = 1-based slot number. Noun phrase -->
+    <!-- FreeCellSlot: Spoken label for an empty free cell (temporary card-holding slot). %1$d = 1-based slot number. Noun phrase -->
     <string name="freecell_empty">Empty free cell <xliff:g id="number" example="1">%1$d</xliff:g></string>
     <!-- TableauColumn / FreeCellTableauColumn: Spoken label for an empty tableau column. %1$d = 1-based column number. Noun phrase -->
     <string name="tableau_empty">Empty column <xliff:g id="number" example="1">%1$d</xliff:g></string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- GameConfigDialog / WinOverlay / HomeScreen: button returning to the previous screen, not the rear. Adverb -->
     <string name="back">Back</string>
+    <!-- GameBoardScreen give-up dialog: dismiss button, keeps the game; not undo. Verb -->
     <string name="cancel">Cancel</string>
+    <!-- HomeScreen: button resuming an in-progress saved game. Verb -->
     <string name="continue_label">Continue</string>
+    <!-- GameConfigDialog Spider suits row: easiest difficulty, 1 suit. Adjective -->
     <string name="easy">Easy</string>
+    <!-- GameConfigDialog Spider suits row: hardest difficulty, 4 suits. Adjective -->
     <string name="hard">Hard</string>
+    <!-- GameConfigDialog Spider suits row: middle difficulty, 2 suits; not size. Adjective -->
     <string name="medium">Medium</string>
+    <!-- GameConfigDialog / HomeScreen / WinOverlay: button starting a fresh deal. Noun phrase -->
     <string name="new_game">New Game</string>
+    <!-- SettingsScreen title: app preferences screen. Noun, plural -->
     <string name="settings">Settings</string>
+    <!-- WinOverlay / GameBoardScreen: label before elapsed game duration, not clock time. Noun -->
     <string name="time">Time</string>
+    <!-- GameActionBar: button reversing the last move, not cancel. Verb -->
     <string name="undo">Undo</string>
 </resources>

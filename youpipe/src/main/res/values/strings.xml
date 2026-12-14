@@ -5,13 +5,13 @@
     <!-- Search bar placeholder hint. Noun, also tab label for search -->
     <!-- Video item + channel header: subscriber count. %1$s = formatted count e.g. 12K. Keep word subscribers lower case -->
     <string name="subscribers_count"><xliff:g id="count" example="12K">%1$s</xliff:g> subscribers</string>
-    <!-- Empty state when recommendations empty, prompts user to watch videos to get personalized feed -->
+    <!-- Empty state when recommendations empty, prompts user to watch videos to get personalized feed "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="empty_recommendations">Watch videos to get recommendations</string>
     <!-- Empty state when user has no subscriptions -->
     <string name="empty_subscriptions">No subscriptions yet</string>
     <!-- Empty state when a feed or channel has no videos -->
     <string name="empty_videos">No videos yet</string>
-    <!-- Empty state when watch history is empty -->
+    <!-- Empty state when watch history is empty "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="empty_history">No watch history yet</string>
     <!-- Empty state when user has no custom playlists -->
     <string name="empty_playlists">No playlists yet</string>
@@ -67,7 +67,7 @@
     <string name="playback_error">Playback stopped. Try again.</string>
     <!-- Snackbar: a subscription backup file is in an unsupported (e.g. encrypted) format. Sentence -->
     <string name="restore_unsupported_format">Unsupported backup format</string>
-    <!-- Button: go back from error dialog. Verb phrase -->
+    <!-- Button: go back from error dialog. Verb phrase "back" here means go to the previous screen, not the rear side of something. -->
     <string name="action_go_back">Go Back</string>
     <!-- Tab label: comments section under video. Noun plural -->
     <string name="label_comments">Comments</string>
@@ -104,7 +104,7 @@
     <!-- Button: unsubscribe from channel. Verb with prefix Un -->
     <string name="action_unsubscribe">Unsubscribe</string>
 
-    <!-- TopAppBar title for subscriptions feed. Noun plural -->
+    <!-- TopAppBar title for subscriptions feed. Noun plural "title" here means a heading/title text, not a job title or title deed. -->
     <string name="title_subscriptions">Subscriptions</string>
     <!-- Section header: groups of subscriptions created by user. Noun plural, Title Case -->
     <string name="label_groups">Groups:</string>
@@ -115,9 +115,9 @@
     <!-- Loading row text when fetching recent subscriptions. Sentence present participle -->
     <string name="loading_recent_subscriptions">Loading recent subscriptions</string>
 
-    <!-- Dialog title: create new subscription category. Verb phrase Title Case -->
+    <!-- Dialog title: create new subscription category. Verb phrase Title Case "title" here means a heading/title text, not a job title or title deed. -->
     <string name="title_create_subscription_category">Create subscription category</string>
-    <!-- Dialog title: update existing subscription category. Verb phrase -->
+    <!-- Dialog title: update existing subscription category. Verb phrase "title" here means a heading/title text, not a job title or title deed. -->
     <string name="title_update_subscription_category">Update subscription category</string>
     <!-- Field label: category name input. Noun phrase -->
     <string name="label_category_name">Category name</string>
@@ -128,28 +128,28 @@
 
     <!-- Settings section header: general app options. Noun, Title Case -->
     <string name="label_general">General</string>
-    <!-- Settings row: choose which screen the app opens to at launch. Verb phrase -->
+    <!-- Settings row: choose which screen the app opens to at launch. Verb phrase "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="label_default_page">Open to</string>
     <!-- Default-page option: the home/search feed. Noun -->
     <!-- TopAppBar title for the Saved playlists hub. Noun -->
-    <!-- TopAppBar title for the downloads detail page and the Saved row for it. Noun plural -->
+    <!-- TopAppBar title for the downloads detail page and the Saved row for it. Noun plural "title" here means a heading/title text, not a job title or title deed. -->
     <string name="title_downloads">Downloads</string>
-    <!-- Name of the mandatory, non-deletable Watch later playlist. Noun phrase -->
+    <!-- Name of the mandatory, non-deletable Watch later playlist. Noun phrase "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="playlist_watch_later">Watch later</string>
-    <!-- Dialog title: create a new playlist. Verb phrase Title Case -->
+    <!-- Dialog title: create a new playlist. Verb phrase Title Case "title" here means a heading/title text, not a job title or title deed. -->
     <string name="title_create_playlist">Create playlist</string>
     <!-- Field label: playlist name input. Noun phrase -->
     <string name="label_playlist_name">Playlist name</string>
     <!-- Button: create playlist / category. Verb -->
-    <!-- Dialog title: add current video to playlists. Verb phrase -->
+    <!-- Dialog title: add current video to playlists. Verb phrase "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_to_playlist">Add to playlist</string>
-    <!-- Inline field label/hint: create a new playlist. Noun phrase -->
+    <!-- Inline field label/hint: create a new playlist. Noun phrase "new" here means create or newly made, not brand-new in condition only. -->
     <string name="new_playlist">New playlist</string>
-    <!-- Action: delete this playlist. Verb phrase -->
+    <!-- Action: delete this playlist. Verb phrase "delete" here means permanently delete. -->
     <string name="action_delete_playlist">Delete playlist</string>
     <!-- Empty state when a playlist has no videos yet -->
     <string name="playlist_empty">No videos in this playlist yet</string>
-    <!-- Progress text shown while a shared video is being added to Watch later. Present participle -->
+    <!-- Progress text shown while a shared video is being added to Watch later. Present participle "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="adding_to_watch_later">Adding to Watch later…</string>
     <!-- Supporting line under a playlist row: video count. %1$d = number of videos -->
     <plurals name="playlist_video_count">
@@ -157,13 +157,13 @@
         <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> videos</item>
     </plurals>
 
-    <!-- Section header: watch history management in settings. Noun -->
+    <!-- Section header: watch history management in settings. Noun "title" here means a heading/title text, not a job title or title deed. -->
     <string name="title_history">History</string>
     <!-- Selection mode badge: number selected (lowercase s in this variant). %1$s = count e.g. 3 -->
     <string name="selected_count"><xliff:g id="count" example="3">%1$s</xliff:g> selected</string>
-    <!-- Dialog title: clear watch history confirmation. Verb phrase -->
+    <!-- Dialog title: clear watch history confirmation. Verb phrase "clear" here means erase/remove what is shown or entered, not cloudless sky. -->
     <string name="clear_history">Clear History</string>
-    <!-- Confirmation body text for clearing all watch history -->
+    <!-- Confirmation body text for clearing all watch history "clear" here means erase/remove what is shown or entered, not cloudless sky. -->
     <string name="are_you_sure_you_want_to_clear_all_watch">Clear all watch history?</string>
 
     <!-- TopAppBar title for settings screen. Noun plural -->
@@ -185,13 +185,13 @@
     <string name="label_source_trending">Trending</string>
     <!-- Source toggle: feed from user subscriptions. Phrase -->
     <string name="label_source_subscription">Your subscriptions</string>
-    <!-- Source toggle: top videos from top inferred channels. Noun phrase -->
+    <!-- Source toggle: top videos from top inferred channels. Noun phrase "top" here means top up / at the top, not a spinning top toy. -->
     <string name="label_source_top_channel">Top channels</string>
-    <!-- Source toggle: search-based recommendations. Noun phrase -->
+    <!-- Source toggle: search-based recommendations. Noun phrase "search" here means look up by typing a query (verb/noun for the search action), not a physical search of a place. -->
     <string name="label_source_search">Search-based</string>
     <!-- Filter toggle: hide YouTube Shorts short-form videos. Verb phrase -->
     <string name="label_hide_shorts">Hide Shorts</string>
-    <!-- Filter toggle: hide live or unknown duration videos. Verb phrase -->
+    <!-- Filter toggle: hide live or unknown duration videos. Verb phrase "live" here means live (happening now) / live location, not to live/reside. -->
     <string name="label_hide_live">Hide live/unknown length</string>
     <!-- Filter toggle: hide paid/paywalled videos from feeds. Verb phrase -->
     <string name="label_hide_paid">Hide paid videos</string>
@@ -215,10 +215,10 @@
     <string name="action_more_like_this">More like this</string>
     <!-- Action: pin channel to favorites. Verb phrase -->
     <string name="action_pin_channel">Pin channel</string>
-    <!-- Action: block channel hide completely. Verb phrase -->
+    <!-- Action: block channel hide completely. Verb phrase "block" here means a block of content or to block someone, not a city block. -->
     <string name="action_block_channel">Block channel</string>
 
-    <!-- TopAppBar title: manage inferred interests and blocks. Verb phrase -->
+    <!-- TopAppBar title: manage inferred interests and blocks. Verb phrase "title" here means a heading/title text, not a job title or title deed. -->
     <string name="title_manage_interests">Manage interests</string>
     <!-- Section header: channels inferred from watch history. Noun phrase -->
     <string name="label_your_channels">Your channels</string>
@@ -260,7 +260,7 @@
     <string name="label_ai_sponsor_description">Detect segments from captions on device</string>
     <!-- Toggle: hide likely clickbait from feeds. Noun phrase -->
     <string name="label_clickbait_hide">Hide likely clickbait</string>
-    <!-- Description: hidden videos are removed from feeds instead of only labeled. Sentence -->
+    <!-- Description: hidden videos are removed from feeds instead of only labeled. Sentence "remove" here means remove/delete an item, not move to another place. -->
     <string name="label_clickbait_hide_description">Remove instead of labeling</string>
     <!-- Feed label: title scored as likely clickbait on device. Noun phrase -->
     <string name="clickbait_likely">Clickbait likely</string>
@@ -268,11 +268,11 @@
     <string name="ai_skipped_segment">Skipped segment</string>
     <!-- Player message: playback entered a labeled segment set to notify. Sentence -->
     <string name="ai_segment_notice">Labeled segment</string>
-    <!-- Watch-page link: show the original title instead of the honest candidate. Verb phrase -->
+    <!-- Watch-page link: show the original title instead of the honest candidate. Verb phrase "title" here means a heading/title text, not a job title or title deed. -->
     <string name="ai_show_original_title">Original title</string>
-    <!-- Watch-page link: show the honest candidate instead of the original title. Verb phrase -->
+    <!-- Watch-page link: show the honest candidate instead of the original title. Verb phrase "title" here means a heading/title text, not a job title or title deed. -->
     <string name="ai_show_honest_title">Suggested title</string>
-    <!-- Watch-page note: no captions, so sponsor detection is unavailable. Sentence -->
+    <!-- Watch-page note: no captions, so sponsor detection is unavailable. Sentence "note" here means a written note in this app, not a musical note. -->
     <string name="ai_no_captions_note">No captions — sponsor skip unavailable</string>
     <!-- Settings choice: skip a segment category automatically. Noun -->
     <string name="ai_action_skip">Skip</string>
@@ -348,9 +348,9 @@
     <string name="cast_playing_on">Playing on %1$s</string>
     <!-- Button under the "playing on TV" panel -->
     <string name="cast_stop">Stop casting</string>
-    <!-- Shown when the Cast app is not installed and the store listing is being opened -->
+    <!-- Shown when the Cast app is not installed and the store listing is being opened "store" here means a shop/store, not to store/save data. -->
     <string name="cast_install_prompt">MA Cast isn\'t installed — opening store listing</string>
-    <!-- Shown when the installed Cast app is too old to stream app content -->
+    <!-- Shown when the installed Cast app is too old to stream app content "stream" here means a live/media stream, not a small river. -->
     <string name="cast_update_prompt">Update MA Cast to stream to TV</string>
     <!-- Shown when the TV would not start a stream -->
     <string name="cast_failed">Couldn\'t start casting to TV</string>
@@ -364,7 +364,7 @@
     <string name="label_captions_off">Off</string>
     <!-- TV player: speed picker title. Noun -->
     <string name="label_speed">Speed</string>
-    <!-- TV sheet close button. Verb -->
+    <!-- TV sheet close button. Verb "close" here means shut or dismiss, not near in distance. -->
     <string name="action_close">Close</string>
     <!-- TV: playback service unavailable (WebView missing/outdated, PO-token failed). Sentence -->
     <string name="tv_playback_unavailable">Playback unavailable. Update Android System WebView.</string>
@@ -375,34 +375,59 @@
     <string name="tv_action_video_options">More options</string>
     <!-- TV home: chapters-style shelves. Nouns -->
     <string name="tv_shelf_continue">Continue watching</string>
+    <!-- TvHomeFeed: user sees or taps "Recommended for you". -->
     <string name="tv_shelf_for_you">Recommended for you</string>
+    <!-- TvPlayerChrome: user sees or taps "Added to Watch later"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="tv_added_to_watch_later">Added to Watch later</string>
+    <!-- No code reference: label "%1$s like" (from name/context). -->
     <plurals name="tv_comment_likes">
         <item quantity="one">%1$s like</item>
         <item quantity="other">%1$s likes</item>
     </plurals>
+    <!-- TvSubscriptions: user sees or taps "Channels". -->
     <string name="tv_section_channels">Channels</string>
+    <!-- TvSearch: user sees or taps "Videos". -->
     <string name="tv_section_videos">Videos</string>
+    <!-- VideoPlayerTopControls: user sees or taps "Chapters". -->
     <string name="tv_section_chapters">Chapters</string>
+    <!-- TvPlayerControls: user sees or taps "Go to channel". -->
     <string name="tv_action_go_to_channel">Go to channel</string>
+    <!-- TvTransportOverlay: user sees or taps "Details". -->
     <string name="tv_action_details">Details</string>
+    <!-- TvSearch: user sees or taps "Search videos, channels, or links"; "search" here means look up by typing a query (verb/noun for the search action), not a physical search of a -->
     <string name="tv_search_hint">Search videos, channels, or links</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Cancel</string>
+    <!-- ClearHistory: user sees or taps "Clear"; "clear" here means erase/remove what is shown or entered, not cloudless sky. -->
     <string name="clear">Clear</string>
+    <!-- TvPlayerSheets: user sees or taps "Close"; "close" here means shut or dismiss, not near in distance. -->
     <string name="close">Close</string>
+    <!-- CreateSubscriptionCategory: user sees or taps "Create". -->
     <string name="create">Create</string>
+    <!-- TvPlaylistDetail: user sees or taps "Delete"; "delete" here means permanently delete. -->
     <string name="delete">Delete</string>
+    <!-- TvNavigation: user sees or taps "Home"; "home" here means the app's main/home screen, not a house to live in. -->
     <string name="home">Home</string>
+    <!-- DataSettings: user sees or taps "No app can open this link"; "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="no_app_found">No app can open this link</string>
+    <!-- VideoPlayerTopControls: user sees or taps "Off". -->
     <string name="off">Off</string>
+    <!-- AddToPlaylist: user sees or taps "OK". -->
     <string name="ok">OK</string>
+    <!-- TvPlaylistDetail: user sees or taps "Play"; "play" here means start playing media or a game, not a stage drama. -->
     <string name="play">Play</string>
+    <!-- ManageInterests: user sees or taps "Remove"; "remove" here means remove/delete an item, not move to another place. -->
     <string name="remove">Remove</string>
+    <!-- VideoPlayerTopControls: user sees or taps "Reset". -->
     <string name="reset">Reset</string>
+    <!-- TvHomeFeed: user sees or taps "Retry". -->
     <string name="retry">Retry</string>
+    <!-- TvSaved: user sees or taps "Saved". -->
     <string name="saved">Saved</string>
+    <!-- Search: user sees or taps "Search"; "search" here means look up by typing a query (verb/noun for the search action), not a physical search of a place. -->
     <string name="search">Search</string>
+    <!-- TvPlayerControls: user sees or taps "Settings". -->
     <string name="settings">Settings</string>
+    <!-- TvVideoPane: user sees or taps "Share"; "share" here means send/share with another app or person, not a portion/part. -->
     <string name="share">Share</string>
 </resources>

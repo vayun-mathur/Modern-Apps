@@ -1,95 +1,160 @@
 <resources>
+    <!-- App name: launcher label (AndroidManifest), top bars in ShareSendPage/ShareLoadingScreen, Share action in done notification. 'Share' = send files nearby. -->
     <string name="app_name">Share</string>
+    <!-- Direct Share shortcut label in ShareShortcuts.publish; shown in the system share-sheet direct-share row. -->
     <string name="share_direct_shortcut_label">Nearby device</string>
 
     <!-- Foreground service -->
+    <!-- Foreground-service notification channel name in ShareTransferService; the receiving service channel. -->
     <string name="share_notification_channel_name">Receiving</string>
+    <!-- Channel description in ShareTransferService; explains the ready-to-receive foreground notification. -->
     <string name="share_notification_channel_desc">Shown while ready to receive</string>
+    <!-- Foreground notification title in ShareTransferService when receiving, not sending. -->
     <string name="share_notification_title_receiving">Ready to receive</string>
+    <!-- Foreground notification title in ShareTransferService when sending files. -->
     <string name="share_notification_title_sending">Sending files</string>
+    <!-- Foreground notification body in ShareTransferService when receiving. 'Visible' = discoverable by nearby devices, not on screen. -->
     <string name="share_notification_text">Visible to nearby devices</string>
+    <!-- Foreground notification body in ShareTransferService while a transfer is sending. -->
     <string name="share_notification_text_sending">Transfer in progress</string>
+    <!-- Foreground notification action in ShareTransferService. 'Turn off' = disable receiving/stop the service, not power off the device. -->
     <string name="share_notification_action_stop">Turn off</string>
 
     <!-- Transfer notifications -->
+    <!-- Notification channel name in ShareReceiveNotifier for incoming transfer requests. -->
     <string name="share_channel_requests_name">Transfer requests</string>
+    <!-- Notification channel description in ShareReceiveNotifier; a nearby device wants to send files here. 'Send' = transfer to this device. -->
     <string name="share_channel_requests_desc">A nearby device wants to send you files</string>
+    <!-- Notification channel name in ShareReceiveNotifier for transfer progress and results. -->
     <string name="share_channel_transfers_name">Transfers</string>
+    <!-- Notification channel description in ShareReceiveNotifier; progress and results of nearby transfers. -->
     <string name="share_channel_transfers_desc">Progress and results of nearby file transfers</string>
+    <!-- Incoming-request notification body in ShareReceiveNotifier; %1$d = file count from the sender. 'Send' = transfer to this device. -->
     <plurals name="share_wants_to_send">
         <item quantity="one">Wants to send %1$d file</item>
         <item quantity="other">Wants to send %1$d files</item>
     </plurals>
+    <!-- Incoming-request notification body in ShareReceiveNotifier when the file count is unknown (text/link announcement). -->
     <string name="share_wants_to_send_unknown">Wants to send you something</string>
+    <!-- Accept action on the incoming-transfer request notification in ShareReceiveNotifier; accept = receive the files, not accept terms. -->
     <string name="share_accept">Accept</string>
+    <!-- Decline action on the incoming-transfer request notification in ShareReceiveNotifier; decline = refuse the incoming transfer. -->
     <string name="share_decline">Decline</string>
+    <!-- Receiving progress notification body in ShareReceiveNotifier while files arrive. -->
     <string name="share_receiving">Receiving…</string>
+    <!-- Receiving progress subtext in ShareReceiveNotifier; %1$d KB received of %2$d KB total. -->
     <string name="share_progress_kb">%1$d KB / %2$d KB</string>
+    <!-- Done notification body in ShareReceiveNotifier; %1$d = number of files received. -->
     <plurals name="share_received_count">
         <item quantity="one">Received %1$d file</item>
         <item quantity="other">Received %1$d files</item>
     </plurals>
+    <!-- Failure notification title/body in ShareReceiveNotifier when an incoming transfer fails. -->
     <string name="share_transfer_failed">Transfer failed</string>
+    <!-- System chooser title in ShareReceiveNotifier for sharing received files onward. 'Share' = send via another app, not the nearby transfer itself. -->
     <string name="share_received_chooser">Share received file</string>
+    <!-- Toast in ShareSaveActivity after saving copies; %1$d = files saved. 'Save' = write a copy to user-chosen storage. -->
     <plurals name="share_save_succeeded">
         <item quantity="one">Saved %1$d file</item>
         <item quantity="other">Saved %1$d files</item>
     </plurals>
+    <!-- Toast in ShareSaveActivity when saving copies fails; %1$d = files not saved. 'Save' = write a copy to storage. -->
     <plurals name="share_save_failed">
         <item quantity="one">Could not save %1$d file</item>
         <item quantity="other">Could not save %1$d files</item>
     </plurals>
 
     <!-- Quick Settings tile -->
+    <!-- Quick Settings tile label (AndroidManifest service label). 'Nearby Share' = the nearby receive/send feature name. -->
     <string name="share_tile_label">Nearby Share</string>
+    <!-- Quick Settings tile subtitle in ShareReceiveTileService when notification permission is missing. -->
     <string name="share_tile_no_permission">Needs notification permission</string>
 
     <!-- Send screen -->
+    <!-- Permission-gate title in MainActivity (AppPermissionsGate); lists Bluetooth, Wi-Fi and notifications to allow. -->
     <string name="share_permission_rationale">Allow Bluetooth, Wi-Fi, and notifications</string>
+    <!-- Section heading in ShareSendContent above the discovered-device list. -->
     <string name="share_nearby_devices">Nearby devices</string>
+    <!-- Button in ShareSendContent to start scanning for nearby devices. 'Scan' = search by radio, not scan a document. -->
     <string name="share_scan">Scan</string>
+    <!-- Scanning status in ShareSendContent, SharePopupSheet and ShareLoadingScreen while searching for devices. -->
     <string name="share_scanning">Scanning…</string>
+    <!-- Empty-state text in ShareSendContent and SharePopupContent when discovery finds no nearby device. -->
     <string name="share_no_devices">No devices found</string>
+    <!-- Outgoing-files heading in OutgoingFilesCard and SharePopupSheet when no file is chosen yet. -->
     <string name="share_no_files_selected">No files selected</string>
+    <!-- Outgoing-files heading in OutgoingFilesCard and SharePopupSheet; %1$d = chosen file count. -->
     <plurals name="share_files_selected">
         <item quantity="one">%1$d file selected</item>
         <item quantity="other">%1$d files selected</item>
     </plurals>
+    <!-- Overflow line in OutgoingFilesCard and SharePopupSheet; %1$d = files beyond the preview list. -->
     <string name="share_more_files">+%1$d more</string>
+    <!-- Button in OutgoingFilesCard when the list is empty; opens the picker to choose files to send. -->
     <string name="share_pick_files">Pick files</string>
+    <!-- Button in OutgoingFilesCard when files are already chosen; opens the picker to add more files. -->
     <string name="share_add_files">Add files</string>
+    <!-- Device-row transport label in DeviceRow for NSD/Wi-Fi discovery. -->
     <string name="share_source_wifi">Wi-Fi</string>
+    <!-- Device-row transport label in DeviceRow for BLE/Bluetooth discovery. -->
     <string name="share_source_bluetooth">Bluetooth</string>
+    <!-- Device-row transport label in DeviceRow when a device is found over Wi-Fi and Bluetooth. -->
     <string name="share_source_both">Wi-Fi • Bluetooth</string>
+    <!-- Device-row subtitle in DeviceRow while a discovered device has no network address yet. -->
     <string name="share_waiting_for_address">Waiting for network…</string>
+    <!-- TransferCard heading; %1$s = destination device name. 'Sending to' = transferring files to that device. -->
     <string name="share_sending_to">Sending to %1$s</string>
+    <!-- TransferCard live status while handshaking with the destination device. -->
     <string name="share_connecting">Connecting…</string>
+    <!-- TransferCard live status while the recipient has not yet accepted the transfer. -->
     <string name="share_waiting_for_accept">Waiting for recipient to accept…</string>
+    <!-- TransferCard live status while sending; %1$d = kilobytes sent so far. -->
     <string name="share_sending_kb">Sending… %1$d KB</string>
+    <!-- TransferCard success status after files are sent. 'Sent' = delivered to the nearby device. -->
     <string name="share_sent">Sent</string>
+    <!-- Failure message in TransferCard and ShareViewModel when sending fails; fallback when there is no native reason. -->
     <string name="share_send_failed">Send failed</string>
+    <!-- TransferCard status for an unrecognised transfer state. -->
     <string name="share_unknown_state">Unknown state</string>
+    <!-- AppMessages prompt in ShareViewModel when sending is attempted with no files chosen; pick files first. -->
     <string name="share_nothing_selected">Pick files first</string>
+    <!-- Message in ShareSendContent when no system file picker exists on the device. -->
     <string name="share_no_file_picker">No file picker available</string>
+    <!-- Accessibility content description in TransferCard for the transfer progress bar. -->
     <string name="share_transfer_progress_desc">Transfer progress</string>
 
     <!-- Share-sheet popup -->
+    <!-- Share-sheet popup heading in SharePopupContent. 'Send to' = transfer files to the chosen nearby device. -->
     <string name="share_popup_title">Send to a nearby device</string>
+    <!-- Share-sheet popup warning in SharePopupContent when Bluetooth/Wi-Fi permission is missing. -->
     <string name="share_popup_permission_needed">Bluetooth and Wi-Fi permissions required</string>
 
     <!-- AirDrop -->
+    <!-- Device-row transport label in DeviceRow for Apple AirDrop discovery. -->
     <string name="share_source_airdrop">AirDrop</string>
+    <!-- AppMessages status in ShareViewModel; %1$s = AirDrop recipient name awaiting accept. -->
     <string name="share_airdrop_waiting">Waiting for %1$s to accept…</string>
+    <!-- AppMessages success in ShareViewModel; %1$s = AirDrop recipient name. 'Sent' = delivered via AirDrop. -->
     <string name="share_airdrop_sent">Sent to %1$s</string>
+    <!-- AppMessages status in ShareViewModel; %1$s = device that refused the AirDrop transfer. -->
     <string name="share_airdrop_declined">%1$s declined</string>
+    <!-- AppMessages error in ShareViewModel; %1$s = AirDrop failure reason. -->
     <string name="share_airdrop_failed">AirDrop failed: %1$s</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Button/notification action in TransferCard and ShareReceiveNotifier. 'Cancel' = abort the in-progress transfer, not merely close the card. -->
     <string name="cancel">Cancel</string>
+    <!-- Button in OutgoingFilesCard (onClear). 'Clear' = erase/remove the selected-files list, not transparent or clear weather. -->
     <string name="clear">Clear</string>
+    <!-- Button in TransferCard Failed/Unknown states (onDisconnect). 'Dismiss' = close/acknowledge the card, not reject a transfer. -->
     <string name="dismiss">Dismiss</string>
+    <!-- Button in TransferCard Completed state (onDisconnect). 'Done' = finished; closes the card. -->
     <string name="done">Done</string>
+    <!-- Quick Settings tile subtitle in ShareReceiveTileService when receiving is disabled. 'Off' = switched off, not away. -->
     <string name="off">Off</string>
+    <!-- Button in SharePopupContent permission prompt. 'Grant' = allow the requested permission. -->
     <string name="permission_grant">Grant</string>
+    <!-- Notification action in the ShareReceiveNotifier done notification. 'Save' = save a copy of received files to storage, not bookmark. -->
     <string name="save">Save</string>
+    <!-- Button in ShareSendContent (stopScan). 'Stop' = stop scanning for devices. -->
     <string name="stop">Stop</string>
 </resources>

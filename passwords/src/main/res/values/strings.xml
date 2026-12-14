@@ -100,6 +100,7 @@
     <string name="import_source_dashlane">Dashlane</string>
     <!-- Import source: Apple Passwords product name -->
     <string name="import_source_apple">Apple Passwords</string>
+    <!-- Import source option in the Import Passwords menu: Proton Pass brand/product name. Noun, keep name as-is -->
     <string name="import_source_proton_pass">Proton Pass</string>
 
     <!-- Notification channel name. Covers both cross-device sign-in and registration -->
@@ -130,6 +131,7 @@
     <string name="cable_bluetooth_disabled_message">Turn on Bluetooth to continue.</string>
     <!-- Message when the device has no Bluetooth adapter, so cross-device passkeys cannot run -->
     <string name="cable_bluetooth_unsupported_message">Bluetooth is not supported on this device.</string>
+    <!-- Error on Save in the password edit form when the entry Name field is blank. 'Name' = entry title, not a person's name -->
     <string name="name_required">Name cannot be empty</string>
     <!-- Error under the edit form when the pending website text cannot be a website. Sentence -->
     <string name="website_invalid">Enter a website without spaces, e.g. example.com</string>
@@ -191,13 +193,20 @@
     <string name="remove_website_action">Remove <xliff:g id="website" example="example.com">%1$s</xliff:g></string>
     <!-- Error snackbar when no system file picker activity can handle document selection -->
     <string name="file_picker_unavailable">No file picker available</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Dialog/biometric-prompt dismiss button (link, quarantine, vault-password, caBLE). Verb: abort/close without applying, not delete -->
     <string name="cancel">Cancel</string>
+    <!-- Field/detail label for the email address on a credential entry (edit form, detail row). Noun: address, not mail app or message -->
     <string name="email">Email</string>
+    <!-- Edit-form field label for the credential entry's display title. Noun: entry name, not a person's or user's name -->
     <string name="name">Name</string>
+    <!-- Field/detail label for the entry's free-text note (edit form, detail row, copy action). Noun: note text, not the verb 'note' -->
     <string name="note">Note</string>
+    <!-- Confirm/save button in the password edit form and vault-password dialog. Verb: store/apply the entered values -->
     <string name="save">Save</string>
+    <!-- KDBX Sync vault-password row status when a vault password is stored. Adjective: stored/set state, not a 'saved' confirmation toast -->
     <string name="saved">Saved</string>
+    <!-- Vault list (and loading screen) scaffold search-field placeholder. 'Search' = find/filter entries, hint text, not a search button -->
     <string name="search">Search</string>
+    <!-- Settings screen top-bar title. Noun plural: the app preferences screen as a whole, not one individual setting -->
     <string name="settings">Settings</string>
 </resources>

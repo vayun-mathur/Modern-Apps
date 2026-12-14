@@ -1,71 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App name in launcher, Settings and top bars. Proper noun (the Backup app), not a verb command. -->
     <string name="app_name">Backup</string>
-
-    <!--
-      Shown by Settings' backup page, which reads them from the backup transport rather than
-      from this app's resources directly - see ConfigurableBackupTransport.
-    -->
+    <!-- ConfigurableBackupTransport: label Settings shows for the manage-data action opening this app. Noun phrase. -->
     <string name="data_management_label">Backup settings</string>
+    <!-- ConfigurableBackupTransport: current-destination text Settings shows when no destination is set. -->
     <string name="destination_not_configured">Not configured</string>
-
-    <!-- DashboardScreen: progress label shown while a backup or restore is running. -->
+    <!-- DashboardScreen: progress label while a backup or restore is running. Present participle; backup here is a noun understood from context. -->
     <string name="dashboard_working">Working…</string>
     <!-- DashboardScreen: heading of the status card. Noun. -->
     <string name="dashboard_status">Status</string>
     <!-- DashboardScreen: last backup time in the status card. %1$s is the formatted date and time. -->
     <string name="dashboard_last_run">Last run: %1$s</string>
-    <!-- DashboardScreen: status text shown before any backup has run. -->
+    <!-- DashboardScreen: status text shown before any backup (noun) has run. -->
     <string name="dashboard_no_backup_yet">No backups yet</string>
-    <!-- DashboardScreen: heading of the card with the per-category backup toggles. -->
+    <!-- DashboardScreen: heading for per-category backup toggles. 'to back up' is the verb (infinitive), not a noun. -->
     <string name="dashboard_what_to_back_up">What to back up</string>
     <!-- DashboardScreen: toggle label for app data backed up via the system transport. -->
     <string name="dashboard_app_data">App data</string>
     <!-- DashboardScreen: supporting text under the app-data toggle. -->
     <string name="dashboard_app_data_hint">Requires system install</string>
-    <!-- DashboardScreen: toggle label for media file backup. -->
+    <!-- DashboardScreen: toggle label for media file backup (noun). -->
     <string name="dashboard_media">Photos, videos &amp; audio</string>
-    <!-- DashboardScreen: supporting text under the media toggle. -->
+    <!-- DashboardScreen: supporting text under the media toggle; backup is a noun. -->
     <string name="dashboard_media_hint">Daily encrypted backup</string>
-    <!-- DashboardScreen: button that starts a file backup immediately. Verb phrase. -->
+    <!-- DashboardScreen: button starting a file backup immediately. Verb phrase: 'back up' = verb, 'files' implied. -->
     <string name="dashboard_backup_now">Back up files now</string>
-    <!-- DashboardScreen: button that restores files from the destination. Verb phrase. -->
+    <!-- DashboardScreen: button restoring files from the destination. Verb phrase. -->
     <string name="dashboard_restore_files">Restore files</string>
-
-    <!-- OnboardingScreen: top-bar title of the first-run setup screen. -->
+    <!-- OnboardingScreen: top-bar title of first-run setup. 'Backup' is the app name (noun), 'Set up' is the verb. -->
     <string name="onboarding_title">Set up Backup</string>
-    <!-- OnboardingScreen: brief note explaining the recovery code at the top of setup. -->
+    <!-- OnboardingScreen: note at top of setup explaining the recovery code restores backups (noun). -->
     <string name="onboarding_recovery_explanation">Save your 12-word recovery code to restore backups.</string>
-    <!-- OnboardingScreen: heading of the recovery code card. Noun phrase. -->
+    <!-- OnboardingScreen: heading of the recovery-code card. Noun phrase. -->
     <string name="recovery_code_title">Recovery code</string>
-    <!-- OnboardingScreen: chip for creating a new backup with a fresh recovery code. -->
+    <!-- OnboardingScreen: chip creating a fresh backup (noun) with a new recovery code. -->
     <string name="recovery_new_backup">New backup</string>
-    <!-- OnboardingScreen: chip for restoring an existing backup with its recovery code. -->
+    <!-- OnboardingScreen: chip restoring an existing backup (noun) with its recovery code. 'Restore' is a verb. -->
     <string name="recovery_restore_existing">Restore existing</string>
-    <!-- OnboardingScreen: button that generates a new 12-word recovery code. Verb phrase. -->
+    <!-- OnboardingScreen: button generating a new 12-word recovery code. Verb phrase. -->
     <string name="recovery_generate">Generate recovery code</string>
-    <!-- OnboardingScreen: button confirming the user saved the generated code, enabling backups. -->
+    <!-- OnboardingScreen: button confirming the user saved the generated code, enabling backups (noun). -->
     <string name="recovery_confirm_saved">I saved my code</string>
-    <!-- OnboardingScreen: one numbered word of the generated recovery code. %1$d is the word position, %2$s is the word. -->
+    <!-- OnboardingScreen: one numbered recovery-code word. %1$d is word position, %2$s is the word. -->
     <string name="recovery_word_numbered">%1$d. %2$s</string>
-    <!-- OnboardingScreen: label of the field where an existing 12-word recovery code is entered. -->
+    <!-- OnboardingScreen: label of the field for entering an existing 12-word recovery code. -->
     <string name="recovery_enter_code">12-word recovery code</string>
-    <!-- OnboardingScreen: button that restores using the entered recovery code. Verb phrase. -->
+    <!-- OnboardingScreen: button restoring with the entered recovery code. Verb phrase. -->
     <string name="recovery_restore_with_code">Restore with code</string>
-
-    <!-- BackendSection: destination summary when no destination has been selected. -->
+    <!-- BackendSection: destination summary when no destination is selected. -->
     <string name="destination_none">No destination selected</string>
     <!-- BackendSection: destination summary for a picked folder. %1$s is the folder name. -->
     <string name="destination_folder">Folder: %1$s</string>
-    <!-- BackendSection: fallback folder name in the destination summary when the folder name cannot be read. -->
+    <!-- BackendSection: fallback folder name in the summary when the folder name cannot be read. -->
     <string name="destination_selected">selected</string>
     <!-- BackendSection: destination summary for a WebDAV remote. %1$s is the WebDAV URL. -->
     <string name="destination_webdav">WebDAV: %1$s</string>
-    <!-- BackendSection: heading of the backup destination card. Noun phrase. -->
+    <!-- BackendSection: heading of the backup-destination card. Noun phrase; 'Backup' is a noun modifier. -->
     <string name="backend_title">Backup destination</string>
-    <!-- BackendSection: button that opens the folder picker. Verb phrase. -->
+    <!-- BackendSection: button opening the folder picker. Verb phrase. -->
     <string name="backend_choose_folder">Choose folder</string>
-    <!-- BackendSection: divider label introducing the WebDAV remote option. -->
+    <!-- BackendSection: divider label introducing the WebDAV/Nextcloud remote option. -->
     <string name="backend_or_webdav">Or WebDAV / Nextcloud</string>
     <!-- BackendSection: label of the WebDAV URL field. Noun phrase. -->
     <string name="backend_webdav_url">WebDAV URL</string>
@@ -73,33 +68,50 @@
     <string name="backend_username">Username</string>
     <!-- BackendSection: label of the WebDAV password field. Noun. -->
     <string name="backend_password">Password</string>
-    <!-- BackendSection: button that saves the entered WebDAV destination. Verb phrase. -->
+    <!-- BackendSection: button saving the entered WebDAV destination. Verb phrase. -->
     <string name="backend_save_webdav">Save WebDAV</string>
-
-    <!-- BackupViewModel: status and error messages shown on onboarding and dashboard. -->
+    <!-- BackupViewModel: success message after the user confirms saving a new recovery code. -->
     <string name="status_recovery_saved">Recovery code saved</string>
+    <!-- BackupViewModel: success message after an entered recovery code is validated for restore (noun sense). -->
     <string name="status_recovery_accepted">Recovery code accepted</string>
+    <!-- BackupViewModel: error shown when the entered 12-word recovery code is invalid. -->
     <string name="error_recovery_invalid">Invalid 12-word recovery code</string>
+    <!-- BackupViewModel: fallback error when saving the recovery code fails without a detail message. -->
     <string name="error_recovery_save_failed">Could not save recovery code</string>
+    <!-- BackupViewModel: success message after a backup folder is picked. 'Backup' is a noun modifier. -->
     <string name="status_folder_selected">Backup folder selected</string>
+    <!-- BackupViewModel: error prompting for a WebDAV URL when the field is empty. Imperative verb. -->
     <string name="error_webdav_url_empty">Enter a WebDAV URL</string>
+    <!-- BackupViewModel: error when the WebDAV URL lacks an http:// or https:// scheme. Imperative verb. -->
     <string name="error_webdav_url_invalid">Use an http:// or https:// URL</string>
+    <!-- BackupViewModel: success message after the WebDAV destination is saved. -->
     <string name="status_webdav_saved">WebDAV destination saved</string>
+    <!-- BackupViewModel: error when the picked folder lacks persistent read/write access. -->
     <string name="error_folder_permission">Folder lacks persistent read/write access</string>
+    <!-- BackupViewModel: error when no folder picker is available on the device. -->
     <string name="error_folder_picker_unavailable">No folder picker available on this device</string>
+    <!-- BackupViewModel: error when media permission needed for file backup (noun) is not granted. -->
     <string name="error_media_permission">Media permission required</string>
+    <!-- BackupViewModel: error when the system permission dialog is unavailable on the device. -->
     <string name="error_permissions_unavailable">Permission dialog unavailable on this device</string>
+    <!-- BackupViewModel: progress message while files are being backed up. 'Backing up' is the verb (phrasal). -->
     <string name="status_backing_up">Backing up files…</string>
+    <!-- BackupViewModel: progress message while files are being restored. Verb in present participle. -->
     <string name="status_restoring">Restoring files…</string>
+    <!-- BackupViewModel: success message after file backup. %1$d is the file count; 'Backed up' is past-participle verb. -->
     <plurals name="status_backed_up_files">
         <item quantity="one">Backed up %1$d file</item>
         <item quantity="other">Backed up %1$d files</item>
     </plurals>
+    <!-- BackupViewModel: success message after file restore. %1$d is the file count; 'Restored' is past-participle verb. -->
     <plurals name="status_restored_files">
         <item quantity="one">Restored %1$d file</item>
         <item quantity="other">Restored %1$d files</item>
     </plurals>
+    <!-- BackupViewModel: error when an operation needs a backup destination (noun modifier) and none is set. -->
     <string name="error_no_destination">No backup destination set</string>
+    <!-- BackupViewModel: error when an operation needs a recovery code and none is set. -->
     <string name="error_no_recovery_code">No recovery code set</string>
+    <!-- BackupViewModel: generic fallback error when a backup/restore operation fails without a detail message. -->
     <string name="error_operation_failed">Operation failed</string>
 </resources>

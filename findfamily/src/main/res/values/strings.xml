@@ -12,32 +12,32 @@
     <string name="notification_channel_battery_desc">Alerts when a family member has low battery</string>
     <!-- LocationTrackingService: Notification channel name for geofence entry/exit. Noun phrase -->
     <string name="notification_channel_entry_exit_name">Arrivals &amp; Departures</string>
-    <!-- LocationTrackingService: Notification channel description for waypoint entry/exit events -->
+    <!-- LocationTrackingService: Notification channel description for waypoint entry/exit events "places" here means saved places/locations, not to place/put something. -->
     <string name="notification_channel_entry_exit_desc">When family enter or leave saved places</string>
 
     <!-- Per-person arrival channel name. %1$s = person name, e.g. Alice -->
     <string name="notification_channel_arrival_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · Arrivals</string>
-    <!-- Per-person arrival channel description. %1$s = person name -->
+    <!-- Per-person arrival channel description. %1$s = person name "place" here means a saved place/location, not to place/put something. -->
     <string name="notification_channel_arrival_desc">When <xliff:g id="person_name" example="Alice">%1$s</xliff:g> arrives at a place</string>
     <!-- Per-person departure channel name. %1$s = person name -->
     <string name="notification_channel_departure_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · Departures</string>
-    <!-- Per-person departure channel description. %1$s = person name -->
+    <!-- Per-person departure channel description. %1$s = person name "place" here means a saved place/location, not to place/put something. -->
     <string name="notification_channel_departure_desc">When <xliff:g id="person_name" example="Alice">%1$s</xliff:g> leaves a place</string>
     <!-- Per-person no-show channel name. %1$s = person name, e.g. Alice -->
     <string name="notification_channel_noshow_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · No-show alerts</string>
     <!-- Per-person no-show channel description. %1$s = person name -->
     <string name="notification_channel_noshow_desc">When <xliff:g id="person_name" example="Alice">%1$s</xliff:g> doesn\'t arrive on time</string>
 
-    <!-- LocationTrackingService: Foreground service notification title when tracking is active. Noun phrase -->
+    <!-- LocationTrackingService: Foreground service notification title when tracking is active. Noun phrase "title" here means a heading/title text, not a job title or title deed. -->
     <string name="notification_tracking_title">FindFamily is active</string>
     <!-- LocationTrackingService: Foreground service notification body. Sentence explaining sharing state -->
     <string name="notification_tracking_text">Sharing location with your selected contacts</string>
 
     <!-- LocationTrackingService: Dynamic notification body for low battery. %1$s = contact display name, e.g. Alice -->
     <string name="notification_low_battery"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> has low battery</string>
-    <!-- NoShowCheckWorker: Dynamic notification body when a watched person did not arrive at the expected place. %1$s = person name, %2$s = waypoint name -->
+    <!-- NoShowCheckWorker: Dynamic notification body when a watched person did not arrive at the expected place. %1$s = person name, %2$s = waypoint name "place" here means a saved -->
     <string name="notification_noshow_at_place"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> didn\'t arrive at <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
-    <!-- NoShowCheckWorker: Dynamic notification body when a watched person sent no fresh location by the deadline. %1$s = person name -->
+    <!-- NoShowCheckWorker: Dynamic notification body when a watched person sent no fresh location by the deadline. %1$s = person name "check" here means verify or checkmark/select, -->
     <string name="notification_noshow_anywhere"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> didn\'t check in</string>
     <!-- LocationTrackingService: Dynamic notification when contact enters waypoint. %1$s = person name (Alice), %2$s = waypoint name (Home) -->
     <string name="notification_entered_waypoint"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> has entered <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
@@ -45,52 +45,52 @@
     <string name="notification_exited_waypoint"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> has exited <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
     <!-- Permission screen: Button to request ACCESS_FINE_LOCATION. Verb phrase -->
     <string name="permission_grant_fine_location">Grant Location</string>
-    <!-- Permission upgrade dialog: Title. Noun phrase -->
+    <!-- Permission upgrade dialog: Title. Noun phrase "title" here means a heading/title text, not a job title or title deed. -->
     <string name="permission_upgrade_dialog_title">Precise location required</string>
-    <!-- Permission upgrade dialog: Body message explaining why precise location needed. Sentence -->
+    <!-- Permission upgrade dialog: Body message explaining why precise location needed. Sentence "share" here means send/share with another app or person, not a portion/part. -->
     <string name="permission_upgrade_dialog_message">Allow precise location to share your exact position.</string>
     <!-- Permission upgrade dialog: Confirm button. Verb phrase -->
     <string name="permission_upgrade_dialog_confirm">Allow precise location</string>
     <!-- Permission upgrade dialog: Dismiss button. Verb phrase -->
     <string name="permission_upgrade_dialog_dismiss">Not now</string>
 
-    <!-- FirstRunSheet: Stage 1 title. Noun phrase -->
+    <!-- FirstRunSheet: Stage 1 title. Noun phrase "share" here means send/share with another app or person, not a portion/part. -->
     <string name="first_run_pair_title">Share location with family</string>
-    <!-- FirstRunSheet: Stage 1 body. Brief sentence -->
+    <!-- FirstRunSheet: Stage 1 body. Brief sentence "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="first_run_pair_body">Add a family member to share location privately.</string>
-    <!-- FirstRunSheet: Stage 1 primary button pushing the Add Person dialog. Verb phrase -->
+    <!-- FirstRunSheet: Stage 1 primary button pushing the Add Person dialog. Verb phrase "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="first_run_add_family">Add family member</string>
-    <!-- FirstRunSheet: Stage 2 title. Noun phrase -->
+    <!-- FirstRunSheet: Stage 2 title. Noun phrase "title" here means a heading/title text, not a job title or title deed. -->
     <string name="first_run_location_title">Turn on location sharing</string>
-    <!-- FirstRunSheet: Stage 2 body. Brief sentence -->
+    <!-- FirstRunSheet: Stage 2 body. Brief sentence "share" here means send/share with another app or person, not a portion/part. -->
     <string name="first_run_location_body">Allow location and Bluetooth to share your position.</string>
     <!-- FirstRunSheet: Stage 2 primary button requesting the location-sharing permissions. Verb phrase -->
     <string name="first_run_allow_location">Allow location sharing</string>
-    <!-- FirstRunSheet: Done stage title. Noun phrase -->
+    <!-- FirstRunSheet: Done stage title. Noun phrase "title" here means a heading/title text, not a job title or title deed. -->
     <string name="first_run_done_title">You\'re set up</string>
-    <!-- FirstRunSheet: Done stage body. Brief sentence -->
+    <!-- FirstRunSheet: Done stage body. Brief sentence "share" here means send/share with another app or person, not a portion/part. -->
     <string name="first_run_done_body">You\'re ready to share locations with family.</string>
     <!-- FirstRunSheet: Done stage button. Verb phrase -->
     <string name="first_run_done_action">Start sharing</string>
     <!-- FirstRunSheet / sharing toggles: secondary button dismissing the sheet for this launch. Adverb -->
     <string name="first_run_later">Later</string>
-    <!-- FirstRunSheet / PersonSheet: messenger message when the location-sharing request is denied. Sentence -->
+    <!-- FirstRunSheet / PersonSheet: messenger message when the location-sharing request is denied. Sentence "share" here means send/share with another app or person, not a -->
     <string name="first_run_location_denied">Location permission needed to share.</string>
     <!-- PersonSheet / WaypointSheet: messenger message when the notification request is denied. Sentence -->
     <string name="notifications_denied">Allow notifications to set alerts.</string>
 
 
-    <!-- Add Tracker dialog title -->
+    <!-- Add Tracker dialog title "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_tracker_title">Add tracker</string>
-    <!-- Add Tracker dialog: label for the tracker name text field -->
+    <!-- Add Tracker dialog: label for the tracker name text field "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_tracker_name_label">Tracker name</string>
-    <!-- Add Tracker dialog: hint explaining the tracker must be in pairing mode -->
+    <!-- Add Tracker dialog: hint explaining the tracker must be in pairing mode "tap" here means tap on screen, not a water tap/faucet. -->
     <string name="add_tracker_scan_hint">Put tracker in pairing mode, then tap it.</string>
-    <!-- Add Tracker dialog: shown while scanning for nearby trackers -->
+    <!-- Add Tracker dialog: shown while scanning for nearby trackers "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_tracker_scanning">Scanning for trackers…</string>
-    <!-- Add Tracker dialog: shown while binding to the selected tracker -->
+    <!-- Add Tracker dialog: shown while binding to the selected tracker "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_tracker_binding">Binding…</string>
-    <!-- Add Tracker dialog: shown when binding fails -->
+    <!-- Add Tracker dialog: shown when binding fails "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_tracker_failed">Couldn\'t bind tracker. Try again.</string>
 
     <!-- MainPage: Plus FAB menu item to add a person. Noun phrase -->
@@ -101,7 +101,7 @@
     <string name="fab_link">Link</string>
     <!-- MainPage: Plus FAB menu item to bind a tracker (dev builds only). Noun phrase -->
     <string name="fab_tracker">Tracker</string>
-    <!-- MainPage: Empty family panel guidance. Brief sentence -->
+    <!-- MainPage: Empty family panel guidance. Brief sentence "tap" here means tap on screen, not a water tap/faucet. -->
     <string name="family_empty">No family yet. Tap + to add a person.</string>
     <!-- PersonSheet: Shown when the selected person no longer exists. Sentence -->
     <string name="person_not_found">This person is no longer in your family.</string>
@@ -110,7 +110,7 @@
     <string name="section_location_sharing_requests">Location Sharing Requests</string>
     <!-- MainPage: Section header for temporary links grid. Noun phrase -->
     <string name="section_temporary_links">Temporary Links</string>
-    <!-- MainPage: Section header for saved waypoints/places. Noun phrase -->
+    <!-- MainPage: Section header for saved waypoints/places. Noun phrase "places" here means saved places/locations, not to place/put something. -->
     <string name="section_saved_places">Saved Places</string>
 
     <!-- MainPage: AwaitingRequestCard header. %1$s = encoded sender ID in Base26, e.g. ABC123 -->
@@ -132,13 +132,13 @@
         <item quantity="one">Since <xliff:g id="count" example="5">%1$d</xliff:g> minute ago</item>
         <item quantity="other">Since <xliff:g id="minutes" example="5">%1$d</xliff:g> minutes ago</item>
     </plurals>
-    <!-- MainPage: UserCard since label with formatted time and date. %1$s = time e.g. 3:45 PM, %2$s = date e.g. today/yesterday/Jun 4 -->
+    <!-- MainPage: UserCard since label with formatted time and date. %1$s = time e.g. 3:45 PM, %2$s = date e.g. today/yesterday/Jun 4 "date" here means a calendar date, not a -->
     <string name="since_time_date">Since <xliff:g id="time" example="3:45 PM">%1$s</xliff:g> <xliff:g id="date" example="today">%2$s</xliff:g></string>
     <!-- MainPage: Date token for yesterday. Noun, used inside since_time_date -->
     <string name="yesterday">yesterday</string>
     <!-- MainPage: UserCard multiline status block. %1$s = last updated relative time (just now/minutes ago), %2$s = location name, %3$s = since string -->
     <string name="user_card_status">Updated <xliff:g id="last_updated" example="5 minutes ago">%1$s</xliff:g>\nAt <xliff:g id="location_name" example="Home">%2$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%3$s</xliff:g></string>
-    <!-- MainPage: UserCard status block for a phone that sent its parting shutdown report. %1$s = shutdown age (just now/5 minutes ago), %2$s = fix age, %3$s = location name, %4$s = since string -->
+    <!-- MainPage: UserCard status block for a phone that sent its parting shutdown report. %1$s = shutdown age (just now/5 minutes ago), %2$s = fix age, %3$s = location name, %4$s -->
     <string name="user_card_shutdown">Phone switched off <xliff:g id="shutdown_age" example="5 minutes ago">%1$s</xliff:g>\nLast location <xliff:g id="last_updated" example="20 minutes ago">%2$s</xliff:g>\nAt <xliff:g id="location_name" example="Home">%3$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%4$s</xliff:g></string>
     <!-- MainPage: UserCard status block for a low-battery report (phone still alive, same stale-fix shape as shutdown). Same params as user_card_shutdown -->
     <string name="user_card_battery_low">Low battery report <xliff:g id="report_age" example="5 minutes ago">%1$s</xliff:g>\nLast location <xliff:g id="last_updated" example="20 minutes ago">%2$s</xliff:g>\nAt <xliff:g id="location_name" example="Home">%3$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%4$s</xliff:g></string>
@@ -190,7 +190,7 @@
     <string name="auto_toggle_never">Never</string>
     <!-- UserPage: Auto-toggle dropdown option that flips sharing when you arrive at a saved place. %1$s = place name, e.g. Home -->
     <string name="arrival_at">Arrival at %1$s</string>
-    <!-- MainPage map overlay: Title when in history mode. %1$s = selected user name, e.g. Alice -->
+    <!-- MainPage map overlay: Title when in history mode. %1$s = selected user name, e.g. Alice "title" here means a heading/title text, not a job title or title deed. -->
     <string name="history_title">History: <xliff:g id="person_name" example="Alice">%1$s</xliff:g></string>
     <!-- HistoryScrubber: Button label to step back 5 minutes. Verb with duration -->
     <string name="history_step_minus_5m">-5m</string>
@@ -214,9 +214,9 @@
     <!-- WaypointEditPage: Unit suffix for geofence radius input. Noun, plural -->
     <string name="waypoint_range_suffix">meters</string>
 
-    <!-- AddLinkDialog: Title for share via link dialog. Noun phrase -->
+    <!-- AddLinkDialog: Title for share via link dialog. Noun phrase "share" here means send/share with another app or person, not a portion/part. -->
     <string name="add_link_title">Share via link</string>
-    <!-- AddLinkDialog: Label for temporary link title field. Noun -->
+    <!-- AddLinkDialog: Label for temporary link title field. Noun "title" here means a heading/title text, not a job title or title deed. -->
     <string name="add_link_name_label">Title</string>
     <!-- AddLinkDialog: Label for expiry dropdown. Noun phrase -->
     <string name="expiry_time_label">Expiry Time</string>
@@ -245,7 +245,7 @@
     <!-- AddLinkDialog: Dropdown option for 1 week -->
     <string name="expiry_1_week">1 week</string>
 
-    <!-- AddPersonDialog: Title to add person via FindFamily ID. Verb phrase -->
+    <!-- AddPersonDialog: Title to add person via FindFamily ID. Verb phrase "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_person_title">Add Person</string>
     <!-- AddPersonDialog: Label showing your own FindFamily ID. Noun phrase -->
     <string name="your_findfamily_id">Your FindFamily ID</string>
@@ -253,11 +253,11 @@
     <string name="contact_findfamily_id">Contact\'s FindFamily ID</string>
     <!-- AddPersonDialog: Status when someone requested your location. Sentence -->
     <string name="status_awaiting_request">This person has requested your location</string>
-    <!-- AddPersonDialog: Status error when trying to share with self. Sentence -->
+    <!-- AddPersonDialog: Status error when trying to share with self. Sentence "share" here means send/share with another app or person, not a portion/part. -->
     <string name="status_cannot_share_self">Cannot share your location with yourself</string>
     <!-- AddPersonDialog: Status when already sharing location with this person. Sentence -->
     <string name="status_already_sharing">Already sharing location with this person</string>
-    <!-- AddPersonDialog: Status when request already sent. Sentence -->
+    <!-- AddPersonDialog: Status when request already sent. Sentence "share" here means send/share with another app or person, not a portion/part. -->
     <string name="status_already_requested">Already requested to share with this person</string>
     <!-- AddPersonDialog: Text field label for custom contact name. Noun phrase -->
     <string name="contact_name_label">Contact\'s Name</string>
@@ -267,8 +267,9 @@
     <string name="request_location">Request Location</string>
     <!-- AddPersonDialog: Button that opens the system share sheet with an invite link. Verb phrase -->
     <string name="copy_link">Copy link</string>
+    <!-- No code reference: label "Share invite link" (from name/context); "share" here means send/share with another app or person, not a portion/part. -->
     <string name="share_invite_link">Share invite link</string>
-    <!-- AddPersonDialog: Title of the system share chooser for the invite link. Noun phrase -->
+    <!-- AddPersonDialog: Title of the system share chooser for the invite link. Noun phrase "share" here means send/share with another app or person, not a portion/part. -->
     <string name="share_invite_link_chooser">Share FindFamily invite</string>
 
     <!-- Platform: Label for clipboard data when copying ID. Generic noun -->
@@ -277,7 +278,7 @@
     <!-- MapView / ViewModel: Label for self user when no name set. Noun, pronoun -->
     <string name="me_label">Me</string>
 
-    <!-- Missing features screen: Title when device lacks required features. Noun phrase -->
+    <!-- Missing features screen: Title when device lacks required features. Noun phrase "title" here means a heading/title text, not a job title or title deed. -->
     <string name="missing_features_title">Required Features Disabled</string>
     <!-- Missing features screen: Explanation that Network Location and Geocoder are required. Brief sentence -->
     <string name="missing_features_explanation">Enable Network Location and Geocoder to continue.</string>
@@ -287,9 +288,9 @@
     <string name="notification_channel_uwb_request_name">Find Nearby (UWB) Requests</string>
     <!-- UWB Find Nearby: Notification channel description for UWB. Sentence -->
     <string name="notification_channel_uwb_request_desc">Someone is using Find Nearby (UWB) to locate you</string>
-    <!-- UWB Find Nearby: Notification title when someone is ranging you. Sentence -->
+    <!-- UWB Find Nearby: Notification title when someone is ranging you. Sentence "title" here means a heading/title text, not a job title or title deed. -->
     <string name="notification_uwb_request_title">Someone is finding you</string>
-    <!-- UWB Find Nearby: Notification body. %1$s = sender display name, e.g. Alice or fallback Someone -->
+    <!-- UWB Find Nearby: Notification body. %1$s = sender display name, e.g. Alice or fallback Someone "tap" here means tap on screen, not a water tap/faucet. -->
     <string name="notification_uwb_request_text"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> is finding you nearby. Tap to open.</string>
     <!-- UWB Find Nearby: Fallback name when peer unknown. Noun, generic -->
     <string name="uwb_unknown_peer_name">Someone</string>
@@ -305,7 +306,7 @@
     <string name="uwb_status_failed">Find Nearby (UWB) failed.</string>
     <!-- UwbRangingScreen: Status when the other person's phone declined the request because it has no UWB / Find Nearby support. Sentence -->
     <string name="uwb_status_peer_unsupported">Their phone doesn\'t support Find Nearby.</string>
-    <!-- UwbRangingScreen: Title shown before ranging starts, above the permission purpose text. Noun phrase -->
+    <!-- UwbRangingScreen: Title shown before ranging starts, above the permission purpose text. Noun phrase "title" here means a heading/title text, not a job title or title deed. -->
     <string name="uwb_permission_title">Find nearby</string>
     <!-- UwbRangingScreen: Purpose text read before the RANGING permission request. Brief sentence -->
     <string name="uwb_permission_body">Uses ultra-wideband to show distance and direction.</string>
@@ -319,31 +320,37 @@
     <string name="az">   az: </string>
     <!-- UwbRangingScreen: Debug overlay prefix for elevation value. Abbreviation noun with leading spaces -->
     <string name="el">   el: </string>
-    <!-- UwbRangingScreen: Hint when azimuth null. Brief instruction -->
+    <!-- UwbRangingScreen: Hint when azimuth null. Brief instruction "back" here means go to the previous screen, not the rear side of something. -->
     <string name="point_the_back_of_your_phone_toward_your">Point phone toward contact</string>
 
     <!-- MainPage: Content description for the GPS-only fallback warning icon in the map overlay. Noun phrase -->
     <string name="gps_fallback_warning_content_description">Network location unavailable</string>
-    <!-- BackupMenuButton: Menu item that exports the database and settings to a user-chosen file. Verb phrase -->
+    <!-- BackupMenuButton: Menu item that exports the database and settings to a user-chosen file. Verb phrase "back" here means go to the previous screen, not the rear side of -->
     <string name="backup_menu_backup">Back up</string>
     <!-- BackupMenuButton: Menu item that restores a previously exported backup file. Verb phrase -->
     <string name="backup_menu_restore">Restore</string>
     <!-- MainPage: Content description for the map overlay button that starts Find Nearby (UWB) for the selected person. Verb phrase -->
     <string name="find_nearby_content_description">Find nearby</string>
-    <!-- MainPage: Content description for the map overlay button that deletes the selected saved place. Verb phrase -->
+    <!-- MainPage: Content description for the map overlay button that deletes the selected saved place. Verb phrase "delete" here means permanently delete. -->
     <string name="delete_place_content_description">Delete saved place</string>
-    <!-- GpsFallbackWarningDialog: Title of the GPS-only fallback warning dialog. Noun phrase -->
+    <!-- GpsFallbackWarningDialog: Title of the GPS-only fallback warning dialog. Noun phrase "title" here means a heading/title text, not a job title or title deed. -->
     <string name="gps_fallback_warning_title">Using GPS only</string>
-    <!-- GpsFallbackWarningDialog: Body explaining network location is off and GPS drains battery. Brief sentence -->
+    <!-- GpsFallbackWarningDialog: Body explaining network location is off and GPS drains battery. Brief sentence "save" here means write/save to storage, not rescue someone. -->
     <string name="gps_fallback_warning_body">Network location is off. Enable it in Settings to save battery.</string>
 
-    <!-- OutdatedPeerDialog: Title shown when connecting to someone whose app is too old for post-quantum encryption. Noun phrase -->
+    <!-- OutdatedPeerDialog: Title shown when connecting to someone whose app is too old for post-quantum encryption. Noun phrase "title" here means a heading/title text, not a job -->
     <string name="key_mismatch_title">Couldn\'t verify this person</string>
+    <!-- KeyMismatch: user sees or taps "The encryption key for this person doesn\'t match the one th"; "new" here means create or newly made, not brand-new in condition only. -->
     <string name="key_mismatch_body">The encryption key for this person doesn\'t match the one their invite link listed, so they weren\'t added. Ask them to send a new link.</string>
+    <!-- SecurityCode: user sees or taps "Security Code"; "title" here means a heading/title text, not a job title or title deed. -->
     <string name="security_code_title">Security Code</string>
+    <!-- SecurityCode: user sees or taps "Compare this code with the one on %1$s\'s device: %2$s". -->
     <string name="security_code_body">Compare this code with the one on %1$s\'s device: %2$s</string>
+    <!-- SecurityCode: user sees or taps "%1$s\'s key isn\'t available yet. Try again once they\'ve sh". -->
     <string name="security_code_unavailable">%1$s\'s key isn\'t available yet. Try again once they\'ve shared their location.</string>
+    <!-- PersonDetailSheet: user sees or taps "Delete person"; "delete" here means permanently delete. -->
     <string name="delete_person">Delete person</string>
+    <!-- OutdatedPeer: user sees or taps "Update needed"; "title" here means a heading/title text, not a job title or title deed. -->
     <string name="outdated_peer_title">Update needed</string>
     <!-- OutdatedPeerDialog: Body telling the user the other person must update their app before sharing can work. Brief sentence -->
     <string name="outdated_peer_body">Ask them to update FindFamily before connecting.</string>
@@ -355,23 +362,23 @@
     <string name="tile_subtitle_on">On</string>
     <!-- Quick Settings tile subtitle when the tile is off. Short status -->
     <string name="tile_subtitle_off">Off</string>
-    <!-- TrackingTileService: tile subtitle when location permission is missing. Short status -->
+    <!-- TrackingTileService: tile subtitle when location permission is missing. Short status "tap" here means tap on screen, not a water tap/faucet. -->
     <string name="tile_subtitle_no_permission">Tap to set up</string>
     <!-- SharingTileService: Quick Settings tile label for the pause-sharing tile. Short noun phrase -->
     <string name="sharing_tile_label">FindFamily sharing</string>
 
-    <!-- UserCard: status line for a position that came from another phone spotting this device's beacon rather than from the device itself. Deliberately vaguer than the live wording. Two lines -->
+    <!-- UserCard: status line for a position that came from another phone spotting this device's beacon rather than from the device itself. Deliberately vaguer than the live -->
     <string name="user_card_network_sighting">Seen by a passing phone <xliff:g id="last_seen" example="2 hours ago">%1$s</xliff:g>\nNear <xliff:g id="location_name" example="Home">%2$s</xliff:g> (approximate)</string>
 
-    <!-- PersonDetailSheet: button opening the no-show watch dialog for this person. Verb phrase -->
+    <!-- PersonDetailSheet: button opening the no-show watch dialog for this person. Verb phrase "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="noshow_watch_button">Watch for no-show</string>
-    <!-- NoShowAlertDialog: title. %1$s = person name, e.g. Alice. Sentence -->
+    <!-- NoShowAlertDialog: title. %1$s = person name, e.g. Alice. Sentence "title" here means a heading/title text, not a job title or title deed. -->
     <string name="noshow_title">Watch for <xliff:g id="person_name" example="Alice">%1$s</xliff:g> not arriving</string>
-    <!-- NoShowAlertDialog: label for the expected-place dropdown. Noun phrase -->
+    <!-- NoShowAlertDialog: label for the expected-place dropdown. Noun phrase "place" here means a saved place/location, not to place/put something. -->
     <string name="noshow_place_label">Expected place</string>
-    <!-- NoShowAlertDialog: dropdown option meaning any location update counts as arrival. Noun -->
+    <!-- NoShowAlertDialog: dropdown option meaning any location update counts as arrival. Noun "place" here means a saved place/location, not to place/put something. -->
     <string name="noshow_place_any">Anywhere</string>
-    <!-- NoShowAlertDialog: placeholder on the date button before a date is picked. Verb phrase -->
+    <!-- NoShowAlertDialog: placeholder on the date button before a date is picked. Verb phrase "date" here means a calendar date, not a romantic date or fruit. -->
     <string name="noshow_pick_date">Pick date</string>
     <!-- NoShowAlertDialog: placeholder on the time button before a time is picked. Verb phrase -->
     <string name="noshow_pick_time">Pick time</string>
@@ -382,53 +389,93 @@
         <item quantity="one"><xliff:g id="minutes" example="1">%1$d</xliff:g> minute</item>
         <item quantity="other"><xliff:g id="minutes" example="30">%1$d</xliff:g> minutes</item>
     </plurals>
-    <!-- NoShowAlertDialog: primary button saving the watch. Verb phrase -->
+    <!-- NoShowAlertDialog: primary button saving the watch. Verb phrase "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="noshow_save">Watch</string>
-    <!-- NoShowAlertDialog: snackbar confirmation after the watch is saved. Sentence -->
+    <!-- NoShowAlertDialog: snackbar confirmation after the watch is saved. Sentence "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="noshow_scheduled">No-show watch set</string>
+    <!-- MapView: user sees or taps "Your watch"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="your_watch">Your watch</string>
+    <!-- WatchDeviceCard: user sees or taps "Watch location %1$s"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="watch_device_location">Watch location %1$s</string>
+    <!-- WatchDeviceCard: user sees or taps "No location yet"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="watch_device_no_location">No location yet</string>
+    <!-- WatchDeviceCard: user sees or taps "Watch battery %1$d%%"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="watch_device_battery">Watch battery %1$d%%</string>
+    <!-- WatchDeviceCard: user sees or taps "Ring watch"; "ring" here means make a phone/watch ring (sound), not a finger ring. -->
     <string name="ring_watch">Ring watch</string>
+    <!-- WearPeople: user sees or taps "Ring phone"; "ring" here means make a phone/watch ring (sound), not a finger ring. -->
     <string name="ring_phone">Ring phone</string>
+    <!-- WearPeople: user sees or taps "Stop ringing". -->
     <string name="stop_ringing">Stop ringing</string>
+    <!-- RingController: user sees or taps "Find your device"; "ring" here means make a phone/watch ring (sound), not a finger ring. -->
     <string name="ring_notification_title">Find your device</string>
+    <!-- RingController: user sees or taps "Paired device is ringing"; "ring" here means make a phone/watch ring (sound), not a finger ring. -->
     <string name="ring_notification_text">Paired device is ringing</string>
+    <!-- RingController: user sees or taps "Stop"; "ring" here means make a phone/watch ring (sound), not a finger ring. -->
     <string name="ring_stop">Stop</string>
+    <!-- DeviceFind: user sees or taps "Find watch"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="find_watch">Find watch</string>
+    <!-- WearPeople: user sees or taps "Find phone". -->
     <string name="find_phone">Find phone</string>
+    <!-- WearPeople: user sees or taps "UWB unavailable. Location and ringing still work.". -->
     <string name="uwb_unavailable_pair">UWB unavailable. Location and ringing still work.</string>
+    <!-- DeviceFind: user sees or taps "Searching for your device…". -->
     <string name="searching_device">Searching for your device…</string>
+    <!-- DeviceFind: user sees or taps "Signal stale — move to refresh". -->
     <string name="device_signal_stale">Signal stale — move to refresh</string>
 
-    <!-- Accessibility content descriptions & TalkBack action labels -->
+    <!-- Accessibility content descriptions & TalkBack action labels "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="fab_add_menu_open">Open add menu</string>
+    <!-- MainFabOverlay: user sees or taps "Close add menu"; "close" here means shut or dismiss, not near in distance. -->
     <string name="fab_add_menu_close">Close add menu</string>
+    <!-- MainFabOverlay: user sees or taps "Show location history". -->
     <string name="fab_history_content_description">Show location history</string>
+    <!-- TemporaryLinkCard: user sees or taps "link". -->
     <string name="copy_link_content_description">Copy <xliff:g id="link_name" example="Trip">%1$s</xliff:g> link</string>
+    <!-- TemporaryLinkCard: user sees or taps "link"; "delete" here means permanently delete. -->
     <string name="delete_link_content_description">Delete <xliff:g id="link_name" example="Trip">%1$s</xliff:g> link</string>
+    <!-- AwaitingRequestCard: label "accept request content description". -->
     <string name="accept_request_content_description">Accept location request from <xliff:g id="sender_id" example="ABC">%1$s</xliff:g></string>
+    <!-- WaypointCard: user sees or taps "Edit saved place"; "edit" here means change/modify content, not an edited edition. -->
     <string name="edit_place_content_description">Edit saved place</string>
+    <!-- UserCard: label "view person details content description"; "view" here means see/display a screen or item, not a scenic view. -->
     <string name="view_person_details_content_description">View details for <xliff:g id="person_name" example="Alice">%1$s</xliff:g></string>
+    <!-- BatteryBar: user sees or taps "percent". -->
     <string name="battery_level_content_description">Battery <xliff:g id="battery_level" example="85">%1$d</xliff:g> percent</string>
+    <!-- No code reference: label "Copy your FindFamily ID" (from name/context). -->
     <string name="copy_your_id_action">Copy your FindFamily ID</string>
+    <!-- AddPerson: user sees or taps "Pick contact". -->
     <string name="pick_contact_action">Pick contact</string>
+    <!-- UwbRanging: user sees or taps "Direction: ahead". -->
     <string name="uwb_direction_ahead">Direction: ahead</string>
+    <!-- UwbRanging: user sees or taps "Direction: to your right". -->
     <string name="uwb_direction_right">Direction: to your right</string>
+    <!-- UwbRanging: user sees or taps "Direction: behind you". -->
     <string name="uwb_direction_behind">Direction: behind you</string>
+    <!-- UwbRanging: user sees or taps "Direction: to your left". -->
     <string name="uwb_direction_left">Direction: to your left</string>
+    <!-- UwbRanging: user sees or taps "Direction unavailable". -->
     <string name="uwb_direction_unknown">Direction unavailable</string>
+    <!-- UwbRanging: user sees or taps "Distance unavailable". -->
     <string name="uwb_distance_unknown">Distance unavailable</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="backup_export_failed_format">Backup export failed: <xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
+    <!-- BackupMenuButton: user sees or taps "Backup exported". -->
     <string name="backup_export_success">Backup exported</string>
+    <!-- BackupMenuButton: label "backup import failed format". -->
     <string name="backup_import_failed_format">Backup import failed: <xliff:g id="error" example="invalid file">%1$s</xliff:g></string>
+    <!-- BackupMenuButton: user sees or taps "Backup imported. Restarting…". -->
     <string name="backup_import_success">Backup imported. Restarting…</string>
+    <!-- NoShowAlert: user sees or taps "Cancel". -->
     <string name="cancel">Cancel</string>
+    <!-- SecurityCode: user sees or taps "Done". -->
     <string name="done">Done</string>
+    <!-- WaypointSheet: user sees or taps "Name". -->
     <string name="name">Name</string>
+    <!-- NoShowAlert: user sees or taps "OK". -->
     <string name="ok">OK</string>
+    <!-- UserCard: user sees or taps "Today". -->
     <string name="today">Today</string>
+    <!-- UwbRanging: user sees or taps "Unknown". -->
     <string name="unknown">Unknown</string>
 </resources>

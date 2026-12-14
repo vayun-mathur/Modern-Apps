@@ -1,157 +1,306 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App name on HomeScreen/loading screen; proper noun "Uniflix", do not translate. -->
     <string name="app_name">Uniflix</string>
+    <!-- Nav/browse label (TvBrowse, TvNavigation); "Movies" here means films, not TV shows. -->
     <string name="movies">Movies</string>
+    <!-- Nav/browse label (TvBrowse, TvNavigation); "Shows" here means TV series, not stage shows or displays. -->
     <string name="shows">Shows</string>
+    <!-- Nav label (TvNavigation) for the user's saved titles; "My List" is a personal watchlist, not any list. -->
     <string name="my_list">My List</string>
+    <!-- Home/Addons label for installable streaming sources; "addons" are plug-ins, not extra charges. -->
     <string name="stream_addons">Stream addons</string>
+    <!-- Home/ContinueWatching row heading for partly watched titles; resume viewing, not continue reading. -->
     <string name="continue_watching">Continue watching</string>
+    <!-- Home/TvHome section heading: currently popular films. -->
     <string name="trending_movies">Trending movies</string>
+    <!-- Home/TvHome section heading: currently popular TV series. -->
     <string name="trending_series">Trending series</string>
+    <!-- Home/TvHome section heading: highest-rated films. -->
     <string name="top_rated_movies">Top rated movies</string>
+    <!-- Home/TvHome section heading: highest-rated TV series. -->
     <string name="top_rated_series">Top rated series</string>
+    <!-- TvMyList heading; "Watchlist" here means saved titles to watch later, not a monitoring list. -->
     <string name="watchlist">Watchlist</string>
+    <!-- Detail screen section heading (DetailBodyPanes, TvDetail) listing TV episodes. -->
     <string name="episodes">Episodes</string>
+    <!-- Detail screen recommendations heading (DetailBodyPanes): similar titles. -->
     <string name="more_like_this">More like this</string>
+    <!-- Detail notes section heading (DetailScreen, TvDetailNotes); "Notes" are user notes on a title, not music notes. -->
     <string name="title_notes">Notes</string>
+    <!-- Button in detail notes (DetailScreen) to create a note on this title. -->
     <string name="add_a_note">Add a note</string>
+    <!-- Button in detail notes (DetailScreen) to save the note being edited. -->
     <string name="save_note">Save note</string>
+    <!-- Media card type badge (TvMediaCards); "Movie" here means a film, not a file format. -->
     <string name="type_movie">Movie</string>
+    <!-- Media card type badge (TvMediaCards); "Series" here means a TV series, not a sequence. -->
     <string name="type_series">Series</string>
+    <!-- TvDetail rating display; %1$.1f is the numeric star rating. -->
     <string name="rating_value">★ %1$.1f</string>
+    <!-- TvDetail metadata; "%1$d min" is duration in minutes, min = minutes not minimum. -->
     <string name="runtime_minutes">%1$d min</string>
+    <!-- TvSeasonRow label; "Season %1$d" is a TV season number, not a time of year. -->
     <string name="season_name">Season %1$d</string>
+    <!-- TvEpisodeCard label; E%1$d is episode number, %2$s is episode title. -->
     <string name="episode_title">E%1$d · %2$s</string>
+    <!-- TvMediaCards resume badge; S%1$d E%2$d = season and episode numbers where playback stopped. -->
     <string name="resume_badge">S%1$d E%2$d</string>
+    <!-- TvHome link to a full section list; "See all" means view all titles, not the verb see alone. -->
     <string name="see_all">See all</string>
+    <!-- Detail action (TvDetailListActions) to save this title to My List. -->
     <string name="add_to_my_list">Add to My List</string>
+    <!-- Detail state (TvDetailListActions): this title is already saved in My List. -->
     <string name="in_my_list">In My List</string>
+    <!-- TvMyList empty state: the user has created no lists yet. -->
     <string name="lists_empty">No lists yet</string>
+    <!-- Lists empty state hint (ListsContent): add titles from a title detail page. -->
     <string name="empty_list_hint">Add titles from any detail page.</string>
+    <!-- ListsContent empty state: no lists exist yet; trailing period as shown. -->
     <string name="lists_none_yet">No lists yet.</string>
+    <!-- Detail action (DetailBodyPanes) to add this title to a chosen list. -->
     <string name="add_to_list">Add to list</string>
+    <!-- Add-to-list picker title (AddToListPickerDialog); dialog heading, same sense as add_to_list. -->
     <string name="add_to_list_title">Add to list</string>
+    <!-- Add-to-list picker text field (AddToListPickerDialog): name for a new list to create. -->
     <string name="new_list_name">New list name</string>
+    <!-- Add-to-list picker button (AddToListPickerDialog): create the list and add this title to it. -->
     <string name="create_and_add">Create and add</string>
+    <!-- ListsContent action to rename a list; "Rename" means change its name. -->
     <string name="rename">Rename</string>
+    <!-- ListsContent text field label for a list's name. -->
     <string name="list_name">List name</string>
+    <!-- Add-to-list picker empty state (AddToListPickerDialog): create a first list. -->
     <string name="no_lists_create_first">No lists yet.</string>
+    <!-- TvDetail error state: the title detail failed to load. -->
     <string name="detail_failed">Detail failed to load.</string>
+    <!-- Browse/search empty state (MediaGridScreen, SearchScreen): nothing to show here yet. -->
     <string name="no_results">Nothing here yet.</string>
     <!-- SearchScreen: no-results message echoing the query. %1$s is the query -->
+    <!-- SearchScreen empty state echoing the query; %1$s is the search text. -->
     <string name="no_results_for_query">No results for \"%1$s\"</string>
+    <!-- ContinueWatching empty state (ContinueWatchingContent): no partly watched titles. -->
     <string name="nothing_in_progress">Nothing in progress yet.</string>
+    <!-- Watch screen empty state (WatchPanels): no streaming addons installed, so playback is unavailable. -->
     <string name="no_addons_title">No stream addons installed</string>
+    <!-- Watch screen hint (WatchPanels): install an addon to watch this title. -->
     <string name="no_addons_body">Add one to watch this title.</string>
+    <!-- Button (DetailBodyPanes, WatchPanels) opening addon management. -->
     <string name="open_addon_manager">Open addon manager</string>
+    <!-- Addons/detail empty state (AddonsContent): no streaming addons installed yet. -->
     <string name="no_addons_yet">No stream addons installed.</string>
+    <!-- Addons screen button (AddonsContent) to install a new streaming addon. -->
     <string name="add_addon">Add addon</string>
+    <!-- Addons action (AddonsContent, TvAddons) to import a JavaScript (.js) addon file. -->
     <string name="import_js">Import .js</string>
+    <!-- Addon import error (AddonDialogEntries, AddonsScreen): this device has no file picker. -->
     <string name="no_file_picker">No file picker available on this device.</string>
+    <!-- TV addon detail hint (TvAddonDetailContent): re-import the .js file to update it, keeping settings. -->
     <string name="update_js_hint">Re-import to update without losing settings.</string>
+    <!-- Add-addon dialog field label (AddAddonDialog): URL of the addon manifest. -->
     <string name="addon_url_hint">Addon URL</string>
+    <!-- Add-addon dialog placeholder (AddAddonDialog); example manifest URL, keep the URL unchanged. -->
     <string name="addon_url_example">Example: https://example.com/manifest.json</string>
+    <!-- Addon detail button (AddonDetailContent) to test connectivity; "Test" is a verb here, not an exam. -->
     <string name="test">Test</string>
+    <!-- TV addon detail/list action (TvAddonDetailContent, TvAddons) to reload an addon; verb. -->
     <string name="refresh">Refresh</string>
+    <!-- Addon detail action (AddonDetailContent) to uninstall this addon. -->
     <string name="remove_addon">Remove addon</string>
+    <!-- Addon detail state (AddonDetailContent): this addon is switched on. -->
     <string name="enabled">Enabled</string>
+    <!-- TV addons state (TvAddons): this addon is switched off; "Disabled" means off, not a disability. -->
     <string name="disabled">Disabled</string>
+    <!-- TV addons badge (TvAddons) marking an addon in an error state. -->
     <string name="error_badge">Error</string>
+    <!-- TV addons badge (TvAddons): this addon is a JavaScript plug-in. -->
     <string name="js_plugin">JS plugin</string>
+    <!-- Addon card/detail label (AddonCard): the addon used by default for streams. -->
     <string name="default_addon">Default addon</string>
+    <!-- TV addons short badge (TvAddons) for the default addon; short form of default_addon. -->
     <string name="default_addon_short">Default</string>
+    <!-- TV addon detail field label (TvAddonDetailContent) for the addon version. -->
     <string name="version_label">Version</string>
+    <!-- TV addon detail field label (TvAddonDetailContent) for the addon manifest URL. -->
     <string name="manifest_label">Manifest</string>
+    <!-- TV addon detail field label (TvAddonDetailContent) for the most recent addon error. -->
     <string name="last_error_label">Last error</string>
+    <!-- Addon detail field heading (AddonDetailContent): addon settings in JSON format. -->
     <string name="addon_settings">Addon settings (JSON)</string>
+    <!-- Addon detail button (AddonDetailContent) to save edited addon settings. -->
     <string name="save_settings">Save settings</string>
+    <!-- Addon detail error (AddonDetailContent, TvAddonDetail): the requested addon does not exist. -->
     <string name="addon_not_found">Addon not found.</string>
+    <!-- Addon card/detail state (AddonCard): signed in to this addon's service; not signed as in signature. -->
     <string name="signed_in">Signed in</string>
+    <!-- Addon card/detail state (AddonCard): not signed in to this addon's service. -->
     <string name="not_signed_in">Not signed in</string>
+    <!-- Addon detail button (AddonDetailContent) to log in; "Sign in" here means log in, not sign a document. -->
     <string name="sign_in">Sign in</string>
+    <!-- Addon detail progress state (AddonDetailContent) while login is in progress. -->
     <string name="signing_in">Signing in…</string>
+    <!-- Addon detail button (AddonDetailContent) to log out of this addon's service. -->
     <string name="sign_out">Sign out</string>
+    <!-- Addon detail section label (AddonDetailContent) for the service account; not a bank account sense alone. -->
     <string name="account">Account</string>
+    <!-- Credential field label (AddonCredentialFields): username or email used to sign in. -->
     <string name="username_or_email">Username or email</string>
+    <!-- Credential field label (AddonCredentialFields): account password. -->
     <string name="password">Password</string>
+    <!-- Addon detail field (AddonDetailContent): Netflix title identifier (viewableId). -->
     <string name="netflix_title_id">Netflix title ID (viewableId)</string>
+    <!-- Addon detail hint (AddonDetailContent): ID from a netflix.com/title/<id> link; playback unsupported. -->
     <string name="netflix_title_id_hint">ID from netflix.com/title/&lt;id&gt; (playback unsupported).</string>
+    <!-- TV playback error panel (TvPlaybackErrorPanel): video playback failed. -->
     <string name="playback_failed">Playback failed</string>
+    <!-- Watch pickers label (TvWatch, TvWatchPickers); "Server" here means a streaming server, not a waiter. -->
     <string name="server">Server</string>
+    <!-- Watch quality setting (WatchControls, TvWatch); "Auto" means automatic quality selection. -->
     <string name="auto">Auto</string>
+    <!-- Watch controls label (WatchControls, TvWatch) for the audio track; noun, sound track. -->
     <string name="audio">Audio</string>
+    <!-- Watch label (TvWatch, TvWatchPickers); "Subtitles" are on-screen text captions, keep CC sense if used. -->
     <string name="subtitles_cc">Subtitles</string>
+    <!-- Watch controls option (WatchControls): subtitles turned off; "Off" means disabled, not removed. -->
     <string name="subtitles_off">Off</string>
+    <!-- TV watch pickers label (TvWatchPickers) for video quality. -->
     <string name="quality">Quality</string>
+    <!-- Addon detail label (AddonDetailContent) naming the streaming addon providing the stream. -->
     <string name="addon">Addon</string>
+    <!-- Addon detail text (AddonDetailContent); %1$s is the manifest URL, "Manifest:" is a file label. -->
     <string name="manifest_value">Manifest: %1$s</string>
+    <!-- Addon detail text (AddonDetailContent); %1$s is the version string. -->
     <string name="version_value">Version: %1$s</string>
+    <!-- Addon card version text (AddonCard); v%1$s, %1$s is the version, v abbreviates version. -->
     <string name="version_prefix">v%1$s</string>
+    <!-- Addon detail button (AddonDetailContent) to reload the addon manifest. -->
     <string name="refresh_manifest">Refresh manifest</string>
+    <!-- Addons screen button (AddonsContent) to reload every installed addon. -->
     <string name="refresh_all_addons">Refresh all addons</string>
+    <!-- Addons screen action (AddonsContent) to import a .js plug-in file. -->
     <string name="import_js_plugin">Import .js plugin</string>
+    <!-- Add-addon dialog alternative (AddAddonDialog): import a .js plug-in instead of a URL addon. -->
     <string name="import_js_instead">Import .js plugin instead</string>
+    <!-- Add-addon dialog title/action (AddAddonDialog) to install a streaming addon. -->
     <string name="add_stream_addon">Add stream addon</string>
+    <!-- Loading indicators (WatchScreen, AddAddonDialog, TvAddons): content is loading. -->
     <string name="loading">Loading…</string>
+    <!-- Addon card button (AddonCard) opening addon details; "Details" means more information. -->
     <string name="details">Details</string>
+    <!-- Addon card action (AddonCard) to remove this addon's default status. -->
     <string name="clear_default_addon">Clear default addon</string>
+    <!-- Addon card action (AddonCard) to make this the default streaming addon. -->
     <string name="set_as_default_addon">Set as default addon</string>
+    <!-- Addon card state (AddonCard): this addon is not the default. -->
     <string name="not_default_addon">Not default addon</string>
+    <!-- Addon card accessibility/action (AddonCard); %1$s addon name, move it up in priority order. -->
     <string name="move_addon_up">Move %1$s up</string>
+    <!-- Addon card accessibility/action (AddonCard); %1$s addon name, move it down in priority order. -->
     <string name="move_addon_down">Move %1$s down</string>
+    <!-- Addon card action (AddonCard); %1$s is the addon name to refresh. -->
     <string name="refresh_addon_named">Refresh %1$s</string>
+    <!-- Addon card action (AddonCard); %1$s is the addon name to remove. -->
     <string name="remove_addon_named">Remove %1$s</string>
+    <!-- Addon detail label (AddonDetailContent) for the experimental Netflix addon. -->
     <string name="netflix_experimental">Netflix (experimental)</string>
+    <!-- Addon detail heading (AddonDetailContent) for advanced JSON settings. -->
     <string name="addon_settings_advanced">Advanced settings (JSON)</string>
+    <!-- Addon detail field (AddonDetailContent) holding settings as JSON text. -->
     <string name="settings_json">Settings JSON</string>
     <!-- AddonsViewModel messenger messages. %1$s is the addon name unless noted. -->
+    <!-- AddonsViewModel toast/message; %1$s addon name was installed. -->
     <string name="addon_added">Added %1$s</string>
+    <!-- AddonsViewModel message; %1$s addon name, %2$s its version, was installed. -->
     <string name="addon_added_versioned">Added %1$s v%2$s</string>
+    <!-- AddonsViewModel message; %1$s addon name was updated. -->
     <string name="addon_updated">Updated %1$s</string>
+    <!-- AddonsViewModel message; %1$s addon name, %2$s its version, was updated. -->
     <string name="addon_updated_versioned">Updated %1$s v%2$s</string>
+    <!-- AddonsViewModel message; %1$d is the count of addons refreshed. -->
     <string name="addons_refreshed">Refreshed %1$d addons</string>
+    <!-- AddonsViewModel message; %1$d of %2$d addons failed to refresh. -->
     <string name="addons_refresh_failed">%1$d of %2$d addons failed to refresh</string>
+    <!-- AddonsViewModel message; re-import the .js file to update %1$s addon. -->
     <string name="addon_reimport_js">Re-import the .js file to update %1$s</string>
+    <!-- AddonsViewModel message; %1$s addon was refreshed. -->
     <string name="addon_refreshed">Refreshed %1$s</string>
+    <!-- AddonsViewModel message; %1$s addon is no longer installed. -->
     <string name="addon_no_longer_installed">%1$s is no longer installed</string>
+    <!-- AddonsViewModel test result; %1$s addon server is reachable. -->
     <string name="addon_reachable">%1$s is reachable</string>
+    <!-- AddonsViewModel test result; %1$s works, %2$s is detail/status info. -->
     <string name="addon_works">%1$s works (%2$s)</string>
+    <!-- AddonsViewModel message; signed out of %1$s service. -->
     <string name="signed_out_of">Signed out of %1$s</string>
+    <!-- AddonsViewModel message; signed in to %1$s service. -->
     <string name="signed_in_to">Signed in to %1$s</string>
+    <!-- AddonsViewModel fallback error (Addon failed) when no specific message is available. -->
     <string name="addon_failed_no_message">Addon failed.</string>
+    <!-- Addon detail button (AddonDetailContent) to copy diagnostic info to the clipboard. -->
     <string name="copy_diagnostics">Copy diagnostics</string>
+    <!-- AddonsViewModel confirmation that diagnostics were copied. -->
     <string name="diagnostics_copied">Diagnostics copied</string>
     <!-- Arkose security check (Max sign-in challenge). Provider-neutral copy. -->
+    <!-- ArkoseChallengeDialog title for a sign-in security check (bot check), not device security settings. -->
     <string name="arkose_security_check_title">Security check</string>
+    <!-- ArkoseChallengeDialog body: complete the security check to finish signing in. -->
     <string name="arkose_security_check_body">Complete this security check to sign in.</string>
+    <!-- ArkoseChallengeDialog status while the security check is completing. -->
     <string name="arkose_security_check_ready">Completing security check…</string>
+    <!-- Addon detail message (AddonDetailScreen) when the security check is cancelled. -->
     <string name="arkose_security_check_cancelled">Security check cancelled.</string>
+    <!-- ArkoseChallengeDialog error: security check unavailable on this device. -->
     <string name="arkose_security_check_unavailable">Security check unavailable on this device.</string>
+    <!-- AddonsViewModel error: security check failed, try signing in again. -->
     <string name="arkose_security_check_no_token">Security check failed. Try signing in again.</string>
+    <!-- AddonsViewModel message: sign in again from Addons to complete the required security check. -->
     <string name="arkose_needs_security_check">Security check required — sign in again from Addons.</string>
+    <!-- ArkoseChallengeDialog error: the security check timed out. -->
     <string name="arkose_security_check_timed_out">Security check timed out. Try again.</string>
+    <!-- AddonsViewModel TV message: complete sign-in/security check on a phone first. -->
     <string name="arkose_tv_phone_sign_in">Security check required. Sign in on your phone first.</string>
     <!-- Accessibility labels for player controls, addon toggles, and list actions. -->
+    <!-- Player accessibility label (WatchBottomBar, TvWatchOverlay): go back 10 seconds in playback. -->
     <string name="rewind_ten_seconds">Rewind 10 seconds</string>
+    <!-- Player accessibility label (WatchBottomBar, TvWatchOverlay): skip forward 10 seconds. -->
     <string name="forward_ten_seconds">Forward 10 seconds</string>
+    <!-- Player accessibility label (WatchBottomBar) for the playback position slider. -->
     <string name="seek_position">Playback position</string>
+    <!-- WatchControls accessibility description; %1$s is current video quality. -->
     <string name="quality_picker_desc">Video quality: %1$s</string>
+    <!-- WatchControls accessibility description; %1$s is current subtitle choice. -->
     <string name="subtitles_picker_desc">Subtitles: %1$s</string>
+    <!-- WatchControls accessibility description; %1$s is current audio track. -->
     <string name="audio_picker_desc">Audio track: %1$s</string>
+    <!-- WatchControls accessibility description; %1$s is current streaming server. -->
     <string name="server_picker_desc">Server: %1$s</string>
+    <!-- Player control (WatchBottomBar, TvDetailPlay); "Play" here means start/resume video, not a stage play or play a game. -->
     <string name="play">Play</string>
+    <!-- Player control (WatchBottomBar, TvWatchOverlay); "Pause" means temporarily halt playback. -->
     <string name="pause">Pause</string>
+    <!-- Player button (WatchBottomBar) to enter fullscreen; fullscreen = whole screen video. -->
     <string name="enter_fullscreen">Enter fullscreen</string>
+    <!-- Player button (WatchBottomBar) to leave fullscreen video. -->
     <string name="exit_fullscreen">Exit fullscreen</string>
+    <!-- Addon card toggle (AddonCard); %1$s is the addon name to enable/switch on. -->
     <string name="enable_addon_named">Enable %1$s</string>
+    <!-- ListsContent action; %1$s is the list name to rename. -->
     <string name="rename_list_named">Rename %1$s</string>
+    <!-- ListsContent action; %1$s is the list name to delete. -->
     <string name="delete_list_named">Delete %1$s</string>
+    <!-- ListsContent action; %1$s is the item title to remove from the list. -->
     <string name="remove_item_named">Remove %1$s</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Generic Add button (ListsContent, AddAddonDialog, TvAddons); "Add" here means add an item/addon, not add up numbers. -->
     <string name="add">Add</string>
+    <!-- Back navigation (WatchPanels, TvAddonDetail, TvDetail); "Back" here means go to previous screen, not back of body or support. -->
     <string name="back">Back</string>
+    <!-- Cancel button in dialogs (ArkoseChallengeDialog, ListsContent, AddAddonDialog); stop/dismiss without saving. -->
     <string name="cancel">Cancel</string>
+    <!-- TV nav destination (TvNavigation); "Home" here means the app main/home screen, not a house or domestic (cf. pl Domowy). -->
     <string name="home">Home</string>
+    <!-- Retry buttons (ArkoseChallengeDialog, WatchPanels, TvPlaybackErrorPanel): try again after failure. -->
     <string name="retry">Retry</string>
+    <!-- Home/TV nav search (HomeScreen, TvNavigation); "Search" means find titles, noun/verb for search screen. -->
     <string name="search">Search</string>
 </resources>

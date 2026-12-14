@@ -1,189 +1,358 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Used in AndroidManifest.xml; "Email" here means the Email app, not an email message. -->
     <string name="app_name">Email</string>
+    <!-- Used in email_widget_info.xml; "Inbox" here means the unified email inbox, not a physical mail tray. -->
     <string name="email_widget_description">Recent messages from your unified inbox</string>
 
+    <!-- Used in EmailDrawer.kt; "Account" here means an email account, not a bank account. -->
     <string name="all_accounts">All Accounts</string>
+    <!-- Used in AddAccountScreen.kt; "Account" here means an email account, not a bank account. -->
     <string name="add_account">Add Account</string>
+    <!-- Used in EmailDrawer.kt; "Log out" here means sign out of an email account, not record wood. -->
     <string name="logout_current_account">Log out</string>
+    <!-- Used in MessageListScreen.kt; "Selected" here means email messages chosen in a list, not elite. -->
     <plurals name="selected_count"><item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> selected</item><item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> selected</item></plurals>
+    <!-- Used in MessageFooter.kt; "Reply" here means answer an email message, not a spoken answer. -->
     <string name="reply">Reply</string>
+    <!-- Used in MessageFooter.kt; "Forward" here means send an email on to a new recipient, not forward in direction. -->
     <string name="forward">Forward</string>
+    <!-- Used in ComposerScreen.kt; "Compose" here means write a new email, not compose music or constitute. -->
     <string name="compose">Compose</string>
+    <!-- Used in ComposerHeader.kt; "From" here means the email sender, not a place of origin. -->
     <string name="from_label">From</string>
+    <!-- Used in ComposerHeader.kt; "Account" here means an email account, not a bank account. -->
     <string name="select_account">Select Account</string>
+    <!-- Used in ComposerHeader.kt; "Sender" here means the person or address that sent an email, not a broadcaster. -->
     <string name="select_sender">Select Sender</string>
+    <!-- Used in ComposerHeader.kt; "To" here means the email recipient, not movement toward a place. -->
     <string name="to_label">To</string>
+    <!-- Used in ComposerForm.kt; "Subject" here means an email subject line, not a school subject or ruled person. -->
     <string name="subject_label">Subject</string>
+    <!-- Used in ComposerForm.kt; "Body" here means the main text of an email, not a human body. -->
     <string name="body_label">Body</string>
+    <!-- Used in EmailDrawer.kt; "Outbox" here means queued outgoing email awaiting sending, not already-sent mail. -->
     <string name="outbox">Outbox</string>
+    <!-- Used in DraftsScreen.kt; "Drafts" here means unsent email drafts, not air currents, sketches or bank drafts. -->
     <string name="drafts">Drafts</string>
+    <!-- Used in EmailDrawer.kt; "Outbox" here means queued outgoing email awaiting sending, not already-sent mail. -->
     <string name="outbox_with_count">Outbox (<xliff:g id="count" example="2">%1$d</xliff:g>)</string>
+    <!-- Used in OutboxScreen.kt. -->
     <string name="send_now">Send now</string>
 
+    <!-- Used in AddAccountFormScreen.kt; "Address" here means an email address, not a postal address. -->
     <string name="email_address">Email address</string>
+    <!-- Used in AddAccountFormScreen.kt. -->
     <string name="testing_connection">Testing connection…</string>
+    <!-- Used in AddAccountFormScreen.kt. -->
     <string name="test_connection_and_save">Test connection &amp; save</string>
+    <!-- Used in AddAccountFormScreen.kt; "App password" here means a provider password for mail apps, not the main account password. -->
     <string name="open_app_password_help">Open <xliff:g id="provider" example="Google">%1$s</xliff:g> app-password help</string>
+    <!-- Used in AddAccountSection.kt; "Host" here means a mail server hostname, not a party host or host organism. -->
     <string name="host_label">Host</string>
+    <!-- Used in AddAccountSection.kt; "Port" here means a network port number, not a harbour or port wine. -->
     <string name="port_label">Port</string>
+    <!-- Used in AddAccountSection.kt. -->
     <string name="ssl_tls">SSL/TLS</string>
+    <!-- Used in AddAccountSection.kt. -->
     <string name="starttls">STARTTLS</string>
 
+    <!-- Used in ImapIdleService.kt. -->
     <string name="listening_for_new_mail">Listening for new mail</string>
 
     <!-- Microsoft OAuth (only Outlook) + app-password toasts -->
+    <!-- Used in AddAccountFormScreen.kt. -->
     <string name="account_added">Account added</string>
+    <!-- Used in OAuthActivity.kt. -->
     <string name="added">Added <xliff:g id="email" example="user@example.com">%1$s</xliff:g></string>
+    <!-- Used in AddAccountScreen.kt. -->
     <string name="oauth_sign_in">OAuth sign-in</string>
+    <!-- Used in AddAccountFormScreen.kt. -->
     <string name="sign_in_with">Sign in with <xliff:g id="provider" example="Microsoft">%1$s</xliff:g></string>
+    <!-- Used in AddAccountFormScreen.kt. -->
     <string name="email_address_optional">Email address (optional)</string>
+    <!-- Used in AddAccountFormScreen.kt; "App password" here means a provider password for mail apps, not the main account password. -->
     <string name="use_app_password_instead">Use app password instead</string>
 
+    <!-- Used in AddAccountFormScreen.kt. -->
     <string name="username">Username</string>
+    <!-- Used in AddAccountFormScreen.kt. -->
     <string name="username_is_not_my_email">Username is not my email</string>
+    <!-- Used in AddAccountFormScreen.kt; "Outgoing" here means email sent out, not a sociable personality. -->
     <string name="smtp_outgoing">SMTP (outgoing)</string>
+    <!-- Used in AddAccountFormScreen.kt; "Incoming" here means email received in, not an approaching person. -->
     <string name="imap_incoming">IMAP (incoming)</string>
+    <!-- Used in AddAccountSection.kt; "Security" here means mail-connection encryption, not physical safety. -->
     <string name="security">Security:</string>
+    <!-- Used in EmailWidget.kt. -->
     <string name="no_recent_emails">No recent emails</string>
+    <!-- Used in EmlViewerScreen.kt. -->
     <string name="retry">Retry</string>
+    <!-- Used in EmlViewerScreen.kt. -->
     <string name="couldn_t_open_this_eml_file">Couldn\'t open this .eml file</string>
+    <!-- Used in DraftsContent.kt; "To" here means the email recipient, not movement toward a place. -->
     <string name="to">To: <xliff:g id="recipient" example="bob@example.com">%1$s</xliff:g></string>
+    <!-- Used in AttachmentItem.kt; "Open" here means open a file or attachment, not open as in ajar. -->
     <string name="open">Open</string>
+    <!-- Used in EmlViewerScreen.kt; "Cc" here means email copy recipients, not cubic centimetres. -->
     <string name="cc_1">Cc: <xliff:g id="recipient" example="bob@example.com">%1$s</xliff:g></string>
+    <!-- Used in SettingsScreen.kt; "Signature" here means an email footer signature, not a handwritten signature. -->
     <string name="signature_saved">Signature saved</string>
+    <!-- Used in EmailUiHelpers.kt. -->
     <string name="couldn_t_open_unsubscribe_page">Couldn\'t open unsubscribe page</string>
+    <!-- Used in EmailLoadingScreen.kt; "Unread" here means an email not yet opened, not books not read. -->
     <string name="unread">Unread</string>
+    <!-- Used in ComposerScreen.kt. -->
     <string name="in_1_hour">In 1 hour</string>
+    <!-- Used in MessageItem.kt. -->
     <string name="later_today_6_pm">Later today (6 PM)</string>
+    <!-- Used in MessageFooter.kt. -->
     <string name="sender_blocked">Sender blocked</string>
+    <!-- Used in MessageItem.kt; "Save" here means write a file to storage, not rescue someone. -->
     <string name="save_as_eml">Save as .eml</string>
+    <!-- Used in SettingsContent.kt. -->
     <string name="none">None</string>
+    <!-- Used in OutboxScreen.kt. -->
     <plurals name="retrying_pending_messages">
         <item quantity="one">Retrying <xliff:g id="count" example="3">%1$s</xliff:g> pending message…</item>
         <item quantity="other">Retrying <xliff:g id="count" example="3">%1$s</xliff:g> pending messages…</item>
     </plurals>
+    <!-- Used in SettingsContent.kt. -->
     <string name="unblock">Unblock</string>
+    <!-- Used in ComposerScreen.kt. -->
     <string name="tomorrow_8_am">Tomorrow (8 AM)</string>
+    <!-- Used in EmailDrawer.kt; "Folders" here means email mail folders, not paper folders or people who fold. -->
     <string name="folders">Folders</string>
+    <!-- Used in EmailUiHelpers.kt; "Unsubscribe" here means leave a mailing list, not cancel a paid subscription alone. -->
     <string name="unsubscribe">Unsubscribe</string>
+    <!-- Used in ComposerScreen.kt. -->
     <string name="this_evening_6_pm">This evening (6 PM)</string>
+    <!-- Used in MessageItem.kt. -->
     <string name="in_1_week">In 1 week</string>
+    <!-- Used in AttachmentItem.kt. -->
     <string name="no_app_can_open_this_file">No app can open this file</string>
+    <!-- Used in MessageItem.kt; "Snooze" here means hide an email until later, not take a nap. -->
     <string name="snooze">Snooze</string>
+    <!-- Used in SettingsContent.kt; "Signatures" here means email footer signatures, not handwritten signatures. -->
     <string name="signatures">Signatures</string>
+    <!-- Used in ComposerScreen.kt. -->
     <string name="later">Later</string>
+    <!-- Used in EmailUiHelpers.kt. -->
     <string name="unsubscribing">Unsubscribing…</string>
+    <!-- Used in EmailDrawer.kt. -->
     <string name="accounts">Accounts</string>
+    <!-- Used in EmlViewerContent.kt; "Remote" here means images hosted on the web, not a remote control. -->
     <string name="remote_images_blocked">Remote images blocked</string>
+    <!-- Used in SettingsContent.kt; "Reading" here means how email messages are read and shown, not reading aloud. -->
     <string name="reading">Reading</string>
+    <!-- Used in SettingsContent.kt; "Remote" here means images hosted on the web, not a remote control. -->
     <string name="load_remote_images">Load remote images</string>
+    <!-- Used in SettingsContent.kt; "Remote" here means images hosted on the web, not a remote control. -->
     <string name="load_remote_images_summary">Load web images automatically (senders may track opens)</string>
+    <!-- Used in ComposerHeader.kt. -->
     <string name="cc_bcc">Cc/Bcc</string>
+    <!-- Used in SettingsContent.kt; "Blocked" here means mail from a sender is stopped, not a blocked road. -->
     <string name="blocked_senders">Blocked senders</string>
+    <!-- Used in ComposerAttachments.kt; "Inline" here means images inside an email body, not waiting in line. -->
     <string name="inline_images">Inline images (<xliff:g id="count" example="2">%1$s</xliff:g> - <xliff:g id="size" example="1.2 MB">%2$s</xliff:g>)</string>
+    <!-- Used in MessageItem.kt; "Snoozed" here means an email hidden until later, not a person who napped. -->
     <string name="snoozed">Snoozed</string>
+    <!-- Used in AttachmentItem.kt. -->
     <string name="download_failed">Download failed: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
+    <!-- Used in SettingsContent.kt; "Signature" here means an email footer signature, not a handwritten signature. -->
     <string name="your_signature">Your signature</string>
+    <!-- Used in EmailLoadingScreen.kt. -->
     <string name="all">All</string>
+    <!-- Used in EmailLoadingScreen.kt. -->
     <string name="attachments">Attachments</string>
+    <!-- Used in ComposerHeader.kt. -->
     <string name="cc">Cc</string>
+    <!-- Used in ComposerScreen.kt; "Scheduled" here means an email queued to send later, not a timetable event. -->
     <string name="scheduled">Scheduled</string>
+    <!-- Used in DraftsContent.kt; "Drafts" here means unsent email drafts, not air currents, sketches or bank drafts. -->
     <string name="no_drafts">No drafts</string>
+    <!-- Used in ComposerScreen.kt. -->
     <string name="message_sent">Message sent</string>
+    <!-- Used in EmlViewerContent.kt. -->
     <string name="load_images">Load images</string>
+    <!-- Used in MessageListScreen.kt. -->
     <string name="ai_summary">AI Summary</string>
+    <!-- Used in OutboxScreen.kt; "Outbox" here means queued outgoing email awaiting sending, not already-sent mail. -->
     <string name="deleted_from_outbox">Deleted from Outbox</string>
+    <!-- Used in ComposerHeader.kt; "Bcc" here means hidden email copy recipients, not a broadcast copy. -->
     <string name="bcc">Bcc</string>
+    <!-- Used in ComposerAttachments.kt. -->
     <string name="attachments_1">Attachments (<xliff:g id="size" example="2.3 MB">%1$s</xliff:g>)</string>
+    <!-- Used in EmlViewerScreen.kt. -->
     <string name="attachments_2">Attachments:</string>
+    <!-- Used in AttachmentItem.kt. -->
     <string name="saved_to_downloads">Saved to Downloads</string>
+    <!-- Used in ComposerScreen.kt; "Outbox" here means queued outgoing email awaiting sending, not already-sent mail. -->
     <string name="saved_to_outbox">Saved to Outbox: <xliff:g id="reason" example="No network">%1$s</xliff:g></string>
+    <!-- Used in MessageListScreen.kt. -->
     <string name="generating_summary">Generating summary…</string>
+    <!-- Used in MessageFooter.kt; "Block" here means stop mail from a sender, not a city block or lump. -->
     <string name="block_sender">Block sender</string>
 
+    <!-- Used in AddAccountScreen.kt. -->
     <string name="choose_your_email_provider">Choose your email provider</string>
+    <!-- Used in AddAccountScreen.kt. -->
     <string name="enter_imap_smtp_server_details_manually">Manual IMAP/SMTP setup</string>
+    <!-- Used in AddAccountFormScreen.kt; "App password" here means a provider password for mail apps, not the main account password. -->
     <string name="app_password">App password</string>
+    <!-- Used in AddAccountFormScreen.kt; "Password" here means an account login password, not a spoken password alone. -->
     <string name="password">Password</string>
+    <!-- Used in AddAccountFormScreen.kt; "Hide" here means hide password text, not hide a person or thing from view. -->
     <string name="hide">Hide</string>
+    <!-- Used in AddAccountFormScreen.kt; "Show" here means reveal password text, not a performance or display show. -->
     <string name="show">Show</string>
+    <!-- Used in EmlViewerScreen.kt. -->
     <string name="e_mail_file">E-mail file</string>
+    <!-- Used in EmlViewerScreen.kt. -->
     <string name="unknown_error">Unknown error</string>
+    <!-- Used in MessageListScreen.kt. -->
     <string name="no_messages">No messages</string>
+    <!-- Used in MessageListScreen.kt. -->
     <string name="pull_down_to_refresh">Pull down to refresh</string>
+    <!-- Used in MessageListScreen.kt. -->
     <string name="no_matching_messages">No matching messages</string>
+    <!-- Used in MessageThreadScreen.kt; "Conversation" here means an email thread, not a spoken conversation. -->
     <string name="conversation">Conversation</string>
+    <!-- Used in MessageItem.kt; "me" here means the current user is the email recipient, not an object in a sentence. -->
     <string name="to_me">to me</string>
+    <!-- Used in MessageItem.kt; "Quoted" here means earlier email text in a reply, not a quotation from a book. -->
     <string name="hide_quoted_text">Hide quoted text</string>
+    <!-- Used in MessageItem.kt; "Quoted" here means earlier email text in a reply, not a quotation from a book. -->
     <string name="show_quoted_text">Show quoted text</string>
+    <!-- Used in EmlViewerContent.kt. -->
     <string name="no_content">(No content)</string>
+    <!-- Used in ComposerAttachments.kt. -->
     <string name="total_attachment_size_exceeds_25_mb_many">Over 25 MB — providers may reject it.</string>
+    <!-- Used in OutboxContent.kt; "Outbox" here means queued outgoing email awaiting sending, not already-sent mail. -->
     <string name="outbox_is_empty">Outbox is empty</string>
+    <!-- Used in EmailNotifications.kt; "Subject" here means an email subject line, not a school subject or ruled person. -->
     <string name="no_subject">(no subject)</string>
+    <!-- Used in OutboxScreen.kt; "From" here means the email sender account, not a place of origin. -->
     <string name="from">From <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
+    <!-- Used in OutboxScreen.kt; "To" here means the email recipient, not movement toward a place. -->
     <string name="to_1">To <xliff:g id="recipient" example="bob@example.com">%1$s</xliff:g></string>
+    <!-- Used in EmailSendActions.kt. -->
     <string name="failed">Failed: <xliff:g id="error" example="Auth error">%1$s</xliff:g></string>
+    <!-- Used in OutboxScreen.kt; "Attempts" here means tries to send an email, not attempted crimes. -->
     <plurals name="attempts">
         <item quantity="one"><xliff:g id="count" example="2">%1$s</xliff:g> attempt</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$s</xliff:g> attempts</item>
     </plurals>
 
+    <!-- Used in EmailNotifications.kt. -->
     <string name="action_delete">Delete</string>
+    <!-- Used in MessageListScreen.kt; "Read" here means an email seen as opened, not read aloud. -->
     <string name="action_mark_as_read">Mark as read</string>
+    <!-- Used in MessageListScreen.kt; "Unread" here means an email not yet opened, not books not read. -->
     <string name="action_mark_as_unread">Mark as unread</string>
+    <!-- Used in ComposerHelpers.kt. -->
     <string name="cd_insert_image">Insert image</string>
+    <!-- Used in ComposerHelpers.kt; "Normal" here means default paragraph or font style, not usual or healthy. -->
     <string name="normal">Normal</string>
+    <!-- Used in ComposerHelpers.kt; "Heading" here means a level-1 text heading style, not heading toward a place. -->
     <string name="heading_1">Heading 1</string>
+    <!-- Used in ComposerHelpers.kt; "Heading" here means a level-2 text heading style, not heading toward a place. -->
     <string name="heading_2">Heading 2</string>
+    <!-- Used in ComposerHelpers.kt; "Heading" here means a level-3 text heading style, not heading toward a place. -->
     <string name="heading_3">Heading 3</string>
+    <!-- Used in ComposerHelpers.kt; "Left" here means align text to the left margin, not left behind or departed. -->
     <string name="left">Left</string>
+    <!-- Used in ComposerHelpers.kt; "Center" here means align text in the centre, not a central building. -->
     <string name="center">Center</string>
+    <!-- Used in ComposerHelpers.kt; "Right" here means align text to the right margin, not correct or an entitlement. -->
     <string name="right">Right</string>
+    <!-- Used in ComposerHelpers.kt; "Justify" here means align text to both margins, not prove something justified. -->
     <string name="justify">Justify</string>
+    <!-- Used in ComposerHelpers.kt; "Small" here means a smaller font size, not a small object. -->
     <string name="small">Small</string>
+    <!-- Used in ComposerHelpers.kt; "Large" here means a larger font size, not a large object. -->
     <string name="large">Large</string>
+    <!-- Used in ComposerHelpers.kt; "Extra large" here means a still larger font size, not an extra-large object. -->
     <string name="extra_large">Extra Large</string>
+    <!-- Used in ComposerHelpers.kt; "Default" here means the default font choice, not a failure to pay. -->
     <string name="font_default">Default</string>
+    <!-- Used in ComposerHelpers.kt; "Sans" here means a sans-serif font family, not the French word for without. -->
     <string name="sans">Sans</string>
+    <!-- Used in ComposerHelpers.kt. -->
     <string name="serif">Serif</string>
+    <!-- Used in ComposerHelpers.kt. -->
     <string name="monospace">Monospace</string>
+    <!-- Used in ComposerHelpers.kt; "Alignment" here means text alignment, not a political alliance. -->
     <string name="alignment">Alignment</string>
+    <!-- Used in ComposerHelpers.kt; "Blockquote" here means a quoted block of text, not a quotation about a block. -->
     <string name="blockquote">Blockquote</string>
+    <!-- Used in ComposerHelpers.kt; "Code" here means monospaced program text, not a secret or legal code. -->
     <string name="inline_code">Inline code</string>
+    <!-- Used in ComposerHelpers.kt; "Rule" here means a horizontal line in text, not a regulation. -->
     <string name="horizontal_rule">Horizontal rule</string>
+    <!-- Used in ComposerHelpers.kt. -->
     <string name="text_color">Text color</string>
+    <!-- Used in ComposerHelpers.kt; "Highlight" here means coloured background behind text, not a best moment. -->
     <string name="highlight">Highlight</string>
+    <!-- Used in ComposerHelpers.kt. -->
     <string name="font_size">Font size</string>
+    <!-- Used in ComposerHelpers.kt; "Family" here means a typeface family, not a family of relatives. -->
     <string name="font_family">Font family</string>
+    <!-- Used in ComposerHelpers.kt; "Clear" here means remove text formatting, not transparent or obvious. -->
     <string name="clear_formatting">Clear formatting</string>
+    <!-- Used in AddAccountFormScreen.kt; "Certificates" here means TLS server certificates, not award certificates. -->
     <string name="allow_insecure_certificates">Allow insecure certificates</string>
+    <!-- Used in AddAccountFormScreen.kt. -->
     <string name="allow_insecure_certificates_summary">Trust invalid or self-signed certificates (insecure).</string>
+    <!-- Used in SettingsContent.kt. -->
     <string name="password_needed_after_restore">Restored account — enter password to reconnect.</string>
+    <!-- Used in SettingsContent.kt. -->
     <string name="save_password">Save password</string>
+    <!-- Used in SettingsScreen.kt. -->
     <string name="password_saved">Password saved</string>
+    <!-- Used in MainContent.kt. -->
     <string name="accounts_restored_need_password">Accounts restored — re-enter passwords in Settings.</string>
+    <!-- Used in ImapIdleService.kt. -->
     <string name="email_sync_channel_name">Background email sync</string>
+    <!-- Used in ImapIdleService.kt. -->
     <string name="email_sync_channel_desc">Keeps IMAP open for instant new mail.</string>
+    <!-- Used in AndroidManifest.xml. -->
     <string name="unified_inbox_label">Unified Inbox</string>
+    <!-- Used in MessageListScreen.kt. -->
     <string name="message_deleted">Message deleted</string>
+    <!-- Used in MessageThreadScreen.kt. -->
     <string name="saved_as_eml">Saved as .eml</string>
+    <!-- Used in MessageThreadScreen.kt. -->
     <string name="save_failed">Save failed: <xliff:g id="error" example="Disk full">%1$s</xliff:g></string>
+    <!-- Used in EmailUiHelpers.kt. -->
     <string name="unsubscribed">Unsubscribed</string>
+    <!-- Used in EmailUiHelpers.kt. -->
     <string name="unsubscribe_failed">Unsubscribe failed</string>
+    <!-- Used in UnsubscribeDialogContent.kt. -->
     <string name="unsubscribe_confirm_post">Send an unsubscribe request to the sender?</string>
+    <!-- Used in UnsubscribeDialogContent.kt. -->
     <string name="unsubscribe_confirm_web">Open the unsubscribe page in your browser?</string>
+    <!-- Used in UnsubscribeDialogContent.kt. -->
     <string name="unsubscribe_confirm_mail">Compose an unsubscribe email to <xliff:g id="address" example="unsub@example.com">%1$s</xliff:g>?</string>
+    <!-- Used in MessageDetailsDialogContent.kt; "me" here means the current user as recipient, not an object in a sentence. -->
     <string name="me_label">me</string>
+    <!-- Used in OutlookOAuth.kt. -->
     <string name="oauth_sign_in_failed">Microsoft sign-in failed</string>
+    <!-- Used in EmailNotifications.kt. -->
     <string name="new_mail_channel_desc">New mail for <xliff:g id="email" example="me@example.com">%1$s</xliff:g></string>
+    <!-- Used in EmailNotifications.kt. -->
     <plurals name="new_messages_count">
         <item quantity="one">1 new message</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> new messages</item>
     </plurals>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Used in ComposerHeader.kt; "Cancel" here means dismiss this action or dialog, not cancel a subscription. -->
     <string name="cancel">Cancel</string>
+    <!-- Used in SettingsContent.kt; "Save" here means store this setting or text, not rescue someone. -->
     <string name="save">Save</string>
+    <!-- Used in MessageListScreen.kt; "Search" here means search email messages, not physically search a place. -->
     <string name="search">Search</string>
+    <!-- Used in EmailDrawer.kt. -->
     <string name="settings">Settings</string>
+    <!-- Used in MessageListScreen.kt. -->
     <string name="undo">Undo</string>
 </resources>

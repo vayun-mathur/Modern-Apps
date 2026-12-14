@@ -1,59 +1,115 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Watch face display name: android:label in AndroidManifest.xml and the face-picker listing for this Field face. -->
     <string name="watch_face_name">Watch Field</string>
+    <!-- Editor label: ColorConfiguration displayName in res/raw/watchface.xml; heading for the theme-colour picker. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Colour picker option: ColorOption 'moonstone' displayName in res/raw/watchface.xml; gemstone name; colour-palette name, not a literal stone. -->
     <string name="opt_theme_color_moonstone">Moonstone</string>
+    <!-- Colour picker option: ColorOption 'ivy' displayName in res/raw/watchface.xml; climbing plant. -->
     <string name="opt_theme_color_ivy">Ivy</string>
+    <!-- Colour picker option: ColorOption 'porcelain' displayName in res/raw/watchface.xml; ceramic material. -->
     <string name="opt_theme_color_porcelain">Porcelain</string>
+    <!-- Colour picker option: ColorOption 'iris' displayName in res/raw/watchface.xml; flower; not the eye. -->
     <string name="opt_theme_color_iris">Iris</string>
+    <!-- Colour picker option: ColorOption 'lemongrass' displayName in res/raw/watchface.xml; citrus herb. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Colour picker option: ColorOption 'jade' displayName in res/raw/watchface.xml; green gemstone. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Colour picker option: ColorOption 'indigo' displayName in res/raw/watchface.xml; deep blue dye/colour. -->
     <string name="opt_theme_color_indigo">Indigo</string>
+    <!-- Colour picker option: ColorOption 'peony' displayName in res/raw/watchface.xml; flowering plant. -->
     <string name="opt_theme_color_peony">Peony</string>
+    <!-- Colour picker option: ColorOption 'terra' displayName in res/raw/watchface.xml; Latin for earth. -->
     <string name="opt_theme_color_terra">Terra</string>
+    <!-- Colour picker option: ColorOption 'pebble' displayName in res/raw/watchface.xml; small stone. -->
     <string name="opt_theme_color_pebble">Pebble</string>
+    <!-- Colour picker option: ColorOption 'moss' displayName in res/raw/watchface.xml; small green plant. -->
     <string name="opt_theme_color_moss">Moss</string>
+    <!-- Colour picker option: ColorOption 'meadow' displayName in res/raw/watchface.xml; grassland. -->
     <string name="opt_theme_color_meadow">Meadow</string>
+    <!-- Colour picker option: ColorOption 'glacier' displayName in res/raw/watchface.xml; mass of ice. -->
     <string name="opt_theme_color_glacier">Glacier</string>
+    <!-- Colour picker option: ColorOption 'atlantic' displayName in res/raw/watchface.xml; Atlantic Ocean. -->
     <string name="opt_theme_color_atlantic">Atlantic</string>
+    <!-- Colour picker option: ColorOption 'azalea' displayName in res/raw/watchface.xml; flowering shrub. -->
     <string name="opt_theme_color_azalea">Azalea</string>
+    <!-- Colour picker option: ColorOption 'hibiscus' displayName in res/raw/watchface.xml; flowering plant. -->
     <string name="opt_theme_color_hibiscus">Hibiscus</string>
+    <!-- Colour picker option: ColorOption 'sunflower' displayName in res/raw/watchface.xml; flowering plant. -->
     <string name="opt_theme_color_sunflower">Sunflower</string>
+    <!-- Colour picker option: ColorOption 'redeye' displayName in res/raw/watchface.xml; proper palette name, one word; not an eye condition or flight. -->
     <string name="opt_theme_color_redeye">Redeye</string>
+    <!-- Colour picker option: ColorOption 'bloom' displayName in res/raw/watchface.xml; flowering, as a noun. -->
     <string name="opt_theme_color_bloom">Bloom</string>
+    <!-- Colour picker option: ColorOption 'autumn' displayName in res/raw/watchface.xml; the fall season. -->
     <string name="opt_theme_color_autumn">Autumn</string>
+    <!-- Colour picker option: ColorOption 'sonic' displayName in res/raw/watchface.xml; sound-related palette name; not a character name. -->
     <string name="opt_theme_color_sonic">Sonic</string>
+    <!-- Colour picker option: ColorOption 'cottoncandy' displayName in res/raw/watchface.xml; spun-sugar confection, one word. -->
     <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <!-- Colour picker option: ColorOption 'rosebush' displayName in res/raw/watchface.xml; rose shrub, one word. -->
     <string name="opt_theme_color_rosebush">Rosebush</string>
+    <!-- Colour picker option: ColorOption 'icecream' displayName in res/raw/watchface.xml; frozen dessert, one word. -->
     <string name="opt_theme_color_icecream">Icecream</string>
+    <!-- Colour picker option: ColorOption 'cedar' displayName in res/raw/watchface.xml; conifer tree/wood. -->
     <string name="opt_theme_color_cedar">Cedar</string>
+    <!-- Colour picker option: ColorOption 'jester' displayName in res/raw/watchface.xml; court fool. -->
     <string name="opt_theme_color_jester">Jester</string>
+    <!-- Colour picker option: ColorOption 'beachball' displayName in res/raw/watchface.xml; inflatable beach toy, one word. -->
     <string name="opt_theme_color_beachball">Beachball</string>
+    <!-- Colour picker option: ColorOption 'ooze' displayName in res/raw/watchface.xml; slime, as a noun. -->
     <string name="opt_theme_color_ooze">Ooze</string>
+    <!-- Colour picker option: ColorOption 'system' displayName in res/raw/watchface.xml; proper palette name; not an operating system. -->
     <string name="opt_theme_color_system">System</string>
+    <!-- Colour picker option: ColorOption 'nocturnal' displayName in res/raw/watchface.xml; active at night. -->
     <string name="opt_theme_color_nocturnal">Nocturnal</string>
+    <!-- Colour picker option: ColorOption 'petal' displayName in res/raw/watchface.xml; flower part. -->
     <string name="opt_theme_color_petal">Petal</string>
+    <!-- Colour picker option: ColorOption 'carnival' displayName in res/raw/watchface.xml; festival. -->
     <string name="opt_theme_color_carnival">Carnival</string>
+    <!-- Colour picker option: ColorOption 'paradise' displayName in res/raw/watchface.xml; idyllic place. -->
     <string name="opt_theme_color_paradise">Paradise</string>
+    <!-- Colour picker option: ColorOption 'nightcrawler' displayName in res/raw/watchface.xml; proper palette name; earthworm/night-prowler image, not a character. -->
     <string name="opt_theme_color_nightcrawler">Nightcrawler</string>
+    <!-- Colour picker option: ColorOption 'cosmic' displayName in res/raw/watchface.xml; relating to the cosmos. -->
     <string name="opt_theme_color_cosmic">Cosmic</string>
+    <!-- Colour picker option: ColorOption 'unicorn' displayName in res/raw/watchface.xml; mythical horse. -->
     <string name="opt_theme_color_unicorn">Unicorn</string>
+    <!-- Colour picker option: ColorOption 'campari' displayName in res/raw/watchface.xml; bitter liqueur brand name. -->
     <string name="opt_theme_color_campari">Campari</string>
+    <!-- Colour picker option: ColorOption 'terminus' displayName in res/raw/watchface.xml; end point or final stop. -->
     <string name="opt_theme_color_terminus">Terminus</string>
+    <!-- Colour picker option: ColorOption 'freeze' displayName in res/raw/watchface.xml; frozen state, as a noun; not a freeze command. -->
     <string name="opt_theme_color_freeze">Freeze</string>
+    <!-- Colour picker option: ColorOption 'aquifer' displayName in res/raw/watchface.xml; water-bearing rock layer. -->
     <string name="opt_theme_color_aquifer">Aquifer</string>
+    <!-- Colour picker option: ColorOption 'sterling' displayName in res/raw/watchface.xml; sterling silver. -->
     <string name="opt_theme_color_sterling">Sterling</string>
+    <!-- Colour picker option: ColorOption 'parakeet' displayName in res/raw/watchface.xml; small parrot. -->
     <string name="opt_theme_color_parakeet">Parakeet</string>
+    <!-- Colour picker option: ColorOption 'chlorophyll' displayName in res/raw/watchface.xml; green plant pigment. -->
     <string name="opt_theme_color_chlorophyll">Chlorophyll</string>
+    <!-- Colour picker option: ColorOption 'celadon' displayName in res/raw/watchface.xml; pale-green ceramic glaze. -->
     <string name="opt_theme_color_celadon">Celadon</string>
+    <!-- Colour picker option: ColorOption 'vermillion' displayName in res/raw/watchface.xml; red pigment; keep this spelling. -->
     <string name="opt_theme_color_vermillion">Vermillion</string>
+    <!-- Colour picker option: ColorOption 'sunbeam' displayName in res/raw/watchface.xml; ray of sunlight. -->
     <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <!-- Colour picker option: ColorOption 'montauk' displayName in res/raw/watchface.xml; place name (Long Island, New York). -->
     <string name="opt_theme_color_montauk">Montauk</string>
+    <!-- Colour picker option: ColorOption 'algae' displayName in res/raw/watchface.xml; aquatic organisms, plural. -->
     <string name="opt_theme_color_algae">Algae</string>
+    <!-- Colour picker option: ColorOption 'kiwi' displayName in res/raw/watchface.xml; kiwi fruit; not the bird or a New Zealander. -->
     <string name="opt_theme_color_kiwi">Kiwi</string>
+    <!-- Colour picker option: ColorOption 'icy' displayName in res/raw/watchface.xml; ice-covered, adjective. -->
     <string name="opt_theme_color_icy">Icy</string>
+    <!-- Colour picker option: ColorOption 'beetle' displayName in res/raw/watchface.xml; insect. -->
     <string name="opt_theme_color_beetle">Beetle</string>
+    <!-- Colour picker option: ColorOption 'tourmaline' displayName in res/raw/watchface.xml; gemstone. -->
     <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <!-- Colour picker option: ColorOption 'peacock' displayName in res/raw/watchface.xml; bird with iridescent tail feathers. -->
     <string name="opt_theme_color_peacock">Peacock</string>
+    <!-- Colour picker option: ColorOption 'mariner' displayName in res/raw/watchface.xml; sailor. -->
     <string name="opt_theme_color_mariner">Mariner</string>
 </resources>

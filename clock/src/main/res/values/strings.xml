@@ -1,175 +1,178 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name displayed in launcher -->
+    <!-- Launcher label and clock-face tab title. “Clock” noun: the timepiece/app, not the verb to time. -->
     <string name="app_name">Clock</string>
-
-    <!-- Navigation / Page labels: bottom nav + top bar titles -->
-    <!-- Bottom nav + TopAppBar title for Alarms screen. Noun. -->
+    <!-- Alarms tab/top-bar label and fallback alarm name. “Alarm” noun: scheduled wake alarm. -->
     <string name="label_alarm">Alarm</string>
-    <!-- Bottom nav + TopAppBar title for Timer screen. Noun. Also fallback timer name -->
+    <!-- Timer tab/top-bar label and fallback name for unnamed timers. “Timer” noun: countdown, not stopwatch. -->
     <string name="label_timer">Timer</string>
-    <!-- Bottom nav + TopAppBar title for World clock screen. Noun. -->
+    <!-- World-clock tab/top-bar label. “World clock” noun: local times in other time zones. -->
     <string name="label_world_clock">World clock</string>
-
-    <!-- AlarmPage: empty state -->
-    <!-- Empty state CTA button to create first alarm. Verb. -->
+    <!-- Empty alarm list/loading-screen button. “Set” verb: create and schedule a new alarm. -->
     <string name="set_an_alarm">Set an alarm</string>
-
-    <!-- AlarmActivity: full-screen ringing UI -->
-    <!-- Button to dismiss ringing alarm. Verb, keep all caps as per design -->
+    <!-- AlarmRingingScreen button, all caps. “Stop” verb: dismiss the ringing alarm, not pause it. -->
     <string name="button_stop">STOP</string>
-    <!-- Button to snooze alarm. Verb + duration, keep all caps. %1$d = snooze length in minutes -->
+    <!-- AlarmRingingScreen button, all caps. “Snooze”: delay the alarm; %1$d is minutes. -->
     <string name="button_snooze">SNOOZE (<xliff:g id="snooze_minutes" example="5">%1$d</xliff:g> MIN)</string>
-
-    <!-- AlarmReceiver / AlarmSoundService: notifications shown when alarm triggers -->
-    <!-- Foreground service notification title while alarm is ringing -->
+    <!-- AlarmSoundService foreground-notification title while an alarm is ringing; state, not an action. -->
     <string name="alarm_ringing_notification_title">Alarm is Ringing</string>
-    <!-- AlarmReceiver: fallback line when USE_FULL_SCREEN_INTENT is denied and only a heads-up shows -->
+    <!-- AlarmReceiver fallback notification text when full-screen alerts are off; tap opens the alarm. -->
     <string name="alarm_missing_fullscreen_text">Tap to open \u2014 full-screen alerts off</string>
-
-    <!-- Notification channels: visible in system notification settings -->
-    <!-- System channel name for ongoing timers countdown notification -->
+    <!-- NotificationUtils: system Settings name for the ongoing-countdown timer channel. -->
     <string name="channel_ongoing_timers_name">Ongoing Timers</string>
-    <!-- System channel description for ongoing timers -->
+    <!-- NotificationUtils: system Settings description for ongoing timer countdowns. -->
     <string name="channel_ongoing_timers_description">Ongoing countdowns</string>
-    <!-- System channel name for timer finished alerts -->
+    <!-- NotificationUtils: system Settings name for the finished-timer alert channel. -->
     <string name="channel_completed_timers_name">Completed Timers</string>
-    <!-- System channel description for finished timers alerts -->
+    <!-- NotificationUtils: system Settings description; alert when a timer finishes (reaches zero). -->
     <string name="channel_completed_timers_description">Alerts when timers finish</string>
-    <!-- System channel name for alarm notifications -->
+    <!-- NotificationUtils: system Settings name for the scheduled-alarm notification channel. -->
     <string name="channel_alarms_name">Alarms</string>
-    <!-- System channel description for alarm notifications, bypasses DND -->
+    <!-- NotificationUtils: system Settings description for scheduled alarm notifications. -->
     <string name="channel_alarms_description">Scheduled alarms</string>
-    <!-- System channel name for the silent notification shown while an alarm is already ringing -->
+    <!-- NotificationUtils: silent channel name used while an alarm is already ringing/sounding. -->
     <string name="channel_alarm_playing_name">Alarm in progress</string>
-    <!-- System channel description for the silent notification shown while an alarm is ringing -->
+    <!-- NotificationUtils: silent channel description for the currently ringing alarm. -->
     <string name="channel_alarm_playing_description">Active ringing alarm</string>
-    <!-- System channel name for stopwatch -->
+    <!-- Stopwatch tab label and stopwatch-notification title/channel name. “Stopwatch”: elapsed-time timer. -->
     <string name="channel_stopwatch_name">Stopwatch</string>
-    <!-- System channel description for stopwatch notification -->
+    <!-- NotificationUtils: system Settings description for the stopwatch-controls notification. -->
     <string name="channel_stopwatch_description">Stopwatch controls</string>
-
-    <!-- StopwatchPage: lap table headers and time formatting -->
-    <!-- Column header for lap list -->
+    <!-- StopwatchScreen lap-table header. “Laps” plural noun: recorded lap rows. -->
     <string name="header_laps">Laps</string>
-    <!-- Lap row: lap number with # prefix. %1$d = lap index number -->
+    <!-- LapRow label; %1$d is the lap number, preceded by the # number sign. -->
     <string name="lap_number_format"># <xliff:g id="lap_number" example="1">%1$d</xliff:g></string>
-    <!-- Time format: seconds + centiseconds, e.g. 12.34. %1$d = seconds, %2$d = centiseconds zero-padded 2 digits -->
+    <!-- LapRow time under 1 minute: seconds.centiseconds; %1$d seconds, %2$02d centiseconds. -->
     <string name="duration_ms_format"><xliff:g id="seconds" example="12">%1$d</xliff:g>.<xliff:g id="centiseconds" example="34">%2$02d</xliff:g></string>
-    <!-- Time format: minutes:seconds.centiseconds, e.g. 1:23.45. %1$d = minutes, %2$d = seconds, %3$d = centiseconds -->
+    <!-- LapRow time of 1–59 minutes: minutes:seconds.centiseconds; %1$d/%2$02d/%3$02d in that order. -->
     <string name="duration_m_s_ms_format"><xliff:g id="minutes" example="1">%1$d</xliff:g>:<xliff:g id="seconds" example="23">%2$02d</xliff:g>.<xliff:g id="centiseconds" example="45">%3$02d</xliff:g></string>
-    <!-- Time format: hours:minutes:seconds.centiseconds, e.g. 2:05:09.34. %1$d = hours, %2$d = minutes, %3$d = seconds, %4$d = centiseconds -->
+    <!-- LapRow time of 1+ hours: hours:minutes:seconds.centiseconds; four arguments in that order. -->
     <string name="duration_h_m_s_ms_format"><xliff:g id="hours" example="2">%1$d</xliff:g>:<xliff:g id="minutes" example="05">%2$02d</xliff:g>:<xliff:g id="seconds" example="09">%3$02d</xliff:g>.<xliff:g id="centiseconds" example="34">%4$02d</xliff:g></string>
-    <!-- Lap table column header: split/lap time -->
+    <!-- Stopwatch lap-table column. “Split” noun: that lap's own time, not the verb to divide. -->
     <string name="header_split">Split</string>
-    <!-- Lap table column header: total/elapsed time -->
+    <!-- Stopwatch lap-table column. “Total”: cumulative elapsed time since the stopwatch started. -->
     <string name="header_total">Total</string>
-    <!-- Main stopwatch display format M:SS. %1$d = minutes, %2$d = seconds zero-padded -->
+    <!-- StopwatchScreen main display under 1 hour, M:SS; %1$d minutes, %2$02d seconds. -->
     <string name="stopwatch_time_format"><xliff:g id="minutes" example="1">%1$d</xliff:g>:<xliff:g id="seconds" example="05">%2$02d</xliff:g></string>
-    <!-- Main stopwatch display format past one hour, H:MM:SS (same shape as the timer card). %1$d = hours, %2$d = minutes, %3$d = seconds zero-padded -->
+    <!-- StopwatchScreen main display at 1+ hours, H:MM:SS; %1$d hours, %2$02d minutes/seconds. -->
     <string name="stopwatch_time_format_hms"><xliff:g id="hours" example="2">%1$d</xliff:g>:<xliff:g id="minutes" example="05">%2$02d</xliff:g>:<xliff:g id="seconds" example="09">%3$02d</xliff:g></string>
-
-    <!-- TimerPage: keypad and timer cards -->
-    <!-- TimerCard: button to add 1 minute to running timer. Keep format + 1:00 -->
+    <!-- TimerCard button on a running timer. Adds 60 seconds; keep the “+ 1:00” format. -->
     <string name="button_add_minute">+ 1:00</string>
-
-    <!-- TimerReceiver: notification when timer finishes -->
-    <!-- Title for timer finished notification -->
+    <!-- TimerReciever finished-timer notification title. “Finished”: the countdown reached zero. -->
     <string name="timer_finished_title">Timer Finished</string>
-    <!-- Body for timer finished notification. %1$s = timer label/name -->
+    <!-- TimerReciever notification body; %1$s is the timer name and “has ended” means it reached zero. -->
     <string name="timer_finished_text"><xliff:g id="timer_name" example="Tea">%1$s</xliff:g> has ended!</string>
-
-    <!-- Notification actions: buttons on timer/stopwatch notifications -->
-    <!-- Action to pause timer/stopwatch. Verb. -->
+    <!-- Timer/stopwatch notification action. “Pause” verb: suspend counting without resetting. -->
     <string name="action_pause">Pause</string>
-    <!-- Action to resume paused timer/stopwatch. Verb. -->
+    <!-- Paused timer/stopwatch notification action. “Resume” verb: continue counting. -->
     <string name="action_resume">Resume</string>
-
-    <!-- Stopwatch notification specific actions -->
-    <!-- Action to record a lap in stopwatch notification. Verb/Noun. -->
+    <!-- Stopwatch notification action. “Lap”: record the current lap split now. -->
     <string name="action_lap">Lap</string>
-
-    <!-- NewTimerDialog: create new timer -->
-    <!-- Dialog title: create new timer -->
+    <!-- NewTimerDialog title. “New Timer”: create a new countdown timer. -->
     <string name="label_new_timer">New Timer</string>
-    <!-- Text field label for timer name/label input. Noun. -->
+    <!-- Name text-field label in alarm/timer dialogs and AlarmCard. “Label”: user-chosen name. -->
     <string name="field_label">Label</string>
-
-    <!-- SelectTimeZonesDialog: world clock city picker -->
-    <!-- Dialog title: select cities for world clock -->
+    <!-- SelectTimeZonesDialog title for choosing world-clock cities. -->
     <string name="select_cities_title">Select Cities</string>
-    <!-- Empty state when search matches no cities -->
+    <!-- SelectTimeZonesDialog empty state: the city search matched no cities. -->
     <string name="no_matching_cities">No matching cities</string>
-    <!-- Empty state CTA button to add first world clock city -->
+    <!-- WorldClockScreen empty-state button. “Add city”: add a city to the world clock. -->
     <string name="add_city">Add city</string>
-
-    <!-- Time indicators: AM/PM suffix in ClockPage -->
-    <!-- Morning time indicator -->
+    <!-- 12-hour clock suffix on clock/world-clock for 00:00–11:59. Keep the AM abbreviation. -->
     <string name="time_am">AM</string>
-    <!-- Afternoon/evening time indicator -->
+    <!-- 12-hour clock suffix on clock/world-clock for 12:00–23:59. Keep the PM abbreviation. -->
     <string name="time_pm">PM</string>
-    <!-- MainActivity: permission onboarding button to grant notification permission -->
+    <!-- MainActivity permission prompt button: grant the notification permission. -->
     <string name="grant_notifications_permission">Grant Notifications Permission</string>
-    <!-- MainActivity: persistent banner while the full-screen alarm permission is revoked (API 34+) -->
+    <!-- FullscreenRevokedBanner: full-screen alarms are turned off (Android 14+ permission). -->
     <string name="alarm_fullscreen_revoked">Full-screen alarms are off</string>
-    <!-- MainActivity: action that opens the full-screen-intent settings page -->
+    <!-- FullscreenRevokedBanner button: open the full-screen-intent Settings page. -->
     <string name="action_open_settings">Open settings</string>
-
-    <!-- App widgets -->
-    <!-- Widget picker label for analog clock widget -->
+    <!-- Widget picker/manifest label. “Analog clock”: dial-face widget, not a digital one. -->
     <string name="analog_clock_widget_label">Analog Clock</string>
-    <!-- Widget picker description for analog clock widget, shown in widget gallery -->
+    <!-- Widget picker description in analog_clock_widget_info.xml; tapping opens the Clock app. -->
     <string name="analog_clock_widget_description">Analog clock \u2014 tap to open</string>
-
-    <!-- AlarmSettingsPage -->
-    <!-- TopAppBar title for alarm settings screen -->
+    <!-- Alarm screens' top-bar/settings title: settings that apply to alarms. -->
     <string name="alarm_settings">Alarm settings</string>
-    <!-- Section header: defaults applied when creating new alarms -->
+    <!-- AlarmSettingsPage section heading: defaults applied when a new alarm is created. -->
     <string name="defaults_for_new_alarms">Defaults for new alarms</string>
-
-    <!-- AlarmSettingsPage: volume and ringtone dropdown options -->
+    <!-- Placeholder in the new-timer name field (dialog/keypad): an optional countdown name. -->
     <string name="timer_name_optional">Timer name (optional)</string>
+    <!-- Placeholder in the alarm name field (dialog/AlarmCard): an optional alarm name. -->
     <string name="alarm_label_hint">Alarm name (optional)</string>
+    <!-- Alarm options/settings row. “Sound” noun: the alarm ringtone choice, not “healthy”. -->
     <string name="sound">Sound</string>
+    <!-- Alarm options/settings toggle row. “Vibrate”: phone vibration for the alarm, on/off. -->
     <string name="vibrate">Vibrate</string>
+    <!-- Alarm options/settings row: how many minutes a snooze delays the alarm. -->
     <string name="snooze_length">Snooze length</string>
+    <!-- Alarm settings snooze value; %1$d is minutes, abbreviated “min”. A value, not a heading. -->
     <string name="snooze_minutes_format"><xliff:g id="minutes" example="5">%1$d</xliff:g> min</string>
+    <!-- Alarm settings toggle: alarm volume ramps up gradually when it rings. -->
     <string name="gradually_increase_volume">Gradually increase volume</string>
-
-    <!-- TimerCard state badges -->
+    <!-- TimerCard state badge. “Completed”: this timer has finished, not running or paused. -->
     <string name="timer_state_completed">Completed</string>
+    <!-- TimerCard state badge. “Running”: this timer is currently counting down. -->
     <string name="timer_state_running">Running</string>
+    <!-- TimerCard state badge. “Paused”: this timer is suspended and can resume. -->
     <string name="timer_state_paused">Paused</string>
-
-    <!-- Accessibility descriptions and error feedback -->
+    <!-- Accessibility: AlarmCard switch description; %1$s is the alarm time/label it toggles on/off. -->
     <string name="cd_toggle_alarm">Toggle alarm %1$s</string>
+    <!-- Accessibility: AlarmCard button description when alarm options are collapsed; expands them. -->
     <string name="cd_expand_alarm">Expand alarm options</string>
+    <!-- Accessibility: AlarmCard button description when alarm options are expanded; collapses them. -->
     <string name="cd_collapse_alarm">Collapse alarm options</string>
+    <!-- Accessibility: AlarmCard time button description; opens editing of the alarm time. -->
     <string name="cd_edit_alarm_time">Edit alarm time</string>
+    <!-- Accessibility: timer-keypad backspace button; deletes the last entered digit. -->
     <string name="cd_backspace">Backspace</string>
+    <!-- Accessibility: timer-keypad start button; starts the entered countdown. -->
     <string name="cd_start_timer">Start timer</string>
+    <!-- Accessibility: new-timer keypad cancel button; cancels creating this timer. -->
     <string name="cd_cancel_new_timer">Cancel new timer</string>
+    <!-- Accessibility: TimerCard button description; adds 60 seconds to the timer. -->
     <string name="cd_add_one_minute">Add 1 minute</string>
+    <!-- Accessibility: SelectTimeZonesDialog button; clears the city search query. -->
     <string name="cd_clear_search">Clear search</string>
+    <!-- Accessibility: world-clock drag handle; %1$s is the city being reordered in the list. -->
     <string name="cd_reorder_city">Reorder %1$s</string>
+    <!-- Accessibility: TimerCard; %1$s timer name, %2$s time remaining, %3$s state. -->
     <string name="cd_timer_countdown">%1$s, %2$s remaining, %3$s</string>
+    <!-- Accessibility: StopwatchScreen dial; %1$s is the spoken elapsed stopwatch time. -->
     <string name="cd_stopwatch_time">Stopwatch %1$s</string>
+    <!-- Accessibility: LapRow; %1$d lap number, %2$s split time, %3$s total time. -->
     <string name="cd_lap_row">Lap %1$d, split %2$s, total %3$s</string>
+    <!-- Accessibility: StopwatchScreen lap button; records a lap at the current time. -->
     <string name="cd_record_lap">Record lap</string>
+    <!-- Accessibility: StopwatchScreen reset button; returns elapsed time and laps to zero. -->
     <string name="cd_reset_stopwatch">Reset stopwatch</string>
+    <!-- Accessibility: StopwatchScreen button when stopped/paused; starts or resumes counting. -->
     <string name="cd_start_stopwatch">Start stopwatch</string>
+    <!-- Accessibility: StopwatchScreen button while running; pauses without resetting. -->
     <string name="cd_pause_stopwatch">Pause stopwatch</string>
+    <!-- Accessibility: timer-keypad readout; %1$s hours, %2$s minutes, %3$s seconds entered. -->
     <string name="cd_timer_keypad_display">%1$s hours, %2$s minutes, %3$s seconds</string>
+    <!-- Accessibility: AlarmOptionControls row; “%1$s: %2$s” is option label plus current value. -->
     <string name="cd_option_value">%1$s: %2$s</string>
+    <!-- Accessibility: WearStopwatchScreen lap row; %1$d lap number, %2$s that lap's time. -->
     <string name="cd_wear_lap_row">Lap %1$d, %2$s</string>
+    <!-- AppMessages error in AlarmPage/AlarmSettingsPage when no ringtone picker exists on device. -->
     <string name="no_ringtone_picker_found">No ringtone picker available on this device</string>
+    <!-- WearAlarmDetailScreen message when the exact-alarm Settings page cannot be opened. -->
     <string name="cannot_open_exact_alarm_settings">Cannot open exact alarm settings</string>
+    <!-- AppMessages error shown by dialogs/pages/ViewModel when saving changes fails. -->
     <string name="error_save_failed">Could not save changes</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Dialog and timer-notification action. “Cancel” verb: abort this dialog/action; not delete. -->
     <string name="cancel">Cancel</string>
+    <!-- SelectTimeZonesDialog confirm button. “Done”: confirm/close the selection, not a task state. -->
     <string name="done">Done</string>
+    <!-- AlarmOptionControls value for gradual volume at 0 seconds. “Off”: disabled, not device power. -->
     <string name="off">Off</string>
+    <!-- TimerCard/timer-notification action. “Reset” verb: return the timer to its full duration. -->
     <string name="reset">Reset</string>
+    <!-- New-alarm/new-timer dialog confirm button. “Save” verb: store the item being edited. -->
     <string name="save">Save</string>
+    <!-- SelectTimeZonesDialog search-field label. “Search”: the city search box (label/noun). -->
     <string name="search">Search</string>
+    <!-- StopwatchNotificationHelper notification action. “Stop” verb: stop the stopwatch counting. -->
     <string name="stop">Stop</string>
 </resources>

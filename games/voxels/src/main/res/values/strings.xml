@@ -1,104 +1,181 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- AndroidManifest: user sees or taps "Voxels". -->
     <string name="app_name" translatable="false">Voxels</string>
+    <!-- Main: user sees or taps "Rust lib missing — Vulkan unavailable". -->
     <string name="rust_lib_missing_vulkan_unavailable">Rust lib missing — Vulkan unavailable</string>
+    <!-- Main: user sees or taps "Paused". -->
     <string name="paused">Paused</string>
+    <!-- Main: user sees or taps "Resume". -->
     <string name="resume">Resume</string>
+    <!-- Main: user sees or taps "Save & Quit to Menu"; "save" here means write/save to storage, not rescue someone. -->
     <string name="save_quit_to_menu">Save &amp; Quit to Menu</string>
+    <!-- Inventory: user sees or taps "Drag to rearrange"; "drag" here means drag on screen to move, not drag/friction. -->
     <string name="inventory_drag_to_rearrange">Drag to rearrange</string>
+    <!-- InventoryCrafting: user sees or taps "Crafting Table". -->
     <string name="crafting_table">Crafting Table</string>
+    <!-- InventoryCrafting: user sees or taps "Craft". -->
     <string name="craft">Craft</string>
+    <!-- Inventory: user sees or taps "Equipped Armor". -->
     <string name="equipped_armor">Equipped Armor</string>
+    <!-- Inventory: user sees or taps "Hold armor to equip.". -->
     <string name="hold_an_armor_piece_in_hand_to_equip_it">Hold armor to equip.</string>
+    <!-- VoxelsLoading: user sees or taps "Select a world". -->
     <string name="select_a_world">Select a world</string>
+    <!-- MenuScreens: user sees or taps "No worlds yet". -->
     <string name="no_worlds_yet_create_one_to_start">No worlds yet</string>
+    <!-- VoxelsLoading: user sees or taps "Create New World"; "new" here means create or newly made, not brand-new in condition only. -->
     <string name="create_new_world">Create New World</string>
-    <!-- Delete-world confirmation title; %1$s = world name. Question -->
+    <!-- Delete-world confirmation title; %1$s = world name. Question "delete" here means permanently delete. -->
     <string name="delete_world_title">Delete \"%1$s\"?</string>
-    <!-- Delete-world confirmation body. Sentence -->
+    <!-- Delete-world confirmation body. Sentence "delete" here means permanently delete. -->
     <string name="delete_world_message">Permanently delete this world and its progress.</string>
+    <!-- MenuScreens: user sees or taps "Create World". -->
     <string name="create_world">Create World</string>
+    <!-- MenuScreens: user sees or taps "World name". -->
     <string name="world_name">World name</string>
+    <!-- MenuScreens: user sees or taps "Seed". -->
     <string name="seed">Seed</string>
+    <!-- MenuScreens: user sees or taps "Leave blank for random". -->
     <string name="leave_blank_for_random">Leave blank for random</string>
+    <!-- MenuScreens: user sees or taps "Number or text". -->
     <string name="a_number_or_any_text_hashed_to_a_seed">Number or text</string>
+    <!-- MenuScreens: user sees or taps "Create & Play"; "play" here means start playing media or a game, not a stage drama. -->
     <string name="create_play">Create &amp; Play</string>
     <!-- World creator: game mode picker label and options. -->
     <string name="game_mode">Game mode</string>
+    <!-- MenuScreens: user sees or taps "Creative". -->
     <string name="mode_creative">Creative</string>
+    <!-- MenuScreens: user sees or taps "Survival". -->
     <string name="mode_survival">Survival</string>
+    <!-- MenuScreens: user sees or taps "Fly and use any block."; "block" here means a block of content or to block someone, not a city block. -->
     <string name="mode_creative_hint">Fly and use any block.</string>
+    <!-- MenuScreens: user sees or taps "Mine, craft, and trade. No flying.". -->
     <string name="mode_survival_hint">Mine, craft, and trade. No flying.</string>
     <!-- HUD toggle (creative only): start / stop flying. Verb, keep short -->
     <string name="fly">Fly</string>
+    <!-- Main: user sees or taps "Land". -->
     <string name="land">Land</string>
+    <!-- Trade: user sees or taps "Villager Trades". -->
     <string name="villager_trades">Villager Trades</string>
+    <!-- Trade: user sees or taps "Tap a trade to exchange."; "tap" here means tap on screen, not a water tap/faucet. -->
     <string name="tap_a_trade_to_exchange_need_the_cost_it">Tap a trade to exchange.</string>
+    <!-- Trade: user sees or taps "Level %1$d of %2$d". -->
     <string name="villager_level">Level %1$d of %2$d</string>
+    <!-- No code reference: label "%1$d more trade for next tier" (from name/context). -->
     <plurals name="villager_next_tier">
         <item quantity="one">%1$d more trade for next tier</item>
         <item quantity="other">%1$d more trades for next tier</item>
     </plurals>
+    <!-- Trade: user sees or taps "Tier %1$d". -->
     <string name="villager_tier">Tier %1$d</string>
+    <!-- InventoryCrafting: user sees or taps "Show locked". -->
     <string name="recipes_show_locked">Show locked</string>
+    <!-- InventoryCrafting: user sees or taps "Craft %1$s first". -->
     <string name="recipe_requires">Craft %1$s first</string>
+    <!-- InventoryCrafting: user sees or taps "Blocks". -->
     <string name="recipe_cat_blocks">Blocks</string>
+    <!-- InventoryCrafting: user sees or taps "Tools". -->
     <string name="recipe_cat_tools">Tools</string>
+    <!-- InventoryCrafting: user sees or taps "Armor". -->
     <string name="recipe_cat_armor">Armor</string>
+    <!-- InventoryCrafting: user sees or taps "Materials". -->
     <string name="recipe_cat_materials">Materials</string>
+    <!-- InventoryCrafting: user sees or taps "Food". -->
     <string name="recipe_cat_food">Food</string>
+    <!-- Inventory: user sees or taps "Awards". -->
     <string name="achievements">Awards</string>
+    <!-- No code reference: label "%1$d of %2$d earned" (from name/context). -->
     <plurals name="achievements_earned">
         <item quantity="one">%1$d of %2$d earned</item>
         <item quantity="other">%1$d of %2$d earned</item>
     </plurals>
+    <!-- Inventory: user sees or taps "Loading awards…". -->
     <string name="achievements_unavailable">Loading awards…</string>
+    <!-- MenuScreens: user sees or taps "Seed: %1$s  •  %2$s". -->
     <string name="seed_2">Seed: %1$s  •  %2$s</string>
+    <!-- HealthOverlay: user sees or taps "Estus ×%1$s". -->
     <string name="estus">Estus ×%1$s</string>
+    <!-- Main: user sees or taps "Down". -->
     <string name="down">Down</string>
     <!-- HUD button: use the held item or attack what is under the crosshair. Verb, keep short -->
     <string name="use">Use</string>
+    <!-- Furnace: user sees or taps "Furnace". -->
     <string name="furnace">Furnace</string>
+    <!-- Furnace: user sees or taps "Blast Furnace". -->
     <string name="blast_furnace">Blast Furnace</string>
+    <!-- Furnace: user sees or taps "Smelt". -->
     <string name="smelt">Smelt</string>
+    <!-- Inventory: user sees or taps "Inventory". -->
     <string name="inventory">Inventory</string>
+    <!-- Inventory: user sees or taps "Crafting". -->
     <string name="crafting">Crafting</string>
+    <!-- Inventory: user sees or taps "Outfit". -->
     <string name="outfit">Outfit</string>
+    <!-- Furnace: user sees or taps "Chest". -->
     <string name="chest">Chest</string>
+    <!-- Furnace: user sees or taps "Smelting". -->
     <string name="smelting_progress">Smelting</string>
+    <!-- Furnace: user sees or taps "Fuel". -->
     <string name="fuel">Fuel</string>
+    <!-- Furnace: user sees or taps "Fuel: coal, logs, planks, or sulfur.". -->
     <string name="furnace_fuel_hint">Fuel: coal, logs, planks, or sulfur.</string>
+    <!-- Furnace: user sees or taps "Stop the active smelt first.". -->
     <string name="furnace_busy">Stop the active smelt first.</string>
+    <!-- Stonecutter: user sees or taps "Stonecutter". -->
     <string name="stonecutter">Stonecutter</string>
+    <!-- Stonecutter: user sees or taps "Material". -->
     <string name="material">Material</string>
+    <!-- Stonecutter: user sees or taps "Cut into". -->
     <string name="cut_into">Cut into</string>
+    <!-- Stonecutter: user sees or taps "Carry stone or wood to cut.". -->
     <string name="stonecutter_empty">Carry stone or wood to cut.</string>
+    <!-- Furnace: user sees or taps "Busy". -->
     <string name="busy">Busy</string>
+    <!-- Furnace: user sees or taps "Tap to move items."; "tap" here means tap on screen, not a water tap/faucet. -->
     <string name="chest_tap_hint">Tap to move items.</string>
+    <!-- Inventory: user sees or taps "Blessings". -->
     <string name="blessings">Blessings</string>
+    <!-- InventoryBlessings: user sees or taps "Attuned". -->
     <string name="attuned">Attuned</string>
+    <!-- InventoryBlessings: user sees or taps "Empty slot". -->
     <string name="empty_slot">Empty slot</string>
+    <!-- InventoryBlessings: user sees or taps "Carried charms". -->
     <string name="charms_held">Carried charms</string>
+    <!-- InventoryBlessings: user sees or taps "No charms — craft from quicksilver.". -->
     <string name="no_charms">No charms — craft from quicksilver.</string>
+    <!-- InventoryBlessings: user sees or taps "Tap to attune or release."; "tap" here means tap on screen, not a water tap/faucet. -->
     <string name="blessing_tap_hint">Tap to attune or release.</string>
     <!-- Online multiplayer -->
     <string name="online_worlds">Online worlds</string>
+    <!-- Menu: user sees or taps "Host online world". -->
     <string name="host_online_world">Host online world</string>
+    <!-- MenuScreens: user sees or taps "Device ID". -->
     <string name="your_device_id">Device ID</string>
+    <!-- MenuScreens: user sees or taps "Refresh". -->
     <string name="refresh">Refresh</string>
+    <!-- MenuScreens: user sees or taps "Requires internet". -->
     <string name="requires_internet">Requires internet</string>
+    <!-- MenuScreens: user sees or taps "No online worlds yet.". -->
     <string name="no_online_worlds">No online worlds yet.</string>
+    <!-- MenuScreens: user sees or taps "Hosted by you". -->
     <string name="hosted_by_you">Hosted by you</string>
+    <!-- MenuScreens: user sees or taps "Shared with you". -->
     <string name="shared_with_you">Shared with you</string>
+    <!-- MenuScreens: user sees or taps "Share world"; "share" here means send/share with another app or person, not a portion/part. -->
     <string name="share_world">Share world</string>
+    <!-- MenuScreens: user sees or taps "Recipient device ID". -->
     <string name="recipient_device_id">Recipient device ID</string>
+    <!-- MenuScreens: user sees or taps "Send invite". -->
     <string name="send_invite">Send invite</string>
+    <!-- Menu: user sees or taps "Invite sent.". -->
     <string name="invite_sent">Invite sent.</string>
+    <!-- Menu: user sees or taps "Couldn\'t send — check ID and connection."; "check" here means verify or checkmark/select, not a bank cheque. -->
     <string name="invite_failed">Couldn\'t send — check ID and connection.</string>
-    <!-- ShareOnlineDialog: Button that opens the share sheet with a join link. Verb phrase -->
+    <!-- ShareOnlineDialog: Button that opens the share sheet with a join link. Verb phrase "share" here means send/share with another app or person, not a portion/part. -->
     <string name="share_link">Share link</string>
-    <!-- ShareOnlineDialog: Title of the share chooser for the join link. Noun phrase -->
+    <!-- ShareOnlineDialog: Title of the share chooser for the join link. Noun phrase "share" here means send/share with another app or person, not a portion/part. -->
     <string name="share_link_chooser">Share Voxels invite</string>
-    <!-- ShareOnlineDialog: Separator before the manual device-id fallback. Phrase -->
+    <!-- ShareOnlineDialog: Separator before the manual device-id fallback. Phrase "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="or_add_by_device_id">Or add by device ID</string>
     <!-- MenuScreen: Header for inbound join requests. Noun -->
     <string name="requests_header">Requests</string>
@@ -112,7 +189,9 @@
     <string name="requesting_access">Requesting access…</string>
     <!-- MenuActivity: Toast when a join request was sent. Sentence -->
     <string name="join_request_sent">Join request sent — waiting for host.</string>
+    <!-- OnlineHud: user sees or taps "Reconnecting…". -->
     <string name="connection_lost">Reconnecting…</string>
+    <!-- No code reference: label "%1$d player online" (from name/context). -->
     <plurals name="players_online">
         <item quantity="one">%1$d player online</item>
         <item quantity="other">%1$d players online</item>
@@ -126,24 +205,36 @@
         <item quantity="one">%1$d unsent change</item>
         <item quantity="other">%1$d unsent changes</item>
     </plurals>
+    <!-- OnlineHud: user sees or taps "Host offline". -->
     <string name="host_away">Host offline</string>
     <!-- Online HUD notices; %1$s = player name. Sentence fragment -->
     <!-- In-game host prompt; %1$s = requesting player. Sentence -->
     <string name="player_wants_to_join">%1$s wants to join</string>
+    <!-- OnlineHud: user sees or taps "%1$s joined". -->
     <string name="player_joined">%1$s joined</string>
+    <!-- OnlineHud: user sees or taps "%1$s left". -->
     <string name="player_left">%1$s left</string>
     <!-- Online HUD: why multiplayer could not start. Sentences -->
     <string name="online_failed_server">Server unreachable — playing offline.</string>
+    <!-- OnlineHud: user sees or taps "Invalid invite — ask for a new one."; "new" here means create or newly made, not brand-new in condition only. -->
     <string name="online_failed_invite">Invalid invite — ask for a new one.</string>
+    <!-- OnlineHud: user sees or taps "Couldn\'t verify host.". -->
     <string name="online_failed_host">Couldn\'t verify host.</string>
     <!-- Settings sheet title. Noun -->
     <string name="settings">Settings</string>
+    <!-- SettingsSheet: user sees or taps "Look sensitivity". -->
     <string name="settings_look_sensitivity">Look sensitivity</string>
+    <!-- SettingsSheet: user sees or taps "Invert look up/down". -->
     <string name="settings_invert_y">Invert look up/down</string>
+    <!-- SettingsSheet: user sees or taps "Use look joystick". -->
     <string name="settings_stick_look">Use look joystick</string>
+    <!-- SettingsSheet: user sees or taps "Music volume". -->
     <string name="settings_music_volume">Music volume</string>
+    <!-- SettingsSheet: user sees or taps "Sound effects volume". -->
     <string name="settings_sfx_volume">Sound effects volume</string>
+    <!-- SettingsSheet: user sees or taps "Controls size". -->
     <string name="settings_hud_scale">Controls size</string>
+    <!-- SettingsSheet: user sees or taps "Show debug info". -->
     <string name="settings_show_debug">Show debug info</string>
     <!-- Settings sheet: close button. Verb -->
     <string name="settings_done">Done</string>
@@ -153,16 +244,21 @@
     <string name="loading_building">Building terrain…</string>
     <!-- HUD buttons. Verbs / states, keep short -->
     <string name="jump">Jump</string>
+    <!-- Main: user sees or taps "Up". -->
     <string name="up">Up</string>
+    <!-- Main: user sees or taps "Sneak". -->
     <string name="sneak">Sneak</string>
+    <!-- Main: user sees or taps "Sneaking". -->
     <string name="sneaking">Sneaking</string>
-    <!-- Elytra chip while gliding; %1$s = the Jump button's label. Fragment -->
+    <!-- Elytra chip while gliding; %1$s = the Jump button's label. Fragment "tap" here means tap on screen, not a water tap/faucet. -->
     <string name="glide_active">Gliding — tap %1$s to fold wings</string>
-    <!-- Elytra chip: how to start gliding; %1$s = the Jump button's label. Instruction -->
+    <!-- Elytra chip: how to start gliding; %1$s = the Jump button's label. Instruction "tap" here means tap on screen, not a water tap/faucet. -->
     <string name="glide_hint">Tap %1$s in mid-air to glide</string>
     <!-- Boss bar names. Nouns -->
     <string name="boss_dragon">Ender Dragon</string>
+    <!-- BossBar: user sees or taps "The Wither". -->
     <string name="boss_wither">The Wither</string>
+    <!-- BossBar: user sees or taps "Boss". -->
     <string name="boss_generic">Boss</string>
     <!-- Accessibility read-out of the hearts row; %1$s = hearts left (e.g. 7.5), %2$d = max hearts. -->
     <plurals name="health_hearts">
@@ -171,295 +267,572 @@
     </plurals>
     <!-- Status-effect chips: %1$s = effect name (with level), %2$d = seconds left. -->
     <string name="effect_chip">%1$s %2$ds</string>
+    <!-- HealthOverlay: user sees or taps "Regen". -->
     <string name="effect_regen">Regen</string>
+    <!-- HealthOverlay: user sees or taps "Poison". -->
     <string name="effect_poison">Poison</string>
+    <!-- HealthOverlay: user sees or taps "Resist". -->
     <string name="effect_resist">Resist</string>
+    <!-- HealthOverlay: user sees or taps "Strength". -->
     <string name="effect_strength">Strength</string>
+    <!-- HealthOverlay: user sees or taps "Speed". -->
     <string name="effect_speed">Speed</string>
+    <!-- HealthOverlay: user sees or taps "Haste". -->
     <string name="effect_haste">Haste</string>
+    <!-- HealthOverlay: user sees or taps "Absorption". -->
     <string name="effect_absorb">Absorption</string>
+    <!-- HealthOverlay: user sees or taps "Fire Res". -->
     <string name="effect_fireres">Fire Res</string>
+    <!-- HealthOverlay: user sees or taps "Night Vis". -->
     <string name="effect_night">Night Vis</string>
+    <!-- HealthOverlay: user sees or taps "Leaping". -->
     <string name="effect_jump">Leaping</string>
+    <!-- HealthOverlay: user sees or taps "Slowness". -->
     <string name="effect_slow">Slowness</string>
     <!-- Creative catalog tabs. Nouns, keep short -->
     <string name="catalog_natural">Natural</string>
+    <!-- Inventory: user sees or taps "Ores". -->
     <string name="catalog_ores">Ores</string>
+    <!-- Inventory: user sees or taps "Ocean". -->
     <string name="catalog_ocean">Ocean</string>
+    <!-- Inventory: user sees or taps "Items". -->
     <string name="catalog_items">Items</string>
+    <!-- Inventory: user sees or taps "Gear". -->
     <string name="catalog_gear">Gear</string>
+    <!-- Inventory: user sees or taps "Music". -->
     <string name="catalog_music">Music</string>
+    <!-- Inventory: user sees or taps "Build". -->
     <string name="catalog_build">Build</string>
     <!-- Outfit tab armor slots; armor_slot_empty: %1$s = slot name. -->
     <string name="armor_helmet">Helmet</string>
+    <!-- Inventory: user sees or taps "Chestplate". -->
     <string name="armor_chestplate">Chestplate</string>
+    <!-- Inventory: user sees or taps "Leggings". -->
     <string name="armor_leggings">Leggings</string>
+    <!-- Inventory: user sees or taps "Boots". -->
     <string name="armor_boots">Boots</string>
+    <!-- Inventory: user sees or taps "%1$s: empty". -->
     <string name="armor_slot_empty">%1$s: empty</string>
     <!-- A player's display name; %1$s = short device id. -->
     <string name="player_name">Player %1$s</string>
-    <!-- Block and item names (catalog, hotbar, crafting, trades). Nouns -->
+    <!-- Block and item names (catalog, hotbar, crafting, trades). Nouns "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1">Stone</string>
+    <!-- VoxelCatalog: user sees or taps "Dirt"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_2">Dirt</string>
+    <!-- VoxelCatalog: user sees or taps "Grass"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_3">Grass</string>
+    <!-- VoxelCatalog: user sees or taps "Wood"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_4">Wood</string>
+    <!-- VoxelCatalog: user sees or taps "Leaves"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_5">Leaves</string>
+    <!-- VoxelCatalog: user sees or taps "Sand"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_6">Sand</string>
+    <!-- VoxelCatalog: user sees or taps "Glass"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_7">Glass</string>
+    <!-- VoxelCatalog: user sees or taps "Cobble"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_8">Cobble</string>
+    <!-- VoxelCatalog: user sees or taps "Brick"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_9">Brick</string>
+    <!-- VoxelCatalog: user sees or taps "Planks"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_10">Planks</string>
+    <!-- VoxelCatalog: user sees or taps "Snow"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_11">Snow</string>
+    <!-- VoxelCatalog: user sees or taps "Water"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_12">Water</string>
+    <!-- VoxelCatalog: user sees or taps "Bedrock"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_13">Bedrock</string>
+    <!-- VoxelCatalog: user sees or taps "Gravel"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_14">Gravel</string>
+    <!-- VoxelCatalog: user sees or taps "Mossy"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_15">Mossy</string>
+    <!-- VoxelCatalog: user sees or taps "Diorite"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_16">Diorite</string>
+    <!-- VoxelCatalog: user sees or taps "Pol. Diorite"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_17">Pol. Diorite</string>
+    <!-- VoxelCatalog: user sees or taps "Coal Ore"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_18">Coal Ore</string>
+    <!-- VoxelCatalog: user sees or taps "Iron Ore"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_19">Iron Ore</string>
+    <!-- VoxelCatalog: user sees or taps "Diamond Ore"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_20">Diamond Ore</string>
+    <!-- VoxelCatalog: user sees or taps "Redstone"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_21">Redstone</string>
+    <!-- VoxelCatalog: user sees or taps "Emerald Ore"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_22">Emerald Ore</string>
+    <!-- VoxelCatalog: user sees or taps "Iron"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_23">Iron</string>
+    <!-- VoxelCatalog: user sees or taps "Diamond"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_24">Diamond</string>
+    <!-- VoxelCatalog: user sees or taps "Emerald"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_25">Emerald</string>
+    <!-- VoxelCatalog: user sees or taps "Birch Log"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_26">Birch Log</string>
+    <!-- VoxelCatalog: user sees or taps "Birch Plank"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_27">Birch Plank</string>
+    <!-- VoxelCatalog: user sees or taps "Birch Leaf"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_28">Birch Leaf</string>
+    <!-- VoxelCatalog: user sees or taps "Spruce Log"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_29">Spruce Log</string>
+    <!-- VoxelCatalog: user sees or taps "Spruce Plank"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_30">Spruce Plank</string>
+    <!-- VoxelCatalog: user sees or taps "Spruce Leaf"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_31">Spruce Leaf</string>
+    <!-- VoxelCatalog: user sees or taps "Netherrack"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_32">Netherrack</string>
+    <!-- VoxelCatalog: user sees or taps "Bookshelf"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_33">Bookshelf</string>
+    <!-- VoxelCatalog: user sees or taps "Crafting Table"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_34">Crafting Table</string>
+    <!-- VoxelCatalog: user sees or taps "Furnace"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_35">Furnace</string>
+    <!-- VoxelCatalog: user sees or taps "Red Sand"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_36">Red Sand</string>
+    <!-- VoxelCatalog: user sees or taps "Red Sandstone"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_37">Red Sandstone</string>
+    <!-- VoxelCatalog: user sees or taps "Sandstone"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_38">Sandstone</string>
+    <!-- VoxelCatalog: user sees or taps "Podzol"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_39">Podzol</string>
+    <!-- VoxelCatalog: user sees or taps "Coarse Dirt"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_40">Coarse Dirt</string>
+    <!-- VoxelCatalog: user sees or taps "Mycelium"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_41">Mycelium</string>
+    <!-- VoxelCatalog: user sees or taps "Packed Ice"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_42">Packed Ice</string>
+    <!-- VoxelCatalog: user sees or taps "Ice"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_43">Ice</string>
+    <!-- VoxelCatalog: user sees or taps "Blue Ice"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_44">Blue Ice</string>
+    <!-- VoxelCatalog: user sees or taps "Mud"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_45">Mud</string>
+    <!-- VoxelCatalog: user sees or taps "Rooted Dirt"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_46">Rooted Dirt</string>
+    <!-- VoxelCatalog: user sees or taps "Dark Oak Log"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_47">Dark Oak Log</string>
+    <!-- VoxelCatalog: user sees or taps "Dark Oak Leaf"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_48">Dark Oak Leaf</string>
+    <!-- VoxelCatalog: user sees or taps "Dark Oak Plank"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_49">Dark Oak Plank</string>
+    <!-- VoxelCatalog: user sees or taps "Acacia Log"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_50">Acacia Log</string>
+    <!-- VoxelCatalog: user sees or taps "Jungle Log"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_51">Jungle Log</string>
+    <!-- VoxelCatalog: user sees or taps "Jungle Plank"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_52">Jungle Plank</string>
+    <!-- VoxelCatalog: user sees or taps "Granite Bricks"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_53">Granite Bricks</string>
+    <!-- VoxelCatalog: user sees or taps "Deepslate Bricks"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_54">Deepslate Bricks</string>
+    <!-- VoxelCatalog: user sees or taps "Nether Bricks"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_55">Nether Bricks</string>
+    <!-- VoxelCatalog: user sees or taps "End Stone Bricks"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_56">End Stone Bricks</string>
+    <!-- VoxelCatalog: user sees or taps "Cobbled Deepslate"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_57">Cobbled Deepslate</string>
+    <!-- VoxelCatalog: user sees or taps "Hay Bale"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_58">Hay Bale</string>
+    <!-- VoxelCatalog: user sees or taps "Farmland"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_59">Farmland</string>
+    <!-- VoxelCatalog: user sees or taps "Packed Dirt"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_60">Packed Dirt</string>
+    <!-- VoxelCatalog: user sees or taps "Tube Coral"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_61">Tube Coral</string>
+    <!-- VoxelCatalog: user sees or taps "Brain Coral"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_62">Brain Coral</string>
+    <!-- VoxelCatalog: user sees or taps "Bubble Coral"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_63">Bubble Coral</string>
+    <!-- VoxelCatalog: user sees or taps "Fire Coral"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_64">Fire Coral</string>
+    <!-- VoxelCatalog: user sees or taps "Horn Coral"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_65">Horn Coral</string>
+    <!-- VoxelCatalog: user sees or taps "Kelp"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_66">Kelp</string>
+    <!-- VoxelCatalog: user sees or taps "Sea Lantern"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_67">Sea Lantern</string>
+    <!-- VoxelCatalog: user sees or taps "Prismarine"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_68">Prismarine</string>
+    <!-- VoxelCatalog: user sees or taps "Dark Prismarine"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_69">Dark Prismarine</string>
+    <!-- VoxelCatalog: user sees or taps "Dripstone"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_70">Dripstone</string>
+    <!-- VoxelCatalog: user sees or taps "Moss Block"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_71">Moss Block</string>
+    <!-- VoxelCatalog: user sees or taps "Sculk"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_72">Sculk</string>
+    <!-- VoxelCatalog: user sees or taps "Amethyst"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_73">Amethyst</string>
+    <!-- VoxelCatalog: user sees or taps "Calcite"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_74">Calcite</string>
+    <!-- VoxelCatalog: user sees or taps "Tuff"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_75">Tuff</string>
+    <!-- VoxelCatalog: user sees or taps "Magma"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_76">Magma</string>
+    <!-- VoxelCatalog: user sees or taps "Glowstone"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_77">Glowstone</string>
+    <!-- VoxelCatalog: user sees or taps "Obsidian"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_78">Obsidian</string>
+    <!-- VoxelCatalog: user sees or taps "Clay"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_79">Clay</string>
+    <!-- VoxelCatalog: user sees or taps "Azalea Leaves"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_80">Azalea Leaves</string>
+    <!-- VoxelCatalog: user sees or taps "Warding Stone"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_81">Warding Stone</string>
+    <!-- VoxelCatalog: user sees or taps "Estus Flask"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1024">Estus Flask</string>
+    <!-- VoxelCatalog: user sees or taps "Heart Container"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1025">Heart Container</string>
+    <!-- VoxelCatalog: user sees or taps "Apple"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1026">Apple</string>
+    <!-- VoxelCatalog: user sees or taps "Bread"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1027">Bread</string>
+    <!-- VoxelCatalog: user sees or taps "Cooked Fish"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1028">Cooked Fish</string>
+    <!-- VoxelCatalog: user sees or taps "Golden Apple"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1029">Golden Apple</string>
+    <!-- VoxelCatalog: user sees or taps "Brownie"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1030">Brownie</string>
+    <!-- VoxelCatalog: user sees or taps "Carrot"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1031">Carrot</string>
+    <!-- VoxelCatalog: user sees or taps "Melon Slice"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1032">Melon Slice</string>
+    <!-- VoxelCatalog: user sees or taps "Leather"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1033">Leather</string>
+    <!-- VoxelCatalog: user sees or taps "Gunpowder"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1034">Gunpowder</string>
+    <!-- VoxelCatalog: user sees or taps "Baked Potato"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1042">Baked Potato</string>
+    <!-- VoxelCatalog: user sees or taps "Cookie"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1043">Cookie</string>
+    <!-- VoxelCatalog: user sees or taps "Cooked Salmon"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1044">Cooked Salmon</string>
+    <!-- VoxelCatalog: user sees or taps "Fried Egg"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1045">Fried Egg</string>
+    <!-- VoxelCatalog: user sees or taps "Cooked Rabbit"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1046">Cooked Rabbit</string>
+    <!-- VoxelCatalog: user sees or taps "Apple Empanada"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1047">Apple Empanada</string>
+    <!-- VoxelCatalog: user sees or taps "Glow Berry Crumble"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1048">Glow Berry Crumble</string>
+    <!-- VoxelCatalog: user sees or taps "Choc-Chip Cookie"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1049">Choc-Chip Cookie</string>
+    <!-- VoxelCatalog: user sees or taps "Iron Ingot"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1050">Iron Ingot</string>
+    <!-- VoxelCatalog: user sees or taps "Diamond"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1051">Diamond</string>
+    <!-- VoxelCatalog: user sees or taps "Emerald"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1052">Emerald</string>
+    <!-- VoxelCatalog: user sees or taps "Coal"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1053">Coal</string>
+    <!-- VoxelCatalog: user sees or taps "Redstone"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1054">Redstone</string>
+    <!-- VoxelCatalog: user sees or taps "Stick"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1055">Stick</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Clement"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1056">Blessing of Clement</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Ares"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1057">Blessing of Ares</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Yamm"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1058">Blessing of Yamm</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Daedalus"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1099">Blessing of Daedalus</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Icarus"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1100">Blessing of Icarus</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Yama"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1101">Blessing of Yama</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Talos"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1102">Blessing of Talos</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of the God King"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1103">Blessing of the God King</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Arachnae"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1104">Blessing of Arachnae</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Prometheus"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1105">Blessing of Prometheus</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Lu Ban"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1106">Blessing of Lu Ban</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Eros"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1107">Blessing of Eros</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Will"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1108">Blessing of Will</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Hyacinthus"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1109">Blessing of Hyacinthus</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Aeolus"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1110">Blessing of Aeolus</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Cronus"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1111">Blessing of Cronus</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Demeter"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1112">Blessing of Demeter</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Glaucus"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1113">Blessing of Glaucus</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Apollo"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1114">Blessing of Apollo</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Artemis"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1115">Blessing of Artemis</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Warding"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1116">Blessing of Warding</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Paris"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1117">Blessing of Paris</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Athena"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1141">Blessing of Athena</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Sekhmet"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1142">Blessing of Sekhmet</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Camazotz"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1143">Blessing of Camazotz</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Tangaroa"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1144">Blessing of Tangaroa</string>
+    <!-- VoxelCatalog: user sees or taps "Blessing of Anubis"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1145">Blessing of Anubis</string>
+    <!-- VoxelCatalog: user sees or taps "Raw Meat"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1118">Raw Meat</string>
+    <!-- VoxelCatalog: user sees or taps "Cooked Meat"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1119">Cooked Meat</string>
+    <!-- VoxelCatalog: user sees or taps "Ramen"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1120">Ramen</string>
+    <!-- VoxelCatalog: user sees or taps "Japanese Curry"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1121">Japanese Curry</string>
+    <!-- VoxelCatalog: user sees or taps "Green Curry"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1122">Green Curry</string>
+    <!-- VoxelCatalog: user sees or taps "Gnocchi"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1123">Gnocchi</string>
+    <!-- VoxelCatalog: user sees or taps "Naan"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1124">Naan</string>
+    <!-- VoxelCatalog: user sees or taps "Pupusa"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1125">Pupusa</string>
+    <!-- VoxelCatalog: user sees or taps "Latke"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1126">Latke</string>
+    <!-- VoxelCatalog: user sees or taps "Bruschetta"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1127">Bruschetta</string>
+    <!-- VoxelCatalog: user sees or taps "French Toast"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1128">French Toast</string>
+    <!-- VoxelCatalog: user sees or taps "Sweet Berry Danish"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1129">Sweet Berry Danish</string>
+    <!-- VoxelCatalog: user sees or taps "Melon Sorbet"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1130">Melon Sorbet</string>
+    <!-- VoxelCatalog: user sees or taps "Stroganoff"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1131">Stroganoff</string>
+    <!-- VoxelCatalog: user sees or taps "Copper Ore"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_97">Copper Ore</string>
+    <!-- VoxelCatalog: user sees or taps "Gold Ore"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_98">Gold Ore</string>
+    <!-- VoxelCatalog: user sees or taps "Copper Block"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_99">Copper Block</string>
+    <!-- VoxelCatalog: user sees or taps "Gold Block"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_100">Gold Block</string>
+    <!-- VoxelCatalog: user sees or taps "Bronze Block"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_101">Bronze Block</string>
+    <!-- VoxelCatalog: user sees or taps "Copper Ingot"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1132">Copper Ingot</string>
+    <!-- VoxelCatalog: user sees or taps "Gold Ingot"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1133">Gold Ingot</string>
+    <!-- VoxelCatalog: user sees or taps "Bronze Ingot"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1134">Bronze Ingot</string>
+    <!-- VoxelCatalog: user sees or taps "Bronze Pickaxe"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1135">Bronze Pickaxe</string>
+    <!-- VoxelCatalog: user sees or taps "Bronze Sword"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1136">Bronze Sword</string>
+    <!-- VoxelCatalog: user sees or taps "Bronze Helmet"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1137">Bronze Helmet</string>
+    <!-- VoxelCatalog: user sees or taps "Bronze Chestplate"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1138">Bronze Chestplate</string>
+    <!-- VoxelCatalog: user sees or taps "Bronze Leggings"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1139">Bronze Leggings</string>
+    <!-- VoxelCatalog: user sees or taps "Bronze Boots"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1140">Bronze Boots</string>
+    <!-- VoxelCatalog: user sees or taps "Wood Pickaxe"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1059">Wood Pickaxe</string>
+    <!-- VoxelCatalog: user sees or taps "Wood Sword"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1060">Wood Sword</string>
+    <!-- VoxelCatalog: user sees or taps "Stone Pickaxe"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1061">Stone Pickaxe</string>
+    <!-- VoxelCatalog: user sees or taps "Stone Sword"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1062">Stone Sword</string>
+    <!-- VoxelCatalog: user sees or taps "Iron Pickaxe"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1063">Iron Pickaxe</string>
+    <!-- VoxelCatalog: user sees or taps "Iron Sword"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1064">Iron Sword</string>
+    <!-- VoxelCatalog: user sees or taps "Diamond Pickaxe"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1065">Diamond Pickaxe</string>
+    <!-- VoxelCatalog: user sees or taps "Diamond Sword"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1066">Diamond Sword</string>
+    <!-- VoxelCatalog: user sees or taps "Iron Helmet"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1067">Iron Helmet</string>
+    <!-- VoxelCatalog: user sees or taps "Iron Chestplate"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1068">Iron Chestplate</string>
+    <!-- VoxelCatalog: user sees or taps "Iron Leggings"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1069">Iron Leggings</string>
+    <!-- VoxelCatalog: user sees or taps "Iron Boots"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1070">Iron Boots</string>
+    <!-- VoxelCatalog: user sees or taps "Diamond Helmet"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1071">Diamond Helmet</string>
+    <!-- VoxelCatalog: user sees or taps "Diamond Chestplate"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1072">Diamond Chestplate</string>
+    <!-- VoxelCatalog: user sees or taps "Diamond Leggings"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1073">Diamond Leggings</string>
+    <!-- VoxelCatalog: user sees or taps "Diamond Boots"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1074">Diamond Boots</string>
+    <!-- VoxelCatalog: user sees or taps "Jukebox"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_82">Jukebox</string>
+    <!-- VoxelCatalog: user sees or taps "Chest"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_83">Chest</string>
+    <!-- VoxelCatalog: user sees or taps "Lava"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_84">Lava</string>
+    <!-- VoxelCatalog: user sees or taps "End Stone"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_85">End Stone</string>
+    <!-- VoxelCatalog: user sees or taps "Beacon"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_88">Beacon</string>
+    <!-- VoxelCatalog: user sees or taps "Purpur"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_89">Purpur</string>
+    <!-- VoxelCatalog: user sees or taps "Disc: Golden"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1075">Disc: Golden</string>
+    <!-- VoxelCatalog: user sees or taps "Disc: Lullaby"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1076">Disc: Lullaby</string>
+    <!-- VoxelCatalog: user sees or taps "Disc: Forest"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1077">Disc: Forest</string>
+    <!-- VoxelCatalog: user sees or taps "Disc: Deep Mining"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1078">Disc: Deep Mining</string>
+    <!-- VoxelCatalog: user sees or taps "Disc: Winter"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1079">Disc: Winter</string>
+    <!-- VoxelCatalog: user sees or taps "Disc: Piano"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1080">Disc: Piano</string>
+    <!-- VoxelCatalog: user sees or taps "Disc: Gift"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1081">Disc: Gift</string>
+    <!-- VoxelCatalog: user sees or taps "Flint & Steel"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1082">Flint &amp; Steel</string>
+    <!-- VoxelCatalog: user sees or taps "Nether Star"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1083">Nether Star</string>
+    <!-- VoxelCatalog: user sees or taps "Elytra"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1084">Elytra</string>
+    <!-- VoxelCatalog: user sees or taps "Firework Rocket"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1085">Firework Rocket</string>
+    <!-- VoxelCatalog: user sees or taps "Snowball"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1086">Snowball</string>
+    <!-- VoxelCatalog: user sees or taps "Ender Pearl"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1087">Ender Pearl</string>
+    <!-- VoxelCatalog: user sees or taps "Silver Ore"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_90">Silver Ore</string>
+    <!-- VoxelCatalog: user sees or taps "Sulfur Ore"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_91">Sulfur Ore</string>
+    <!-- VoxelCatalog: user sees or taps "Cinnabar Ore"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_92">Cinnabar Ore</string>
+    <!-- VoxelCatalog: user sees or taps "Silver Block"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_93">Silver Block</string>
+    <!-- VoxelCatalog: user sees or taps "Steel Block"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_94">Steel Block</string>
+    <!-- VoxelCatalog: user sees or taps "Adamant Block"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_95">Adamant Block</string>
+    <!-- VoxelCatalog: user sees or taps "Blast Furnace"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_96">Blast Furnace</string>
+    <!-- VoxelCatalog: user sees or taps "Sulfur"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1088">Sulfur</string>
+    <!-- VoxelCatalog: user sees or taps "Silver Ingot"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1089">Silver Ingot</string>
+    <!-- VoxelCatalog: user sees or taps "Quicksilver"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1090">Quicksilver</string>
+    <!-- VoxelCatalog: user sees or taps "Steel Ingot"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1091">Steel Ingot</string>
+    <!-- VoxelCatalog: user sees or taps "Adamant Ingot"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1092">Adamant Ingot</string>
+    <!-- VoxelCatalog: user sees or taps "Adamant Pickaxe"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1093">Adamant Pickaxe</string>
+    <!-- VoxelCatalog: user sees or taps "Adamant Sword"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1094">Adamant Sword</string>
+    <!-- VoxelCatalog: user sees or taps "Adamant Helmet"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1095">Adamant Helmet</string>
+    <!-- VoxelCatalog: user sees or taps "Adamant Chestplate"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1096">Adamant Chestplate</string>
+    <!-- VoxelCatalog: user sees or taps "Adamant Leggings"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1097">Adamant Leggings</string>
+    <!-- VoxelCatalog: user sees or taps "Adamant Boots"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1098">Adamant Boots</string>
+    <!-- VoxelCatalog: user sees or taps "Wool"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_119">Wool</string>
+    <!-- VoxelCatalog: user sees or taps "Suspicious Sand"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_120">Suspicious Sand</string>
+    <!-- VoxelCatalog: user sees or taps "Shears"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1148">Shears</string>
+    <!-- VoxelCatalog: user sees or taps "Fishing Rod"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1149">Fishing Rod</string>
+    <!-- VoxelCatalog: user sees or taps "Raw Fish"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1150">Raw Fish</string>
+    <!-- VoxelCatalog: user sees or taps "Brush"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1151">Brush</string>
+    <!-- VoxelCatalog: user sees or taps "Wheat Crop"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_121">Wheat Crop</string>
+    <!-- VoxelCatalog: user sees or taps "Carrot Crop"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_122">Carrot Crop</string>
+    <!-- VoxelCatalog: user sees or taps "Melon Crop"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_123">Melon Crop</string>
+    <!-- VoxelCatalog: user sees or taps "Wheat Seeds"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1146">Wheat Seeds</string>
+    <!-- VoxelCatalog: user sees or taps "Wheat"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1147">Wheat</string>
+    <!-- VoxelCatalog: user sees or taps "Stone Slab"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_102">Stone Slab</string>
+    <!-- VoxelCatalog: user sees or taps "Stone Stairs"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_103">Stone Stairs</string>
+    <!-- VoxelCatalog: user sees or taps "Cobble Slab"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_104">Cobble Slab</string>
+    <!-- VoxelCatalog: user sees or taps "Cobble Stairs"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_105">Cobble Stairs</string>
+    <!-- VoxelCatalog: user sees or taps "Plank Slab"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_106">Plank Slab</string>
+    <!-- VoxelCatalog: user sees or taps "Plank Stairs"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_107">Plank Stairs</string>
+    <!-- VoxelCatalog: user sees or taps "Brick Slab"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_108">Brick Slab</string>
+    <!-- VoxelCatalog: user sees or taps "Brick Stairs"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_109">Brick Stairs</string>
+    <!-- VoxelCatalog: user sees or taps "Sandstone Slab"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_110">Sandstone Slab</string>
+    <!-- VoxelCatalog: user sees or taps "Sandstone Stairs"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_111">Sandstone Stairs</string>
+    <!-- VoxelCatalog: user sees or taps "Deepslate Brick Slab"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_112">Deepslate Brick Slab</string>
+    <!-- VoxelCatalog: user sees or taps "Deepslate Brick Stairs"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_113">Deepslate Brick Stairs</string>
+    <!-- VoxelCatalog: user sees or taps "Nether Brick Slab"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_114">Nether Brick Slab</string>
+    <!-- VoxelCatalog: user sees or taps "Nether Brick Stairs"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_115">Nether Brick Stairs</string>
+    <!-- VoxelCatalog: user sees or taps "Purpur Slab"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_116">Purpur Slab</string>
+    <!-- VoxelCatalog: user sees or taps "Purpur Stairs"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_117">Purpur Stairs</string>
+    <!-- VoxelCatalog: user sees or taps "Stonecutter"; "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_118">Stonecutter</string>
     <!-- User-facing error messages -->
     <string name="world_create_failed">Could not create world.</string>
+    <!-- Menu: user sees or taps "Could not delete world."; "delete" here means permanently delete. -->
     <string name="world_delete_failed">Could not delete world.</string>
+    <!-- Main: user sees or taps "Could not save world."; "save" here means write/save to storage, not rescue someone. -->
     <string name="world_save_failed">Could not save world.</string>
+    <!-- Main: user sees or taps "Could not load world.". -->
     <string name="world_load_failed">Could not load world.</string>
+    <!-- Menu: user sees or taps "Could not open world."; "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="launch_game_failed">Could not open world.</string>
     <!-- Accessibility content descriptions -->
     <string name="cd_pause_menu">Pause menu</string>
+    <!-- MenuScreens: user sees or taps "Play %1$s"; "play" here means start playing media or a game, not a stage drama. -->
     <string name="cd_play_world">Play %1$s</string>
+    <!-- MenuScreens: user sees or taps "Delete %1$s"; "delete" here means permanently delete. -->
     <string name="cd_delete_world">Delete %1$s</string>
+    <!-- MenuScreens: user sees or taps "Share %1$s"; "share" here means send/share with another app or person, not a portion/part. -->
     <string name="cd_share_world">Share %1$s</string>
+    <!-- Hotbar: user sees or taps "Hotbar slot %1$d, empty". -->
     <string name="cd_hotbar_slot_empty">Hotbar slot %1$d, empty</string>
+    <!-- Hotbar: user sees or taps "Hotbar slot %1$d, %2$s". -->
     <string name="cd_hotbar_slot_item">Hotbar slot %1$d, %2$s</string>
+    <!-- Hotbar: user sees or taps "Hotbar slot %1$d, %2$s, %3$d". -->
     <string name="cd_hotbar_slot_item_count">Hotbar slot %1$d, %2$s, %3$d</string>
+    <!-- Hotbar: user sees or taps "Open inventory"; "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="cd_open_inventory">Open inventory</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Cancel</string>
+    <!-- Furnace: user sees or taps "Close"; "close" here means shut or dismiss, not near in distance. -->
     <string name="close">Close</string>
+    <!-- MenuScreens: user sees or taps "Copy". -->
     <string name="copy">Copy</string>
+    <!-- MenuScreens: user sees or taps "Delete"; "delete" here means permanently delete. -->
     <string name="delete">Delete</string>
+    <!-- Furnace: user sees or taps "Stop". -->
     <string name="stop">Stop</string>
 </resources>

@@ -1,85 +1,145 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- App label in AndroidManifest and ConfigList top bar. Proper name, not translated. -->
     <string name="app_name" translatable="false">VPN</string>
+    <!-- ConfigListContent: empty-state heading when no WireGuard tunnels are imported yet. -->
     <string name="no_tunnels_yet">No tunnels yet</string>
+    <!-- ConfigListContent: empty-state hint; import means add a WireGuard .conf or .mavpn config file. -->
     <string name="add_a_connection_by_opening_a_conf_file">Import a .conf or .mavpn file</string>
+    <!-- ConfigList/VpnLoadingScreen/VpnDetailPlaceholder: button and content description to import a config file. -->
     <string name="open_conf_file">Import config</string>
+    <!-- ConfigListContent: status text on the active tunnel row; the dot is a status indicator. -->
     <string name="connected_status">\u25CF Connected</string>
+    <!-- ConfigDetailPage: button that reveals the tunnel config in WireGuard .conf text form. -->
     <string name="export_as_conf">Export as .conf</string>
+    <!-- SettingsPage: row opening system settings for Always-On VPN, the OS keep-connected mode. -->
     <string name="always_on_vpn">Always-On VPN</string>
+    <!-- BypassHelpers lockdown card: button opening the Android system VPN settings screen. -->
     <string name="open_system_vpn_settings">Open system VPN settings</string>
-    <!-- SettingsPage: Row opening the per-app split-tunnel picker. Noun phrase -->
+    <!-- SettingsPage: row opening the per-app bypass picker. Bypass means route around the VPN tunnel. -->
     <string name="bypass_list">Bypass list</string>
-    <!-- BypassListPage: Screen title. Noun phrase -->
+    <!-- BypassListPage: screen title; apps listed route around the VPN, not through it. -->
     <string name="bypass_list_title">Apps that bypass the VPN</string>
-    <!-- BypassListPage: Warning about the interaction with system lockdown mode. Short sentence -->
+    <!-- BypassListPage lockdown card: warning that system Block-without-VPN must be off for bypass to work. -->
     <string name="bypass_lockdown_warning">Turn off “Block connections without VPN” for bypass to work.</string>
-    <!-- BypassListPage: Shown while the installed-app list is being loaded. Sentence fragment -->
+    <!-- BypassListPage: progress text while the installed-app list loads. -->
     <string name="bypass_loading_apps">Loading apps…</string>
-    <!-- BypassListPage: Shown when no eligible installed apps are found. Short phrase -->
+    <!-- BypassListPage: empty state when no eligible installed apps are found. -->
     <string name="bypass_no_apps">No apps found</string>
-    <!-- BypassListPage: Count of currently bypassed apps. %1$d = number of apps, e.g. 3 -->
+    <!-- BypassListPage: count of apps currently bypassing the VPN. %1$d is the app count. -->
     <plurals name="bypass_selected_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> app bypassing VPN</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> apps bypassing VPN</item>
     </plurals>
+    <!-- DeleteAllLogsDialog: dialog title asking to delete logs. Delete is permanent removal. -->
     <string name="delete_all_logs">Delete all logs?</string>
+    <!-- DeleteAllLogsDialog: dialog body confirming all connection logs are permanently removed. -->
     <string name="this_will_permanently_remove_all_connect">Permanently delete all connection logs.</string>
+    <!-- ConfigDetail/ConfigList: WireGuard interface address label. %1$s is the address value. -->
     <string name="address">Address: %1$s</string>
+    <!-- ConfigListContent: short label for the peer AllowedIPs ranges. %1$s is the IP range list. -->
     <string name="allowed">Allowed: %1$s</string>
+    <!-- ConfigList/GeoActivation: error when no Activity is available to request VPN permission from the OS. -->
     <string name="need_activity_to_grant_vpn_permission">Cannot request VPN permission</string>
+    <!-- ConfigDetailPage: screen title. Tunnel means a WireGuard VPN tunnel; %1$s is its name. -->
     <string name="tunnel">Tunnel — %1$s</string>
+    <!-- ConfigDetailPage Interface section: tunnel display-name label. %1$s is the name. -->
     <string name="name">Name: %1$s</string>
+    <!-- ConfigDetailPage Peer section: WireGuard peer endpoint label. %1$s is host and port. -->
     <string name="endpoint">Endpoint: %1$s</string>
+    <!-- ConfigDetailPage Interface section: DNS server label. %1$s is the DNS value. -->
     <string name="dns">DNS: %1$s</string>
+    <!-- ConfigDetailPage Peer section: AllowedIPs label, kept as the WireGuard field name. %1$s is the ranges. -->
     <string name="allowedips">AllowedIPs: %1$s</string>
+    <!-- ConfigDetailPage: MTU and persistent-keepalive values. %1$s is MTU, %2$s is keepalive seconds. -->
     <string name="mtu_keepalive_s">MTU: %1$s  Keepalive: %2$ss</string>
+    <!-- ConfigDetailPage Keys section: WireGuard private key label, truncated. %1$s is the key prefix. -->
     <string name="privatekey">PrivateKey: %1$s…</string>
+    <!-- ConfigDetailPage Keys section: this tunnel's WireGuard public key label. %1$s is the key. -->
     <string name="publickey">PublicKey: %1$s</string>
+    <!-- ConfigDetailPage Keys section: remote peer's WireGuard public key label. %1$s is the key. -->
     <string name="peer_publickey">Peer PublicKey: %1$s</string>
+    <!-- VpnTunnelService: Android notification channel name for the foreground VPN service. -->
     <string name="vpn_channel_name">VPN Tunnel</string>
-    <!-- Geo picker (Route.GeoPicker/GeoCountry/GeoCity) for .mavpn-imported servers -->
+    <!-- ConfigListContent: button opening the geo picker for .mavpn-imported servers by place. -->
     <string name="browse_by_location">Browse by location</string>
+    <!-- GeoPickerPage: screen title for browsing .mavpn servers by country and city. -->
     <string name="geo_picker_title">Browse by location</string>
+    <!-- GeoPickerPage: empty state telling the user to import a .mavpn file first. -->
     <string name="geo_no_bundles">Import a .mavpn file to browse locations.</string>
+    <!-- GeoPicker/GeoCountry/GeoCity: empty state when search matches no servers. -->
     <string name="geo_no_matches">No matching servers</string>
+    <!-- GeoPicker/GeoCountry: server count for a country or city. %1$d is the number of servers. -->
     <plurals name="geo_server_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> server</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> servers</item>
     </plurals>
+    <!-- GeoServerRow: button to connect to that geo server. Connect means start its VPN tunnel. -->
     <string name="geo_connect">Connect</string>
+    <!-- ConfigListContent: button to connect the selected tunnel. Connect means start the VPN tunnel. -->
     <string name="connect">Connect</string>
+    <!-- ConfigListContent: button to disconnect the active tunnel. Disconnect means stop the VPN tunnel. -->
     <string name="disconnect">Disconnect</string>
+    <!-- ConfigListContent: status text while a tunnel connection is being established. -->
     <string name="connecting_status">Connecting…</string>
+    <!-- ConfigListContent: accessibility status for screen readers; the connected sense is VPN-connected. -->
     <string name="connected_status_a11y">Connected</string>
+    <!-- ConfigList/GeoServerRow: accessibility action to connect a named tunnel. %1$s is the tunnel name. -->
     <string name="connect_tunnel_a11y">Connect %1$s</string>
+    <!-- ConfigListContent: accessibility action to disconnect a named tunnel. %1$s is the tunnel name. -->
     <string name="disconnect_tunnel_a11y">Disconnect %1$s</string>
+    <!-- ConfigListContent: accessibility action to delete a named tunnel config. %1$s is the tunnel name. -->
     <string name="delete_tunnel_a11y">Delete %1$s</string>
+    <!-- ConfigList/GeoServerRow: accessibility action opening a tunnel's detail screen. -->
     <string name="open_tunnel_details">Open tunnel details</string>
+    <!-- VpnTabs: accessibility description for the delete-all-logs action. Delete is permanent removal. -->
     <string name="delete_all_logs_a11y">Delete all logs</string>
+    <!-- VpnDetailPlaceholder: two-pane placeholder prompting selection of a tunnel to view its config. -->
     <string name="select_tunnel_prompt">Select a tunnel to view its configuration</string>
+    <!-- ConfigDetailPage: section heading for WireGuard Interface fields, not a user interface. -->
     <string name="section_interface">Interface</string>
+    <!-- ConfigDetailPage: section heading for the WireGuard peer, meaning the remote VPN endpoint device. -->
     <string name="section_peer">Peer</string>
+    <!-- ConfigDetailPage: section heading for cryptographic WireGuard keys, not physical keys. -->
     <string name="section_keys">Keys</string>
+    <!-- ConfigDetailPage: button toggling off the exported .conf text shown below it. -->
     <string name="hide_exported_conf">Hide exported .conf</string>
+    <!-- BypassListPage: filter chip showing all apps, bypassed and not bypassed. -->
     <string name="bypass_filter_all">All</string>
+    <!-- BypassListPage: filter chip showing only apps that bypass the VPN. -->
     <string name="bypass_filter_bypassed">Bypassed</string>
+    <!-- BypassListPage: empty state for the Bypassed filter when no apps bypass the VPN. -->
     <string name="bypass_no_bypassed_apps">No apps bypassing VPN</string>
+    <!-- BypassHelpers: error toast when the system VPN settings screen cannot be opened. -->
     <string name="cannot_open_vpn_settings">Cannot open VPN settings</string>
+    <!-- ConfigList/VpnTabs: error toast when the system file picker for config import cannot be opened. -->
     <string name="cannot_open_file_picker">Cannot open file picker</string>
+    <!-- ConfigList/GeoActivation: error when the system VPN permission dialog cannot be shown. -->
     <string name="cannot_request_vpn_permission">Cannot open VPN permission dialog</string>
+    <!-- VpnTunnelService: tunnel-start error shown when the native WireGuard library is unavailable. -->
     <string name="tunnel_error_native_unavailable">VPN native library unavailable</string>
+    <!-- VpnTunnelService: tunnel-start error for invalid WireGuard cryptographic keys. -->
     <string name="tunnel_error_invalid_keys">Failed to start tunnel: invalid WireGuard keys</string>
+    <!-- VpnTunnelService: tunnel-start error when the peer endpoint hostname cannot be resolved. -->
     <string name="tunnel_error_invalid_endpoint">Failed to start tunnel: could not resolve endpoint</string>
+    <!-- VpnTunnelService: error when the Android VPN tunnel interface cannot be established. -->
     <string name="tunnel_error_establish_failed">Failed to establish VPN tunnel</string>
+    <!-- VpnTunnelService: error when the UDP connection to the VPN server fails. -->
     <string name="tunnel_error_udp_failed">Failed to connect to VPN server</string>
+    <!-- VpnTunnelService: tunnel-start error for an invalid WireGuard configuration. -->
     <string name="tunnel_error_invalid_config">Failed to start tunnel: invalid configuration</string>
+    <!-- GeoPickerPage: accessibility action to open a country. %1$s is the country name. -->
     <string name="open_country_a11y">Open %1$s</string>
+    <!-- GeoCountryPage: accessibility action to open a city. %1$s is the city name. -->
     <string name="open_city_a11y">Open %1$s</string>
+    <!-- LoggingContent: accessibility label for a leaderboard rank. Rank is position; %1$d is its number. -->
     <string name="rank_a11y">Rank %1$d</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- DeleteAllLogsDialog: dismiss button; cancels the deletion and keeps the logs. -->
     <string name="cancel">Cancel</string>
+    <!-- DeleteAllLogsDialog: confirm button; permanently deletes all connection logs. -->
     <string name="delete">Delete</string>
+    <!-- GeoPickerPage: search field placeholder for finding countries, cities, or servers. -->
     <string name="search">Search</string>
+    <!-- SettingsPage: screen title. Settings are the app's VPN preferences and related system rows. -->
     <string name="settings">Settings</string>
 </resources>

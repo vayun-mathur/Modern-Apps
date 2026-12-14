@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label (AndroidManifest android:label) and picker name. Proper name; “School” = education theme, not a group of fish or a verb. -->
     <string name="watch_face_name">Watch School</string>
 </resources>

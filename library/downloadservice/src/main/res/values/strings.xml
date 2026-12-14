@@ -1,18 +1,18 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- Shared library: downloadservice – App name placeholder, required for manifest merger, not user-visible, overridden by host app -->
+    <!-- Manifest label placeholder for :library:downloadservice (foreground downloads); 'App' is a generic placeholder overridden by the host app, not user-visible. -->
     <string name="app_name">App</string>
-    <!-- Shared library: downloadservice – InitialDownloader: Headline on first-launch blocker screen while preparing components. Title Case, keep short -->
+    <!-- InitialDownloader: headline (heading) on the first-launch blocker while components prepare; 'Initializing System' means starting up, not installing. -->
     <string name="initializing_system">Initializing System</string>
-    <!-- Shared library: downloadservice – InitialDownloader: FileProgressItem speed badge in secondaryContainer. %1$s = formatted speed value with one decimal. Keep Mbps unit -->
+    <!-- InitialDownloader FileProgressItem: speed badge; %1$s is the one-decimal speed and 'Mbps' is megabits per second (throughput), not megabytes. -->
     <string name="mbps"><xliff:g id="speed" example="12.5">%1$s</xliff:g> Mbps</string>
-    <!-- Shared library: downloadservice – InitialDownloader: Subtitle below headline explaining required app files are downloading. BodyMedium gray text -->
+    <!-- InitialDownloader subtitle and ModelDownloadWorker notification text; means mandatory app files/components are being downloaded now. -->
     <string name="downloading_required_components_for_this">Downloading required files.</string>
-    <!-- Shared library: downloadservice – InitialDownloader: Status label left of percent in progress row when file download is finished -->
+    <!-- InitialDownloader FileProgressItem: status beside the percent when a file finishes; 'Completed' is a finished state, not a command or button. -->
     <string name="completed">Completed</string>
-    <!-- Shared library: downloadservice - InitialDownloader: Status label left of percent and notification title while download is in progress -->
+    <!-- InitialDownloader status and ModelDownloadWorker notification title/channel; 'Downloading' is an in-progress state, not a button or completed state. -->
     <string name="downloading">Downloading</string>
-    <!-- Shared library: downloadservice - InitialDownloader: Error shown on the first-launch blocker screen when the download gave up. Error color, above a Retry button -->
+    <!-- InitialDownloader: polite live-region error above Retry on the first-launch screen; 'Download failed' means the fetch gave up, not a partial slowdown. -->
     <string name="download_failed">Download failed.</string>
-    <!-- Shared library: downloadservice - InitialDownloader: Button that restarts a failed component download -->
+    <!-- InitialDownloader: button below the download-failed error; 'Retry' is a verb meaning try the failed download again, not a noun. -->
     <string name="retry">Retry</string>
 </resources>

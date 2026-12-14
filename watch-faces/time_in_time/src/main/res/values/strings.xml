@@ -1,46 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label (AndroidManifest) and face-picker name; TimeInTime is the face's proper name, Watch means wristwatch, not 'observe'. -->
     <string name="watch_face_name">Watch TimeInTime</string>
+    <!-- Label of the themeColor setting in the watch-face editor; 'Color' is the colour-theme heading, not an action to colour something. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Theme-colour option in the Color setting (watchface.xml themeColor); graphite grey colour name, from the mineral, not a pencil part. -->
     <string name="opt_theme_color_graphite">Graphite</string>
+    <!-- Theme-colour option in the Color setting; pale cloud-white/grey colour name, not cloud storage or computing. -->
     <string name="opt_theme_color_cloud">Cloud</string>
+    <!-- Theme-colour option in the Color setting; pale almond beige colour name, not the nut as food. -->
     <string name="opt_theme_color_almond">Almond</string>
+    <!-- Theme-colour option in the Color setting; watermelon pink-red colour name, not the fruit as food. -->
     <string name="opt_theme_color_watermelon">Watermelon</string>
+    <!-- Theme-colour option in the Color setting; coral pink-orange colour name, not the sea organism or reef. -->
     <string name="opt_theme_color_coral">Coral</string>
+    <!-- Theme-colour option in the Color setting; pale pomelo pink colour name, not the citrus fruit as food. -->
     <string name="opt_theme_color_pomelo">Pomelo</string>
+    <!-- Theme-colour option in the Color setting; guava pink colour name, not the fruit as food. -->
     <string name="opt_theme_color_guava">Guava</string>
+    <!-- Theme-colour option in the Color setting; peach orange-pink colour name, not the fruit as food. -->
     <string name="opt_theme_color_peach">Peach</string>
+    <!-- Theme-colour option in the Color setting; champagne pale beige-pink colour name, not serving the sparkling wine. -->
     <string name="opt_theme_color_champagne">Champagne</string>
+    <!-- Theme-colour option in the Color setting; warm chai brown colour name, evoking spiced tea, not ordering a drink. -->
     <string name="opt_theme_color_chai">Chai</string>
+    <!-- Theme-colour option in the Color setting; sandy beige colour name, not beach sand as a material to handle. -->
     <string name="opt_theme_color_sand">Sand</string>
+    <!-- Theme-colour option in the Color setting; honey golden-yellow colour name, not the food or a term of endearment. -->
     <string name="opt_theme_color_honey">Honey</string>
+    <!-- Theme-colour option in the Color setting; melon pale orange-yellow colour name, not the fruit as food. -->
     <string name="opt_theme_color_melon">Melon</string>
+    <!-- Theme-colour option in the Color setting; wheat pale golden colour name, not the grain crop as food. -->
     <string name="opt_theme_color_wheat">Wheat</string>
+    <!-- Theme-colour option in the Color setting; dandelion yellow colour name, from the flower, not the plant as a weed. -->
     <string name="opt_theme_color_dandelion">Dandelion</string>
+    <!-- Theme-colour option in the Color setting; limoncello pale lemon-yellow colour name, from the liqueur, not serving it. -->
     <string name="opt_theme_color_limoncello">Limoncello</string>
+    <!-- Theme-colour option in the Color setting; lemongrass pale green-yellow colour name, from the herb, not cooking it. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Theme-colour option in the Color setting; lime citrus-green colour name, not the fruit as food or calcium lime. -->
     <string name="opt_theme_color_lime">Lime</string>
+    <!-- Theme-colour option in the Color setting; pear pale green colour name, not the fruit as food. -->
     <string name="opt_theme_color_pear">Pear</string>
+    <!-- Theme-colour option in the Color setting; spearmint green colour name, from the herb, not flavouring or gum. -->
     <string name="opt_theme_color_spearmint">Spearmint</string>
+    <!-- Theme-colour option in the Color setting; fern green colour name, from the plant, not a plant to grow. -->
     <string name="opt_theme_color_fern">Fern</string>
+    <!-- Theme-colour option in the Color setting; deep forest-green colour name, not woodland as a place. -->
     <string name="opt_theme_color_forest">Forest</string>
+    <!-- Theme-colour option in the Color setting; mint pale green colour name, from the herb, not a coin factory. -->
     <string name="opt_theme_color_mint">Mint</string>
+    <!-- Theme-colour option in the Color setting; jade green colour name, from the gemstone, not the stone as an object. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Theme-colour option in the Color setting; sage grey-green colour name, from the herb, not a wise person. -->
     <string name="opt_theme_color_sage">Sage</string>
+    <!-- Theme-colour option in the Color setting; pale stream-blue colour name, from a small watercourse, not media streaming. -->
     <string name="opt_theme_color_stream">Stream</string>
+    <!-- Theme-colour option in the Color setting; aqua cyan-blue colour name (water), not drinking water. -->
     <string name="opt_theme_color_aqua">Aqua</string>
+    <!-- Theme-colour option in the Color setting; sky pale-blue colour name, not the sky as a location. -->
     <string name="opt_theme_color_sky">Sky</string>
+    <!-- Theme-colour option in the Color setting; ocean blue colour name, not the sea as a place. -->
     <string name="opt_theme_color_ocean">Ocean</string>
+    <!-- Theme-colour option in the Color setting; sapphire blue colour name, from the gemstone, not jewellery. -->
     <string name="opt_theme_color_sapphire">Sapphire</string>
+    <!-- Theme-colour option in the Color setting; amethyst purple colour name, from the gemstone, not jewellery. -->
     <string name="opt_theme_color_amethyst">Amethyst</string>
+    <!-- Theme-colour option in the Color setting; lilac pale-purple colour name, from the flower, not the shrub. -->
     <string name="opt_theme_color_lilac">Lilac</string>
+    <!-- Theme-colour option in the Color setting; lavender pale-purple colour name, from the flower/herb, not a scent product. -->
     <string name="opt_theme_color_lavender">Lavender</string>
+    <!-- Theme-colour option in the Color setting; flamingo pink colour name, from the bird, not the animal itself. -->
     <string name="opt_theme_color_flamingo">Flamingo</string>
+    <!-- Theme-colour option in the Color setting; bubble-gum pink colour name, not chewing gum as food. -->
     <string name="opt_theme_color_bubble_gum">Bubble Gum</string>
+    <!-- Label of the tickStyle setting in the watch-face editor; 'Styles' means hour-marker styles on the dial, not fashion styles. -->
     <string name="cfg_tick_style">Styles</string>
+    <!-- Option in the Styles setting; 'None' means no hour tick marks are drawn on the dial. -->
     <string name="opt_tick_style_none">None</string>
+    <!-- Option in the Styles setting; 'Numerals' means the numbers 1-12 are shown as hour markers on the dial. -->
     <string name="opt_tick_style_numerals">Numerals</string>
+    <!-- Option in the Styles setting; 'Dashes I' is the first dash style: one dash per hour, I is a variant number, not a pronoun. -->
     <string name="opt_tick_style_dashes_i">Dashes I</string>
+    <!-- Option in the Styles setting; 'Dashes II' is the second dash style: hour plus minute dashes, II is a variant number. -->
     <string name="opt_tick_style_dashes_ii">Dashes II</string>
+    <!-- Label of the showSeconds toggle in the watch-face editor; 'Seconds' means showing the second hand (time unit), not a second item. -->
     <string name="cfg_show_seconds">Seconds</string>
 </resources>

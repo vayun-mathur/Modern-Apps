@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label (AndroidManifest android:label), shown as face name in watch-face picker. 'Watch'=wristwatch noun; 'Colorform'=proper design name, keep untranslated. -->
     <string name="watch_face_name">Watch Colorform</string>
 </resources>

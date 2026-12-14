@@ -51,7 +51,7 @@
     <string name="theme_light">Light</string>
     <!-- Settings: dark theme option -->
     <string name="theme_dark">Dark</string>
-    <!-- Widget: content description for app widget in widget picker -->
+    <!-- Widget picker: description of the agenda widget showing upcoming calendar events (scheduled items). -->
     <string name="calendar_widget_description">Upcoming calendar events</string>
     <!-- Widget: content description for month-view app widget in widget picker -->
     <string name="calendar_month_widget_description">Monthly calendar grid</string>
@@ -65,31 +65,25 @@
     <!-- Event details: button to add a reminder/notification for event -->
     <string name="add_reminder">Add reminder</string>
     <!-- Event display: titles and date formatting -->
-    <!-- Shown when event has empty title -->
+    <!-- Event display: placeholder when a calendar event (scheduled item, not an incident) has an empty title. -->
     <string name="no_title">(No title)</string>
-    <!-- Error when event id not found in provider -->
+    <!-- Event display: error when a calendar event (scheduled item) ID is not found in the provider. -->
     <string name="event_not_found">Event not found</string>
     <!-- Header showing month and year. %1$s = month name, %2$d = year number -->
     <string name="month_year_format"><xliff:g id="month_name" example="January">%1$s</xliff:g> <xliff:g id="year" example="2025">%2$d</xliff:g></string>
-    <!-- Displays a range of dates, e.g. Jan 1 - Jan 2. %1$s = start date, %2$s = end date -->
+    <!-- Displays a range of calendar dates (days), e.g. Jan 1 - Jan 2. %1$s = start date, %2$s = end date. -->
     <string name="date_range_format"><xliff:g id="start_date" example="Jan 1">%1$s</xliff:g> - <xliff:g id="end_date" example="Jan 2">%2$s</xliff:g></string>
     <!-- Displays same-day range with time. %1$s = date, %2$s = start time, %3$s = end time -->
     <string name="date_time_range_format"><xliff:g id="date" example="Jan 1">%1$s</xliff:g> • <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> - <xliff:g id="end_time" example="10:00 AM">%3$s</xliff:g></string>
     <!-- Displays full range across days with times. %1$s = start date, %2$s = start time, %3$s = end date, %4$s = end time -->
     <string name="full_date_time_range_format"><xliff:g id="start_date" example="Jan 1">%1$s</xliff:g>, <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> - <xliff:g id="end_date" example="Jan 2">%3$s</xliff:g>, <xliff:g id="end_time" example="10:00 AM">%4$s</xliff:g></string>
 
-    <!-- Hour labels in calendar day/week grid -->
-    <!-- Grid label for midnight hour -->
-    <!-- Grid label for AM hours. %1$d = hour number 1-11 -->
-    <!-- Grid label for noon hour -->
-    <!-- Grid label for PM hours. %1$d = hour number 1-11 -->
-
     <!-- Edit event screen -->
     <!-- Text field label for event title -->
     <string name="label_title">Title</string>
     <!-- Text field label for event description/details -->
     <string name="label_description">Description</string>
-    <!-- Text field label for event location -->
+    <!-- Edit event: field label for event location (place where the event happens, not device GPS position). -->
     <string name="label_location">Location</string>
     <!-- Button to choose which calendar to save event to -->
     <string name="select_calendar">Select calendar</string>
@@ -113,7 +107,7 @@
     <string name="local_account">(Local)</string>
 
     <!-- Date picker dialog -->
-    <!-- Menu action to jump to specific date. Verb. -->
+    <!-- Menu action to jump to a specific date (calendar day, not a romantic date or to date someone). Verb phrase. -->
     <string name="go_to_date">Go to date</string>
 
     <!-- Recurrence dialog: RRULE editor -->
@@ -123,10 +117,13 @@
     <string name="every">Every</string>
     <!-- Dropdown showing selected frequency, ▼ indicates dropdown. %1$s = frequency like Weekly -->
     <string name="dropdown_freq_format"><xliff:g id="frequency" example="Weekly">%1$s</xliff:g> ▼</string>
-    <!-- Recurrence frequency unit labels shown in interval dropdown -->
+    <!-- Recurrence dialog: interval unit in 'Every N days'. Plural noun; calendar days. -->
     <string name="freq_days">days</string>
+    <!-- Recurrence dialog: interval unit in 'Every N weeks'. Plural noun; 7-day weeks. -->
     <string name="freq_weeks">weeks</string>
+    <!-- Recurrence dialog: interval unit in 'Every N months'. Plural noun; calendar months. -->
     <string name="freq_months">months</string>
+    <!-- Recurrence dialog: interval unit in 'Every N years'. Plural noun; calendar years. -->
     <string name="freq_years">years</string>
     <!-- Label for weekday selection in weekly repeat -->
     <string name="on_days_of_week">On days of week</string>
@@ -144,11 +141,11 @@
     <string name="year_option_week">On week <xliff:g id="week_num" example="12">%1$d</xliff:g> of the year on <xliff:g id="weekday" example="Monday">%2$s</xliff:g></string>
     <!-- Yearly: on specific day of year. %1$d = day of year 1-365 -->
     <string name="year_option_day_of_year">On day <xliff:g id="day_of_year" example="100">%1$d</xliff:g> of the year</string>
-    <!-- Recurrence end options header. Noun/Verb. -->
+    <!-- Recurrence dialog: header for when a repeating event ends/stops. Noun sense: finish point, not a goal. -->
     <string name="end">End</string>
     <!-- Recurrence never ends -->
     <string name="never">Never</string>
-    <!-- Recurrence ends after count. Noun, number of occurrences -->
+    <!-- Recurrence end: field label for number of occurrences (how many times an event repeats). Noun, not counting verb. -->
     <string name="count">Count</string>
     <!-- Recurrence ends on date. Preposition. -->
     <string name="until">Until</string>
@@ -162,7 +159,7 @@
     <string name="repeat_on_dates">Repeats on these dates</string>
     <!-- The event's own date, always the first occurrence. %1$s = formatted date -->
     <string name="repeat_date_first"><xliff:g id="date" example="Mon, Dec 1">%1$s</xliff:g> (event date)</string>
-    <!-- Button that opens a date picker to add another repeat date -->
+    <!-- Recurrence dates: button to add another repeat date (calendar day, not a romantic date). Verb phrase. -->
     <string name="repeat_add_date">Add date</string>
     <!-- Repeat summary for hand-picked dates. %1$d = how many days the event happens on -->
     <plurals name="repeat_dates_summary">
@@ -175,11 +172,11 @@
     <string name="new_local_calendar">New local calendar</string>
     <!-- Text field label for calendar name input -->
     <string name="calendar_name">Calendar name</string>
-    <!-- Label for color picker section -->
+    <!-- Add/change calendar: label above the colour picker for a calendar (event collection). Noun, colour swatch choice. -->
     <string name="choose_color">Color</string>
 
     <!-- Change color dialog -->
-    <!-- Dialog title for changing calendar color -->
+    <!-- Change-color dialog: title for a calendar's colour (calendar sense: event collection). Noun phrase, not an action. -->
     <string name="change_color_for">Calendar color</string>
     <!-- Button to confirm color change. Verb. -->
     <string name="change_color">Change color</string>
@@ -231,7 +228,7 @@
     <string name="no_editable_calendars">No editable calendars</string>
     <!-- Empty state when a search filter matches nothing -->
     <string name="no_results">No results</string>
-    <!-- Inline loading label while a holiday calendar is being added or removed -->
+    <!-- Holiday calendars: inline label while a holiday calendar (event collection) is added or removed. -->
     <string name="loading">Loading…</string>
 
     <!-- Import ICS dialog: import events from .ics file -->
@@ -266,11 +263,11 @@
     <!-- Holiday calendars and permissions -->
     <!-- Language picker dialog title for holiday calendar language -->
     <string name="choose_language">Choose language</string>
-    <!-- Settings: row title for managing holiday calendars -->
+    <!-- Settings: row title for public-holiday calendars (event collections by country). Plural noun. -->
     <string name="holiday_calendars">Holiday calendars</string>
     <!-- Permission screen: shown when calendar permission not granted -->
     <string name="please_grant_calendar_permission">Please grant calendar permission</string>
-    <!-- Settings: theme preference row label -->
+    <!-- Settings: row label for appearance theme (light/dark colour scheme, not a topic or subject). Noun. -->
     <string name="theme">Theme</string>
     <!-- Settings: description for adding public holiday calendars by country -->
     <string name="add_public_holidays_for_countries">Public holidays by country</string>
@@ -311,9 +308,9 @@
     <string name="reminder_custom">Custom</string>
     <!-- Custom reminder dialog: title. Noun phrase -->
     <string name="reminder_custom_title">Custom reminder</string>
-    <!-- Custom reminder dialog: wheel column header for the hours wheel. Noun, plural -->
+    <!-- Custom reminder dialog: wheel column header for the minutes wheel. Noun, plural; unit of time, not notes. -->
     <string name="reminder_unit_minutes">Minutes</string>
-    <!-- Custom reminder dialog: wheel column header for the minutes wheel. Noun, plural -->
+    <!-- Custom reminder dialog: wheel column header for the hours wheel. Noun, plural; unit of time. -->
     <string name="reminder_unit_hours">Hours</string>
 
     <!-- Recurrence summary descriptions (RRule.describe): human-readable repeat rule -->
@@ -378,50 +375,83 @@
     <string name="reminder_notification_default_title">Event reminder</string>
     <!-- ReminderReceiver: Notification body. %1$s = formatted event start time, e.g. 3:00 PM -->
     <string name="reminder_notification_text">Starts at <xliff:g id="start_time" example="3:00 PM">%1$s</xliff:g></string>
-    <!-- Calendar widget day-group headers for the current/next day -->
+    <!-- Calendar widget and watch agenda: day-group header for the day after today. Date sense: next calendar day. -->
     <string name="tomorrow">Tomorrow</string>
 
-    <!-- User-facing error messages for provider operations -->
+    <!-- CalendarViewModel: error shown when saving a calendar event (scheduled item) fails. Sentence. -->
     <string name="event_save_failed">Couldn\'t save the event</string>
+    <!-- CalendarViewModel: error shown when importing .ics calendar events fails. Sentence. -->
     <string name="import_ics_failed">Couldn\'t import events</string>
+    <!-- CalendarViewModel: error shown when updating a calendar (event collection, not month grid) fails. Sentence. -->
     <string name="calendar_update_failed">Couldn\'t update calendar</string>
+    <!-- CalendarViewModel: error shown when creating a calendar (event collection, not month grid) fails. Sentence. -->
     <string name="calendar_create_failed">Couldn\'t create calendar</string>
 
-    <!-- Wide-screen two-pane detail placeholder and sidebar -->
+    <!-- Wide-screen detail placeholder: prompt to select a calendar event (scheduled item) to view its details. -->
     <string name="select_event_prompt">Select an event to view details</string>
+    <!-- Wide-screen detail placeholder: button to create a new calendar event (scheduled item). Verb phrase. -->
     <string name="create_event_action">Create event</string>
+    <!-- Wide-screen sidebar: section header listing calendars (named event collections, not month grids). Plural noun. -->
     <string name="calendars_section">Calendars</string>
+    <!-- Wide-screen sidebar: section header listing calendar view modes (Agenda, Day, Month). Plural noun. -->
     <string name="views_section">Views</string>
 
-    <!-- Accessibility descriptions -->
+    <!-- Accessibility (CalendarScreen/loading): content description to jump to a date (calendar day). %1$s = month and year. -->
     <string name="a11y_go_to_date_format">Go to date, <xliff:g id="month_year" example="Dec 2026">%1$s</xliff:g></string>
+    <!-- Accessibility (CalendarScreen/loading): content description naming the current calendar view mode. %1$s = layout name. -->
     <string name="a11y_calendar_view_format">Calendar view: <xliff:g id="layout" example="Full Week">%1$s</xliff:g></string>
+    <!-- Accessibility (month view): content description to select a date (calendar day, not an event). -->
     <string name="a11y_select_date">Select date</string>
+    <!-- Accessibility (month view): content description to create a calendar event (scheduled item) on this day. -->
     <string name="a11y_create_event_on_date">Create event on this day</string>
+    <!-- Accessibility (month view/week header): describes a date (calendar day) that is today. %1$s = formatted date. -->
     <string name="a11y_day_today_format"><xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g>, today</string>
+    <!-- Accessibility (event editor): start date (calendar day an event begins) field description. %1$s = formatted date. -->
     <string name="a11y_start_date_format">Start date: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
+    <!-- Accessibility (event editor): end date (calendar day an event ends) field description. %1$s = formatted date. -->
     <string name="a11y_end_date_format">End date: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
+    <!-- Accessibility (event editor): start time (clock time an event begins) field description. %1$s = formatted time. -->
     <string name="a11y_start_time_format">Start time: <xliff:g id="time" example="9:00 AM">%1$s</xliff:g></string>
+    <!-- Accessibility (event editor): end time (clock time an event ends) field description. %1$s = formatted time. -->
     <string name="a11y_end_time_format">End time: <xliff:g id="time" example="10:00 AM">%1$s</xliff:g></string>
+    <!-- Accessibility (event editor): timezone field description. %1$s = timezone ID, e.g. America/Los_Angeles. -->
     <string name="a11y_timezone_format">Timezone: <xliff:g id="timezone" example="America/Los_Angeles">%1$s</xliff:g></string>
+    <!-- Accessibility (event editor): content description to remove an event's recurrence/repeat rule. Verb phrase. -->
     <string name="a11y_remove_recurrence">Remove recurrence</string>
+    <!-- Accessibility (event editor): remove a reminder (notification) from an event. %1$s = reminder label. -->
     <string name="a11y_remove_reminder_format">Remove reminder: <xliff:g id="reminder" example="15 minutes before">%1$s</xliff:g></string>
+    <!-- Accessibility (recurrence dates): remove a hand-picked repeat date (calendar day). %1$s = formatted date. -->
     <string name="a11y_remove_date_format">Remove date: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
+    <!-- Accessibility (color pickers): color swatch position description. %1$d = index, %2$d = total swatches. -->
     <string name="a11y_color_option_format">Color <xliff:g id="index" example="1">%1$d</xliff:g> of <xliff:g id="total" example="11">%2$d</xliff:g></string>
+    <!-- Accessibility (sidebar/settings): toggle showing a calendar (event collection). %1$s = calendar name. -->
     <string name="a11y_toggle_calendar_visibility_format">Show calendar <xliff:g id="name" example="Work">%1$s</xliff:g></string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Dialogs (custom reminder, editors): button to add the item being edited. Verb; not postal/e-mail address. -->
     <string name="add">Add</string>
+    <!-- Dialogs across calendar: button to dismiss without saving changes. Verb. -->
     <string name="cancel">Cancel</string>
+    <!-- Dialogs/pickers across calendar: button to close the dialog or picker. Verb; not near in distance. -->
     <string name="close">Close</string>
+    <!-- Add-calendar dialog: button to create the new calendar (event collection). Verb. -->
     <string name="create">Create</string>
+    <!-- Delete-calendar dialog: confirm button to permanently delete. Verb; stronger than Remove. -->
     <string name="delete">Delete</string>
+    <!-- Event details: message when no app can open an event location/link. Link sense: URL, not a file. -->
     <string name="no_app_found">No app can open this link</string>
+    <!-- Recurrence dialog: button to confirm the repeat rule. Acknowledgement label. -->
     <string name="ok">OK</string>
+    <!-- ReminderScheduler: message asking to allow exact alarms so timed event reminders fire on time. Sentence. -->
     <string name="permission_exact_alarms_rationale">Allow exact alarms in settings for timed reminders.</string>
+    <!-- Editors/recurrence: button to remove an item (reminder, date) without deleting the event. Verb; weaker than Delete. -->
     <string name="remove">Remove</string>
+    <!-- Rename-calendar dialog: confirm button to apply the new calendar name. Verb. -->
     <string name="rename">Rename</string>
+    <!-- Dialogs/editors across calendar: button to save changes. Verb; not save money or rescue. -->
     <string name="save">Save</string>
+    <!-- Search fields (timezone/holiday pickers): label/placeholder for text search. Verb/noun; find, not web search. -->
     <string name="search">Search</string>
+    <!-- Settings screen: title/label for app settings (preferences). Plural noun; not a place setting. -->
     <string name="settings">Settings</string>
+    <!-- Calendar widget: day-group header for the current calendar day. Date sense: this day, not now generally. -->
     <string name="today">Today</string>
 </resources>

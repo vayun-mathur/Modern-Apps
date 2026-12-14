@@ -1,124 +1,226 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App launcher name in AndroidManifest; Food Delivery is the food-ordering app brand. -->
     <string name="app_name">Food Delivery</string>
+    <!-- CheckoutSuccess title after placing an order; order = food order, confirmed = accepted by restaurant. -->
     <string name="order_confirmed">Order Confirmed</string>
+    <!-- CheckoutSuccess headline; order = food order just submitted, not a command or sequence. -->
     <string name="order_placed">Order placed!</string>
+    <!-- CheckoutSuccess body under Order placed; order = the customer's food order being cooked/prepared. -->
     <string name="your_order_is_being_prepared">Your order is being prepared.</string>
+    <!-- CheckoutSuccess button opening order history; orders = past/current food orders. -->
     <string name="view_orders">View orders</string>
+    <!-- CartScreen button and CheckoutScreen title; checkout = review-and-pay step, noun/verb for paying. -->
     <string name="checkout">Checkout</string>
+    <!-- CheckoutTotals heading listing items and prices for this food order. -->
     <string name="order_summary">Order Summary</string>
+    <!-- CheckoutSections heading above Delivery/Pickup choice; type = fulfilment method for the food order. -->
     <string name="order_type">Order Type</string>
+    <!-- CheckoutSections option: food brought to the customer's address, as opposed to Pickup. -->
     <string name="delivery">Delivery</string>
+    <!-- CheckoutSections option: customer collects the food themselves, as opposed to Delivery. -->
     <string name="pickup">Pickup</string>
+    <!-- CheckoutSections heading for the address the food order is delivered to. -->
     <string name="delivery_address">Delivery Address</string>
+    <!-- CheckoutSections empty hint when no address is saved; directs user to Account tab to add a delivery address. -->
     <string name="no_saved_addresses_add_one_in_account_se">Add an address in Account</string>
+    <!-- Address/checkout text field for courier notes (e.g. gate, floor); optional field, instructions for delivery driver. -->
     <string name="delivery_instructions_optional">Delivery instructions (optional)</string>
+    <!-- CheckoutSections label; tip = gratuity money added for courier/restaurant, not advice or a hint. -->
     <string name="tip">Tip</string>
+    <!-- CheckoutSections heading/field for a discount promo code applied to the order total. -->
     <string name="promo_code">Promo code</string>
+    <!-- RestaurantContent empty state when the restaurant menu has no items at all; menu = food menu. -->
     <string name="no_menu_items">No menu items</string>
-    <!-- Empty state when a menu search matches nothing. %1$s = the search text -->
+    <!-- RestaurantContent empty state for menu search; %1$s = search text, match = food items matching that search. -->
     <string name="no_menu_items_match">No menu items match “%1$s”</string>
+    <!-- EditProfileDialog/DialogEntries confirm button saving edited profile fields; save = persist changes. -->
     <string name="save_changes">Save changes</string>
+    <!-- CheckoutSections and Deals UI heading; deals = promotional offers/discounts, not business agreements. -->
     <string name="deals">Deals</string>
+    <!-- DealsScreen empty-state title when no promotional offers are currently available. -->
     <string name="no_deals_yet">No deals right now</string>
+    <!-- DealsScreen empty-state message; new promotional offers will appear in this section. -->
     <string name="deals_will_appear_here">New offers will show up here</string>
+    <!-- DealsScreen label when a promotional deal becomes available after reaching its order threshold. -->
     <string name="deal_unlocked">Deal unlocked</string>
-    <!-- %1$d = orders so far, %2$d = orders needed (the total, which drives the plural) -->
+    <!-- DealsScreen loyalty/deal progress; %1$d = food orders so far, %2$d = orders needed in total. -->
     <plurals name="deal_progress">
         <item quantity="one">%1$d of %2$d order</item>
         <item quantity="other">%1$d of %2$d orders</item>
     </plurals>
+    <!-- RestaurantSections heading for loyalty rewards balance/credit earned from food orders. -->
     <string name="rewards">Rewards</string>
-    <!-- %1$s = a dollar amount of reward credit -->
+    <!-- RestaurantSections text; %1$s = dollar amount of loyalty reward credit available to spend. -->
     <string name="rewards_available">%1$s rewards available</string>
+    <!-- RestaurantSections empty text when the loyalty rewards balance for this restaurant is zero. -->
     <string name="no_rewards_here_yet">No rewards yet</string>
+    <!-- RestaurantSections text field in loyalty card; code to enter to join the restaurant loyalty programme. -->
     <string name="invite_code">Invite code</string>
+    <!-- RestaurantSections button beside Invite code; join = enrol in this restaurant's loyalty programme. -->
     <string name="join">Join</string>
+    <!-- RestaurantSections button when enrolled; leave = exit this restaurant's loyalty programme. -->
     <string name="leave_loyalty">Leave loyalty</string>
+    <!-- EmailVerificationScreen/AccountContent title for verifying the account email address via a link. -->
     <string name="email_verification">Email verification</string>
+    <!-- AccountContent button that sends an email containing the account verification link. -->
     <string name="send_verification_email">Send verification email</string>
+    <!-- AccountProfile heading/row for inviting other people to the app; referrals = invited sign-ups. -->
     <string name="referrals">Referrals</string>
-    <!-- %1$s = a dollar amount saved across all customers -->
+    <!-- AccountProfile stat; %1$s = total dollar amount saved by all customers versus other delivery apps. -->
     <string name="platform_savings">%1$s saved by customers</string>
+    <!-- EditProfileDialog title for editing the user's first/last name and email. -->
     <string name="edit_profile">Edit profile</string>
+    <!-- EditProfileDialog field label for the user's given name. -->
     <string name="first_name">First name</string>
+    <!-- EditProfileDialog field label for the user's family name/surname. -->
     <string name="last_name">Last name</string>
+    <!-- AccountContent row and DeleteAccountDialog title/confirm button; permanently remove the user account. -->
     <string name="delete_account">Delete account</string>
+    <!-- DeleteAccountDialog body warning that deleting the account also permanently deletes order history. -->
     <string name="delete_account_warning">Permanently deletes your account and order history.</string>
+    <!-- OrderFeedbackDialog title asking the customer to rate this delivered food order. -->
     <string name="rate_your_order">Rate your order</string>
+    <!-- OrdersScreen button on an order row opening feedback; rate = give a star/score rating to the food order. -->
     <string name="rate_order">Rate order</string>
+    <!-- OrdersScreen button opening live tracking for this food order; track = follow courier progress. -->
     <string name="track_order">Track order</string>
+    <!-- OrderTracking header/notification fallback title when merchant name is absent; tracking = live order progress. -->
     <string name="tracking">Tracking</string>
+    <!-- OrderTracking button opening an external live map of the courier; courier = delivery driver/rider. -->
     <string name="live_courier_map">Live courier map</string>
+    <!-- OrderTracking empty/error title when the requested food order cannot be loaded. -->
     <string name="order_not_found">Order not found</string>
+    <!-- OrderTrackingMap placeholder when courier/restaurant location coordinates are unavailable. -->
     <string name="no_map_location">Location unavailable</string>
+    <!-- OrderTracking courier card label above the delivery driver's name; your = assigned to this order. -->
     <string name="your_courier">Your courier</string>
+    <!-- OrderTracking heading and photo content description; the proof-of-delivery photo taken at drop-off. -->
     <string name="delivered_photo">Delivered</string>
-    <!-- %1$d = minutes remaining, %2$s = clock time e.g. 7:45 PM -->
+    <!-- OrderTracking ETA line; %1$d = minutes remaining, %2$s = arrival clock time e.g. 7:45 PM. -->
     <string name="eta_minutes">About %1$d min (%2$s)</string>
+    <!-- OrderTracking ETA line when arrival is imminent and the minute estimate is zero or past. -->
     <string name="eta_any_moment">Arriving any moment</string>
-    <!-- %1$s = distance in miles, e.g. 1.4 -->
+    <!-- OrderTracking line; %1$s = courier distance in miles from the customer, e.g. 1.4 mi away. -->
     <string name="driver_distance">%1$s mi away</string>
+    <!-- OrderFeedbackDialog optional text field for comments about the order experience. -->
     <string name="feedback_optional">Feedback (optional)</string>
+    <!-- OrderFeedbackDialog label; add an additional gratuity for the courier after delivery, tip = money. -->
     <string name="add_extra_tip">Add an extra tip</string>
+    <!-- OrderFeedbackDialog button submitting the rating/feedback for the order. -->
     <string name="submit">Submit</string>
+    <!-- OrdersScreen button for pickup orders confirming the customer collected the food; picked up = collected. -->
     <string name="mark_picked_up">Mark picked up</string>
+    <!-- CheckoutSections promo field label; optional discount code, same promo sense as promo_code. -->
     <string name="promo_code_optional">Promo code (optional)</string>
+    <!-- CheckoutTotals transient text while the checkout tax and fees for the order are being calculated. -->
     <string name="calculating_tax_fees">Calculating tax &amp; fees…</string>
+    <!-- Cart/Checkout/Orders price row; total = full amount payable for the food order, noun not verb totalled. -->
     <string name="total">Total</string>
+    <!-- CheckoutPlaceOrderCard main button submitting and paying for the food order; place = submit, not location. -->
     <string name="place_order">Place Order</string>
+    <!-- HomeContent empty-state title prompting the user to add a delivery address to see nearby restaurants. -->
     <string name="set_your_address">Set your address</string>
+    <!-- HomeContent empty-state message; add the delivery address in the Account tab to see nearby restaurants. -->
     <string name="add_an_address_in_account_to_see_nearby">Add an address in Account</string>
+    <!-- HomeContent empty-state title when no restaurants are available near the user's address. -->
     <string name="no_restaurants_found">No restaurants found</string>
+    <!-- HomeContent error message when restaurants fail to load; check your internet connection and retry. -->
     <string name="check_your_connection_or_try_again_later">Check your connection</string>
+    <!-- OrdersScreen signed-out empty title; sign in is required to see your food order history. -->
     <string name="sign_in_to_view_your_orders">Sign in to view orders</string>
+    <!-- OrdersScreen signed-out message directing the user to the Account tab to sign in. -->
     <string name="go_to_account_to_sign_in">Go to Account to sign in</string>
+    <!-- OrdersScreen empty-state title when the signed-in user has no past food orders. -->
     <string name="no_orders_yet">No orders yet</string>
+    <!-- OrdersScreen empty-state message; past food orders will be listed in this Orders tab. -->
     <string name="your_order_history_will_appear_here">Past orders appear here</string>
+    <!-- RestaurantContent error title when the requested restaurant/menu cannot be loaded. -->
     <string name="restaurant_not_found">Restaurant not found</string>
+    <!-- AddressForm and menu modifier labels; required = this field/selection must be provided, not optional. -->
     <string name="required">Required</string>
+    <!-- RestaurantSections menu item badge; customizable = options/modifiers can be chosen for this food item. -->
     <string name="customizable">Customizable</string>
+    <!-- CartScreen empty-state title; cart = food items selected for this order, currently none. -->
     <string name="your_cart_is_empty">Your cart is empty</string>
+    <!-- CartScreen empty-state message prompting the user to add menu items from a restaurant. -->
     <string name="add_items_from_a_restaurant">Add items from a restaurant</string>
+    <!-- CartScreen price row; amount for food items before tax, fees, tip and discounts. -->
     <string name="subtotal">Subtotal</string>
+    <!-- CartScreen price row; approximate tax on this order, finalised at checkout. -->
     <string name="estimated_tax">Estimated tax</string>
+    <!-- AccountAuth heading for the phone sign-in form of the Food Delivery app. -->
     <string name="sign_in_to_food_delivery">Sign in to Food Delivery</string>
+    <!-- AccountAuth subheading; signing in enables viewing food orders and earning loyalty rewards. -->
     <string name="view_orders_earn_rewards_and_more">View orders and earn rewards</string>
+    <!-- AccountAuth field label for the mobile phone number used for sign-in verification. -->
     <string name="phone_number">Phone number</string>
+    <!-- AccountAuth field label for the one-time code sent by SMS to verify the phone number; code = OTP, not promo/invite code. -->
     <string name="verification_code">Verification code</string>
+    <!-- AccountProfile heading for money this user saved compared with other delivery apps. -->
     <string name="your_savings">Your Savings</string>
+    <!-- AccountProfile caption under Your Savings; saved = money not spent versus competing delivery apps. -->
     <string name="saved_vs_delivery_apps">saved vs delivery apps</string>
+    <!-- AccountContent button ending the current account session; sign out = log out. -->
     <string name="sign_out">Sign Out</string>
+    <!-- AccountContent/Account section heading listing the user's saved delivery addresses. -->
     <string name="addresses">Addresses</string>
+    <!-- AccountAddresses empty text when no delivery address is saved yet; tap the add control to create one. -->
     <string name="no_saved_addresses_tap_to_add_one">No saved addresses</string>
+    <!-- AccountAddresses badge on the address used by default for delivery when none is chosen. -->
     <string name="default_address">Default</string>
+    <!-- AccountAddresses button making this saved address the default delivery address. -->
     <string name="set_default">Set Default</string>
+    <!-- AccountAddresses/AccountProfile button opening editing for an address or profile; edit = modify, verb. -->
     <string name="edit">Edit</string>
+    <!-- AddressForm field label for a short address nickname, e.g. Home or Work; label = nickname, not postal label. -->
     <string name="label_e_g_home_work">Label (e.g. Home, Work)</string>
+    <!-- AddressForm required field for house number and street of the delivery address; trailing * marks required. -->
     <string name="street_address">Street address *</string>
+    <!-- AddressForm required field for the city/town of the delivery address; trailing * marks required. -->
     <string name="city">City *</string>
+    <!-- AddressForm required field; state = US state (e.g. CA), not condition or status. -->
     <string name="state">State *</string>
+    <!-- AddressForm required field for the US postal ZIP code of the delivery address. -->
     <string name="zip_code">Zip code *</string>
+    <!-- AddressForm optional field for apartment/unit number within the street address. -->
     <string name="apt_unit">Apt / Unit</string>
+    <!-- AddressForm optional field for the access/gate entry code for the courier. -->
     <string name="gate_code">Gate code</string>
+    <!-- CheckoutSections address summary line; %1$s = apartment/unit value from the saved address. -->
     <string name="apt_unit_2">Apt/Unit: %1$s</string>
+    <!-- CheckoutSections address summary line; %1$s = gate/access code value, gate = property entrance, not a feature gate. -->
     <string name="gate">Gate: %1$s</string>
+    <!-- Home/Restaurant merchant badge; %1$s%% back = cashback percentage earned as rewards, back = returned money, not navigation. -->
     <string name="back">%1$s%% back</string>
+    <!-- ModifierDialog instruction; %1$s (from group.maxSelections) = maximum number of food-item options selectable. -->
     <string name="select_up_to">Select up to %1$s</string>
+    <!-- OrderLiveUpdate Android notification channel name for live food-order status notifications. -->
     <string name="order_tracking_channel">Order tracking</string>
+    <!-- OrderLiveUpdate notification channel description shown in system settings; live status updates for orders. -->
     <string name="order_tracking_channel_desc">Live order status updates</string>
-    <!-- %1$s = status label e.g. Driving to you, %2$d = minutes remaining -->
+    <!-- OrderLiveUpdate notification text; %1$s = order status label e.g. Driving to you, %2$d = minutes remaining. -->
     <string name="notif_status_eta">%1$s · %2$d min</string>
+    <!-- EmailVerificationScreen success headline confirming the account email address is verified. -->
     <string name="email_verified">Email verified</string>
+    <!-- EmailVerificationScreen error headline when the email verification link is invalid, expired or already used. -->
     <string name="email_verification_failed">Email verification failed</string>
+    <!-- EmailVerificationScreen error detail; request a new verification email because this link expired or was used. -->
     <string name="email_verification_failed_detail">Link expired or used; request a new email.</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- OrderTracking courier card button; call = phone-call the courier, verb, not a call as a noun/visit. -->
     <string name="call">Call</string>
+    <!-- Dialog/address-form dismiss button; cancel = abandon this edit/action without saving, verb. -->
     <string name="cancel">Cancel</string>
+    <!-- EmailVerificationScreen error button; close = dismiss this screen, verb, not close in distance. -->
     <string name="close">Close</string>
+    <!-- EmailVerificationScreen success button; done = finished, dismiss and continue, not cooked-through. -->
     <string name="done">Done</string>
+    <!-- EditProfileDialog field label for the account email address; email = address field, noun. -->
     <string name="email">Email</string>
+    <!-- EmailVerificationScreen error button; retry = try verifying again, verb. -->
     <string name="retry">Retry</string>
+    <!-- AddressForm confirm button; save = persist this address, verb. -->
     <string name="save">Save</string>
+    <!-- RestaurantContent menu search field placeholder; search = find food items in this menu, verb/noun for query box. -->
     <string name="search">Search</string>
 </resources>

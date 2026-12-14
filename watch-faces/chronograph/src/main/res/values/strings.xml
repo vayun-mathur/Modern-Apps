@@ -1,78 +1,153 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label (@string/watch_face_name in AndroidManifest); face name in the picker. 'Chronograph' = stopwatch watch face, not a chronicle writer. -->
     <string name="watch_face_name">Watch Chronograph</string>
+    <!-- Editor label: ColorConfiguration displayName=cfg_theme_color in res/raw/watchface.xml; heading for the colour-theme picker, not one colour swatch. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Sunset' — dusk-sky sense; palette name only. -->
     <string name="opt_theme_color_sunset">Sunset</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Thermal' — heat-imagery name, not a temperature readout; palette name only. -->
     <string name="opt_theme_color_thermal">Thermal</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Squall' — sudden-storm name, not a weather display; palette name only. -->
     <string name="opt_theme_color_squall">Squall</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Aquamarine' — blue-green gemstone/colour; palette name only. -->
     <string name="opt_theme_color_aquamarine">Aquamarine</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Lichen' — pale growth on rock and trees; palette name only. -->
     <string name="opt_theme_color_lichen">Lichen</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Citron' — citrus fruit and yellow colour; palette name only. -->
     <string name="opt_theme_color_citron">Citron</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Fuchsia' — vivid purple-red flower/colour; palette name only. -->
     <string name="opt_theme_color_fuchsia">Fuchsia</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Eclipse' — darkened sun/moon name, not an astronomy event; palette name only. -->
     <string name="opt_theme_color_eclipse">Eclipse</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Agave' — succulent plant; palette name only. -->
     <string name="opt_theme_color_agave">Agave</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Ghost' — pale/white sense, not a spirit; palette name only. -->
     <string name="opt_theme_color_ghost">Ghost</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Vellum' — parchment material; palette name only. -->
     <string name="opt_theme_color_vellum">Vellum</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Flint' — hard grey stone; palette name only. -->
     <string name="opt_theme_color_flint">Flint</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Taro' — starchy plant root; palette name only. -->
     <string name="opt_theme_color_taro">Taro</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Cherry' — fruit and red colour; palette name only. -->
     <string name="opt_theme_color_cherry">Cherry</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Camo' — short for camouflage pattern; palette name only. -->
     <string name="opt_theme_color_camo">Camo</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Birch' — pale tree bark/wood; palette name only; default colourway. -->
     <string name="opt_theme_color_birch">Birch</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Driftwood' — weathered wood washed ashore; palette name only. -->
     <string name="opt_theme_color_driftwood">Driftwood</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Sail' — sailcloth/sailing sense, not a sale; palette name only. -->
     <string name="opt_theme_color_sail">Sail</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Terra' — Latin for earth, earthy tones; palette name only. -->
     <string name="opt_theme_color_terra">Terra</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Foam' — sea-foam bubbles; palette name only. -->
     <string name="opt_theme_color_foam">Foam</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Olive' — fruit and green-brown colour; palette name only. -->
     <string name="opt_theme_color_olive">Olive</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Lotus' — flower; palette name only. -->
     <string name="opt_theme_color_lotus">Lotus</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Twilight' — dusk period, not a book/film title; palette name only. -->
     <string name="opt_theme_color_twilight">Twilight</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Vapor' — steam/mist, US spelling; palette name only. -->
     <string name="opt_theme_color_vapor">Vapor</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Titanium' — grey metal, not a material claim for the watch; palette name only. -->
     <string name="opt_theme_color_titanium">Titanium</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Fog' — misty weather; palette name only. -->
     <string name="opt_theme_color_fog">Fog</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Canyon' — deep gorge; palette name only. -->
     <string name="opt_theme_color_canyon">Canyon</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Pistachio' — nut and pale-green colour; palette name only. -->
     <string name="opt_theme_color_pistachio">Pistachio</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Obsidian' — black volcanic glass; palette name only. -->
     <string name="opt_theme_color_obsidian">Obsidian</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Flare' — bright burst of light; palette name only. -->
     <string name="opt_theme_color_flare">Flare</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Redeye' — one-word palette name; palette name only. -->
     <string name="opt_theme_color_redeye">Redeye</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Grapefruit' — citrus fruit; palette name only. -->
     <string name="opt_theme_color_grapefruit">Grapefruit</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Pigeon' — grey bird; palette name only. -->
     <string name="opt_theme_color_pigeon">Pigeon</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Linen' — woven flax cloth; palette name only. -->
     <string name="opt_theme_color_linen">Linen</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Peacock' — iridescent bird; palette name only. -->
     <string name="opt_theme_color_peacock">Peacock</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Moonstone' — pale gemstone; palette name only. -->
     <string name="opt_theme_color_moonstone">Moonstone</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Moss' — small green plant growth; palette name only. -->
     <string name="opt_theme_color_moss">Moss</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Parakeet' — small parrot; palette name only. -->
     <string name="opt_theme_color_parakeet">Parakeet</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Lemongrass' — aromatic grass/herb; palette name only. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Jade' — green gemstone; palette name only. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Indigo' — deep-blue dye/colour; palette name only. -->
     <string name="opt_theme_color_indigo">Indigo</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Peony' — flower; palette name only. -->
     <string name="opt_theme_color_peony">Peony</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Iris' — flower sense, not the eye or a camera aperture; palette name only. -->
     <string name="opt_theme_color_iris">Iris</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Sunbeam' — ray of sunlight; palette name only. -->
     <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Montauk' — Long Island place name; palette name only. -->
     <string name="opt_theme_color_montauk">Montauk</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Algae' — aquatic organisms, plural noun; palette name only. -->
     <string name="opt_theme_color_algae">Algae</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Kiwi' — fruit sense, not the bird or a person; palette name only. -->
     <string name="opt_theme_color_kiwi">Kiwi</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Icy' — frozen, ice-like adjective; palette name only. -->
     <string name="opt_theme_color_icy">Icy</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Beetle' — insect; palette name only. -->
     <string name="opt_theme_color_beetle">Beetle</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Tourmaline' — gemstone; palette name only. -->
     <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Mariner' — sailor/seafarer; palette name only. -->
     <string name="opt_theme_color_mariner">Mariner</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Unicorn' — mythical horse, name only; palette name only. -->
     <string name="opt_theme_color_unicorn">Unicorn</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Jester' — court entertainer; palette name only. -->
     <string name="opt_theme_color_jester">Jester</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Petal' — flower petal; palette name only. -->
     <string name="opt_theme_color_petal">Petal</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Ooze' — soft slime/mud as a name; palette name only. -->
     <string name="opt_theme_color_ooze">Ooze</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'System' — palette name, not a use-system-theme toggle; palette name only. -->
     <string name="opt_theme_color_system">System</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Atlantic' — Atlantic Ocean name; palette name only. -->
     <string name="opt_theme_color_atlantic">Atlantic</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Azalea' — flowering shrub; palette name only. -->
     <string name="opt_theme_color_azalea">Azalea</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Hibiscus' — tropical flower; palette name only. -->
     <string name="opt_theme_color_hibiscus">Hibiscus</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Sunflower' — tall yellow flower; palette name only. -->
     <string name="opt_theme_color_sunflower">Sunflower</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Cosmic' — outer-space-themed name; palette name only. -->
     <string name="opt_theme_color_cosmic">Cosmic</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Bloom' — flowering/blossom sense; palette name only. -->
     <string name="opt_theme_color_bloom">Bloom</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Autumn' — fall season; palette name only. -->
     <string name="opt_theme_color_autumn">Autumn</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Sonic' — sound/speed-themed name; palette name only. -->
     <string name="opt_theme_color_sonic">Sonic</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Cottoncandy' — spun-sugar sweet, one word as shown; palette name only. -->
     <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Rosebush' — rose shrub; palette name only. -->
     <string name="opt_theme_color_rosebush">Rosebush</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Freeze' — frozen/icy state, not a stop command; palette name only. -->
     <string name="opt_theme_color_freeze">Freeze</string>
+    <!-- Editor option: ColorOption in the 'Color' config (watchface.xml). Named colourway 'Vermillion' — bright-red pigment, spelled as shown; palette name only. -->
     <string name="opt_theme_color_vermillion">Vermillion</string>
+    <!-- Editor label: ListConfiguration displayName=cfg_bezel_style in res/raw/watchface.xml; heading for the dial-ring (bezel) scale picker, not a border. -->
     <string name="cfg_bezel_style">Bezel</string>
+    <!-- Editor option: ListOption in the 'Bezel' config (watchface.xml), default; bezel scale that reads speed from elapsed seconds, not a sensor. -->
     <string name="opt_bezel_style_tachymeter">Tachymeter</string>
+    <!-- Editor option: ListOption in the 'Bezel' config (watchface.xml); bezel scale that reads pulse rate from timed heartbeats. -->
     <string name="opt_bezel_style_pulsometer">Pulsometer</string>
+    <!-- Editor option: ListOption in the 'Bezel' config (watchface.xml); bezel scale estimating distance in kilometres from light-to-sound delay. -->
     <string name="opt_bezel_style_telemeter_km">Telemeter (km)</string>
+    <!-- Editor option: ListOption in the 'Bezel' config (watchface.xml); bezel scale estimating distance in miles from light-to-sound delay. -->
     <string name="opt_bezel_style_telemeter_mi">Telemeter (mi)</string>
 </resources>

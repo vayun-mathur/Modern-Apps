@@ -1,146 +1,149 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name. Shown in the launcher and app info. -->
+    <!-- Launcher, Settings rows and dashboard/loading top bar; feature name, where 'screen time' means time spent using apps, not the physical display. -->
     <string name="app_name">Screen Time</string>
 
-    <!-- Wind-down: title, also the label of its Settings row. Noun phrase. -->
+    <!-- WindDownScreen title and Settings bedtime row; 'wind down' is the overnight bedtime routine, not winding a clock or slowing something down. Noun phrase. -->
     <string name="winddown_title">Wind Down</string>
-    <!-- One-line summary under the Bedtime row in Settings. -->
+    <!-- Settings summary under the Wind Down row; overnight summary: the display turns monochrome and Do Not Disturb silences alerts. -->
     <string name="winddown_summary">Grayscale and Do Not Disturb overnight</string>
 
-    <!-- Details: usage section heading. Noun. -->
+    <!-- AppDetailsScreen usage section heading; 'usage' is foreground time spent in that app, not data, battery or storage use. Noun. -->
     <string name="details_usage">Usage</string>
-    <!-- Per-app details: title of the drill-down screen. Noun phrase. -->
+    <!-- AppDetailsScreen fallback title and suspended-app details label; 'time spent' is how long that app was used in the foreground. Noun phrase. -->
     <string name="details_title">Time spent</string>
-    <!-- Details: timer row. Noun. -->
+    <!-- AppDetailsScreen row that opens the timer picker; a daily usage allowance for that app, not a stopwatch or countdown clock. Noun. -->
     <string name="details_timer">Timer</string>
-    <!-- Details: pause section heading. Noun. -->
+    <!-- AppDetailsScreen pause section heading; 'pause' means suspend/block the app, not pause media playback or a timer. Noun. -->
     <string name="details_pause_title">Pause</string>
-    <!-- Details: pause row. Verb phrase. -->
+    <!-- AppDetailsScreen pause row; verb phrase: suspend this app so it cannot be opened until the user unpauses it. -->
     <string name="details_pause_app">Pause this app</string>
-    <!-- Details: explanation under the pause row. -->
+    <!-- Supporting text under the AppDetailsScreen pause row; explains that pausing blocks opening the app until it is unpaused. -->
     <string name="details_pause_app_hint">Blocks this app until unpaused.</string>
-    <!-- Details: shown when no package was supplied. -->
+    <!-- AppDetailsScreen empty state when opened with no app supplied; tells the user to choose an app from the dashboard list. -->
     <string name="details_no_app">Select an app from the dashboard.</string>
 
-    <!-- Friction: mindful-nudge title. Noun phrase. -->
+    <!-- FrictionScreen pre-open nudge heading; asks whether the user still wants to open the app, a mindful prompt, not an error. Noun phrase. -->
     <string name="friction_nudge_title">Still want this?</string>
-    <!-- Friction: nudge explanation. -->
+    <!-- FrictionScreen supporting text under the nudge heading; asks for a brief reflective pause before opening the app. -->
     <string name="friction_nudge_hint">Take a moment before opening this app.</string>
-    <!-- Friction: spent-timer title. Noun phrase. -->
+    <!-- FrictionScreen heading when the daily app timer is used up; idiom meaning the allowance has ended, with the app blocked until midnight. -->
     <string name="friction_spent_title">Time\'s up</string>
-    <!-- Friction: spent explanation. -->
+    <!-- FrictionScreen supporting text for a used-up timer; the app stays suspended/blocked until midnight, when its allowance resets. -->
     <string name="friction_spent_hint">Paused until midnight.</string>
-    <!-- Friction: break button. Verb phrase. -->
+    <!-- FrictionScreen button; 'take a break' means stop and rest instead of opening the app, not break or damage anything. Verb phrase. -->
     <string name="friction_break">Take a break</string>
-    <!-- Friction: nudge continue button. Verb. -->
+    <!-- FrictionScreen nudge button; verb: continue and open the app despite the mindful nudge. -->
     <string name="friction_continue">Continue</string>
-    <!-- Friction: spent continue button. Verb phrase. -->
+    <!-- FrictionScreen used-up-timer button; verb phrase: open the app anyway despite its daily limit having been reached. -->
     <string name="friction_open_anyway">Open anyway</string>
 
-    <!-- Widget: description shown in the picker. -->
+    <!-- Home-screen widget picker description and widget receiver label; summarises today's app-usage duration, meaning time spent using apps. -->
     <string name="widget_description">Today\'s screen time at a glance.</string>
 
-    <!-- Dashboard: one-line summary under the Screen Time row in Settings. -->
+    <!-- Settings summary under the Screen Time row; the dashboard shows daily app-usage durations, meaning time in apps, plus daily app timers. -->
     <string name="dashboard_summary">Daily usage and app timers</string>
 
-    <!-- Dashboard: week/day chart toggle. Noun. -->
+    <!-- PeriodBottomBar Week tab on dashboard/details; noun: show app-usage time aggregated over a calendar week. -->
     <string name="period_week">Week</string>
-    <!-- Dashboard: week/day chart toggle. Noun. -->
+    <!-- PeriodBottomBar Day tab on dashboard/details; noun: show app-usage time for a single calendar day. -->
     <string name="period_day">Day</string>
-    <!-- Dashboard: label above the total-time figure. Noun phrase. -->
+    <!-- Label above the total figure on the dashboard and per-app details; total foreground app-usage time in the period, not display-on time. Noun phrase. -->
     <string name="stat_total">Total screen time</string>
-    <!-- Dashboard: label above the per-day average (week view). Noun phrase. -->
+    <!-- Label above the average figure in week view on the dashboard/details; average app-usage duration per day in that week. Noun phrase. -->
     <string name="stat_daily_average">Daily average</string>
-    <!-- Dashboard: label above the per-hour average (day view). Noun phrase. -->
+    <!-- Label above the average figure in day view on the dashboard/details; average app-usage duration per hour in that day. Noun phrase. -->
     <string name="stat_hourly_average">Hourly average</string>
-    <!-- Dashboard: shown above the date when the day view is on today. Noun. -->
+    <!-- RangeLabel eyebrow above the date in day view and label in the widget; 'today' means the current calendar day. Noun. -->
     <string name="range_today">Today</string>
-    <!-- Dashboard: title of the usage-access prompt shown when the usage-stats op is denied. -->
+    <!-- DashboardSections usage-access prompt title; Android usage access is off, so per-app usage statistics cannot be read. -->
     <string name="dashboard_no_access_title">Usage access is off</string>
-    <!-- Dashboard: explanation under the usage-access prompt. -->
+    <!-- Supporting text under the dashboard usage-access prompt; instructs the user to grant usage access in system Settings. -->
     <string name="dashboard_no_access_hint">Allow usage access in Settings to view screen time.</string>
-    <!-- Dashboard: button that opens the usage-access screen in Settings. Verb phrase. -->
+    <!-- Dashboard usage-access prompt button; verb phrase: open the system usage-access Settings screen. -->
     <string name="dashboard_no_access_action">Open usage access</string>
-    <!-- Dashboard: shown when usage access is granted but nothing has been used and no timer is set. -->
+    <!-- DashboardScreen empty-state title when access is granted but nothing is recorded yet; no app usage has been measured so far. -->
     <string name="dashboard_no_usage_title">Nothing used yet</string>
-    <!-- Dashboard: explanation under the nothing-used row. -->
+    <!-- Supporting text under the dashboard nothing-used empty state; apps will be listed once the user uses them. -->
     <string name="dashboard_no_usage_hint">Apps you use will appear here.</string>
-    <!-- Dashboard: shown when the launchable app list came back empty (package visibility loss). -->
+    <!-- DashboardScreen and LimitsScreen empty-state title when the launchable-app list is empty; no openable installed apps were found. -->
     <string name="dashboard_no_apps_title">No apps found</string>
-    <!-- Dashboard: explanation under the no-apps row. -->
+    <!-- Supporting text under the no-apps empty state; no launchable, meaning openable installed, apps are available to list. -->
     <string name="dashboard_no_apps_hint">No launchable apps available.</string>
-    <!-- Dashboard: status label for a manually paused app. Adjective. -->
+    <!-- Status suffix on dashboard and Limits app rows; adjective: the app is currently suspended/blocked by pause or timer. -->
     <string name="dashboard_app_paused">Paused</string>
-    <!-- Dashboard: status label for an app with a daily timer set. -->
+    <!-- Status on a dashboard app row, where %1$s is the formatted limit duration; a daily usage allowance is set for that app. -->
     <string name="dashboard_app_timer">Timer: %1$s</string>
-    <!-- Dashboard: shown for an app with no timer set, and as the option that removes one. -->
+    <!-- AppDetails/Limits rows and the timer-picker option; no daily usage allowance is set, and choosing it removes an existing timer. -->
     <string name="timer_none">No timer</string>
 
-    <!-- Limits tab (MAOS only): bottom-bar label. Noun. -->
+    <!-- PeriodBottomBar third tab, MAOS only; noun, plural: the screen for daily per-app usage limits/allowances. -->
     <string name="period_limits">Limits</string>
-    <!-- Limits: screen title. Noun phrase. -->
+    <!-- LimitsScreen title; noun phrase: daily usage allowances set per app. -->
     <string name="limits_title">App limits</string>
-    <!-- Limits: explanation under the title. -->
+    <!-- LimitsScreen introductory text under the title; tapping an app sets or changes its limit, and apps suspend when the limit is reached. -->
     <string name="limits_hint">Apps pause automatically when they reach their daily limit. Tap an app to set or change its limit.</string>
-    <!-- Limits: per-app usage versus its daily limit today. -->
+    <!-- LimitsScreen per-app row, %1$s is usage duration and %2$s is the daily limit, both today; usage means foreground time in that app. -->
     <string name="limits_used_of">Used %1$s of %2$s today</string>
-    <!-- Limits: per-app usage today when no limit is set. -->
+    <!-- LimitsScreen per-app row when no limit is set, %1$s is today's foreground usage duration for that app. -->
     <string name="limits_used_today">Used %1$s today</string>
 
-    <!-- Wind-down: single-letter day labels, Monday first, comma separated. -->
+    <!-- WindDownScreen weekday selector, split on commas; seven single-letter initials for Monday to Sunday in order, localised per letter. -->
     <string name="day_initials">M,T,W,T,F,S,S</string>
 
-    <!-- Wind-down: the main on/off switch. Verb phrase. -->
+    <!-- WindDownScreen master switch label; verb phrase: turn on the scheduled bedtime wind-down mode. -->
     <string name="winddown_enable">Use wind-down</string>
-    <!-- Wind-down: explanation under the main switch. -->
+    <!-- Supporting text under the WindDownScreen master switch; the schedule applies monochrome display and quiet/Do Not Disturb mode. -->
     <string name="winddown_enable_hint">Apply grayscale and quiet mode on a schedule.</string>
-    <!-- Wind-down: schedule start row. Noun phrase. -->
+    <!-- WindDownScreen schedule start row and time-picker title; the clock time at which wind-down begins. Noun phrase. -->
     <string name="winddown_start">Starts at</string>
-    <!-- Wind-down: schedule end row. Noun phrase. -->
+    <!-- WindDownScreen schedule end row and time-picker title; the clock time at which wind-down ends. Noun phrase. -->
     <string name="winddown_end">Ends at</string>
-    <!-- Wind-down: heading above the effect toggles. Noun. -->
+    <!-- WindDownScreen section heading above the grayscale and Do Not Disturb toggles; effects applied while wind-down is active. Noun. -->
     <string name="winddown_effects">Effects</string>
-    <!-- Wind-down: grayscale toggle. Noun. -->
+    <!-- WindDownScreen grayscale toggle; noun: rendering the physical display only in black, white and grey, not a usage statistic. -->
     <string name="winddown_grayscale">Grayscale</string>
-    <!-- Wind-down: grayscale explanation. -->
+    <!-- Supporting text under the WindDownScreen grayscale toggle; the physical display is shown in black and white. -->
     <string name="winddown_grayscale_hint">Show the screen in black and white.</string>
-    <!-- Wind-down: DND toggle. Noun phrase. -->
+    <!-- WindDownScreen Do Not Disturb toggle; noun phrase naming the system mode that silences calls and notifications. -->
     <string name="winddown_dnd">Do Not Disturb</string>
-    <!-- Wind-down: DND explanation. -->
+    <!-- Supporting text under the WindDownScreen Do Not Disturb toggle; silencing needs system Do Not Disturb access permission. -->
     <string name="winddown_dnd_hint">Silence calls and notifications (needs DND access).</string>
-    <!-- Wind-down: grayscale explanation when system grayscale is unavailable on this device. -->
+    <!-- WindDownScreen grayscale supporting text when unavailable; system monochrome display mode needs the MAOS wellbeing role/access. -->
     <string name="winddown_grayscale_unavailable">System grayscale needs MAOS wellbeing access.</string>
-    <!-- Wind-down: heading above the manual one-off wind-down controls. Noun phrase. -->
+    <!-- WindDownScreen section heading for the one-off manual wind-down controls, as opposed to the recurring nightly schedule. Noun phrase. -->
     <string name="winddown_custom">Custom wind down</string>
-    <!-- Wind-down: manual wind-down start row, with a duration. -->
+    <!-- WindDownScreen manual wind-down button/row, %1$s is a duration such as 30 minutes; start wind-down now for that length of time. -->
     <string name="winddown_for_duration">Wind down for %1$s</string>
-    <!-- Wind-down: manual wind-down state, with the time it ends. -->
+    <!-- WindDownScreen manual wind-down status, %1$s is the clock time it ends; wind-down is currently on until that time. -->
     <string name="winddown_active_until">Wind down is on until %1$s</string>
-    <!-- Wind-down: ends a manual wind-down immediately. Verb phrase. -->
+    <!-- WindDownScreen button for a manual wind-down; verb phrase: end the current wind-down immediately, before its scheduled end. -->
     <string name="winddown_end_now">End now</string>
 
-    <!-- Dialog button that stores the chosen value. Verb. -->
+    <!-- Positive button in wind-down time-picker and timer dialogs; verb: save/confirm the chosen value. -->
     <string name="save">Save</string>
-    <!-- Dialog button that discards the change. Verb. -->
+    <!-- Negative button in timer-picker and wind-down dialogs; verb: discard the change and close without saving. -->
     <string name="cancel">Cancel</string>
 
-    <!-- Error feedback shown when usage-access Settings cannot be opened. -->
+    <!-- DashboardScreen error message when the system usage-access Settings screen cannot be opened on this device. -->
     <string name="dashboard_no_access_unavailable">Usage access settings are unavailable on this device.</string>
-    <!-- Error feedback shown when saving a timer, pause, or wind-down change fails. -->
+    <!-- ScreenTimeViewModel error message when saving a timer, pause or wind-down change fails; changes means this app's own rules/settings. -->
     <string name="screentime_save_failed">Could not save screen time changes.</string>
 
-    <!-- Accessibility: chart description when no usage bars are present. -->
+    <!-- UsageBarChart spoken accessibility description when there are no bars; 'usage' means foreground app-usage time, with no data to describe. -->
     <string name="a11y_chart_empty">Usage chart: no usage data.</string>
-    <!-- Accessibility: chart summary with peak bar label, peak duration, and average duration. -->
+    <!-- UsageBarChart spoken summary, %1$s is the peak bar label, %2$s its duration, %3$s the average duration, all app-usage times. -->
     <string name="a11y_chart_summary">Usage chart. Peak %1$s: %2$s. Average: %3$s.</string>
-    <!-- Accessibility: chart summary when bars exist but all usage values are zero. -->
+    <!-- UsageBarChart spoken description when bars exist but are all zero; no foreground app usage was recorded in this period. -->
     <string name="a11y_chart_zero">Usage chart: no recorded usage in this period.</string>
-    <!-- Accessibility: click action label for an app usage row. -->
+    <!-- DashboardSections app-row spoken click-action label for accessibility services; lower-case verb phrase meaning open that app's details. -->
     <string name="a11y_open_app_details">open app details</string>
-    <!-- Accessibility: click action labels for the date range stepper. -->
+    <!-- Spoken accessibility action label for moving the dashboard date range back one week; lower-case verb phrase. -->
     <string name="a11y_previous_week">view previous week</string>
+    <!-- Spoken accessibility action label for moving the dashboard date range forward one week; lower-case verb phrase. -->
     <string name="a11y_next_week">view next week</string>
+    <!-- Spoken accessibility action label for moving the dashboard date range back one day; lower-case verb phrase. -->
     <string name="a11y_previous_day">view previous day</string>
+    <!-- Spoken accessibility action label for moving the dashboard date range forward one day; lower-case verb phrase. -->
     <string name="a11y_next_day">view next day</string>
 </resources>

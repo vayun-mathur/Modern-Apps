@@ -1,69 +1,135 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Watch-face name: app label (AndroidManifest android:label) and picker title; 'Concentric' describes the rings dial, not a brand or place. -->
     <string name="watch_face_name">Watch Concentric</string>
+    <!-- Label of the colour-theme setting in the watch-face editor (ColorConfiguration themeColor, watchface.xml); the options below are its choices. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Theme-picker option (themeColor): pale icy blue-grey palette; 'Fog' evokes misty grey-blue, not weather shown on the face. -->
     <string name="opt_theme_color_fog">Fog</string>
+    <!-- Theme-picker option (themeColor): warm peach, terracotta and red palette; 'Canyon' evokes rock strata, not a landscape picture. -->
     <string name="opt_theme_color_canyon">Canyon</string>
+    <!-- Theme-picker option (themeColor): muted sage and olive-green palette; colour sense of 'Olive', not the fruit as food. -->
     <string name="opt_theme_color_olive">Olive</string>
+    <!-- Theme-picker option (themeColor): pale periwinkle-indigo palette; 'Obsidian' is a poetic name (volcanic glass), not a black material shown. -->
     <string name="opt_theme_color_obsidian">Obsidian</string>
+    <!-- Theme-picker option (themeColor): hot pink and magenta palette; 'Flare' evokes a burst of light, not trousers or a warning flare. -->
     <string name="opt_theme_color_flare">Flare</string>
+    <!-- Theme-picker option (themeColor): pale yellow-green palette; nut name used only for its soft green colour. -->
     <string name="opt_theme_color_pistachio">Pistachio</string>
+    <!-- Theme-picker option (themeColor): warm cream and beige palette; fabric name used only for its off-white colour. -->
     <string name="opt_theme_color_linen">Linen</string>
+    <!-- Theme-picker option (themeColor): coral pink-orange palette; fruit name used only for its flesh colour. -->
     <string name="opt_theme_color_grapefruit">Grapefruit</string>
+    <!-- Theme-picker option (themeColor): slate grey-blue palette with coral accent; bird name used only for pigeon-grey plumage. -->
     <string name="opt_theme_color_pigeon">Pigeon</string>
+    <!-- Theme-picker option (themeColor): lavender-indigo palette with peach accent; 'Dusk' means twilight light, not a time displayed. -->
     <string name="opt_theme_color_dusk">Dusk</string>
+    <!-- Theme-picker option (themeColor): pale lavender-blue palette; gemstone name used only for its milky sheen. -->
     <string name="opt_theme_color_moonstone">Moonstone</string>
+    <!-- Theme-picker option (themeColor): grey-green palette with pale lime accent; plant name used only for its leaf green. -->
     <string name="opt_theme_color_ivy">Ivy</string>
+    <!-- Theme-picker option (themeColor, the default): warm off-white and beige palette; ceramic name used only for its pale colour. -->
     <string name="opt_theme_color_porcelain">Porcelain</string>
+    <!-- Theme-picker option (themeColor): violet-blue palette with lime accent; flower/eye name in its purple flower colour sense. -->
     <string name="opt_theme_color_iris">Iris</string>
+    <!-- Theme-picker option (themeColor): pale yellow-green palette with lavender accent; herb name used only for its stalk colour. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Theme-picker option (themeColor): pale green palette with cream accent; gemstone name used only for its green colour. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Theme-picker option (themeColor): blue-violet palette with pink accent; the deep dye colour, not the plant itself. -->
     <string name="opt_theme_color_indigo">Indigo</string>
+    <!-- Theme-picker option (themeColor): soft pink palette; flower name used only for its petal pink. -->
     <string name="opt_theme_color_peony">Peony</string>
+    <!-- Theme-picker option (themeColor): warm cream and tan palette; Latin 'earth' in its earthy clay colour sense. -->
     <string name="opt_theme_color_terra">Terra</string>
+    <!-- Theme-picker option (themeColor): warm grey-beige palette; small-stone name used only for its neutral stone colour. -->
     <string name="opt_theme_color_pebble">Pebble</string>
+    <!-- Theme-picker option (themeColor): muted grey-green palette; plant name used only for its soft green colour. -->
     <string name="opt_theme_color_moss">Moss</string>
+    <!-- Theme-picker option (themeColor): fresh green and yellow palette; grassland name used only for its spring colours. -->
     <string name="opt_theme_color_meadow">Meadow</string>
+    <!-- Theme-picker option (themeColor): bright sky-blue palette; ice-field name used only for its icy blue colour. -->
     <string name="opt_theme_color_glacier">Glacier</string>
+    <!-- Theme-picker option (themeColor): light and mid-blue palette; ocean name used only for sea blue, not a region setting. -->
     <string name="opt_theme_color_atlantic">Atlantic</string>
+    <!-- Theme-picker option (themeColor): bright pink-purple palette; flower name used only for its blossom pink. -->
     <string name="opt_theme_color_azalea">Azalea</string>
+    <!-- Theme-picker option (themeColor): fuchsia and red palette; flower name used only for its vivid red-pink petals. -->
     <string name="opt_theme_color_hibiscus">Hibiscus</string>
+    <!-- Theme-picker option (themeColor): neutral palette with bright yellow accent; flower name used only for its yellow. -->
     <string name="opt_theme_color_sunflower">Sunflower</string>
+    <!-- Theme-picker option (themeColor): neutral grey palette with bright red accent; name evokes glowing red eyes, not the photo effect label. -->
     <string name="opt_theme_color_redeye">Redeye</string>
+    <!-- Theme-picker option (themeColor): mint-green palette with magenta accent; 'Bloom' means flowering, used for fresh floral colours. -->
     <string name="opt_theme_color_bloom">Bloom</string>
+    <!-- Theme-picker option (themeColor): cream and tan palette with coral accent; season name used only for fall leaf colours. -->
     <string name="opt_theme_color_autumn">Autumn</string>
+    <!-- Theme-picker option (themeColor): pale blue-grey palette with lime accent; 'Sonic' evokes speed/sound as a style name, not audio. -->
     <string name="opt_theme_color_sonic">Sonic</string>
+    <!-- Theme-picker option (themeColor): blue palette with hot-pink accent; candy name (spelled 'Cottoncandy') used for pastel pink-blue. -->
     <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <!-- Theme-picker option (themeColor): pink palette with green accent; rose-bush name used for rose pink with leaf green. -->
     <string name="opt_theme_color_rosebush">Rosebush</string>
+    <!-- Theme-picker option (themeColor): pink-purple palette with cyan accent; dessert name (spelled 'Icecream') used for pastel colours. -->
     <string name="opt_theme_color_icecream">Icecream</string>
+    <!-- Theme-picker option (themeColor): pale mint, green, cream and peach palette; tree name used only for its woodland tones. -->
     <string name="opt_theme_color_cedar">Cedar</string>
+    <!-- Theme-picker option (themeColor): grey, blue, yellow and pink palette; court-jester name used for its harlequin colours, not a clown feature. -->
     <string name="opt_theme_color_jester">Jester</string>
+    <!-- Theme-picker option (themeColor): lime, green, blue and pink palette; beach-ball name used for its striped toy colours, not a sport. -->
     <string name="opt_theme_color_beachball">Beachball</string>
+    <!-- Theme-picker option (themeColor): neon lime, green and teal palette with orange accent; slime name used for vivid goo green, not a verb. -->
     <string name="opt_theme_color_ooze">Ooze</string>
+    <!-- Theme-picker option (themeColor): vivid blue, red and lime palette; 'System' is a palette name here, not the device system theme setting. -->
     <string name="opt_theme_color_system">System</string>
+    <!-- Theme-picker option (themeColor): bright blue, green and purple palette; 'Nocturnal' evokes night in name only, it is not a night mode. -->
     <string name="opt_theme_color_nocturnal">Nocturnal</string>
+    <!-- Theme-picker option (themeColor): pink, purple, cyan and lime pastel palette; flower-petal name used only for soft petal colours. -->
     <string name="opt_theme_color_petal">Petal</string>
+    <!-- Theme-picker option (themeColor): lime, blue, pink and red vivid palette; festival name used only for its bright parade colours. -->
     <string name="opt_theme_color_carnival">Carnival</string>
+    <!-- Theme-picker option (themeColor): orange, cyan, mint and purple palette; tropical-paradise name used only for vivid holiday colours. -->
     <string name="opt_theme_color_paradise">Paradise</string>
+    <!-- Theme-picker option (themeColor): pink, orange, blue and neon-green palette; worm/superhero name used as a style name, not a creature feature. -->
     <string name="opt_theme_color_nightcrawler">Nightcrawler</string>
+    <!-- Theme-picker option (themeColor): neon green, blue, magenta and yellow palette; space-themed name, not an astronomy feature. -->
     <string name="opt_theme_color_cosmic">Cosmic</string>
+    <!-- Theme-picker option (themeColor): cream, tan, blue and pink pastel palette; mythical-animal name used for fantasy pastel colours. -->
     <string name="opt_theme_color_unicorn">Unicorn</string>
+    <!-- Theme-picker option (themeColor): pink, red and orange-red palette; bitter-liqueur name used only for its red colour, not a drink. -->
     <string name="opt_theme_color_campari">Campari</string>
+    <!-- Theme-picker option (themeColor): grey and green palette with vivid lime accent; end-point/station name used as a style name, not a destination. -->
     <string name="opt_theme_color_terminus">Terminus</string>
+    <!-- Theme-picker option (themeColor): blue-grey and white icy palette; 'Freeze' evokes ice in name only, not a freeze action or weather alert. -->
     <string name="opt_theme_color_freeze">Freeze</string>
+    <!-- Theme-picker option (themeColor): sky-blue and white palette; underground water-layer name used only for watery blue, not geology data. -->
     <string name="opt_theme_color_aquifer">Aquifer</string>
+    <!-- Theme-picker option (themeColor): silver-grey and blue-grey palette; 'Sterling' means sterling silver colour, not currency. -->
     <string name="opt_theme_color_sterling">Sterling</string>
+    <!-- Theme-picker option (themeColor): grey-blue palette with bright green accent; small-parrot name used only for its green plumage. -->
     <string name="opt_theme_color_parakeet">Parakeet</string>
+    <!-- Theme-picker option (themeColor): vivid green palette; leaf pigment name used only for plant green, not a science label. -->
     <string name="opt_theme_color_chlorophyll">Chlorophyll</string>
+    <!-- Theme-picker option (themeColor): pale green palette; ceramic-glaze name used only for its grey-green colour. -->
     <string name="opt_theme_color_celadon">Celadon</string>
+    <!-- Theme-picker option (themeColor): vivid red-pink palette; pigment name spelled 'Vermillion' as shown, not a different colour. -->
     <string name="opt_theme_color_vermillion">Vermillion</string>
+    <!-- Theme-picker option (themeColor): pale blue-grey palette with peach accent; ray-of-sun name used only for a warm light accent. -->
     <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <!-- Theme-picker option (themeColor): blue and grey-green coastal palette; Montauk place name kept as a proper name, not translated as a location. -->
     <string name="opt_theme_color_montauk">Montauk</string>
+    <!-- Theme-picker option (themeColor): pale yellow-green palette; organism name used only for its pond-green colour, not biology content. -->
     <string name="opt_theme_color_algae">Algae</string>
+    <!-- Theme-picker option (themeColor): pale green palette with pink accent; fruit name used for kiwi-flesh green (not the bird or a person). -->
     <string name="opt_theme_color_kiwi">Kiwi</string>
+    <!-- Theme-picker option (themeColor): grey palette with pink, mint and cyan accents; adjective meaning ice-like colours, not a road/weather warning. -->
     <string name="opt_theme_color_icy">Icy</string>
+    <!-- Theme-picker option (themeColor): periwinkle, purple, blue and green palette; insect name used for iridescent shell colours, not the car. -->
     <string name="opt_theme_color_beetle">Beetle</string>
+    <!-- Theme-picker option (themeColor): periwinkle, pink and teal palette; gemstone name used only for its jewel colours. -->
     <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <!-- Theme-picker option (themeColor): bright blue palette with lime accent; bird name used only for its iridescent blue-green plumage. -->
     <string name="opt_theme_color_peacock">Peacock</string>
+    <!-- Theme-picker option (themeColor): deep and bright blue palette; sailor name used only for nautical sea blue, not a person or job. -->
     <string name="opt_theme_color_mariner">Mariner</string>
 </resources>

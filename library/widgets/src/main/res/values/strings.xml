@@ -1,4 +1,4 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- Shared library: Custom widgets - App name placeholder, required by manifest, not user-visible -->
+    <!-- Manifest label placeholder for :library:widgets (Glance home-screen widgets); 'App' is a generic placeholder, not a product name or user-visible title. -->
     <string name="app_name">App</string>
 </resources>

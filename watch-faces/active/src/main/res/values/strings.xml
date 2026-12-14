@@ -1,70 +1,137 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label in AndroidManifest and watch-face picker name. “Watch Active” is this face's proper name; Active is part of the name, not an on/off state. -->
     <string name="watch_face_name">Watch Active</string>
+    <!-- Watch-face editor label in watchface.xml: the ColorConfiguration heading. “Color” noun: the colour-theme picker, shown above all colour options below. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Multicolor” sense: many colours together; palette name, not a control state. -->
     <string name="opt_theme_color_multicolor">Multicolor</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Fog” sense: mist; pale blue-grey palette name, not a weather forecast. -->
     <string name="opt_theme_color_fog">Fog</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Canyon” sense: deep rocky gorge; warm earthy-red palette name. -->
     <string name="opt_theme_color_canyon">Canyon</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Olive” sense: olive fruit/tree; muted green palette name. -->
     <string name="opt_theme_color_olive">Olive</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Obsidian” sense: black volcanic glass; dark blue-grey palette name. -->
     <string name="opt_theme_color_obsidian">Obsidian</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Flare” sense: bright burst of light; vivid pink palette name, not trousers. -->
     <string name="opt_theme_color_flare">Flare</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Pistachio” sense: pistachio nut; pale yellow-green palette name. -->
     <string name="opt_theme_color_pistachio">Pistachio</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Linen” sense: flax fabric; warm off-white palette name, not laundry. -->
     <string name="opt_theme_color_linen">Linen</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Grapefruit” sense: citrus fruit; coral-pink palette name. -->
     <string name="opt_theme_color_grapefruit">Grapefruit</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Pigeon” sense: the bird; soft blue-grey palette name, not a person. -->
     <string name="opt_theme_color_pigeon">Pigeon</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Dusk” sense: twilight after sunset; muted purple-pink palette name. -->
     <string name="opt_theme_color_dusk">Dusk</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Moonstone” sense: pale gemstone; soft blue-lilac palette name. -->
     <string name="opt_theme_color_moonstone">Moonstone</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Ivy” sense: climbing plant; muted green palette name. -->
     <string name="opt_theme_color_ivy">Ivy</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Porcelain” sense: fine ceramic; warm pale-grey palette name, not crockery. -->
     <string name="opt_theme_color_porcelain">Porcelain</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Iris” sense: flower (also eye part); violet-blue palette name — use the flower/colour sense. -->
     <string name="opt_theme_color_iris">Iris</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Lemongrass” sense: aromatic grass herb; pale yellow-green palette name. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Jade” sense: green gemstone; soft green palette name. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Indigo” sense: deep blue-violet dye/colour; palette name. -->
     <string name="opt_theme_color_indigo">Indigo</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Peony” sense: pink garden flower; pink palette name, also the default option. -->
     <string name="opt_theme_color_peony">Peony</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Terra” sense: Latin for earth/land; warm earthy palette name. -->
     <string name="opt_theme_color_terra">Terra</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Pebble” sense: small smooth stone; warm grey-beige palette name, not the brand. -->
     <string name="opt_theme_color_pebble">Pebble</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Moss” sense: small green plant on damp ground; muted green-grey palette name. -->
     <string name="opt_theme_color_moss">Moss</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Meadow” sense: grassland field; bright green palette name. -->
     <string name="opt_theme_color_meadow">Meadow</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Glacier” sense: slow ice mass; bright blue palette name, not a place label. -->
     <string name="opt_theme_color_glacier">Glacier</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Atlantic” sense: Atlantic Ocean; mid-blue palette name. -->
     <string name="opt_theme_color_atlantic">Atlantic</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Azalea” sense: pink flowering shrub; bright pink palette name. -->
     <string name="opt_theme_color_azalea">Azalea</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Hibiscus” sense: tropical flower; vivid pink-red palette name. -->
     <string name="opt_theme_color_hibiscus">Hibiscus</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Sunflower” sense: tall yellow flower; yellow-accent palette name. -->
     <string name="opt_theme_color_sunflower">Sunflower</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Redeye” sense: red-eye effect; red-accent palette name — keep as coined theme name. -->
     <string name="opt_theme_color_redeye">Redeye</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Bloom” sense: flower/blossoming; pink-green palette name, not a verb command. -->
     <string name="opt_theme_color_bloom">Bloom</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Autumn” sense: fall season; warm orange-brown palette name. -->
     <string name="opt_theme_color_autumn">Autumn</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Sonic” sense: relating to sound/speed; pale blue-yellow palette name, not audio settings. -->
     <string name="opt_theme_color_sonic">Sonic</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Cottoncandy” sense: spun-sugar confection (cotton candy); pastel pink-blue palette name. -->
     <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Rosebush” sense: rose shrub; pink-green palette name. -->
     <string name="opt_theme_color_rosebush">Rosebush</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Icecream” sense: frozen dessert (ice cream); pastel pink-blue palette name. -->
     <string name="opt_theme_color_icecream">Icecream</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Cedar” sense: cedar tree/wood; green-peach palette name. -->
     <string name="opt_theme_color_cedar">Cedar</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Jester” sense: court fool/joker; multicolour playful palette name, not a person label. -->
     <string name="opt_theme_color_jester">Jester</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Beachball” sense: inflatable beach ball; bright multicolour palette name, not a toy label. -->
     <string name="opt_theme_color_beachball">Beachball</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Ooze” sense: thick slime/seeping liquid; bright green palette name, not a verb. -->
     <string name="opt_theme_color_ooze">Ooze</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “System” sense: the OS/system defaults; neutral palette name, not a settings screen. -->
     <string name="opt_theme_color_system">System</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Nocturnal” sense: active at night; dark bright-accent palette adjective/name. -->
     <string name="opt_theme_color_nocturnal">Nocturnal</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Petal” sense: flower petal; soft pink-cyan palette name, not a bike pedal. -->
     <string name="opt_theme_color_petal">Petal</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Carnival” sense: festival/fair; bright multicolour palette name. -->
     <string name="opt_theme_color_carnival">Carnival</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Paradise” sense: idyllic place; bright tropical palette name, not a location. -->
     <string name="opt_theme_color_paradise">Paradise</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Nightcrawler” sense: earthworm/night prowler; neon palette name — keep as coined theme name. -->
     <string name="opt_theme_color_nightcrawler">Nightcrawler</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Cosmic” sense: relating to the cosmos/space; neon green-pink palette adjective/name. -->
     <string name="opt_theme_color_cosmic">Cosmic</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Unicorn” sense: mythical horse; pastel multicolour palette name, not a creature label. -->
     <string name="opt_theme_color_unicorn">Unicorn</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Campari” sense: Italian red aperitif brand/drink; red-orange palette name. -->
     <string name="opt_theme_color_campari">Campari</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Terminus” sense: end point/station; grey-green neon palette name, not a transport label. -->
     <string name="opt_theme_color_terminus">Terminus</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Freeze” sense: turning to ice/freezing; pale icy palette name, not a freeze command. -->
     <string name="opt_theme_color_freeze">Freeze</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Aquifer” sense: underground water-bearing rock; blue-white palette name, not a geology label. -->
     <string name="opt_theme_color_aquifer">Aquifer</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Sterling” sense: sterling silver; silvery blue-grey palette name, not currency alone. -->
     <string name="opt_theme_color_sterling">Sterling</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Parakeet” sense: small parrot bird; grey-green palette name. -->
     <string name="opt_theme_color_parakeet">Parakeet</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Chlorophyll” sense: green plant pigment; bright green palette name, not a science label. -->
     <string name="opt_theme_color_chlorophyll">Chlorophyll</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Celadon” sense: pale green ceramic glaze; light green palette name. -->
     <string name="opt_theme_color_celadon">Celadon</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Vermillion” sense: brilliant red pigment; red palette name — keep this spelling. -->
     <string name="opt_theme_color_vermillion">Vermillion</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Sunbeam” sense: ray of sunlight; pale blue-peach palette name. -->
     <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Montauk” sense: Montauk place name (NY); blue palette proper name — keep as a proper name. -->
     <string name="opt_theme_color_montauk">Montauk</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Algae” sense: simple aquatic organisms (plural); pale green palette name. -->
     <string name="opt_theme_color_algae">Algae</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Kiwi” sense: kiwi fruit (also bird); green-pink palette name — use the fruit/colour sense. -->
     <string name="opt_theme_color_kiwi">Kiwi</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Icy” sense: covered in ice/very cold; bright icy palette adjective/name, not a weather warning. -->
     <string name="opt_theme_color_icy">Icy</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Beetle” sense: the insect; iridescent blue-purple palette name, not an animal label. -->
     <string name="opt_theme_color_beetle">Beetle</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Tourmaline” sense: gemstone; pink-teal palette name. -->
     <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Peacock” sense: the bird with showy tail feathers; bright blue-green palette name. -->
     <string name="opt_theme_color_peacock">Peacock</string>
+    <!-- Watch-face editor in watchface.xml: colour option under “Color”. “Mariner” sense: sailor/seafarer; deep blue palette name, not a job title. -->
     <string name="opt_theme_color_mariner">Mariner</string>
 </resources>

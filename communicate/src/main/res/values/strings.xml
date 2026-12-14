@@ -1,53 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Notifications and call services. -->
     <string name="app_name">Communicate</string>
+    <!-- MessagesScreen tab title. -->
     <string name="messages_title">Messages</string>
+    <!-- DialerScreen tab title. -->
     <string name="dialer_title">Dialer</string>
+    <!-- CallLogsScreen tab title. "log" here means call history record, not a timber log. -->
     <string name="call_logs_title">Call logs</string>
+    <!-- VoicemailScreen title. -->
     <string name="voicemail_title">Voicemail</string>
+    <!-- ConversationScreen title. -->
     <string name="conversation_title">Conversation</string>
+    <!-- CommunicateUi permission prompt. "permission" here means system access consent, not a written permit alone. -->
     <string name="permission_title">Permission needed</string>
+    <!-- RoleGate default-app prompt. -->
     <string name="default_app_title">Default app needed</string>
+    <!-- DefaultSmsGate explanation. "default" here means system default app, not failure. -->
     <string name="default_sms_message">Set as your default SMS app to manage messages.</string>
+    <!-- DefaultDialerGate explanation. "default" here means system default app, not failure. -->
     <string name="default_dialer_message">Set as your default phone app to use the dialer.</string>
+    <!-- RoleGate fallback. "default" here means system default app, not failure. -->
     <string name="default_role_unavailable">Unavailable on this device.</string>
+    <!-- DefaultSmsGate action. "default" here means system default app, not failure. -->
     <string name="become_default_sms">Set as default SMS</string>
+    <!-- DefaultDialerGate action. "default" here means system default app, not failure. -->
     <string name="become_default_dialer">Set as default phone</string>
+    <!-- DialerScreen/NewMessagePicker rationale. -->
     <string name="permission_contacts_message">Allow Contacts to show your contacts.</string>
+    <!-- MessagesScreen rationale. -->
     <string name="permission_sms_message">Allow SMS access to view conversations.</string>
+    <!-- CallLogsScreen rationale. "log" here means call history record, not a timber log. -->
     <string name="permission_call_logs_message">Allow Call log access to show recent calls.</string>
+    <!-- CommunicateUi action. "grant" here means allow system access, not a sum of money. -->
     <string name="grant_permission">Grant permission</string>
+    <!-- MessagesScreen empty state. -->
     <string name="empty_messages">No conversations yet</string>
+    <!-- MessagesScreen empty-state hint. -->
     <string name="empty_messages_hint">Tap + to start a conversation.</string>
+    <!-- DialerContent empty state. -->
     <string name="empty_contacts">No contacts found</string>
+    <!-- DialerContent no-match state. "keys" here means dial-pad keys, not door keys. -->
     <string name="empty_contacts_for_digits">No contacts match those keys</string>
+    <!-- CallLogsScreen empty state. "log" here means call history record, not a timber log. -->
     <string name="empty_call_logs">No recent calls found</string>
+    <!-- VoicemailScreen empty state. -->
     <string name="empty_voicemails">No voicemails yet</string>
+    <!-- VoicemailScreen empty-state hint. -->
     <string name="empty_voicemails_setup">Carrier visual voicemails will appear here.</string>
     <!-- Voicemail row duration in seconds, e.g. "42 sec". -->
     <plurals name="voicemail_duration">
         <item quantity="one">%1$d sec</item>
         <item quantity="other">%1$d sec</item>
     </plurals>
+    <!-- VoicemailContent row state. -->
     <string name="voicemail_no_audio">No audio available</string>
+    <!-- VoicemailPlayer error. -->
     <string name="voicemail_play_failed">Couldn\'t play voicemail</string>
+    <!-- VoicemailScreen error. -->
     <string name="voicemail_mark_read_failed">Couldn\'t update voicemail</string>
+    <!-- VoicemailContent delete dialog title. "delete" here means remove the voicemail permanently. -->
     <string name="delete_voicemail_title">Delete voicemail?</string>
+    <!-- VoicemailContent delete dialog body. -->
     <string name="delete_voicemail_message">Remove this voicemail from your inbox.</string>
+    <!-- VoicemailScreen rationale. -->
     <string name="permission_voicemail_message">Allow Call log access to view voicemails.</string>
+    <!-- VoicemailScreen rationale. -->
     <string name="permission_write_call_log_message">Allow Call log access to manage voicemails.</string>
     <!-- Rationale shown (messenger) when a call start triggers a microphone / camera+microphone request. -->
     <string name="permission_call_audio_message">Allow microphone access for calls.</string>
+    <!-- ConversationActions/InAppCallScreen rationale. -->
     <string name="permission_call_video_message">Allow camera and microphone for video calls.</string>
     <!-- Messenger explanation when that request is denied: the call is not started/answered. -->
     <string name="call_not_started_no_audio_permission">Allow microphone access to call.</string>
+    <!-- ConversationActions/InAppCallScreen: explanation when video permission is denied. -->
     <string name="call_not_started_no_video_permission">Allow camera and microphone for video calls.</string>
+    <!-- Sync services notification. -->
     <string name="new_message">New message</string>
+    <!-- AddBlockedNumberDialog/DialPad field. -->
     <string name="phone_number">Phone number</string>
     <!-- Long-press 1 with no carrier voicemail pilot stored (issue #899). -->
     <string name="no_voicemail_number">No voicemail number set on this SIM</string>
     <!-- TalkBack action label for long-pressing the 1 key (issue #899). -->
     <string name="call_voicemail">Call voicemail</string>
+    <!-- ConversationComposeRow input hint. "message" here is the input hint noun, not a notification. -->
     <string name="message_hint">Message</string>
     <!-- Call log row: the seconds part of a call's duration, abbreviated. %1$d = whole seconds -->
     <plurals name="duration_seconds">
@@ -64,174 +100,322 @@
         <item quantity="one">%1$d hr</item>
         <item quantity="other">%1$d hr</item>
     </plurals>
-    <!-- Call log row: joins the two units of a duration, e.g. "5 min" and "12 sec".
-         %1$s = coarser unit, %2$s = finer unit -->
+    <!-- CallLogsContent: joins two duration units, e.g. "5 min 12 sec". %1$s = coarser unit, %2$s = finer unit. -->
     <string name="duration_two_units">%1$s %2$s</string>
+    <!-- CallLogsContent call-type label. "missed" here means the call was not answered, not felt absent. -->
     <string name="missed_call">Missed</string>
+    <!-- CallLogsContent call-type label. "incoming" here means received, not arriving in person. -->
     <string name="incoming_call">Incoming</string>
+    <!-- CallLogsContent call-type label. "outgoing" here means placed by the user, not sociable. -->
     <string name="outgoing_call">Outgoing</string>
+    <!-- CallLogsContent call-type label. -->
     <string name="rejected_call">Rejected</string>
+    <!-- CallLogsContent call-type label. "blocked" here means barred by call blocking, not physically obstructed. -->
     <string name="blocked_call">Blocked</string>
+    <!-- CallLogsContent call-type label. -->
     <string name="voicemail_call">Voicemail</string>
+    <!-- CallLogsContent call-type label. -->
     <string name="unknown_call">Unknown</string>
 
     <!-- Google Voice virtual line -->
+    <!-- GoogleVoiceSignInScreen title. -->
     <string name="gv_sign_in_title">Sign in to Google Voice</string>
+    <!-- GoogleVoiceSignInScreen status. -->
     <string name="gv_signed_in">Google Voice connected</string>
+    <!-- AccountsScreen status. -->
     <string name="gv_signed_out">Signed out of Google Voice</string>
+    <!-- AccountsScreen title. -->
     <string name="accounts_title">Accounts</string>
+    <!-- SettingsScreen section. "block" here means bar calls, not a solid block. -->
     <string name="call_blocking_title">Call blocking</string>
+    <!-- SettingsScreen toggle. "block" here means bar calls; "hidden" here means no caller ID shown. -->
     <string name="block_hidden_numbers">Block hidden numbers</string>
+    <!-- SettingsScreen toggle hint. "reject" here means refuse the call, not a defective item. -->
     <string name="block_hidden_numbers_hint">Reject calls with no caller ID</string>
+    <!-- SettingsScreen toggle. "block" here means bar calls; "unsaved" here means not in contacts. -->
     <string name="block_unsaved_numbers">Block unsaved numbers</string>
+    <!-- SettingsScreen toggle hint. "reject" here means refuse the call, not a defective item. -->
     <string name="block_unsaved_numbers_hint">Reject calls from numbers not in your contacts</string>
+    <!-- SettingsScreen title. -->
     <string name="settings_title">Settings</string>
+    <!-- SettingsScreen section. "blocked" here means barred numbers, not obstructed. -->
     <string name="blocked_numbers_title">Blocked numbers</string>
+    <!-- SettingsScreen empty state. "blocked" here means barred numbers, not obstructed. -->
     <string name="no_blocked_numbers">No numbers blocked</string>
+    <!-- AddBlockedNumberDialog/CallLogsContent action. "block" here means bar this number's calls, not a solid block. -->
     <string name="block_number">Block this number</string>
+    <!-- SettingsScreen/AddBlockedNumberDialog action. "blocked" here means barred number, not obstructed. -->
     <string name="add_blocked_number">Add blocked number</string>
+    <!-- CallLogsContent/CommunicateDialogEntries notice. "blocked" here means barred the number, not obstructed it. -->
     <string name="block_number_added">Blocked %1$s</string>
+    <!-- SettingsScreen action. "unblock" here means allow calls again, not clear a drain. -->
     <string name="unblock">Unblock</string>
+    <!-- SettingsScreen confirmation. "blocking" here means barring calls, not obstructing. -->
     <string name="unblock_confirm">Stop blocking this number?</string>
+    <!-- CommunicateDialogEntries validation error. -->
     <string name="invalid_phone_number">Enter a valid phone number</string>
+    <!-- AccountsScreen line label. -->
     <string name="account_sim">SIM</string>
+    <!-- AccountsScreen line label. -->
     <string name="account_google_voice">Google Voice</string>
+    <!-- AccountsScreen action. -->
     <string name="gv_sign_in">Sign in</string>
+    <!-- AccountsScreen action. -->
     <string name="gv_sign_out">Sign out</string>
+    <!-- AccountsScreen status. -->
     <string name="gv_not_signed_in">Not signed in</string>
+    <!-- AccountsScreen fallback label. -->
     <string name="gv_number_unknown">Google Voice</string>
+    <!-- LineLabel line badge. "line"/"Voice" here means the Google Voice phone line, not speech alone. -->
     <string name="line_gv">Voice</string>
+    <!-- LineSelector prompt. "line" here means a phone/messaging line, not a drawn line; "send from" picks that line. -->
     <string name="choose_line">Send from</string>
+    <!-- ConversationScreen error. -->
     <string name="gv_send_failed">Couldn\'t send via Google Voice</string>
+    <!-- ConversationActions error. -->
     <string name="gv_action_failed">Google Voice action failed</string>
+    <!-- GoogleVoiceSyncService notification channel. -->
     <string name="gv_sync_channel_name">Google Voice receive</string>
+    <!-- GoogleVoiceSyncService channel description. -->
     <string name="gv_sync_channel_desc">Background Google Voice sync.</string>
+    <!-- GoogleVoiceSyncService notification channel. -->
     <string name="gv_incoming_channel_name">Google Voice messages</string>
+    <!-- GoogleVoiceSyncService channel description. -->
     <string name="gv_incoming_channel_desc">New Google Voice message alerts.</string>
+    <!-- GoogleVoiceSyncService notification. -->
     <string name="gv_sync_notification_title">Google Voice active</string>
+    <!-- GoogleVoiceSyncService notification. -->
     <string name="gv_sync_notification_text">Listening for calls and messages</string>
+    <!-- Sync service notification action. "stop" here means halt the service, not a bus stop. -->
     <string name="notification_action_stop">Stop</string>
     <!-- Notification channel title for incoming SIM SMS/MMS messages -->
     <string name="sms_incoming_channel_name">Text messages</string>
     <!-- Notification channel description for incoming SIM SMS/MMS messages -->
     <string name="sms_incoming_channel_desc">Incoming SMS and MMS messages.</string>
-    <!-- Fallback notification body for a message whose only content is media (e.g. an MMS picture) -->
+    <!-- Fallback notification body for a message whose only content is media (e.g. an MMS picture). "media" here means photo/video content, not news media. -->
     <string name="media_message">Media message</string>
+    <!-- ConversationSpace sender label. "you" here labels the current user as sender, not a vocative. -->
     <string name="you">You</string>
+    <!-- OngoingControls call control. "mute" here means silence the microphone, not a silent person. -->
     <string name="call_mute">Mute</string>
+    <!-- OngoingControls call control. "speaker" here means the loudspeaker output, not a person speaking. -->
     <string name="call_speaker">Speaker</string>
+    <!-- OngoingControls call control. "end" here means finish/hang up the call, not a tip. -->
     <string name="call_end">End call</string>
+    <!-- IncomingControls call control. "answer" here means accept the incoming call, not reply in text. -->
     <string name="call_answer">Answer</string>
+    <!-- IncomingControls call control. "decline" here means refuse the call, not decrease. -->
     <string name="call_decline">Decline</string>
+    <!-- OngoingControls call control. "keypad" here means the dial-pad keys, not a door keypad. -->
     <string name="call_keypad">Keypad</string>
+    <!-- OngoingControls call control. "hold" here means pause the call, not grip with the hand. -->
     <string name="call_hold">Hold</string>
+    <!-- callStatusText status. "on hold" here means the call is paused, not held in the hand. -->
     <string name="call_state_on_hold">On hold</string>
+    <!-- callStatusText status. "dialing" here means placing a call, not turning a dial. -->
     <string name="call_state_dialing">Dialing…</string>
+    <!-- GoogleVoiceCallForegroundService status. "ringing" here means awaiting answer, not a bell sound alone. -->
     <string name="call_state_ringing">Ringing…</string>
+    <!-- callStatusText status. -->
     <string name="call_state_ended">Call ended</string>
+    <!-- GoogleVoiceCallForegroundService channel. -->
     <string name="gv_call_channel_name">Google Voice calls</string>
+    <!-- GoogleVoiceCallForegroundService channel. -->
     <string name="gv_incoming_call_channel_name">Incoming Google Voice calls</string>
+    <!-- GoogleVoiceCallForegroundService channel description. -->
     <string name="gv_incoming_call_channel_desc">Incoming Google Voice calls.</string>
+    <!-- GoogleVoiceCallForegroundService notification. -->
     <string name="gv_ongoing_call">Ongoing Google Voice call</string>
+    <!-- CommunicateInCallService channel. -->
     <string name="regular_call_channel_name">Phone calls</string>
+    <!-- CommunicateInCallService channel description. -->
     <string name="regular_call_channel_desc">Ongoing phone call controls.</string>
 
     <!-- Signal line -->
+    <!-- AccountsScreen line label. -->
     <string name="account_signal">Signal</string>
+    <!-- DeleteConversationDialog title. "delete" here means remove the conversation permanently. -->
     <string name="delete_conversation_title">Delete conversation?</string>
+    <!-- DeleteConversationDialog body. -->
     <string name="delete_conversation_message">Deletes this conversation and its messages.</string>
+    <!-- DeleteCallLogDialog title. "log" here means call history record, not a timber log; "delete" here means remove the entry. -->
     <string name="delete_call_log_title">Delete call?</string>
+    <!-- DeleteCallLogDialog body. "log" here means call history record; "removes" here means deletes the entry. -->
     <string name="delete_call_log_message">Removes this entry from call history.</string>
+    <!-- Dialogs/VoicemailScreen error. "delete" here means remove the item, not clear a field. -->
     <string name="delete_failed">Delete failed</string>
+    <!-- SafetyNumberBanner title. "safety number" here is the identity verification code, not a safe phone number. -->
     <string name="signal_safety_number_changed_title">Safety number changed</string>
+    <!-- SafetyNumberBanner body. "safety number" here is the identity verification code. -->
     <string name="signal_safety_number_changed_body">Verify this contact\'s new safety number before messaging.</string>
+    <!-- SafetyNumberBanner prompt. "verify" here means confirm identity with the person, not proofread. -->
     <string name="signal_safety_number_verify_prompt">Verify this number with them before accepting.</string>
+    <!-- SafetyNumberBanner action. "accept" here means trust the new safety number, not receive a gift. -->
     <string name="signal_safety_number_accept">Accept safety number</string>
+    <!-- ConversationBody error. -->
     <string name="signal_safety_number_accept_failed">Couldn\'t accept safety number</string>
+    <!-- ConversationActions error. -->
     <string name="call_failed">Couldn\'t start call</string>
     <!-- Shared by the WhatsApp and Signal call UI; call_state_incoming is Google Voice specific. -->
     <string name="call_state_connecting">Connecting…</string>
+    <!-- callStatusText/InAppCallForegroundService: incoming call status. -->
     <string name="call_state_incoming_generic">Incoming call</string>
+    <!-- OngoingControls call control. "video" here means the video call/camera, not a recorded clip. -->
     <string name="call_video">Video</string>
+    <!-- OngoingControls call control. "flip" here means switch front/back camera, not turn over an object. -->
     <string name="call_flip_camera">Flip</string>
+    <!-- OngoingControls call control. "share" here means show the screen to the caller, not divide a portion. -->
     <string name="call_screen_share">Share screen</string>
+    <!-- CallLogsContent/ConversationActions menu. "contact" here means an address-book person, not physical touch. -->
     <string name="contact_create_new">Create new contact</string>
+    <!-- CallLogsContent/ConversationActions menu. "contact" here means an address-book person, not physical touch. -->
     <string name="contact_add_to_existing">Add to existing contact</string>
+    <!-- DeepLinkEffect error. -->
     <string name="deep_link_group_unsupported">Group invite links aren\'t supported</string>
+    <!-- ConversationComposeRow attach menu. -->
     <string name="attach_media">Photo or video</string>
+    <!-- ConversationComposeRow attach menu. "file" here is an attached document (noun), not to file away. -->
     <string name="attach_file">File</string>
+    <!-- ConversationComposeRow attach menu. "poll" here means a vote/question poll, not an election survey alone. -->
     <string name="attach_poll">Poll</string>
+    <!-- ConversationComposeRow attach menu. "contact" here means a person/address-book entry, not physical touch. -->
     <string name="attach_contact">Contact</string>
+    <!-- ConversationScreen error. "share" here means send a contact card, not divide a portion. -->
     <string name="contact_share_failed">Couldn\'t share contact</string>
+    <!-- PollComposerDialog title. "poll" here means a vote/question poll the user creates. -->
     <string name="poll_new">New poll</string>
+    <!-- PollComposerDialog field. "poll" here means a vote/question poll; this is its question text. -->
     <string name="poll_question">Question</string>
+    <!-- PollComposerDialog field. "poll" here means a vote/question poll; this is one choice. -->
     <string name="poll_option">Option %1$d</string>
+    <!-- PollComposerDialog action. "poll" here means a vote/question poll; add another choice. -->
     <string name="poll_add_option">Add option</string>
+    <!-- PollComposerDialog action. "create" here means make the poll, not invent falsely. -->
     <string name="poll_create">Create</string>
+    <!-- CommunicateDialogEntries error. -->
     <string name="poll_send_failed">Couldn\'t create poll</string>
+    <!-- AccountsScreen line label. -->
     <string name="account_whatsapp">WhatsApp</string>
 
     <!-- RCS single-registration line -->
+    <!-- AccountsScreen line label. -->
     <string name="account_rcs">RCS</string>
+    <!-- RcsRegistrationScreen status. -->
     <string name="rcs_not_available">RCS unavailable</string>
+    <!-- RcsRegistrationScreen status. -->
     <string name="rcs_available">RCS connected</string>
+    <!-- RcsRegistrationScreen status. -->
     <string name="rcs_provisioning">Checking RCS availability…</string>
+    <!-- CommunicateRepositoryRcs notice. -->
     <string name="rcs_fallback_sms">Sent via SMS (RCS unavailable)</string>
+    <!-- RcsRegistrationScreen title. -->
     <string name="rcs_status_title">RCS status</string>
+    <!-- RcsRegistrationScreen action. "retry" here means try again, not retry a court case. -->
     <string name="rcs_retry">Retry</string>
+    <!-- RcsRegistrationScreen action. "check" here means test availability, not a bank check. -->
     <string name="rcs_probe">Run availability check</string>
+    <!-- ConversationActions menu. -->
     <string name="rcs_start_encrypted">Start encrypted chat</string>
+    <!-- ConversationActions notice. -->
     <string name="rcs_encrypted_started">Encrypted chat requested</string>
+    <!-- ConversationActions error. -->
     <string name="rcs_encrypted_failed">Couldn\'t start encrypted chat</string>
+    <!-- NewMessagePicker toggle. -->
     <string name="rcs_encrypted_group_toggle">Encrypted group</string>
+    <!-- NewMessagePicker toggle hint. -->
     <string name="rcs_encrypted_group_hint">End-to-end encrypted once keys arrive.</string>
+    <!-- EncryptedChatBanner banner. -->
     <string name="rcs_encrypted_banner">🔒 End-to-end encrypted</string>
+    <!-- EncryptedChatBanner banner. -->
     <string name="rcs_encrypted_pending">🔒 Waiting for keys (unencrypted)</string>
+    <!-- RcsInboundDialog invite. -->
     <string name="rcs_session_invite">Incoming chat — tap to join</string>
+    <!-- RcsVerifyScreen title. -->
     <string name="rcs_verify_title">Verify contact</string>
+    <!-- RcsVerifyScreen action. "mark" here means label as verified, not a grade or stain. -->
     <string name="rcs_verify_mark">Mark verified</string>
+    <!-- RcsVerifyScreen action. "clear" here means erase/remove the verification, not make transparent. -->
     <string name="rcs_verify_clear">Clear verification</string>
+    <!-- RcsVerifyScreen notice. -->
     <string name="rcs_verify_done">Contact verified</string>
+    <!-- RcsVerifyScreen status. -->
     <string name="rcs_verify_no_key">No key yet</string>
+    <!-- RcsVerifyScreen notice. "cleared" here means the verification was removed, not made transparent. -->
     <string name="rcs_verify_cleared">Verification cleared</string>
+    <!-- RcsGroupMembersScreen title. -->
     <string name="rcs_group_members_title">Group members</string>
+    <!-- RcsGroupMembersScreen action. -->
     <string name="rcs_member_add">Add</string>
+    <!-- RcsGroupMembersScreen notice. -->
     <string name="rcs_member_added">Invite sent</string>
+    <!-- RcsGroupMembersScreen error. -->
     <string name="rcs_member_add_failed">Couldn\'t invite member</string>
+    <!-- RcsGroupMembersScreen notice. -->
     <string name="rcs_member_removed">Member removed</string>
+    <!-- RcsGroupMembersScreen error. -->
     <string name="rcs_member_remove_failed">Couldn\'t remove member</string>
+    <!-- ConversationTopBar status. -->
     <string name="rcs_typing">typing…</string>
+    <!-- InAppCallForegroundService notification. -->
     <string name="inapp_ongoing_call">Ongoing call</string>
+    <!-- InAppCallForegroundService channel. -->
     <string name="inapp_call_channel_name">Calls</string>
+    <!-- InAppCallForegroundService channel. -->
     <string name="inapp_incoming_call_channel_name">Incoming calls</string>
+    <!-- InAppCallForegroundService channel description. -->
     <string name="inapp_incoming_call_channel_desc">Incoming WhatsApp and Signal calls.</string>
+    <!-- CommunicateNavGraph detail placeholder. -->
     <string name="select_conversation_placeholder">Select a conversation</string>
+    <!-- CommunicateNavGraph placeholder hint. -->
     <string name="select_conversation_placeholder_hint">Choose a thread from the list or tap + to start a new message.</string>
+    <!-- ConversationScreen error. -->
     <string name="send_failed">Couldn\'t send message</string>
+    <!-- ConversationComposeRow send action. -->
     <string name="send_message">Send message</string>
+    <!-- SelectedAttachmentPreview action. "remove" here means detach the attachment, not move house. -->
     <string name="remove_attachment">Remove attachment</string>
+    <!-- ConversationActions/DialPad action. "call" here means phone the person (verb), not shout. -->
     <string name="call_action">Call</string>
+    <!-- ConversationActions action. "video call" here means a live camera call, not a recorded clip. -->
     <string name="video_call_action">Video call</string>
+    <!-- ConversationActions menu. "archive" here means hide/store the conversation away, not a paper archive. -->
     <string name="archive_conversation">Archive conversation</string>
+    <!-- DialPad action. "paste" here means insert clipboard text, not glue. -->
     <string name="paste_phone_number">Paste phone number</string>
+    <!-- DialPad key action. "backspace" here means delete the previous dial digit, not move a vehicle back. -->
     <string name="backspace">Backspace</string>
+    <!-- CallLogsContent action. "call" here means phone the person (verb), not shout. -->
     <string name="call_back">Call %1$s</string>
+    <!-- MessageStatusTicks status. "sent" here means the message was transmitted, not dispatched a person. -->
     <string name="message_status_sent">Sent</string>
+    <!-- MessageStatusTicks status. "delivered" here means arrived on the recipient device, not handed over in person. -->
     <string name="message_status_delivered">Delivered</string>
+    <!-- MessageStatusTicks status. "read" here means seen by the recipient (pronounced "red"), not currently reading. -->
     <string name="message_status_read">Read</string>
+    <!-- MessageStatusTicks status. -->
     <string name="message_status_failed">Failed to send</string>
+    <!-- VoicemailPlayer control. -->
     <string name="play_voicemail">Play voicemail</string>
+    <!-- VoicemailPlayer control. -->
     <string name="pause_voicemail">Pause voicemail</string>
+    <!-- RoleGate error. -->
     <string name="role_request_failed">Couldn\'t open default app settings</string>
+    <!-- InAppCallScreen error. -->
     <string name="screen_share_failed">Couldn\'t start screen sharing</string>
+    <!-- ConversationScreen picker error. -->
     <string name="picker_unavailable">No app available to open picker</string>
+    <!-- UnreadBadge description (R.plurals.unread_messages). -->
     <plurals name="unread_messages">
         <item quantity="one">%1$d unread message</item>
         <item quantity="other">%1$d unread messages</item>
     </plurals>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Dialogs dismiss action. "cancel" here means dismiss without applying, not cancel a subscription. -->
     <string name="cancel">Cancel</string>
+    <!-- DialPad clear-all action. "clear" here means erase the entered number, not cloudless or transparent. -->
     <string name="clear">Clear</string>
+    <!-- DialerContent section label. "contacts" here means address-book people, not lenses or physical touches. -->
     <string name="contacts">Contacts</string>
+    <!-- Delete dialogs and menus action. "delete" here means remove the item permanently, not merely clear/erase a field. -->
     <string name="delete">Delete</string>
 </resources>

@@ -1,44 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Watch-face display name in the face picker and app label (AndroidManifest android:label); analog dial with arc complication slots, not digital. -->
     <string name="watch_face_name">Watch Analog Arcs</string>
+    <!-- Editor label for ColorConfiguration 'themeColor' in res/raw/watchface.xml; heading for the colour theme applied to dial, hands and arcs. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Option in the Color (themeColor) editor list; grey colour named for the graphite mineral, not a pencil or pencil lead. -->
     <string name="opt_theme_color_graphite">Graphite</string>
+    <!-- Option in the Color (themeColor) editor list; pale grey-white colour evoking a cloud, not cloud storage or computing. -->
     <string name="opt_theme_color_cloud">Cloud</string>
+    <!-- Option in the Color (themeColor) editor list; pale beige colour of an almond kernel, not the nut as a food to eat. -->
     <string name="opt_theme_color_almond">Almond</string>
+    <!-- Option in the Color (themeColor) editor list; pink-red colour of watermelon flesh, not the fruit itself. -->
     <string name="opt_theme_color_watermelon">Watermelon</string>
+    <!-- Option in the Color (themeColor) editor list; pink-orange colour named for sea coral, not the marine animal or reef. -->
     <string name="opt_theme_color_coral">Coral</string>
+    <!-- Option in the Color (themeColor) editor list; pale pink colour of pomelo flesh, not the citrus fruit itself. -->
     <string name="opt_theme_color_pomelo">Pomelo</string>
+    <!-- Option in the Color (themeColor) editor list; soft pink colour of guava flesh, not the fruit itself. -->
     <string name="opt_theme_color_guava">Guava</string>
+    <!-- Option in the Color (themeColor) editor list; soft pink-orange colour of peach skin/flesh, not the fruit itself. -->
     <string name="opt_theme_color_peach">Peach</string>
+    <!-- Option in the Color (themeColor) editor list; pale gold colour of champagne wine, not the drink to serve or celebrate with. -->
     <string name="opt_theme_color_champagne">Champagne</string>
+    <!-- Option in the Color (themeColor) editor list; warm brown colour of chai tea, not the drink itself. -->
     <string name="opt_theme_color_chai">Chai</string>
+    <!-- Option in the Color (themeColor) editor list; tan colour of sand, not beach material or the verb to smooth with sandpaper. -->
     <string name="opt_theme_color_sand">Sand</string>
+    <!-- Option in the Color (themeColor) editor list; golden colour of honey, not the food/sweetener or a term of endearment. -->
     <string name="opt_theme_color_honey">Honey</string>
+    <!-- Option in the Color (themeColor) editor list; pale yellow-orange colour of melon flesh, not the fruit itself. -->
     <string name="opt_theme_color_melon">Melon</string>
+    <!-- Option in the Color (themeColor) editor list; pale gold colour of ripe wheat, not the grain as a food ingredient. -->
     <string name="opt_theme_color_wheat">Wheat</string>
+    <!-- Option in the Color (themeColor) editor list; bright yellow colour of a dandelion flower, not the weed/plant itself. -->
     <string name="opt_theme_color_dandelion">Dandelion</string>
+    <!-- Option in the Color (themeColor) editor list; pale lemon-yellow colour of limoncello liqueur, not the drink itself. -->
     <string name="opt_theme_color_limoncello">Limoncello</string>
+    <!-- Option in the Color (themeColor) editor list; pale yellow-green colour of lemongrass stalks, not the herb as an ingredient. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Option in the Color (themeColor) editor list; bright yellow-green colour of a lime fruit, not the fruit, mineral lime, or verb. -->
     <string name="opt_theme_color_lime">Lime</string>
+    <!-- Option in the Color (themeColor) editor list; pale green colour of pear skin, not the fruit itself and not 'pair' (two of something). -->
     <string name="opt_theme_color_pear">Pear</string>
+    <!-- Option in the Color (themeColor) editor list; green colour of spearmint leaves, not the herb or its flavouring itself. -->
     <string name="opt_theme_color_spearmint">Spearmint</string>
+    <!-- Option in the Color (themeColor) editor list; green colour of fern fronds, not the plant itself. -->
     <string name="opt_theme_color_fern">Fern</string>
+    <!-- Option in the Color (themeColor) editor list; deep green colour evoking forest foliage, not a woodland place to visit. -->
     <string name="opt_theme_color_forest">Forest</string>
+    <!-- Option in the Color (themeColor) editor list; pale green colour evoking mint leaves, not the herb, candy, coin mint, or new condition. -->
     <string name="opt_theme_color_mint">Mint</string>
+    <!-- Option in the Color (themeColor) editor list; green colour of jade stone, not a jade carving or ornament itself. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Option in the Color (themeColor) editor list; grey-green colour of sage leaves, not the herb as seasoning or a wise person. -->
     <string name="opt_theme_color_sage">Sage</string>
+    <!-- Option in the Color (themeColor) editor list; pale cyan colour evoking stream water, not a video/data stream or flowing verb. -->
     <string name="opt_theme_color_stream">Stream</string>
+    <!-- Option in the Color (themeColor) editor list; bright cyan-blue colour (aqua = water in Latin), not water itself. -->
     <string name="opt_theme_color_aqua">Aqua</string>
+    <!-- Option in the Color (themeColor) editor list; pale blue colour of the daytime sky, not the sky above the user. -->
     <string name="opt_theme_color_sky">Sky</string>
+    <!-- Option in the Color (themeColor) editor list; blue colour of ocean water, not the ocean itself. -->
     <string name="opt_theme_color_ocean">Ocean</string>
+    <!-- Option in the Color (themeColor) editor list; deep blue colour of a sapphire gemstone, not the gem itself. -->
     <string name="opt_theme_color_sapphire">Sapphire</string>
+    <!-- Option in the Color (themeColor) editor list; purple colour of amethyst quartz, not the gemstone itself. -->
     <string name="opt_theme_color_amethyst">Amethyst</string>
+    <!-- Option in the Color (themeColor) editor list; pale purple colour of lilac blossom, not the shrub or flower itself. -->
     <string name="opt_theme_color_lilac">Lilac</string>
+    <!-- Option in the Color (themeColor) editor list; pale purple colour of lavender flowers, not the plant or its scent. -->
     <string name="opt_theme_color_lavender">Lavender</string>
+    <!-- Option in the Color (themeColor) editor list; pink colour of flamingo plumage, not the wading bird itself. -->
     <string name="opt_theme_color_flamingo">Flamingo</string>
+    <!-- Option in the Color (themeColor) editor list; bright pink colour of bubble gum, not the chewing gum as a food. -->
     <string name="opt_theme_color_bubble_gum">Bubble Gum</string>
+    <!-- Editor label for ListConfiguration 'tickStyle' in res/raw/watchface.xml; ticks are hour/minute marker lines on the dial, not insects or check marks. -->
     <string name="cfg_tick_style">Ticks</string>
+    <!-- Option 'ring' in the Ticks editor list; dial shows concentric rings with tick lines. Indices = hour markers; ring = circular band, not jewellery. -->
     <string name="opt_tick_style_ring">Ring Indices</string>
+    <!-- Option 'simple' in the Ticks editor list; dial shows plain tick lines only, without rings. Indices = hour markers on the analogue dial. -->
     <string name="opt_tick_style_simple">Simple Indices</string>
+    <!-- Editor label for BooleanConfiguration 'showSeconds' in res/raw/watchface.xml; toggles the second hand (time), not second helpings or supporting a motion. -->
     <string name="cfg_show_seconds">Seconds</string>
 </resources>

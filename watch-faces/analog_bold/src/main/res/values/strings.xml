@@ -1,50 +1,97 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label (@string in AndroidManifest); face name in picker. Watch=noun (wristwatch), not verb. -->
     <string name="watch_face_name">Watch Analog Bold</string>
+    <!-- Editor label, ColorConfiguration themeColor in watchface.xml. Color=palette noun, not verb. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Editor ColorOption graphite under themeColor in watchface.xml: dark grey colour, not pencil material. -->
     <string name="opt_theme_color_graphite">Graphite</string>
+    <!-- Editor ColorOption cloud under themeColor in watchface.xml: pale grey-white colour, not weather/computing cloud. -->
     <string name="opt_theme_color_cloud">Cloud</string>
+    <!-- Editor ColorOption almond under themeColor in watchface.xml: pale cream colour, not nut/food. -->
     <string name="opt_theme_color_almond">Almond</string>
+    <!-- Editor ColorOption watermelon under themeColor in watchface.xml: pink-red colour, not fruit. -->
     <string name="opt_theme_color_watermelon">Watermelon</string>
+    <!-- Editor ColorOption coral under themeColor in watchface.xml: pink-orange colour, not sea coral. -->
     <string name="opt_theme_color_coral">Coral</string>
+    <!-- Editor ColorOption pomelo under themeColor in watchface.xml: soft pink colour, not citrus fruit. -->
     <string name="opt_theme_color_pomelo">Pomelo</string>
+    <!-- Editor ColorOption guava under themeColor in watchface.xml: soft pink colour, not fruit. -->
     <string name="opt_theme_color_guava">Guava</string>
+    <!-- Editor ColorOption peach under themeColor in watchface.xml: peach-pink colour, not fruit. -->
     <string name="opt_theme_color_peach">Peach</string>
+    <!-- Editor ColorOption champagne under themeColor in watchface.xml: pale beige-pink colour, not sparkling wine. -->
     <string name="opt_theme_color_champagne">Champagne</string>
+    <!-- Editor ColorOption chai under themeColor in watchface.xml: warm tan-brown colour, not tea. -->
     <string name="opt_theme_color_chai">Chai</string>
+    <!-- Editor ColorOption sand under themeColor in watchface.xml: tan colour, not beach sand. -->
     <string name="opt_theme_color_sand">Sand</string>
+    <!-- Editor ColorOption honey under themeColor in watchface.xml: golden-yellow colour, not food. -->
     <string name="opt_theme_color_honey">Honey</string>
+    <!-- Editor ColorOption melon under themeColor in watchface.xml: pale orange-yellow colour, not fruit. -->
     <string name="opt_theme_color_melon">Melon</string>
+    <!-- Editor ColorOption wheat under themeColor in watchface.xml: pale gold colour, not grain/crop. -->
     <string name="opt_theme_color_wheat">Wheat</string>
+    <!-- Editor ColorOption dandelion under themeColor in watchface.xml: bright yellow colour, not flower/weed. -->
     <string name="opt_theme_color_dandelion">Dandelion</string>
+    <!-- Editor ColorOption limoncello under themeColor in watchface.xml: pale lemon-yellow colour, not liqueur. -->
     <string name="opt_theme_color_limoncello">Limoncello</string>
+    <!-- Editor ColorOption lemongrass under themeColor in watchface.xml: pale green-yellow colour, not herb. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Editor ColorOption lime under themeColor in watchface.xml: bright green-yellow colour, not citrus/mineral. -->
     <string name="opt_theme_color_lime">Lime</string>
+    <!-- Editor ColorOption pear under themeColor in watchface.xml: light green colour, not fruit. -->
     <string name="opt_theme_color_pear">Pear</string>
+    <!-- Editor ColorOption spearmint under themeColor in watchface.xml: light green colour, not herb/flavour. -->
     <string name="opt_theme_color_spearmint">Spearmint</string>
+    <!-- Editor ColorOption fern under themeColor in watchface.xml: green colour, not plant. -->
     <string name="opt_theme_color_fern">Fern</string>
+    <!-- Editor ColorOption forest under themeColor in watchface.xml: dark muted green colour, not woodland. -->
     <string name="opt_theme_color_forest">Forest</string>
+    <!-- Editor ColorOption mint under themeColor in watchface.xml: pale bright green colour, not herb/candy. -->
     <string name="opt_theme_color_mint">Mint</string>
+    <!-- Editor ColorOption jade under themeColor in watchface.xml: pale green colour, not gemstone. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Editor ColorOption sage under themeColor in watchface.xml: muted grey-green colour, not herb/wise person. -->
     <string name="opt_theme_color_sage">Sage</string>
+    <!-- Editor ColorOption stream under themeColor in watchface.xml: pale blue colour, not water/streaming. -->
     <string name="opt_theme_color_stream">Stream</string>
+    <!-- Editor ColorOption aqua under themeColor in watchface.xml: bright cyan-blue colour, not water itself. -->
     <string name="opt_theme_color_aqua">Aqua</string>
+    <!-- Editor ColorOption sky under themeColor in watchface.xml: pale blue colour, not sky itself. -->
     <string name="opt_theme_color_sky">Sky</string>
+    <!-- Editor ColorOption ocean under themeColor in watchface.xml: medium blue colour, not sea. -->
     <string name="opt_theme_color_ocean">Ocean</string>
+    <!-- Editor ColorOption sapphire under themeColor in watchface.xml: blue colour, not gemstone. -->
     <string name="opt_theme_color_sapphire">Sapphire</string>
+    <!-- Editor ColorOption amethyst under themeColor in watchface.xml: purple colour, not gemstone. -->
     <string name="opt_theme_color_amethyst">Amethyst</string>
+    <!-- Editor ColorOption lilac under themeColor in watchface.xml: pale purple colour, not flower/shrub. -->
     <string name="opt_theme_color_lilac">Lilac</string>
+    <!-- Editor ColorOption lavender under themeColor in watchface.xml: light purple-pink colour, not flower/scent. -->
     <string name="opt_theme_color_lavender">Lavender</string>
+    <!-- Editor ColorOption flamingo under themeColor in watchface.xml: bright pink colour (default theme), not bird. -->
     <string name="opt_theme_color_flamingo">Flamingo</string>
+    <!-- Editor ColorOption bubble_gum under themeColor in watchface.xml: pink colour, not chewing gum/food. -->
     <string name="opt_theme_color_bubble_gum">Bubble Gum</string>
+    <!-- Editor label, ListConfiguration tickStyle in watchface.xml. Styles=hour tick-mark styles, not fashion. -->
     <string name="cfg_tick_style">Styles</string>
+    <!-- tickStyle option no_dashes in editor: no hour dash marks. Dashes=tick lines, not hyphens. -->
     <string name="opt_tick_style_no_dashes">No Dashes</string>
+    <!-- tickStyle option dashes_dots in editor: hour dashes + minute dots; marks on dial, not punctuation. -->
     <string name="opt_tick_style_dashes_dots">Dashes &amp; Dots</string>
+    <!-- tickStyle option dashes in editor: hour dash marks only. Dashes=tick lines, not hyphens. -->
     <string name="opt_tick_style_dashes">Dashes</string>
+    <!-- Editor label, ListConfiguration typeface in watchface.xml. Fonts=numeral/date typeface, not font basin. -->
     <string name="cfg_typeface">Fonts</string>
+    <!-- typeface option standard in editor: non-rounded font for numerals/date; regular style, not a norm. -->
     <string name="opt_typeface_standard">Standard</string>
+    <!-- typeface option rounded (default) in editor: rounded-letter font for numerals/date, not rounded number. -->
     <string name="opt_typeface_rounded">Rounded</string>
+    <!-- Editor label, ListConfiguration layout in watchface.xml; 3-o'clock slot. Layout=dial arrangement. -->
     <string name="cfg_layout">Layout</string>
+    <!-- layout option date (default) in editor: calendar day-of-month at 3 o'clock; not outing or fruit. -->
     <string name="opt_layout_date">Date</string>
+    <!-- layout option numerals in editor: hour numeral 3 at 3 o'clock; dial numbers, not text numerals. -->
     <string name="opt_layout_numerals">Numerals</string>
 </resources>

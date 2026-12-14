@@ -1,37 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Manifest android:label; face name shown in picker/launcher. 'Watch Weave'=this face's proper name; 'weave'=woven pattern, not an action. -->
     <string name="watch_face_name">Watch Weave</string>
+    <!-- raw/watchface.xml ColorConfiguration themeColor displayName; heading in face editor. 'Color'=face colour theme (noun). -->
     <string name="cfg_theme_color">Color</string>
+    <!-- raw/watchface.xml ColorOption fog displayName under Color; editor option. pale misty grey-blue; 'fog'=mist evoked as colour, not weather. -->
     <string name="opt_theme_color_fog">Fog</string>
+    <!-- raw/watchface.xml ColorOption olive displayName under Color; editor option. muted green-brown; colour evoked by olive fruit. -->
     <string name="opt_theme_color_olive">Olive</string>
+    <!-- raw/watchface.xml ColorOption canyon displayName under Color; editor option. warm rock-red; evokes canyon rock, not a landscape label. -->
     <string name="opt_theme_color_canyon">Canyon</string>
+    <!-- raw/watchface.xml ColorOption obsidian displayName under Color; editor option. dark black-blue; evokes obsidian volcanic glass. -->
     <string name="opt_theme_color_obsidian">Obsidian</string>
+    <!-- raw/watchface.xml ColorOption flare displayName under Color; editor option. vivid pink-red burst; not a warning flare or camera flare. -->
     <string name="opt_theme_color_flare">Flare</string>
+    <!-- raw/watchface.xml ColorOption pistachio displayName under Color; editor option. pale green; colour evoked by pistachio nut. -->
     <string name="opt_theme_color_pistachio">Pistachio</string>
+    <!-- raw/watchface.xml ColorOption grapefruit displayName under Color; editor option. pink-orange; colour evoked by grapefruit citrus fruit. -->
     <string name="opt_theme_color_grapefruit">Grapefruit</string>
+    <!-- raw/watchface.xml ColorOption pigeon displayName under Color; editor option. soft grey-blue; colour evoked by pigeon bird feathers. -->
     <string name="opt_theme_color_pigeon">Pigeon</string>
+    <!-- raw/watchface.xml ColorOption dusk displayName under Color; editor option. dim evening blue-purple; evokes dusk, not a time setting. -->
     <string name="opt_theme_color_dusk">Dusk</string>
+    <!-- raw/watchface.xml ColorOption redeye displayName under Color; editor option. grey palette with red accent; palette name, not eye/flight sense. -->
     <string name="opt_theme_color_redeye">Redeye</string>
+    <!-- raw/watchface.xml ColorOption lemongrass displayName under Color; editor option. pale yellow-green; evokes lemongrass herb. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- raw/watchface.xml ColorOption indigo displayName under Color; editor option. deep blue-purple dye colour. -->
     <string name="opt_theme_color_indigo">Indigo</string>
+    <!-- raw/watchface.xml ColorOption iris displayName under Color; editor option. purple-blue; evokes iris flower, not the eye's iris. -->
     <string name="opt_theme_color_iris">Iris</string>
+    <!-- raw/watchface.xml ColorOption sunbeam displayName under Color; editor option. soft pale blue-grey/yellow; evokes a ray of sunlight, not weather. -->
     <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <!-- raw/watchface.xml ColorOption peacock displayName under Color; editor option. bright blue-green; evokes peacock bird feathers. -->
     <string name="opt_theme_color_peacock">Peacock</string>
+    <!-- raw/watchface.xml ColorOption beetle displayName under Color; editor option. iridescent blue-purple-green; evokes a beetle insect shell. -->
     <string name="opt_theme_color_beetle">Beetle</string>
+    <!-- raw/watchface.xml ColorOption tourmaline displayName under Color; editor option. pink/teal gemstone colours; evokes tourmaline gemstone. -->
     <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <!-- raw/watchface.xml ColorOption parakeet displayName under Color; editor option. grey-blue with bright green; evokes parakeet bird feathers. -->
     <string name="opt_theme_color_parakeet">Parakeet</string>
+    <!-- raw/watchface.xml ColorOption unicorn displayName under Color; editor option. pastel fantasy colours; named for the mythical unicorn. -->
     <string name="opt_theme_color_unicorn">Unicorn</string>
+    <!-- raw/watchface.xml ColorOption petal displayName under Color; editor option. soft pink; evokes a flower petal. -->
     <string name="opt_theme_color_petal">Petal</string>
+    <!-- raw/watchface.xml ColorOption ooze displayName under Color; editor option. bright slime green; 'ooze'=slime as palette name, not a verb. -->
     <string name="opt_theme_color_ooze">Ooze</string>
+    <!-- raw/watchface.xml ColorOption system displayName under Color; editor option. palette named System; not an OS or Settings label. -->
     <string name="opt_theme_color_system">System</string>
+    <!-- raw/watchface.xml ColorOption cosmic displayName under Color; editor option. vivid neon space-like colours; evokes outer space. -->
     <string name="opt_theme_color_cosmic">Cosmic</string>
+    <!-- raw/watchface.xml ColorOption bloom displayName under Color; editor option. soft floral pink-green; 'bloom'=flowering. -->
     <string name="opt_theme_color_bloom">Bloom</string>
+    <!-- raw/watchface.xml ColorOption autumn displayName under Color; editor option. warm fall tones; evokes autumn season, not a date. -->
     <string name="opt_theme_color_autumn">Autumn</string>
+    <!-- raw/watchface.xml ColorOption cottoncandy displayName under Color; editor option. pink-blue; evokes cotton candy (candyfloss) confection. -->
     <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <!-- raw/watchface.xml ColorOption rosebush displayName under Color; editor option. pink-green; evokes a rose bush plant. -->
     <string name="opt_theme_color_rosebush">Rosebush</string>
+    <!-- raw/watchface.xml ColorOption freeze displayName under Color; editor option. icy grey-white; 'freeze'=ice, not stop/hang action. -->
     <string name="opt_theme_color_freeze">Freeze</string>
+    <!-- raw/watchface.xml ListConfiguration layout displayName; heading in face editor. 'Layout'=time-display arrangement. -->
     <string name="cfg_layout">Layout</string>
+    <!-- raw/watchface.xml ListOption digital displayName under Layout; editor option. time as stacked digits, vertical arrangement. -->
     <string name="opt_layout_digital">Digital Vertical</string>
+    <!-- raw/watchface.xml ListOption horizontal displayName under Layout; editor option. time as digits in a horizontal row. -->
     <string name="opt_layout_horizontal">Digital Horizontal</string>
+    <!-- raw/watchface.xml ListOption analog displayName under Layout; editor option. 'Analog'=hands-and-dial clock, not analogue/similar. -->
     <string name="opt_layout_analog">Analog</string>
 </resources>

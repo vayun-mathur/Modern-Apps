@@ -1,56 +1,109 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label (@string in AndroidManifest) and face-picker name; 'Large Scale' means oversized time digits, not map/geographic scale. -->
     <string name="watch_face_name">Watch Large Scale</string>
+    <!-- Label for the themeColor ColorConfiguration in raw/watchface.xml, shown in the watch-face editor; the colour theme, not one swatch. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; graphite the grey mineral/pencil lead (medium grey), not the element carbon. -->
     <string name="opt_theme_color_graphite">Graphite</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; a white cloud in the sky (pale white-grey), not cloud computing/storage. -->
     <string name="opt_theme_color_cloud">Cloud</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; almond the edible nut (warm off-white/beige), not the tree or its blossom. -->
     <string name="opt_theme_color_almond">Almond</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; watermelon the fruit (pink-red flesh tones), not a literal fruit illustration. -->
     <string name="opt_theme_color_watermelon">Watermelon</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; coral the pink-orange marine colour, not the sea animal itself. -->
     <string name="opt_theme_color_coral">Coral</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; pomelo the large citrus fruit (pale pink), not grapefruit by another name. -->
     <string name="opt_theme_color_pomelo">Pomelo</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; guava the tropical fruit (soft pink), not the tree. -->
     <string name="opt_theme_color_guava">Guava</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; peach the fruit (warm orange-pink), not the tree or 'excellent thing' slang. -->
     <string name="opt_theme_color_peach">Peach</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; champagne the sparkling wine (pale gold), not the French region alone. -->
     <string name="opt_theme_color_champagne">Champagne</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; chai the spiced tea drink (warm tan-brown), not generic tea. -->
     <string name="opt_theme_color_chai">Chai</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; beach sand (warm beige), not sand as a verb (smoothing). -->
     <string name="opt_theme_color_sand">Sand</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; honey the bee-made food (golden amber), not a term of endearment. -->
     <string name="opt_theme_color_honey">Honey</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; melon the fruit generally (pale orange flesh), not one specific melon type. -->
     <string name="opt_theme_color_melon">Melon</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; wheat the cereal grain (pale tan), not wheat flour or bread. -->
     <string name="opt_theme_color_wheat">Wheat</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; dandelion the yellow flower (bright yellow), not the leafy salad green. -->
     <string name="opt_theme_color_dandelion">Dandelion</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; limoncello the Italian lemon liqueur (pale lemon-yellow), a drink name. -->
     <string name="opt_theme_color_limoncello">Limoncello</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; lemongrass the aromatic herb (pale yellow-green), not lemon fruit + grass. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; lime the green citrus fruit, not limestone, a bird, or to coat with lime. -->
     <string name="opt_theme_color_lime">Lime</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; pear the fruit (light yellow-green), not a pair/homophone or the tree alone. -->
     <string name="opt_theme_color_pear">Pear</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; spearmint the herb (fresh green), not chewing-gum flavour alone. -->
     <string name="opt_theme_color_spearmint">Spearmint</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; fern the feathery green plant, not a person's name. -->
     <string name="opt_theme_color_fern">Fern</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; forest/woodland (deep green), not 'Forest' as a proper name. -->
     <string name="opt_theme_color_forest">Forest</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; mint the herb (bright green-cyan), not a coin factory or 'mint condition'. -->
     <string name="opt_theme_color_mint">Mint</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; jade the green gemstone/mineral (soft green), not the stone carving alone. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; sage the grey-green herb, not a wise person. -->
     <string name="opt_theme_color_sage">Sage</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; a stream/small river (pale blue), not media streaming or a data stream. -->
     <string name="opt_theme_color_stream">Stream</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; aqua = water blue (bright cyan-blue), Latin 'water', not the chemical brand sense. -->
     <string name="opt_theme_color_aqua">Aqua</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; the daytime sky (light blue), not 'sky' as a verb. -->
     <string name="opt_theme_color_sky">Sky</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; the ocean/sea (medium blue), not a specific named ocean. -->
     <string name="opt_theme_color_ocean">Ocean</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; sapphire the blue gemstone (strong blue), not the mineral specimen alone. -->
     <string name="opt_theme_color_sapphire">Sapphire</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; amethyst the purple quartz gemstone (violet), not the crystal healing sense. -->
     <string name="opt_theme_color_amethyst">Amethyst</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; lilac the flower/shrub (pale purple), not the plant alone. -->
     <string name="opt_theme_color_lilac">Lilac</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; lavender the flower/herb (purple), not lavender oil or scent alone. -->
     <string name="opt_theme_color_lavender">Lavender</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; flamingo the pink wading bird (pink-purple tones), not the dance (flamenco). -->
     <string name="opt_theme_color_flamingo">Flamingo</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; bubble gum the chewing gum (bright pink), not a bubble or gum (adhesive) separately. -->
     <string name="opt_theme_color_bubble_gum">Bubble Gum</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; milkshake the blended milk drink (pale pink/cream), a food/drink name. -->
     <string name="opt_theme_color_milkshake">Milkshake</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; verbena the flowering plant (pink-lavender), not lemon verbena tea alone. -->
     <string name="opt_theme_color_verbena">Verbena</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; salmon the fish (pink-orange flesh colour), not the fish as food alone. -->
     <string name="opt_theme_color_salmon">Salmon</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; amber the fossilised resin gem (orange-yellow), not a traffic-light colour name alone. -->
     <string name="opt_theme_color_amber">Amber</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; cantaloupe the orange-fleshed melon (pale orange), a specific melon type. -->
     <string name="opt_theme_color_cantaloupe">Cantaloupe</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; mustard the condiment/seed (dull yellow), not the plant alone or mustard gas. -->
     <string name="opt_theme_color_mustard">Mustard</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; Key lime the small specific lime variety (pale yellow-green), as in the pie. -->
     <string name="opt_theme_color_key_lime">Key Lime</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; spring the season (fresh green/cyan; also the default), not a coil or water source. -->
     <string name="opt_theme_color_spring">Spring</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; avocado the fruit (dark green skin tones), not the toast/dish. -->
     <string name="opt_theme_color_avocado">Avocado</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; polar = Arctic/Antarctic ice (white-cyan), not a polar bear or opposite poles. -->
     <string name="opt_theme_color_polar">Polar</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; the Arctic region/ice (blue-cyan), not 'arctic' as merely very cold weather. -->
     <string name="opt_theme_color_arctic">Arctic</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; winter the season (pale blue-lavender), not a surname. -->
     <string name="opt_theme_color_winter">Winter</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; macaron the French almond biscuit (pastel), not macaroon the coconut biscuit. -->
     <string name="opt_theme_color_macaron">Macaron</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; sunset/evening sky (pink-blue palette), not to discontinue ('sunset') a product. -->
     <string name="opt_theme_color_sunset">Sunset</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; sea foam on waves (pale green), one word compound, not foam as a material alone. -->
     <string name="opt_theme_color_seafoam">Seafoam</string>
+    <!-- themeColor colour option in raw/watchface.xml editor; charcoal burnt wood (dark grey), not barbecue fuel as an object alone. -->
     <string name="opt_theme_color_charcoal">Charcoal</string>
 </resources>

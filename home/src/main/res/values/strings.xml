@@ -1,139 +1,269 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App name / top-bar title on HubPicker, Hub and Loading screens. "Home" here means smart-home control, not a phone home screen. -->
     <string name="app_name">Home</string>
 
+    <!-- HubPickerScreen empty state title when NSD finds no hub. "hub" here means the MA-Hub Matter hub hardware, not a USB hub. -->
     <string name="picker_none_title">No Matter hub found</string>
+    <!-- HubPickerScreen empty state body: join same Wi-Fi or start BLE hub setup. -->
     <string name="picker_none_body">Join the same Wi-Fi or set up a new hub.</string>
+    <!-- HubPicker/HubSetup button to re-run hub scan/discovery. "Search again" here means scan the LAN/BLE again, not text search. -->
     <string name="picker_retry">Search again</string>
+    <!-- HubPicker/Loading button opening HubSetup. "Set up hub" here means provision a new MA-Hub, not generic settings. -->
     <string name="picker_setup_hub">Set up hub</string>
+    <!-- HubPicker title when API 37 local-network permission is denied and discovery is blocked. -->
     <string name="picker_blocked_title">Local network access is off</string>
+    <!-- HubPicker body explaining local-network permission is needed to discover hubs on Wi-Fi. -->
     <string name="picker_blocked_body">Allow local network access to find hubs on your Wi-Fi.</string>
+    <!-- HubPicker button requesting local-network access. "Allow access" here means grant the Android permission, not hub login. -->
     <string name="picker_blocked_allow">Allow access</string>
+    <!-- HubPicker button to open a TCP session to the tapped hub. "Connect" here means network-connect to the hub, not pair a Matter device. -->
     <string name="picker_connect">Connect</string>
+    <!-- HubPicker section label for the remembered most-recent hub from HomePrefs. -->
     <string name="picker_last_hub">Last hub</string>
+    <!-- HubPicker/TvHubPicker hub row warning. %1$d=found protocol version, %2$d=required version. -->
     <string name="picker_incompatible">Protocol v%1$d (needs v%2$d)</string>
 
+    <!-- HubSetupScreen title for BLE provisioning of a new hub. "Set up hub" here means first-time Wi-Fi provisioning, not settings. -->
     <string name="setup_title">Set up hub</string>
+    <!-- HubSetupScreen hint to power a new MA-Hub-xxxx nearby for BLE discovery. -->
     <string name="setup_hint">Power on a new hub (MA-Hub-xxxx) nearby.</string>
+    <!-- HubSetupScreen Bluetooth-permission prompt title on API 31+. -->
     <string name="setup_ble_permission_title">Bluetooth access needed</string>
+    <!-- HubSetupScreen Bluetooth-permission prompt body for BLE hub discovery/setup. -->
     <string name="setup_ble_permission_body">Allow Bluetooth to find and set up nearby hubs.</string>
+    <!-- HubSetupScreen button requesting Bluetooth scan/connect permissions. -->
     <string name="setup_ble_permission_allow">Allow Bluetooth</string>
+    <!-- HubSetupScreen message when Bluetooth radio is off. "Turn on" here means enable Bluetooth, not switch on a hub/device. -->
     <string name="setup_bt_off">Turn on Bluetooth to find nearby hubs.</string>
+    <!-- HubSetupScreen button starting a BLE scan. "Scan" here means BLE-scan for hubs, not scan a document/QR code. -->
     <string name="setup_scan">Scan for hubs</string>
+    <!-- HubSetupScreen empty state after BLE scan finds no nearby hubs. -->
     <string name="setup_none">No nearby hubs found.</string>
+    <!-- HubSetupScreen per-hub button to choose that hub. "Select" here means choose this hub, not select text. -->
     <string name="setup_select">Select</string>
+    <!-- HubSetupScreen label on the already-chosen hub row. "Selected" here means the chosen hub, not selected text. -->
     <string name="setup_selected_label">Selected</string>
+    <!-- HubWifiFormSection header for the chosen hub. %1$s=hub name. -->
     <string name="setup_selected">Selected: %1$s</string>
+    <!-- HubWifiForm/Commission Wi-Fi form label. "Wi-Fi name (SSID)" here means the router network name, not a hub/device name. -->
     <string name="setup_ssid_label">Wi-Fi name (SSID)</string>
+    <!-- HubWifiForm/Commission password label; empty means open network. "password" here means Wi-Fi password, not an account password. -->
     <string name="setup_psk_label">Wi-Fi password (optional)</string>
+    <!-- HubWifiForm label for naming the hub. "Hub name" here means the Matter hub display name, not Wi-Fi SSID. -->
     <string name="setup_hub_name_label">Hub name</string>
+    <!-- HubWifiForm hub-name field placeholder/example text. -->
     <string name="setup_hub_name_hint">Matter Hub</string>
+    <!-- HubWifiForm button sending Wi-Fi credentials to the hub over BLE. "Connect hub to Wi-Fi" here means provision it, not open it. -->
     <string name="setup_send">Connect hub to Wi-Fi</string>
+    <!-- HubSetupScreen button after provisioning succeeds, opening the hub screen. "Open" here means navigate to, not unclose. -->
     <string name="setup_connected_open">Open hub</string>
+    <!-- HubWifiForm validation error: SSID field is empty. -->
     <string name="setup_err_empty_ssid">Enter a Wi-Fi name.</string>
+    <!-- HubWifiForm validation error: SSID exceeds the 32-byte Wi-Fi limit. -->
     <string name="setup_err_ssid_long">Wi-Fi name max 32 bytes.</string>
+    <!-- HubWifiForm validation error: Wi-Fi password under 8 characters. -->
     <string name="setup_err_psk_short">Password must be at least 8 characters.</string>
+    <!-- HubWifiForm validation error: Wi-Fi password over the 64-byte limit. -->
     <string name="setup_err_psk_long">Password max 64 bytes.</string>
+    <!-- HubWifiForm/Commission toggle revealing the Wi-Fi password. "Show" here means make the password visible, not display a hub. -->
     <string name="setup_show_password">Show password</string>
+    <!-- HubWifiForm/Commission toggle masking the Wi-Fi password. "Hide" here means mask characters, not hide a device. -->
     <string name="setup_hide_password">Hide password</string>
 
+    <!-- HubScreen button ending the hub TCP session. "Disconnect" here means drop the hub connection, not remove a Matter device. -->
     <string name="hub_disconnect">Disconnect</string>
+    <!-- HubScreen/DeviceDetailPlaceholder button opening Commission. "Add device" here means commission a new Matter device, not arithmetic. -->
     <string name="hub_add_device">Add device</string>
+    <!-- HubScreen/TvHubScreen status while the hub session connects/reconnects. -->
     <string name="hub_waiting">Connecting…</string>
+    <!-- HubScreen/TvHubScreen empty state: hub has no paired Matter devices yet. -->
     <string name="hub_no_devices">No devices paired yet.</string>
+    <!-- HubScreen device-group header for devices with no room. "Other devices" here means unassigned devices, not other hubs. -->
     <string name="hub_unassigned_room">Other devices</string>
+    <!-- HubScreen hub-health line. %1$d=Thread channel, %2$s=Thread state. "Thread" here means the Thread mesh protocol, not a message thread. -->
     <string name="hub_thread_active">Thread ch %1$d · %2$s</string>
+    <!-- HubScreen hub-health line when Thread mesh is inactive. "Thread" here means the Thread mesh protocol, not a message thread. -->
     <string name="hub_thread_inactive">Thread inactive</string>
+    <!-- HubScreen hub-health line. %1$s=hub firmware version string. -->
     <string name="hub_firmware">Firmware %1$s</string>
 
+    <!-- DeviceScreen/TvDeviceScreen fallback title when the device name is missing. "Device" here means a Matter device, not this phone/TV. -->
     <string name="device_title">Device</string>
+    <!-- DeviceScreen/TvDeviceScreen body when the selected device no longer exists in the hub snapshot. -->
     <string name="device_missing">Device not found.</string>
+    <!-- DeviceControls/TvDevice control label for OnOff cluster. "Power" here means electrical on/off, not authority or battery power. -->
     <string name="device_power">Power</string>
+    <!-- DeviceControls/HomeDeviceIcon/AutomationEditor state/action label. "On" here means switched on (OnOff), not on a surface. -->
     <string name="device_on">On</string>
+    <!-- DeviceControls/HomeDeviceIcon/AutomationEditor state/action label. "Off" here means switched off (OnOff), not removed. -->
     <string name="device_off">Off</string>
+    <!-- DeviceControls/AutomationEditor slider label for LevelControl. "Level" here means brightness/output 0-254, not a floor or difficulty. -->
     <string name="device_level">Level</string>
+    <!-- HomeDeviceIcon device-card summary. %1$d=Matter level 0-254. "Level" here means brightness/output, not a floor. -->
     <string name="device_level_short">Level %1$d</string>
+    <!-- DeviceControls/TvDevice slider value. %1$d=Matter level 0-254. "Level" here means brightness/output, not a floor. -->
     <string name="device_level_value">Level %1$d of 254</string>
+    <!-- DeviceControls label for ColorControl temperature slider. "Color temperature" here means white warmth in kelvin, not weather. -->
     <string name="device_color_temp">Color temperature</string>
+    <!-- DeviceControls color-temperature value. %1$d=kelvin. "K" here means kelvin, not potassium or 1,000. -->
     <string name="device_color_temp_value">%1$d K</string>
+    <!-- DeviceControls/TvDevice label for DoorLock cluster. "Lock" here means a door lock, not a screen lock or lock icon. -->
     <string name="device_lock">Lock</string>
+    <!-- DeviceControls/HomeDeviceIcon/TvDevice lock state. "Locked" here means the door lock is engaged, not a locked phone/account. -->
     <string name="device_locked">Locked</string>
+    <!-- DeviceControls/HomeDeviceIcon/TvDevice lock state. "Unlocked" here means the door lock is open, not an unlocked phone. -->
     <string name="device_unlocked">Unlocked</string>
+    <!-- DeviceControls/TvDevice sensor readout label for TemperatureMeasurement. -->
     <string name="device_temperature">Temperature</string>
+    <!-- DeviceControls/TvDevice sensor readout label for RelativeHumidity. -->
     <string name="device_humidity">Humidity</string>
+    <!-- DeviceControls/TvDevice sensor readout label for OccupancySensing. "Occupancy" here means presence detected, not building occupancy rate. -->
     <string name="device_occupancy">Occupancy</string>
+    <!-- DeviceControls/HomeDeviceIcon/TvDevice occupancy state. "Occupied" here means a person is detected, not busy/taken. -->
     <string name="device_occupied">Occupied</string>
+    <!-- DeviceControls/HomeDeviceIcon/TvDevice occupancy state. "Clear" here means no person detected, not erase, clear sky, or transparent. -->
     <string name="device_clear">Clear</string>
+    <!-- HomeDeviceIcon device-card state when the hub cannot reach the device. "Unreachable" here means offline, not emotionally distant. -->
     <string name="device_unreachable">Unreachable</string>
+    <!-- DeviceControls/TvDevice fallback when a device exposes no supported clusters. -->
     <string name="device_no_controls">No controls available.</string>
+    <!-- DeviceManagement name-field label. "Device name" here means the Matter device display name, not this phone name. -->
     <string name="device_rename_label">Device name</string>
+    <!-- DeviceManagement button persisting the new name. "Save" here means store the name on the hub, not save money/a file. -->
     <string name="device_rename_save">Save name</string>
+    <!-- DeviceManagement button opening a multi-admin sharing window. "Share" here means grant another controller access, not a share sheet. -->
     <string name="device_share">Share device</string>
+    <!-- DeviceManagement sharing-code text. %1$s=manual pairing code. "Sharing code" here means a Matter commissioning code, not source code. -->
     <string name="device_share_manual">Sharing code: %1$s</string>
+    <!-- DeviceManagement destructive button decommissioning the device. "Remove" here means unpair from the hub, not just hide from the list. -->
     <string name="device_remove">Remove device</string>
+    <!-- DeviceDetailPlaceholder (two-pane) title before selection. "Select a device" here means tap/choose one, not select text. -->
     <string name="device_placeholder_title">Select a device</string>
+    <!-- DeviceDetailPlaceholder body prompting the user to choose a device to control. -->
     <string name="device_placeholder_body">Choose a device to view and adjust its controls.</string>
 
+    <!-- HomeDeviceIcon commissioning-state label: found but not yet commissioned to the hub. -->
     <string name="matter_state_discovered">Not commissioned</string>
+    <!-- HomeDeviceIcon commissioning-state label while Matter commissioning is in progress. -->
     <string name="matter_state_commissioning">Commissioning…</string>
+    <!-- HomeDeviceIcon commissioning-state label: commissioned and usable. "Commissioned" here means Matter-paired, not paid a commission. -->
     <string name="matter_state_operational">Commissioned</string>
+    <!-- HomeDeviceIcon commissioning-state label after a failed Matter pairing. -->
     <string name="matter_state_failed">Commissioning failed</string>
+    <!-- DeviceScreen button starting Matter commissioning. "Commission" here means pair/provision a Matter device, not order or pay. -->
     <string name="matter_commission">Commission device</string>
+    <!-- DeviceScreen device-info line. %1$d=Matter vendor ID, %2$d=product ID. -->
     <string name="matter_vendor_product">Vendor %1$d · Product %2$d</string>
+    <!-- CommissionScreen title. "Add device" here means commission a new Matter device, not arithmetic addition. -->
     <string name="matter_code_title">Add device</string>
+    <!-- CommissionScreen instructions for entering a Matter QR/manual pairing code. -->
     <string name="matter_code_body">Enter the Matter QR or manual pairing code.</string>
+    <!-- CommissionScreen pairing-code field label. "Pairing code" here means the Matter setup code, not a Bluetooth PIN only. -->
     <string name="matter_code_label">Pairing code</string>
+    <!-- CommissionScreen pairing-code placeholder: MT: QR payload or 11/21-digit manual code. -->
     <string name="matter_code_hint">MT:… or 11/21 digits</string>
+    <!-- CommissionScreen validation error for a malformed Matter pairing code. -->
     <string name="matter_code_invalid">Enter an MT:… QR code or 11/21-digit code.</string>
+    <!-- CommissionScreen optional Wi-Fi override section label for commissioning. -->
     <string name="matter_wifi_hint">Wi-Fi override (optional)</string>
+    <!-- CommissionScreen optional name field. "Device name" here means the new Matter device name, not this phone name. -->
     <string name="matter_device_name_label">Device name (optional)</string>
+    <!-- CommissionScreen submit button. "Commission" here means start Matter pairing/provisioning, not order or pay. -->
     <string name="matter_code_start">Commission</string>
 
+    <!-- TvHubPicker/TvHomeLoading TV header listing hubs. "Matter hubs" here means MA-Hub hardware on the LAN, not USB hubs. -->
     <string name="tv_hubs_title">Matter hubs</string>
+    <!-- TvHubPicker empty state telling the user to set up a hub on a phone (TV has no BLE setup). -->
     <string name="tv_hubs_none">No hubs found. Set up a hub on your phone.</string>
+    <!-- TvHubScreen fallback header for the device grid. "Devices" here means paired Matter devices, not TVs/phones. -->
     <string name="tv_devices">Devices</string>
+    <!-- TvDeviceScreen D-pad button decreasing LevelControl. "Level down" here means lower brightness/output, not go down a floor. -->
     <string name="tv_level_down">Level down</string>
+    <!-- TvDeviceScreen D-pad button increasing LevelControl. "Level up" here means raise brightness/output, not advance a game level. -->
     <string name="tv_level_up">Level up</string>
+    <!-- TvDeviceScreen button engaging DoorLock. "Lock" here means lock the door device, not lock the TV/screen. -->
     <string name="tv_lock">Lock</string>
+    <!-- TvDeviceScreen button releasing DoorLock. "Unlock" here means unlock the door device, not unlock the TV/phone. -->
     <string name="tv_unlock">Unlock</string>
+    <!-- TvHubScreen button returning to hub picker. "Switch hub" here means choose a different MA-Hub, not an electrical switch. -->
     <string name="tv_disconnect">Switch hub</string>
+    <!-- TvDeviceScreen navigation button. "Back" here means go to the previous screen, not the back of the body/device. -->
     <string name="tv_back">Back</string>
+    <!-- AutomationsScreen title / HubPicker entry. "Automations" here means phone arrive/leave rules, not hub scenes. -->
     <string name="auto_title">Automations</string>
+    <!-- AutomationsScreen/HubPicker privacy note: rules run locally, nothing uploaded/shared. -->
     <string name="auto_privacy">Runs locally on this phone using your Wi-Fi. Nothing is shared.</string>
+    <!-- AutomationsScreen master switch label for arrive/leave rules. -->
     <string name="auto_enabled">Arrive/leave automations</string>
+    <!-- AutomationsScreen master switch description: run rules on home Wi-Fi join/leave. -->
     <string name="auto_enabled_body">Run rules when this phone joins or leaves home Wi-Fi.</string>
+    <!-- AutomationRunner notification channel name. "Home automations" here means an Android notification channel, not a TV channel. -->
     <string name="auto_channel_name">Home automations</string>
+    <!-- AutomationsScreen home-network section header. "Home Wi-Fi" here means the dwelling network, not the app home screen. -->
     <string name="auto_networks_title">Home Wi-Fi</string>
+    <!-- AutomationsScreen empty state for designated home networks. -->
     <string name="auto_networks_empty">No home network yet. Join your home Wi-Fi, then use the button below.</string>
+    <!-- AutomationsScreen fallback label when only the BSSID is known. "Home access point" here means the Wi-Fi AP, not a doorway. -->
     <string name="auto_network_bssid_only">Home access point</string>
+    <!-- AutomationsScreen current-network line. %1$s=current SSID/BSSID label. -->
     <string name="auto_current_network">Current Wi-Fi: %1$s</string>
+    <!-- AutomationsScreen current-network value when off Wi-Fi. "not on Wi-Fi" here means not connected, not physically on top. -->
     <string name="auto_current_none">not on Wi-Fi</string>
+    <!-- AutomationsScreen button marking current Wi-Fi as home. "home" here means the dwelling network, not the app home screen. -->
     <string name="auto_use_current">Use current Wi-Fi as home</string>
+    <!-- PhoneNavigation/Automations fallback message when current Wi-Fi cannot be read. -->
     <string name="auto_current_wifi_unavailable">Connect to Wi-Fi or enter its name below.</string>
+    <!-- PhoneNavigation messenger error when automation settings fail to save. "save" here means persist prefs, not save money. -->
     <string name="auto_save_failed">Could not save automation settings.</string>
+    <!-- AutomationsScreen note: redacted SSID falls back to BSSID matching. -->
     <string name="auto_identity_note">If Android hides the Wi-Fi name, Home matches the access-point address.</string>
+    <!-- AutomationsScreen manual SSID entry label. "Wi-Fi name" here means the router SSID, not a person/device name. -->
     <string name="auto_manual_ssid">Wi-Fi name (SSID)</string>
+    <!-- AutomationsScreen button adding a home network. "Add" here means register the network, not arithmetic addition. -->
     <string name="auto_add_network">Add network</string>
+    <!-- AutomationsScreen remove-network content description. %1$s=network label. "Remove" here means un-designate as home, not delete Wi-Fi. -->
     <string name="auto_delete_network">Remove %1$s</string>
+    <!-- AutomationsScreen rules section header. "Rules" here means user automation rules, not laws/regulations. -->
     <string name="auto_rules_title">Rules</string>
+    <!-- AutomationsScreen button opening the rule editor. "Add rule" here means create an automation, not add a regulation. -->
     <string name="auto_add_rule">Add rule</string>
+    <!-- AutomationsScreen delete-rule content description. %1$s=rule name. "Delete" here means remove the automation rule permanently. -->
     <string name="auto_delete_rule">Delete %1$s</string>
+    <!-- AutomationsScreen enable/disable switch description. %1$s=rule name. "Enable" here means turn the rule on, not grant permission. -->
     <string name="auto_toggle_rule">Enable %1$s</string>
+    <!-- AutomationsScreen empty state when no automation rules exist yet. -->
     <string name="auto_rules_empty">No rules yet.</string>
+    <!-- AutomationEditor trigger option. "arrive home" here means the phone joins home Wi-Fi at the dwelling, not opening the app. -->
     <string name="auto_trigger_arrive">When I arrive home</string>
+    <!-- AutomationEditor trigger option. "leave home" here means the phone leaves home Wi-Fi/dwelling, not closing the app. -->
     <string name="auto_trigger_leave">When I leave home</string>
+    <!-- AutomationEditor title when creating a rule. "New rule" here means a new automation, not a new regulation. -->
     <string name="auto_editor_new">New rule</string>
+    <!-- AutomationEditor title when editing a rule. "Edit rule" here means modify an automation, not edit a law. -->
     <string name="auto_editor_edit">Edit rule</string>
+    <!-- AutomationEditor section label. "Trigger" here means the arrive/leave event that fires a rule, not a gun trigger. -->
     <string name="auto_editor_trigger">Trigger</string>
+    <!-- AutomationEditor section label. "Action" here means what the rule does (notify/Todo/device), not a UI tap alone. -->
     <string name="auto_editor_action">Action</string>
+    <!-- AutomationEditor rule-name field label. "Rule name" here means the automation label, not a legal rule title. -->
     <string name="auto_rule_name">Rule name</string>
+    <!-- AutomationEditor action option: post a local notification when the rule fires. -->
     <string name="auto_action_notify">Notify me</string>
+    <!-- AutomationEditor action option: create a task in the Todo app when the rule fires. -->
     <string name="auto_action_todo">Add Todo task</string>
+    <!-- AutomationEditor action option: send a Matter command to a device when the rule fires. -->
     <string name="auto_action_device">Control device</string>
+    <!-- AutomationEditor field label for notification/Todo text payload. -->
     <string name="auto_action_text">Text</string>
+    <!-- AutomationEditor device-action option. "Set level" here means set Matter brightness/output 0-254, not set a floor/difficulty. -->
     <string name="auto_action_level">Set level</string>
+    <!-- AutomationEditor device-action empty state: no hub session/devices available yet. -->
     <string name="auto_no_devices">Connect to a hub first to choose a device.</string>
+    <!-- AutomationEditor note: device actions report failure if the hub does not respond. -->
     <string name="auto_device_honest">Runs only when the hub responds; otherwise it records a failure.</string>
+    <!-- AutomationEditor save button. "Save rule" here means persist the automation, not save money/a file. -->
     <string name="auto_save">Save rule</string>
+    <!-- HubPicker list entry opening Automations. "Automations" here means phone arrive/leave rules, not hub scenes. -->
     <string name="auto_open">Automations</string>
 </resources>

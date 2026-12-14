@@ -4,11 +4,11 @@
 
     <!-- Home empty state when no device has been added yet. Short phrase -->
     <string name="no_devices">No devices added</string>
-    <!-- Add device screen title, and the button that opens it. Verb phrase -->
+    <!-- Add device screen title, and the button that opens it. Verb phrase "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_device">Add device</string>
-    <!-- Large button on the Add device screen, starts a scan for a smart water bottle. Verb phrase -->
+    <!-- Large button on the Add device screen, starts a scan for a smart water bottle. Verb phrase "new" here means create or newly made, not brand-new in condition only. -->
     <string name="connect_new_bottle">Connect new water bottle</string>
-    <!-- Large button on the Add device screen, starts a scan for a body scale. Verb phrase -->
+    <!-- Large button on the Add device screen, starts a scan for a body scale. Verb phrase "new" here means create or newly made, not brand-new in condition only. -->
     <string name="connect_new_scale">Connect new scale</string>
     <!-- Title of the dialog listing devices found by the scan. Verb phrase -->
     <string name="select_device">Select a device</string>
@@ -25,8 +25,11 @@
     <string name="bottle_status">Bottle status</string>
     <!-- Row labels in the bottle status card -->
     <string name="label_battery">Battery</string>
+    <!-- BottleStatusCard: user sees or taps "Water level". -->
     <string name="label_water_level">Water level</string>
+    <!-- BottleStatusCard: user sees or taps "Temperature". -->
     <string name="label_temperature">Temperature</string>
+    <!-- BottleStatusCard: user sees or taps "Purity". -->
     <string name="label_purity">Purity</string>
     <!-- Generic percentage value. %1$d = 0-100 -->
     <string name="percent"><xliff:g id="pct" example="60">%1$d</xliff:g>%%</string>
@@ -42,16 +45,19 @@
     <string name="battery_charging"><xliff:g id="pct" example="75">%1$d</xliff:g>%% (charging)</string>
 
     <!-- Scale section -->
-    <!-- Scale section title. Noun -->
+    <!-- Scale section title. Noun "title" here means a heading/title text, not a job title or title deed. -->
     <string name="scale_title">Body Scale</string>
     <!-- Scale profile header -->
     <string name="scale_profile">Profile</string>
     <!-- Sex options -->
     <string name="sex_male">Male</string>
+    <!-- ScaleCard: user sees or taps "Female". -->
     <string name="sex_female">Female</string>
     <!-- Profile fields -->
     <string name="age">Age</string>
+    <!-- ScaleCard: user sees or taps "Height (cm)". -->
     <string name="height_cm">Height (cm)</string>
+    <!-- ScaleCard: user sees or taps "Athlete mode". -->
     <string name="athlete">Athlete mode</string>
     <!-- Which of the scale's eight user slots is ours. %1$d = slot number 1-8 -->
     <string name="scale_user_slot">Scale user <xliff:g id="slot" example="3">%1$d</xliff:g> of 8</string>
@@ -59,7 +65,7 @@
     <string name="scale_user_unregistered">Not registered on scale</string>
     <!-- Button that erases every stored user profile on the scale. Verb phrase -->
     <string name="scale_reset_users">Reset scale users</string>
-    <!-- Title of the confirmation dialog for erasing the scale's user slots -->
+    <!-- Title of the confirmation dialog for erasing the scale's user slots "title" here means a heading/title text, not a job title or title deed. -->
     <string name="scale_reset_title">Reset scale users?</string>
     <!-- Warns that the reset erases all eight profiles on the scale without affecting Health Connect -->
     <string name="scale_reset_message">Erases all 8 scale profiles. Health Connect data stays.</string>
@@ -69,9 +75,9 @@
     <!-- Health Connect status messages -->
     <!-- Snackbar shown when Health Connect is unavailable on the device -->
     <string name="health_connect_unavailable">Health Connect unavailable</string>
-    <!-- Snackbar shown when a live reading cannot be saved without Health Connect permission -->
+    <!-- Snackbar shown when a live reading cannot be saved without Health Connect permission "save" here means write/save to storage, not rescue someone. -->
     <string name="health_connect_permission_required">Grant Health Connect access to save data</string>
-    <!-- Snackbar shown when writing a reading to Health Connect fails -->
+    <!-- Snackbar shown when writing a reading to Health Connect fails "save" here means write/save to storage, not rescue someone. -->
     <string name="health_connect_sync_failed">Couldn\'t save reading to Health Connect</string>
 
     <!-- Bluetooth status and error messages -->
@@ -81,9 +87,9 @@
     <string name="ble_permission_required">Bluetooth permission required</string>
 
     <!-- Health Connect permissions rationale activity -->
-    <!-- Top bar title on the Health Connect permissions rationale screen -->
+    <!-- Top bar title on the Health Connect permissions rationale screen "title" here means a heading/title text, not a job title or title deed. -->
     <string name="permissions_rationale_title">Health Connect access</string>
-    <!-- Body explaining how Things uses Health Connect when launched for permissions rationale -->
+    <!-- Body explaining how Things uses Health Connect when launched for permissions rationale "account" here means a user account, not a bank account balance. -->
     <string name="permissions_rationale_body">Things runs entirely on-device with no account or cloud. It reads hydration from your smart bottle and weight and body composition from your scale, then saves those records directly to Health Connect.</string>
     <!-- Body explaining permission usage when launched from Android Health Connect settings -->
     <string name="permissions_rationale_usage_body">Things writes hydration, weight, body fat, lean mass, bone mass, body water, and basal metabolic rate records to Health Connect when your bottle or scale syncs. No data leaves your device.</string>
@@ -91,7 +97,7 @@
     <string name="permissions_rationale_done">Done</string>
 
     <!-- First-run permission screen -->
-    <!-- Headline on the first-run permission screen. Short phrase -->
+    <!-- Headline on the first-run permission screen. Short phrase "title" here means a heading/title text, not a job title or title deed. -->
     <string name="permissions_title">Permissions needed</string>
     <!-- Explains why the app requires Bluetooth and Health Connect. Short sentence -->
     <string name="permissions_rationale">Needs Bluetooth and Health Connect to sync devices.</string>
@@ -101,7 +107,7 @@
     <string name="permission_bluetooth_reason">Connect to your bottle and scale.</string>
     <!-- Name of the Health Connect permission on the first-run screen. Noun -->
     <string name="permission_health_connect">Health Connect</string>
-    <!-- Why the app needs Health Connect. Short sentence -->
+    <!-- Why the app needs Health Connect. Short sentence "save" here means write/save to storage, not rescue someone. -->
     <string name="permission_health_connect_reason">Save hydration and body measurements.</string>
     <!-- Shown on a permission card once the permission has been granted. Adjective -->
     <string name="permission_granted">Granted</string>
@@ -109,7 +115,7 @@
     <string name="permission_grant">Grant</string>
     <!-- Shown when a permission was permanently denied and can only be changed in settings -->
     <string name="permission_blocked">Enable in system settings.</string>
-    <!-- Button that opens this app's page in system settings. Verb phrase -->
+    <!-- Button that opens this app's page in system settings. Verb phrase "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="permission_open_settings">Open settings</string>
 
     <!-- Foreground service -->
@@ -117,11 +123,12 @@
     <string name="device_channel_name">Device connection</string>
     <!-- Notification channel description shown in system notification settings -->
     <string name="device_channel_desc">Keeps bottle and scale connected</string>
-    <!-- Ongoing foreground-service notification title -->
+    <!-- Ongoing foreground-service notification title "title" here means a heading/title text, not a job title or title deed. -->
     <string name="device_notification_title">Devices connected</string>
     <!-- Ongoing foreground-service notification body text -->
     <string name="device_notification_text">Keeping your devices connected</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Cancel</string>
+    <!-- ResetScaleConfirm: user sees or taps "Reset". -->
     <string name="reset">Reset</string>
 </resources>

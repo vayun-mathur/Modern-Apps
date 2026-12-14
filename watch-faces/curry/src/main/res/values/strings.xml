@@ -1,46 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- AndroidManifest: user sees or taps "Watch Stephen Curry"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="watch_face_name">Watch Stephen Curry</string>
+    <!-- No code reference: label "Color" (from name/context). -->
     <string name="cfg_theme_color">Color</string>
+    <!-- No code reference: label "Curry" (from name/context). -->
     <string name="opt_theme_color_curry">Curry</string>
+    <!-- No code reference: label "Guard" (from name/context). -->
     <string name="opt_theme_color_guard">Guard</string>
+    <!-- No code reference: label "Fog" (from name/context). -->
     <string name="opt_theme_color_fog">Fog</string>
+    <!-- No code reference: label "Canyon" (from name/context). -->
     <string name="opt_theme_color_canyon">Canyon</string>
+    <!-- No code reference: label "Olive" (from name/context). -->
     <string name="opt_theme_color_olive">Olive</string>
+    <!-- No code reference: label "Obsidian" (from name/context). -->
     <string name="opt_theme_color_obsidian">Obsidian</string>
+    <!-- No code reference: label "Flare" (from name/context). -->
     <string name="opt_theme_color_flare">Flare</string>
+    <!-- No code reference: label "Pistachio" (from name/context). -->
     <string name="opt_theme_color_pistachio">Pistachio</string>
+    <!-- No code reference: label "Linen" (from name/context). -->
     <string name="opt_theme_color_linen">Linen</string>
+    <!-- No code reference: label "Redeye" (from name/context). -->
     <string name="opt_theme_color_redeye">Redeye</string>
+    <!-- No code reference: label "Grapefruit" (from name/context). -->
     <string name="opt_theme_color_grapefruit">Grapefruit</string>
+    <!-- No code reference: label "Pigeon" (from name/context). -->
     <string name="opt_theme_color_pigeon">Pigeon</string>
+    <!-- No code reference: label "Moss" (from name/context). -->
     <string name="opt_theme_color_moss">Moss</string>
+    <!-- No code reference: label "Moonstone" (from name/context). -->
     <string name="opt_theme_color_moonstone">Moonstone</string>
+    <!-- No code reference: label "Peacock" (from name/context). -->
     <string name="opt_theme_color_peacock">Peacock</string>
+    <!-- No code reference: label "Lemongrass" (from name/context). -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- No code reference: label "Indigo" (from name/context). -->
     <string name="opt_theme_color_indigo">Indigo</string>
+    <!-- No code reference: label "Peony" (from name/context). -->
     <string name="opt_theme_color_peony">Peony</string>
+    <!-- No code reference: label "Iris" (from name/context). -->
     <string name="opt_theme_color_iris">Iris</string>
+    <!-- No code reference: label "Sunbeam" (from name/context). -->
     <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <!-- No code reference: label "Montauk" (from name/context). -->
     <string name="opt_theme_color_montauk">Montauk</string>
+    <!-- No code reference: label "Beetle" (from name/context). -->
     <string name="opt_theme_color_beetle">Beetle</string>
+    <!-- No code reference: label "Tourmaline" (from name/context). -->
     <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <!-- No code reference: label "Mariner" (from name/context). -->
     <string name="opt_theme_color_mariner">Mariner</string>
+    <!-- No code reference: label "Parakeet" (from name/context). -->
     <string name="opt_theme_color_parakeet">Parakeet</string>
+    <!-- No code reference: label "Unicorn" (from name/context). -->
     <string name="opt_theme_color_unicorn">Unicorn</string>
+    <!-- No code reference: label "Jester" (from name/context). -->
     <string name="opt_theme_color_jester">Jester</string>
+    <!-- No code reference: label "Petal" (from name/context). -->
     <string name="opt_theme_color_petal">Petal</string>
+    <!-- No code reference: label "Ooze" (from name/context). -->
     <string name="opt_theme_color_ooze">Ooze</string>
+    <!-- No code reference: label "System" (from name/context). -->
     <string name="opt_theme_color_system">System</string>
+    <!-- No code reference: label "Atlantic" (from name/context). -->
     <string name="opt_theme_color_atlantic">Atlantic</string>
+    <!-- No code reference: label "Azalea" (from name/context). -->
     <string name="opt_theme_color_azalea">Azalea</string>
+    <!-- No code reference: label "Hibiscus" (from name/context). -->
     <string name="opt_theme_color_hibiscus">Hibiscus</string>
+    <!-- No code reference: label "Sunflower" (from name/context). -->
     <string name="opt_theme_color_sunflower">Sunflower</string>
+    <!-- No code reference: label "Cosmic" (from name/context). -->
     <string name="opt_theme_color_cosmic">Cosmic</string>
+    <!-- No code reference: label "Bloom" (from name/context). -->
     <string name="opt_theme_color_bloom">Bloom</string>
+    <!-- No code reference: label "Autumn" (from name/context). -->
     <string name="opt_theme_color_autumn">Autumn</string>
+    <!-- No code reference: label "Sonic" (from name/context). -->
     <string name="opt_theme_color_sonic">Sonic</string>
+    <!-- No code reference: label "Cottoncandy" (from name/context). -->
     <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <!-- No code reference: label "Rosebush" (from name/context). -->
     <string name="opt_theme_color_rosebush">Rosebush</string>
+    <!-- No code reference: label "Vermillion" (from name/context). -->
     <string name="opt_theme_color_vermillion">Vermillion</string>
 </resources>

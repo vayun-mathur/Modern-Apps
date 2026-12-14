@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label in AndroidManifest (android:label); face name in watch-face picker. Digital = numeric time display, Bold = heavy typeface. -->
     <string name="watch_face_name">Watch Digital Bold</string>
+    <!-- Watch-face editor: displayName of ColorConfiguration themeColor in raw/watchface.xml; heading above colour options. Color is a noun (palette). -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Watch-face editor: ColorOption bubblegum in themeColor list; pink-coral palette name. Pomelo = citrus fruit used as colour name, not a flavour. -->
     <string name="opt_theme_color_bubblegum">Pomelo</string>
+    <!-- Watch-face editor: ColorOption a28 in themeColor list; warm orange-yellow palette name. Melon = fruit used as colour name, not food. -->
     <string name="opt_theme_color_a28">Melon</string>
+    <!-- Watch-face editor: ColorOption a10 in themeColor list; yellow-green palette name. Lime = citrus-green colour, not the fruit itself. -->
     <string name="opt_theme_color_a10">Lime</string>
+    <!-- Watch-face editor: ColorOption a16 in themeColor list; pale mint-green palette name. Spearmint = mint plant used as colour name, not a flavour. -->
     <string name="opt_theme_color_a16">Spearmint</string>
+    <!-- Watch-face editor: ColorOption a33 in themeColor list; blue-green palette name. Aqua = water-blue colour, not drinking water. -->
     <string name="opt_theme_color_a33">Aqua</string>
+    <!-- Watch-face editor: ColorOption a22 in themeColor list; pastel multi-colour palette name. Bubble Gum = candy-pink colour name, not candy. -->
     <string name="opt_theme_color_a22">Bubble Gum</string>
 </resources>

@@ -1,69 +1,135 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Face name in the watch-face picker and as the app label (AndroidManifest). "Expedition" names the outdoor-style dial, not a literal journey. -->
     <string name="watch_face_name">Watch Expedition</string>
+    <!-- Watch-face editor label for the theme-colour picker (ColorConfiguration themeColor in watchface.xml). "Color" is the noun: dial colour theme. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pale grey-blue colour shade, not weather fog. -->
     <string name="opt_theme_color_fog">Fog</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a warm red-brown colour shade, not a canyon landform. -->
     <string name="opt_theme_color_canyon">Canyon</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a muted green-brown colour shade, not the olive fruit/oil. -->
     <string name="opt_theme_color_olive">Olive</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a dark black-purple colour shade, not volcanic glass rock. -->
     <string name="opt_theme_color_obsidian">Obsidian</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a vivid pink-red colour shade, not a signal flare or flame. -->
     <string name="opt_theme_color_flare">Flare</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pale green colour shade, not the pistachio nut. -->
     <string name="opt_theme_color_pistachio">Pistachio</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a warm off-white colour shade, not linen fabric. -->
     <string name="opt_theme_color_linen">Linen</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a coral pink-orange colour shade, not the grapefruit fruit. -->
     <string name="opt_theme_color_grapefruit">Grapefruit</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a grey-blue colour shade, not the pigeon bird. -->
     <string name="opt_theme_color_pigeon">Pigeon</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a muted purple-blue colour shade, not dusk as time of day. -->
     <string name="opt_theme_color_dusk">Dusk</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pale blue-white colour shade, not the moonstone gem. -->
     <string name="opt_theme_color_moonstone">Moonstone</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a green colour shade, not the ivy plant. -->
     <string name="opt_theme_color_ivy">Ivy</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pale warm white colour shade, not porcelain ceramic. -->
     <string name="opt_theme_color_porcelain">Porcelain</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a purple-blue colour shade, not the iris flower or eye part. -->
     <string name="opt_theme_color_iris">Iris</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pale yellow-green colour shade, not the lemongrass herb. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pale green colour shade, not the jade gemstone. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a deep blue-purple colour shade, not indigo dye/plant. -->
     <string name="opt_theme_color_indigo">Indigo</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pink colour shade, not the peony flower. -->
     <string name="opt_theme_color_peony">Peony</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): an earthy brown colour shade; "terra" is earth-tone, not land. -->
     <string name="opt_theme_color_terra">Terra</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a grey-beige colour shade, not a pebble stone. -->
     <string name="opt_theme_color_pebble">Pebble</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a muted green colour shade; the default colour, not moss plant. -->
     <string name="opt_theme_color_moss">Moss</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a bright green colour shade, not a meadow grassland. -->
     <string name="opt_theme_color_meadow">Meadow</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): an icy blue colour shade, not a glacier ice mass. -->
     <string name="opt_theme_color_glacier">Glacier</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a blue colour shade, not the Atlantic Ocean. -->
     <string name="opt_theme_color_atlantic">Atlantic</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pink-purple colour shade, not the azalea flower/shrub. -->
     <string name="opt_theme_color_azalea">Azalea</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a vivid pink-red colour shade, not the hibiscus flower. -->
     <string name="opt_theme_color_hibiscus">Hibiscus</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a yellow colour shade, not the sunflower plant. -->
     <string name="opt_theme_color_sunflower">Sunflower</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a red colour shade, not a redeye flight or photo effect. -->
     <string name="opt_theme_color_redeye">Redeye</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pink colour shade, not a flower bloom/blooming. -->
     <string name="opt_theme_color_bloom">Bloom</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a warm orange-brown colour shade, not the autumn season. -->
     <string name="opt_theme_color_autumn">Autumn</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a blue-grey colour shade name; "sonic" is a shade label, not sound. -->
     <string name="opt_theme_color_sonic">Sonic</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pastel pink-blue colour shade, not cotton candy food. -->
     <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pink colour shade, not a rose bush shrub. -->
     <string name="opt_theme_color_rosebush">Rosebush</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pastel pink-cyan colour shade, not ice cream dessert. -->
     <string name="opt_theme_color_icecream">Icecream</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a warm brown colour shade, not cedar tree/wood. -->
     <string name="opt_theme_color_cedar">Cedar</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a bright colour shade name; "jester" is a label, not a clown. -->
     <string name="opt_theme_color_jester">Jester</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a bright colour shade name, not a beach ball toy. -->
     <string name="opt_theme_color_beachball">Beachball</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a bright green colour shade, not ooze/slime as a substance. -->
     <string name="opt_theme_color_ooze">Ooze</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): the system-palette colour shade; "system" is not the OS itself. -->
     <string name="opt_theme_color_system">System</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a dark night-toned colour shade; "nocturnal" means night-toned. -->
     <string name="opt_theme_color_nocturnal">Nocturnal</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a soft pink colour shade, not a flower petal. -->
     <string name="opt_theme_color_petal">Petal</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a bright festive colour shade, not a carnival festival. -->
     <string name="opt_theme_color_carnival">Carnival</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a bright tropical colour shade, not paradise/heaven as a place. -->
     <string name="opt_theme_color_paradise">Paradise</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a vivid dark-toned colour shade name, not a worm/creature. -->
     <string name="opt_theme_color_nightcrawler">Nightcrawler</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a vivid space-toned colour shade; "cosmic" is a shade label, not space. -->
     <string name="opt_theme_color_cosmic">Cosmic</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pastel fantasy colour shade, not the unicorn mythical animal. -->
     <string name="opt_theme_color_unicorn">Unicorn</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a red colour shade, not the Campari aperitif drink. -->
     <string name="opt_theme_color_campari">Campari</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a grey-green colour shade name; "terminus" is a label, not a station. -->
     <string name="opt_theme_color_terminus">Terminus</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pale icy blue-white colour shade, not the act of freezing. -->
     <string name="opt_theme_color_freeze">Freeze</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a blue colour shade, not an underground aquifer water layer. -->
     <string name="opt_theme_color_aquifer">Aquifer</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a silvery grey colour shade, not sterling silver metal/currency. -->
     <string name="opt_theme_color_sterling">Sterling</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a green-blue colour shade, not the parakeet bird. -->
     <string name="opt_theme_color_parakeet">Parakeet</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a bright green colour shade, not chlorophyll leaf pigment itself. -->
     <string name="opt_theme_color_chlorophyll">Chlorophyll</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pale green colour shade, not celadon ceramic glaze itself. -->
     <string name="opt_theme_color_celadon">Celadon</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a vivid red-orange colour shade (spelled Vermillion), not pigment ore. -->
     <string name="opt_theme_color_vermillion">Vermillion</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a warm pale yellow colour shade, not a sunbeam ray of light. -->
     <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a blue-grey colour shade name; "Montauk" is a label, not the place. -->
     <string name="opt_theme_color_montauk">Montauk</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a green colour shade, not algae organisms. -->
     <string name="opt_theme_color_algae">Algae</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a green colour shade, not the kiwi fruit or kiwi bird. -->
     <string name="opt_theme_color_kiwi">Kiwi</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pale icy colour shade; "icy" describes the shade, not ice itself. -->
     <string name="opt_theme_color_icy">Icy</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): an iridescent blue-purple colour shade, not the beetle insect. -->
     <string name="opt_theme_color_beetle">Beetle</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a pink-teal colour shade, not the tourmaline gemstone. -->
     <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a blue-green colour shade, not the peacock bird. -->
     <string name="opt_theme_color_peacock">Peacock</string>
+    <!-- Theme-colour option in editor (ColorOption themeColor in watchface.xml): a navy blue colour shade; "mariner" is a shade label, not a sailor. -->
     <string name="opt_theme_color_mariner">Mariner</string>
 </resources>

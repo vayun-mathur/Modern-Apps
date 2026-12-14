@@ -1,40 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label (AndroidManifest android:label) and face name in the picker. 'Prime' is this face's product name, not a prime number or 'first'. -->
     <string name="watch_face_name">Watch Prime</string>
+    <!-- Label of the theme-colour setting in the watch-face editor: ColorConfiguration 'themeColor' displayName in res/raw/watchface.xml. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Theme-colour option 'graphite' in res/raw/watchface.xml, shown in the watch-face editor. Grey shade; 'Graphite' names the colour, not the mineral. -->
     <string name="opt_theme_color_graphite">Graphite</string>
+    <!-- Theme-colour option 'cloud' in res/raw/watchface.xml, shown in the watch-face editor. Light grey-white shade; 'Cloud' names the colour only. -->
     <string name="opt_theme_color_cloud">Cloud</string>
+    <!-- Theme-colour option 'almond' in res/raw/watchface.xml, shown in the watch-face editor. Warm off-white shade; 'Almond' names the colour, not the nut. -->
     <string name="opt_theme_color_almond">Almond</string>
+    <!-- Theme-colour option 'watermelon' in res/raw/watchface.xml, shown in the watch-face editor. Pink-red shade; names the colour, not the fruit. -->
     <string name="opt_theme_color_watermelon">Watermelon</string>
+    <!-- Theme-colour option 'coral' in res/raw/watchface.xml, shown in the watch-face editor. Salmon pink-orange shade; 'Coral' names the colour only. -->
     <string name="opt_theme_color_coral">Coral</string>
+    <!-- Theme-colour option 'pomelo' in res/raw/watchface.xml, shown in the watch-face editor. Light pink-red shade; names the colour, not the fruit. -->
     <string name="opt_theme_color_pomelo">Pomelo</string>
+    <!-- Theme-colour option 'guava' in res/raw/watchface.xml, shown in the watch-face editor. Pale pink shade; 'Guava' names the colour, not the fruit. -->
     <string name="opt_theme_color_guava">Guava</string>
+    <!-- Theme-colour option 'peach' in res/raw/watchface.xml, shown in the watch-face editor. Soft orange-pink shade; names the colour, not the fruit. -->
     <string name="opt_theme_color_peach">Peach</string>
+    <!-- Theme-colour option 'champagne' in res/raw/watchface.xml, in the watch-face editor. Pale peach-beige shade; names the colour, not the sparkling wine. -->
     <string name="opt_theme_color_champagne">Champagne</string>
+    <!-- Theme-colour option 'chai' in res/raw/watchface.xml, shown in the watch-face editor. Warm tan-brown shade; 'Chai' names the colour, not the tea. -->
     <string name="opt_theme_color_chai">Chai</string>
+    <!-- Theme-colour option 'sand' in res/raw/watchface.xml, shown in the watch-face editor. Sandy tan shade; 'Sand' names the colour, not beach sand. -->
     <string name="opt_theme_color_sand">Sand</string>
+    <!-- Theme-colour option 'honey' in res/raw/watchface.xml, shown in the watch-face editor. Golden-yellow shade; 'Honey' names the colour, not the food. -->
     <string name="opt_theme_color_honey">Honey</string>
+    <!-- Theme-colour option 'melon' in res/raw/watchface.xml, shown in the watch-face editor. Pale yellow-orange shade; names the colour, not the fruit. -->
     <string name="opt_theme_color_melon">Melon</string>
+    <!-- Theme-colour option 'wheat' in res/raw/watchface.xml, shown in the watch-face editor. Pale cream-yellow shade; names the colour, not the grain. -->
     <string name="opt_theme_color_wheat">Wheat</string>
+    <!-- Theme-colour option 'dandelion' in res/raw/watchface.xml, in the watch-face editor. Bright yellow shade; names the colour, not the flower. -->
     <string name="opt_theme_color_dandelion">Dandelion</string>
+    <!-- Theme-colour option 'limoncello' in res/raw/watchface.xml, in the watch-face editor. Pale lemon-yellow shade; names the colour, not the liqueur. -->
     <string name="opt_theme_color_limoncello">Limoncello</string>
+    <!-- Theme-colour option 'lemongrass' in res/raw/watchface.xml, in the watch-face editor. Pale yellow-green shade; names the colour, not the herb. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Theme-colour option 'lime' in res/raw/watchface.xml, shown in the watch-face editor. Yellow-green shade; fruit-named colour, not mineral lime. -->
     <string name="opt_theme_color_lime">Lime</string>
+    <!-- Theme-colour option 'pear' in res/raw/watchface.xml, shown in the watch-face editor. Yellow-green shade; 'Pear' names the colour, not the fruit. -->
     <string name="opt_theme_color_pear">Pear</string>
+    <!-- Theme-colour option 'spearmint' in res/raw/watchface.xml, in the watch-face editor. Pale mint-green shade; names the colour, not the herb. -->
     <string name="opt_theme_color_spearmint">Spearmint</string>
+    <!-- Theme-colour option 'fern' in res/raw/watchface.xml, shown in the watch-face editor. Medium green shade; 'Fern' names the colour, not the plant. -->
     <string name="opt_theme_color_fern">Fern</string>
+    <!-- Theme-colour option 'forest' in res/raw/watchface.xml, shown in the watch-face editor. Dark muted green shade; 'Forest' names the colour only. -->
     <string name="opt_theme_color_forest">Forest</string>
+    <!-- Theme-colour option 'mint' in res/raw/watchface.xml, shown in the watch-face editor. Pale cyan-green shade; 'Mint' names the colour, not the herb. -->
     <string name="opt_theme_color_mint">Mint</string>
+    <!-- Theme-colour option 'jade' in res/raw/watchface.xml, shown in the watch-face editor. Pale green shade; 'Jade' names the colour, not the gemstone. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Theme-colour option 'sage' in res/raw/watchface.xml, shown in the watch-face editor. Pale grey-green shade; 'Sage' names the colour, not the herb. -->
     <string name="opt_theme_color_sage">Sage</string>
+    <!-- Theme-colour option 'stream' in res/raw/watchface.xml, shown in the watch-face editor. Pale blue-cyan shade; 'Stream' names the colour only. -->
     <string name="opt_theme_color_stream">Stream</string>
+    <!-- Theme-colour option 'aqua' in res/raw/watchface.xml, shown in the watch-face editor. Bright cyan shade; 'Aqua' names the colour (Latin 'water'). -->
     <string name="opt_theme_color_aqua">Aqua</string>
+    <!-- Theme-colour option 'sky' in res/raw/watchface.xml, shown in the watch-face editor. Light blue shade; 'Sky' names the colour only. -->
     <string name="opt_theme_color_sky">Sky</string>
+    <!-- Theme-colour option 'ocean' in res/raw/watchface.xml, shown in the watch-face editor. Medium light-blue shade; 'Ocean' names the colour only. -->
     <string name="opt_theme_color_ocean">Ocean</string>
+    <!-- Theme-colour option 'sapphire' in res/raw/watchface.xml, shown in the watch-face editor. Vivid blue shade; names the colour, not the gemstone. -->
     <string name="opt_theme_color_sapphire">Sapphire</string>
+    <!-- Theme-colour option 'amethyst' in res/raw/watchface.xml, shown in the watch-face editor. Violet-blue shade; names the colour, not the gemstone. -->
     <string name="opt_theme_color_amethyst">Amethyst</string>
+    <!-- Theme-colour option 'lilac' in res/raw/watchface.xml, shown in the watch-face editor. Pale purple shade; 'Lilac' names the colour, not the flower. -->
     <string name="opt_theme_color_lilac">Lilac</string>
+    <!-- Theme-colour option 'lavender' in res/raw/watchface.xml, in the watch-face editor. Light purple shade; names the colour, not the flower/herb. -->
     <string name="opt_theme_color_lavender">Lavender</string>
+    <!-- Theme-colour option 'flamingo' in res/raw/watchface.xml, shown in the watch-face editor. Pink-purple shade; names the colour, not the bird. -->
     <string name="opt_theme_color_flamingo">Flamingo</string>
+    <!-- Theme-colour option 'bubble_gum' in res/raw/watchface.xml, in the watch-face editor. Bright pink shade; names the colour, not chewing gum. -->
     <string name="opt_theme_color_bubble_gum">Bubble Gum</string>
 </resources>

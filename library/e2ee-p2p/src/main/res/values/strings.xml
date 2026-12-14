@@ -1,4 +1,4 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- Shared library: E2EE P2P encrypted messaging - App name placeholder, required by manifest, not user-visible -->
+    <!-- Manifest label placeholder for :library:e2ee-p2p (E2EE peer-to-peer messaging); 'App' is a generic placeholder, not a product name or user-visible title. -->
     <string name="app_name">App</string>
 </resources>

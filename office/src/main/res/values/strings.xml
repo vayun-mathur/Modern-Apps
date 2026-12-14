@@ -1,586 +1,607 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name displayed in launcher -->
+    <!-- Launcher/home: app name. "Office" is the product name, not a workplace office. -->
     <string name="app_name">Office</string>
-    <!-- MainActivity: Button to open document via system picker. Verb phrase. -->
+    <!-- Home/document shell: button opening a file via picker. Verb phrase; "document" means a file, not paperwork in general. -->
     <string name="open_document">Open Document</string>
-    <!-- Section header: Document info/properties panel. Noun. -->
+    <!-- OfficeDocumentUtils: document properties panel header. Noun; info about the open file. -->
     <string name="document_info">Info</string>
-    <!-- Metadata field: Title. Noun. -->
+    <!-- OfficeDocumentUtils: metadata field label for the document title. Noun, not a person's title. -->
     <string name="meta_title">Title</string>
-    <!-- Metadata field: Author. Noun. -->
+    <!-- OfficeDocumentUtils: metadata field label for document author. Noun. -->
     <string name="meta_author">Author</string>
-    <!-- Metadata field: Created timestamp. Noun. -->
+    <!-- OfficeDocumentUtils: metadata label for creation date/time. Past participle, not a button. -->
     <string name="meta_created">Created</string>
-    <!-- Metadata field: Modified timestamp. Noun. -->
+    <!-- OfficeDocumentUtils: metadata label for last-modified date/time. Past participle. -->
     <string name="meta_modified">Modified</string>
-    <!-- Metadata field: Subject. Noun. -->
+    <!-- OfficeDocumentUtils: metadata field label for subject line. Noun, not a school subject. -->
     <string name="meta_subject">Subject</string>
-    <!-- Metadata field: Description. Noun. -->
+    <!-- OfficeDocumentUtils: metadata field label for description. Noun. -->
     <string name="meta_description">Description</string>
-    <!-- Metadata field: Keywords. Noun. -->
+    <!-- OfficeDocumentUtils: metadata field label for keywords. Plural noun. -->
     <string name="meta_keywords">Keywords</string>
-    <!-- Metadata field: Page count. Noun. -->
+    <!-- OfficeDocumentUtils: metadata label for page count. "Pages" means document pages, not web pages. -->
     <string name="meta_pages">Pages</string>
-    <!-- Metadata field: Word count. Noun. -->
+    <!-- OfficeDocumentUtils: metadata label for word count. "Words" means text words counted. -->
     <string name="meta_words">Words</string>
-    <!-- Button: Close search UI. Verb. -->
+    <!-- Find bar/image viewer/share dialog: button closing that overlay. "Close" here means dismiss the UI, not close the document file. -->
     <string name="close_search">Close</string>
-    <!-- Hint: Search within document. Verb phrase. -->
+    <!-- OfficeDocumentFindBars: search field hint. "Search" here is a verb: find text in the document, not a noun. -->
     <string name="search_hint">Search</string>
-    <!-- Tab title: Document outline/bookmarks. Noun. -->
+    <!-- OfficeOutlinePane/View menu: document outline pane. "Outline" here means heading/bookmark structure, not table of contents or a drawn outline. -->
     <string name="outline">Outline</string>
-    <!-- Dialog title: Unsaved changes warning -->
+    <!-- DocumentOverlaySections: unsaved-changes dialog title. Changes not yet saved to a file. -->
     <string name="unsaved_changes">Unsaved Changes</string>
-    <!-- Dialog message: Ask to save before leaving -->
+    <!-- DocumentOverlaySections: unsaved-changes dialog body asking whether to save before leaving. -->
     <string name="unsaved_changes_message">Save changes before leaving?</string>
-    <!-- Button: Discard changes. Verb. -->
+    <!-- DocumentOverlaySections: button discarding unsaved edits. Verb; discard changes, not delete the file. -->
     <string name="discard">Discard</string>
-    <!-- Hint: Replace field in find/replace bar -->
+    <!-- OfficeDocumentFindBars: replace-field placeholder in find/replace. Hint text, verb phrase implied. -->
     <string name="replace_hint">Replace with…</string>
-    <!-- Button: Print document. Verb. -->
+    <!-- OfficeDocumentMenuBar File menu: print the document. Verb. -->
     <string name="print_doc">Print</string>
 
-    <!-- DocumentViews: GoToSlideDialog label for valid range. %1$s=total slide count e.g. "10" -->
+    <!-- GoToSlideDialog: field label with valid range. %1$s is total slide count, e.g. 10. -->
     <string name="slide_number_1">Slide number (1-<xliff:g id="total" example="10">%1$s</xliff:g>)</string>
-    <!-- DocumentViews: Header section label. Noun. -->
+    <!-- HeaderFooterDialog/Insert menu: page header section label. "Header" here means top-of-page area, not a heading style. -->
     <string name="header">Header</string>
-    <!-- DocumentViews: Chart series input format hint -->
+    <!-- ChartEditorDialog: chart series input hint showing Name: v1, v2 format. -->
     <string name="series_name_v1_v2">Series (Name: v1, v2, …)</string>
-    <!-- DocumentViews: Spreadsheet freeze panes action. Verb. -->
+    <!-- SpreadsheetSections: freeze panes action. "Freeze" here means lock rows/columns on screen, not freeze the app or lock the sheet. -->
     <string name="freeze">Freeze</string>
-    <!-- DocumentViews: Menu item to insert comment. Verb phrase. -->
+    <!-- CommentDialog/Insert menu: insert a document comment. Verb phrase. -->
     <string name="insert_comment">Insert Comment</string>
-    <!-- DocumentViews: Empty state for presentation with no slides -->
+    <!-- PresentationViews: empty state when a presentation has no slides. -->
     <string name="empty_presentation">Empty presentation</string>
-    <!-- DocumentViews: Suffix label for sheet list. Noun. -->
+    <!-- SpreadsheetSections: delete-sheet button ("- Sheet", in error colour). "Sheet" means a worksheet, not paper; "-" means remove. -->
     <string name="sheet_1">- Sheet</string>
-    <!-- DocumentViews: Dialog title for font size -->
+    <!-- FontSizePickerDialog: dialog title for font size. Noun phrase. -->
     <string name="font_size_1">Font Size</string>
-    <!-- DocumentViews: SortDialog label for valid column index range. %1$s=max index e.g. 4 -->
+    <!-- SortDialog: label with valid column-index range. %1$s is max index, e.g. 4. -->
     <string name="column_index_0">Column index (0-<xliff:g id="max_index" example="4">%1$s</xliff:g>)</string>
-    <!-- DocumentViews: Spreadsheet unfreeze panes. Verb. -->
+    <!-- SpreadsheetSections: unfreeze panes action. Opposite of freeze panes; unlock scrolling rows/columns. -->
     <string name="unfreeze">Unfreeze</string>
-    <!-- DocumentViews: Action to sort rows. Verb phrase. -->
+    <!-- SortDialog: sort spreadsheet rows action. Verb phrase. -->
     <string name="sort_rows">Sort Rows</string>
-    <!-- DocumentViews: Action to edit selected image. Verb phrase. -->
+    <!-- OdfImageViews: edit the selected image. Verb phrase. -->
     <string name="edit_image">Edit Image</string>
-    <!-- DocumentViews: Button Sort. Verb. -->
+    <!-- SortDialog/SpreadsheetSections: sort action/button. "Sort" here means order rows/data, a verb, not a kind/type. -->
     <string name="sort">Sort</string>
-    <!-- DocumentViews: Field label for hyperlink display text. Noun. -->
+    <!-- InsertHyperlinkDialog: field label for hyperlink display text. The visible link text, not the URL. -->
     <string name="display_text">Display Text</string>
-    <!-- DocumentViews: Empty state for spreadsheet -->
+    <!-- SpreadsheetViews: empty state for a spreadsheet with no content. -->
     <string name="empty_spreadsheet">Empty spreadsheet</string>
-    <!-- DocumentViews: Placeholder for image element in text -->
+    <!-- OdfImageView/document body: placeholder text for an embedded image element. -->
     <string name="image">[Image]</string>
-    <!-- DocumentViews: Suffix label for column. Abbreviation. -->
+    <!-- SpreadsheetSections: delete-column button ("- Col") shown while editing a cell. "Col" means a spreadsheet column; "-" means remove. -->
     <string name="col">- Col</string>
-    <!-- DocumentViews: Button Go to navigate. Verb. -->
+    <!-- GoToSlideDialog/comments: Go button navigating to the entered target. Verb. -->
     <string name="go">Go</string>
-    <!-- DocumentViews: DrawingView page indicator. %1$s=current page 1-indexed e.g. 2, %2$s=total pages e.g. 5 -->
+    <!-- DrawingViews: page indicator. %1$s is current page, %2$s is total pages. -->
     <string name="page_of">Page <xliff:g id="current_page" example="2">%1$s</xliff:g> of <xliff:g id="total_pages" example="5">%2$s</xliff:g></string>
-    <!-- DocumentViews: Menu insert footnote. Verb phrase. -->
+    <!-- FootnoteDialog/Insert menu: insert a footnote. Verb phrase. -->
     <string name="insert_footnote">Insert Footnote</string>
-    <!-- DocumentViews: Menu item Replace with ellipsis -->
+    <!-- Find/replace bar and image views: Replace action with ellipsis. Verb; replace text or an image, not a substitute person. -->
     <string name="replace">Replace…</string>
-    <!-- DocumentViews: Suffix label for row -->
+    <!-- SpreadsheetSections: delete-row button ("- Row") shown while editing a cell. "Row" means a spreadsheet row; "-" means remove. -->
     <string name="row">- Row</string>
-    <!-- DocumentViews: Button to add bookmark. Verb phrase. -->
+    <!-- AddBookmarkDialog: add an in-document bookmark. "Bookmark" here means a document anchor, not a browser favourite. -->
     <string name="add_bookmark">Add Bookmark</string>
-    <!-- DocumentViews: Auto-save toggle label. Noun phrase. -->
+    <!-- SettingsDialog: auto-save toggle label. Automatically save the document; noun phrase used as a switch label. -->
     <string name="auto_save">Auto-save</string>
-    <!-- DocumentViews: Menu insert hyperlink. Verb phrase. -->
+    <!-- InsertHyperlinkDialog: insert a hyperlink. Verb phrase. -->
     <string name="insert_hyperlink">Insert Hyperlink</string>
-    <!-- DocumentViews: Button duplicate short. Verb abbreviation. -->
+    <!-- Presentation/text/cell format: duplicate button, shortened. "Dup" abbreviates Duplicate (make a copy), verb. -->
     <string name="dup">Dup</string>
-    <!-- DocumentViews: Label for rows selector. Noun. -->
+    <!-- InsertTableDialog: rows count label. "Rows" means table/spreadsheet rows. -->
     <string name="rows">Rows</string>
-    <!-- DocumentViews: Field label URL. Noun. -->
+    <!-- InsertHyperlinkDialog: URL field label. The link address, not display text. -->
     <string name="url">URL</string>
-    <!-- DocumentViews: Menu special character. Noun phrase. -->
+    <!-- SpecialCharsDialog/Insert menu: special character picker entry. A single glyph/symbol, not a person. -->
     <string name="special_character">Special Character</string>
-    <!-- DocumentViews: Menu insert table. Verb phrase. -->
+    <!-- InsertTableDialog/Insert menu: insert a table. "Table" here means a grid of rows/columns, not furniture. -->
     <string name="insert_table">Insert Table</string>
-    <!-- DocumentViews: Menu rename sheet. Verb phrase. -->
+    <!-- SpreadsheetSections: rename worksheet action. "Sheet" means a spreadsheet worksheet. -->
     <string name="rename_sheet">Rename Sheet</string>
-    <!-- DocumentViews: Label columns. Noun. -->
+    <!-- InsertTableDialog: columns count label. Table/spreadsheet columns, plural noun. -->
     <string name="columns">Columns</string>
-    <!-- DocumentViews: Default font size setting. %1$s=size in pt e.g. 12 -->
+    <!-- SettingsDialog: default font size setting. %1$s is size in points, e.g. 12. -->
     <string name="default_font_size_pt">Default Font Size: <xliff:g id="size" example="12">%1$s</xliff:g>pt</string>
-    <!-- DocumentViews: Button add text box. Noun with plus. -->
+    <!-- PresentationViews: add-text-box button with plus. "+ Text" adds a text box, not a text message. -->
     <string name="text">+ Text</string>
-    <!-- DocumentViews: Button add row. Noun with plus. -->
+    <!-- SpreadsheetSections: add-row button with plus. Adds a spreadsheet row. -->
     <string name="row_1">+ Row</string>
-    <!-- DocumentViews: Empty drawing placeholder -->
+    <!-- DrawingViews: empty state for a drawing with no content. -->
     <string name="empty_drawing">Empty drawing</string>
-    <!-- DocumentViews: PresentationView slide indicator. %1$s=current slide 1-indexed e.g. 2, %2$s=total e.g. 10 -->
+    <!-- PresentationViews: slide indicator. %1$s is current slide, %2$s is total slides. -->
     <string name="slide_of">Slide <xliff:g id="current" example="2">%1$s</xliff:g> of <xliff:g id="total" example="10">%2$s</xliff:g></string>
-    <!-- DocumentViews: Field label Order with colon. Noun. -->
+    <!-- SortDialog: sort-order field label with colon. "Order" here means sorting sequence, not a command or purchase order. -->
     <string name="order">Order:</string>
-    <!-- DocumentViews: Button/dialog title Go to Slide. Verb phrase. -->
+    <!-- GoToSlideDialog: dialog title/button to jump to a slide number. Verb phrase. -->
     <string name="go_to_slide">Go to Slide</string>
-    <!-- DocumentViews: Field label footnote text. Noun. -->
+    <!-- FootnoteDialog: footnote text field label. Noun phrase. -->
     <string name="footnote_text">Footnote text</string>
-    <!-- DocumentViews: Footer section label. Noun. -->
+    <!-- HeaderFooterDialog: page footer section label. Bottom-of-page area, noun. -->
     <string name="footer">Footer</string>
-    <!-- DocumentViews: Button add slide with plus -->
+    <!-- PresentationViews: add-slide button with plus. Adds a presentation slide. -->
     <string name="slide_1">+ Slide</string>
-    <!-- DocumentViews: Button add column with plus -->
+    <!-- SpreadsheetSections: add-column button with plus, abbreviated Col for column. -->
     <string name="col_1">+ Col</string>
-    <!-- DocumentViews: Field label Type with colon. Noun. -->
+    <!-- ChartEditorDialog: chart type field label with colon. "Type" here means chart kind, not typing text. -->
     <string name="type">Type:</string>
-    <!-- DocumentViews: Hint for chart categories comma separated -->
+    <!-- ChartEditorDialog: chart categories input hint, comma-separated list. -->
     <string name="categories_comma_separated">Categories (comma separated)</string>
-    <!-- DocumentViews: Placeholder for empty table -->
+    <!-- TableView: placeholder for a table with no cells/content. "Table" means a document grid, not furniture. -->
     <string name="empty_table">(empty table)</string>
-    <!-- DocumentViews: Button crop image. Verb. -->
+    <!-- FullScreenImage: crop image action. Verb; trim image edges, not an agricultural crop. -->
     <string name="crop">Crop</string>
-    <!-- DocumentViews: Menu header & footer dialog -->
+    <!-- HeaderFooterDialog: header and footer dialog/menu title. Page top/bottom areas. -->
     <string name="header_footer_1">Header &amp; Footer</string>
-    <!-- DocumentViews: Field label interval seconds for slide transition -->
+    <!-- SettingsDialog/slide settings: interval field in seconds, e.g. slideshow timing. -->
     <string name="interval_seconds">Interval (seconds)</string>
-    <!-- MainActivity: Label for your device ID. Noun phrase with colon. -->
+    <!-- Online screens/share dialog: label for this device's sharing ID, with colon in this variant. -->
     <string name="your_device_id">Your device ID:</string>
-    <!-- MainActivity: Explanation of enabling online sharing. -->
+    <!-- OfficeEnableOnlineDialog: explanation that enabling sharing generates encryption keys and registers the device. -->
     <string name="sharing_online_generates_your_encryption">Generates encryption keys and registers this device.</string>
-    <!-- MainActivity: Field label file name. Noun. -->
+    <!-- Insert menu fields: file-name field/label. The document file's name, noun phrase. -->
     <string name="file_name">File name</string>
-    <!-- MainActivity: Label comment. Noun. -->
+    <!-- CommentDialog/cell/comments overlays: comment label. A document annotation, noun; not a code comment. -->
     <string name="comment">Comment</string>
-    <!-- MainActivity: Button share online. Verb phrase. -->
+    <!-- Document menu/share dialog: share the document online via the relay. Verb phrase. -->
     <string name="share_online">Share online</string>
-    <!-- MainActivity: Export format HTML with ellipsis -->
+    <!-- OfficeExportMenu: export as HTML (.html) menu item, with ellipsis. -->
     <string name="html_html">HTML (.html)…</string>
-    <!-- MainActivity: Label chart. Noun. -->
+    <!-- Bottom bar/Insert menu: chart label/entry. A data chart/graph, noun, not a map/chart in other senses. -->
     <string name="chart">Chart</string>
-    <!-- MainActivity: Export format Markdown with ellipsis -->
+    <!-- OfficeExportMenu: export as Markdown (.md) menu item, with ellipsis. -->
     <string name="markdown_md">Markdown (.md)…</string>
-    <!-- MainActivity: Button reject tracked change. Verb. -->
+    <!-- OfficeChangesOverlays: reject a tracked change. Verb; refuse that edit, not reject a person. -->
     <string name="reject">Reject</string>
-    <!-- MainActivity: Button go to location. Verb phrase. -->
+    <!-- GoToSlide/comments: go-to navigation label. Jump to a slide/place, verb phrase. -->
     <string name="go_to">Go to</string>
-    <!-- MainActivity: Button accept tracked change. Verb. -->
+    <!-- OfficeChangesOverlays: accept a tracked change. Verb; approve that edit. -->
     <string name="accept">Accept</string>
-    <!-- MainActivity: Button new doc short. Noun phrase. -->
+    <!-- HomeScreen: create a new document button, shortened Doc. Noun phrase. -->
     <string name="new_doc">New Doc</string>
-    <!-- MainActivity: Menu export as text. Verb phrase. -->
+    <!-- OfficeExportMenu: export document as plain text. Verb phrase. -->
     <string name="export_as_text">Export as Text</string>
-    <!-- MainActivity: Menu insert. Verb. -->
+    <!-- Insert menus/dialogs: Insert menu/action. Verb; add an element to the document, not insert a physical object elsewhere. -->
     <string name="insert">Insert</string>
-    <!-- MainActivity: Button enable sharing. Verb. -->
+    <!-- OfficeEnableOnlineDialog/online screens: enable online sharing button. Verb. -->
     <string name="enable">Enable</string>
-    <!-- MainActivity: Button manage access. Verb. -->
+    <!-- OfficeShareMembers: manage access/members button. Verb; administer sharing, not a manager person. -->
     <string name="manage">Manage</string>
-    <!-- MainActivity: Button new slides short. Noun phrase. -->
+    <!-- HomeScreen: create a new presentation. "Slides" means presentation slides; noun phrase, shortened. -->
     <string name="new_slides">New Slides</string>
-    <!-- MainActivity: Dialog title Enable online sharing question -->
+    <!-- OfficeEnableOnlineDialog: confirmation dialog title asking to enable online sharing. -->
     <string name="enable_online_sharing">Enable online sharing?</string>
-    <!-- MainActivity: Dialog title export to non-ODF warning -->
+    <!-- DocumentOverlaySections: dialog title warning about exporting to a non-ODF format. -->
     <string name="export_to_non_odf_format">Export to non-ODF format</string>
-    <!-- MainActivity: Field label page count. Noun. -->
+    <!-- Insert fields: page-count field label. Number of pages, noun phrase. -->
     <string name="page_count">Page count</string>
-    <!-- MainActivity: Menu page break insertion. Noun. -->
+    <!-- Insert menu: insert a page break. A break forcing a new page, not a pause/rest. -->
     <string name="page_break">Page break</string>
-    <!-- MainActivity: Status text online sharing is off -->
+    <!-- OfficeOnlineScreens: status text that online sharing is disabled. -->
     <string name="online_sharing_is_off">Online sharing is off</string>
-    <!-- MainActivity: Menu header & footer with ellipsis -->
+    <!-- Insert menu/HeaderFooterDialog: header and footer menu item with ellipsis. Page top/bottom areas. -->
     <string name="header_footer">Header &amp; footer…</string>
-    <!-- MainActivity: Field label recipient device ID -->
+    <!-- ShareOnlineDialog: recipient device ID field label for sharing. -->
     <string name="recipient_device_id">Recipient device ID</string>
-    <!-- MainActivity: Status bar full stats. %1$s=words count e.g. 120, %2$s=chars count e.g. 650, %3$s=reading time min e.g. 1 -->
+    <!-- Find/word-count bar: full stats line. %1$s words, %2$s characters, %3$s reading minutes. -->
     <string name="words_characters_min_read"><xliff:g id="words" example="120">%1$s</xliff:g> words · <xliff:g id="characters" example="650">%2$s</xliff:g> characters · ~<xliff:g id="minutes" example="1">%3$s</xliff:g> min read</string>
-    <!-- MainActivity: Section header speaker notes. Noun. -->
+    <!-- Presentation views/slide overlays: speaker notes section. Notes for the presenter, not audio speakers. -->
     <string name="speaker_notes">Speaker notes</string>
-    <!-- MainActivity: Menu table of contents. Noun. -->
+    <!-- Insert menu: insert a table of contents. "Table" here is part of the fixed phrase contents list, not a grid or furniture. -->
     <string name="table_of_contents">Table of contents</string>
-    <!-- MainActivity: Export format CSV with ellipsis -->
+    <!-- OfficeExportMenu: export as CSV menu item, with ellipsis. -->
     <string name="csv">CSV…</string>
-    <!-- MainActivity: Menu Export with submenu arrow -->
+    <!-- Document menu/export menu: Export submenu label with submenu arrow. Verb used as menu name. -->
     <string name="export">Export ▸</string>
-    <!-- MainActivity: Toggle zoom text only. Verb phrase. -->
+    <!-- View menu: zoom text toggle/action. Enlarge on-screen text, verb phrase; not a Zoom call. -->
     <string name="zoom_text">Zoom text</string>
-    <!-- MainActivity: Button make user viewer role. Verb phrase. -->
+    <!-- OfficeShareMembers: change a collaborator's role to viewer. Viewer can view but not edit. -->
     <string name="make_viewer">Make viewer</string>
-    <!-- MainActivity: Menu share online with ellipsis alternative -->
+    <!-- Document menu: Share online menu item with ellipsis (opens dialog). -->
     <string name="share_online_1">Share online…</string>
-    <!-- OnlineTab/ShareOnlineDialog: Button that opens the share sheet with a join link. Verb phrase -->
+    <!-- Online screens/share dialog: button sharing an invite/join link. Verb phrase; share the link, not a chain link. -->
     <string name="share_link">Share link</string>
-    <!-- OnlineTab/ShareOnlineDialog: Title of the share chooser for the join link. Noun phrase -->
+    <!-- Online screens/share dialog: share-sheet chooser title for the Office invite link. -->
     <string name="share_link_chooser">Share Office invite</string>
-    <!-- OnlineTab: Header for the inbound join-requests section. Noun -->
+    <!-- OnlineTab/OfficeOnlineScreens: inbound join-requests section header. Requests to join documents. -->
     <string name="requests_header">Requests</string>
-    <!-- OnlineTab: Button to approve a join request. Verb -->
+    <!-- OfficeOnlineScreens: approve a join request button. Verb. -->
     <string name="approve">Approve</string>
-    <!-- OnlineTab: Button to deny a join request. Verb -->
+    <!-- OfficeOnlineScreens: deny a join request button. Verb; refuse access. -->
     <string name="deny">Deny</string>
-    <!-- OnlineTab: A join request line: %1$s = requester, %2$s = document title. Sentence -->
+    <!-- OfficeOnlineScreens: join-request line. %1$s is requester, %2$s is document title. -->
     <string name="request_wants_to_join">%1$s wants to join \"%2$s\"</string>
-    <!-- MainActivity: Toast while a join request is being sent. Sentence -->
+    <!-- MainActivity: toast while sending a join request. In-progress status. -->
     <string name="join_request_sending">Requesting access…</string>
-    <!-- MainActivity: Toast when a join request was delivered. Sentence -->
+    <!-- MainActivity: toast that a join request was sent and awaits owner approval. -->
     <string name="join_request_sent">Request sent. Waiting for owner approval.</string>
-    <!-- MainActivity: Toast when a join request could not be delivered. Sentence -->
+    <!-- MainActivity: toast that a join request could not be sent; check connection. -->
     <string name="join_request_failed">Couldn\'t send request. Check connection.</string>
-    <!-- Sync: Message when pushing local edits failed; they are kept and retried. Sentence -->
+    <!-- OfficeViewModelSyncB: sync status when pushing local edits failed and will retry. Sentence shown to user. -->
     <string name="sync_push_failed_retrying">Couldn\'t sync changes. Will retry.</string>
-    <!-- Sync: Message when pulling collaborators' edits failed; will retry. Sentence -->
+    <!-- OfficeViewModelSyncB: sync status when fetching collaborators' edits failed and will retry. -->
     <string name="sync_pull_failed_retrying">Couldn\'t fetch changes. Will retry.</string>
-    <!-- MainActivity: Menu image with ellipsis -->
+    <!-- Bottom bar/Insert menu: Image menu item with ellipsis. Opens image insertion; noun. -->
     <string name="image_1">Image…</string>
-    <!-- MainActivity: Menu insert time field -->
+    <!-- Insert menu fields: insert time field. "Time" here is a document field showing time, not a duration control. -->
     <string name="time_field">Time (field)</string>
-    <!-- MainActivity: Empty state for online docs -->
+    <!-- OfficeOnlineScreens: empty state for the online documents list. -->
     <string name="no_online_documents_yet_open_a_document">No online documents yet.</string>
-    <!-- MainActivity: Export format Word docx with ellipsis -->
+    <!-- OfficeExportMenu: export as Word (.docx) menu item, with ellipsis. -->
     <string name="word_docx">Word (.docx)…</string>
-    <!-- MainActivity: Menu View. Noun. -->
+    <!-- OfficeDocumentMenuBar: View menu title. "View" here is a noun (the menu), not the verb to look at something. -->
     <string name="view">View</string>
-    <!-- MainActivity: Export format PDF with ellipsis -->
+    <!-- OfficeExportMenu: export as PDF (.pdf) menu item, with ellipsis. -->
     <string name="pdf_pdf">PDF (.pdf)…</string>
-    <!-- MainActivity: Label for your device ID on the Online tab -->
+    <!-- OfficeOnlineScreens Online tab: label for your device ID shown for sharing. Short label variant. -->
     <string name="your_device_id_share_this_so_others_can">Your device ID</string>
-    <!-- MainActivity: Menu insert title field -->
+    <!-- Insert menu fields: insert title field. "Title" means the document title field, not a job title. -->
     <string name="title_field">Title (field)</string>
-    <!-- MainActivity: Button resolve comment. Verb. -->
+    <!-- OfficeCommentsOverlays: resolve a comment/thread button. "Resolve" here means mark as resolved, not solve a puzzle or problem. -->
     <string name="resolve">Resolve</string>
-    <!-- MainActivity: Menu insert horizontal line -->
+    <!-- Insert menu: insert a horizontal line/rule. A drawn separator line, noun phrase. -->
     <string name="horizontal_line">Horizontal line</string>
-    <!-- MainActivity: Menu insert date field -->
+    <!-- Insert menu fields: insert date field. A document field showing the date. -->
     <string name="date_field">Date (field)</string>
-    <!-- MainActivity: Warning dialog when exporting outside ODF loses formatting -->
+    <!-- DocumentOverlaySections: warning that formatting may be lost when exporting outside ODF. -->
     <string name="some_formatting_and_features_may_be_lost">Some formatting may be lost outside ODF.</string>
-    <!-- MainActivity: Button Next with arrow -->
+    <!-- Drawing/presentation/find/slideshow: Next button with arrow. Move to next item, not next in a queue elsewhere. -->
     <string name="next">Next ▶</string>
-    <!-- MainActivity: Menu Save As with ellipsis -->
+    <!-- OfficeDocumentMenuBar File menu: Save As menu item. Save under a new name/location; verb phrase, not Save. -->
     <string name="save_as_1">Save As…</string>
-    <!-- MainActivity: Export format Excel xlsx with ellipsis -->
+    <!-- OfficeExportMenu: export as Excel (.xlsx) menu item, with ellipsis. -->
     <string name="excel_xlsx">Excel (.xlsx)…</string>
-    <!-- MainActivity: Menu track changes with ellipsis -->
+    <!-- Document menu: Track changes menu item with ellipsis. Record edits, verb phrase; not tracking a package. -->
     <string name="track_changes">Track changes…</string>
-    <!-- MainActivity: Export format PowerPoint pptx with ellipsis -->
+    <!-- OfficeExportMenu: export as PowerPoint (.pptx) menu item, with ellipsis. -->
     <string name="powerpoint_pptx">PowerPoint (.pptx)…</string>
-    <!-- MainActivity: Dialog title tracked changes with count. %1$s=number of changes e.g. 3 -->
+    <!-- OfficeChangesOverlays: tracked-changes title with count. %1$s is number of recorded edits. -->
     <string name="tracked_changes">Tracked changes (<xliff:g id="count" example="3">%1$s</xliff:g>)</string>
-    <!-- MainActivity: Menu insert page number field -->
+    <!-- Insert menu fields: insert page-number field. Noun phrase. -->
     <string name="page_number">Page number</string>
-    <!-- MainActivity: Label for single page or slide count option. Noun/Number. -->
+    <!-- OfficeDocumentFindBars Replace bar: replace-one button beside All. "One" here means replace a single occurrence, not the numeral as a count label alone. -->
     <string name="one">One</string>
-    <!-- MainActivity: Menu Comment with ellipsis -->
+    <!-- Cell format/Insert menu: Comment menu item with ellipsis. Add/view a document comment. -->
     <string name="comment_1">Comment…</string>
-    <!-- MainActivity: Export format EPUB with ellipsis -->
+    <!-- OfficeExportMenu: export as EPUB (.epub) menu item, with ellipsis. -->
     <string name="epub_epub">EPUB (.epub)…</string>
-    <!-- MainActivity: Field label row height in px -->
+    <!-- OfficeCellOverlays: row-height field in pixels. Spreadsheet/table row height. -->
     <string name="row_height_px">Row height (px)</string>
-    <!-- MainActivity: Label notes for current slide -->
+    <!-- OfficeSlideOverlays: speaker-notes label for the current slide. -->
     <string name="notes_for_this_slide">Notes for this slide</string>
-    <!-- MainActivity: Menu page setup with ellipsis -->
+    <!-- Document menu/page-setup overlay: Page setup menu item with ellipsis. Page layout settings. -->
     <string name="page_setup">Page setup…</string>
-    <!-- MainActivity: Menu Comments with ellipsis -->
+    <!-- Comments overlay/Document menu: Comments menu item with ellipsis. Document annotations, plural. -->
     <string name="comments">Comments…</string>
-    <!-- MainActivity: Menu page setup without ellipsis -->
+    <!-- OfficePageSetupOverlays: Page setup title without ellipsis. Page layout settings. -->
     <string name="page_setup_1">Page setup</string>
-    <!-- MainActivity: Label cell comment in spreadsheet -->
+    <!-- OfficeCellOverlays: spreadsheet cell comment label. Annotation on one cell, noun phrase. -->
     <string name="cell_comment">Cell comment</string>
-    <!-- MainActivity: App description subtitle: ODF Viewer & Editor -->
+    <!-- HomeScreen: app subtitle describing an OpenDocument viewer and editor. -->
     <string name="open_document_format_viewer_editor">Open Document Format Viewer &amp; Editor</string>
-    <!-- MainActivity: Button make user owner. Verb phrase. -->
+    <!-- OfficeShareMembers: make a collaborator the document owner. Verb phrase; transfer ownership role. -->
     <string name="make_owner">Make owner</string>
-    <!-- MainActivity: Export format Rich Text RTF with ellipsis -->
+    <!-- OfficeExportMenu: export as Rich Text (.rtf) menu item, with ellipsis. -->
     <string name="rich_text_rtf">Rich Text (.rtf)…</string>
-    <!-- MainActivity: Field label Margins. Noun. -->
+    <!-- OfficePageSetupOverlays: margins field/section label. Page margins, plural noun; not profit margins. -->
     <string name="margins">Margins</string>
-    <!-- MainActivity: Button reject all changes. Verb phrase. -->
+    <!-- OfficeChangesOverlays: reject all tracked changes button. Verb phrase. -->
     <string name="reject_all">Reject all</string>
-    <!-- MainActivity: Button Previous with arrow -->
+    <!-- Drawing/presentation/find/slideshow: Previous button with arrow, shortened Prev. Previous item. -->
     <string name="prev">◀ Prev</string>
-    <!-- MainActivity: Button Export. Verb. -->
+    <!-- DocumentOverlaySections: Export button/dialog action. Verb, no submenu arrow in this variant. -->
     <string name="export_1">Export</string>
-    <!-- MainActivity: Role label viewer lowercase -->
+    <!-- ShareOnlineDialog: viewer role label, lowercase. A collaborator who can view but not edit; not a file viewer app. -->
     <string name="viewer">viewer</string>
-    <!-- MainActivity: Status synced to cloud -->
+    <!-- OfficeDocumentMenuBar: status that the document is synced. Past participle status; cloud means online storage/relay. -->
     <string name="synced_to_cloud">Synced to cloud</string>
-    <!-- MainActivity: Export format Flat ODF with ellipsis -->
+    <!-- OfficeExportMenu: export as Flat ODF menu item, with ellipsis. Single-file ODF XML format. -->
     <string name="flat_odf">Flat ODF…</string>
-    <!-- MainActivity: Field label column width in px -->
+    <!-- OfficeCellOverlays: column-width field in pixels. Spreadsheet/table column width. -->
     <string name="column_width_px">Column width (px)</string>
-    <!-- MainActivity: Section header bookmarks. Noun. -->
+    <!-- OfficeOutlinePane: bookmarks section header. In-document bookmarks/anchors, not browser favourites. -->
     <string name="bookmarks">Bookmarks</string>
-    <!-- MainActivity: Field label Role with colon -->
+    <!-- ShareOnlineDialog: role field label with colon. Collaborator permission role, not an acting role. -->
     <string name="role">Role:</string>
-    <!-- MainActivity: Export format TSV with ellipsis -->
+    <!-- OfficeExportMenu: export as TSV menu item, with ellipsis. Tab-separated values. -->
     <string name="tsv">TSV…</string>
-    <!-- MainActivity: Menu special character with ellipsis alternative -->
+    <!-- Insert menu: Special character menu item with ellipsis. Opens glyph picker; variant with ellipsis. -->
     <string name="special_character_1">Special character…</string>
-    <!-- MainActivity: Status bar short stats. %1$s=words e.g. 120, %2$s=chars e.g. 650, %3$s=min e.g. 1 -->
+    <!-- OfficeDocumentMenuBar status: short stats line. %1$s words, %2$s chars, %3$s minutes, abbreviated. -->
     <string name="words_chars_min"><xliff:g id="words" example="120">%1$s</xliff:g> words · <xliff:g id="chars" example="650">%2$s</xliff:g> chars · ~<xliff:g id="minutes" example="1">%3$s</xliff:g> min</string>
-    <!-- MainActivity: Export format Text txt with ellipsis -->
+    <!-- OfficeExportMenu: export as Text (.txt) menu item, with ellipsis. Plain text file. -->
     <string name="text_txt">Text (.txt)…</string>
-    <!-- MainActivity: Field label paper size. Noun. -->
+    <!-- OfficePageSetupOverlays: paper size field label. Physical page size, noun phrase; paper means page sheet. -->
     <string name="paper_size">Paper size</string>
-    <!-- MainActivity: Button make user editor. Verb phrase. -->
+    <!-- OfficeShareMembers: make a collaborator an editor. Editor can edit; role-change verb phrase. -->
     <string name="make_editor">Make editor</string>
-    <!-- MainActivity: Label people with access list header -->
+    <!-- OfficeShareMembers: people-with-access list header, with colon. -->
     <string name="people_with_access">People with access:</string>
-    <!-- MainActivity: Empty state no tracked changes -->
+    <!-- OfficeChangesOverlays: empty state that there are no tracked changes. -->
     <string name="no_tracked_changes_in_this_document">No tracked changes.</string>
-    <!-- MainActivity: Field label orientation. Noun. -->
+    <!-- OfficePageSetupOverlays: page orientation field label. Portrait/landscape, noun; not training orientation. -->
     <string name="orientation">Orientation</string>
-    <!-- MainActivity: Security instruction to compare code out-of-band -->
+    <!-- ShareOnlineDialog: instruction to verify the security code with the recipient out of band. -->
     <string name="compare_with_the_recipient_out_of_band_i">Verify this code with the recipient:</string>
-    <!-- MainActivity: Menu footnote with ellipsis -->
+    <!-- FootnoteDialog/Insert menu: Footnote menu item with ellipsis. Insert a footnote. -->
     <string name="footnote">Footnote…</string>
-    <!-- MainActivity: Button new sheet. Verb phrase. -->
+    <!-- HomeScreen: create a new spreadsheet. "Sheet" here means a new spreadsheet document/worksheet, verb phrase label. -->
     <string name="new_sheet">New Sheet</string>
-    <!-- MainActivity: Section title comments with count. %1$s=count e.g. 2 -->
+    <!-- OfficeCommentsOverlays: Comments header with count. %1$s is comment count. -->
     <string name="comments_1">Comments (<xliff:g id="count" example="2">%1$s</xliff:g>)</string>
-    <!-- MainActivity: Field label document name. Noun. -->
+    <!-- ShareOnlineDialog: document name field label. Noun phrase. -->
     <string name="document_name">Document name</string>
-    <!-- MainActivity: Empty state no comments yet -->
+    <!-- OfficeCommentsOverlays: empty state that there are no comments yet. -->
     <string name="no_comments_yet_use_insert_comment_to_ad">No comments yet.</string>
-    <!-- MainActivity: Menu File. Noun. -->
+    <!-- OfficeDocumentMenuBar: File menu title. "File" here means the menu (noun), not a single document file object. -->
     <string name="file">File</string>
-    <!-- MainActivity: App description lists supported formats -->
+    <!-- HomeScreen: app capability line listing formats the app opens. Opens ODF and Microsoft/CSV/text formats. -->
     <string name="opens_odf_word_excel_powerpoint_csv_tsv">ODF, DOCX/XLSX/PPTX, CSV, Markdown &amp; text</string>
-    <!-- MainActivity: Label slide transition (without ellipsis) field -->
+    <!-- OfficeSlideOverlays: slide-transition field label without ellipsis. How slides change, noun phrase. -->
     <string name="slide_transition_1">Slide transition</string>
-    <!-- MainActivity: Label row/column size field -->
+    <!-- OfficeCellOverlays: row/column size field label without ellipsis. Dimensions of rows and columns. -->
     <string name="row_column_size_1">Row / column size</string>
-    <!-- MainActivity: Prompt to add collaborator by device ID -->
+    <!-- ShareOnlineDialog: prompt to add a collaborator by device ID, with colon. Short variant. -->
     <string name="add_someone_by_device_id_copies_this_doc">Add by device ID:</string>
-    <!-- MainActivity: Button enable online sharing without question mark -->
+    <!-- OfficeOnlineScreens: Enable online sharing button without question mark. Verb phrase. -->
     <string name="enable_online_sharing_1">Enable online sharing</string>
-    <!-- MainActivity: Export format LaTeX tex with ellipsis -->
+    <!-- OfficeExportMenu: export as LaTeX (.tex) menu item, with ellipsis. -->
     <string name="latex_tex">LaTeX (.tex)…</string>
-    <!-- MainActivity: Status for non-owner role. %1$s=role e.g. editor/viewer -->
+    <!-- ShareOnlineDialog: notice of your access level. %1$s is your role, e.g. editor/viewer; only owner can share. -->
     <string name="you_have_access_only_the_owner_can_chang"><xliff:g id="role" example="editor">%1$s</xliff:g> access — only the owner can share.</string>
-    <!-- MainActivity: Button accept all tracked changes. Verb phrase. -->
+    <!-- OfficeChangesOverlays: accept all tracked changes button. Verb phrase. -->
     <string name="accept_all">Accept all</string>
-    <!-- MainActivity: Menu bookmark. Noun/Verb. -->
+    <!-- Insert menu/outline pane: bookmark entry/label. "Bookmark" means an in-document anchor, noun/verb, not a browser favourite. -->
     <string name="bookmark">Bookmark</string>
-    <!-- MainActivity: Role label editor lowercase -->
+    <!-- ShareOnlineDialog: editor role label, lowercase. A collaborator who can edit; not a text-editor app. -->
     <string name="editor">editor</string>
-    <!-- MainActivity: Security instruction to compare code out-of-band -->
+    <!-- OfficeDocumentMenuBar/View menu: presentation timer item. A timer for presenting, not a countdown elsewhere. -->
     <string name="presentation_timer">Presentation timer</string>
-    <!-- MainActivity: Tab label online documents. Noun. -->
+    <!-- OfficeDocumentPane/Online tab: Online tab label. Documents shared online, adjective/tab name; not just internet status. -->
     <string name="online">Online</string>
-    <!-- OfficeBottomBar: Shape tool ellipse. Noun. -->
+    <!-- OfficeBottomBar shapes: ellipse shape tool. A drawn oval shape, noun. -->
     <string name="ellipse">Ellipse</string>
-    <!-- OfficeBottomBar: Menu slide transition with ellipsis -->
+    <!-- Cell format/slide overlays: Slide transition menu item with ellipsis. How one slide changes to the next. -->
     <string name="slide_transition">Slide transition…</string>
-    <!-- OfficeBottomBar: Action insert row below. Verb phrase. -->
+    <!-- OfficeTextFormat table menu: insert a row below the current row. Table/spreadsheet row, verb phrase. -->
     <string name="insert_row_below">Insert row below</string>
-    <!-- OfficeBottomBar: Action merge with right cell. Verb phrase. -->
+    <!-- OfficeTextFormat table menu: merge cell with the cell on its right. Combine cells, verb phrase. -->
     <string name="merge_with_right">Merge with right</string>
-    <!-- OfficeBottomBar: Number format currency with dollar symbol -->
+    <!-- OfficeCellFormat number format: currency format with dollar symbol. Cell number format, not foreign-exchange topic. -->
     <string name="currency">Currency ($)</string>
-    <!-- OfficeBottomBar: Action rotate 90 degrees. Verb phrase. -->
+    <!-- Image/cell format: rotate element 90 degrees. Verb phrase. -->
     <string name="rotate_90">Rotate 90°</string>
-    <!-- OfficeBottomBar: Alignment option right. Adjective/Adverb. -->
+    <!-- Cell/text format alignment: right-align option. "Right" here means align to the right side, not correct or a legal right. -->
     <string name="right">Right</string>
-    <!-- OfficeBottomBar: Alignment justify. Verb. -->
+    <!-- OfficeTextFormat alignment: justify text. Spread text evenly between margins, verb/adjective; not justify as excuse. -->
     <string name="justify">Justify</string>
-    <!-- OfficeBottomBar: Button Table. Noun. -->
+    <!-- Bottom bar/Insert/text format: Table entry/button. "Table" here means a document grid of rows and columns, not furniture. -->
     <string name="table">Table</string>
-    <!-- OfficeBottomBar: Action delete row. Verb phrase. -->
+    <!-- OfficeTextFormat table menu: delete the current table row. Verb phrase; row means table row. -->
     <string name="delete_row">Delete row</string>
-    <!-- OnlineTab: Action delete online document. Verb phrase. -->
+    <!-- DeleteOnlineDocumentDialog: delete online document action in confirmation dialog title/button. Verb phrase; deletes for everyone. -->
     <string name="delete_document">Delete document</string>
-    <!-- OnlineTab: Delete confirmation body. %1$s=document title. -->
+    <!-- DeleteOnlineDocumentDialog: confirmation body for deleting for everyone. %1$s is document title. -->
     <string name="delete_document_message">Delete “%1$s” for everyone?</string>
-    <!-- OnlineTab: Delete confirmation body for a document shared with you. %1$s=document title. -->
+    <!-- DeleteOnlineDocumentDialog: confirmation body for removing a shared document from your list only. %1$s is document title. -->
     <string name="remove_document_message">Remove “%1$s” from your list?</string>
-    <!-- OfficeBottomBar: Number format General -->
+    <!-- OfficeCellFormat number format: General format option. Default cell number format, adjective/noun; not general in other senses. -->
     <string name="general">General</string>
-    <!-- OfficeBottomBar: Number format Integer -->
+    <!-- OfficeCellFormat number format: integer format option. Whole-number cell format, noun; not a person. -->
     <string name="integer">Integer</string>
-    <!-- OfficeBottomBar: Text style Heading 2 -->
+    <!-- OfficeTextFormat styles: Heading 2 paragraph style. Second-level heading style, not a page header. -->
     <string name="heading_2">Heading 2</string>
-    <!-- OfficeBottomBar: Text style Heading 3 -->
+    <!-- OfficeTextFormat styles: Heading 3 paragraph style. Third-level heading style. -->
     <string name="heading_3">Heading 3</string>
-    <!-- OfficeBottomBar: Arrange send to back. Verb phrase. -->
+    <!-- Cell format arrange: send element to back/behind others. Verb phrase, z-order. -->
     <string name="send_to_back">Send to back</string>
-    <!-- OfficeBottomBar: Shape menu. Noun. -->
+    <!-- OfficeBottomBar: Shape menu/tool label. A drawn shape, noun; not physical fitness or form in general. -->
     <string name="shape">Shape</string>
-    <!-- OfficeBottomBar: Text style Heading 4 -->
+    <!-- OfficeTextFormat styles: Heading 4 paragraph style. Fourth-level heading style. -->
     <string name="heading_4">Heading 4</string>
-    <!-- OfficeBottomBar: Menu chart with ellipsis alternative -->
+    <!-- OfficeBottomBar: Chart menu item with ellipsis. Data chart, variant with ellipsis. -->
     <string name="chart_1">Chart…</string>
-    <!-- OfficeBottomBar: Action unmerge cell. Verb phrase. -->
+    <!-- OfficeTextFormat table menu: unmerge the selected cell. Split a merged cell, verb phrase. -->
     <string name="unmerge_cell">Unmerge cell</string>
-    <!-- OfficeBottomBar: Action bold cell. Verb phrase. -->
+    <!-- OfficeTextFormat: bold the selected spreadsheet/table cell. Make cell text bold, verb phrase. -->
     <string name="bold_cell">Bold cell</string>
-    <!-- OfficeBottomBar: Shape rectangle. Noun. -->
+    <!-- OfficeBottomBar shapes: rectangle shape tool. A drawn rectangle, noun. -->
     <string name="rectangle">Rectangle</string>
-    <!-- OfficeBottomBar: Spreadsheet fill down action. Verb phrase. -->
+    <!-- OfficeCellFormat spreadsheet: fill down action. Copy cell value/formula downward, verb phrase; fill means populate cells. -->
     <string name="fill_down">Fill down</string>
-    <!-- OfficeBottomBar: Number format scientific -->
+    <!-- OfficeCellFormat number format: scientific notation format. Cell number format, adjective; not science in general. -->
     <string name="scientific">Scientific</string>
-    <!-- OfficeBottomBar: Action insert column right. Verb phrase. -->
+    <!-- OfficeTextFormat table menu: insert a column to the right. Table/spreadsheet column, verb phrase. -->
     <string name="insert_column_right">Insert column right</string>
-    <!-- OfficeBottomBar: Shape line. Noun. -->
+    <!-- OfficeBottomBar shapes: line shape tool. "Line" here means a drawn straight line, not a line of text or a queue. -->
     <string name="line">Line</string>
-    <!-- OfficeBottomBar: Action merge with below cell. Verb phrase. -->
+    <!-- OfficeTextFormat table menu: merge cell with the cell below it. Combine cells, verb phrase. -->
     <string name="merge_with_below">Merge with below</string>
-    <!-- OfficeBottomBar: Menu table with ellipsis alternative -->
+    <!-- OfficeBottomBar: Table menu item with ellipsis. "Table" means a document grid, not furniture; variant with ellipsis. -->
     <string name="table_1">Table…</string>
-    <!-- OfficeBottomBar: Action clear formatting. Verb phrase. -->
+    <!-- OfficeTextFormat: clear formatting action. "Clear" here means erase/remove formatting, not make text transparent or clear the document content. -->
     <string name="clear_formatting">Clear formatting</string>
-    <!-- OfficeBottomBar: Action move paragraph down. Verb phrase. -->
+    <!-- OfficeTextFormat: move paragraph down in order. Verb phrase. -->
     <string name="move_paragraph_down">Move paragraph down</string>
-    <!-- OfficeBottomBar: Menu speaker notes with ellipsis alternative -->
+    <!-- Cell format/slide menu: Speaker notes menu item with ellipsis. Presenter notes variant. -->
     <string name="speaker_notes_1">Speaker notes…</string>
-    <!-- OfficeBottomBar: Number format percent -->
+    <!-- OfficeCellFormat number format: percent format option. Cell values shown as percentages, noun/adjective. -->
     <string name="percent">Percent</string>
-    <!-- OfficeBottomBar: Action unmerge cells. Verb. -->
+    <!-- Cell/text format: unmerge cells action. Split merged cells, verb; short variant. -->
     <string name="unmerge">Unmerge</string>
-    <!-- OfficeBottomBar: Action move paragraph up. Verb phrase. -->
+    <!-- OfficeTextFormat: move paragraph up in order. Verb phrase. -->
     <string name="move_paragraph_up">Move paragraph up</string>
-    <!-- OfficeBottomBar: Menu border color with ellipsis -->
+    <!-- OfficeCellFormat: border colour menu item with ellipsis. Colour of cell/element borders; border means edge outline, not a national border. -->
     <string name="border_color">Border color…</string>
-    <!-- OfficeBottomBar: Text style Heading 1 -->
+    <!-- OfficeTextFormat styles: Heading 1 paragraph style. Top-level heading style, not a page header. -->
     <string name="heading_1">Heading 1</string>
-    <!-- OfficeBottomBar: Action delete column. Verb phrase. -->
+    <!-- OfficeTextFormat table menu: delete the current table/spreadsheet column. Verb phrase. -->
     <string name="delete_column">Delete column</string>
-    <!-- OfficeBottomBar: Number format fraction -->
+    <!-- OfficeCellFormat number format: fraction format option. Cell values shown as fractions, noun; not a small part in general. -->
     <string name="fraction">Fraction</string>
-    <!-- OfficeBottomBar: Menu border. Noun. -->
+    <!-- OfficeCellFormat slide/cell: border/stroke action. "Border" here means an element/cell outline, not a national border or trim elsewhere. -->
     <string name="border">Border</string>
-    <!-- OfficeBottomBar: Action demote list item (increase indent). Verb phrase. -->
+    <!-- OfficeTextFormat lists: demote list item to a lower level (increase indent). Verb phrase. -->
     <string name="demote_list_item">Demote list item</string>
-    <!-- OfficeBottomBar: Action duplicate. Verb. -->
+    <!-- Cell/text format: duplicate the selected element/paragraph/cell content. Verb; make an exact copy, not a duplicate file warning. -->
     <string name="duplicate">Duplicate</string>
-    <!-- OfficeBottomBar: Style normal text. Noun/Adjective. -->
+    <!-- Text format and page setup: Normal style or Normal margins. "Normal" here means the default paragraph style or default margin size, per surface. -->
     <string name="normal">Normal</string>
-    <!-- OfficeBottomBar: Action delete paragraph. Verb phrase. -->
+    <!-- OfficeTextFormat: delete the current paragraph. Verb phrase. -->
     <string name="delete_paragraph">Delete paragraph</string>
-    <!-- OfficeBottomBar: Fill color action. Noun/Verb. -->
+    <!-- OfficeCellFormat: fill/background colour action. "Fill" here means cell/slide background colour, noun/verb, not fill a form or fill down. -->
     <string name="fill">Fill</string>
-    <!-- OfficeBottomBar: Alignment left. Adjective. -->
+    <!-- Cell/text format alignment: left-align option. "Left" here means align to the left side, not the past tense of leave or remaining. -->
     <string name="left">Left</string>
-    <!-- OfficeBottomBar: Menu font size with ellipsis alternative -->
+    <!-- OfficeTextFormat: Font size menu item with ellipsis. Variant with ellipsis. -->
     <string name="font_size_2">Font size…</string>
-    <!-- OfficeBottomBar: Action restart list numbering. Verb phrase. -->
+    <!-- OfficeTextFormat lists: restart list numbering from the start. Verb phrase. -->
     <string name="restart_numbering">Restart numbering</string>
-    <!-- OfficeBottomBar: Menu slide background with ellipsis -->
+    <!-- Cell format/slide menu: slide background menu item with ellipsis. Slide backdrop/fill. -->
     <string name="slide_background">Slide background…</string>
-    <!-- OfficeBottomBar: Action duplicate paragraph. Verb phrase. -->
+    <!-- OfficeTextFormat: duplicate the current paragraph. Verb phrase; make a copy. -->
     <string name="duplicate_paragraph">Duplicate paragraph</string>
-    <!-- OfficeBottomBar: Arrange bring to front. Verb phrase. -->
+    <!-- Cell format arrange: bring element to front/ahead of others. Verb phrase, z-order. -->
     <string name="bring_to_front">Bring to front</string>
-    <!-- OfficeBottomBar: Action promote list item (decrease indent). Verb phrase. -->
+    <!-- OfficeTextFormat lists: promote list item to a higher level (decrease indent). Verb phrase. -->
     <string name="promote_list_item">Promote list item</string>
-    <!-- OfficeBottomBar: Action italic cell. Verb phrase. -->
+    <!-- OfficeTextFormat: italicise the selected cell's text. Make cell text italic, verb phrase. -->
     <string name="italic_cell">Italic cell</string>
-    <!-- OfficeBottomBar: Menu row/column size with ellipsis -->
+    <!-- Cell format/cell overlays: Row/column size menu item with ellipsis. Dimensions entry. -->
     <string name="row_column_size">Row/column size…</string>
-    <!-- OfficeBottomBar: Label number format section. Noun. -->
+    <!-- OfficeCellFormat: number-format section label. How cell numbers are displayed, noun phrase; not a phone number. -->
     <string name="number_format">Number format</string>
-    <!-- OfficeBottomBar: Number format number with 2 decimal places -->
+    <!-- OfficeCellFormat number format: number with 2 decimal places. Cell format label, dp means decimal places. -->
     <string name="number_2_dp">Number (2 dp)</string>
-    <!-- OfficeBottomBar: Alignment center. Noun/Adjective. -->
+    <!-- Cell/text format alignment: centre-align option. "Center" here means align in the middle (US spelling in source), not a place/centre building. -->
     <string name="center">Center</string>
-    <!-- OfficeViewModel: Toast error when save fails. %1$s=error reason/message -->
+    <!-- OfficeViewModelDocuments/Export: toast/status when saving fails. %1$s is the error reason; Save means write the document to storage. -->
     <string name="save_failed">Save failed: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
 
-    <!-- MainActivity: Fallback author name Anonymous. Noun. -->
+    <!-- OfficeCommentsOverlays: fallback author name Anonymous for a comment/annotation author. Noun/adjective. -->
     <string name="anonymous">Anonymous</string>
-    <!-- MainActivity: Concatenated author and date for annotation. %1$s=author name, %2$s=date suffix " · YYYY-MM-DD" or empty -->
+    <!-- OfficeCommentsOverlays: annotation line combining author and date. %1$s author, %2$s date suffix or empty. -->
     <string name="annotation_author_date"><xliff:g id="author" example="Anonymous">%1$s</xliff:g><xliff:g id="date_suffix" example=" · 2024-01-01">%2$s</xliff:g></string>
-    <!-- MainActivity: Tracked change line. %1$s=change type e.g. "Insertion", %2$s=author e.g. "Unknown", %3$s=date suffix " · 2024-01-01" or empty -->
+    <!-- OfficeChangesOverlays: tracked-change line. %1$s change type, %2$s author, %3$s date suffix or empty. -->
     <string name="tracked_change_author_date"><xliff:g id="change_type" example="Insertion">%1$s</xliff:g> · <xliff:g id="author" example="Unknown">%2$s</xliff:g><xliff:g id="date_suffix" example=" · 2024-01-01">%3$s</xliff:g></string>
 
-    <!-- DocumentViews: Toggle ON state. Adjective, uppercase. -->
+    <!-- Settings/find/online: ON toggle/state label, uppercase. Switched on; adjective, not the preposition on. -->
     <string name="on">ON</string>
-    <!-- DocumentViews: Button insert chart. Verb phrase. -->
+    <!-- ChartEditorDialog: insert-chart dialog title/button. Add a data chart, verb phrase. -->
     <string name="insert_chart">Insert Chart</string>
-    <!-- DocumentViews: Button edit chart. Verb phrase. -->
+    <!-- ChartEditorDialog: edit-chart dialog title/button. Modify an existing data chart, verb phrase. -->
     <string name="edit_chart">Edit Chart</string>
-    <!-- DocumentViews: Button hide speaker notes. Verb phrase. -->
+    <!-- PresentationViews: hide speaker notes toggle. Verb phrase; notes are presenter notes. -->
     <string name="hide_notes">Hide Notes</string>
-    <!-- MainActivity: Status computing, ellipsis -->
+    <!-- ShareOnlineDialog: computing/in-progress status with ellipsis. Calculating, e.g. a security code; status text. -->
     <string name="computing">Computing…</string>
-    <!-- MainActivity: Button show security code for verification. Verb phrase. -->
+    <!-- ShareOnlineDialog: show security/verification code button. Verb phrase. -->
     <string name="show_security_code">Show security code</string>
-    <!-- MainActivity: Status adding collaborator -->
+    <!-- ShareOnlineDialog: adding-collaborator in-progress status with ellipsis. -->
     <string name="adding">Adding…</string>
-    <!-- MainActivity: Label online doc shared by you -->
+    <!-- OfficeOnlineScreens: label for documents shared by you. You are the sharer/owner. -->
     <string name="shared_by_you">Shared by you</string>
-    <!-- MainActivity: Label online doc shared with you -->
+    <!-- OfficeOnlineScreens: label for documents shared with you. Someone else shared them. -->
     <string name="shared_with_you">Shared with you</string>
-    <!-- MainActivity: Checked menu night reading mode with checkmark -->
+    <!-- OfficeDocumentMenuBar View menu: checked Night reading mode item with checkmark. Easier-on-eyes reading display. -->
     <string name="night_reading_mode">✓ Night reading mode</string>
-    <!-- MainActivity: Unchecked menu night reading mode -->
+    <!-- OfficeDocumentMenuBar View menu: unchecked Night reading mode item. Same mode without checkmark. -->
     <string name="night_reading_mode_1">Night reading mode</string>
-        <!-- MainActivity: Checked menu word count bar with checkmark -->
+    <!-- OfficeDocumentMenuBar View menu: checked Word count bar item with checkmark. Bar showing word count. -->
     <string name="word_count_bar">✓ Word count bar</string>
-    <!-- MainActivity: Unchecked menu word count bar -->
+    <!-- OfficeDocumentMenuBar View menu: unchecked Word count bar item. Same bar without checkmark. -->
     <string name="word_count_bar_1">Word count bar</string>
-    <!-- MainActivity: Menu item Hide. Verb. -->
+    <!-- Find bar/presentation: Hide button. Verb; conceal a panel/notes, not hide a file elsewhere. -->
     <string name="hide">Hide</string>
-    <!-- MainActivity: Button Replace without ellipsis -->
+    <!-- OfficeDocumentFindBars: Replace button without ellipsis. Replace found text; verb, short variant. -->
     <string name="replace_1">Replace</string>
-    <!-- MainActivity: Case-sensitive toggle checked with checkbox -->
+    <!-- OfficeDocumentFindBars match options: checked match-case toggle with checkbox. "Case" here means letter case sensitivity, not a legal/physical case. -->
     <string name="case_on">☑ Case</string>
-    <!-- MainActivity: Case-sensitive toggle unchecked -->
+    <!-- OfficeDocumentFindBars match options: unchecked match-case toggle. "Case" means letter case sensitivity, not a container/case study. -->
     <string name="case_1">☐ Case</string>
-    <!-- MainActivity: Whole word toggle checked -->
+    <!-- OfficeDocumentFindBars match options: checked whole-word toggle. "Word" here means match whole words only, not a single vocabulary item alone. -->
     <string name="word">☑ Word</string>
-    <!-- MainActivity: Whole word toggle unchecked -->
+    <!-- OfficeDocumentFindBars match options: unchecked whole-word toggle. Whole-word matching off. -->
     <string name="word_1">☐ Word</string>
-    <!-- MainActivity: Presence typing indicator suffix with leading space -->
+    <!-- OfficeDocumentPane presence: typing-indicator suffix for a collaborator. A collaborator is typing text; suffix with leading space. -->
     <string name="typing"> (typing…)</string>
-    <!-- MainActivity: Online presence bar. %1$s=concatenated presence e.g. "Alice · Sheet1" -->
+    <!-- OfficeDocumentPane presence bar: Online presence line. %1$s is collaborator presence, e.g. name and location in doc. -->
     <string name="online_1">Online: <xliff:g id="presence" example="Alice · Sheet1">%1$s</xliff:g></string>
-    <!-- MainActivity: Portrait orientation radio selected with bullet -->
+    <!-- OfficePageSetupOverlays: selected Portrait orientation option with bullet. Page taller than wide; not a portrait picture. -->
     <string name="portrait">● Portrait</string>
-    <!-- MainActivity: Portrait orientation radio unselected -->
+    <!-- OfficePageSetupOverlays: unselected Portrait orientation option. Page orientation, not a portrait picture. -->
     <string name="portrait_1">Portrait</string>
-    <!-- MainActivity: Landscape orientation radio selected -->
+    <!-- OfficePageSetupOverlays: selected Landscape orientation option with bullet. Page wider than tall; not a landscape picture. -->
     <string name="landscape">● Landscape</string>
-    <!-- MainActivity: Landscape orientation radio unselected -->
+    <!-- OfficePageSetupOverlays: unselected Landscape orientation option. Page orientation variant. -->
     <string name="landscape_1">Landscape</string>
-    <!-- MainActivity: Narrow margins radio selected -->
+    <!-- OfficePageSetupOverlays margins: selected Narrow margins option with bullet. Small page margins, adjective; not a narrow road sense alone. -->
     <string name="narrow">● Narrow</string>
-    <!-- MainActivity: Narrow margins radio unselected -->
+    <!-- OfficePageSetupOverlays margins: unselected Narrow margins option. Small page margins variant. -->
     <string name="narrow_1">Narrow</string>
-    <!-- MainActivity: Normal margins radio selected -->
+    <!-- OfficePageSetupOverlays margins: selected Normal margins option with bullet. "Normal" here means default margin size, not normal paragraph style. -->
     <string name="normal_1">● Normal</string>
-    <!-- MainActivity: Wide margins radio selected -->
+    <!-- OfficePageSetupOverlays margins: selected Wide margins option with bullet. Large page margins, adjective. -->
     <string name="wide">● Wide</string>
-    <!-- MainActivity: Wide margins radio unselected -->
+    <!-- OfficePageSetupOverlays margins: unselected Wide margins option. Large page margins variant. -->
     <string name="wide_1">Wide</string>
-    <!-- MainActivity: Checked menu document dark mode with checkmark -->
+    <!-- OfficeDocumentMenuBar View menu: checked Document dark mode item with checkmark. Dark display for the document. -->
     <string name="document_dark_mode">✓ Document dark mode</string>
-    <!-- MainActivity: Unchecked menu document dark mode -->
+    <!-- OfficeDocumentMenuBar View menu: unchecked Document dark mode item. Same mode without checkmark. -->
     <string name="document_dark_mode_1">Document dark mode</string>
-    <!-- Settings: Document theme section -->
+    <!-- SettingsDialog: Document theme section header in settings. Display theme for documents. -->
     <string name="document_theme">Document theme</string>
-    <!-- Settings: Document theme summary -->
+    <!-- SettingsDialog: Document theme summary explaining display-only behaviour. Settings description text. -->
     <string name="document_theme_summary">Display only; does not change files.</string>
-    <!-- Settings: Document theme option - keep authored colors -->
+    <!-- SettingsDialog theme options: keep authored document colours unchanged. Theme choice, adjective. -->
     <string name="document_theme_unchanged">Unchanged</string>
-    <!-- Settings: Document theme option - follow system dark theme (Google Docs-like dark inversion) -->
+    <!-- SettingsDialog theme options: follow the system theme for document display. Theme choice phrase. -->
     <string name="document_theme_follow_system">Follow system theme</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- AddBookmarkDialog/share dialog and generic dialogs: Add button. Verb; add the item being created/chosen, generic action. -->
     <string name="add">Add</string>
+    <!-- OfficeDocumentFindBars Replace bar: replace-all button beside One. "All" here means replace every occurrence, pronoun/adjective. -->
     <string name="all">All</string>
+    <!-- Image/cell/page/slide overlays: Apply button. Verb; apply the chosen setting/change, not apply for a job. -->
     <string name="apply">Apply</string>
+    <!-- Dialogs throughout office: Cancel button. Verb; dismiss without applying, not cancel a subscription. -->
     <string name="cancel">Cancel</string>
+    <!-- OfficeOnlineScreens: Copy button/action. Verb; copy text/ID to clipboard, make a copy, not copy as in advertising text. -->
     <string name="copy">Copy</string>
+    <!-- OfficeCellFormat number formats: Date number-format option. "Date" here means display a cell value as a calendar date, noun. -->
     <string name="date">Date</string>
+    <!-- Text/presentation/delete dialog: Delete action. Verb; delete the selected element/document, permanent removal where dialog says so. -->
     <string name="delete">Delete</string>
+    <!-- SpreadsheetSections: Done button finishing cell/section editing. Adjective used as a completion button, not a task-done label elsewhere. -->
     <string name="done">Done</string>
+    <!-- AddBookmarkDialog: Name field label. The bookmark/item name to enter, noun; not a person's name field elsewhere. -->
     <string name="name">Name</string>
+    <!-- SettingsDialog toggles: Off state label. Switched off; used beside On, adjective/adverb, not off as in departure. -->
     <string name="off">Off</string>
+    <!-- Chart/spreadsheet dialogs: OK confirmation button. Confirm/close with acceptance, interjection used as button label. -->
     <string name="ok">OK</string>
+    <!-- PresentationViews: Play slideshow button. Verb; start presenting slides, not play a game/media file elsewhere. -->
     <string name="play">Play</string>
+    <!-- Share members/delete dialog: Remove action. Verb; remove a member or remove a document from your list, not necessarily delete it for everyone. -->
     <string name="remove">Remove</string>
+    <!-- Share/spreadsheet dialogs: Rename action. Verb; change a document/sheet name, not rename a person. -->
     <string name="rename">Rename</string>
+    <!-- Image/find bars: Reset action. Verb; restore defaults/clear a control setting, not reset a password/device elsewhere. -->
     <string name="reset">Reset</string>
+    <!-- Menus/dialogs/view models: Save button/action. "Save" here means write the document/changes to storage, verb, not save money or rescue. -->
     <string name="save">Save</string>
+    <!-- View models: Saved status/toast. Document has been saved to storage, past participle status; not saved money. -->
     <string name="saved">Saved</string>
+    <!-- Document menu/SettingsDialog: Settings entry/title. App/document settings, plural noun; not a table setting. -->
     <string name="settings">Settings</string>
+    <!-- Menus/online screens/share dialog: Share action. Verb; share a document/link with others, not a market share. -->
     <string name="share">Share</string>
+    <!-- OfficeDocumentFindBars timer/search: Stop button. Verb; stop the running timer/process, not a bus stop noun. -->
     <string name="stop">Stop</string>
+    <!-- OfficeCellFormat number formats: Time number-format option. "Time" here means display a cell value as time of day/duration, noun. -->
     <string name="time">Time</string>
+    <!-- OfficeChangesOverlays: fallback Unknown author/label. Author or value not known, adjective used as label. -->
     <string name="unknown">Unknown</string>
 </resources>

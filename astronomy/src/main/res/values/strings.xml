@@ -1,137 +1,184 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name displayed in launcher -->
+    <!-- AndroidManifest app label and launcher name; sense: astronomy, the study of celestial objects, not astrology. -->
     <string name="app_name">Astronomy</string>
 
-    <!-- SettingsPage: Display section -->
-    <!-- SettingsPage: switch to show Messier deep-sky objects -->
+    <!-- SettingsScreen Display toggle for Messier deep-sky objects; sense: faint extended objects beyond the Solar System. -->
     <string name="show_deep_sky">Deep sky (Messier)</string>
-    <!-- SettingsPage: toggle night mode with red overlay to preserve dark adaptation -->
+
+    <!-- SettingsScreen Display toggle enabling red night mode; sense: red overlay preserving dark adaptation, not OS dark theme. -->
     <string name="night_mode">Night mode (red)</string>
 
-    <!-- ObjectDetailPage: common and calculations -->
-    <!-- ObjectDetailPage: error when object id not found. %1$s = object id or name searched -->
+    <!-- ObjectDetailScreen error when an object id is not found; %1$s is the searched object id or name. -->
     <string name="object_not_found">Object not found: <xliff:g id="object_name" example="Polaris">%1$s</xliff:g></string>
-    <!-- ObjectDetailPage: status when object never sets (circumpolar) -->
+
+    <!-- ObjectDetailScreen rise/set status; sense: circumpolar object never dips below the horizon, so it never sets. -->
     <string name="circumpolar_never_sets">Circumpolar — never sets</string>
-    <!-- ObjectDetailPage: displays altitude and azimuth coordinates. %1$s = altitude value, %2$s = azimuth value -->
+
+    <!-- ObjectDetailScreen coordinates; %1$s is altitude in degrees, %2$s is azimuth in degrees, both horizon coordinates. -->
     <string name="alt_az">Alt: <xliff:g id="altitude" example="45">%1$s</xliff:g>° Az: <xliff:g id="azimuth" example="180">%2$s</xliff:g>°</string>
-    <!-- ObjectDetailPage: stellar magnitude label. %1$s = magnitude number, e.g. 1.5 -->
+
+    <!-- ObjectDetailScreen brightness label; %1$s is stellar magnitude, where lower or negative values are brighter. -->
     <string name="mag">Mag: <xliff:g id="magnitude" example="1.5">%1$s</xliff:g></string>
-    <!-- ObjectDetailPage: section header for rise transit set times -->
+
+    <!-- ObjectDetailScreen section heading; senses: rise/set are horizon crossings, transit is meridian crossing. -->
     <string name="rise_transit_set">Rise / Transit / Set</string>
-    <!-- ObjectDetailPage: note about trajectory line on map -->
+
+    <!-- ObjectDetailScreen note under detail card; sense: object's 24-hour path in 15-minute steps, drawn yellow on the sky map. -->
     <string name="trajectory_24h_15m_steps_yellow_line_on">24h path shown in yellow on map</string>
-    <!-- ObjectDetailPage: transit time row. %1$s = local date/time string -->
+
+    <!-- ObjectDetailScreen rise/set row; %1$s is transit time, the meridian-crossing time, not transport. -->
     <string name="transit_1">Transit: <xliff:g id="time" example="21:30">%1$s</xliff:g></string>
-    <!-- ObjectDetailPage: shown while rise/set times are being computed -->
+
+    <!-- ObjectDetailScreen placeholder while rise, transit and set times are being computed. -->
     <string name="calculating">Calculating…</string>
-    <!-- ObjectDetailPage: equatorial coordinates. %1$s = RA value, %2$s = Dec value -->
+
+    <!-- ObjectDetailScreen equatorial coordinates; %1$s is right ascension in degrees, %2$s is declination in degrees. -->
     <string name="ra_dec">RA: <xliff:g id="ra" example="5.5">%1$s</xliff:g>° Dec: <xliff:g id="dec" example="-8.2">%2$s</xliff:g>°</string>
-    <!-- ObjectDetailPage: empty state when object never rises at observer location -->
+
+    <!-- ObjectDetailScreen rise/set status; sense: object never rises above the horizon at the observer's location. -->
     <string name="never_rises_at_this_location">Never rises here</string>
-    <!-- ObjectDetailPage: rise time row. %1$s = time string -->
+
+    <!-- ObjectDetailScreen rise/set row; %1$s is rise time, when the object appears above the horizon. -->
     <string name="rise_1">Rise: <xliff:g id="time" example="18:45">%1$s</xliff:g></string>
-    <!-- ObjectDetailPage: set time row. %1$s = time string -->
+
+    <!-- ObjectDetailScreen rise/set row; %1$s is set time, when the object disappears below the horizon. -->
     <string name="set_1">Set: <xliff:g id="time" example="04:12">%1$s</xliff:g></string>
-    <!-- ObjectDetailPage: right ascension in hours. %1$s = hours value -->
+
+    <!-- ObjectDetailScreen coordinate row; %1$s is right ascension converted from degrees to hours (degrees divided by 15). -->
     <string name="ra_h_h">RA h: <xliff:g id="hours" example="5.5">%1$s</xliff:g>h</string>
-    <!-- ObjectDetailPage: subtitle for the Sun -->
+
+    <!-- ObjectDetailPage resolveDetail subtitle for the Sun only; sense: star as a celestial luminous body, not a celebrity or rating. -->
     <string name="object_type_star">Star</string>
-    <!-- ObjectDetailPage: distance in astronomical units. %1$s = distance value -->
+
+    <!-- ObjectDetailPage Sun and planet detail line; %1$s is distance in astronomical units (AU), the Earth-Sun distance. -->
     <string name="detail_distance_au">Distance <xliff:g id="distance" example="1.000">%1$s</xliff:g> AU</string>
-    <!-- ObjectDetailPage: Moon illumination percentage and lunar age in days. %1$s = illumination %, %2$s = age days -->
+
+    <!-- ObjectDetailPage Moon detail line; %1$s is illuminated percent, %2$s is lunar age in days since new moon. -->
     <string name="detail_moon_info">Illum <xliff:g id="illumination" example="62">%1$s</xliff:g>%% · Age <xliff:g id="age" example="9.4">%2$s</xliff:g>d</string>
-    <!-- ObjectDetailPage: angular size of a deep-sky object in arcminutes. %1$s = size -->
+
+    <!-- ObjectDetailPage deep-sky detail line; %1$s is angular size in arcminutes, not physical size. -->
     <string name="detail_size_arcmin">Size <xliff:g id="size" example="85">%1$s</xliff:g> arcmin</string>
-    <!-- ObjectDetailPage: star B-V color index. %1$s = B-V value -->
+
+    <!-- ObjectDetailPage star detail line; %1$s is the B-V colour index of the star, a colour-temperature measure. -->
     <string name="detail_bv">BV <xliff:g id="bv" example="0.45">%1$s</xliff:g></string>
 
-    <!-- SearchPage -->
-    <!-- SearchPage: empty state when a search query matches nothing -->
+    <!-- SearchScreen empty state when a catalog search matches no celestial objects. -->
     <string name="no_search_results">No matching objects</string>
 
-    <!-- SkyMapScreen: top bar action to open search -->
+    <!-- SkyMapScreen search icon description and SearchScreen title and placeholder; sense: look up celestial objects, as a label. -->
     <string name="search">Search</string>
-    <!-- SkyMapScreen: top bar action to toggle the camera AR overlay -->
+
+    <!-- SkyMapScreen top-bar icon description toggling the AR camera overlay; sense: device camera preview, not a camera app. -->
     <string name="camera">Camera</string>
-    <!-- SkyMapScreen: TalkBack description for the interactive sky map canvas. %1$d = field of view in degrees -->
+
+    <!-- SkyCanvas TalkBack description for the sky map; %1$d is field of view in degrees, the angular width shown. -->
     <string name="sky_map_description">Interactive night sky map, field of view <xliff:g id="fov" example="70">%1$d</xliff:g> degrees</string>
-    <!-- SkyMapScreen: TalkBack description when a sky object is selected. %1$s = object name or id, %2$d = field of view in degrees -->
+
+    <!-- SkyCanvas TalkBack description with selection; %1$s is the selected object name, %2$d is field of view in degrees. -->
     <string name="sky_map_selected_description">Interactive night sky map, <xliff:g id="object" example="Jupiter">%1$s</xliff:g> selected, field of view <xliff:g id="fov" example="70">%2$d</xliff:g> degrees</string>
-    <!-- CameraBackground: snackbar shown when the AR camera cannot start -->
+
+    <!-- CameraBackground message via AppMessages when the AR camera preview cannot start; sense: camera unavailable notice. -->
     <string name="camera_unavailable">Camera unavailable</string>
-    <!-- SettingsPage: snackbar shown when GPS location lookup fails -->
+
+    <!-- AstronomyViewModel message via AppMessages when permission is missing or GPS location cannot be obtained. -->
     <string name="location_unavailable">Could not get current location</string>
-    <!-- SearchPage: TalkBack action label for opening an object's details -->
+
+    <!-- SearchScreen TalkBack click label on a search result; sense: open that celestial object's detail page. -->
     <string name="view_details">View details</string>
 
-    <!-- SettingsPage -->
-    <!-- SettingsPage: TopAppBar title -->
+    <!-- SettingsScreen title and SkyMapScreen settings icon description; sense: app preferences, as a noun. -->
     <string name="settings">Settings</string>
-    <!-- SettingsPage: slider label showing current magnitude limit. %1$s = numeric limit e.g. 4.5 -->
+
+    <!-- SettingsScreen Display slider; %1$s is the faintest stellar magnitude shown, where higher values show fainter objects. -->
     <string name="magnitude_limit">Magnitude limit: <xliff:g id="limit" example="4.5">%1$s</xliff:g></string>
-    <!-- SettingsPage: text field label for manual longitude input in degrees -->
+
+    <!-- SettingsScreen Location text field; sense: manual observer longitude in degrees, east or west of Greenwich. -->
     <string name="longitude_deg">Longitude (°)</string>
-    <!-- SettingsPage: button to save manually entered location. Verb. -->
+
+    <!-- SettingsScreen Location action button; sense: save the manually entered observer coordinates, as a verb command. -->
     <string name="save_location">Save location</string>
-    <!-- SettingsPage: validation error for latitude field -->
+
+    <!-- SettingsScreen Location latitude field error; sense: prompt to enter a latitude from -90 to 90 degrees. -->
     <string name="invalid_latitude">Enter -90 to 90</string>
-    <!-- SettingsPage: validation error for longitude field -->
+
+    <!-- SettingsScreen Location longitude field error; sense: prompt to enter a longitude from -180 to 180 degrees. -->
     <string name="invalid_longitude">Enter -180 to 180</string>
-    <!-- SettingsPage: snackbar shown after saving manual location -->
+
+    <!-- SettingsScreen message after manual observer location is saved; sense: confirmation, not a save button. -->
     <string name="location_saved">Location saved</string>
-    <!-- SettingsPage: option in dropdown meaning disabled -->
+
+    <!-- SettingsScreen constellation-mode dropdown option; sense: feature disabled, not device power off. -->
     <string name="off">Off</string>
-    <!-- SettingsPage: section header for display options -->
+
+    <!-- SettingsScreen section heading; sense: display and visibility options, as a noun, not the verb to show. -->
     <string name="display">Display</string>
-    <!-- SettingsPage: section header for constellation settings -->
+
+    <!-- SettingsScreen Display section choice title; sense: constellation patterns and artwork settings, as a plural noun. -->
     <string name="constellations">Constellations</string>
-    <!-- SettingsPage: dropdown option to show constellation lines only -->
+
+    <!-- SettingsScreen constellation-mode option; sense: draw constellation lines only, without artwork. -->
     <string name="lines_only">Lines only</string>
-    <!-- SettingsPage: dropdown option to show constellation lines plus artwork -->
+
+    <!-- SettingsScreen constellation-mode option; sense: draw constellation lines plus constellation artwork. -->
     <string name="lines_art">Lines + art</string>
-    <!-- SettingsPage: section header for location settings -->
+
+    <!-- SettingsScreen Location section heading and MainActivity location-permission title; sense: observer geographic location. -->
     <string name="location">Location</string>
-    <!-- SettingsPage: switch to show coordinate grid -->
+
+    <!-- SettingsScreen Display toggle; sense: show the celestial coordinate grid over the whole sphere. -->
     <string name="coordinate_grid_whole_sphere">Coordinate grid</string>
-    <!-- SettingsPage: text field label for manual latitude input in degrees -->
+
+    <!-- SettingsScreen Location text field; sense: manual observer latitude in degrees, north or south of the equator. -->
     <string name="latitude_deg">Latitude (°)</string>
-    <!-- SettingsPage: button to use device GPS location -->
+
+    <!-- SettingsScreen Location action; sense: use the device GPS position as the observer location, as a verb command. -->
     <string name="use_current_location">Use current location</string>
-    <!-- SettingsPage: switch to show planets, Sun and Moon toggle -->
+
+    <!-- SettingsScreen Display toggle; sense: show planets plus the Sun and Moon on the sky map. -->
     <string name="planets_sun_moon">Planets, Sun &amp; Moon</string>
-    <!-- SettingsPage: slider label for field of view. %1$s = degrees value e.g. 60 -->
+
+    <!-- SettingsScreen Display slider; %1$s is field of view in degrees, the angular width of the sky view. -->
     <string name="fov">FOV: <xliff:g id="degrees" example="60">%1$s</xliff:g>°</string>
 
-    <!-- Planet names: used in search results and planet labels. Keep astronomical names, transliterate if needed -->
-    <!-- Planet name: Sun -->
+    <!-- Models Planet enum, SkyCanvas label and ObjectDetailPage title; sense: the Sun, our star, named as a catalog body. -->
     <string name="planet_sun">Sun</string>
-    <!-- Planet name: Moon -->
+
+    <!-- Models Planet enum, SkyCanvas label and ObjectDetailPage title; sense: Earth's Moon, named as a catalog body. -->
     <string name="planet_moon">Moon</string>
-    <!-- Planet name: Mercury -->
+
+    <!-- Models Planet enum name for Mercury; sense: the planet Mercury, not the element or the god. -->
     <string name="planet_mercury">Mercury</string>
-    <!-- Planet name: Venus -->
+
+    <!-- Models Planet enum name for Venus; sense: the planet Venus, not the goddess. -->
     <string name="planet_venus">Venus</string>
-    <!-- Planet name: Mars -->
+
+    <!-- Models Planet enum name for Mars; sense: the planet Mars, not the god or the month root. -->
     <string name="planet_mars">Mars</string>
-    <!-- Planet name: Jupiter -->
+
+    <!-- Models Planet enum name for Jupiter; sense: the planet Jupiter, not the god. -->
     <string name="planet_jupiter">Jupiter</string>
-    <!-- Planet name: Saturn -->
+
+    <!-- Models Planet enum name for Saturn; sense: the planet Saturn, not the god. -->
     <string name="planet_saturn">Saturn</string>
-    <!-- Planet name: Uranus -->
+
+    <!-- Models Planet enum name for Uranus; sense: the planet Uranus, not the god. -->
     <string name="planet_uranus">Uranus</string>
-    <!-- Planet name: Neptune -->
+
+    <!-- Models Planet enum name for Neptune; sense: the planet Neptune, not the god. -->
     <string name="planet_neptune">Neptune</string>
 
-    <!-- Search result labels: subtitle indicating result type -->
-    <!-- Search result type: planet -->
+    <!-- AstronomySkyComputation search-result subtitle and ObjectDetailPage planet subtitle; sense: result type is a planet. -->
     <string name="search_result_planet">Planet</string>
-    <!-- Search result fallback: generic star label. %1$s = star identifier or catalog number -->
+
+    <!-- AstronomySkyComputation and ObjectDetailPage fallback star name; %1$s is the star catalog id, star means celestial body. -->
     <string name="search_result_star_fallback">Star <xliff:g id="star_id" example="123">%1$s</xliff:g></string>
-    <!-- Search result: star with magnitude. %1$s = magnitude value -->
+
+    <!-- AstronomySkyComputation search-result subtitle; %1$s is stellar magnitude, where lower values are brighter. -->
     <string name="search_result_star_mag">Star mag <xliff:g id="magnitude" example="2.1">%1$s</xliff:g></string>
-    <!-- Search result type: constellation. %1$s = constellation name or abbreviation -->
+
+    <!-- AstronomySkyComputation search-result subtitle; %1$s is the constellation abbreviation, a named star pattern. -->
     <string name="search_result_constellation">Constellation <xliff:g id="constellation" example="Orion">%1$s</xliff:g></string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+
+    <!-- ObjectDetailScreen bottom button dismissing the detail card; sense: close as a verb command, not near in distance. -->
     <string name="close">Close</string>
 </resources>

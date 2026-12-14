@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- App name displayed in launcher -->
+    <!-- App name: launcher label and WearInboxListScreen header. Proper noun, not translated as a phrase. -->
     <string name="app_name">SecureMail</string>
     <!-- Outbox row: send attempt count. %1$d = number of attempts -->
     <plurals name="outbox_tries">
@@ -17,7 +17,7 @@
     <string name="compose_invalid_or_duplicate_address">Invalid or duplicate address.</string>
     <!-- ComposeScreen: snackbar when a typed recipient address is invalid. Sentence. Reused for To/Cc/Bcc. -->
     <string name="compose_enter_valid_email">Enter a valid email address.</string>
-    <!-- RecipientChipField: label for the To recipient field. Noun. Also ReaderScreen details To row. -->
+    <!-- RecipientChipField To field label; also MessageDetailsDialog To row. Noun (recipient header), not 'toward'. -->
     <string name="to_label">To</string>
     <!-- ComposeScreen: label for the Cc recipient field. Abbreviation. -->
     <string name="compose_cc">Cc</string>
@@ -42,9 +42,9 @@
     <string name="inbox_something_went_wrong">Something went wrong</string>
     <!-- InboxScreen: button to delete all Trash messages. Verb phrase. -->
     <string name="inbox_empty_trash">Empty trash</string>
-    <!-- InboxScreen: confirm dialog title when emptying Trash. Question. -->
+    <!-- DeleteForeverDialog (from Inbox, emptyTrash): confirm title when emptying Trash. Question. -->
     <string name="inbox_empty_trash_title">Empty trash?</string>
-    <!-- InboxScreen: confirm dialog title when deleting selected Trash messages forever. Question. -->
+    <!-- DeleteForeverDialog (from Inbox): confirm title for permanent deletion from Trash. Question. -->
     <string name="inbox_delete_forever_title">Delete forever?</string>
     <!-- InboxScreen: confirm dialog body for permanent deletion. Singular has no count; plural %1$d is the message count. -->
     <plurals name="inbox_permanent_delete_message">
@@ -157,15 +157,15 @@
     <string name="reader_to_me">to me</string>
     <!-- ReaderScreen: Reply button. Verb. -->
     <string name="reader_reply">Reply</string>
-    <!-- ReaderScreen: details From row label. Adverb. -->
+    <!-- MessageDetailsDialog: From row label. Sender header noun/adverb, not a verb. -->
     <string name="from_label">From</string>
-    <!-- ReaderScreen: details signer heading. Noun phrase. -->
+    <!-- MessageDetailsDialog: signer heading. Noun phrase (PGP signer fingerprint). -->
     <string name="reader_signer_fingerprint">Signer fingerprint</string>
     <!-- ReaderScreen: trust line for a sent unencrypted message. Sentence fragment. -->
     <string name="reader_sent_unencrypted">Sent unencrypted · no recipient key</string>
     <!-- ReaderScreen: trust line for a sent encrypted message. Sentence fragment. -->
     <string name="reader_sent_encrypted">Sent encrypted</string>
-    <!-- ReaderScreen: trust line for an unencrypted message. Sentence fragment. -->
+    <!-- ReaderScreen and MessageRow: trust line for an unencrypted message. Sentence fragment. -->
     <string name="reader_not_encrypted">Not encrypted</string>
     <!-- ReaderScreen: trust line for a verified encrypted message. Sentence fragment. -->
     <string name="reader_encrypted_verified">Encrypted · signature verified</string>
@@ -207,7 +207,7 @@
     <string name="compose_no_contacts_app">No contacts app available.</string>
     <!-- MailDetailPlaceholder: two-pane detail prompt on tablets/foldables before selecting a message. Sentence. -->
     <string name="detail_select_message">Select a message to read</string>
-    <!-- Accessibility: Compose FAB content description. Verb phrase. -->
+    <!-- Accessibility: Compose FAB description in InboxScreen, OutScreen and SecureMailLoadingScreen. Verb phrase. -->
     <string name="a11y_compose_message">Compose message</string>
     <!-- Accessibility: SelectionBar close button description. Verb phrase. -->
     <string name="a11y_clear_selection">Clear selection</string>
@@ -243,10 +243,14 @@
     <string name="a11y_copy_public_key">Copy public key</string>
     <!-- Accessibility: SettingsScreen alias enable switch description. %1$s is the alias address. -->
     <string name="a11y_enable_alias">Enable alias %1$s</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- DeleteForeverDialog: dismiss button; abandons the action without deleting. Verb (cancel an operation, not undo a done one). -->
     <string name="cancel">Cancel</string>
+    <!-- DeleteForeverDialog: confirm button; permanently erases the message(s), not move-to-Trash. Verb. -->
     <string name="delete">Delete</string>
+    <!-- InboxScreen ErrorState: button/snackbar action to attempt a failed load/send again. Verb (try again). -->
     <string name="retry">Retry</string>
+    <!-- MailBottomBar Settings tab and SettingsScreen title. Noun, plural (app preferences screen), not a verb. -->
     <string name="settings">Settings</string>
+    <!-- InboxScreen/OutScreen snackbar action: reverses a just-done move/delete. Verb (reverse past action, not cancel a pending one). -->
     <string name="undo">Undo</string>
 </resources>

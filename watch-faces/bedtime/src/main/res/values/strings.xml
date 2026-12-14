@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Watch-face display name: application label in AndroidManifest, shown in face picker. 'Watch' is wristwatch noun; 'Bedtime Mode' is the face's proper name, not a system sleep mode. -->
     <string name="watch_face_name">Watch Bedtime Mode</string>
 </resources>

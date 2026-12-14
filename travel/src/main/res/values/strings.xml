@@ -1,492 +1,713 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name displayed in launcher. Noun -->
+    <!-- HomeScreen.kt scaffold title and launcher label: app name Travel (booking app, noun, not the verb to travel). -->
     <string name="app_name">Travel</string>
 
-
-    <!-- Section header: saved and remote trips grouped -->
+    <!-- HomeScreen.kt header button and TripsScreen.kt title: saved journeys (trips=journey, not stumble). -->
     <string name="my_trips">My trips</string>
-    <!-- Outbound flight card: how many return flights pair with it. %1$d = count -->
+
+    <!-- OutboundFlightCard.kt count text: inbound flights pairing this outbound. %1$d=count. -->
     <plurals name="return_flight_options">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> return flight</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> return flights</item>
     </plurals>
-    <!-- Link to view all trips in overflow card. %1$s = total count e.g. 5 -->
+
+    <!-- HomeScreen.kt overflow link: view all saved journeys (trip=journey). %1$s=total count. -->
     <plurals name="see_all_trips">
         <item quantity="one">See all <xliff:g id="count" example="3">%1$s</xliff:g> trip</item>
         <item quantity="other">See all <xliff:g id="count" example="3">%1$s</xliff:g> trips</item>
     </plurals>
-    <!-- Label for recent flight/hotel searches header. Noun phrase -->
+
+    <!-- HomeScreen.kt section header above past flight and hotel searches; noun phrase. -->
     <string name="recent_searches">Recent searches</string>
 
-    <!-- Trip type enum: one-way flight. Noun phrase -->
+    <!-- FlightSearchForm.kt TripType label: single journey with no return leg; noun phrase. -->
     <string name="one_way">One-way</string>
-    <!-- Trip type enum: round trip. Noun phrase -->
+
+    <!-- FlightSearchForm.kt TripType label and OutboundFlightCard.kt tag: out-and-back journey. -->
     <string name="round_trip">Round trip</string>
-    <!-- Cabin class enum: economy. Noun -->
+
+    <!-- FlightSearchForm.kt Cabin label: economy class cabin; noun, not the financial economy. -->
     <string name="economy">Economy</string>
-    <!-- Cabin class enum: premium economy. Noun -->
+
+    <!-- FlightSearchForm.kt Cabin label: premium economy class; noun (fare cabin). -->
     <string name="premium">Premium</string>
-    <!-- Cabin class enum: business class. Noun -->
+
+    <!-- FlightSearchForm.kt Cabin label: business class cabin; noun, not commerce in general. -->
     <string name="business">Business</string>
-    <!-- Cabin class enum: first class. Noun -->
+
+    <!-- FlightSearchForm.kt Cabin label: first class cabin; not ordinal first (1st). -->
     <string name="first">First</string>
-    <!-- Product tab: flights search. Noun plural -->
+
+    <!-- HomeScreen.kt bottom-nav tab: flight search product; noun plural, not fleeing. -->
     <string name="flights">Flights</string>
-    <!-- Product tab: hotel stays search. Noun plural -->
+
+    <!-- HomeScreen.kt bottom-nav tab: hotel overnight stays product; noun plural, not verb remains. -->
     <string name="stays">Stays</string>
-    <!-- Field label: flight origin airport or city. Preposition -->
+
+    <!-- FlightSearchForm.kt origin field label: departure airport or city; preposition From. -->
     <string name="from_origin">From</string>
-    <!-- Field label: flight destination airport or city. Preposition -->
+
+    <!-- FlightSearchForm.kt destination field label: arrival airport or city; preposition To. -->
     <string name="to_destination">To</string>
-    <!-- Label for departure segment / calendar sheet. Verb/noun departure -->
+
+    <!-- FlightSearchForm.kt date field label: outbound departure date; depart=leave, noun label. -->
     <string name="depart">Depart</string>
-    <!-- Label for outbound flight slice. Noun/adj -->
+
+    <!-- OfferReviewScreen.kt slice heading: outward journey leg; adjective, opposite of return leg. -->
     <string name="outbound">Outbound</string>
-    <!-- Label for return segment, avoids keyword 'return'. Noun -->
+
+    <!-- FlightSearchForm.kt and OfferReviewScreen.kt: inbound journey leg label; return=journey back, not give back. -->
     <string name="return_label">Return</string>
-    <!-- Passenger picker: adult count. Noun plural -->
+
+    <!-- PassengerPickerDialogContent.kt stepper label: travellers aged 12+ count; noun plural. -->
     <string name="adults">Adults</string>
-    <!-- Passenger picker: children count. Noun plural -->
+
+    <!-- PassengerPickerDialogContent.kt stepper label: travellers aged 2 to 11 count; noun plural. -->
     <string name="children">Children</string>
-    <!-- Passenger popup subtitle: qualifying ages. Sentence fragment -->
+
+    <!-- PassengerPickerDialogContent.kt subtitle under Children stepper: qualifying age range 2-11. -->
     <string name="children_ages">Aged 2–11</string>
-    <!-- Passenger popup: infants row label. Noun plural -->
+
+    <!-- PassengerPickerDialogContent.kt stepper labels: babies in own paid seat or on lap rows; noun plural. -->
     <string name="infants_in_seat">Infants</string>
-    <!-- Subtitle: infant occupies a paid seat. Noun phrase -->
+
+    <!-- PassengerPickerDialogContent.kt subtitle: infant occupies a paid seat; noun phrase. -->
     <string name="in_seat">In seat</string>
-    <!-- Subtitle: infant travels on lap. Noun phrase -->
+
+    <!-- PassengerPickerDialogContent.kt subtitle: infant sits on an adult lap, no seat; noun phrase. -->
     <string name="on_lap">On lap</string>
-    <!-- Max-stops option: nonstop (0). Noun/adj -->
+
+    <!-- FlightSearchForm.kt MaxStops option: direct flight, zero layovers (stop=layover, not halt). -->
     <string name="stops_nonstop">Nonstop</string>
-    <!-- Max-stops option: up to one stop. Noun phrase -->
+
+    <!-- FlightSearchForm.kt MaxStops option: at most one layover; noun phrase. -->
     <string name="stops_1">1 stop</string>
-    <!-- Max-stops option: up to two stops. Noun phrase -->
+
+    <!-- FlightSearchForm.kt MaxStops option: two or more layovers; noun phrase. -->
     <string name="stops_2_plus">2+ stops</string>
-    <!-- CTA: search flights submit button. Verb phrase -->
+
+    <!-- FlightSearchForm.kt submit button: run the flight search; verb phrase (search=find, not research). -->
     <string name="search_flights">Search flights</string>
-    <!-- Date field label: new requested date when changing flight -->
+
+    <!-- ChangeScreen.kt date field label: replacement date requested for a changed flight. -->
     <string name="new_date">New date</string>
 
-    <!-- Filter chip: any number of stops. Noun phrase -->
+    <!-- FlightResultsScreen.kt filter chip: no layover limit (stops=layovers); noun phrase. -->
     <string name="any_stops">Any stops</string>
-    <!-- Filter chip: nonstop flights only. Noun/adj -->
+
+    <!-- FlightResultsScreen.kt filter chip: direct flights only; adjective (no layover). -->
     <string name="nonstop">Nonstop</string>
-    <!-- Filter chip: up to one stop with math symbol ≤. Keep symbol -->
+
+    <!-- FlightResultsScreen.kt filter chip: at most one layover; keep the math symbol, means 1 stop max. -->
     <string name="n_1_stop">≤ 1 stop</string>
-    <!-- Sort: best value (combination). Adjective -->
+
+    <!-- TravelUiState.kt OfferSort label in results sort menu: best overall value; adjective (ranking). -->
     <string name="sort_best">Best</string>
-    <!-- Sort: cheapest price. Adjective -->
+
+    <!-- TravelUiState.kt OfferSort label: lowest price first; adjective (cheapest=lowest cost). -->
     <string name="sort_cheapest">Cheapest</string>
-    <!-- Sort: fastest duration. Adjective -->
+
+    <!-- TravelUiState.kt OfferSort label: shortest duration first; adjective (fastest=quickest journey). -->
     <string name="sort_fastest">Fastest</string>
-    <!-- Banner: live price refresh in progress -->
+
+    <!-- FlightResultsScreen.kt banner while live fares reload; prices=money fares, in progress. -->
     <string name="refreshing_prices">Refreshing prices…</string>
-    <!-- Banner: prices locked until deadline. %1$s = expiry time e.g. 10:42 AM -->
+
+    <!-- FlightResultsScreen.kt banner: fares locked until a deadline. %1$s=expiry time. -->
     <string name="prices_held">Prices held · <xliff:g id="expiry" example="10:42 AM">%1$s</xliff:g></string>
-    <!-- Fallback airline name when owner blank. Noun -->
+
+    <!-- FlightResultsScreen.kt and OfferReviewScreen.kt fallback carrier name: single air service; noun (journey, not escape). -->
     <string name="flight">Flight</string>
 
-    <!-- TopAppBar title for reviewing flight offer. Verb phrase -->
+    <!-- OfferReviewScreen.kt top bar title: check the chosen fare before booking; verb phrase (review=inspect). -->
     <string name="review_flight">Review flight</string>
-    <!-- Price hold countdown while on review screen. -->
+
+    <!-- OfferReviewScreen.kt banner while one fare reloads; price=money fare, in progress. -->
     <string name="refreshing_price">Refreshing price…</string>
-    <!-- Hold banner: price locked until time. %1$s = expiry e.g. 5m 23s -->
+
+    <!-- OfferReviewScreen.kt banner: fare locked until a deadline. %1$s=expiry e.g. countdown. -->
     <string name="price_held">Price held · <xliff:g id="expiry" example="5m 23s">%1$s</xliff:g></string>
-    <!-- Segment detail: baggage allowance. %1$s = e.g. 1 checked bag -->
+
+    <!-- OfferReviewScreen.kt segment row: included baggage allowance. %1$s=e.g. 1 checked bag. -->
     <string name="bags">Bags: <xliff:g id="allowance" example="1 checked bag">%1$s</xliff:g></string>
-    <!-- Disclaimer: offer hold expiry warning. %1$s = deadline time -->
+
+    <!-- OfferReviewScreen.kt disclaimer under fare: hold deadline warning. %1$s=deadline time. -->
     <string name="offer_held_until_price_may_change">Offer held until <xliff:g id="deadline" example="10:45 AM">%1$s</xliff:g> · price may change</string>
-    <!-- Section header: fare refund/change policy text. Noun phrase -->
+
+    <!-- OfferReviewScreen.kt section header: refund and change rules for this fare; noun phrase. -->
     <string name="fare_policies">Fare policies</string>
-    <!-- Fare policy row: refund terms. %1$s = policy text -->
+
+    <!-- OfferReviewScreen.kt policy row: money-back terms. %1$s=policy text (refund=repayment). -->
     <string name="refund_policy">Refund: <xliff:g id="policy" example="Refundable before departure">%1$s</xliff:g></string>
-    <!-- Fare policy row: change terms. %1$s = policy text -->
+
+    <!-- OfferReviewScreen.kt policy row: date-change terms. %1$s=policy text (change=modify booking). -->
     <string name="change_policy">Changes: <xliff:g id="policy" example="Changeable with fee">%1$s</xliff:g></string>
-    <!-- Operating carrier disclosure with flight. %1$s = airline, %2$s = flight e.g. BA 249 -->
+
+    <!-- OfferReviewScreen.kt carrier line with flight number. %1$s=airline, %2$s=flight e.g. BA 249. -->
     <string name="operated_by_flight">Operated by <xliff:g id="airline" example="British Airways">%1$s</xliff:g> · <xliff:g id="flight" example="BA 249">%2$s</xliff:g></string>
-    <!-- Operating carrier disclosure without flight number. %1$s = airline -->
+
+    <!-- OfferReviewScreen.kt carrier line without flight number. %1$s=airline name. -->
     <string name="operated_by">Operated by <xliff:g id="airline" example="British Airways">%1$s</xliff:g></string>
-    <!-- Price summary total label. Noun -->
+
+    <!-- OfferReviewScreen.kt, OrderDetailScreen.kt, StayGuestsScreen.kt price row: full money sum; noun (amount, not complete). -->
     <string name="total">Total</string>
-    <!-- CTA to ancillaries extras page. Verb -->
+
+    <!-- OfferReviewScreen.kt button to extras step: proceed; verb Continue (go on, not resume file). -->
     <string name="continue_action">Continue</string>
 
-    <!-- Round-trip step 2 title: choose fare. Verb phrase -->
+    <!-- FareSelectScreen.kt title (round-trip step 2): pick a fare class; verb phrase (choose=select). -->
     <string name="choose_fare">Choose fare</string>
-    <!-- Round-trip picker title: pick outbound + return flights. Verb phrase -->
+
+    <!-- OutboundSelectScreen.kt title (round-trip step 1): pick outbound and return; verb phrase. -->
     <string name="choose_flights">Choose flights</string>
-    <!-- Date range picker title. Verb phrase -->
+
+    <!-- DateRangeDialogContent.kt dialog title: pick depart and return dates; verb phrase. -->
     <string name="select_dates">Select dates</string>
-    <!-- Round-trip picker subtitle, first step. Noun phrase -->
+
+    <!-- OutboundSelectScreen.kt subtitle: first of two round-trip steps; progress label (step=stage, not footstep). -->
     <string name="step_1_of_2">Step 1 of 2</string>
-    <!-- Round-trip picker subtitle, second step. Noun phrase -->
+
+    <!-- FareSelectScreen.kt subtitle: second of two round-trip steps; progress label (step=stage). -->
     <string name="step_2_of_2">Step 2 of 2</string>
-    <!-- Empty state: no flights for this step. Sentence -->
+
+    <!-- PartialOffersPages.kt empty state for one journey leg: none available; sentence (leg=journey slice). -->
     <string name="no_flights_for_leg">No flights available.</string>
 
-    <!-- TopAppBar title for extras / ancillaries. Verb phrase -->
+    <!-- AncillariesScreen.kt top bar title: paid add-ons step; verb phrase (extras=add-ons, not spare actors). -->
     <string name="add_extras">Add extras</string>
-    <!-- Section header: extra baggage products. Noun phrase -->
+
+    <!-- AncillariesScreen.kt section header: additional checked bags for sale; noun phrase (extra=additional). -->
     <string name="extra_baggage">Extra baggage</string>
-    <!-- Section header: extras total summary. Noun plural -->
+
+    <!-- AncillariesScreen.kt and AncillariesRows.kt summary header: paid add-ons total; noun plural (add-ons). -->
     <string name="extras">Extras</string>
-    <!-- Section header: seats map section. Noun plural, title case for header -->
+
+    <!-- AncillariesScreen.kt section header for the seat map entry; noun plural Seats (chairs on plane). -->
     <string name="seats_1">Seats</string>
-    <!-- Notice: seat maps still pricing, with retry. Sentence -->
+
+    <!-- AncillariesRows.kt notice with retry: seat layout still pricing; sentence (seat=aircraft chair). -->
     <string name="seat_maps_still_loading">Seat maps still loading.</string>
-    <!-- Row showing selected seats for segment. %1$s = seat codes e.g. 12A, 12B -->
+
+    <!-- AncillariesScreen.kt row listing chosen aircraft seats. %1$s=seat codes e.g. 12A, 12B. -->
     <string name="seats">Seats: <xliff:g id="seats" example="12A, 12B">%1$s</xliff:g></string>
-    <!-- Button: change selected seats. Verb -->
+
+    <!-- AncillariesScreen.kt button: alter chosen seats; verb Change=modify selection, not coins. -->
     <string name="change">Change</string>
-    <!-- Button: choose seats (initial state). Verb -->
+
+    <!-- AncillariesScreen.kt button: pick seats first time; verb Choose=select (initial state). -->
     <string name="choose">Choose</string>
-    <!-- Fallback title for baggage product when name empty. Noun phrase -->
+
+    <!-- AncillariesRows.kt fallback product title when bag name is empty; noun phrase (one add-on bag). -->
     <string name="extra_bag">Extra bag</string>
-    <!-- Price suffix: per each baggage unit. Leading space intentional for inline layout -->
+
+    <!-- AncillariesRows.kt price suffix per bag unit; leading space is intentional inline spacing. -->
     <string name="each"> each</string>
-    <!-- Baggage row: shows passenger this extra is for. %1$s = passenger name -->
+
+    <!-- AncillariesRows.kt baggage and service rows: traveller this add-on belongs to. %1$s=name. -->
     <string name="for_passenger">For <xliff:g id="passenger" example="John">%1$s</xliff:g></string>
-    <!-- Category label: generic extra (seat, bag). Noun -->
+
+    <!-- AncillariesRows.kt category label for a paid add-on (seat or bag); noun Extra=add-on item. -->
     <string name="extra">Extra</string>
-    <!-- CTA to checkout after extras. Verb phrase -->
+
+    <!-- AncillariesScreen.kt button to payment step; verb phrase (checkout=pay, not hotel check-out). -->
     <string name="continue_to_checkout">Continue to checkout</string>
 
-    <!-- TopAppBar title for passengers input. Noun plural -->
+    <!-- PassengersScreen.kt top bar title: traveller details form; noun plural (people flying). -->
     <string name="passengers">Passengers</string>
-    <!-- Section label: first/given name. Noun phrase -->
+
+    <!-- PassengersScreen.kt and StayGuestsScreen.kt field: first personal name; given name, not surname. -->
     <string name="given_name">Given name</string>
-    <!-- Section label: last/family name. Noun phrase -->
+
+    <!-- PassengersScreen.kt and StayGuestsScreen.kt field: surname; family name, not given name. -->
     <string name="family_name">Family name</string>
-    <!-- Field label: first name short version for profile form. Noun -->
+
+    <!-- SettingsScreen.kt profile form field: given name for a saved traveller; noun (first personal name). -->
     <string name="first_name">First name</string>
-    <!-- Field label: last name short version. Noun -->
+
+    <!-- SettingsScreen.kt profile form field: surname for a saved traveller; noun (family name). -->
     <string name="last_name">Last name</string>
-    <!-- Field label: date of birth. Noun phrase -->
+
+    <!-- PassengersScreen.kt and StayGuestsScreen.kt field: traveller birth date; noun phrase. -->
     <string name="date_of_birth">Date of birth</string>
-    <!-- Field label: optional email. Noun with hint -->
+
+    <!-- PassengersScreen.kt field label: email address, may be left blank; noun with optional hint. -->
     <string name="email_optional">Email (optional)</string>
-    <!-- Field label: phone formatted example. Keep +14155550123 example, not translatable pattern but label -->
+
+    <!-- PassengersScreen.kt and StayGuestsScreen.kt field: phone number; keep the +14155550123 example format. -->
     <string name="phone_e_g_14155550123">Phone (e.g. +14155550123)</string>
-    <!-- Field label: optional phone. Noun -->
+
+    <!-- PassengersScreen.kt and SettingsScreen.kt field label: phone number, may be blank; noun with hint. -->
     <string name="phone_optional">Phone (optional)</string>
-    <!-- Section header: passport identity document. Noun -->
+
+    <!-- PassengersFields.kt section header: travel identity document; noun (document, not software passport). -->
     <string name="passport">Passport</string>
-    <!-- Hint: passport may be requested at checkout. Sentence -->
+
+    <!-- PassengersScreen.kt hint under passport section: may be required later at payment; sentence. -->
     <string name="passport_may_be_needed">Optional now; may be needed at checkout.</string>
-    <!-- Field label: passport number. Noun phrase -->
+
+    <!-- PassengersFields.kt field: document number printed on the passport; noun phrase. -->
     <string name="passport_number">Passport number</string>
-    <!-- Field label: issuing country code example GB. Keep GB as example, not translate code -->
+
+    <!-- PassengersFields.kt field: country that issued the passport; keep GB as the example code. -->
     <string name="issuing_country_e_g_gb">Issuing country (e.g. GB)</string>
-    <!-- Field label: passport expiry date. Noun phrase -->
+
+    <!-- PassengersFields.kt field: passport valid-until date; noun phrase (document expiry). -->
     <string name="expiry_date">Expiry date</string>
-    <!-- Field label: frequent flyer optional section. Noun phrase -->
+
+    <!-- PassengersFields.kt section label: airline loyalty number, may be blank; noun phrase. -->
     <string name="frequent_flyer_optional">Frequent flyer (optional)</string>
-    <!-- Field label: airline selector for FF number. Noun -->
+
+    <!-- PassengersFields.kt selector for the loyalty programme owner: carrier name; noun (airline company). -->
     <string name="airline">Airline</string>
-    <!-- Field label: FF account number. Noun phrase -->
+
+    <!-- PassengersFields.kt loyalty field and StayGuestsScreen.kt: account identifier; number=ID, not quantity to count. -->
     <string name="number">Number</string>
-    <!-- Link: accompanying infant selector row. Noun phrase -->
+
+    <!-- PassengersFields.kt selector label: baby travelling with this passenger; noun phrase. -->
     <string name="accompanying_infant">Accompanying infant</string>
-    <!-- CTA: create trip then continue to extras. Verb phrase -->
+
+    <!-- PassengersScreen.kt button: create trip then go to add-ons; verb phrase (extras=paid add-ons). -->
     <string name="continue_to_extras">Continue to extras</string>
-    <!-- Loading state while creating the trip -->
+
+    <!-- PassengersScreen.kt button loading state while the booking record is created; trip=journey booking. -->
     <string name="creating_trip">Creating trip…</string>
-    <!-- Section header: prefill from a saved profile. Verb phrase -->
+
+    <!-- PassengersFields.kt section header button area: fill fields from a saved traveller; verb phrase. -->
     <string name="prefill_from_profile">Prefill from a saved profile</string>
 
-    <!-- TopAppBar title for payment. Noun -->
+    <!-- PaymentScreen.kt top bar title: pay for the booking; noun Payment (money step, Stripe sheet host). -->
     <string name="payment">Payment</string>
-    <!-- Total due amount card header. Noun phrase -->
+
+    <!-- PaymentScreen.kt amount card header: full sum owed now; noun phrase (due=payable). -->
     <string name="total_due">Total due</string>
-    <!-- Loading state while the checkout link is prepared -->
+
+    <!-- PaymentScreen.kt loading state while the payment sheet is prepared; checkout=payment step. -->
     <string name="preparing_checkout">Preparing checkout…</string>
-    <!-- CTA: open the hosted checkout page. Verb phrase -->
+
+    <!-- PaymentScreen.kt button opening the payment sheet; verb phrase Pay securely (pay money). -->
     <string name="pay_securely">Pay securely</string>
-    <!-- Price-change title: fare repriced at checkout. Noun phrase -->
+
+    <!-- PaymentScreen.kt and OrderDetailScreen.kt dialog title: fare was repriced; noun phrase (price=money). -->
     <string name="price_changed_title">Price changed</string>
-    <!-- Row label: original quoted price. Noun phrase -->
+
+    <!-- PaymentScreen.kt comparison row: first quoted fare; noun phrase (before repricing). -->
     <string name="original_price">Original price</string>
-    <!-- Row label: new current price. Noun phrase -->
+
+    <!-- PaymentScreen.kt comparison row: current repriced fare; noun phrase (after repricing). -->
     <string name="new_price">New price</string>
-    <!-- Checkbox: accept the repriced total. Verb phrase -->
+
+    <!-- PaymentScreen.kt and OrderDetailScreen.kt checkbox: agree to the repriced sum; verb phrase. -->
     <string name="accept_new_price">Accept new price</string>
-    <!-- Summary: original vs new price. %1$s = original, %2$s = new -->
+
+    <!-- OrderDetailScreen.kt line comparing fares. %1$s=original, %2$s=new (arrow shows repricing). -->
     <string name="price_changed_summary"><xliff:g id="original" example="$410">%1$s</xliff:g> → <xliff:g id="new" example="$438">%2$s</xliff:g></string>
 
-    <!-- Title: booking confirmed. Noun phrase -->
+    <!-- ConfirmationScreen.kt and StayConfirmationScreen.kt titles: reservation succeeded; booking=reservation made. -->
     <string name="booking_confirmed">Booking confirmed</string>
-    <!-- Trip status: awaiting hosted payment. Noun phrase -->
+
+    <!-- TripStatus.kt and confirmation screens: booking awaits payment; status label (pending=waiting). -->
     <string name="status_payment_pending">Payment pending</string>
-    <!-- Trip status: payment processing. Noun phrase -->
+
+    <!-- TripStatus.kt and ConfirmationScreen.kt: payment or booking in progress; status label. -->
     <string name="status_processing">Processing</string>
-    <!-- Trip status: confirmed. Adjective -->
+
+    <!-- TripStatus.kt status label: reservation confirmed; adjective Confirmed (booked, not verified identity). -->
     <string name="status_confirmed">Confirmed</string>
-    <!-- Trip status: partially confirmed. Adjective -->
+
+    <!-- TripStatus.kt and ConfirmationScreen.kt: only part of the booking confirmed; adjective Partial. -->
     <string name="status_partial">Partial</string>
-    <!-- Trip status: failed. Adjective -->
+
+    <!-- TripStatus.kt and ConfirmationScreen.kt: booking or payment failed; adjective Failed. -->
     <string name="status_failed">Failed</string>
-    <!-- Trip status: cancelled. Adjective -->
+
+    <!-- TripStatus.kt status label: booking voided; adjective Cancelled (order cancelled, not dialog). -->
     <string name="status_cancelled">Cancelled</string>
-    <!-- Trip status fallback: unknown. Adjective -->
+
+    <!-- TripStatus.kt fallback status label when the server state is unrecognised; adjective Unknown. -->
     <string name="status_unknown">Unknown</string>
-    <!-- Headline: payment still pending. Noun phrase -->
+
+    <!-- ConfirmationScreen.kt and StayConfirmationScreen.kt headline: still awaiting payment; noun phrase. -->
     <string name="payment_pending_headline">Payment pending</string>
-    <!-- Headline: payment confirming. Verb phrase -->
+
+    <!-- ConfirmationScreen.kt headline and loading state: payment being confirmed; in progress. -->
     <string name="confirming_payment">Confirming payment…</string>
-    <!-- Headline: partially confirmed. Noun phrase -->
+
+    <!-- ConfirmationScreen.kt headline: booking only partly confirmed; noun phrase (partial=part only). -->
     <string name="partial_headline">Partially confirmed</string>
-    <!-- Headline: booking failed. Noun phrase -->
+
+    <!-- ConfirmationScreen.kt headline: reservation did not complete; noun phrase (booking=reservation). -->
     <string name="booking_failed_headline">Booking failed</string>
-    <!-- Headline: success you are booked. Phrase with apostrophe escaped -->
+
+    <!-- ConfirmationScreen.kt and StayConfirmationScreen.kt success headline: reservation complete; booked=reserved. -->
     <string name="you_re_booked">You\'re booked!</string>
-    <!-- Error empty when trip not found after booking -->
+
+    <!-- ConfirmationScreen.kt empty error after booking: journey record missing; trip=journey record. -->
     <string name="trip_not_found">Trip not found.</string>
-    <!-- Fallback button to return to search. Verb phrase -->
+
+    <!-- ConfirmationScreen.kt fallback button to flight search; verb phrase (back=return to search screen). -->
     <string name="back_to_search">Back to search</string>
-    <!-- Button: complete a pending hosted payment. Verb phrase -->
+
+    <!-- ConfirmationScreen.kt, OrderDetailScreen.kt, StayConfirmationScreen.kt button: finish paying; verb phrase. -->
     <string name="complete_payment">Complete payment</string>
-    <!-- Button: re-check booking status. Verb phrase -->
+
+    <!-- ConfirmationScreen.kt, OrderDetailScreen.kt, StayConfirmationScreen.kt button: re-check booking state; verb phrase. -->
     <string name="refresh_status">Refresh status</string>
-    <!-- Notice: the booking session expired. Sentence -->
+
+    <!-- ConfirmationScreen.kt notice: hosted payment session timed out; sentence (link=payment session). -->
     <string name="payment_link_expired">Booking session expired.</string>
-    <!-- Detail row label: booking reference. Noun phrase -->
+
+    <!-- ConfirmationScreen.kt, OrderDetailScreen.kt, StayConfirmationScreen.kt row: PNR code; booking=reservation code. -->
     <string name="booking_reference">Booking reference</string>
-    <!-- Detail row label: route summary. Noun -->
+
+    <!-- ConfirmationScreen.kt detail row label: journey origin to destination; route=path flown, noun. -->
     <string name="route_label">Route</string>
-    <!-- Detail row label: departure date. Noun -->
+
+    <!-- ConfirmationScreen.kt detail row label: departure date of the journey; verb label Departs (leaves). -->
     <string name="departs">Departs</string>
-    <!-- Detail row label: amount due. Noun phrase -->
+
+    <!-- ConfirmationScreen.kt detail row: money still owed; noun phrase (due=payable amount). -->
     <string name="amount_due">Amount due</string>
-    <!-- Detail row label: amount paid. Noun phrase -->
+
+    <!-- ConfirmationScreen.kt and StayConfirmationScreen.kt row: money already paid; noun phrase. -->
     <string name="amount_paid">Amount paid</string>
-    <!-- Detail row label: generic status. Noun -->
+
+    <!-- ConfirmationScreen.kt, OrderDetailScreen.kt, StayConfirmationScreen.kt row label: booking state; noun Status. -->
     <string name="status_label">Status</string>
-    <!-- Navigation: go to full itinerary detail -->
+
+    <!-- ConfirmationScreen.kt button to order detail: whole journey plan; itinerary=travel plan, noun phrase. -->
     <string name="view_full_itinerary">View full itinerary</string>
-    <!-- Navigation: go to my trips list -->
+
+    <!-- ConfirmationScreen.kt button to trips list: saved journeys; noun phrase (trips=journeys). -->
     <string name="view_my_trips">View my trips</string>
-    <!-- Button: export this booking as a Wallet pass. Verb phrase -->
+
+    <!-- ConfirmationScreen.kt and OrderDetailScreen.kt button: export Wallet pass; verb phrase (wallet=digital pass app). -->
     <string name="add_to_wallet">Add to Wallet</string>
-    <!-- Messenger: pass opened in a wallet app. Sentence -->
+
+    <!-- ConfirmationPage.kt and OrderDetailPage.kt messenger: pass opened in wallet app; sentence (pass=boarding pass file). -->
     <string name="wallet_pass_opened">Pass opened in your wallet. Unsigned passes show as Unverified.</string>
-    <!-- Messenger: no wallet app, pass shared instead. Sentence -->
+
+    <!-- ConfirmationPage.kt and OrderDetailPage.kt messenger: no wallet app, file shared; sentence. -->
     <string name="wallet_pass_shared">No wallet app found; pass shared as unverified.</string>
-    <!-- Messenger: pass export failed. Sentence -->
+
+    <!-- ConfirmationPage.kt and OrderDetailPage.kt messenger: pass export failed; sentence (pass=boarding pass file). -->
     <string name="wallet_pass_failed">Could not create the wallet pass.</string>
 
-    <!-- TopAppBar title for order detail. Noun -->
+    <!-- OrderDetailScreen.kt top bar title: one purchase record; order=booking record, not sequence or command. -->
     <string name="order">Order</string>
-    <!-- Action: change flights in this order. Verb phrase -->
+
+    <!-- OrderDetailScreen.kt and ChangeScreen.kt action: modify booked flights; verb phrase (change=alter booking). -->
     <string name="change_flights">Change flights</string>
-    <!-- Detail row label: passengers list. Noun plural -->
+
+    <!-- OrderDetailScreen.kt detail row label: travellers on this order; noun plural (people). -->
     <string name="passengers_label">Passengers</string>
-    <!-- Detail row label: ticket numbers. Noun phrase -->
+
+    <!-- OrderDetailScreen.kt detail row label: e-ticket numbers; noun phrase Tickets (flight tickets). -->
     <string name="ticket_numbers">Tickets</string>
-    <!-- Empty state: order not found. Sentence -->
+
+    <!-- OrderDetailScreen.kt empty state: purchase record missing; sentence (order=booking record). -->
     <string name="order_not_found">Order not found.</string>
-    <!-- Slice title: single itinerary. Noun -->
+
+    <!-- OrderDetailScreen.kt and OfferReviewScreen.kt section title: journey plan slices; noun (travel plan). -->
     <string name="itinerary">Itinerary</string>
-    <!-- Slice title: numbered flight. %1$d = index -->
+
+    <!-- OrderDetailScreen.kt numbered slice title. %1$d=index (Flight 1, Flight 2; flight=air service). -->
     <string name="flight_n">Flight <xliff:g id="number" example="1">%1$d</xliff:g></string>
 
-    <!-- Chip: payment due on trip card. Noun phrase -->
+    <!-- TripsScreen.kt trip card chip: money still owed on this journey; noun phrase (due=payable). -->
     <string name="payment_due">Payment due</string>
-    <!-- Chip: trip cancelled state. Verb past participle -->
+
+    <!-- TripsScreen.kt trip card chip: journey voided; adjective Cancelled (booking state). -->
     <string name="cancelled">Cancelled</string>
 
-    <!-- TopAppBar title: cancel order screen -->
+    <!-- CancellationScreen.kt title and OrderDetailScreen.kt action: void this booking; verb phrase (cancel=void order). -->
     <string name="cancel_order">Cancel order</string>
-    <!-- Quote/state card title: confirm intent to cancel -->
+
+    <!-- CancellationScreen.kt confirm card title: ask before voiding; question (cancel=void booking). -->
     <string name="cancel_this_order">Cancel this order?</string>
-    <!-- Label for refund amount row. Noun -->
+
+    <!-- CancellationScreen.kt amount row label: money returned; noun Refund (repayment, money back). -->
     <string name="refund">Refund</string>
-    <!-- Label for penalty amount row. Noun -->
+
+    <!-- CancellationScreen.kt amount row label: cancellation fee kept; noun Penalty (fee, not sports penalty). -->
     <string name="penalty">Penalty</string>
-    <!-- Notice: cancellation is still processing. Sentence -->
+
+    <!-- CancellationScreen.kt notice: void request in progress; sentence (cancellation=voiding booking). -->
     <string name="cancellation_processing">Cancellation is processing…</string>
-    <!-- Quote detail: refund amount %1$s issued to destination %2$s (e.g. original payment) -->
+
+    <!-- CancellationScreen.kt quote line. %1$s=amount, %2$s=destination e.g. original payment (refund=money back). -->
     <string name="refund_of_issued_to_your">Refund of <xliff:g id="amount" example="$120.00">%1$s</xliff:g> issued to your <xliff:g id="destination" example="original payment">%2$s</xliff:g>.</string>
-    <!-- Quote detail: refund destination only when refundTo payment method known. %1$s = e.g. original payment -->
+
+    <!-- CancellationScreen.kt result line when destination known. %1$s=e.g. original payment (refund=money back). -->
     <string name="refunded_to_your">Refunded to your <xliff:g id="destination" example="original payment">%1$s</xliff:g>.</string>
-    <!-- Fallback noun for refund destination: original payment method. Lowercase -->
+
+    <!-- CancellationScreen.kt fallback refund destination: first payment method; lowercase noun phrase. -->
     <string name="original_payment">original payment</string>
-    <!-- Success headline after cancellation API call succeeded -->
+
+    <!-- CancellationScreen.kt success headline: booking voided; noun phrase (order=booking record). -->
     <string name="order_cancelled">Order cancelled</string>
-    <!-- Loading state cancelling -->
+
+    <!-- CancellationScreen.kt button loading state: voiding in progress; verb Cancelling (booking). -->
     <string name="cancelling">Cancelling…</string>
-    <!-- Button: confirm cancellation action. Verb phrase -->
+
+    <!-- CancellationScreen.kt button: agree to void the booking; verb phrase (confirm=agree, cancellation=void). -->
     <string name="confirm_cancellation">Confirm cancellation</string>
 
-    <!-- Headline: pick a flight leg to change -->
+    <!-- ChangeScreen.kt headline step: choose which leg to modify; verb phrase (change=alter, leg=journey slice). -->
     <string name="pick_a_flight_to_change">Pick a flight to change</string>
-    <!-- Button to search for change alternatives -->
+
+    <!-- ChangeScreen.kt button: search replacement flights; verb phrase (options=alternatives). -->
     <string name="find_change_options">Find change options</string>
-    <!-- Empty state when no change options are returned -->
+
+    <!-- ChangeScreen.kt empty state: no replacement flights returned; sentence (options=alternatives). -->
     <string name="no_change_options_available">No change options available.</string>
-    <!-- Section header: list of change options -->
+
+    <!-- ChangeScreen.kt section header: replacement flights list; noun phrase (change=alteration options). -->
     <string name="change_options">Change options</string>
-    <!-- Difference banner: extra amount to pay. %1$s = amount e.g. $45 -->
+
+    <!-- ChangeScreen.kt price-difference banner: additional money owed. %1$s=amount (extra=additional). -->
     <string name="extra_to_pay">Extra to pay: <xliff:g id="amount" example="$45.00">%1$s</xliff:g></string>
-    <!-- Difference banner: refund amount. %1$s = amount -->
+
+    <!-- ChangeScreen.kt price-difference banner: money back. %1$s=amount (refund=repayment). -->
     <string name="refund_1">Refund: <xliff:g id="amount" example="$45.00">%1$s</xliff:g></string>
-    <!-- Difference banner: no price difference -->
+
+    <!-- ChangeScreen.kt price-difference banner: fares equal; noun phrase (change=difference, zero). -->
     <string name="no_price_change">No price change</string>
-    <!-- Loading: confirming change -->
+
+    <!-- ChangeScreen.kt button loading state: change being confirmed; verb in progress (confirm=finalise). -->
     <string name="confirming">Confirming…</string>
-    <!-- Loading: pricing change -->
+
+    <!-- ChangeScreen.kt loading state and button: costing the alteration; pricing=calculating money. -->
     <string name="pricing_change">Pricing change…</string>
-    <!-- Button: price then select a change option. Verb phrase -->
+
+    <!-- ChangeScreen.kt button: cost then pick a replacement; verb phrase (price=calculate fare, select=choose). -->
     <string name="price_and_select">Price &amp; select</string>
-    <!-- Notice: change is still processing. Sentence -->
+
+    <!-- ChangeScreen.kt notice: alteration in progress; sentence (change=booking alteration). -->
     <string name="change_processing">Change is processing…</string>
-    <!-- Button: select alternative and confirm change -->
+
+    <!-- ChangeScreen.kt button: pick replacement and finalise; verb phrase (select=choose, confirm=finalise). -->
     <string name="select_confirm">Select &amp; confirm</string>
-    <!-- Success headline after change confirmed -->
+
+    <!-- ChangeScreen.kt success headline: alteration booked; noun phrase (change=booking alteration done). -->
     <string name="change_confirmed">Change confirmed</string>
-    <!-- Notice: extra payment needed to finish change. Sentence -->
+
+    <!-- ChangeScreen.kt notice: pay the fare difference to finish; sentence (change=alteration). -->
     <string name="change_payment_needed">Extra payment needed to finish.</string>
 
-    <!-- TopAppBar title for seat map. Verb phrase -->
+    <!-- SeatMapScreen.kt top bar title: pick aircraft seats; verb phrase (seats=chairs, choose=select). -->
     <string name="choose_seats">Choose seats</string>
-    <!-- Seat map legend: seat available to pick. Adjective -->
+
+    <!-- SeatMapControls.kt legend: seat free to pick; adjective Available (aircraft seat free). -->
     <string name="seat_available">Available</string>
-    <!-- Seat map legend: seat selected by user. Adjective -->
+
+    <!-- SeatMapControls.kt legend: seat chosen by this user; adjective Selected (aircraft seat). -->
     <string name="seat_selected">Selected</string>
-    <!-- Seat map legend: seat already occupied. Adjective -->
+
+    <!-- SeatMapControls.kt legend: seat occupied by someone else; adjective Taken (unavailable seat). -->
     <string name="seat_taken">Taken</string>
 
-    <!-- Section header: frequent flyer numbers saved. Noun phrase -->
+    <!-- SettingsScreen.kt section header: saved airline loyalty numbers; noun phrase (numbers=account IDs). -->
     <string name="frequent_flyer_numbers">Frequent flyer numbers</string>
-    <!-- Empty state when no FF numbers saved -->
+
+    <!-- SettingsScreen.kt empty state in loyalty section: none saved; sentence (numbers=account IDs). -->
     <string name="no_frequent_flyer_numbers_saved_yet">No frequent flyer numbers yet.</string>
-    <!-- Section header: booking profiles saved on this device -->
+
+    <!-- SettingsScreen.kt section header: saved traveller profiles on device; noun phrase (profiles=travellers). -->
     <string name="booking_profiles">Booking profiles</string>
-    <!-- Empty state when no profiles saved -->
+
+    <!-- SettingsScreen.kt empty state in profiles section: none saved; sentence (profiles=saved travellers). -->
     <string name="no_profiles_yet">No profiles yet.</string>
-    <!-- Button/form: add a booking profile. Verb phrase -->
+
+    <!-- SettingsScreen.kt form header: create a saved traveller; verb phrase (profile=traveller record). -->
     <string name="add_a_profile">Add a profile</string>
-    <!-- Form field label: save profile submit. Verb phrase -->
+
+    <!-- SettingsScreen.kt form submit button: persist the traveller; verb phrase (save=store on device, profile record). -->
     <string name="save_profile">Save profile</string>
-    <!-- Button: add a frequent flyer number. Verb phrase -->
+
+    <!-- SettingsScreen.kt button: add a loyalty account; verb phrase (number=account ID). -->
     <string name="add_a_number">Add a number</string>
-    <!-- Field label: account number for FF -->
+
+    <!-- SettingsScreen.kt loyalty form field: loyalty account identifier; noun phrase (number=ID). -->
     <string name="account_number">Account number</string>
 
-    <!-- CTA: search hotels button. Verb phrase -->
+    <!-- StaySearchForm.kt submit button: run the hotel search; verb phrase (search=find stays). -->
     <string name="search_hotels">Search hotels</string>
-    <!-- Field label: check-in date. Noun phrase -->
+
+    <!-- StaySearchForm.kt, StayDetailScreen.kt, StayConfirmationScreen.kt: hotel arrival date; check-in=arrival, noun label. -->
     <string name="check_in">Check-in</string>
-    <!-- Field label: check-out date. Noun phrase -->
+
+    <!-- StaySearchForm.kt and StayDetailScreen.kt: hotel departure date; check-out=leaving hotel, noun label. -->
     <string name="check_out">Check-out</string>
-    <!-- Field label: number of rooms stepper. Noun plural -->
+
+    <!-- StayDetailScreen.kt stepper label: hotel rooms count; noun plural Rooms (hotel bedrooms, not spaces). -->
     <string name="rooms">Rooms</string>
-    <!-- Dropdown chip label: selected room count. %1$d = count -->
+
+    <!-- StaySearchForm.kt rooms dropdown chip. %1$d=count (rooms=hotel bedrooms). -->
     <plurals name="rooms_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> room</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> rooms</item>
     </plurals>
-    <!-- Dropdown chip label: selected guest count. %1$d = count -->
+
+    <!-- StaySearchForm.kt guests dropdown chip. %1$d=count (guests=people staying). -->
     <plurals name="guests_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> guest</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> guests</item>
     </plurals>
-    <!-- Results title: Hotels in city. %1$s = city name e.g. Paris -->
+
+    <!-- StayResultsScreen.kt results title for a city. %1$s=city e.g. Paris (hotels in that place). -->
     <string name="hotels_in">Hotels in <xliff:g id="city" example="Paris">%1$s</xliff:g></string>
-    <!-- Fallback label: hotel when name missing. Noun -->
+
+    <!-- StayResultsScreen.kt, StayDetailScreen.kt fallback property name; noun Hotel (lodging, one property). -->
     <string name="hotel">Hotel</string>
-    <!-- Fallback label: room when name missing. Noun -->
+
+    <!-- StayDetailScreen.kt fallback room type name; noun Room (hotel bedroom, one unit). -->
     <string name="room">Room</string>
-    <!-- Rate label: room only (no breakfast). Noun phrase -->
+
+    <!-- StayDetailScreen.kt rate label: lodging without breakfast; noun phrase (room only, no meals). -->
     <string name="room_only">Room only</string>
-    <!-- Price prefix: cheapest offer from. Preposition, keep lowercase -->
+
+    <!-- OutboundFlightCard.kt and StayResultsScreen.kt price prefix: cheapest starting at; lowercase preposition (price from). -->
     <string name="from">from</string>
-    <!-- Guest details form title. Noun phrase -->
+
+    <!-- StayGuestsScreen.kt form title: person staying details; noun phrase (guest=hotel guest). -->
     <string name="guest_details">Guest details</string>
-    <!-- Field label: hotel loyalty programme optional. British spelling programme kept -->
+
+    <!-- StayGuestsScreen.kt field label: hotel loyalty number, may be blank; noun phrase (loyalty scheme). -->
     <string name="hotel_loyalty_optional">Hotel loyalty (optional)</string>
-    <!-- Field label: loyalty programme name. Noun -->
+
+    <!-- StayGuestsScreen.kt field label: loyalty scheme name; British spelling programme=scheme, not TV show. -->
     <string name="programme">Programme</string>
-    <!-- Loading state while booking hotel -->
+
+    <!-- StayGuestsScreen.kt submit button loading state: hotel reservation in progress; booking=making reservation. -->
     <string name="booking">Booking…</string>
-    <!-- Booking action: continue to hosted payment. Verb phrase -->
+
+    <!-- StayGuestsScreen.kt button to payment step; verb phrase (payment=money step). -->
     <string name="continue_to_payment">Continue to payment</string>
 
+    <!-- StaySearchForm.kt search field label: place name or property name to find; noun phrase (destination=place). -->
     <string name="destination_or_hotel">Destination or hotel</string>
 
-    <!-- Passenger form chip group: honorific title. Noun -->
+    <!-- PassengersScreen.kt chip group label: honorific e.g. Mr/Ms; title=honorific, not heading or book title. -->
     <string name="passenger_title">Title</string>
-    <!-- Passenger form chip group: passenger gender. Noun -->
+
+    <!-- PassengersScreen.kt chip group label: traveller gender for the airline record; noun Gender. -->
     <string name="passenger_gender">Gender</string>
-    <!-- Passenger gender option: male. Noun -->
+
+    <!-- PassengersScreen.kt gender option: male traveller; noun Male (sex/gender option). -->
     <string name="gender_male">Male</string>
-    <!-- Passenger gender option: female. Noun -->
+
+    <!-- PassengersScreen.kt gender option: female traveller; noun Female (sex/gender option). -->
     <string name="gender_female">Female</string>
 
-    <!-- Generic loading status label. Progressive verb -->
+    <!-- StatusBox.kt generic progress label; verb Loading in progress (fetching data). -->
     <string name="loading">Loading…</string>
-    <!-- Empty state: flight search returned no results. Sentence -->
+
+    <!-- StatusBox.kt flight results empty state; sentence (found=search returned none). -->
     <string name="no_flights_found">No flights found.</string>
-    <!-- Empty state: hotel search returned no results. Sentence -->
+
+    <!-- StayResultsScreen.kt hotel results empty state; sentence (found=search returned none). -->
     <string name="no_hotels_found">No hotels found.</string>
-    <!-- Empty state: no seat map for segment. Sentence -->
+
+    <!-- SeatMapScreen.kt empty state for a segment; sentence (seat map=aircraft layout, segment=journey slice). -->
     <string name="no_seat_map">No seat map available.</string>
-    <!-- Empty state: order cannot be cancelled. Sentence -->
+
+    <!-- CancellationScreen.kt blocked state: voiding not allowed; sentence (cancel=void, order=booking). -->
     <string name="cannot_cancel_order">This order can\'t be cancelled.</string>
-    <!-- Empty state: no booked trips stored locally. Sentence -->
+
+    <!-- TripsScreen.kt empty state: no stored journeys; sentence (trips=journeys, booked=reserved). -->
     <string name="no_booked_trips">No booked trips yet.</string>
-    <!-- Empty state: ancillaries screen reached with no offer. Sentence -->
+
+    <!-- AncillariesScreen.kt guard empty state: no fare chosen yet; sentence (offer=fare deal selected). -->
     <string name="no_offer_selected">No offer selected.</string>
-    <!-- Snackbar: payment sheet could not be launched. Sentence -->
+
+    <!-- PaymentPage.kt and StayGuestsPage.kt messenger: payment sheet failed to open; sentence (payment=money). -->
     <string name="payment_unavailable">Payment unavailable. Try again.</string>
 
-    <!-- Accessibility: decrement stepper button. %1$s = item label e.g. Adults -->
+    <!-- CountStepper.kt stepper content description. %1$s=item label e.g. Adults (decrease=lower count). -->
     <string name="decrease_count">Decrease <xliff:g id="label" example="Adults">%1$s</xliff:g></string>
-    <!-- Accessibility: increment stepper button. %1$s = item label e.g. Adults -->
+
+    <!-- CountStepper.kt stepper content description. %1$s=item label e.g. Adults (increase=raise count). -->
     <string name="increase_count">Increase <xliff:g id="label" example="Adults">%1$s</xliff:g></string>
-    <!-- Accessibility: swap origin and destination airports button -->
+
+    <!-- FlightSearchForm.kt swap button content description: exchange origin and destination; verb Swap. -->
     <string name="swap_airports">Swap origin and destination</string>
-    <!-- Accessibility: remove saved profile or frequent flyer item. %1$s = item name -->
+
+    <!-- SettingsScreen.kt delete button description for profile or loyalty row. %1$s=item name (remove=delete). -->
     <string name="remove_item">Remove <xliff:g id="item" example="United">%1$s</xliff:g></string>
-    <!-- Accessibility: passenger count button on search form. %1$d = total passengers -->
+
+    <!-- PassengerField.kt search-form button description. %1$d=total travellers (passengers=people flying). -->
     <plurals name="passengers_field_desc">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> passenger</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> passengers</item>
     </plurals>
-    <!-- Accessibility: infant in seat stepper label -->
+
+    <!-- PassengerPickerDialogContent.kt stepper description: babies with own seat; infants=babies under 2. -->
     <string name="infants_in_seat_desc">Infants in seat</string>
-    <!-- Accessibility: infant on lap stepper label -->
+
+    <!-- PassengerPickerDialogContent.kt stepper description: babies on adult lap; infants=babies under 2. -->
     <string name="infants_on_lap_desc">Infants on lap</string>
-    <!-- Accessibility: available free seat. %1$s = designator e.g. 14A -->
+
+    <!-- SeatMapScreen.kt seat content description: free seat. %1$s=designator e.g. 14A (available=free). -->
     <string name="seat_available_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, available</string>
-    <!-- Accessibility: available paid seat. %1$s = designator, %2$s = price -->
+
+    <!-- SeatMapScreen.kt seat description: free paid seat. %1$s=designator, %2$s=price. -->
     <string name="seat_available_price_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, available, <xliff:g id="price" example="$24.00">%2$s</xliff:g></string>
-    <!-- Accessibility: selected seat. %1$s = designator -->
+
+    <!-- SeatMapScreen.kt seat content description: chosen seat. %1$s=designator e.g. 14A. -->
     <string name="seat_selected_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, selected</string>
-    <!-- Accessibility: selected seat with passenger badge. %1$s = designator, %2$s = badge e.g. P1 -->
+
+    <!-- SeatMapScreen.kt seat description: chosen for a traveller. %1$s=designator, %2$s=badge e.g. P1. -->
     <string name="seat_selected_by_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, selected for <xliff:g id="passenger" example="P1">%2$s</xliff:g></string>
-    <!-- Accessibility: unavailable seat. %1$s = designator -->
+
+    <!-- SeatMapScreen.kt seat content description: occupied seat. %1$s=designator (taken=unavailable). -->
     <string name="seat_taken_desc">Seat <xliff:g id="seat" example="15A">%1$s</xliff:g>, taken</string>
-    <!-- Accessibility: previous month button in calendar -->
+
+    <!-- RangeCalendar.kt calendar button description: earlier month; previous=before (month navigation). -->
     <string name="previous_month">Previous month</string>
-    <!-- Accessibility: next month button in calendar -->
+
+    <!-- RangeCalendar.kt calendar button description: later month; next=following (month navigation). -->
     <string name="next_month">Next month</string>
-    <!-- Accessibility: expanded card state -->
+
+    <!-- OutboundFlightCard.kt card state description: details shown; Expanded=open card (a11y state). -->
     <string name="state_expanded">Expanded</string>
-    <!-- Accessibility: collapsed card state -->
+
+    <!-- OutboundFlightCard.kt card state description: details hidden; Collapsed=closed card (a11y state). -->
     <string name="state_collapsed">Collapsed</string>
-    <!-- Accessibility: refresh trip status button. %1$s = route -->
+
+    <!-- TripsScreen.kt refresh button description. %1$s=route (refresh=re-check journey status). -->
     <string name="refresh_trip_desc">Refresh <xliff:g id="route" example="SFO to JFK">%1$s</xliff:g></string>
-    <!-- Messenger: contacts picker unavailable -->
+
+    <!-- PassengersScreen.kt messenger: address-book picker failed; sentence (contacts=address book). -->
     <string name="contact_picker_unavailable">Contacts picker unavailable.</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+
+    <!-- Date and passenger dialogs dismiss button (3 dialogs): leave without applying; verb Cancel=dismiss, not void booking. -->
     <string name="cancel">Cancel</string>
+
+    <!-- HomeScreen.kt Recent searches header button (clearRecents): erase the recents list; verb Clear=erase, not transparent. -->
     <string name="clear">Clear</string>
+
+    <!-- PassengersScreen.kt contacts button opening address-book picker; noun Contacts=people in address book. -->
     <string name="contacts">Contacts</string>
+
+    <!-- Dialogs and seat/settings screens confirm button (6 uses): finish and close applying choices; verb Done=finish, not cooked. -->
     <string name="done">Done</string>
+
+    <!-- PassengersScreen.kt, StayGuestsScreen.kt, SettingsScreen.kt field label: email address; noun Email (message address). -->
     <string name="email">Email</string>
+
+    <!-- PassengersFields.kt accompanying-infant chip: no infant selected; None=no accompanying infant (determiner). -->
     <string name="none">None</string>
+
+    <!-- DatePickerDialogContent.kt and DateRangeDialogContent.kt confirm button: accept dates; OK=confirm (dialog). -->
     <string name="ok">OK</string>
+
+    <!-- AncillariesRows.kt seat-map retry and PaymentScreen.kt retry buttons: try again; verb Retry=attempt again. -->
     <string name="retry">Retry</string>
+
+    <!-- SettingsScreen.kt loyalty form button: persist the number on device; verb Save=store, not rescue. -->
     <string name="save">Save</string>
+
+    <!-- SettingsScreen.kt scaffold title and HomeScreen.kt entry: app preferences screen; noun Settings (options). -->
     <string name="settings">Settings</string>
+
 </resources>

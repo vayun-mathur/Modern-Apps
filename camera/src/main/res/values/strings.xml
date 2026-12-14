@@ -2,34 +2,37 @@
     <!-- App name displayed in launcher -->
     <string name="app_name">Camera</string>
 
-    <!-- Main camera: mode selector at bottom (Photo / Video / Portrait etc) -->
+    <!-- Main camera: mode selector at bottom. "Photo" here means the still-photo capture mode, not a picture in the gallery -->
     <string name="mode_photo">Photo</string>
+    <!-- Main camera: mode selector at bottom. "Portrait" here means the blurred-background portrait mode, not upright orientation -->
     <string name="mode_portrait">Portrait</string>
+    <!-- Main camera: mode selector at bottom. "Pano" is short for panorama: a wide stitched photo, not a pan gesture -->
     <string name="mode_panorama">Pano</string>
+    <!-- Main camera: mode selector at bottom. "Sphere" here means a 360-degree photosphere capture, not a ball shape -->
     <string name="mode_photosphere">Sphere</string>
+    <!-- Main camera: mode selector at bottom. "Video" here means the video recording mode; recording means filming video -->
     <string name="mode_video">Video</string>
+    <!-- Main camera: mode selector at bottom. "Slo-Mo" here means slow-motion video recording, played back slower than real time -->
     <string name="mode_slo_mo">Slo-Mo</string>
+    <!-- Main camera: mode selector at bottom. "Cinematic" here means the cinematic video recording mode, not a movie in a cinema -->
     <string name="mode_cinematic">Cinematic</string>
+    <!-- Main camera: mode selector at bottom. "Timelapse" here means sped-up video recording over a long period -->
     <string name="mode_timelapse">Timelapse</string>
     <!-- TopBar / Auto night: night mode button shown in low light -->
     <string name="night">Night</string>
 
-    <!-- TopBar / ShutterRow controls -->
     <!-- ShutterRow: thumbnail button that opens last photo in gallery. Noun. Accessibility label -->
     <string name="open_gallery">Gallery</string>
 
-    <!-- Permissions -->
     <!-- Full-screen permission gate when CAMERA and RECORD_AUDIO not granted -->
     <string name="grant_camera_permission">Grant Camera Permission</string>
 
-    <!-- Aspect ratio -->
     <!-- Setting category and TopBar contentDescription for aspect ratio picker -->
     <string name="settings_aspect_ratio">Aspect Ratio</string>
 
-    <!-- Location / Geotagging settings -->
-    <!-- SettingsPage: section title for location tagging -->
+    <!-- SettingsPage: section title for location tagging. "Location" here means GPS geotagging of photos, not the save folder -->
     <string name="settings_location">Location</string>
-    <!-- SettingsPage: summary explaining save location in EXIF metadata -->
+    <!-- SettingsPage: summary explaining save location in EXIF metadata. "Location" here means GPS coordinates, not the save folder -->
     <string name="settings_location_description">Save location in photo metadata</string>
 
     <!-- SettingsPage: section title for selfie (front camera) mirroring -->
@@ -37,7 +40,6 @@
     <!-- SettingsPage: summary explaining front-camera mirroring toggle -->
     <string name="settings_mirror_front_description">Mirror front camera preview and selfies</string>
 
-    <!-- Post-processing toggles (SettingsPage, issue #662) -->
     <!-- SettingsPage: section title for noise-reduction toggle -->
     <string name="settings_noise_reduction">Noise reduction</string>
     <!-- SettingsPage: summary explaining noise-reduction toggle -->
@@ -47,17 +49,15 @@
     <!-- SettingsPage: summary explaining edge-sharpening toggle -->
     <string name="settings_edge_sharpening_description">Sharpen edges in photos and video</string>
 
-    <!-- Messenger note when a bind-time setting is changed mid-recording: it is saved
-         and takes effect on the next recording, the current one continues untouched -->
+    <!-- Messenger note when a bind-time setting is changed mid-recording: saved, takes effect next recording. Recording means video -->
     <string name="setting_applies_after_recording">Saved — applies after this recording</string>
-    <!-- Messenger note when a mode/lens switch is tapped mid-recording and blocked -->
+    <!-- Messenger note when a mode/lens switch is tapped mid-recording and blocked. Recording means video recording -->
     <string name="switch_blocked_while_recording">Stop recording first to switch</string>
-    <!-- One-line note at record start when low storage forced a lower recording bitrate -->
+    <!-- One-line note at record start when low storage forced a lower recording bitrate. Record means start filming video -->
     <string name="lower_bitrate_low_storage">Lower bitrate: low storage</string>
-    <!-- One-line note at record start when thermal throttling forced a lower recording bitrate -->
+    <!-- One-line note at record start when thermal throttling forced a lower recording bitrate. Record means start filming video -->
     <string name="lower_bitrate_thermal">Lower bitrate: device is warm</string>
 
-    <!-- Video codec settings (SettingsPage) -->
     <!-- SettingsPage: section header for video codec selection -->
     <string name="settings_video_codec">Video codec</string>
     <!-- Video codec option label: H.264 / AVC -->
@@ -68,20 +68,22 @@
     <string name="codec_hevc_label">H.265 / HEVC</string>
     <!-- Video codec description: more efficient than AVC -->
     <string name="codec_hevc_description">More efficient</string>
-    <!-- Video codec option label: AV1 -->
-    <!-- AV1 is the AOMedia Video 1 codec name, not a typo. -->
+    <!-- AV1 is the AOMedia Video 1 codec name, not a typo. Video codec option label in SettingsPage -->
     <string name="codec_av1_label" tools:ignore="Typos">AV1</string>
     <!-- Video codec description: most efficient but may not be supported everywhere -->
     <string name="codec_av1_description">Most efficient</string>
 
-    <!-- Photo format settings (SettingsPage) -->
+    <!-- SettingsPage: section header for photo format selection. "Format" here means the still-photo file format, not aspect ratio -->
     <string name="settings_photo_format">Photo format</string>
+    <!-- SettingsPage: JPEG photo format option label. JPEG is the photo file format name -->
     <string name="photo_format_jpeg_label">JPEG</string>
+    <!-- SettingsPage: JPEG photo format description: most compatible file format -->
     <string name="photo_format_jpeg_description">Most compatible</string>
+    <!-- SettingsPage: AVIF photo format option label. AVIF is the photo file format name -->
     <string name="photo_format_avif_label">AVIF</string>
+    <!-- SettingsPage: AVIF photo format description: smaller files but slower to save -->
     <string name="photo_format_avif_description">Smaller files, slower to save</string>
 
-    <!-- Motion-Photo settings (SettingsPage, issue #712) -->
     <!-- SettingsPage: section header for the motion-photo picker -->
     <string name="settings_motion_photo">Motion photo</string>
     <!-- SettingsPage: Off entry of the single motion-photo dropdown -->
@@ -92,13 +94,11 @@
         <item quantity="other">%1$d seconds</item>
     </plurals>
 
-    <!-- Audio input device settings (SettingsPage): physical mic used for video recordings -->
     <!-- SettingsPage: section header for audio input device selection -->
     <string name="settings_audio_input_device">Audio input device</string>
     <!-- SettingsPage: audio input button when no device is explicitly chosen; the platform route at record time applies -->
     <string name="settings_audio_input_device_unselected">System route at recording</string>
 
-    <!-- QR code detection overlay -->
     <!-- QrResultOverlay: header title when QR code detected -->
     <string name="qr_result">QR Code</string>
     <!-- FidoQrCard: button to hand a FIDO registration QR to the passwords app. Verb. -->
@@ -115,7 +115,7 @@
     <string name="open_url">Open URL</string>
     <!-- Toast error when no app can handle the URL from QR -->
     <string name="no_app_to_open_url">No app can open this link</string>
-    <!-- QrResultOverlay: button to copy QR text to clipboard. Verb. -->
+    <!-- QrResultOverlay: button to copy QR text to clipboard. Verb. "Copy" here means duplicate to clipboard, not a noun copy -->
     <string name="copy_text">Copy</string>
     <!-- WifiQrCard: button to connect to the scanned WiFi network. Verb. -->
     <string name="connect_to_wifi">Connect to WiFi</string>
@@ -127,78 +127,105 @@
     <string name="wifi_connect_use_settings">Join <xliff:g id="ssid" example="HomeNet">%1$s</xliff:g> from WiFi settings</string>
     <!-- WifiQrCard: connecting failed outright. %1$s = SSID -->
     <string name="wifi_connect_failed">Could not connect to <xliff:g id="ssid" example="HomeNet">%1$s</xliff:g></string>
-    <!-- CameraScreen overlay pill: the bound camera session has no analysis stream (some vendor
-         night extensions cannot host one), so the viewfinder cannot look for QR codes -->
+    <!-- CameraScreen overlay pill: bound session has no analysis stream, so viewfinder cannot look for QR codes -->
     <string name="qr_scanning_paused">QR scanning paused</string>
 
-    <!-- Pro / manual controls -->
     <!-- Shown when ISO values not available. Abbreviation for Not Available -->
     <string name="not_available">N/A</string>
-    <!-- ShutterRow overlay: counts burst shots taken while holding shutter. %1$d = shot count -->
+    <!-- ShutterRow overlay: counts burst shots taken while holding shutter. %1$d = shot count. Shot means a single photo -->
     <string name="burst_count">Burst <xliff:g id="count" example="12">%1$d</xliff:g></string>
 
-    <!-- Audio and focus controls -->
     <!-- CameraScreen overlay pill: auto-exposure and auto-focus locked after long press on preview -->
     <string name="ae_af_lock">AE/AF LOCK</string>
 
-    <!-- Panorama and generic auto -->
     <!-- PanoramaOverlay: full-screen status while stitching panorama images. \u2026 is ellipsis -->
     <string name="processing_panorama_u2026">Processing panorama\u2026</string>
 
-    <!-- Generic auto option for ISO / exposure / flash etc. Noun/adjective -->
+    <!-- Generic auto option for ISO / exposure / flash etc. Noun/adjective. "Auto" here means automatic, not a car -->
     <string name="auto">Auto</string>
+    <!-- CameraPreviewOverlays: live night-extension strength in preview. "Night %1$s%%" means night processing strength, not time -->
     <string name="night_2">Night %1$s%%</string>
 
     <!-- CameraPreviewBox: session bind failed after retries, shown over the black preview -->
     <string name="camera_bind_failed_title">Camera couldn\'t start</string>
     <!-- CameraPreviewBox: bind-failure detail under the title, above the Retry button -->
     <string name="camera_bind_failed_message">Try again, or switch lens or mode.</string>
-    <!-- Messenger note when a video recording fails to start or finalize -->
+    <!-- Messenger note when a video recording fails to start or finalize. Recording means filming video -->
     <string name="camera_recording_failed">Recording failed — nothing was saved</string>
-    <!-- Messenger note when taking a photo fails -->
+    <!-- Messenger note when taking a photo fails. "Capture" here means taking a photo, not video or screen capture -->
     <string name="camera_capture_failed">Couldn\'t take photo</string>
-    <!-- Messenger note when saving a captured photo fails -->
+    <!-- Messenger note when saving a captured photo fails. Captured means the photo just taken -->
     <string name="camera_save_failed">Couldn\'t save photo</string>
     <!-- Messenger note when stitching or saving a panorama fails -->
     <string name="panorama_stitch_failed">Couldn\'t stitch panorama</string>
 
-    <!-- Accessibility descriptions for camera controls -->
+    <!-- Accessibility: shutter button label to take a still photo. Capture means taking a photo -->
     <string name="a11y_take_photo">Take photo</string>
+    <!-- Accessibility: shutter button label to start video recording. Recording means filming video, not audio-only -->
     <string name="a11y_start_recording">Start recording</string>
+    <!-- Accessibility: shutter button label to stop video recording. Recording means filming video -->
     <string name="a11y_stop_recording">Stop recording</string>
+    <!-- Accessibility: shutter button label to start panorama capture. Capture means taking the panorama photos -->
     <string name="a11y_start_panorama">Start panorama</string>
+    <!-- Accessibility: button label to pause video recording. Recording means filming video -->
     <string name="a11y_pause_recording">Pause recording</string>
+    <!-- Accessibility: button label to resume paused video recording. Recording means filming video -->
     <string name="a11y_resume_recording">Resume recording</string>
+    <!-- Accessibility: button to take a still photo while filming video. Shot means a photo taken during video recording -->
     <string name="a11y_video_snapshot">Take photo while recording</string>
+    <!-- Accessibility: button label to dismiss/close the current overlay or card -->
     <string name="a11y_dismiss">Dismiss</string>
+    <!-- Accessibility: flash control label, flash burst for a photo is on. Flash means the photo flash, not the flashlight -->
     <string name="a11y_flash_on">Flash on</string>
+    <!-- Accessibility: flash control label, flash burst for a photo is off. Flash means the photo flash, not the flashlight -->
     <string name="a11y_flash_off">Flash off</string>
+    <!-- Accessibility: flash control label, flash fires automatically as needed. Flash means the photo flash -->
     <string name="a11y_flash_auto">Flash auto</string>
+    <!-- Accessibility: torch control label, steady flashlight is on. Torch means a continuous flashlight, not a photo flash -->
     <string name="a11y_torch_on">Flashlight on</string>
+    <!-- Accessibility: grid overlay toggle label. "Grid" here means the composition guide lines, not a power grid -->
     <string name="a11y_grid">Grid</string>
+    <!-- Accessibility: level toggle label. "Level" here means the horizon/spirit level indicator, not a difficulty level -->
     <string name="a11y_level">Level</string>
+    <!-- Accessibility: timer control label. "Timer" here means the self-timer delay before the shutter fires, not a stopwatch -->
     <string name="a11y_timer">Timer</string>
+    <!-- Accessibility: timer control label when the self-timer is off -->
     <string name="a11y_timer_off">Off</string>
+    <!-- Accessibility: microphone toggle label while filming, microphone is muted -->
     <string name="a11y_mic_muted">Microphone muted</string>
+    <!-- Accessibility: microphone toggle label while filming, microphone is on -->
     <string name="a11y_mic_on">Microphone on</string>
+    <!-- Accessibility: generic toggle state label meaning a control is on/enabled -->
     <string name="a11y_on">On</string>
+    <!-- Accessibility: generic toggle state label meaning a control is off/disabled -->
     <string name="a11y_off">Off</string>
+    <!-- Accessibility: label for the group of still-photo capture modes -->
     <string name="a11y_photo_modes">Photo modes</string>
+    <!-- Accessibility: label for the group of video recording modes. Video means filming modes -->
     <string name="a11y_video_modes">Video modes</string>
+    <!-- Accessibility: brightness adjustment slider label in manual/photo controls -->
     <string name="a11y_setting_brightness">Brightness</string>
+    <!-- Accessibility: shadows adjustment slider label in manual/photo controls -->
     <string name="a11y_setting_shadows">Shadows</string>
+    <!-- Accessibility: warmth (colour temperature) slider label in manual/photo controls -->
     <string name="a11y_setting_warmth">Warmth</string>
+    <!-- Accessibility: shutter speed slider label in manual controls. Speed means exposure duration, not device speed -->
     <string name="a11y_setting_shutter_speed">Shutter speed</string>
+    <!-- Accessibility: ISO slider label in manual controls. ISO means sensor sensitivity -->
     <string name="a11y_setting_iso">ISO</string>
+    <!-- Accessibility: portrait blur slider label. Blur means background blur strength in portrait mode -->
     <string name="a11y_setting_portrait_blur">Portrait blur</string>
+    <!-- Accessibility: button to reset shutter speed back to automatic -->
     <string name="a11y_reset_shutter_speed">Reset shutter speed to auto</string>
+    <!-- Accessibility: button to reset ISO back to automatic -->
     <string name="a11y_reset_iso">Reset ISO to auto</string>
+    <!-- Accessibility: zoom control label showing current zoom level. %1$s = zoom factor, e.g. 2x -->
     <string name="a11y_zoom_level">Zoom %1$s</string>
+    <!-- Accessibility/error: label when the capture output destination is invalid. Capture means the photo/video being taken -->
     <string name="a11y_invalid_capture_output">Invalid capture output destination</string>
 
 
-    <!-- Save location settings (SettingsPage) -->
-    <!-- SettingsPage: section header for photo/video save location -->
+    <!-- SettingsPage: section header for photo/video save location. "Save location" here means the storage folder, not GPS -->
     <string name="settings_save_location">Save location</string>
     <!-- SettingsPage: default save location summary, DCIM/Camera via MediaStore -->
     <string name="settings_save_location_default">DCIM/Camera</string>
@@ -208,7 +235,8 @@
     <string name="settings_save_location_reset">Reset to default</string>
     <!-- SettingsPage: error notice when the chosen folder cannot be used -->
     <string name="settings_save_location_error">Couldn\'t use that folder</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- CameraPreviewBox bind-failure: Retry button to try starting the camera again. Verb -->
     <string name="retry">Retry</string>
+    <!-- TopBar/settings entry: button or title opening this app's Settings screen. Noun -->
     <string name="settings">Settings</string>
 </resources>

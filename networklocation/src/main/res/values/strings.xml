@@ -1,38 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App title: top app bar on Loading/Setup/Status screens and launcher label (AndroidManifest); product name. -->
     <string name="app_name">Network Location</string>
+    <!-- NetworkLocationLoadingScreen: TalkBack live-region label while offline-database presence is checked at startup. -->
     <string name="checking_databases">Checking offline databases…</string>
 
     <!-- Offline database download section -->
+    <!-- OfflineDatabaseSection heading on Setup and Status screens. -->
     <string name="offline_databases_title">Offline databases</string>
+    <!-- OfflineDatabaseSection subheading under the title: explains databases download over Wi-Fi for offline use. -->
     <string name="offline_databases_summary">Downloads over Wi-Fi for offline location and geocoding.</string>
+    <!-- OfflineDatabaseSection status text shown when all three offline databases are present on disk. -->
     <string name="offline_databases_installed">All databases installed.</string>
+    <!-- OfflineDatabaseSection progress row and download description for the offline geocoder database file. -->
     <string name="db_geocoder_label">Offline geocoder</string>
+    <!-- OfflineDatabaseSection progress row: Wi-Fi beacon database; 'store' means on-device database, not a shop. -->
     <string name="db_wifi_label">Wi-Fi beacon store</string>
+    <!-- OfflineDatabaseSection progress row: cell-tower beacon database; 'store' means on-device database, not a shop. -->
     <string name="db_cell_label">Cell beacon store</string>
+    <!-- OfflineDatabaseSection primary button (also disabled preview button): starts the offline database download. -->
     <string name="download_databases">Download offline databases</string>
+    <!-- OfflineDatabaseSection button label while the download is running; the button is disabled in this state. -->
     <string name="downloading_over_wifi">Downloading over Wi-Fi…</string>
+    <!-- OfflineDatabaseSection error text (polite live region) when a database download job fails. -->
     <string name="download_failed">Download failed.</string>
+    <!-- Messenger message shown when enqueueing the offline database download fails to start. -->
     <string name="download_start_failed">Could not start offline database download.</string>
+    <!-- OfflineDatabaseSection button label after a failed download: retries the download. -->
     <string name="retry_download">Retry download</string>
 
     <!-- Live location check -->
+    <!-- LiveLocationSection heading on the Status screen: live GPS/network/geocoder check. -->
     <string name="live_check_title">Live check</string>
+    <!-- LiveLocationSection body text when location permission is missing; shown instead of the fix cards. -->
     <string name="location_permission_needed">Location permission needed for live status.</string>
+    <!-- LiveLocationSection card title for the GPS fix card; GPS is the satellite positioning acronym. -->
     <string name="provider_gps">GPS</string>
+    <!-- LiveLocationSection card title: network-provider (Wi-Fi/cell) fix; here 'Network location' is the provider, not the app name. -->
     <string name="provider_network">Network location</string>
+    <!-- LiveLocationSection card title for the offline geocoder (address lookup) card. -->
     <string name="provider_geocoder">Offline geocoder</string>
+    <!-- LiveLocationSection GPS card empty state: no fix yet; 'fix' is a position fix (noun), not 'repair'. -->
     <string name="waiting_for_gps">Waiting for GPS fix…</string>
+    <!-- LiveLocationSection network card empty state: no fix yet; 'fix' is a position fix (noun), not 'repair'. -->
     <string name="waiting_for_network">Waiting for network fix…</string>
+    <!-- LiveLocationSection fix-card detail: horizontal accuracy radius of the fix; %1$.0f is metres. -->
     <string name="fix_accuracy">±%1$.0f m</string>
+    <!-- LiveLocationSection fix-card detail: age of the fix; %1$d is elapsed seconds. -->
     <string name="fix_age_seconds">%1$d s ago</string>
+    <!-- LiveLocationSection fix-card detail: age of the fix; %1$d is elapsed whole minutes. -->
     <string name="fix_age_minutes">%1$d m ago</string>
+    <!-- LiveLocationSection fix-card detail: age of the fix; %1$d is elapsed whole hours. -->
     <string name="fix_age_hours">%1$d h ago</string>
+    <!-- LiveLocationSection network card detail: %1$.0f is metres between the network fix and the GPS fix. -->
     <string name="distance_from_gps">%1$.0f m from GPS</string>
+    <!-- LiveLocationSection geocoder card state: waiting for the first GPS fix before lookup. -->
     <string name="geocoder_waiting">Waiting for GPS.</string>
+    <!-- LiveLocationSection geocoder card state: offline address lookup in progress. -->
     <string name="geocoder_looking">Looking up…</string>
+    <!-- LiveLocationSection geocoder card state: lookup finished with no nearby address. -->
     <string name="geocoder_no_match">No nearby address.</string>
+    <!-- LiveLocationSection geocoder card error text; %1$s is the failure reason. -->
     <string name="geocoder_failed">Lookup failed: %1$s</string>
+    <!-- LiveLocationSection geocoder result detail: %1$s is the result coordinates, %2$.0f is metres from the GPS fix. -->
     <string name="geocoder_record_detail">%1$s · %2$.0f m from GPS</string>
+    <!-- LiveLocationSection fallback place name when a geocoded address has no address line or feature name. -->
     <string name="unnamed_place">Unnamed</string>
 </resources>

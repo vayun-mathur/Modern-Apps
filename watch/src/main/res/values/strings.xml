@@ -1,46 +1,90 @@
 <resources>
+    <!-- App name in launcher and screen titles; 'Watch' here means the wristwatch conduit app, not the verb to watch/look. -->
     <string name="app_name">Watch</string>
+    <!-- Foreground-service notification title; 'Watch link' here means the phone-to-wristwatch connection, not a web hyperlink. -->
     <string name="conduit_notification_title">Watch link</string>
+    <!-- Foreground-service notification body; 'Watch link active' means the wristwatch connection is live, not watching content. -->
     <string name="conduit_notification_text">Watch link active</string>
+    <!-- Status screen line 'Link: X' where %1$s is a link-state label; link is the phone-to-wristwatch Bluetooth connection. -->
     <string name="link_state">Link: %1$s</string>
+    <!-- Status screen link-state label: the phone is connected to the paired wristwatch; value fills link_state. -->
     <string name="link_state_connected">Connected</string>
+    <!-- Status screen link-state label: Bluetooth connection to the wristwatch is in progress; value fills link_state. -->
     <string name="link_state_connecting">Connecting</string>
+    <!-- Status screen link-state label: the watch conduit service/link is stopped; value fills link_state. -->
     <string name="link_state_stopped">Stopped</string>
+    <!-- Status screen link-state label: Bluetooth permission is missing for the watch link; value fills link_state. -->
     <string name="link_state_permission_missing">Bluetooth permission needed</string>
+    <!-- Status screen link-state label: phone Bluetooth radio is off, so the wristwatch cannot connect; fills link_state. -->
     <string name="link_state_bluetooth_off">Bluetooth off</string>
+    <!-- Status screen link-state label: no paired/bonded wristwatch found; 'watch' is the wristwatch, not viewing. -->
     <string name="link_state_no_bonded_peer">No paired watch</string>
+    <!-- Status screen link-state label: companion app not installed on the wristwatch peer; value fills link_state. -->
     <string name="link_state_not_installed">Not installed</string>
+    <!-- Status screen link-state label: the wristwatch link is unavailable for another reason; value fills link_state. -->
     <string name="link_state_unavailable">Unavailable</string>
+    <!-- Status screen link-state label: the wristwatch link attempt failed; value fills link_state. -->
     <string name="link_state_failed">Failed</string>
+    <!-- Status screen line 'Watch: X' where %1$s is the paired device name; 'Watch' is the wristwatch, not the verb. -->
     <string name="peer_label">Watch: %1$s</string>
+    <!-- Button on status screen granting Bluetooth permission to connect to the wristwatch. -->
     <string name="grant_permission">Allow Bluetooth</string>
+    <!-- Snackbar after Bluetooth permission is denied; 'your watch' is the user's wristwatch, not viewing. -->
     <string name="bluetooth_permission_denied">Bluetooth permission is required to connect to your watch.</string>
+    <!-- Snackbar when the system Bluetooth permission prompt cannot be launched from Navigation. -->
     <string name="bluetooth_permission_unavailable">Permission prompt unavailable</string>
+    <!-- Heading on status screen listing phone apps registered with the watch conduit service. -->
     <string name="registered_apps">Registered apps</string>
+    <!-- Empty-state text under Registered apps when no phone app has registered with the conduit. -->
     <string name="no_apps">No registered apps</string>
+    <!-- Status screen count 'Cached items: N' where %1$d is conduit cached-data count; cached means stored locally. -->
     <string name="cached_items">Cached items: %1$d</string>
+    <!-- Compact per-app traffic card: Msgs/Data/Streams counts with up/down arrows; arrows are sent/received, not scrolling. -->
     <string name="traffic">Msgs %1$d↑ %2$d↓ · Data %3$d↑ %4$d↓ · Streams %5$d↑ %6$d↓</string>
+    <!-- Spoken/accessibility version of traffic card; %1-6$d are messages/data/streams sent then received counts. -->
     <string name="traffic_content_description">Messages: %1$d sent, %2$d received. Data: %3$d sent, %4$d received. Streams: %5$d sent, %6$d received.</string>
+    <!-- Screen title and status-screen button for remotely controlling phone media from the wristwatch. -->
     <string name="media_controls">Media controls</string>
+    <!-- Media screen explanation: notification access lets this app control phone media for the wristwatch. -->
     <string name="media_listener_needed">Allow notification access to control media on your watch.</string>
+    <!-- Button on media screen opening the grant flow for notification-listener access. -->
     <string name="grant_listener">Allow notification access</string>
+    <!-- Snackbar in MediaControlsScreen when notification-listener system settings cannot be opened. -->
     <string name="media_listener_settings_unavailable">Notification settings unavailable</string>
+    <!-- Empty-state text on media screen when no phone media session is currently playing. -->
     <string name="media_nothing_playing">Nothing playing</string>
+    <!-- Media session status label: audio/video is currently playing; fills media_session_meta as %2$s. -->
     <string name="media_playing">Playing</string>
+    <!-- Media session status label: audio/video is paused, not playing; fills media_session_meta as %2$s. -->
     <string name="media_paused">Paused</string>
+    <!-- Media session subtitle '%1$s · %2$s' where %1$s is the playing app label and %2$s is Playing/Paused. -->
     <string name="media_session_meta">%1$s · %2$s</string>
+    <!-- Media screen line 'Volume N of M' where %1$d is current phone volume and %2$d is maximum volume. -->
     <string name="media_volume">Volume %1$d of %2$d</string>
+    <!-- Screen title and status button; 'watch faces' are wristwatch dial designs, not human faces or watching. -->
     <string name="watch_faces">Watch faces</string>
+    <!-- Empty-state on Faces screen: open the Watch app on the wristwatch itself to sync/publish its face catalogue. -->
     <string name="faces_none">Open Watch on your watch to sync faces.</string>
+    <!-- Badge on a face card: this wristwatch face/dial is the currently active one; 'face' is a dial, not a person. -->
     <string name="face_current">Current</string>
+    <!-- Face-card button 'Select on watch': asks the wristwatch to select this face there; watch is the wristwatch. -->
     <string name="face_use">Select on watch</string>
+    <!-- Button on Faces screen: open the face/dial picker on the wristwatch; 'face' is a watch dial, not a person. -->
     <string name="face_open_picker">Open face picker</string>
+    <!-- Section heading 'Add watch face' above installable dials; watch face is a wristwatch dial design. -->
     <string name="face_add_header">Add watch face</string>
+    <!-- Face-card button installing/adding this dial onto the wristwatch; 'to watch' means to the wristwatch device. -->
     <string name="face_add_to_watch">Add to watch</string>
+    <!-- Snackbar after tapping Add to watch: the face/dial install request was sent to the wristwatch. -->
     <string name="face_push_sent">Adding face to watch</string>
+    <!-- Snackbar after choosing a face: confirm the dial switch on the wristwatch itself to finish. -->
     <string name="face_confirm_on_watch">Confirm on your watch</string>
+    <!-- Snackbar from WatchFacesBridge when a face request could not be sent to the wristwatch. -->
     <string name="face_send_failed">Could not send request to watch</string>
+    <!-- Accessibility label '%1$s watch face preview' where %1$s is the dial name; preview image of a wristwatch face. -->
     <string name="face_preview_content_description">%1$s watch face preview</string>
+    <!-- Accessibility label '%1$s: %2$s' for a face-card action where %1$s is action text and %2$s is dial name. -->
     <string name="face_action_content_description">%1$s: %2$s</string>
+    <!-- Banner/snackbar when the wristwatch is not connected, so faces cannot sync or change; watch is the device. -->
     <string name="faces_watch_disconnected">Watch not connected</string>
 </resources>

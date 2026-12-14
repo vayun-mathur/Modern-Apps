@@ -1,252 +1,392 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name displayed in launcher and system settings -->
+    <!-- Launcher/settings app label. Files=file manager app; file=document/data file, not nail file or tool. -->
     <string name="app_name">Files</string>
-    <!-- HomeDirectoryPage: Dialog title asking user to grant notification permission -->
+
+    <!-- EnableNotificationsDialog title. Asks to allow app notifications for long file operations. -->
     <string name="enable_notifications">Enable Notifications?</string>
-    <!-- HomeDirectoryPage: Dialog body explaining why notifications are needed -->
+
+    <!-- EnableNotificationsDialog body. Explains notifications show zip/unzip progress. -->
     <string name="notification_permission_rationale">Show progress for zipping and unzipping files.</string>
-    <!-- Generic verb. Button to enable notifications / grant permission -->
+
+    <!-- EnableNotificationsDialog confirm button. Verb: turn notifications on, not enable a person. -->
     <string name="enable">Enable</string>
-    <!-- Generic verb. Button to skip notification opt-in -->
+
+    <!-- EnableNotificationsDialog dismiss button. Verb: skip this permission step for now. -->
     <string name="skip">Skip</string>
-    <!-- HomeDirectoryPage: Button to open system settings to grant MANAGE_ALL_FILES permission -->
+
+    <!-- FilesShell/DocumentPicker button. Opens settings to grant all-files access; file=document/data file. -->
     <string name="grant_all_files_access">Grant All Files Access</string>
-    <!-- Archive dialog title. Noun phrase, appears when user selects files to zip -->
+
+    <!-- ArchiveDialog title. Archive=zip bundle to create, not historical archive; selection=chosen files. -->
     <string name="archive_selection">Archive Selection</string>
-    <!-- Archive dialog: TextField label for output zip file name -->
+
+    <!-- ArchiveDialog text field label. Name for the new zip file; file=data archive, not nail file. -->
     <string name="zip_file_name_label">Zip file name</string>
-    <!-- Snackbar: archiving background work has started. Verb phrase -->
+
+    <!-- Snackbar when zip creation starts. Archiving=making a zip bundle, in progress. -->
     <string name="archiving_started">Archiving started…</string>
-    <!-- Generic verb. Confirm button in archive dialog to start zipping -->
+
+    <!-- ArchiveDialog/DirectoryMenus action. Verb: compress selected files into a zip bundle. -->
     <string name="archive">Archive</string>
-    <!-- Selection action: extract selected zip archive -->
+
+    <!-- DirectoryMenus action on a zip. Verb: unzip/expand archive contents, not extract a substance. -->
     <string name="extract">Extract</string>
-    <!-- Snackbar after unzip enqueued. %1$s = destination folder name -->
+
+    <!-- Snackbar when extraction starts. Unzipping=expanding a zip archive to the named folder. %1$s=destination folder. -->
     <string name="unzipping_started_to">Unzipping to <xliff:g id="dest_name" example="Downloads">%1$s</xliff:g></string>
-    <!-- Snackbar error when move/rename fails. %1$s = error message from exception -->
+
+    <!-- Snackbar when move/rename fails. Move=relocate a file/folder, not movement in general. %1$s=error detail. -->
     <string name="move_failed">Move failed: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
-    <!-- Snackbar error when zip file cannot be opened. %1$s = error details -->
+
+    <!-- Snackbar when a zip archive cannot be opened/read. Zip=compressed archive file. %1$s=error detail. -->
     <string name="could_not_open_zip">Could not open zip: <xliff:g id="error" example="Invalid format">%1$s</xliff:g></string>
-    <!-- Snackbar when an archive would not fit. %1$s = expanded size, %2$s = space available for it -->
+
+    <!-- Snackbar when archive needs more space than available. Extract=unzip. %1$s=needed size, %2$s=free space. -->
     <string name="zip_too_large_to_extract">Not enough space: needs <xliff:g id="needed" example="4.2 GB">%1$s</xliff:g>, <xliff:g id="available" example="1.1 GB">%2$s</xliff:g> free</string>
-    <!-- Snackbar when no app can handle ACTION_VIEW intent for a file -->
+
+    <!-- Message when no app can handle a file. Open=launch/view a document/data file with another app. -->
     <string name="no_app_found_to_open_file">No app can open this file</string>
-    <!-- Snackbar/info when user tries to open file while browsing inside zip (read-only mode) -->
+
+    <!-- Hint while browsing inside a zip read-only. Extract=unzip first before opening files inside. -->
     <string name="zip_browse_only">Extract zip to open files</string>
-    <!-- Snackbar shown when an APK is tapped but Files hasn't been granted permission to install apps -->
+
+    <!-- Snackbar when tapping an APK without install permission. APK=app installer file; tap again after allowing installs. -->
     <string name="install_permission_needed">Allow installing apps, then tap the APK again</string>
-    <!-- Snackbar shown when the user returns from settings without granting install permission -->
+
+    <!-- Snackbar after returning from settings without install permission for APK files. -->
     <string name="install_permission_denied">Install permission not granted</string>
-    <!-- Notification channel name for unzip foreground service -->
+
+    <!-- Notification channel name for unzip/extract operations shown in system settings. -->
     <string name="unzip_channel_name">Unzip Operations</string>
-    <!-- Foreground notification title while unzipping in progress -->
+
+    <!-- Foreground notification title while expanding a zip archive. Progress state, not a button. -->
     <string name="unzipping">Unzipping…</string>
-    <!-- Notification channel name for zip foreground service -->
+
+    <!-- Notification channel name for zip/archive operations shown in system settings. -->
     <string name="zip_channel_name">Zip Operations</string>
-    <!-- Foreground notification title while archiving/zip in progress -->
+
+    <!-- Foreground notification title while creating a zip archive. Progress state, not a button. -->
     <string name="archiving">Archiving…</string>
-    <!-- Snackbar: incoming shared files saved to current directory successfully -->
+
+    <!-- Snackbar after incoming shared files are saved to the current folder. Files=document/data files received. -->
     <string name="files_saved">Files saved</string>
 
-    <!-- Sort option: by file size -->
+    <!-- Sort menu/label. Sort files by size on disk; size=byte size, not clothing size. -->
     <string name="sort_size">Size</string>
-    <!-- Sort option: by file type/extension -->
+
+    <!-- Sort menu/label. Sort by file type/extension; type=kind of file, not typing on a keyboard. -->
     <string name="sort_type">Type</string>
-    <!-- Sort direction options -->
+
+    <!-- Sort menu option. Ascending order (smallest/earliest/A-Z first), direction for the chosen sort key. -->
     <string name="sort_ascending">Ascending</string>
+
+    <!-- Sort menu option. Descending order (largest/latest/Z-A first), direction for the chosen sort key. -->
     <string name="sort_descending">Descending</string>
-    <!-- Menu item switching between grid and list layouts -->
+
+    <!-- DirectoryMenus view toggle. Show folder contents as a grid of tiles, not a power grid. -->
     <string name="grid_view">Grid view</string>
+
+    <!-- DirectoryMenus view toggle. Show folder contents as a vertical list, alternative to grid view. -->
     <string name="list_view">List view</string>
-    <!-- Menu item selecting every item in the current folder -->
+
+    <!-- DirectoryMenus action. Select every item in the current folder, not select in a romantic sense. -->
     <string name="select_all">Select all</string>
-    <!-- Selection action: cut (move) selected files to the clipboard -->
+
+    <!-- DirectoryMenus clipboard action. Cut=move selected files via clipboard for later paste, not cut with a tool. -->
     <string name="cut">Cut</string>
-    <!-- Action: paste clipboard files into the current folder -->
+
+    <!-- DirectoryListing clipboard action. Paste=place clipboard files into this folder, not adhesive paste. -->
     <string name="paste">Paste</string>
-    <!-- Rename dialog: TextField label for the new name -->
+
+    <!-- RenameDialog text field label. New file/folder name to assign; name=filename, not a person's name. -->
     <string name="new_name_label">New name</string>
-    <!-- Snackbar after copying to clipboard. %1$d = item count -->
+
+    <!-- Snackbar after copying files to clipboard. Copy=duplicate files, count-dependent plural. %1$d=item count. -->
     <plurals name="copied_n">
         <item quantity="one">Copied <xliff:g id="count" example="1">%1$d</xliff:g> item</item>
         <item quantity="other">Copied <xliff:g id="count" example="3">%1$d</xliff:g> items</item>
     </plurals>
-    <!-- Snackbar after cutting to clipboard. %1$d = item count -->
+
+    <!-- Snackbar after cutting files to clipboard. Cut=staged move of files, count-dependent plural. %1$d=item count. -->
     <plurals name="cut_n">
         <item quantity="one">Cut <xliff:g id="count" example="1">%1$d</xliff:g> item</item>
         <item quantity="other">Cut <xliff:g id="count" example="3">%1$d</xliff:g> items</item>
     </plurals>
-    <!-- Paste bar label. %1$d = number of items on the clipboard -->
+
+    <!-- Paste bar label. Clipboard files are ready to place here, count-dependent plural. %1$d=item count. -->
     <plurals name="ready_to_paste">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item ready to paste</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> items ready to paste</item>
     </plurals>
 
-    <!-- Snackbar when creating a file/folder fails -->
+    <!-- Snackbar when creating a new file/folder fails. Create=make a filesystem item, not create art. -->
     <string name="create_failed">Could not create item</string>
-    <!-- Snackbar after bookmarking a folder -->
+
+    <!-- Snackbar after bookmarking a folder. Bookmark=saved shortcut to a folder, not a book marker. -->
     <string name="bookmark_added">Bookmark added</string>
 
-    <!-- Home screen: category shortcut labels -->
+    <!-- Home/drawer category shortcut. Images=picture files on the device, category label. -->
     <string name="cat_images">Images</string>
+
+    <!-- Home/drawer category shortcut. Videos=movie/video files on the device, category label. -->
     <string name="cat_videos">Videos</string>
+
+    <!-- Home/drawer category shortcut. Audio=sound/music files on the device, category label. -->
     <string name="cat_audio">Audio</string>
+
+    <!-- Home/drawer category shortcut. Documents=document/data files, not identity papers only. -->
     <string name="cat_documents">Documents</string>
+
+    <!-- Home/drawer category shortcut. Downloads=downloaded files/folder, noun label. -->
     <string name="cat_downloads">Downloads</string>
 
-    <!-- Home screen section headers -->
+    <!-- Home/drawer storage label. Device's built-in storage, not a storage room. -->
     <string name="internal_storage">Internal storage</string>
+
+    <!-- Home/drawer section header. File-type categories (images, videos, audio, documents, downloads). -->
     <string name="categories">Categories</string>
+
+    <!-- Home/drawer section header. Bookmarks=saved folder shortcuts, not book markers. -->
     <string name="bookmarks">Bookmarks</string>
+
+    <!-- Home section header. Recently modified/used document/data files, not recent in a news sense. -->
     <string name="recent_files">Recent files</string>
-    <!-- Storage meter caption. %1$s = used size, %2$s = total size -->
+
+    <!-- Home storage meter caption. %1$s=used space, %2$s=total storage capacity. -->
     <string name="storage_usage"><xliff:g id="used" example="12 GB">%1$s</xliff:g> used of <xliff:g id="total" example="128 GB">%2$s</xliff:g></string>
 
-    <!-- Create menu items and dialogs -->
+    <!-- Create menu action. Make a new folder/directory for files, not a folded paper item. -->
     <string name="new_folder">New folder</string>
+
+    <!-- Create menu action. Make a new empty document/data file, not a nail file. -->
     <string name="new_file">New file</string>
+
+    <!-- New-folder dialog text field label. Name to give the folder; name=folder name, not a person's name. -->
     <string name="folder_name_label">Folder name</string>
+
+    <!-- New-file/SAF text field label. Name to give the file; file=document/data file, not a nail file. -->
     <string name="file_name_label">File name</string>
 
-    <!-- Selection actions -->
+    <!-- DirectoryMenus action. Open a file with a chosen other app; open=launch/view, not open a door. -->
     <string name="open_with">Open with</string>
+
+    <!-- DirectoryMenus action opening file details. Properties=file metadata (path/size/dates), not real estate. -->
     <string name="properties">Properties</string>
+
+    <!-- DirectoryMenus action. Save this folder as a bookmark shortcut, not a book marker. -->
     <string name="add_bookmark">Add bookmark</string>
 
-    <!-- Overflow: show/hide dot-prefixed hidden files -->
+    <!-- DirectoryMenus toggle. Show dot-prefixed hidden files/folders in the listing. -->
     <string name="show_hidden">Show hidden files</string>
+
+    <!-- DirectoryMenus toggle. Hide dot-prefixed hidden files/folders from the listing. -->
     <string name="hide_hidden">Hide hidden files</string>
 
-    <!-- Empty folder placeholder -->
+    <!-- Empty-folder placeholder. Nothing here=no files/folders in this place, not the number zero as a name. -->
     <string name="no_files">Nothing here</string>
-    <!-- Search: no recursive results for the query. %1$s = query -->
+
+    <!-- Search empty state in a folder tree. No matches for the query. %1$s=search query text. -->
     <string name="no_search_results">No results for “%1$s”</string>
-    <!-- Search: recursive walk in progress -->
+
+    <!-- Search progress state. Searching files by name in the folder tree, in progress. -->
     <string name="searching_files">Searching…</string>
 
-    <!-- Properties dialog rows -->
+    <!-- PropertiesDialog row label. Path=filesystem location of the file/folder, not a walking path. -->
     <string name="prop_path">Path</string>
+
+    <!-- PropertiesDialog row label. Last-modified date/time of the file/folder. -->
     <string name="prop_modified">Modified</string>
+
+    <!-- PropertiesDialog row label for a folder. Contents=items inside the folder, not a table of contents. -->
     <string name="prop_items">Contents</string>
+
+    <!-- Properties/type label. Folder=directory containing files, not a folded leaflet. -->
     <string name="type_folder">Folder</string>
+
+    <!-- Properties/type label. File=a single document/data file, not a nail file or file tool. -->
     <string name="type_file">File</string>
 
-    <!-- SAF document picker (shown only when Files is the system documents UI) -->
-    <!-- Title when the caller is opening/selecting existing files -->
+    <!-- DocumentPicker (SAF) title when another app asks the user to pick an existing file to open. -->
     <string name="saf_title_open">Select a file</string>
-    <!-- Title when the caller is creating/saving a new file -->
+
+    <!-- DocumentPicker (SAF) title when another app asks for a location/name to save a new file. -->
     <string name="saf_title_create">Save file</string>
-    <!-- Title when the caller is picking a folder (grants access to the whole tree) -->
+
+    <!-- DocumentPicker (SAF) title when another app asks the user to pick a whole folder/tree. -->
     <string name="saf_title_tree">Select a folder</string>
-    <!-- Button confirming the current folder as the picked tree -->
+
+    <!-- DocumentPicker (SAF) button. Confirm the current folder as the picked folder for the caller app. -->
     <string name="saf_use_this_folder">Use this folder</string>
-    <!-- Button confirming a multi-file selection. %1$d = number selected -->
+
+    <!-- DocumentPicker (SAF) confirm button for multi-selection. Select=choose files. %1$d=number selected. -->
     <string name="saf_select_count">Select (<xliff:g id="count" example="3">%1$d</xliff:g>)</string>
 
-    <!-- Navigation drawer + Home entry for the system trash -->
+    <!-- Drawer/home entry and Trash screen title. Trash=system recycle bin for deleted files, noun; not an insult. -->
     <string name="trash">Trash</string>
-    <!-- Trash screen: empty-state placeholder -->
+
+    <!-- Trash screen empty state. The system trash/recycle bin contains no deleted files. -->
     <string name="trash_empty">Trash is empty</string>
-    <!-- Trash screen: caption explaining the system trash auto-deletes. Noun phrase -->
+
+    <!-- Trash screen caption. Trashed files are permanently deleted after 30 days; deleted=removed. -->
     <string name="trash_auto_delete_note">Deleted after 30 days</string>
-    <!-- Selection action: permanently delete trashed items -->
+
+    <!-- Trash action/button. Permanently delete trashed files, irreversible; delete=remove files, not erase a person. -->
     <string name="delete_forever">Delete forever</string>
-    <!-- Trash screen action: permanently delete everything in the trash -->
+
+    <!-- Trash screen action. Permanently delete everything in the system trash/recycle bin. -->
     <string name="empty_trash">Empty trash</string>
-    <!-- Permanent-delete confirmation dialog title. %1$d = item count -->
+
+    <!-- Permanent-delete confirmation title, count-dependent plural. Permanently=irreversibly. %1$d=item count. -->
     <plurals name="delete_permanently_title">
         <item quantity="one">Delete <xliff:g id="count" example="1">%1$d</xliff:g> item permanently?</item>
         <item quantity="other">Delete <xliff:g id="count" example="3">%1$d</xliff:g> items permanently?</item>
     </plurals>
-    <!-- Permanent-delete confirmation dialog body -->
+
+    <!-- Permanent-delete confirmation body. Warns the deletion cannot be undone/reversed. -->
     <string name="delete_permanently_message">This cannot be undone.</string>
-    <!-- Snackbar after moving items to the system trash. %1$d = item count -->
+
+    <!-- Snackbar after deleting to trash, count-dependent plural. Trash=system recycle bin. %1$d=item count. -->
     <plurals name="moved_to_trash">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item moved to trash</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> items moved to trash</item>
     </plurals>
-    <!-- Snackbar after restoring trashed items. %1$d = item count -->
+
+    <!-- Snackbar after restoring trashed files, count-dependent plural. Restore=move back, not restore furniture. %1$d=count. -->
     <plurals name="restored_n">
         <item quantity="one">Restored <xliff:g id="count" example="1">%1$d</xliff:g> item</item>
         <item quantity="other">Restored <xliff:g id="count" example="3">%1$d</xliff:g> items</item>
     </plurals>
-    <!-- Snackbar after permanently deleting trashed items. %1$d = item count -->
+
+    <!-- Snackbar after permanent deletion, count-dependent plural. Deleted forever=irreversibly removed. %1$d=count. -->
     <plurals name="deleted_forever_n">
         <item quantity="one">Deleted <xliff:g id="count" example="1">%1$d</xliff:g> item permanently</item>
         <item quantity="other">Deleted <xliff:g id="count" example="3">%1$d</xliff:g> items permanently</item>
     </plurals>
-    <!-- Snackbar when the system trash-consent dialog cannot be shown -->
+
+    <!-- Snackbar when the system trash-consent dialog cannot be shown/opened. -->
     <string name="trash_request_failed">Could not open trash request</string>
 
-    <!-- Text editor: shown instead of an editor when the file could not be read -->
+    <!-- TextEditor message when a text file cannot be read/opened for editing. File=document/data file. -->
     <string name="editor_load_failed">Could not read this file.</string>
-    <!-- Text editor: shown when writing the edited content back failed -->
+
+    <!-- TextEditor message when writing edited text back to the file fails. Save=write to disk, not rescue. -->
     <string name="editor_save_failed">Could not save changes.</string>
 
-    <!-- Snackbar when background archiving fails -->
+    <!-- Snackbar/notification when zip creation fails in the background. Archive=zip bundle being created. -->
     <string name="archive_failed">Could not create archive</string>
-    <!-- Snackbar when background extraction fails -->
+
+    <!-- Snackbar/notification when zip extraction fails in the background. Extract=expand archive contents. -->
     <string name="unzip_failed">Could not extract archive</string>
-    <!-- Snackbar when background extraction exceeds available storage budget -->
+
+    <!-- Snackbar when an archive is too large to extract within the storage budget. Large=size in bytes. -->
     <string name="unzip_too_large">Archive is too large to extract</string>
-    <!-- Snackbar when system settings cannot be opened to grant permission -->
+
+    <!-- Message when system settings cannot be opened to grant a permission. Settings=Android system settings. -->
     <string name="settings_unavailable">Could not open system settings</string>
 
-    <!-- Accessibility descriptions for icon-only actions -->
+    <!-- Accessibility description: remove this folder bookmark. Bookmark=folder shortcut. %1$s=folder name. -->
     <string name="cd_remove_bookmark">Remove bookmark <xliff:g id="name" example="Documents">%1$s</xliff:g></string>
+
+    <!-- Accessibility description for the icon button that closes/exits search in the directory view. -->
     <string name="cd_close_search">Close search</string>
+
+    <!-- Accessibility description for the icon button that deselects all selected files/folders. -->
     <string name="cd_clear_selection">Clear selection</string>
+
+    <!-- Accessibility description for the icon button that discards clipboard files staged for paste. -->
     <string name="cd_clear_clipboard">Clear clipboard</string>
+
+    <!-- Accessibility description marking the current folder in breadcrumbs/navigation. -->
     <string name="cd_current_folder">Current folder</string>
+
+    <!-- Accessibility description for the text-editor button that finishes editing. Done=finished, not cooked. -->
     <string name="cd_done_editing">Done editing</string>
 
-    <!-- Selection action: re-encode selected photos/videos to save space -->
+    <!-- DirectoryMenus/dialog title. Optimize=re-encode media files smaller to save storage, not general improvement. -->
     <string name="optimize_space">Optimize space</string>
-    <!-- Confirm button in the optimize-space dialog -->
+
+    <!-- OptimizeSpaceDialog confirm button. Verb: start re-encoding selected media smaller; optimize=compress media. -->
     <string name="optimize">Optimize</string>
-    <!-- Optimize dialog body for photos. %1$d = count, %2$s = total size -->
+
+    <!-- Optimize confirmation for photos, count-dependent plural. Convert to AVIF and delete originals. %1$d=count, %2$s=size. -->
     <plurals name="optimize_images_message">
         <item quantity="one">Convert %1$d photo (%2$s) to AVIF and delete the original? The AVIF copy keeps the same metadata and dates. This cannot be undone.</item>
         <item quantity="other">Convert %1$d photos (%2$s) to AVIF and delete the originals? Each AVIF copy keeps the same metadata and dates. This cannot be undone.</item>
     </plurals>
-    <!-- Optimize dialog body for videos. %1$d = count, %2$s = total size -->
+
+    <!-- Optimize confirmation for videos, count-dependent plural. Convert to AV1/Opus and delete originals. %1$d=count, %2$s=size. -->
     <plurals name="optimize_videos_message">
         <item quantity="one">Convert %1$d video (%2$s) to AV1 with Opus audio and delete the original? The copy keeps the same metadata and dates. This cannot be undone.</item>
         <item quantity="other">Convert %1$d videos (%2$s) to AV1 with Opus audio and delete the originals? Each copy keeps the same metadata and dates. This cannot be undone.</item>
     </plurals>
-    <!-- Optimize dialog body for audio files. %1$d = count, %2$s = total size -->
+
+    <!-- Optimize confirmation for audio, count-dependent plural. Convert to Opus and delete originals. %1$d=count, %2$s=size. -->
     <plurals name="optimize_audio_message">
         <item quantity="one">Convert %1$d audio file (%2$s) to Opus and delete the original? The Opus copy keeps the same metadata and dates. This cannot be undone.</item>
         <item quantity="other">Convert %1$d audio files (%2$s) to Opus and delete the originals? Each Opus copy keeps the same metadata and dates. This cannot be undone.</item>
     </plurals>
-    <!-- Snackbar: optimize background work has started -->
+
+    <!-- Snackbar when media optimization starts. Optimizing=re-encoding files smaller, in progress. -->
     <string name="optimizing_started">Optimizing…</string>
-    <!-- Notification channel name for optimize foreground service -->
+
+    <!-- Notification channel name for optimize/re-encode operations shown in system settings. -->
     <string name="optimize_channel_name">Optimize Operations</string>
-    <!-- Foreground notification title while optimizing in progress -->
+
+    <!-- Foreground notification title while re-encoding media smaller. Optimizing space=saving storage, in progress. -->
     <string name="optimizing_space">Optimizing space…</string>
-    <!-- Snackbar after optimize completes. %1$d = converted count, %2$s = saved size -->
+
+    <!-- Snackbar after optimization, count-dependent plural. Optimized=re-encoded smaller. %1$d=file count, %2$s=saved size. -->
     <plurals name="optimized_saved_n">
         <item quantity="one">Optimized %1$d file, saved %2$s</item>
         <item quantity="other">Optimized %1$d files, saved %2$s</item>
     </plurals>
-    <!-- Snackbar when no selected file could be made smaller -->
+
+    <!-- Snackbar when selected media are already small/optimized and re-encoding would save no space. -->
     <string name="optimize_nothing_to_save">Already optimized — nothing to save</string>
-    <!-- Snackbar when background optimizing fails -->
+
+    <!-- Snackbar/notification when background media optimization/re-encoding fails. -->
     <string name="optimize_failed">Could not optimize files</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+
+    <!-- Generic dialog button. Cancel=dismiss without applying the action, verb; used in files dialogs and SAF picker. -->
     <string name="cancel">Cancel</string>
+
+    <!-- Generic dialog button. Close=dismiss the dialog/window, verb; not near in distance. -->
     <string name="close">Close</string>
+
+    <!-- DirectoryMenus clipboard action. Copy=duplicate selected files to clipboard, verb; not copy as written text. -->
     <string name="copy">Copy</string>
+
+    <!-- Create-dialog confirm button. Create=make the new file/folder, verb; not create art for its own sake. -->
     <string name="create">Create</string>
+
+    <!-- DirectoryLabels column/sort label. Date=calendar modification date of a file, not a romantic date or fruit. -->
     <string name="date">Date</string>
+
+    <!-- PermanentDeleteDialog/menu action. Delete=remove the selected file(s), verb; check dialog context for trash vs permanent. -->
     <string name="delete">Delete</string>
+
+    <!-- FilesDrawer navigation entry. Home=the app's main/start screen, noun place in the app; not a house or household. -->
     <string name="home">Home</string>
+
+    <!-- DirectoryLabels column/sort label. Name=file/folder name for sorting, not a person's name. -->
     <string name="name">Name</string>
+
+    <!-- FilesShell permission-purpose label. All device files=every document/data file on the device, scope of access requested. -->
     <string name="permission_purpose_all_files">All device files</string>
+
+    <!-- DirectoryMenus/RenameDialog action. Rename=give a file/folder a new name, verb; name=filename, not a person's name. -->
     <string name="rename">Rename</string>
+
+    <!-- SAF picker/editor action. Save=write the file to disk at the chosen place, verb; not rescue or save money. -->
     <string name="save">Save</string>
+
+    <!-- DirectoryScreen search action/field. Search=find files by name, verb/noun; not web search. -->
     <string name="search">Search</string>
+
+    <!-- DirectoryMenus action. Share=send selected file(s) to another app/person, verb; not share an opinion or divide. -->
     <string name="share">Share</string>
+
+    <!-- Fallback label in file listing/details. Unknown=value/type/size is not known, adjective; not an unknown person. -->
     <string name="unknown">Unknown</string>
+
 </resources>

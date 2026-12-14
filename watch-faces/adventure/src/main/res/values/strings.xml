@@ -1,47 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App/face label (@string/watch_face_name in AndroidManifest); proper name of this Adventure watch face, shown in face picker/launcher. -->
     <string name="watch_face_name">Watch Adventure</string>
+    <!-- Label of ColorConfiguration themeColor in res/raw/watchface.xml; heading in watch-face editor above the colour-theme options. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; theme name evoking radar (detection system), olive/bright-green palette, not a control. -->
     <string name="opt_theme_color_radar">Radar</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; theme name evoking a submarine (undersea vessel), grey/red/lime palette, not a vehicle label. -->
     <string name="opt_theme_color_submarine">Submarine</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; theme name evoking a cyborg (part-machine person), pink/cyan/purple palette, not a character. -->
     <string name="opt_theme_color_cyborg">Cyborg</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; proper theme name Sealab (undersea laboratory), blue/yellow palette; keep as a name. -->
     <string name="opt_theme_color_sealab">Sealab</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; thermal in the heat/heat-imaging sense, red/yellow/pink palette, not clothing/insulation. -->
     <string name="opt_theme_color_thermal">Thermal</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; voltage in the electrical sense, green/lime palette; theme name, not a measured value/unit. -->
     <string name="opt_theme_color_voltage">Voltage</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; theme name evoking ocean research (marine science), mint/orange palette, not a feature. -->
     <string name="opt_theme_color_ocean_research">Ocean Research</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; graphite as the grey mineral/carbon colour, grey palette, not a pencil/drawing tool. -->
     <string name="opt_theme_color_graphite">Graphite</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; cloud as the sky/cloud colour, white/grey palette, not cloud storage/sync. -->
     <string name="opt_theme_color_cloud">Cloud</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; almond as the nut-inspired pale cream colour, not a food item/ingredient. -->
     <string name="opt_theme_color_almond">Almond</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; watermelon as the fruit-inspired red/pink colour, not a food item. -->
     <string name="opt_theme_color_watermelon">Watermelon</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; coral as the reddish orange-pink colour, not the marine organism/reef. -->
     <string name="opt_theme_color_coral">Coral</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; pomelo as the citrus-fruit-inspired pink/red colour, not a food item. -->
     <string name="opt_theme_color_pomelo">Pomelo</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; guava as the fruit-inspired pink colour, not a food item. -->
     <string name="opt_theme_color_guava">Guava</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; peach as the fruit-inspired orange-pink colour, not a fruit/food item. -->
     <string name="opt_theme_color_peach">Peach</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; champagne as the drink-inspired pale cream colour, not an alcoholic drink to consume. -->
     <string name="opt_theme_color_champagne">Champagne</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; chai as the spiced-tea-inspired warm brown colour, not a drink/order item. -->
     <string name="opt_theme_color_chai">Chai</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; sand as the beach-sand tan/beige colour, not loose sand/a beach surface. -->
     <string name="opt_theme_color_sand">Sand</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; honey as the food-inspired amber/yellow colour, not a food item or term of endearment. -->
     <string name="opt_theme_color_honey">Honey</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; melon as the fruit-inspired orange/yellow colour, not a food item. -->
     <string name="opt_theme_color_melon">Melon</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; wheat as the grain-inspired tan/cream colour, not a crop/food ingredient. -->
     <string name="opt_theme_color_wheat">Wheat</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; dandelion as the flower-inspired yellow colour, not a plant/weed label. -->
     <string name="opt_theme_color_dandelion">Dandelion</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; limoncello as the lemon-liqueur-inspired pale yellow colour, not a drink to consume. -->
     <string name="opt_theme_color_limoncello">Limoncello</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; lemongrass as the herb/plant-inspired pale yellow-green colour, not a food ingredient. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; lime as the citrus-fruit yellow-green colour, not the mineral/chemical or a food slice. -->
     <string name="opt_theme_color_lime">Lime</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; pear as the fruit-inspired green colour, not a food item; not pair (homophone). -->
     <string name="opt_theme_color_pear">Pear</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; spearmint as the mint-herb-inspired green colour, not a flavouring/food ingredient. -->
     <string name="opt_theme_color_spearmint">Spearmint</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; fern as the plant-inspired green colour, not a plant label. -->
     <string name="opt_theme_color_fern">Fern</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; forest as the woodland-inspired dark green colour, not a wooded place/feature. -->
     <string name="opt_theme_color_forest">Forest</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; mint as the herb-inspired bright green colour, not a herb/flavour or coin factory. -->
     <string name="opt_theme_color_mint">Mint</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; jade as the gemstone-inspired pale green colour, not a stone/jewellery item. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; sage as the herb-inspired pale grey-green colour, not a wise person or seasoning. -->
     <string name="opt_theme_color_sage">Sage</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; stream as the watercourse-inspired cyan/blue colour, not media streaming/data. -->
     <string name="opt_theme_color_stream">Stream</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; aqua (Latin water) as the blue-cyan colour name, not water itself or a button. -->
     <string name="opt_theme_color_aqua">Aqua</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; sky as the sky-inspired light blue colour, not the sky/weather itself. -->
     <string name="opt_theme_color_sky">Sky</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; ocean as the sea-inspired blue colour, not the ocean/a location. -->
     <string name="opt_theme_color_ocean">Ocean</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; sapphire as the gemstone-inspired blue colour, not a gemstone/jewellery item. -->
     <string name="opt_theme_color_sapphire">Sapphire</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; amethyst as the gemstone-inspired purple/violet colour, not a gemstone item. -->
     <string name="opt_theme_color_amethyst">Amethyst</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; lilac as the flower-inspired pale purple colour, not a flower/plant label. -->
     <string name="opt_theme_color_lilac">Lilac</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; lavender as the flower/herb-inspired purple colour, not a plant, scent or essential oil. -->
     <string name="opt_theme_color_lavender">Lavender</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; flamingo as the wading-bird-inspired pink colour, not the animal itself. -->
     <string name="opt_theme_color_flamingo">Flamingo</string>
+    <!-- themeColor option in res/raw/watchface.xml editor; bubble gum as the chewing-gum-inspired pink colour (two words), not a food item. -->
     <string name="opt_theme_color_bubble_gum">Bubble Gum</string>
 </resources>

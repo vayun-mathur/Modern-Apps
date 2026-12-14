@@ -112,7 +112,7 @@
     <!-- BodyPage: Section header for body composition metrics. Noun phrase -->
     <string name="section_body_composition">Body Composition</string>
 
-    <!-- TodayPage / ActivityPage / AddConditionPage: Mini-card legend for active calories ring; also condition active status. Adjective short label -->
+    <!-- TodayPage / ActivityPage / AddConditionPage: Short label for active-calories ring and for a condition in effect. "Active" here means currently in effect, not exercising. -->
     <string name="label_active">Active</string>
 
     <!-- BarChartDetails: Slash format for dual averages, e.g. active/basal or systolic/diastolic avg. %1$s = first avg string, %2$s = second avg string -->
@@ -140,7 +140,7 @@
     <string name="unit_kg">kg</string>
     <!-- Units: Milliliters for hydration. Abbreviation -->
     <string name="unit_ml">mL</string>
-    <!-- Units: Fluid unit label for hydration (alternative). Abbreviation -->
+    <!-- TodayScreen: Floors-climbed unit suffix. Abbreviation; "fl" here means floors (storeys climbed), not fluid ounces or fluid. -->
     <string name="unit_fl">fl</string>
     <!-- Units: Meters for distance/elevation. Abbreviation -->
     <string name="unit_m">m</string>
@@ -150,7 +150,7 @@
     <string name="unit_pushes">pushes</string>
     <!-- Units: Minutes abbreviation. Short -->
     <string name="unit_min">min</string>
-    <!-- Units: Calories abbreviation short. Keep short -->
+    <!-- TodayHero / TodayScreen: Active-calories unit suffix. Abbreviation; "cal" here means calories burned, not a calendar or call. -->
     <string name="unit_cal">cal</string>
     <!-- Units: Millimeters of mercury for blood pressure. Abbreviation -->
     <string name="label_blood_pressure_unit">mmHg</string>
@@ -178,12 +178,12 @@
     <string name="confirm">Confirm</string>
     <!-- RecipeManagementPage: Search field label for ingredient search (online+local). Noun phrase verb -->
     <string name="search_ingredient">Search Ingredient</string>
-    <!-- NutritionPage FAB / dialogs: Action to log hydration. Verb phrase -->
+    <!-- NutritionPage FAB / dialogs: Button to add a hydration entry. Verb phrase; "log" here means add a health entry, not a system log. -->
     <string name="log_hydration">Log Hydration</string>
-    <!-- NutritionPage: Action to log a meal using recipe. Verb phrase -->
+    <!-- NutritionPage: Button to add a meal entry using a recipe. Verb phrase; "log" here means add a health entry, not a system log. -->
     <string name="log_meal">Log Meal</string>
 
-    <!-- BodyLoggingDialog: Title to log body metric. %1$s = metric title e.g. Weight, Body Fat. Verb phrase -->
+    <!-- BodyLoggingDialog: Title to add a body-metric entry. %1$s = metric e.g. Weight; "log" here means add a health entry, not a system log. -->
     <string name="log_body_metric">Log <xliff:g id="metric" example="Weight">%1$s</xliff:g></string>
 
     <!-- MainActivity BottomNavBar / NutritionDetailsPage / SleepDetailsPage: Today tab and date badge label. Noun -->
@@ -200,7 +200,7 @@
     <!-- TodayPage: Section header for quick stats mini-cards. Noun phrase -->
     <string name="section_quick_stats">Quick stats</string>
 
-    <!-- ExerciseDetailsPage: Empty state when no workouts recorded. Sentence -->
+    <!-- ExerciseDetailsPage: Empty state when no workouts are in the list. Sentence; "recorded" here means logged as entries, not audio/video captured. -->
     <string name="no_workouts">No workouts recorded</string>
 
     <!-- NutritionPage: Link row supporting text to view full nutrition breakdown screen. Verb phrase -->
@@ -230,7 +230,7 @@
     <string name="lap">Lap <xliff:g id="lap_index" example="1">%1$s</xliff:g></string>
     <!-- ExerciseDetailsPage: Repetitions display for workout activity. %1$s = reps count string e.g. 12 -->
     <string name="reps"><xliff:g id="reps_count" example="12">%1$s</xliff:g> reps</string>
-    <!-- ExerciseDetailsPage: Chip/badge indicating GPS route was recorded for workout. Noun phrase -->
+    <!-- ExerciseDetailsPage: Badge that a GPS route exists for the workout. Phrase; "recorded" here means the route was captured/tracked, not a health record. -->
     <string name="route_recorded">Route recorded</string>
     <!-- FoodLoggingDialogs: Badge indicating ingredient wrapper type in meal selector dropdown. Noun in parens -->
     <string name="ingredient">(Ingredient)</string>
@@ -247,7 +247,7 @@
     <!-- RecipeManagementPage: Title when editing existing recipe. Verb phrase -->
     <string name="edit_recipe">Edit Recipe</string>
 
-    <!-- NutritionPage: Empty state when no meals logged today. Sentence -->
+    <!-- NutritionPage: Empty state for today. Sentence; "logged" here means meals added as entries, not system logs. -->
     <string name="no_meals_logged_today">No meals logged today</string>
     <!-- NutritionPage: Logged meals summary leading to full breakdown. %1$s = meal count as string e.g. 3, %2$s = total calories string e.g. 850 -->
     <string name="meals_cal"><xliff:g id="meal_count" example="3">%1$s</xliff:g> meals · <xliff:g id="total_cal" example="850">%2$s</xliff:g> cal</string>
@@ -266,6 +266,7 @@
     <string name="quantity_x_100g">Quantity (x 100g)</string>
     <!-- FoodLoggingDialogs: Label for servings count when recipe selected. Noun -->
     <string name="servings">Servings</string>
+    <!-- NutritionScreen: Unit label beside a calorie value. Abbreviation; "kcal" here means kilocalories of food/activity energy, not kilograms. -->
     <string name="kcal_2">kcal</string>
 
     <!-- MedicalPage: Navigation label and section title for the medications list. Noun, plural -->
@@ -296,7 +297,7 @@
     <string name="add_vaccination">Add vaccination</string>
     <!-- AddVaccinationPage: Title when changing an existing record. Verb phrase -->
     <string name="edit_vaccination">Edit vaccination</string>
-    <!-- MedicalPage: Confirm deleting one medical record (vaccination, medication, allergy, condition, lab result). %1$s = record display name. Sentence -->
+    <!-- MedicalPage: Confirm deleting one medical entry. %1$s = entry name; "record" here means a health record/entry, not to record (capture). -->
     <string name="delete_record_confirm">Delete %1$s?</string>
     <!-- MedicalPage: accessibility action mirroring the swipe-to-delete gesture. Verb phrase -->
     <string name="a11y_delete_vaccination">Delete vaccination</string>
@@ -308,16 +309,11 @@
     <string name="a11y_delete_lab_result">Delete lab result</string>
     <!-- MedicalSections: accessibility action mirroring the swipe-to-delete gesture. Verb phrase -->
     <string name="a11y_delete_medication">Delete medication</string>
-    <!-- MedicalPage: CVX code shown under a vaccination entry. %1$s = code, e.g. 08 -->
 
-    <!-- MedicalPage: Empty state when no medications are recorded. Sentence -->
-    <!-- MedicalPage: Empty-state body for the medications list. Sentence -->
     <!-- MedicalPage: FAB entry and add screen title. Verb phrase -->
     <string name="add_medication">Add medication</string>
     <!-- AddMedicationPage: Title when changing an existing record. Verb phrase -->
     <string name="edit_medication">Edit medication</string>
-    <!-- MedicalPage: Tab showing medications still being taken. Adjective -->
-    <!-- MedicalPage: Tab showing finished and stopped medications. Adjective -->
     <!-- AddMedicationPage: Status shown on a medication still being taken. Adjective -->
     <string name="medication_status_active">Taking</string>
     <!-- AddMedicationPage: Status shown on a completed course. Adjective -->
@@ -386,7 +382,7 @@
     <string name="use_typed_name">Use “%1$s”</string>
     <!-- CatalogPickerPage: Marks a vaccine code the CDC has retired. Adjective -->
     <string name="cvx_retired">Retired code</string>
-    <!-- BarChartDetails / MedicalPage: Date/week range shown on a record group or chart header. %1$s = start date e.g. Mar 1 2026, %2$s = end date e.g. Apr 4 2026. Includes en-dash separator -->
+    <!-- BarChartDetails / MedicalPage: Range header for a chart or health-record group. %1$s = start date, %2$s = end date; "record" here means a health entry, not to capture. -->
     <string name="date_range"><xliff:g id="start" example="Mar 1 2026">%1$s</xliff:g> – <xliff:g id="end" example="Apr 4 2026">%2$s</xliff:g></string>
 
     <!-- Notification channel for the alert when a medication dose is due. Noun phrase -->
@@ -400,7 +396,7 @@
 
     <!-- DoseReminderScreen and its notification: heading when a dose is due. Sentence -->
     <string name="dose_due_title">Time to take</string>
-    <!-- DoseReminderScreen: button confirming the dose was taken. Verb -->
+    <!-- DoseReminderScreen: Button confirming the dose was consumed. Verb, past; "taken" here means the medication was taken, not removed. -->
     <string name="dose_taken">Taken</string>
     <!-- DoseReminderScreen: button postponing the reminder. Verb -->
     <string name="dose_snooze">Snooze</string>
@@ -430,17 +426,21 @@
 
     <!-- Weekday initials for the reminder day selector. Single letters, Sunday first -->
     <string name="day_initial_sunday">S</string>
+    <!-- DosageTimingSection: Weekday selector initial for Monday. Single letter; "M" here means Monday, not metres or medium. -->
     <string name="day_initial_monday">M</string>
+    <!-- DosageTimingSection: Weekday selector initial for Tuesday. Single letter; "T" here means Tuesday, not Thursday. -->
     <string name="day_initial_tuesday">T</string>
+    <!-- DosageTimingSection: Weekday selector initial for Wednesday. Single letter; "W" here means Wednesday, not watts. -->
     <string name="day_initial_wednesday">W</string>
+    <!-- DosageTimingSection: Weekday selector initial for Thursday. Single letter; "T" here means Thursday, not Tuesday. -->
     <string name="day_initial_thursday">T</string>
+    <!-- DosageTimingSection: Weekday selector initial for Friday. Single letter; "F" here means Friday, not Fahrenheit as a value. -->
     <string name="day_initial_friday">F</string>
+    <!-- DosageTimingSection: Weekday selector initial for Saturday. Single letter; "S" here means Saturday, not Sunday. -->
     <string name="day_initial_saturday">S</string>
 
     <!-- MedicalPage: FAB entry and add screen title. Verb phrase -->
     <string name="add_allergy">Add allergy</string>
-    <!-- MedicalPage: Empty state when no allergies are recorded. Sentence -->
-    <!-- MedicalPage: Empty-state body for the allergy list. Sentence -->
     <!-- AddAllergyPage: Title when changing an existing record. Verb phrase -->
     <string name="edit_allergy">Edit allergy</string>
     <!-- AddAllergyPage: What kind of thing the allergen is. Noun -->
@@ -455,7 +455,7 @@
     <string name="field_reaction">Reaction</string>
     <!-- AddAllergyPage: When the allergy was first noticed. Noun phrase -->
     <string name="field_first_noticed">First noticed</string>
-    <!-- AddAllergyPage and AddConditionPage: Shown in an optional date field left empty. Sentence -->
+    <!-- AddAllergyPage / AddConditionPage: Optional date field left empty. Phrase; "recorded" here means a date entered as a health entry, not captured. -->
     <string name="not_recorded">Not recorded</string>
     <!-- Allergy type: a food allergy. Noun -->
     <string name="allergy_category_food">Food</string>
@@ -472,8 +472,6 @@
 
     <!-- MedicalPage: FAB entry and add screen title. Verb phrase -->
     <string name="add_condition">Add condition</string>
-    <!-- MedicalPage: Empty state when no conditions are recorded. Sentence -->
-    <!-- MedicalPage: Empty-state body for the condition list. Sentence -->
     <!-- AddConditionPage: Title when changing an existing record. Verb phrase -->
     <string name="edit_condition">Edit condition</string>
     <!-- AddConditionPage: The diagnosis itself. Noun -->
@@ -509,20 +507,31 @@
     <string name="field_reference_low">Normal from</string>
     <!-- AddLabResultPage: Top of the normal range for the test. Noun phrase -->
     <string name="field_reference_high">Normal to</string>
-    <!-- AddLabResultPage: Date the sample was taken. Noun phrase -->
+    <!-- AddLabResultPage: Date the lab sample was collected. Noun phrase; "taken" here means the sample was collected, not a medication dose taken. -->
     <string name="field_taken_on">Taken on</string>
+    <!-- MedicalPage: Menu/button to import laboratory results from a PDF. Verb phrase; "import" here means bring a file into the app, not important. -->
     <string name="import_lab_pdf">Import lab PDF</string>
+    <!-- LabImportReviewPage: Title of the screen reviewing extracted lab results before saving. Noun phrase; "review" here means check, not a review/rating. -->
     <string name="lab_import_review_title">Review lab results</string>
+    <!-- LabImportReviewPage: Button that saves the reviewed lab results. Verb phrase; "add" here means create health entries, not arithmetic addition. -->
     <string name="lab_import_confirm">Add results</string>
+    <!-- LabImportReviewPage: Badge for a lab test not yet in the catalogue. Noun phrase; "test" here means a laboratory test, not an exam or trial. -->
     <string name="lab_import_new_test">New test</string>
+    <!-- LabImportReviewPage / AddLabResultPage: Source line for an extracted result. %1$d = PDF page; "import" here means brought in from a file, not important. -->
     <string name="lab_import_from_pdf">PDF import · page %1$d</string>
+    <!-- AddLabResultPage: Section heading for the PDF a lab result came from. Noun phrase; "source" here means the originating file, not a sauce or spring. -->
     <string name="lab_import_source_pdf">Source PDF</string>
+    <!-- AddLabResultPage: Button to open the source PDF. Verb phrase; "view" here means open/display the file, not an opinion. -->
     <string name="lab_import_view_pdf">View PDF</string>
+    <!-- AddLabResultPage: Button to delete the stored source PDF file. Verb phrase; "delete" here means remove the file, not delete the lab results. -->
     <string name="lab_import_delete_pdf">Delete PDF</string>
+    <!-- AddLabResultPage: Message that the linked source PDF is no longer available. Sentence; "gone" here means the file is missing, not a person gone. -->
     <string name="lab_import_pdf_gone">Source PDF unavailable</string>
+    <!-- MedicalPage: Progress message while a lab PDF is being read/extracted. Verb, progressive; "reading" here means extracting results, not reading a book aloud. -->
     <string name="lab_import_working">Reading PDF…</string>
+    <!-- LabImportReviewPage: Button to remove one extracted result from the import list. Verb; "remove" here means drop this result, not delete saved records. -->
     <string name="lab_import_remove">Remove</string>
-    <!-- NutritionDetailsPage: Section header for logged meals and hydration on the selected day. Adjective -->
+    <!-- NutritionDetailsPage: Header for meals/hydration added that day. Adjective; "logged" here means added as health entries, not system logs. -->
     <string name="section_logged">Logged</string>
     <!-- NutritionDetailsPage: Section header for full nutrient progress breakdown. Noun phrase -->
     <string name="section_nutrient_breakdown">Nutrient breakdown</string>
@@ -536,10 +545,7 @@
     <string name="loading">Loading…</string>
     <!-- AboutYouPage: Screen of standing facts about the user. Noun phrase -->
     <string name="about_you">About you</string>
-    <!-- AboutYouPage: Overline above the current-status summary. Noun phrase -->
-    <!-- AboutYouPage: Section heading for pregnancy facts. Noun -->
-    <!-- AboutYouPage: Section heading for smoking facts. Noun -->
-    <!-- MedicalPage: Trailing text on a category with no entries, so tapping it and seeing nothing change reads as an answer rather than a broken row. Adjective -->
+    <!-- MedicalPage: Trailing text on a category with no entries, so an empty tap reads as an answer. Adjective; "none" here means no health entries, not zero value. -->
     <string name="medical_empty">None</string>
     <!-- MedicalPage About you: The pregnancy question, shown as the row headline. Question -->
     <string name="about_you_pregnancy_question">Are you pregnant?</string>
@@ -547,7 +553,6 @@
     <string name="about_you_smoking_question">Do you smoke?</string>
     <!-- MedicalPage About you: Estimated delivery date. Noun phrase -->
     <string name="field_due_date">Due date</string>
-    <!-- AboutYouPage: Date a fact was recorded. %1$s = date e.g. Mar 4 2026 -->
     <!-- Shared unanswered status for pregnancy/smoking facts. Adjective -->
     <string name="answer_unknown">No answer</string>
     <!-- Pregnancy status: currently pregnant. Adjective -->
@@ -573,8 +578,6 @@
     <string name="social_food_ran_out">Within the past 12 months, the food we bought just did not last and we did not have money to get more.</string>
     <!-- AboutYouPage: The transport question. Question -->
     <string name="social_transport">Has a lack of transport kept you from medical appointments, work, or from getting things you need for daily living?</string>
-    <!-- AboutYouPage: Section heading for lifestyle questions. Noun phrase -->
-    <!-- AboutYouPage: Section heading for living-circumstance questions. Noun phrase -->
     <!-- AboutYouPage: Default option on every question the user has not answered. Adjective -->
     <string name="not_answered">Not answered</string>
 
@@ -617,8 +620,6 @@
     <!-- Answer available on some questions when the user would rather not say. Sentence -->
     <string name="decline_to_answer">I choose not to answer</string>
 
-    <!-- MedicalPage: Count of records. %1$d = count -->
-
     <!-- PermissionsRationaleActivity: Screen title for Health Connect rationale. Noun phrase -->
     <string name="permissions_rationale_title">Health Connect permissions</string>
     <!-- PermissionsRationaleActivity: Main heading explaining offline storage. Sentence -->
@@ -636,27 +637,49 @@
     <string name="phr_permission_unavailable">Couldn\u2019t open Health Connect permissions.</string>
 
     <!-- Accessibility labels -->
+    <!-- PickerField: Screen-reader label for the clear button on a field. %1$s = field name; "clear" here means erase the value, not clear weather/transparent. -->
     <string name="a11y_clear_field">Clear <xliff:g id="field" example="Planned end date">%1$s</xliff:g></string>
+    <!-- BarChartDetailsScreen: Screen-reader label for the previous chart period button. Phrase; "period" here means a day/week/month span, not punctuation. -->
     <string name="a11y_previous_period">Previous period</string>
+    <!-- BarChartDetailsScreen: Screen-reader label for the next chart period button. Phrase; "period" here means a day/week/month span, not punctuation. -->
     <string name="a11y_next_period">Next period</string>
+    <!-- SleepDetailsPage: Screen-reader label for the previous day button. Phrase; "previous" here means the day before, not a preview. -->
     <string name="a11y_previous_day">Previous day</string>
+    <!-- SleepDetailsPage: Screen-reader label for the next day button. Phrase; "next" here means the following calendar day, not a brand name. -->
     <string name="a11y_next_day">Next day</string>
+    <!-- MedicalCategoryGroup / MedicalSections: Screen-reader state for an expanded section. Adjective; "expanded" here means opened/showing more, not physically enlarged. -->
     <string name="a11y_expanded">Expanded</string>
+    <!-- MedicalCategoryGroup / MedicalSections: Screen-reader state for a collapsed section. Adjective; "collapsed" here means closed/hiding detail, not fallen down. -->
     <string name="a11y_collapsed">Collapsed</string>
+    <!-- MedicalSections: Screen-reader action to mark a dose as consumed. %1$s = medication; "taken" here means dose consumed, not removed. -->
     <string name="a11y_record_dose_taken">Mark <xliff:g id="medication" example="Aspirin">%1$s</xliff:g> as taken</string>
+    <!-- AddVaccinationPage: Screen-reader label to remove an attached file. %1$s = file name; "remove" here means detach the file, not delete the vaccination record. -->
     <string name="a11y_remove_attachment">Remove <xliff:g id="file" example="card.pdf">%1$s</xliff:g></string>
+    <!-- IngredientsPage: Screen-reader label for using an ingredient as a standalone meal. %1$s = ingredient; "standalone" here means by itself, not a stand. -->
     <string name="a11y_standalone_meal_toggle">Use <xliff:g id="ingredient" example="Oats">%1$s</xliff:g> as standalone meal</string>
+    <!-- IngredientsPage: Screen-reader state that a toggle is on. Adjective; "enabled" here means switched on/available, not capable. -->
     <string name="a11y_enabled">Enabled</string>
+    <!-- IngredientsPage: Screen-reader state that a toggle is off. Adjective; "disabled" here means switched off, not a person with a disability. -->
     <string name="a11y_disabled">Disabled</string>
+    <!-- IngredientQuantityDialog / LogHydrationDialog: Screen-reader label for choosing a unit. %1$s = unit; "unit" here means a measurement unit, not a device/apartment. -->
     <string name="a11y_select_unit">Unit: <xliff:g id="unit" example="Liters">%1$s</xliff:g></string>
+    <!-- GenericBarChart: Screen-reader summary of a bar chart. %1$d = entries, %2$s/%3$s/%4$s = average/max/goal; "bar" here means a chart bar, not a drinks bar. -->
     <string name="a11y_bar_chart_summary">Bar chart with <xliff:g id="count" example="7">%1$d</xliff:g> entries. Average <xliff:g id="avg" example="8,200">%2$s</xliff:g>, max <xliff:g id="max" example="12,000">%3$s</xliff:g>, goal <xliff:g id="goal" example="10,000">%4$s</xliff:g>.</string>
+    <!-- GenericLineChart: Screen-reader summary of a line chart. %1$d = entries, %2$s-%5$s = average/min/max/goal; "line" here means a chart line, not a queue. -->
     <string name="a11y_line_chart_summary">Line chart with <xliff:g id="count" example="7">%1$d</xliff:g> entries. Average <xliff:g id="avg" example="72">%2$s</xliff:g>, min <xliff:g id="min" example="58">%3$s</xliff:g>, max <xliff:g id="max" example="112">%4$s</xliff:g>, goal <xliff:g id="goal" example="70">%5$s</xliff:g>.</string>
+    <!-- GenericBarChart: Screen-reader label for the selected chart bar. %1$s = label, %2$s = value; "bar" here means a chart bar, not a drinks bar. -->
     <string name="a11y_selected_bar"><xliff:g id="label" example="Mon">%1$s</xliff:g>: <xliff:g id="value" example="8,500">%2$s</xliff:g></string>
+    <!-- TodayHero: Screen-reader summary of activity rings. %1$d = steps, %2$d = active calories, %3$d = mindfulness minutes; "rings" here means progress rings, not jewellery. -->
     <string name="a11y_activity_rings_summary">Activity rings: <xliff:g id="steps" example="8000">%1$d</xliff:g> steps, <xliff:g id="calories" example="450">%2$d</xliff:g> active calories, <xliff:g id="mindfulness" example="15">%3$d</xliff:g> mindfulness minutes</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- App dialogs/pages: Generic add button. Verb; "add" here means create a new health entry/item, not arithmetic addition. -->
     <string name="add">Add</string>
+    <!-- App dialogs: Generic cancel button. Verb; "cancel" here means dismiss without saving changes, not cancel a subscription. -->
     <string name="cancel">Cancel</string>
+    <!-- MedicalDeleteDialogs / dialogs: Generic delete button. Verb; "delete" here means remove the health entry, not erase a file system. -->
     <string name="delete">Delete</string>
+    <!-- Add*Page / dialogs: Generic save button. Verb; "save" here means keep the entered health data, not save money or rescue. -->
     <string name="save">Save</string>
+    <!-- CatalogPickerPage / IngredientSearchDialog: Search field placeholder/label. Verb/noun; "search" here means look up an item in a list, not web search. -->
     <string name="search">Search</string>
 </resources>

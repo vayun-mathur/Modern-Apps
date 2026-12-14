@@ -1,54 +1,72 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name displayed in launcher -->
+    <!-- Launcher and manifest: app name. Contacts means the address book of people, not contact lenses or touching. -->
     <string name="app_name">Contacts</string>
 
-    <!-- ContactDetailsPage: details screen -->
-    <!-- Error/empty state when contact id not found in provider -->
+    <!-- Contact details and watch app: error when the person entry (contact) is missing from the provider. -->
     <string name="contact_not_found">Contact not found</string>
-    <!-- Display name format combining name and nickname, used in list rows. %1$s = full name, %2$s = nickname -->
+
+    <!-- Contact list rows in ContactUiHelpers: display format. %1$s is the person full name, %2$s their nickname. -->
     <string name="name_nickname_format"><xliff:g id="name" example="John Doe">%1$s</xliff:g> (<xliff:g id="nickname" example="Johnny">%2$s</xliff:g>)</string>
-    <!-- Content description for contact avatar image: accessibility. %1$s = contact name -->
+
+    <!-- ContactAvatar accessibility: photo description. %1$s is the contact (person) name. -->
     <string name="contact_photo_description"><xliff:g id="contact_name" example="John Doe">%1$s</xliff:g> photo</string>
-    <!-- Action to share contact as VCF via chooser. Chooser title. -->
+
+    <!-- Contact details and list: action and chooser title to share one contact (person entry) as a VCF file. -->
     <string name="share_contact">Share Contact</string>
-    <!-- Section header: details about person. %1$s = first name -->
+
+    <!-- Contact details About section header. %1$s is the person first name; About means information about them. -->
     <string name="about_name">About <xliff:g id="first_name" example="John">%1$s</xliff:g></string>
-    <!-- Field label for birthday date -->
+
+    <!-- Contact details, editor and calendar sync: field label for the person date of birth (calendar date). -->
     <string name="birthday">Birthday</string>
-    <!-- Field label for the row showing which ringtone plays for calls from this contact -->
+
+    <!-- Contact details: label for the ringtone (sound) that plays for calls from this contact (person). -->
     <string name="ringtone">Ringtone</string>
-    <!-- Title of the system ringtone picker opened from the ringtone row -->
+
+    <!-- Contact details: title of the system picker to choose a ringtone (sound) for this contact. -->
     <string name="select_ringtone">Select ringtone</string>
-    <!-- ContactList: section header above starred contacts -->
+
+    <!-- Contact list: header above starred contacts. Favorites means favourite people, noun. -->
     <string name="favorites">Favorites</string>
-    <!-- Settings: button to export all contacts to VCF file -->
+
+    <!-- Settings: button to export every contact (person entry) to a VCF file. -->
     <string name="export_contacts">Export all contacts</string>
-    <!-- Fallback account name meaning local on-device storage, not synced -->
+
+    <!-- Account labels and picker: account name meaning stored locally on this device, not synced to a cloud service. -->
     <string name="on_device">On-Device</string>
-    <!-- TopAppBar title for creating new contact -->
+
+    <!-- Editor top bar and add account dialog: title to create a new contact (person entry). Add is a verb. -->
     <string name="add_contact">Add contact</string>
-    <!-- TopAppBar title for editing existing contact -->
+
+    <!-- Editor top bar: title to edit an existing contact (person entry). Edit is a verb. -->
     <string name="edit_contact">Edit contact</string>
-    <!-- Text field label for the single joint name on SIM contacts -->
+
+    <!-- Editor for SIM contacts and helpers: label for the person single full name field. Name means person name. -->
     <string name="name">Name</string>
-    <!-- Text field label for first/given name -->
+
+    <!-- Editor name section and sort settings: label for the person given (first) name. -->
     <string name="first_name">First name</string>
-    <!-- Text field label for middle name -->
+
+    <!-- Editor name section: label for the person middle name, between first and last names. -->
     <string name="middle_name">Middle name</string>
-    <!-- Text field label for last/family name -->
+
+    <!-- Editor name section and sort settings: label for the person family (last) name. -->
     <string name="last_name">Last name</string>
-    <!-- Dropdown next to the first name field, for honorifics placed before a name -->
+
+    <!-- Editor NamePrefixChooser: dropdown label for an honorific before a person name, such as Dr or Mr. -->
     <string name="name_prefix">Prefix</string>
-    <!-- Dropdown next to the last name field, for generational titles placed after a name -->
+
+    <!-- Editor NameSuffixChooser: dropdown label for a title after a person name, such as Jr or III. -->
     <string name="name_suffix">Suffix</string>
-    <!-- Name prefixes offered in the dropdown. Translate to the honorifics used locally. -->
+
+    <!-- NamePrefixChooser dropdown items: honorifics before a person name; use the honorifics used locally. -->
     <string-array name="name_prefixes">
         <item>Dr</item>
         <item>Mr</item>
         <item>Ms</item>
     </string-array>
-    <!-- Name suffixes offered in the dropdown. The roman numerals are generational and are
-         normally left as-is; translate Jr and Sr. -->
+
+    <!-- NameSuffixChooser dropdown items: titles after a person name; Roman numerals are generational, translate Jr and Sr only. -->
     <string-array name="name_suffixes">
         <item>Jr</item>
         <item>Sr</item>
@@ -58,291 +76,420 @@
         <item>IV</item>
         <item>V</item>
     </string-array>
-    <!-- Text field label for nickname -->
+
+    <!-- Editor name section: label for the person informal or alternative name (nickname). -->
     <string name="nickname">Nickname</string>
-    <!-- Text field label and picker for contact gender (Female/Male/Other + custom text) -->
+
+    <!-- Details and editor gender picker: label for the person gender identity (Female, Male, Other or custom). -->
     <string name="gender">Gender</string>
-    <!-- Gender options offered in the picker. Keep in the same order as Gender codes F/M/O. -->
+
+    <!-- Gender picker items in details and editor: Female, Male, Other, kept in the order of the F, M and O codes. -->
     <string-array name="genders">
         <item>Female</item>
         <item>Male</item>
         <item>Other</item>
     </string-array>
-    <!-- Placeholder inside the gender custom-text field shown when Other is picked -->
+
+    <!-- Editor gender custom field: placeholder when Other is chosen. Describe means write a description, optional. -->
     <string name="gender_custom_hint">Describe (optional)</string>
-    <!-- Text field label for company/organization name -->
+
+    <!-- Editor name section: label for the employer or organisation (company) name, not companionship. -->
     <string name="company">Company</string>
-    <!-- Field label and picker for contacts account (e.g. Google, Local) -->
+
+    <!-- Account picker, editor and import: label for the storage account (for example Google or local) holding contacts. -->
     <string name="account">Account</string>
-    <!-- Account picker dropdown item format. %1$s = account name or On-Device, %2$s = account type -->
+
+    <!-- Editor account picker item: %1$s is the account name or On-Device, %2$s is the account type identifier. -->
     <string name="account_display_format"><xliff:g id="account_name" example="Personal">%1$s</xliff:g> (<xliff:g id="account_type" example="com.google">%2$s</xliff:g>)</string>
-    <!-- Button below phone section to add another phone number. Verb. -->
+
+    <!-- Editor detail groups: button to add another phone number field. Add is a verb, phone means a number. -->
     <string name="add_phone">Add phone</string>
-    <!-- Button/accessibility to remove phone field entry. Verb. -->
-    <!-- Button to add another email address -->
+
+    <!-- Editor detail groups: button to add another email address field. Add is a verb. -->
     <string name="add_email">Add email</string>
-    <!-- Button to remove email field entry -->
-    <!-- Button to add another postal address -->
+
+    <!-- Editor detail groups: button to add another postal address field. Address means postal location, not a speech. -->
     <string name="add_address">Add address</string>
-    <!-- Button to remove address field entry -->
-    <!-- Button to add another date (e.g. anniversary) -->
+
+    <!-- Editor date section: button to add another calendar date, such as an anniversary. Date is a calendar day. -->
     <string name="add_date">Add date</string>
-    <!-- Section header for other important dates -->
+
+    <!-- Details and editor: section header for calendar dates (birthday, anniversary), not fruit or meetings. -->
     <string name="dates">Dates</string>
-    <!-- Field label and section header for phone numbers -->
+
+    <!-- Editor phone section and preferred method: label or header for phone numbers, not the physical phone device. -->
     <string name="phone">Phone</string>
-    <!-- Section header for postal addresses -->
+
+    <!-- Editor detail groups: section header for postal addresses of the contact (person). -->
     <string name="addresses">Addresses</string>
-    <!-- Content description for contact photo placeholder/avatar when viewing -->
+
+    <!-- ContactAvatar and photo editor: label or description for the contact (person) photo or avatar. -->
     <string name="contact_photo">Contact photo</string>
-    <!-- Button below avatar to add a photo when none exists -->
+
+    <!-- Editor photo section: button to add a photo when the contact has none. Picture means a photo image. -->
     <string name="add_picture">Add picture</string>
-    <!-- Button to change existing contact photo. Short, verb. Keep short -->
+
+    <!-- Editor photo section: short button to replace the existing contact photo. Change is a verb, keep it short. -->
     <string name="change_picture">Change</string>
 
-    <!-- SettingsPage -->
-    <!-- Settings section header: which accounts are visible in list -->
+    <!-- Settings: section header listing which contacts storage accounts are shown in the contact list. -->
     <string name="visible_accounts">Visible Accounts</string>
-    <!-- Settings button to add a new local contacts account -->
+
+    <!-- Settings and add account dialog: button to create a new local account for storing contacts. -->
     <string name="add_contacts_account">Add Contacts Account</string>
-    <!-- Text field label for account name input -->
+
+    <!-- Add, rename account and import screens: text field label for the name of a contacts storage account. -->
     <string name="account_name">Account Name</string>
-    <!-- Overflow action / dialog title to rename a local account -->
+
+    <!-- RenameAccountDialog: dialog title and overflow action to rename a local contacts account. Verb phrase. -->
     <string name="rename_account">Rename account</string>
-    <!-- Overflow action / dialog title to delete a local account -->
+
+    <!-- DeleteAccountDialog: dialog title and action to delete a local contacts account. Verb phrase. -->
     <string name="delete_account">Delete account</string>
-    <!-- Confirmation message when deleting a local account and its contacts -->
+
+    <!-- DeleteAccountDialog: confirmation asking whether to delete this local account and the contacts stored in it. -->
     <string name="delete_local_account_confirm">Delete this account and its contacts?</string>
-    <!-- Error toast when the new account name is already used -->
+
+    <!-- RenameAccountDialog: error toast when the new account name is already used by another account. -->
     <string name="account_name_exists">Account name already exists</string>
 
-    <!-- Delete contact flow -->
-    <!-- Dialog title for delete single contact confirmation -->
+    <!-- Delete confirmation dialog: title for deleting one contact. Contact means a person entry, delete is permanent removal. -->
     <string name="delete_contact_title">Delete contact</string>
-    <!-- Confirmation message for deleting contact without showing name -->
+
+    <!-- Delete confirmation dialog: message asking whether to delete this contact (person entry), without showing its name. -->
     <string name="delete_contact_confirm">Delete this contact?</string>
-    <!-- Confirmation message with contact name quoted. %1$s = contact display name -->
+
+    <!-- Delete confirmation dialog: message asking whether to delete the named contact. %1$s is the person display name. -->
     <string name="delete_contact_name_confirm">Delete \"<xliff:g id="contact_name" example="John Doe">%1$s</xliff:g>\"?</string>
 
-    <!-- MainActivity permissions and hints -->
-    <!-- Permission screen message when contacts permission not granted -->
+    <!-- MainActivity permission screen: prompt asking the user to grant the system contacts permission. Grant is a verb. -->
     <string name="grant_contacts_permission">Grant contacts permission</string>
-    <!-- Two-pane layout hint on tablets: prompt to select contact from list -->
 
-    <!-- Import / Export VCF -->
-    <!-- Settings and screen title for importing contacts from VCF -->
+    <!-- ImportVcfScreen and settings: screen title and entry to import contacts (person entries) from a VCF file. -->
     <string name="import_contacts">Import Contacts</string>
-    <!-- Quick action chip: message contact. Verb. -->
+
+    <!-- ActionButtonsRow quick action: button to message the contact. Message means send a text message, verb sense. -->
     <string name="action_message">Message</string>
-    <!-- Quick action chip: video call contact. Noun/Verb. -->
+
+    <!-- ActionButtonsRow quick action: button to start a video call with the contact. Video is the call type, noun modifier. -->
     <string name="action_video">Video</string>
-    <!-- Settings section header for calendar sync of birthdays -->
+
+    <!-- Settings: section header for synchronising contact birthdays with the calendar app. Sync means synchronisation. -->
     <string name="calendar_sync">Calendar Sync</string>
-    <!-- Settings row: toggle to show contact birthdays in calendar app -->
+
+    <!-- Settings calendar sync row: toggle to show contact birthdays as events in the calendar app. -->
     <string name="sync_contacts_calendar">Show birthdays in calendar</string>
-    <!-- Field label for anniversary date -->
+
+    <!-- Contact dates and calendar sync: field label for an anniversary calendar date, such as a wedding anniversary. -->
     <string name="anniversary">Anniversary</string>
-    <!-- Settings section header for backup options -->
+
+    <!-- Settings: section header for backing up and exporting contacts to a file. Backup is a noun. -->
     <string name="backup_and_export">Backup and Export</string>
-    <!-- Settings button when calendar permissions needed for birthday sync -->
+
+    <!-- Settings: button shown when calendar permission is needed for birthday sync. Grant is a verb. -->
     <string name="grant_calendar_permissions">Grant calendar permissions</string>
-    <!-- Dialog title for deleting multiple selected contacts -->
+
+    <!-- DeleteSelectedContactsDialog: dialog title for deleting several selected contacts (person entries). -->
     <string name="delete_selected_contacts_title">Delete selected contacts</string>
-    <!-- Confirmation for bulk delete. %1$d = number of selected contacts -->
+
+    <!-- DeleteSelectedContactsDialog: bulk delete confirmation. %1$d is the number of selected contacts (people). -->
     <plurals name="delete_selected_contacts_confirm">
         <item quantity="one">Delete <xliff:g id="count" example="1">%1$d</xliff:g> contact?</item>
         <item quantity="other">Delete <xliff:g id="count" example="5">%1$d</xliff:g> contacts?</item>
     </plurals>
-    <!-- Top bar title in multi-select mode showing selection count. %1$d = count -->
+
+    <!-- Contact list multi-select top bar: shows how many contacts are selected. %1$d is the selected count. -->
     <plurals name="selected_count">
         <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> selected</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> selected</item>
     </plurals>
-    <!-- Settings section header for display preferences -->
+
+    <!-- Settings: section header for display preferences. Display is a noun (presentation), not the verb to show or a screen. -->
     <string name="display">Display</string>
-    <!-- Settings toggle: show account label chips in contact list -->
+
+    <!-- Settings display row: toggle to show account label chips in the contact list. Show is a verb. -->
     <string name="show_account_labels">Show contact accounts</string>
-    <!-- Settings choice: which name field contacts are sorted by -->
+
+    <!-- Settings display row: choice of which name field contacts are sorted by (first or last name). -->
     <string name="sort_by">Sort by</string>
-    <!-- EventDatePickerDialog: toggle whether year is included for birthday (yearless birthdays) -->
+
+    <!-- EventDatePickerDialog: toggle for including the year in a birthday or other date, allowing yearless dates. -->
     <string name="include_year">Include year</string>
-    <!-- Dropdown option: use system default app for calling/messaging -->
+
+    <!-- Details actions and preferred method picker: option to use the system default app for calling or messaging. -->
     <string name="system_default">System Default</string>
-    <!-- App label: Signal messenger -->
+
+    <!-- Details actions and preferred method picker: label for the Signal messenger app. Proper name, do not translate. -->
     <string name="signal">Signal</string>
-    <!-- App label: WhatsApp messenger -->
+
+    <!-- Details actions and preferred method picker: label for the WhatsApp messenger app. Proper name, do not translate. -->
     <string name="whatsapp">WhatsApp</string>
-    <!-- App label: Telegram messenger -->
+
+    <!-- Details actions and preferred method picker: label for the Telegram messenger app. Proper name, do not translate. -->
     <string name="telegram">Telegram</string>
-    <!-- App label: Google Meet video calling -->
+
+    <!-- Details actions and preferred method picker: label for the Google Meet video calling app. Proper name. -->
     <string name="google_meet">Google Meet</string>
-    <!-- Edit contact: header for the preferred number + method section -->
+
+    <!-- Editor preferred method section: header for the chosen way to contact this person (call, message or app). -->
     <string name="preferred_contact_method">Preferred contact method</string>
-    <!-- Edit contact: label for the preferred platform dropdown -->
+
+    <!-- Editor preferred method section: label for the dropdown choosing the preferred contact platform or method. -->
     <string name="preferred_method">Preferred method</string>
 
-    <!-- Bottom navigation -->
-    <!-- Bottom nav label: groups tab -->
+    <!-- Bottom navigation, details and editor: tab and section label for contact groups (collections of people). -->
     <string name="groups">Groups</string>
-    <!-- Two-pane hint for groups screen on tablets -->
 
-    <!-- Groups management -->
-    <!-- Dialog title and action to add selected contacts to a group -->
+    <!-- AddToGroupDialog: dialog title and action to add selected contacts (people) to a group (collection). -->
     <string name="add_to_group">Add to Group</string>
-    <!-- Dialog title and button to create new group -->
+
+    <!-- AddGroupDialog: dialog title and button to create a new contact group (collection of people). -->
     <string name="add_group">Add Group</string>
-    <!-- Hint text for group name input field -->
+
+    <!-- Add and rename group dialogs: hint inside the text field for typing a group (collection) name. -->
     <string name="enter_group_name">Enter group name</string>
-    <!-- Dialog title and overflow action to rename a group -->
+
+    <!-- Groups navigation and RenameGroupDialog: dialog title and action to rename a contact group. Verb phrase. -->
     <string name="rename_group">Rename group</string>
-    <!-- Text field label for a group name -->
+
+    <!-- Add and rename group dialogs: text field label for the name of a contact group (collection of people). -->
     <string name="group_name">Group name</string>
-    <!-- Error shown when renaming a group fails -->
+
+    <!-- Groups navigation: error message when renaming a contact group fails. Couldn't means could not. -->
     <string name="rename_group_failed">Couldn\'t rename group</string>
-    <!-- Dialog title for deleting a group -->
+
+    <!-- DeleteGroupDialog: dialog title for deleting a contact group (collection), not its member contacts. -->
     <string name="delete_group_title">Delete group</string>
-    <!-- Confirmation message for deleting group, contacts not deleted -->
+
+    <!-- DeleteGroupDialog: confirmation for deleting the group; its contacts (people) are not deleted. -->
     <string name="delete_group_confirm">Delete this group? Contacts won\'t be deleted.</string>
 
-    <!-- Import VCF screen and common toasts -->
-    <!-- Empty state for groups screen when no groups exist -->
+    <!-- AddToGroupDialog empty state: no groups exist yet; Groups is the tab where one is created. Group means collection. -->
     <string name="no_groups_found">No groups yet. Create one in Groups.</string>
-    <!-- Settings row and header: import .vcf file for contacts -->
+
+    <!-- Settings: row to import contacts from a .vcf (vCard) file. Import is a verb. -->
     <string name="import_vcf_file">Import .vcf file</string>
-    <!-- Import flow: option to import into existing account -->
+
+    <!-- ImportVcfScreen: option to import the VCF contacts into an account that already exists. -->
     <string name="import_to_existing_account">Existing account</string>
-    <!-- Import flow: option to create new account for imported contacts -->
+
+    <!-- ImportVcfScreen: option to create a new storage account for the imported contacts. -->
     <string name="create_new_account_option">Create new account</string>
-    <!-- Empty state when VCF file contains no contacts -->
+
+    <!-- Contact pickers, list and import: empty state when no contacts (person entries) are found. -->
     <string name="no_contacts_found">No contacts found</string>
-    <!-- Summary showing number of contacts parsed from VCF ready to import. %1$d = contact count -->
+
+    <!-- ImportVcfScreen: summary of contacts parsed from the VCF and ready to import. %1$d is the contact count. -->
     <plurals name="import_summary_contacts">
         <item quantity="one"><xliff:g id="count" example="10">%1$d</xliff:g> contact ready to import</item>
         <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> contacts ready to import</item>
     </plurals>
-    <!-- Dialog title: select account from list -->
+
+    <!-- Account selector and editor: dialog title to choose a contacts storage account from a list. -->
     <string name="select_account">Select account</string>
-    <!-- Placeholder when contact has no name -->
+
+    <!-- Contact rows and details header: placeholder shown when a contact (person) has no name stored. -->
     <string name="no_name">(No name)</string>
-    <!-- Contacts count label in account section. %1$d = number of contacts -->
+
+    <!-- GroupsScreen account section: count label for contacts (person entries) in an account. %1$d is the count. -->
     <plurals name="contacts_count">
         <item quantity="one"><xliff:g id="count" example="42">%1$d</xliff:g> contact</item>
         <item quantity="other"><xliff:g id="count" example="42">%1$d</xliff:g> contacts</item>
     </plurals>
-    <!-- Action when incoming call from unknown number: add number to existing contact -->
+
+    <!-- InsertOrEditContactScreen for an unknown number: action to add that phone number to an existing contact (person). -->
     <string name="add_number_to_contact">Add number to contact</string>
-    <!-- Action when incoming call from unknown number: create brand new contact -->
+
+    <!-- InsertOrEditContactScreen for an unknown number: action to create a brand new contact (person entry). -->
     <string name="create_new_contact">Create new contact</string>
 
-    <!-- CropPhotoScreen -->
-    <!-- TopAppBar title for cropping contact photo -->
+    <!-- CropPhotoScreen: top bar title for cropping (trimming) the contact photo before saving it. -->
     <string name="crop_photo">Crop Photo</string>
 
-    <!-- Custom label support -->
-    <!-- Label for custom label text field -->
+    <!-- Editor phone, email, address and date fields: label for a user typed custom type label for that field. -->
     <string name="custom_label">Custom label</string>
-    <!-- Placeholder / description for entering custom label -->
+
+    <!-- Editor detail and date fields: placeholder asking the user to type a custom label for that field. -->
     <string name="enter_custom_label">Enter custom label</string>
 
-    <!-- SIM contacts (now virtual accounts) -->
+    <!-- Editor for SIM contacts: hint that a SIM card stores only a name, phone number and email address for a contact. -->
     <string name="sim_limited_fields_hint">SIM stores name, phone, and email only.</string>
-    <!-- Error under the Save button in the contact editor when a SIM contact has neither a name nor a number -->
+
+    <!-- Editor save validation for SIM contacts: error when neither a person name nor a phone number was entered. -->
     <string name="sim_name_or_phone_required">Enter a name or phone number</string>
-    <!-- Storage label on a contact row and in the account picker, naming the SIM slot a contact lives on. %1$d is the 1-based slot number. -->
+
+    <!-- Contact rows and account picker in SimContacts: storage label naming the SIM card slot. %1$d is the 1-based slot number. -->
     <string name="sim_slot_label">SIM %1$d</string>
+
+    <!-- EditContactPage: error toast when saving the contact (person entry) fails. Save means store the changes. -->
     <string name="save_failed">Save failed</string>
-    <!-- Android 16+: the system refuses new contacts in the device (On-Device) or SIM account while the default account for new contacts is a cloud account. Shown in the editor, the import screen and the move dialog when a save is refused. %1$s is the default account, e.g. an email address. -->
+
+    <!-- Contact saving in accounts code: error when a cloud default account blocks saving on device or SIM. %1$s is that account. -->
     <string name="cloud_default_rejected">Can\'t save here; default is <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>.</string>
-    <!-- Same as cloud_default_rejected, when the default account's name is unknown -->
+
+    <!-- Contact saving in accounts code: same cloud default error as cloud_default_rejected, when the account name is unknown. -->
     <string name="cloud_default_rejected_generic">Can\'t save here with a cloud default account.</string>
-    <!-- Account pickers: supporting text under a disabled On-Device/SIM account (see cloud_default_rejected). %1$s is the default account, e.g. an email address. -->
+
+    <!-- Account pickers and move dialog: disabled account note under the cloud default rule. %1$s is the default account name. -->
     <string name="account_unavailable_cloud_default">Unavailable (default: <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>)</string>
 
-    <!-- Empty states -->
-    <!-- Contacts tab, shown on a first run or when every account is hidden -->
+    <!-- Contact list and pickers: empty state on first run or when all accounts are hidden; no person entries yet. -->
     <string name="no_contacts_yet">No contacts yet</string>
-    <!-- Supporting text under no_contacts_yet, pointing at the add button -->
+
+    <!-- Contact list empty state: supporting text under no_contacts_yet, telling the user to tap the plus button to add a person. -->
     <string name="no_contacts_yet_message">Tap + to add a contact.</string>
-    <!-- Groups tab, shown when the user has not created any group -->
+
+    <!-- GroupsScreen: empty state when the user has created no contact group (collection of people) yet. -->
     <string name="no_groups_yet">No groups yet</string>
-    <!-- Supporting text under no_groups_yet, pointing at the add button -->
+
+    <!-- GroupsScreen empty state: supporting text under no_groups_yet, telling the user to tap the plus button to create a group. -->
     <string name="no_groups_yet_message">Tap + to create a group.</string>
 
-    <!-- Move contacts between accounts (#814) -->
-    <!-- Dialog title and toolbar action for moving contacts to another account -->
+    <!-- MoveToAccountDialog: dialog title and toolbar action to move contacts (people) to another storage account. -->
     <string name="move_to_account">Move to account</string>
-    <!-- Verb on the dialog confirm button: move the selected contacts to the chosen account -->
+
+    <!-- MoveToAccountDialog confirm button: verb to move the selected contacts to the chosen account, not physical motion. -->
     <string name="move">Move</string>
-    <!-- Dialog subtitle: pick the destination account. %1$d = number of selected contacts -->
+
+    <!-- MoveToAccountDialog: subtitle asking for the destination account. %1$d is the number of contacts being moved. -->
     <plurals name="move_to_account_subtitle">
         <item quantity="one">Move <xliff:g id="count" example="1">%1$d</xliff:g> contact to:</item>
         <item quantity="other">Move <xliff:g id="count" example="3">%1$d</xliff:g> contacts to:</item>
     </plurals>
-    <!-- Warning title when the destination is a SIM account that drops fields -->
+
+    <!-- MoveToAccountDialog SIM warning: title warning that some contact fields will not fit in SIM card storage. -->
     <string name="move_to_sim_warning_title">Some info won\'t fit on the SIM</string>
-    <!-- Warning body when the destination is a SIM account. %1$s = SIM label, %2$s = dropped fields list -->
+
+    <!-- MoveToAccountDialog SIM warning: body listing dropped fields. %1$s is the SIM label, %2$s the dropped field list. -->
     <string name="move_to_sim_warning_body"><xliff:g id="sim_label" example="SIM 1">%1$s</xliff:g> will drop: <xliff:g id="dropped" example="photo, addresses">%2$s</xliff:g>.</string>
-    <!-- Dropped-field labels for the SIM warning list -->
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for the contact photo (image), shown as a list item. -->
     <string name="move_dropped_photo">photo</string>
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for phone numbers beyond the first one kept on the SIM. -->
     <string name="move_dropped_extra_phones">extra phone numbers</string>
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for email addresses beyond the first one kept on the SIM. -->
     <string name="move_dropped_extra_emails">extra email addresses</string>
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for postal addresses, which SIM storage cannot hold. -->
     <string name="move_dropped_addresses">addresses</string>
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for calendar dates (birthday, anniversary) not held on SIM. -->
     <string name="move_dropped_dates">dates</string>
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for the company or organisation field not held on SIM. -->
     <string name="move_dropped_organization">organization</string>
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for the free text note field. Note is text, not music. -->
     <string name="move_dropped_note">note</string>
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for the person nickname field not held on SIM. -->
     <string name="move_dropped_nickname">nickname</string>
-    <!-- Dropped-field label for gender in the SIM warning list -->
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for the person gender field not held on SIM. -->
     <string name="move_dropped_gender">gender</string>
-    <!-- Dropped-field label for preferred contact method in the SIM warning list -->
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for the preferred contact method setting not held on SIM. -->
     <string name="move_dropped_comm_pref">preferred contact method</string>
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for contact group (collection) memberships not held on SIM. -->
     <string name="move_dropped_groups">groups</string>
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for the per contact ringtone (sound) setting not held on SIM. -->
     <string name="move_dropped_ringtone">ringtone</string>
+
+    <!-- MoveDialogHost SIM warning list: dropped field label for the favourite (starred) marker. Favorite is a noun here. -->
     <string name="move_dropped_favorite">favorite</string>
-    <!-- Confirm button label for the SIM warning: keep moving despite dropped fields -->
+
+    <!-- MoveToAccountDialog SIM warning: confirm button to move contacts despite fields being dropped. Anyway means despite that. -->
     <string name="move_anyway">Move anyway</string>
-    <!-- Snackbar after a fully successful move. %1$d = number of moved contacts -->
+
+    <!-- MoveDialogHost: snackbar after all selected contacts were moved successfully. %1$d is the number moved. -->
     <plurals name="move_success">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> contact moved</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> contacts moved</item>
     </plurals>
-    <!-- Snackbar when some contacts failed to move. %1$d = moved, %2$d = failed -->
+
+    <!-- MoveDialogHost: snackbar when some contacts moved and some failed. %1$d is moved count, %2$d is failed count. -->
     <plurals name="move_partial_failure">
         <item quantity="one"><xliff:g id="moved" example="2">%1$d</xliff:g> moved, <xliff:g id="failed" example="1">%2$d</xliff:g> failed</item>
         <item quantity="other"><xliff:g id="moved" example="2">%1$d</xliff:g> moved, <xliff:g id="failed" example="1">%2$d</xliff:g> failed</item>
     </plurals>
-    <!-- Snackbar when nothing moved -->
+
+    <!-- MoveDialogHost: snackbar or error when no contact could be moved to the other account. -->
     <string name="move_failed">Move failed</string>
-    <!-- Error shown when exporting contacts to a VCF file fails -->
+
+    <!-- Settings export flow: error when exporting contacts (person entries) to a VCF file fails. -->
     <string name="export_failed">Couldn\'t export contacts</string>
-    <!-- Error shown when preparing a VCF file to share fails -->
+
+    <!-- ContactUiHelpers share flow: error when preparing a VCF file to share contacts fails. -->
     <string name="share_failed">Couldn\'t share contacts</string>
-    <!-- Error shown when loading a selected contact photo fails -->
+
+    <!-- CropPhotoScreen: error when loading the selected contact photo (image) fails. -->
     <string name="photo_load_failed">Couldn\'t load photo</string>
-    <!-- Accessibility action description for starring a contact -->
+
+    <!-- ContactDetailsScreen accessibility: action description for starring this contact as a favourite person. -->
     <string name="add_to_favorites">Add to favorites</string>
-    <!-- Accessibility action description for unstarring a contact -->
+
+    <!-- ContactDetailsScreen accessibility: action description for unstarring this contact, removing the favourite marker. -->
     <string name="remove_from_favorites">Remove from favorites</string>
-    <!-- Accessibility state description for an expanded group card -->
+
+    <!-- GroupsScreen accessibility: state description for an expanded group card. Expanded means open, showing members. -->
     <string name="group_expanded">Expanded</string>
-    <!-- Accessibility state description for a collapsed group card -->
+
+    <!-- GroupsScreen accessibility: state description for a collapsed group card. Collapsed means closed, hiding members. -->
     <string name="group_collapsed">Collapsed</string>
-    <!-- Accessibility label for an action to clear the selected date -->
+
+    <!-- EditContactBirthday accessibility: action to clear (erase) the selected calendar date value. -->
     <string name="clear_date">Clear date</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+
+    <!-- Shared app buttons in details and editor: Add button. Verb, meaning add an item or a contact (person). -->
     <string name="add">Add</string>
+
+    <!-- Shared app buttons in settings and dialogs: Back button to return to the previous screen. Navigation, not body back. -->
     <string name="back">Back</string>
+
+    <!-- ActionButtonsRow: Call button to place a phone call to the contact. Verb, not a name or an appeal. -->
     <string name="call">Call</string>
+
+    <!-- Shared app dialogs and crop screen: Cancel button to abandon the current action without saving. Verb. -->
     <string name="cancel">Cancel</string>
+
+    <!-- Navigation, groups and calendar sync: Contacts label for the address book tab and app section; people entries. -->
     <string name="contacts">Contacts</string>
+
+    <!-- Shared app buttons in groups, settings and dialogs: Delete button. Verb, permanent removal of the item. -->
     <string name="delete">Delete</string>
+
+    <!-- Contact pickers and crop screen: Done button to finish and confirm. Done means finished, button label. -->
     <string name="done">Done</string>
+
+    <!-- ActionButtonsRow and editor fields: Email label for an email address or the email action. Address sense, noun. -->
     <string name="email">Email</string>
+
+    <!-- Editor pickers for method, gender and prefix: None option meaning no value is chosen. Not a person. -->
     <string name="none">None</string>
+
+    <!-- Details and editor: label for a free text note about the contact. Note is written text, not a musical note. -->
     <string name="note">Note</string>
+
+    <!-- Shared app dialogs and date picker: OK button to confirm the dialog. Short confirmation, keep as OK. -->
     <string name="ok">OK</string>
+
+    <!-- Details and photo editor buttons: Remove button, taking an item away without necessarily deleting the contact. -->
     <string name="remove">Remove</string>
+
+    <!-- Groups, settings and navigation buttons: Rename button or action. Verb, meaning give a new name. -->
     <string name="rename">Rename</string>
+
+    <!-- Editor and rename dialog buttons: Save button to store the changes. Verb, not save money or rescue. -->
     <string name="save">Save</string>
+
+    <!-- Contact list, pickers and loading screen: Search field hint or action to find contacts by text. Verb and noun. -->
     <string name="search">Search</string>
+
+    <!-- Navigation: Settings label for the app preferences screen. Noun, the place where options are changed. -->
     <string name="settings">Settings</string>
+
 </resources>

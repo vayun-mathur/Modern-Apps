@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Manifest android:label: picker/app label. 'Downtime' is this face's proper name (arc text on dial), not an outage or screen-time schedule. -->
     <string name="watch_face_name">Watch Downtime</string>
 </resources>

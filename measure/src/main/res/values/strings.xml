@@ -1,45 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Launcher label and AR screen title. "Measure" is the measuring-toolkit app name, not a single measurement or amount. -->
     <string name="app_name">Measure</string>
 
-    <!-- Bottom navigation tab label and screen title for the compass tool. -->
+    <!-- Bottom-bar and screen title for the compass tool. "Compass" is the magnetic direction instrument, noun. -->
     <string name="tool_compass">Compass</string>
-    <!-- Bottom navigation tab label and screen title for the spirit-level tool, which shows
-         whether a surface is horizontal. This is a builder's level (a bubble level), NOT a
-         level in a game and NOT a fill level. Noun. -->
+
+    <!-- Bottom-bar, settings and screen title for the spirit level. "Level" is a bubble level tool, not a game stage or fill level. -->
     <string name="tool_level">Level</string>
-    <!-- Bottom navigation tab label and screen title for the on-screen ruler tool. Noun. -->
+
+    <!-- Bottom-bar and screen title for the on-screen ruler tool, noun. -->
     <string name="tool_ruler">Ruler</string>
 
-    <!-- CompassContent: caption under the bearing, when the reading is corrected for magnetic
-         declination and so points at the geographic north pole. -->
+    <!-- CompassContent: caption under the bearing when corrected to geographic north. "True" means geographic, not merely correct. -->
     <string name="compass_true_north">True north</string>
-    <!-- CompassContent: caption under the bearing, when the reading is uncorrected and so
-         points at the magnetic north pole. -->
+
+    <!-- CompassContent: caption under the bearing when uncorrected and pointing at the magnetic north pole. -->
     <string name="compass_magnetic_north">Magnetic north</string>
-    <!-- CompassContent: warning shown when the phone is tilted too far for the magnetometer
-         reading to be trusted. -->
+
+    <!-- CompassContent: warning when the phone is tilted too far for a trustworthy magnetometer bearing. -->
     <string name="compass_tilt_warning">Hold flat for accurate bearing</string>
-    <!-- CompassContent: magnetic declination readout. %1$s is a signed angle already formatted
-         with a degree sign, e.g. "-3.4°". -->
+
+    <!-- CompassContent: declination readout. %1$s is a signed angle already formatted with a degree sign, e.g. -3.4 degrees. -->
     <string name="compass_declination">Declination %1$s</string>
-    <!-- CompassContent: shown instead of the declination when there is no location fix, so the
-         declination correction cannot be computed. -->
+
+    <!-- CompassContent: shown instead of declination when there is no location fix, so no declination correction is possible. -->
     <string name="compass_no_location">No location — magnetic north only</string>
+
     <!-- CompassContent: button that switches the readout from true north to magnetic north. -->
     <string name="compass_show_magnetic">Show magnetic</string>
-    <!-- CompassContent: button that switches the readout from magnetic north to true north. -->
+
+    <!-- CompassContent: button that switches the readout from magnetic north to true (geographic) north. -->
     <string name="compass_show_true_north">Show true north</string>
-    <!-- CompassContent: button that freezes a marker on the dial at the current bearing. -->
+
+    <!-- CompassContent: button freezing a dial marker at the current bearing. "Hold" means freeze/keep, not hold the phone. -->
     <string name="compass_hold_bearing">Hold bearing</string>
-    <!-- CompassContent: button that removes the frozen bearing marker from the dial. -->
+
+    <!-- CompassContent: button removing the frozen bearing marker. "Release" means remove the marker, not a software release. -->
     <string name="compass_release_bearing">Release bearing</string>
 
-    <!-- CompassContent: the sixteen compass points, in clockwise order starting at north.
-         Used both for the N/E/S/W letters drawn on the dial (entries 1, 5, 9 and 13) and for
-         the abbreviation shown next to the numeric bearing. These are abbreviations, not full
-         words: keep them short (1-3 characters) or they will not fit on the dial. The order is
-         fixed and must not be changed. -->
+    <!-- CompassContent/Units: 16 compass points clockwise from north; 1-3 char abbreviations for the dial, order fixed, do not reorder. -->
     <string-array name="compass_cardinals">
         <item>N</item>
         <item>NNE</item>
@@ -59,211 +59,279 @@
         <item>NNW</item>
     </string-array>
 
-    <!-- LevelContent: caption shown when the phone is lying flat, so the level is reading the
-         tilt of the surface underneath it in two axes. -->
+    <!-- LevelContent: caption when the phone lies flat, reading two-axis tilt of the surface underneath it. -->
     <string name="level_surface_level">Surface level</string>
-    <!-- LevelContent: caption naming how the phone is currently being held - upright. -->
+
+    <!-- LevelContent: caption for held orientation upright. "Portrait" means tall screen orientation, not a portrait painting. -->
     <string name="level_orientation_portrait">Portrait</string>
-    <!-- LevelContent: caption naming how the phone is currently being held - upright but
-         rotated a half turn, so the top edge points at the ground. -->
+
+    <!-- LevelContent: caption for held orientation upright but rotated a half turn, top edge pointing at the ground. -->
     <string name="level_orientation_portrait_upside_down">Portrait, upside down</string>
-    <!-- LevelContent: caption naming how the phone is currently being held - sideways, with
-         its left-hand edge resting on the ground. -->
+
+    <!-- LevelContent: caption for held orientation sideways, left edge down. "Landscape" means wide orientation, not scenery. -->
     <string name="level_orientation_landscape_left">Landscape, left edge down</string>
-    <!-- LevelContent: caption naming how the phone is currently being held - sideways, with
-         its right-hand edge resting on the ground. -->
+
+    <!-- LevelContent: caption for held orientation sideways, right edge down. "Landscape" means wide orientation, not scenery. -->
     <string name="level_orientation_landscape_right">Landscape, right edge down</string>
-    <!-- LevelContent: caption naming how the phone is currently being held - lying flat on
-         its back. -->
+
+    <!-- LevelContent: caption for held orientation lying flat on its back. "Flat" means horizontal, not a flat tyre or apartment. -->
     <string name="level_orientation_flat">Flat</string>
-    <!-- LevelContent: button that discards the stored zero offset and returns the level to
-         the raw sensor reading. -->
+
+    <!-- LevelContent/SettingsContent: button discarding the stored zero offset. "Clear" means erase the offset, not cloudless. -->
     <string name="level_clear_calibration">Clear calibration</string>
-    <!-- LevelContent: button that stores the current tilt as the new zero, so a surface known
-         to be flat reads as level. -->
+
+    <!-- LevelContent: button storing the current tilt as the new zero, so a known-flat surface reads as level. -->
     <string name="level_set_zero">Set zero here</string>
-    <!-- LevelContent caption and SettingsContent supporting text: the level has a stored zero
-         offset taken from a surface the user declared flat. -->
+
+    <!-- LevelContent caption and SettingsContent text: a stored zero offset from a user-declared flat surface is active. -->
     <string name="level_zeroed">Zeroed to reference surface</string>
 
-    <!-- RulerContent: instruction under the reading, explaining how to use the on-screen
-         ruler. "the line" is the draggable marker line across the screen. -->
+    <!-- RulerContent: instruction under the reading. "The line" is the draggable marker line; read it against either screen edge. -->
     <string name="ruler_hint">Drag the line; read against either edge</string>
 
-    <!-- ArMeasureContent: button that joins the last placed point back to the first, turning
-         an open chain of points into a closed shape so its area can be measured. -->
+    <!-- ArMeasureContent: button joining the last point to the first. "Close" means complete the polygon, not dismiss or exit. -->
     <string name="ar_close_shape">Close shape</string>
-    <!-- ArMeasureContent: coaching banner while tracking starts up. The app genuinely cannot
-         work out real-world scale until the phone is physically moved, so this is an
-         instruction, not a progress message. -->
+
+    <!-- ArMeasureContent: coaching banner at tracking start-up; the phone must physically move sideways to gain real-world scale. -->
     <string name="ar_tracking_initialising">Move sideways to start tracking</string>
-    <!-- ArMeasureContent: coaching banner when tracking is unreliable. -->
+
+    <!-- ArMeasureContent: coaching banner when AR pose tracking is unreliable. "Tracking" is camera pose tracking, not parcel tracking. -->
     <string name="ar_tracking_limited">Weak tracking — move slowly</string>
-    <!-- ArMeasureContent: coaching banner when tracking has failed entirely. -->
+
+    <!-- ArMeasureContent: coaching banner when AR pose tracking has failed entirely; point at a textured surface. -->
     <string name="ar_tracking_lost">Tracking lost — point at a textured surface</string>
-    <!-- ArMeasureContent: coaching banner when tracking is good and a surface has been found,
-         so the user can start measuring. -->
+
+    <!-- ArMeasureContent: coaching banner when tracking is good and a surface is found, so points can be placed. -->
     <string name="ar_tracking_ready">Ready — tap to place points</string>
-    <!-- ArMeasureContent: coaching banner when tracking is good but no surface has been
-         detected yet to place points on. -->
+
+    <!-- ArMeasureContent: coaching banner when tracking is good but no surface has been detected yet for placing points. -->
     <string name="ar_tracking_ready_no_surface">Ready — no surface found yet</string>
-    <!-- ArMeasureContent: area readout. %1$s is an already-formatted area with its unit,
-         e.g. "2.40 m²". -->
+
+    <!-- ArReadoutCard: area readout for a closed shape. %1$s is a formatted area with unit, e.g. 2.40 m2. -->
     <string name="ar_area">Area %1$s</string>
-    <!-- ArMeasureContent: perimeter readout for a closed shape. %1$s is an already-formatted
-         length with its unit, e.g. "6.20 m". -->
+
+    <!-- ArReadoutCard: perimeter readout for a closed shape. %1$s is a formatted length with unit, e.g. 6.20 m. -->
     <string name="ar_perimeter">Perimeter %1$s</string>
-    <!-- ArMeasureContent: heading shown in place of the camera view when AR measuring cannot
-         run at all. -->
+
+    <!-- ArMeasureContent: heading in place of the camera view when AR measuring cannot run at all. -->
     <string name="ar_unavailable_title">AR measure unavailable</string>
-    <!-- ArMeasureContent: reason shown under ar_unavailable_title when the device does not
-         ship the native tracking library. -->
+
+    <!-- ArMeasureContent: reason under the unavailable heading when the device lacks the native tracking library. -->
     <string name="ar_unavailable_native">AR tracking isn\'t available on this device.</string>
-    <!-- ArMeasureContent: reason shown under ar_unavailable_title when the camera permission
-         has not been granted. -->
+
+    <!-- ArMeasureContent: reason under the unavailable heading when camera permission has not been granted. -->
     <string name="ar_unavailable_camera">Camera access required for AR.</string>
+
+    <!-- ArMeasureContent: reason under the unavailable heading when camera and motion sensor timestamps cannot sync for AR. -->
     <string name="ar_unavailable_timestamps">Camera and motion sensors can\'t sync for AR.</string>
+
+    <!-- ArMeasureContent: reason under the unavailable heading when required motion sensors are missing for AR. -->
     <string name="ar_unavailable_sensors">Motion sensors required for AR.</string>
+
+    <!-- ArMeasureContent TrackingBanner: while scanning for tracking, instructing a slow sideways move to scan. -->
     <string name="ar_scanning">Move slowly sideways to scan</string>
+
+    <!-- ArMeasureContent TrackingBanner: while searching for a surface, instructing to point the camera at a surface. -->
     <string name="ar_searching">Point at a surface</string>
+
+    <!-- ArMeasureContent TrackingBanner: in the Ready flow state, instructing to tap to place a point. -->
     <string name="ar_ready_place">Tap to place a point</string>
+
+    <!-- ArMeasureContent: button that places a point at the reticle. "Place point" is the tap-to-anchor action, verb phrase. -->
     <string name="ar_place_point">Place point</string>
+
+    <!-- ArReadoutCard: total polyline length readout. %1$s is a formatted length; "Total" is the summed chain length. -->
     <string name="ar_total">Total %1$s</string>
+
+    <!-- ArReadoutCard: warning that a closed shape is not flat, so area is unavailable. "Not flat" means not planar/level. -->
     <string name="ar_area_unreliable">Not flat — area unavailable</string>
+
+    <!-- ArMeasureContent FallbackCard: title suggesting the ruler when AR has timed out, as an alternative tool. -->
     <string name="ar_fallback_title">Use the ruler instead</string>
+
+    <!-- ArMeasureContent: button opening the ruler tool from the AR fallback card or unavailable notice. -->
     <string name="ar_open_ruler">Open ruler</string>
+
+    <!-- ArMeasureContent FallbackCard: button retrying AR tracking. "Try again" retries tracking, not saving. -->
     <string name="ar_try_again">Try again</string>
+
+    <!-- ArMeasureContent TrackingBanner: scanning timed out with no tracking; check light and surface texture. -->
     <string name="ar_scanning_timeout">No tracking — check light and texture</string>
+
+    <!-- ArMeasureContent TrackingBanner: lost tracking did not recover before the timeout. -->
     <string name="ar_lost_timeout">Tracking didn\'t recover</string>
+
+    <!-- ArMeasureContent: chip label for one placed point, %1$d is its 1-based index. "Point" is an AR anchor point, not a decimal point. -->
     <string name="ar_anchor_point">Point %1$d</string>
-    <!-- SavedMeasurementsContent: heading of the empty state. -->
+
+    <!-- SavedMeasurementsContent: empty-state heading when no measurements have been saved yet. -->
     <string name="saved_empty_title">No saved measurements</string>
-    <!-- SavedMeasurementsContent: body of the empty state, telling the user how to add one. -->
+
+    <!-- SavedMeasurementsContent: empty-state body telling the user to measure something in AR and tap Save. -->
     <string name="saved_empty_body">Measure something in AR and tap save</string>
-    <!-- MeasureViewModel: name given to a saved measurement when the user left the name
-         blank. Shown as the row title in the saved list. Noun. -->
+
+    <!-- MeasureViewModel: fallback row title for a saved measurement whose name was left blank, noun. -->
     <string name="saved_default_label">Measurement</string>
-    <!-- SettingsContent: section heading over the unit-system options. Noun, plural - units of
-         measurement such as metres or feet. -->
+
+    <!-- SettingsContent: section heading over unit-system options. "Units" means measurement units (metres/feet), not homes. -->
     <string name="settings_section_units">Units</string>
-    <!-- SettingsContent: switch that shows lengths in feet and inches instead of metres. -->
+
+    <!-- SettingsContent: switch showing lengths in feet and inches instead of metres. -->
     <string name="settings_imperial_units">Imperial units</string>
-    <!-- SettingsContent: supporting text under settings_imperial_units. -->
+
+    <!-- SettingsContent: supporting text under the Imperial units switch, naming feet and inches. -->
     <string name="settings_imperial_units_summary">Feet and inches</string>
-    <!-- SettingsContent: switch that shows inches as tape-measure fractions rather than as a
-         decimal. -->
+
+    <!-- SettingsContent: switch showing inches as tape-measure fractions rather than a decimal. -->
     <string name="settings_fractional_inches">Fractional inches</string>
-    <!-- SettingsContent: supporting text under settings_fractional_inches. The two examples
-         are the same length written both ways; the straight quote is the inch symbol and
-         should be kept. -->
+
+    <!-- SettingsContent: text under Fractional inches; both examples are the same length, straight quote is the inch symbol, keep it. -->
     <string name="settings_fractional_inches_summary">Show 3/16\" instead of 0.19\"</string>
-    <!-- SettingsContent: switch that corrects compass bearings for magnetic declination. -->
+
+    <!-- SettingsContent: switch correcting compass bearings for magnetic declination to geographic (true) north. -->
     <string name="settings_use_true_north">Use true north</string>
-    <!-- SettingsContent: supporting text under settings_use_true_north. -->
+
+    <!-- SettingsContent: supporting text under Use true north, about adjusting for local magnetic declination. -->
     <string name="settings_use_true_north_summary">Adjust for local magnetic declination</string>
-    <!-- SettingsContent: section heading over the level calibration row. Noun. -->
+
+    <!-- SettingsContent: section heading over the level calibration row. "Calibration" is the level zero offset, noun. -->
     <string name="settings_section_calibration">Calibration</string>
-    <!-- SettingsContent: supporting text on the level calibration row when no zero offset has
-         been stored, so the level shows the raw accelerometer reading. -->
+
+    <!-- SettingsContent: level row text when no zero offset is stored, so the raw accelerometer reading is shown. -->
     <string name="settings_level_uncalibrated_summary">Not calibrated</string>
-    <!-- SettingsContent: section heading over the miscellaneous options. -->
+
+    <!-- SettingsContent: section heading over the miscellaneous general options. -->
     <string name="settings_section_general">General</string>
-    <!-- SettingsContent: switch for vibration on interaction. -->
+
+    <!-- SettingsContent: switch for vibration feedback on interaction. "Haptic" means vibration, not touch sound. -->
     <string name="settings_haptic_feedback">Haptic feedback</string>
-    <!-- SettingsContent: switch that stops the display sleeping. -->
+
+    <!-- SettingsContent: switch that stops the display sleeping while measuring. -->
     <string name="settings_keep_screen_on">Keep screen on</string>
-    <!-- SettingsContent: supporting text under settings_keep_screen_on. -->
+
+    <!-- SettingsContent: supporting text under Keep screen on, scoped to while measuring. -->
     <string name="settings_keep_screen_on_summary">While measuring</string>
+
     <!-- SettingsContent: row that opens the list of saved measurements. -->
     <string name="settings_saved_measurements">Saved measurements</string>
-    <!-- SettingsContent: section heading over the developer-facing options. -->
+
+    <!-- SettingsContent: section heading over the developer-facing advanced options. -->
     <string name="settings_section_advanced">Advanced</string>
-    <!-- SettingsContent: switch that reveals the AR tracking diagnostics screen. -->
+
+    <!-- SettingsContent: switch revealing the AR diagnostics screen. "Tracking" is AR pose tracking, not parcel tracking. -->
     <string name="settings_tracking_diagnostics">Tracking diagnostics</string>
-    <!-- SettingsContent: supporting text under settings_tracking_diagnostics. "IMU" is the
-         inertial measurement unit, the accelerometer and gyroscope; keep the abbreviation. -->
+
+    <!-- SettingsContent: text under Tracking diagnostics. IMU is the inertial measurement unit; keep the abbreviation. -->
     <string name="settings_tracking_diagnostics_summary">Feature counts, IMU rate and clock skew</string>
-    <!-- SettingsContent: row that opens the tracking diagnostics screen. -->
+
+    <!-- SettingsContent: row that opens the AR tracking diagnostics screen. -->
     <string name="settings_open_diagnostics">Open diagnostics</string>
 
-    <!-- DiagnosticsContent: screen title. Technical readouts for the AR tracker. -->
+    <!-- DiagnosticsContent: screen title for technical AR tracker readouts. -->
     <string name="diagnostics_title">Diagnostics</string>
+
     <!-- DiagnosticsContent: section heading over readouts from the native tracking engine. -->
     <string name="diagnostics_section_engine">Engine</string>
+
     <!-- DiagnosticsContent: row label for whether the native tracking library loaded. -->
     <string name="diagnostics_native_engine">Native engine</string>
-    <!-- DiagnosticsContent: value of the diagnostics_native_engine row when the native library
-         loaded successfully. Lowercase intentional - it sits in a value column. -->
+
+    <!-- DiagnosticsContent: value of the Native engine row when the library loaded. Lowercase is intentional, value column. -->
     <string name="diagnostics_loaded">loaded</string>
-    <!-- DiagnosticsContent: value of the diagnostics_native_engine row when the native library
-         is missing. Lowercase intentional - it sits in a value column. -->
+
+    <!-- DiagnosticsContent: value of the Native engine row when the library is missing. Lowercase is intentional, value column. -->
     <string name="diagnostics_unavailable">unavailable</string>
-    <!-- DiagnosticsContent: row label for the number of 3D points the tracker is holding. -->
+
+    <!-- DiagnosticsContent: row label for 3D points the tracker holds. "Landmarks" are tracked feature points, not famous places. -->
     <string name="diagnostics_landmarks">Landmarks</string>
-    <!-- DiagnosticsContent: row label for how confident the tracker is in its real-world
-         scale estimate. -->
+
+    <!-- DiagnosticsContent: row label for confidence in the tracker real-world scale estimate. -->
     <string name="diagnostics_scale_confidence">Scale confidence</string>
-    <!-- DiagnosticsContent: section heading over per-frame tracking readouts. -->
+
+    <!-- DiagnosticsContent: section heading over per-frame AR tracking readouts. -->
     <string name="diagnostics_section_tracking">Tracking</string>
-    <!-- DiagnosticsContent: row label for how many image features were found this frame. -->
+
+    <!-- DiagnosticsContent: row label for image features found this frame. "Features" are image features, not app features. -->
     <string name="diagnostics_features_detected">Features detected</string>
-    <!-- DiagnosticsContent: row label for how many of those features were matched to the
-         previous frame. -->
+
+    <!-- DiagnosticsContent: row label for those image features matched to the previous frame. -->
     <string name="diagnostics_features_tracked">Features tracked</string>
+
     <!-- DiagnosticsContent: row label for the camera frame rate. -->
     <string name="diagnostics_frame_rate">Frame rate</string>
-    <!-- DiagnosticsContent: section heading over readouts from the motion sensors. -->
+
+    <!-- DiagnosticsContent: section heading over motion-sensor readouts. -->
     <string name="diagnostics_section_sensors">Sensors</string>
-    <!-- DiagnosticsContent: row label for the sample rate of the inertial measurement unit.
-         Keep the "IMU" abbreviation. -->
+
+    <!-- DiagnosticsContent: row label for the inertial measurement unit sample rate; keep the IMU abbreviation. -->
     <string name="diagnostics_imu_rate">IMU rate</string>
-    <!-- DiagnosticsContent: row label for the timestamp gap between the camera and the
-         inertial measurement unit. Keep the "IMU" abbreviation. -->
+
+    <!-- DiagnosticsContent: row label for the timestamp gap between camera and IMU; keep the IMU abbreviation. -->
     <string name="diagnostics_clock_skew">Camera/IMU clock skew</string>
-    <!-- DiagnosticsContent: section heading over the camera's calibration constants. Noun,
-         plural - the camera intrinsic parameters. -->
+
+    <!-- DiagnosticsContent: section heading over camera calibration constants. "Intrinsics" means camera intrinsic parameters. -->
     <string name="diagnostics_section_intrinsics">Intrinsics</string>
-    <!-- DiagnosticsContent: row label for the camera's focal length in pixels. -->
+
+    <!-- DiagnosticsContent: row label for the camera focal length in pixels. -->
     <string name="diagnostics_focal_length">Focal length</string>
-    <!-- DiagnosticsContent: row label for the camera's optical centre, in pixels. -->
+
+    <!-- DiagnosticsContent: row label for the camera optical centre in pixels. "Principal point" is the optical centre, not a principle. -->
     <string name="diagnostics_principal_point">Principal point</string>
-    <!-- DiagnosticsContent: row that restarts the AR tracking session from scratch. -->
+
+    <!-- DiagnosticsContent: row that restarts the AR tracking session from scratch. "Reset" restarts the tracker, not app settings. -->
     <string name="diagnostics_reset_tracking">Reset tracking</string>
 
-    <!-- MeasureCamera: snackbar shown when CameraX fails to initialize or bind. -->
+    <!-- MeasureCamera: snackbar shown when CameraX fails to initialise or bind the camera. -->
     <string name="ar_camera_error">Couldn\'t start camera</string>
-    <!-- ArMeasureContent: TalkBack description for removing a placed AR point. -->
+
+    <!-- ArMeasureContent: TalkBack description for removing a placed AR point, %1$d is its 1-based index. -->
     <string name="ar_remove_anchor_point">Remove point %1$d</string>
-    <!-- ArOverlay: TalkBack description when the reticle is locked onto a hit. -->
+
+    <!-- ArOverlay: TalkBack plurals when the reticle is locked on a hit, %1$d is the number of points already placed. -->
     <plurals name="ar_overlay_ready">
         <item quantity="one">AR viewfinder ready, %1$d point placed. Tap to place a point.</item>
         <item quantity="other">AR viewfinder ready, %1$d points placed. Tap to place a point.</item>
     </plurals>
-    <!-- ArOverlay: TalkBack description while tracking is good and searching for a surface. -->
+
+    <!-- ArOverlay: TalkBack plurals while tracking is good and searching for a surface, %1$d is points placed. -->
     <plurals name="ar_overlay_searching">
         <item quantity="one">AR viewfinder searching for a surface, %1$d point placed</item>
         <item quantity="other">AR viewfinder searching for a surface, %1$d points placed</item>
     </plurals>
-    <!-- ArOverlay: TalkBack description while tracking is scanning or initialising. -->
+
+    <!-- ArOverlay: TalkBack plurals while tracking is scanning or initialising, %1$d is points placed. -->
     <plurals name="ar_overlay_scanning">
         <item quantity="one">AR viewfinder scanning, %1$d point placed</item>
         <item quantity="other">AR viewfinder scanning, %1$d points placed</item>
     </plurals>
-    <!-- CompassContent: TalkBack description for the compass dial. %1$s is the formatted heading. -->
+
+    <!-- CompassContent: TalkBack description for the compass dial, %1$s is the formatted heading. -->
     <string name="compass_dial_description">Compass dial pointing %1$s</string>
-    <!-- CompassContent: TalkBack description for the compass dial with a held bearing. -->
+
+    <!-- CompassContent: TalkBack description for the dial with a held bearing, %1$s heading and %2$s held bearing. -->
     <string name="compass_dial_held_description">Compass dial pointing %1$s, held bearing %2$s</string>
-    <!-- LevelContent: TalkBack state description when the device is within level tolerance. -->
+
+    <!-- LevelContent: TalkBack state when within level tolerance. "Level" means horizontally level (state), not the tool or a game level. -->
     <string name="level_state_level">Level</string>
-    <!-- LevelContent: TalkBack description for the two-axis flat bubble canvas. -->
+
+    <!-- LevelBubble: TalkBack description for the two-axis flat bubble, %1$s is pitch and %2$s is roll. -->
     <string name="level_surface_bubble_description">Surface level bubble, pitch %1$s, roll %2$s</string>
-    <!-- LevelContent: TalkBack description for the single-axis edge bubble canvas. -->
+
+    <!-- LevelBubble: TalkBack description for the single-axis edge bubble, %1$s is the edge angle. -->
     <string name="level_edge_bubble_description">Edge level bubble, %1$s</string>
+
     <!-- RulerContent: TalkBack description for the draggable on-screen ruler canvas. -->
     <string name="ruler_scale_description">On-screen ruler, drag vertically to measure</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+
+    <!-- ArMeasureContent Clear button (erases placed points) and Settings clear-calibration confirm. "Clear" means erase/remove, NOT cloudless sky. -->
     <string name="clear">Clear</string>
+
+    <!-- ArMeasureContent: button saving the current measurement. "Save" means store the measurement, not save money. -->
     <string name="save">Save</string>
+
+    <!-- SavedMeasurementsContent screen title and ArMeasureContent saved confirmation. "Saved" means stored measurements / successfully saved. -->
     <string name="saved">Saved</string>
+
+    <!-- SettingsContent: screen title. "Settings" is the app preferences screen, noun. -->
     <string name="settings">Settings</string>
 </resources>

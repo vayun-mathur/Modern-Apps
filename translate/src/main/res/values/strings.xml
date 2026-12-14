@@ -1,17 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App title in the main screen toolbar; "Translate" here is the verb/app name, not the translated result. -->
     <string name="app_name">Translate</string>
+    <!-- Placeholder in the source-text input field on the main translation screen. -->
     <string name="enter_text">Enter text</string>
+    <!-- Loading label in the translation output card while the on-device translator loads. -->
     <string name="loading_translator">Loading translator…</string>
     <!-- Error in the translation output card when the on-device translator failed to load (model missing or native session failed); shown with a retry action. -->
     <string name="translator_load_failed">Couldn’t load translator</string>
+    <!-- Retry button in the translation output card after the translator failed to load. -->
     <string name="retry_translator_load">Retry</string>
+    <!-- Copy button in the translation output card; "Copy" here means copy text to the clipboard, not a duplicate. -->
     <string name="copy">Copy</string>
+    <!-- Speak button in the translation output card; "Speak" here means read the translation aloud via TTS, not listen. -->
     <string name="speak">Speak</string>
+    <!-- Header of the translation output card; "Translation" here means the translated result, not the translating act. -->
     <string name="translation">Translation</string>
+    <!-- Banner in the camera overlay when the translation model is missing, so only detected source text is shown. -->
     <string name="translation_model_not_installed_showing">Model not installed — detected text only</string>
+    <!-- Permission prompt on the camera translate screen to grant camera access for translating visible text. -->
     <string name="grant_camera_access">Grant camera access to translate what you see</string>
+    <!-- Message when no TTS voice for %1$s is installed, shown with an install action. -->
     <string name="no_voice_installed">No %1$s voice installed</string>
+    <!-- Install button when a TTS voice is missing; "Install" here means download a voice, not install the app. -->
     <string name="install_voice">Install</string>
     <!-- Language picker screen title when choosing the source language. -->
     <string name="select_source_language">Source language</string>
@@ -51,18 +62,29 @@
     <string name="transcribing">Transcribing…</string>
     <!-- Error shown when microphone permission is denied for speech input. -->
     <string name="mic_permission_required">Microphone permission is required</string>
-    <!-- Speech recognizer error messages. -->
+    <!-- Speech-input error in SpeechRecognizerEngine when speech recognition is unavailable on the device. -->
     <string name="speech_unavailable">Speech recognition unavailable</string>
+    <!-- Speech-input error in SpeechRecognizerEngine when speech recognition fails to start. -->
     <string name="speech_start_failed">Couldn’t start speech recognition</string>
+    <!-- Speech-input error in SpeechRecognizerEngine for SpeechRecognizer ERROR_AUDIO. -->
     <string name="speech_error_audio">Audio recording error</string>
+    <!-- Speech-input error in SpeechRecognizerEngine for SpeechRecognizer ERROR_CLIENT. -->
     <string name="speech_error_client">Client error</string>
+    <!-- Speech-input error in SpeechRecognizerEngine for SpeechRecognizer ERROR_INSUFFICIENT_PERMISSIONS. -->
     <string name="speech_error_permission">Microphone permission denied</string>
+    <!-- Speech-input error in SpeechRecognizerEngine for SpeechRecognizer ERROR_NETWORK. -->
     <string name="speech_error_network">Network error</string>
+    <!-- Speech-input error in SpeechRecognizerEngine for SpeechRecognizer ERROR_NETWORK_TIMEOUT. -->
     <string name="speech_error_network_timeout">Network timeout</string>
+    <!-- Speech-input error in SpeechRecognizerEngine for SpeechRecognizer ERROR_NO_MATCH (nothing recognized). -->
     <string name="speech_error_no_match">No speech recognized</string>
+    <!-- Speech-input error in SpeechRecognizerEngine for SpeechRecognizer ERROR_RECOGNIZER_BUSY. -->
     <string name="speech_error_busy">Recognizer busy</string>
+    <!-- Speech-input error in SpeechRecognizerEngine for SpeechRecognizer ERROR_SERVER. -->
     <string name="speech_error_server">Server error</string>
+    <!-- Speech-input error in SpeechRecognizerEngine for SpeechRecognizer ERROR_SPEECH_TIMEOUT (no speech heard). -->
     <string name="speech_error_timeout">No speech input</string>
+    <!-- Fallback speech-input error in SpeechRecognizerEngine for unmapped SpeechRecognizer errors. -->
     <string name="speech_error_generic">Speech recognition error</string>
     <!-- Spoken accessibility description for the in-progress translation indicator. -->
     <string name="translating">Translating…</string>
@@ -74,6 +96,6 @@
     <string name="no_image_picker">No image picker available</string>
     <!-- Accessibility state for an unstarred history entry. -->
     <string name="not_saved">Not saved</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Search placeholder in the language picker; "Search" here means search languages, not web search. -->
     <string name="search">Search</string>
 </resources>

@@ -1,59 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App name in the launcher/app label (AndroidManifest). News means news articles, not new items. -->
     <string name="app_name">News</string>
-    <!-- FeedScreen -->
+    <!-- FeedScreen empty state when no articles are cached yet; prompts pull-to-refresh. -->
     <string name="feed_empty">No articles yet. Pull to refresh.</string>
+    <!-- FeedScreen and loading screen: first category chip, meaning all categories (no filter). -->
     <string name="feed_all_categories">All</string>
+    <!-- FeedScreen small notice after a failed refresh, while the cached feed stays visible. -->
     <string name="feed_refresh_failed">Couldn\'t refresh. Showing cached feed.</string>
+    <!-- FeedScreen empty state when on-device search finds no matching articles. -->
     <string name="feed_search_empty">No matching articles.</string>
+    <!-- FeedScreen empty state: corpus exists but no stories match the device languages. -->
     <string name="feed_empty_languages">No stories in your device languages yet. Pull to refresh.</string>
+    <!-- FeedScreen Local chip label with the set location appended. %1$s = location name. Local means nearby-region news. -->
     <string name="feed_local_with_location">Local · %1$s</string>
+    <!-- FeedScreen Local empty state when no location is set in Settings. -->
     <string name="feed_local_no_location">Set your location in Settings for local news.</string>
+    <!-- FeedScreen button in the Local empty state that opens Settings. Settings is the app settings screen. -->
     <string name="feed_local_open_settings">Open Settings</string>
+    <!-- FeedScreen Local empty state for a set location with no news yet. %1$s = location name. -->
     <string name="feed_local_empty">No news from %1$s yet.</string>
+    <!-- Wide-screen feed detail placeholder prompting the user to pick a story to read. -->
     <string name="feed_select_story">Select a story to read.</string>
+    <!-- FeedScreen category chip: world/international news. -->
     <string name="category_world">World</string>
+    <!-- FeedScreen category chip: United States news. US is the country, not the pronoun us. -->
     <string name="category_us">US</string>
+    <!-- FeedScreen category chip: technology news. -->
     <string name="category_technology">Technology</string>
+    <!-- FeedScreen category chip: science news. -->
     <string name="category_science">Science</string>
+    <!-- FeedScreen category chip: news for the user's set local location. -->
     <string name="category_local">Local</string>
+    <!-- ArticleRow relative-time label for a just-published article, shown instead of an age. -->
     <string name="time_just_now">now</string>
-    <!-- Bookmarks & errors -->
+    <!-- Bookmark button accessibility label in story/article/reader rows: save this article for later. Save is a verb. -->
     <string name="bookmark_save">Save for later</string>
+    <!-- Bookmark button accessibility label when already saved: remove it from saved articles. -->
     <string name="bookmark_remove">Remove from saved</string>
+    <!-- NewsViewModel toast/message when saving a setting/preference fails. -->
     <string name="error_save_preference">Could not save setting.</string>
+    <!-- NewsViewModel toast/message when toggling a bookmark fails. -->
     <string name="error_update_bookmark">Could not update bookmark.</string>
-    <!-- ReaderScreen -->
+    <!-- ReaderScreen font button accessibility label; its state is Serif or Sans. -->
     <string name="reader_font_style">Font style</string>
+    <!-- ReaderScreen accessibility label for the button that reduces article text size. -->
     <string name="reader_text_smaller">Smaller text</string>
+    <!-- ReaderScreen accessibility label for the button that increases article text size. -->
     <string name="reader_text_larger">Larger text</string>
+    <!-- ReaderScreen font state: serif typeface is active. Serif is a font style, not a name. -->
     <string name="reader_serif">Serif</string>
+    <!-- ReaderScreen font state: sans-serif typeface is active. Sans means sans-serif font. -->
     <string name="reader_sans">Sans</string>
+    <!-- ReaderScreen error state when an article body cannot be loaded. -->
     <string name="reader_loading_failed">Could not load this article.</string>
-    <!-- SettingsScreen -->
+    <!-- SettingsScreen title and top-bar heading. -->
     <string name="settings_title">Settings</string>
-    <!-- LocalLocationScreen / SettingsScreen setting -->
+    <!-- Settings row and LocalLocationScreen title for choosing the local-news location. -->
     <string name="local_location_title">Local news location</string>
+    <!-- SettingsScreen description when no local-news location has been set. -->
     <string name="local_location_unset">Not set</string>
+    <!-- LocalLocationScreen row showing the current location. %1$s = location name. -->
     <string name="local_location_current">Current: %1$s</string>
+    <!-- LocalLocationScreen supporting text under the current location; tapping clears it. -->
     <string name="local_location_clear">Tap to clear</string>
+    <!-- LocalLocationScreen row to use the typed place name. %1$s = typed text, in curly quotes. -->
     <string name="local_location_use_typed">Use “%1$s”</string>
+    <!-- LocalLocationScreen empty state when no places are available to pick. -->
     <string name="local_location_empty">No places available.</string>
-    <!-- StoryScreen / StoryRow -->
+    <!-- Story card/story screen source count. %d = number of news sources (outlets) covering the story. -->
     <plurals name="story_sources">
         <item quantity="one">%d source</item>
         <item quantity="other">%d sources</item>
     </plurals>
+    <!-- StoryScreen byline prefix naming the first source. %1$s = source/outlet name. From means published by. -->
     <string name="story_from">from %1$s</string>
+    <!-- StoryScreen line showing when the story was last updated. %1$s = relative time. -->
     <string name="story_updated">updated %1$s</string>
+    <!-- StoryScreen title when the opened story is no longer available. -->
     <string name="story_not_found">Story no longer available.</string>
+    <!-- StoryScreen section heading above the story summary. -->
     <string name="story_summary_label">Summary</string>
+    <!-- StoryScreen section heading above the timeline of how the story developed. -->
     <string name="story_timeline_label">How it developed</string>
-    <!-- SavedScreen -->
+    <!-- SavedScreen title for the list of bookmarked articles. Saved means bookmarked for later. -->
     <string name="saved_title">Saved for later</string>
+    <!-- SavedScreen empty state when no articles have been saved. -->
     <string name="saved_empty">No saved articles.</string>
+    <!-- Wide-screen saved-list detail placeholder prompting the user to pick a saved article. -->
     <string name="saved_select_article">Select a saved article to read.</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- ReaderScreen error-state button to try loading again. Retry is a verb. -->
     <string name="retry">Retry</string>
+    <!-- Search-field placeholder in Feed, loading and location screens. Search is the action/field label, not a result. -->
     <string name="search">Search</string>
 </resources>

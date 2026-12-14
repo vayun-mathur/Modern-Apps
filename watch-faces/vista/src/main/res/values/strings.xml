@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label in AndroidManifest (android:label); this face's name in the watch-face picker. 'Vista' is the proper face name, not a generic view. -->
     <string name="watch_face_name">Watch Vista</string>
+    <!-- Heading in the watch-face editor for the background-scene picker (WFF ListConfiguration 'scene' in watchface.xml). 'Scene' = background artwork choice. -->
     <string name="cfg_scene">Select Scene</string>
+    <!-- Option in the 'Select Scene' picker (WFF ListOption in watchface.xml); selects the ocean/seaside background artwork. 'Ocean' = sea landscape, noun. -->
     <string name="opt_scene_ocean">Ocean</string>
+    <!-- Option in the 'Select Scene' picker (WFF ListOption in watchface.xml); selects the meadow background artwork. 'Meadow' = grassland landscape, noun. -->
     <string name="opt_scene_meadow">Meadow</string>
+    <!-- Option in the 'Select Scene' picker (WFF ListOption in watchface.xml); selects the desert background artwork. 'Desert' = arid landscape, noun, not the verb. -->
     <string name="opt_scene_desert">Desert</string>
 </resources>

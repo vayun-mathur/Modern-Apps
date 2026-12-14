@@ -27,7 +27,7 @@
     <string name="out_of_lives">Out of lives</string>
     <!-- GameOverOverlay: Explains the loss. Sentence -->
     <string name="out_of_lives_message">Three wrong digits ended this puzzle.</string>
-    <!-- GameOverOverlay: Starts a fresh puzzle with the same size and difficulty. Verb phrase -->
+    <!-- GameOverOverlay: Restarts the same puzzle with lives refilled. Verb phrase -->
     <string name="try_again">Try Again</string>
 
     <!-- HomeScreen: Hardest difficulty, fewest clues given. Adjective -->
@@ -45,7 +45,7 @@
     <string name="confirm_give_up_title">Give up this puzzle?</string>
     <!-- GameBoardScreen give-up confirmation: Explains abandoning counts as a loss. Sentence -->
     <string name="confirm_give_up_message">This counts as a loss.</string>
-    <!-- GameBoardScreen TopAppBar: Label preceding the hint counter, e.g. Hints: 2. Noun plural -->
+    <!-- GameBoardScreen status row and WinOverlay: Label before the hint count, e.g. Hints: 2. Noun plural -->
     <string name="hints_used">Hints</string>
 
     <!-- WinOverlay: Celebratory title shown when the grid is completed. Declarative -->
@@ -55,7 +55,7 @@
     <!-- HomeScreen: Heading above the per-board-size statistics cards. Noun -->
     <string name="statistics">Statistics</string>
 
-    <!-- GameBoardScreen: Content description of a single grid cell. %1$d = row number starting at 1, e.g. 3. %2$d = column number starting at 1, e.g. 7. %3$s = the digit showing or the word for empty, e.g. 5 -->
+    <!-- GameBoardScreen: Spoken single grid cell. %1$d=row from 1, %2$d=column from 1, %3$s=digit or word for empty, e.g. Row 3, column 7, 5 -->
     <string name="cd_cell">Row <xliff:g id="row" example="3">%1$d</xliff:g>, column <xliff:g id="column" example="7">%2$d</xliff:g>, <xliff:g id="value" example="5">%3$s</xliff:g></string>
     <!-- NumberPad: Content description of a key that writes a digit. %1$s = the digit's symbol, e.g. 7 or B -->
     <string name="cd_digit_key">Enter <xliff:g id="digit" example="7">%1$s</xliff:g></string>
@@ -78,18 +78,27 @@
     <string name="cd_conflict">repeated in row, column or box</string>
     <!-- GameBoardScreen: Spoken pencil marks in an empty cell. %1$s = the pencilled digits separated by spaces, e.g. 1 4 7 -->
     <string name="cd_notes">notes <xliff:g id="digits" example="1 4 7">%1$s</xliff:g></string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- GameBoardScreen give-up dialog: Dismiss button; stays in the puzzle, does not abandon it. Verb -->
     <string name="cancel">Cancel</string>
+    <!-- HomeScreen: Button resuming the in-progress puzzle with its saved board. Verb -->
     <string name="continue_label">Continue</string>
+    <!-- HomeScreen difficulty option: Easiest level, most clues given. Adjective, difficult sense -->
     <string name="easy">Easy</string>
+    <!-- GameBoardScreen HeartsRow: Spoken lives left in answer mode. %1$d = hearts remaining, e.g. 2 -->
     <plurals name="game_hearts_left">
             <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> heart left</item>
             <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hearts left</item>
         </plurals>
+    <!-- GameBoardScreen WinOverlay and clock: Label for elapsed duration, e.g. Time: 3:25. Noun, duration not clock time -->
     <string name="game_time">Time</string>
+    <!-- HomeScreen difficulty option: Hard level, few clues given. Adjective, difficult not solid -->
     <string name="hard">Hard</string>
+    <!-- HomeScreen difficulty option: Middle level between Easy and Hard. Adjective, difficulty not size -->
     <string name="medium">Medium</string>
+    <!-- HomeScreen: Button starting a fresh puzzle at the chosen size and difficulty. Noun phrase -->
     <string name="new_game">New Game</string>
+    <!-- Navigation: Title of the Game Center achievements screen. Noun phrase, hub not one game -->
     <string name="title_game_center">Game Center</string>
+    <!-- GameBoardScreen action bar: Reverts the last digit entry; does not cancel the puzzle. Verb -->
     <string name="undo">Undo</string>
 </resources>

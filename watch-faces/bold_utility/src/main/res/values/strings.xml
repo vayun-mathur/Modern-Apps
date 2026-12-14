@@ -1,73 +1,143 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label (AndroidManifest android:label) and face-picker name; Watch = wristwatch, Bold Utility is this face's proper name. -->
     <string name="watch_face_name">Watch Bold Utility</string>
+    <!-- Editor label for the ColorConfiguration 'themeColor' in raw/watchface.xml; the color-theme picker, not the face background alone. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; multi-hue palette; not a single color. -->
     <string name="opt_theme_color_multicolor">Multicolor</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pale misty blue-grey palette; fog as misty shade, not weather report. -->
     <string name="opt_theme_color_fog">Fog</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; warm reddish-brown rock palette; canyon as gorge-rock shade, not a place. -->
     <string name="opt_theme_color_canyon">Canyon</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; muted olive-green palette; olive as green shade, not the fruit/food. -->
     <string name="opt_theme_color_olive">Olive</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; dark blue-purple palette; obsidian as black volcanic glass, not stone label. -->
     <string name="opt_theme_color_obsidian">Obsidian</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; vivid pink-red palette; flare as bright burst of color, not a signal or trousers. -->
     <string name="opt_theme_color_flare">Flare</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pale yellow-green palette; pistachio as nut-green shade, not food. -->
     <string name="opt_theme_color_pistachio">Pistachio</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; warm off-white beige palette; linen as pale fabric shade, not laundry. -->
     <string name="opt_theme_color_linen">Linen</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; coral pink-orange palette; grapefruit as citrus shade, not food. -->
     <string name="opt_theme_color_grapefruit">Grapefruit</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; soft blue-grey palette; pigeon as grey bird shade, not the bird itself. -->
     <string name="opt_theme_color_pigeon">Pigeon</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; dusky blue-purple palette; dusk as twilight shade, not time of day. -->
     <string name="opt_theme_color_dusk">Dusk</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pale bluish-white palette; moonstone as milky gem shade, not astronomy. -->
     <string name="opt_theme_color_moonstone">Moonstone</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; muted green palette; ivy as climbing-plant shade, not the plant itself. -->
     <string name="opt_theme_color_ivy">Ivy</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; warm pale off-white palette; porcelain as ceramic shade, not tableware. -->
     <string name="opt_theme_color_porcelain">Porcelain</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; periwinkle blue-purple palette; iris as flower shade, not the eye. -->
     <string name="opt_theme_color_iris">Iris</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pale yellow-green palette; lemongrass as herb shade, not food. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; soft green palette; jade as gemstone shade, not an object. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; deep blue-purple palette; indigo as dye shade. -->
     <string name="opt_theme_color_indigo">Indigo</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; soft pink palette; peony as flower shade, not the flower itself. -->
     <string name="opt_theme_color_peony">Peony</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; warm earthy tan palette; terra as earth/clay shade, not the planet. -->
     <string name="opt_theme_color_terra">Terra</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; warm grey-beige palette; pebble as small-stone shade, not an object. -->
     <string name="opt_theme_color_pebble">Pebble</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; muted green palette; moss as plant shade, not the plant itself. -->
     <string name="opt_theme_color_moss">Moss</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; fresh green palette; meadow as grassland shade, not a place. -->
     <string name="opt_theme_color_meadow">Meadow</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; icy blue palette; glacier as ice shade, not a place or feature. -->
     <string name="opt_theme_color_glacier">Glacier</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; medium blue palette; Atlantic as ocean-blue shade, not the ocean name in prose. -->
     <string name="opt_theme_color_atlantic">Atlantic</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; bright pink palette; azalea as flower shade, not the flower itself. -->
     <string name="opt_theme_color_azalea">Azalea</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; vivid pink-red palette; hibiscus as flower shade, not the flower itself. -->
     <string name="opt_theme_color_hibiscus">Hibiscus</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; grey-tan palette with bright yellow accent; sunflower as flower shade, not the plant. -->
     <string name="opt_theme_color_sunflower">Sunflower</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; grey palette with red accent; redeye as red highlight, not an eye condition or flight. -->
     <string name="opt_theme_color_redeye">Redeye</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; green palette with pink accent; bloom as flowering shade, not algae bloom. -->
     <string name="opt_theme_color_bloom">Bloom</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; warm orange-brown palette; autumn as fall-foliage shade, not the season in prose. -->
     <string name="opt_theme_color_autumn">Autumn</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pale blue-grey palette with yellow accent; Sonic as coined palette name, not sound. -->
     <string name="opt_theme_color_sonic">Sonic</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pink-blue pastel palette; cotton candy as candy shade, written as one word. -->
     <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pink palette with green accent; rosebush as flowering-shrub shade, not the plant. -->
     <string name="opt_theme_color_rosebush">Rosebush</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pink-blue pastel palette; ice cream as dessert shade, written as one word. -->
     <string name="opt_theme_color_icecream">Icecream</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; green-tan palette; cedar as tree-wood shade, not timber. -->
     <string name="opt_theme_color_cedar">Cedar</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; bright multicolor palette; jester as harlequin/clown colors, not a person. -->
     <string name="opt_theme_color_jester">Jester</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; bright multicolor palette; beach ball as toy colors, not the toy itself. -->
     <string name="opt_theme_color_beachball">Beachball</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; bright green palette; ooze as slime shade, not a verb. -->
     <string name="opt_theme_color_ooze">Ooze</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; blue-red-green palette named System; a palette name, not an OS/system setting. -->
     <string name="opt_theme_color_system">System</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; vivid blue-green night palette; nocturnal as night shade, not animal behaviour. -->
     <string name="opt_theme_color_nocturnal">Nocturnal</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; soft pink palette; petal as flower-petal shade, not a plant part label. -->
     <string name="opt_theme_color_petal">Petal</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; bright festive multicolor palette; carnival as festival colors, not an event. -->
     <string name="opt_theme_color_carnival">Carnival</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; bright orange-blue tropical palette; paradise as tropical shade, not a place. -->
     <string name="opt_theme_color_paradise">Paradise</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; neon orange-blue-green palette; Nightcrawler as coined name, not a worm or character. -->
     <string name="opt_theme_color_nightcrawler">Nightcrawler</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; neon green-blue-pink palette; cosmic as outer-space shade, not astronomy text. -->
     <string name="opt_theme_color_cosmic">Cosmic</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pastel multicolor palette; unicorn as fantasy colors, not the animal. -->
     <string name="opt_theme_color_unicorn">Unicorn</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; bright red-pink palette; Campari as red aperitif shade, proper drink name. -->
     <string name="opt_theme_color_campari">Campari</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; grey-green palette; Terminus as coined end-point name, not a transport station. -->
     <string name="opt_theme_color_terminus">Terminus</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pale icy blue-white palette; freeze as icy shade, not a verb or command. -->
     <string name="opt_theme_color_freeze">Freeze</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; light blue palette; aquifer as water shade, not a geology label. -->
     <string name="opt_theme_color_aquifer">Aquifer</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; silvery blue-grey palette; sterling as silver shade, not currency. -->
     <string name="opt_theme_color_sterling">Sterling</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; blue-grey palette with green accent; parakeet as bird shade, not the bird. -->
     <string name="opt_theme_color_parakeet">Parakeet</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; bright green palette; chlorophyll as plant-pigment shade, not a chemistry term. -->
     <string name="opt_theme_color_chlorophyll">Chlorophyll</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pale green palette; celadon as ceramic-glaze shade, not tableware. -->
     <string name="opt_theme_color_celadon">Celadon</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; bright red palette; vermillion as red pigment shade (spelling as shown). -->
     <string name="opt_theme_color_vermillion">Vermillion</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pale blue palette with warm peach accent; sunbeam as sunlight shade, not a ray label. -->
     <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; blue coastal palette; Montauk as proper place-derived palette name, keep as name. -->
     <string name="opt_theme_color_montauk">Montauk</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pale green palette; algae as plant shade, not an organism label. -->
     <string name="opt_theme_color_algae">Algae</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pale green palette with pink accent; kiwi as fruit-green shade, not the bird. -->
     <string name="opt_theme_color_kiwi">Kiwi</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pale blue-white palette with cyan/pink accents; icy as ice-colored, adjective. -->
     <string name="opt_theme_color_icy">Icy</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; blue-purple palette with green accent; beetle as insect shade, not the animal. -->
     <string name="opt_theme_color_beetle">Beetle</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; pink-teal palette; tourmaline as gemstone shade, not an object. -->
     <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; bright blue-green palette; peacock as bird shade, not the bird itself. -->
     <string name="opt_theme_color_peacock">Peacock</string>
+    <!-- Editor option in the Color 'themeColor' picker in raw/watchface.xml; deep blue palette; mariner as sailor/sea-blue shade, not a person. -->
     <string name="opt_theme_color_mariner">Mariner</string>
+    <!-- Editor label for the ListConfiguration 'layout' in raw/watchface.xml; layout = arrangement of time, date and arcs on the face. -->
     <string name="cfg_layout">Layout</string>
+    <!-- Editor option in the Layout ListConfiguration in raw/watchface.xml; layout showing the date together with complication arcs. -->
     <string name="opt_layout_simple_date_arcs">Simple Date Arcs</string>
+    <!-- Editor option in the Layout ListConfiguration in raw/watchface.xml; simpler layout with complication arcs and no date display. -->
     <string name="opt_layout_simple_arcs">Simple Arcs</string>
 </resources>

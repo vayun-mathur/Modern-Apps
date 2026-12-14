@@ -1,82 +1,123 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App name in launcher and setup-screen title; the on-screen keyboard app, not a physical keyboard. -->
     <string name="app_name">Keyboard</string>
+    <!-- Input-method subtype label in res/xml/method.xml; the English (language) layout, shown in system keyboard pickers. -->
     <string name="subtype_en">English</string>
+    <!-- Key label that returns from symbols, emoji or clipboard pages to the letter (alphabetic) keys; not the alphabet as a lesson. -->
     <string name="abc">ABC</string>
+    <!-- Button in setup screen that opens system input-method settings to enable this keyboard; verb, action to turn it on. -->
     <string name="enable_keyboard">Enable keyboard</string>
+    <!-- Button in setup screen that opens the system keyboard picker to select this keyboard as the active one. -->
     <string name="choose_keyboard">Choose keyboard</string>
+    <!-- Slider label in setup screen for the height of each key row, shown as a percentage; individual keys, not total screen height. -->
     <string name="key_height">Key height</string>
+    <!-- Placeholder/prompt of the test text field in setup screen where the user can type with the keyboard to try it. -->
     <string name="try_the_keyboard_here">Try the keyboard here</string>
+    <!-- Button in setup screen opening this keyboard's system subtype/language settings to choose layouts and languages. -->
     <string name="keyboard_languages">Keyboard languages</string>
+    <!-- Note under suggestion and auto-correct switches in setup: only English layouts have the English dictionary behind them. -->
     <string name="available_for_english_layouts_only">English layouts only</string>
+    <!-- Empty-state text on the emoji page recents area: emoji the user has used before will appear there for quick reuse. -->
     <string name="emoji_you_use_show_up_here">Emoji you use show up here</string>
+    <!-- Label and accessibility description in clipboard UI for a clip that is an image (noun), not a picture-taking action. -->
     <string name="image">Image</string>
+    <!-- Button on the clipboard page that clears every saved clip at once; 'all' means all clipboard history items. -->
     <string name="clear_clipboard">Clear all</string>
+    <!-- Row in setup screen that clears the saved clipboard history when tapped; history of copied clips, not browser history. -->
     <string name="clear_clipboard_history">Clear clipboard history</string>
+    <!-- Short confirmation next to the clear-history row in setup after clipboard history has been wiped; 'Cleared' as a done state. -->
     <string name="clipboard_history_cleared">Cleared</string>
+    <!-- Empty-state text on the clipboard page: copied text and images will appear there as reusable clips. -->
     <string name="copied_text_shows_up_here">Copied text and images show up here</string>
+    <!-- Key on the phone keypad symbols page that inserts ','; a pause in a dialled phone number, not pausing media or a call in progress. -->
     <string name="phone_pause">Pause</string>
+    <!-- Key on the phone keypad symbols page that inserts ';'; a wait for more dialling input in a phone number, not a waiting message. -->
     <string name="phone_wait">Wait</string>
-    <!-- Fallback label for a framework input-method subtype on platforms below API 34, where per-subtype names are unavailable. -->
+    <!-- Fallback subtype label in KeyboardServiceSubtypeOps for framework subtypes below API 34; generic name for this keyboard input method. -->
     <string name="subtype_keyboard">Keyboard</string>
-    <!-- Keyboard: shown in the strip above the keys when an image clip cannot be pasted because the cached file is gone. -->
+    <!-- Notice in the strip above the keys when a saved image clip cannot be pasted because its cached image file no longer exists. -->
     <string name="clipboard_image_unavailable">Image unavailable</string>
-    <!-- Keyboard: shown in the strip above the keys when an image clip cannot be pasted because the field only accepts text. -->
+    <!-- Notice in the strip above the keys when an image clip cannot be pasted because the text field accepts text only, not images. -->
     <string name="clipboard_image_not_supported">This field doesn\'t accept images</string>
-    <!-- Keyboard setup screen. -->
+    <!-- Switch in setup screen: vibration feedback felt when a key is pressed; haptic as in touch feedback, not notifications vibration. -->
     <string name="setting_haptic_feedback">Haptic feedback</string>
+    <!-- Switch in setup screen: a sound plays when a key is pressed; the click sound of keys, not music or call audio. -->
     <string name="setting_key_sound">Key sound</string>
+    <!-- Switch in setup screen: automatically capitalize the first letter of a sentence while typing. -->
     <string name="setting_auto_capitalize">Auto-capitalize</string>
+    <!-- Switch in setup screen: pressing space twice inserts a period/full stop followed by a space. -->
     <string name="setting_double_space_period">Double-space inserts period</string>
+    <!-- Switch in setup screen: show word suggestions in the strip above the keys while typing. -->
     <string name="setting_show_suggestions">Show suggestions</string>
+    <!-- Switch in setup screen: automatically replace a typed word with the suggested correction on space or punctuation. -->
     <string name="setting_auto_correct">Auto-correct</string>
+    <!-- Switch in setup screen: show a dedicated row of number (digit) keys above the letter keys. -->
     <string name="setting_number_row">Number row</string>
+    <!-- Switch in setup screen: keep a history of copied text and images in the keyboard's clipboard page. -->
     <string name="setting_clipboard_history">Clipboard history</string>
+    <!-- Status text in setup screen: this keyboard is enabled (turned on) in the system input-method settings. -->
     <string name="status_enabled">Enabled in system settings</string>
+    <!-- Status text in setup screen: this keyboard is selected as the currently active keyboard in the system picker. -->
     <string name="status_selected">Selected as active keyboard</string>
-
-    <!-- Accessibility label for the long-press action on the keyboard's enter key, which starts dictation. -->
+    <!-- Accessibility label for the long-press action on the enter key that starts voice dictation; speaking to type, not a voice call. -->
     <string name="voice_input">Voice input</string>
-    <!-- Keyboard: shown in the strip above the keys while the microphone is recording speech. -->
+    <!-- Status in the voice strip above the keys while the microphone is recording speech: listening for the user to speak. -->
     <string name="voice_listening">Listening…</string>
-    <!-- Keyboard: shown in the strip above the keys after recording stops, while the speech is being turned into text. -->
+    <!-- Status in the voice strip after recording stops while speech is being converted into text to insert. -->
     <string name="voice_transcribing">Transcribing…</string>
-    <!-- Keyboard error in the strip above the keys: the device has no speech recognition app installed at all. -->
+    <!-- Error in the voice strip: no speech-recognition app is installed on the device, so dictation cannot run. -->
     <string name="voice_unavailable">No speech recognition app installed</string>
-    <!-- Keyboard error in the strip above the keys: the user declined the microphone permission prompt. -->
+    <!-- Error in the voice strip: the microphone permission was declined, so voice input needs microphone access to work. -->
     <string name="voice_permission_denied">Voice input needs the microphone</string>
-    <!-- Keyboard error in the strip above the keys: the microphone permission was permanently denied, so it can only be granted in system settings. A settings button sits next to this text. -->
+    <!-- Error in the voice strip next to a Settings button: microphone permission is permanently denied; allow it in system Settings. -->
     <string name="voice_permission_blocked">Allow the microphone in Settings</string>
-    <!-- Keyboard error in the strip above the keys: speech recognition needs a network connection and there is none. -->
+    <!-- Error in the voice strip: speech recognition needs a network connection and none is available right now. -->
     <string name="voice_network">Voice input needs a connection</string>
-    <!-- Keyboard error in the strip above the keys: the recording contained no recognizable speech. -->
+    <!-- Error in the voice strip: the recording contained no recognizable speech; 'catch' means hear/understand, informal apology tone. -->
     <string name="voice_no_speech">Didn\'t catch that</string>
-    <!-- Keyboard error in the strip above the keys: the speech recognizer is already busy with another request. -->
+    <!-- Error in the voice strip: the speech recognizer is already busy with another request and cannot start now. -->
     <string name="voice_busy">Speech recognizer is busy</string>
-    <!-- Keyboard error in the strip above the keys: the microphone could not be recorded from. -->
+    <!-- Error in the voice strip: audio could not be recorded from the microphone; a recording failure, not a playback failure. -->
     <string name="voice_audio_error">Couldn\'t record audio</string>
-    <!-- Keyboard error in the strip above the keys: dictation failed for a reason we cannot be more specific about. -->
+    <!-- Generic error in the voice strip when voice dictation fails for an unspecified reason. -->
     <string name="voice_failed">Voice input failed</string>
-
-    <!-- Accessibility labels and state descriptions for keyboard controls and setup status. -->
+    <!-- Accessibility label for the space bar key; 'Space' is the key that inserts a blank, not outer space or room. -->
     <string name="key_space">Space</string>
+    <!-- Accessibility state label for the shift key when shift is off, so the next letter will be lowercase. -->
     <string name="key_shift_off">Shift off</string>
+    <!-- Accessibility state label for the shift key when shift is on for one letter, so the next letter will be uppercase. -->
     <string name="key_shift_on">Shift on</string>
+    <!-- Accessibility state label for the shift key in caps lock, so all following letters will be uppercase until turned off. -->
     <string name="key_caps_lock">Caps lock</string>
+    <!-- Enter-key label when the field's action is Done: finish editing/confirm the text, shown on the keyboard enter key. -->
     <string name="enter_action_done">Done</string>
+    <!-- Enter-key label when the field's action is Go: proceed to the entered address/query, shown on the keyboard enter key. -->
     <string name="enter_action_go">Go</string>
+    <!-- Accessibility/button label to open this keyboard's clipboard page (saved copied clips), not the system clipboard settings. -->
     <string name="open_clipboard">Clipboard</string>
+    <!-- Button label to paste (insert) the chosen saved clip into the text field; verb, inserting a clip, not gluing. -->
     <string name="paste_clip">Paste</string>
+    <!-- Button/accessibility label to delete the chosen saved clip from clipboard history; removes that clip, not the typed text. -->
     <string name="delete_clip">Delete clip</string>
+    <!-- Button/accessibility label to reveal the hidden content of a clip marked sensitive (for example from a password field). -->
     <string name="show_sensitive_clip">Show sensitive clip</string>
+    <!-- Button/accessibility label to hide again the revealed content of a clip marked sensitive. -->
     <string name="hide_sensitive_clip">Hide sensitive clip</string>
+    <!-- Accessibility label for the button in the voice strip that stops recording and proceeds to transcription. -->
     <string name="voice_stop">Stop voice input</string>
+    <!-- Accessibility label for the button in the voice strip that cancels and closes voice input without inserting text. -->
     <string name="voice_dismiss">Dismiss voice input</string>
+    <!-- Accessibility label for the button in the voice strip that opens system settings to grant the microphone permission. -->
     <string name="voice_open_settings">Open microphone settings</string>
+    <!-- Accessibility label for the button that closes emoji search and returns to the normal emoji/keyboard page. -->
     <string name="close_emoji_search">Close emoji search</string>
+    <!-- Accessibility state description in setup for an enabled/selected status row whose condition is true: active. -->
     <string name="status_active">Active</string>
+    <!-- Accessibility state description in setup for an enabled/selected status row whose condition is false: not active. -->
     <string name="status_inactive">Not active</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Placeholder text in the emoji search bar when no query is typed yet; search verb for finding an emoji, not web search. -->
     <string name="search">Search</string>
+    <!-- Heading in the setup screen above this app's preference switches; 'Settings' as a noun (options), not the verb to set. -->
     <string name="settings">Settings</string>
 </resources>

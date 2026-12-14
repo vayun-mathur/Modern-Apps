@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label on home screen/system and wallpaper-picker chooser title. "Launcher" here means home-screen app launcher, not a weapon or rocket launcher. -->
     <string name="app_name">Launcher</string>
     <!-- Settings screen, app drawer section, switch title. -->
     <string name="settings_drawer_list_title">List layout</string>
     <!-- Settings screen, app drawer section, text under the "List layout" switch. -->
     <string name="settings_drawer_list_summary">Show apps as a list instead of a grid</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Placeholder in app drawer and widget picker search fields. "Search" here means type to filter apps/widgets by name, not web search or a search button. -->
     <string name="search">Search</string>
 </resources>

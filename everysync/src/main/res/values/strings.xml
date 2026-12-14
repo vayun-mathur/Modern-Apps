@@ -1,144 +1,221 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name displayed in launcher and system Accounts settings -->
+    <!-- Manifest/authenticator.xml: launcher and system Accounts label. Proper name EverySync, not a generic sync (data-copying) label. -->
     <string name="app_name" translatable="false">EverySync</string>
 
-    <!-- AccountsScreen: TopAppBar title for accounts list home screen -->
+    <!-- AccountsScreen/EverysyncLoadingScreen: top-app-bar title. Brand name EverySync, not the noun synchronisation. -->
     <string name="accounts_title">EverySync</string>
-    <!-- AccountsScreen empty state: Message when no accounts added yet -->
+
+    <!-- AccountsScreen: empty-state title when no sync account has been added yet. -->
     <string name="no_accounts">No accounts yet</string>
-    <!-- AccountDetailScreen: Fallback when the requested account no longer exists -->
+
+    <!-- AccountDetailScreen: fallback text when the requested sync account no longer exists. -->
     <string name="account_not_found">Account not found</string>
-    <!-- AccountDetailScreen: Button to trigger immediate sync for this account. Verb phrase -->
+
+    <!-- AccountDetailScreen: button starting sync now. Sync=copy/reconcile this account's data with relay/devices, verb. -->
     <string name="sync_now">Sync now</string>
-    <!-- AccountsScreen: Row status showing sync currently in progress -->
+
+    <!-- AccountsScreen: account-row status while sync (data reconciliation/copying) is in progress. -->
     <string name="syncing">Syncing…</string>
-    <!-- AccountsScreen: Row showing last sync time. %1$s = formatted date/time -->
+
+    <!-- AccountsScreen: account-row last-sync time. Sync=past data reconciliation; %1$s=formatted date/time. -->
     <string name="last_synced">Last synced: <xliff:g id="date" example="Today 10:30 AM">%1$s</xliff:g></string>
-    <!-- AccountsScreen: Row status when account never synced before -->
+
+    <!-- AccountsScreen: account-row status when the account has never completed a sync (data copy/reconciliation). -->
     <string name="never_synced">Never synced</string>
-    <!-- AccountsScreen: TalkBack content description for syncing a specific account. %1$s = account name -->
+
+    <!-- AccountsScreen: TalkBack description for syncing one account. Sync=verb, reconcile/copy its data; %1$s=account name. -->
     <string name="sync_account_description">Sync <xliff:g id="account" example="Personal vaults">%1$s</xliff:g></string>
-    <!-- AccountDetailPlaceholder: Wide-screen empty detail pane prompt -->
+
+    <!-- AccountDetailPlaceholder: wide-screen empty detail-pane prompt to pick an account for sync settings and vaults. -->
     <string name="select_account_prompt">Select an account to view sync settings and vaults</string>
 
-    <!-- AddAccountScreen: TopAppBar title for provider chooser screen -->
+    <!-- AddAccountScreen/AccountsScreen: top-app-bar title and add action for adding a sync account. -->
     <string name="add_account_title">Add account</string>
 
-    <!-- AccountDetailScreen: Section heading above per-data-type sync toggles -->
+    <!-- AccountDetailScreen: heading above per-data-type sync toggles. Sync=data types copied/reconciled per account. -->
     <string name="sync_types_title">Synced data</string>
-    <!-- AccountDetailScreen: Toggle label for contacts sync capability. Verb phrase -->
+
+    <!-- AccountDetailScreen: toggle for contacts sync. Sync=verb, copy/reconcile contacts, not a noun. -->
     <string name="sync_contacts">Sync contacts</string>
-    <!-- AccountDetailScreen: Toggle label for calendar sync capability. Verb phrase -->
+
+    <!-- AccountDetailScreen: toggle for calendar sync. Sync=verb, copy/reconcile calendars, not a noun. -->
     <string name="sync_calendar">Sync calendars</string>
-    <!-- AccountDetailScreen: Toggle label for passwords vault sync capability. Verb phrase -->
+
+    <!-- AccountDetailScreen: toggle for passwords-vault sync. Sync=verb, copy/reconcile passwords, not a noun. -->
     <string name="sync_passwords">Sync passwords</string>
-    <!-- AccountDetailScreen: Toggle label for notes vault sync capability. Verb phrase -->
+
+    <!-- AccountDetailScreen: toggle for notes-vault sync. Sync=verb, copy/reconcile notes, not a noun. -->
     <string name="sync_notes">Sync notes</string>
-    <!-- AccountDetailScreen: Toggle label for todos vault sync capability. Verb phrase -->
+
+    <!-- AccountDetailScreen: toggle for todos-vault sync. Sync=verb, copy/reconcile todos, not a noun. -->
     <string name="sync_todos">Sync todos</string>
-    <!-- AccountDetailScreen: Destructive button to remove account from app. Verb phrase -->
+
+    <!-- AccountDetailScreen: destructive button removing the account from this app only. -->
     <string name="remove_account">Remove account</string>
-    <!-- VaultSharingSection: Section header over personal E2EE vaults. Noun, plural -->
+
+    <!-- VaultSharingSection: header for personal E2EE vaults. Vault=encrypted data container, not a bank vault or jump. -->
     <string name="vaults_title">Personal vaults</string>
-    <!-- VaultSharingSection: Label for the new-vault title field. Noun phrase -->
+
+    <!-- VaultSharingSection: label for new-vault title field. Vault=encrypted container for one data type. -->
     <string name="vault_new_title">New vault title</string>
-    <!-- VaultSharingSection: Button creating a contacts vault. Verb + noun -->
+
+    <!-- VaultSharingSection: button creating a contacts vault. Vault=encrypted container, not a bank vault. -->
     <string name="vault_create_contacts">Contacts vault</string>
-    <!-- VaultSharingSection: Button creating a calendar vault. Verb + noun -->
+
+    <!-- VaultSharingSection: button creating a calendar vault. Vault=encrypted container, not a bank vault. -->
     <string name="vault_create_calendar">Calendar vault</string>
-    <!-- VaultSharingSection: Empty state when no vaults exist yet -->
+
+    <!-- VaultSharingSection: empty state when no vault (encrypted container) exists yet. -->
     <string name="vaults_empty">No vaults yet</string>
-    <!-- VaultRow / SnapshotSection / RestoreSnapshotDialog: Display labels for vault data types -->
+
+    <!-- EverySyncUiContract/VaultRow/SnapshotSection: label for contacts data type in a vault or snapshot. -->
     <string name="type_contacts">Contacts</string>
+
+    <!-- EverySyncUiContract/VaultRow/SnapshotSection: label for calendar data type in a vault or snapshot. -->
     <string name="type_calendar">Calendar</string>
+
+    <!-- EverySyncUiContract/VaultRow/SnapshotSection: label for passwords data type in a vault or snapshot. -->
     <string name="type_passwords">Passwords</string>
+
+    <!-- EverySyncUiContract/VaultRow/SnapshotSection: label for notes data type in a vault or snapshot. -->
     <string name="type_notes">Notes</string>
+
+    <!-- EverySyncUiContract/VaultRow/SnapshotSection: label for todos data type in a vault or snapshot. -->
     <string name="type_todos">Todos</string>
-    <!-- VaultRow: Button opening the share dialog. Verb -->
+
+    <!-- VaultSharingSection VaultRow: button opening vault sharing. Share=grant another person/device vault access, verb. -->
     <string name="vault_share">Share</string>
-    <!-- VaultRow: TalkBack label for refreshing a specific vault. %1$s = vault title -->
+
+    <!-- VaultSharingSection VaultRow: TalkBack label to refresh one vault; %1$s=vault title. Vault=encrypted container. -->
     <string name="vault_refresh_description">Refresh <xliff:g id="vault" example="Family contacts">%1$s</xliff:g></string>
-    <!-- VaultRow: TalkBack action label for sharing a specific vault. %1$s = vault title -->
+
+    <!-- VaultSharingSection VaultRow: TalkBack label to share one vault; %1$s=vault title. Share=grant vault access. -->
     <string name="vault_share_description">Share <xliff:g id="vault" example="Family contacts">%1$s</xliff:g></string>
-    <!-- VaultSharingSection: Chooser title for the share-link sheet. Noun phrase -->
+
+    <!-- VaultSharingSection: chooser title for the vault share-link sheet. Share=send an invite link granting vault access. -->
     <string name="share_link_chooser">Share vault link</string>
-    <!-- Vault flow: Snackbar after a sealed invite is delivered. Short confirmation -->
+
+    <!-- VaultSharingSection: snackbar after a sealed vault invite is delivered. Invite=encrypted join invitation. -->
     <string name="invite_sent">Invite sent</string>
-    <!-- Vault flow: Snackbar when sealing or delivering an invite fails. Short error -->
+
+    <!-- VaultSharingSection: snackbar when sealing or delivering a vault invite fails. -->
     <string name="invite_failed">Could not send invite</string>
-    <!-- Vault flow: Snackbar when approving a join request fails. Short error -->
+
+    <!-- EverySyncVaults: snackbar when approving a vault join request fails. -->
     <string name="approve_request_failed">Could not approve join request</string>
-    <!-- Vault flow: Snackbar when denying a join request fails. Short error -->
+
+    <!-- EverySyncVaults: snackbar when denying/updating a vault join request fails; wording covers the update failure. -->
     <string name="deny_request_failed">Could not update join requests</string>
-    <!-- Vault flow: Snackbar when refreshing vault sharing inbox fails. Short error -->
+
+    <!-- EverySyncVaults: snackbar when refreshing vault-sharing inbox/data fails. Vault=encrypted container. -->
     <string name="vault_refresh_failed">Could not refresh vaults</string>
-    <!-- Vault flow: Snackbar after creating a vault. Short confirmation -->
+
+    <!-- AccountDetailScreen/EverySyncViewModel announce: confirmation after creating a vault (encrypted container). -->
     <string name="vault_created">Vault created</string>
-    <!-- Vault flow: Snackbar when vault creation fails. Short error -->
+
+    <!-- AccountDetailScreen/EverySyncViewModel announce: error when vault (encrypted container) creation fails. -->
     <string name="vault_create_failed">Could not create vault</string>
-    <!-- Vault flow: Snackbar when the safety code cannot be computed. Short error -->
+
+    <!-- EverySyncViewModel: announce when the vault safety code (verification digits) cannot be computed. -->
     <string name="safety_code_failed">Could not compute safety code</string>
-    <!-- Join-link flow: Snackbar while the join request sends. Verb, progressive -->
+
+    <!-- MainActivity: snackbar while a vault join request is being sent from a join link. -->
     <string name="join_request_sending">Sending join request…</string>
-    <!-- Join-link flow: Snackbar after the join request is delivered. Short confirmation -->
+
+    <!-- MainActivity: snackbar after a vault join request is delivered. -->
     <string name="join_request_sent">Join request sent</string>
-    <!-- Join-link flow: Snackbar when the join request fails. Short error -->
+
+    <!-- MainActivity: snackbar when a vault join request from a join link fails. -->
     <string name="join_request_failed">Could not send join request</string>
-    <!-- Vault inbox: Snackbar when another device requests access to a vault -->
+
+    <!-- EverySyncVaults: snackbar when another device requests access to a vault (encrypted container). -->
     <string name="join_request_received">Join request received</string>
 
-    <!-- SettingsScreen: TopAppBar title for global settings -->
+    <!-- SettingsScreen: top-app-bar title for global EverySync settings. -->
     <string name="settings_title">Settings</string>
-    <!-- SettingsScreen: Label for global sync interval in minutes field -->
+
+    <!-- SettingsScreen: field label for the global sync interval in minutes. Sync=periodic data reconciliation. -->
     <string name="global_interval">Sync interval (minutes)</string>
-    <!-- SettingsScreen: Validation hint when sync interval is below minimum -->
+
+    <!-- SettingsScreen: validation hint shown when the sync interval is below the 15-minute minimum. -->
     <string name="interval_min_hint">Minimum 15 minutes</string>
-    <!-- SettingsScreen: Switch label to restrict syncing to Wi-Fi only -->
+
+    <!-- SettingsScreen: switch restricting sync (data reconciliation) to Wi-Fi only. -->
     <string name="wifi_only">Sync on Wi-Fi only</string>
-    <!-- SettingsScreen: Section header for conflict resolution policy radios -->
+
+    <!-- SettingsScreen: header for conflict-resolution radio options. Conflict=same record edited in two places. -->
     <string name="conflict_policy">Conflict resolution</string>
-    <!-- SettingsScreen conflict option: Last writer wins strategy. Phrase -->
+
+    <!-- SettingsScreen: conflict option where the last writer wins. Writer=device/person making the latest edit. -->
     <string name="conflict_lww">Last writer wins</string>
-    <!-- SettingsScreen conflict option: Prefer data from server when conflict. Verb phrase -->
+
+    <!-- SettingsScreen: conflict option preferring server/relay data. Remote=server copy, not a remote control. -->
     <string name="conflict_remote">Prefer server</string>
-    <!-- SettingsScreen conflict option: Prefer local device data when conflict. Verb phrase -->
+
+    <!-- SettingsScreen: conflict option preferring this device's local data over the server copy. -->
     <string name="conflict_local">Prefer device</string>
 
-    <!-- AccountsScreen PermissionsChecker: Rationale text explaining why contacts/calendar permission needed -->
+    <!-- AccountsScreen PermissionsChecker: rationale for contacts/calendar permission needed to sync that data. -->
     <string name="need_permissions">Allow contacts and calendar access to sync.</string>
 
-    <!-- SyncErrorBanner: user-facing text for stable abort codes (see VaultSyncAbort). No key material, no contents -->
+    <!-- EverySyncViewModel/SyncHealthSection: sync-error banner for pull transport failure. Pull=download from relay. -->
     <string name="sync_error_pull_failed">Could not reach sync server</string>
+
+    <!-- EverySyncViewModel/SyncHealthSection: banner when a vault cannot be decrypted/unlocked; check its key. -->
     <string name="sync_error_undecryptable">Could not unlock vault; check vault key</string>
+
+    <!-- EverySyncViewModel/SyncHealthSection: banner when local data cannot be read, e.g. app locked. -->
     <string name="sync_error_local_read">Could not read local data (app may be locked)</string>
+
+    <!-- EverySyncViewModel/SyncHealthSection: banner when the sync relay server is unavailable. -->
     <string name="sync_error_relay_unavailable">Sync server unavailable</string>
+
+    <!-- SyncHealthSection: supporting text under sync errors; no data changed and sync retries later. -->
     <string name="sync_error_hint">No data changed; resumes on next sync.</string>
 
-    <!-- SnapshotSection: header + description for daily encrypted recovery snapshots -->
+    <!-- SnapshotSection: header for recovery snapshots. Snapshot=encrypted backup copy at a point in time, not a photo. -->
     <string name="snapshots_title">Recovery snapshots</string>
-    <!-- SnapshotSection row: %1$s = vault type, %2$d = record count -->
+
+    <!-- SnapshotSection: snapshot row; %1$s=vault type, %2$d=record count. Snapshot=encrypted recovery backup. -->
     <plurals name="snapshot_row">
         <item quantity="one">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> record</item>
         <item quantity="other">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> records</item>
     </plurals>
+
+    <!-- SnapshotSection: button restoring a snapshot. Restore=bring backed-up records back, not factory reset. -->
     <string name="snapshot_restore">Restore</string>
-    <!-- SnapshotSection: TalkBack action label for restoring a specific snapshot. %1$s = date, %2$s = vault type -->
+
+    <!-- SnapshotSection: TalkBack label to restore one snapshot; %1$s=date, %2$s=vault type. Restore=recover backup. -->
     <string name="snapshot_restore_description">Restore <xliff:g id="date" example="Oct 13, 2026">%1$s</xliff:g> (<xliff:g id="type" example="Notes">%2$s</xliff:g>)</string>
-    <!-- SnapshotSection: Live status text announced while restoring a snapshot -->
+
+    <!-- SnapshotSection: live status while restoring a snapshot (encrypted recovery backup). -->
     <string name="snapshot_restoring">Restoring snapshot…</string>
+
+    <!-- SnapshotSection: button creating a backup snapshot now. Snapshot=encrypted recovery copy, take=create. -->
     <string name="snapshot_take_now">Back up now</string>
-    <!-- ViewModel announce when manual backup fails -->
+
+    <!-- EverySyncViewModel: announce when manual snapshot (encrypted backup) creation fails. -->
     <string name="snapshot_take_failed">Could not create snapshot</string>
+
+    <!-- SnapshotSection: empty state when no recovery snapshot (encrypted backup) exists yet. -->
     <string name="snapshots_empty">No snapshots yet</string>
+
+    <!-- RestoreSnapshotDialog: confirmation-dialog title asking whether to restore the selected snapshot backup. -->
     <string name="snapshot_restore_title">Restore snapshot?</string>
-    <!-- SnapshotSection restore confirm: %1$s = date, %2$s = vault type -->
+
+    <!-- RestoreSnapshotDialog: confirmation body; %1$s=date, %2$s=vault type. Restore=recover backup, keeping newer edits. -->
     <string name="snapshot_restore_confirm">Restore <xliff:g id="date" example="Oct 13, 2026">%1$s</xliff:g> (<xliff:g id="type" example="Passwords">%2$s</xliff:g>)? Newer edits are kept.</string>
-    <!-- ViewModel announce: %1$d = restored record count -->
+
+    <!-- EverySyncViewModel: announce after restore; %1$d=restored record count, then syncing. Restore=recover backup. -->
     <plurals name="snapshot_restored">
         <item quantity="one">Restored <xliff:g id="count" example="42">%1$d</xliff:g> record. Syncing…</item>
         <item quantity="other">Restored <xliff:g id="count" example="42">%1$d</xliff:g> records. Syncing…</item>
     </plurals>
+
+    <!-- EverySyncViewModel: announce/snackbar when restoring a snapshot (encrypted backup) fails. -->
     <string name="snapshot_restore_failed">Could not restore snapshot</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+
+    <!-- RestoreSnapshotDialog: dismiss button cancelling the restore. Cancel=do not proceed, generic verb. -->
     <string name="cancel">Cancel</string>
+
 </resources>

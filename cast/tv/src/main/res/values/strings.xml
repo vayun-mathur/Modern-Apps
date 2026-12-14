@@ -1,75 +1,91 @@
 <resources>
+    <!-- App name in TV launcher, banner and notification titles; cast = sending phone screen/media to a TV, not actors, a mould or throwing. -->
     <string name="app_name">MA Cast</string>
-
-    <!-- Idle screen -->
+    <!-- ReadyScreen DeviceCard status and ReceiverService notification text when the TV receiver waits for a phone; receive = accept a cast. -->
     <string name="tv_ready_title">Ready to receive</string>
+    <!-- Fallback on ReadyScreen when the TV friendly name is blank; this TV = this television receiver, not a phone. -->
     <string name="tv_name_unknown">this TV</string>
+    <!-- StartingScreen loading label while ReceiverService starts; starting = receiver initialising, not media playback starting. -->
     <string name="tv_starting">Starting…</string>
-
-    <!-- The receiver could not advertise itself. Distinct from "nothing has connected yet",
-         because nothing about the phone or the network will fix it. -->
+    <!-- NetworkBlockedScreen error title when mDNS advertisement is refused; local network = same Wi-Fi/LAN, blocked = permission off. -->
     <string name="tv_local_network_blocked">Local network access is off</string>
+    <!-- NetworkBlockedScreen body under the blocked title; Settings = Android TV settings, reopen = launch MA Cast again. -->
     <string name="tv_local_network_blocked_hint">Allow local network access in Settings, then reopen MA Cast.</string>
-
-    <!-- Pairing -->
+    <!-- PairingScreen heading above the pairing code; enter = type on the phone, code = numeric pairing code, not source code. -->
     <string name="tv_pair_title">Enter this code on your phone</string>
+    <!-- PairingScreen line naming the phone asking to pair; %1$s = sender phone name, wants to connect = requests a cast pairing. -->
     <string name="tv_pair_from">%1$s wants to connect</string>
+    <!-- PairingScreen countdown of remaining pairing-code tries; %1$d = attempts left before a new code is required. -->
     <plurals name="tv_pair_attempts">
         <item quantity="one">%1$d attempt left</item>
         <item quantity="other">%1$d attempts left</item>
     </plurals>
+    <!-- PairingScreen notice after the code rotates on failed attempts; new code = fresh pairing code to type on the phone. -->
     <string name="tv_pair_new_code">New code — try again</string>
+    <!-- ConnectedScreen title and notification text after pairing succeeds; %1$s = sender phone name, connected = paired cast session. -->
     <string name="tv_paired">Connected to %1$s</string>
-
-    <!-- Mirroring -->
+    <!-- ReceiverService notification text during screen mirroring; %1$s = source phone name, receiving = showing its mirrored screen. -->
     <string name="tv_mirroring">Receiving from %1$s</string>
+    <!-- FailedScreen error when no suitable video codec exists; decoder = H.265/AV1 hardware video decoder, not a cipher decoder. -->
     <string name="tv_no_decoder">No H.265 or AV1 video decoder</string>
+    <!-- FailedScreen error when no Opus audio codec exists; decoder = Opus audio decoder for the mirrored/cast audio stream. -->
     <string name="tv_no_audio_decoder">No Opus audio decoder</string>
+    <!-- FailedScreen error when the phone sent no video configuration; missing video settings = codec config, try again = retry from phone. -->
     <string name="tv_missing_codec_config">Missing video settings — try again</string>
+    <!-- FailedScreen error for handshake failure or ended stream; stream = mirrored/cast media stream, stopped = playback ended. -->
     <string name="tv_stream_failed">Stream stopped</string>
-    <!-- Transport overlay, driven from the TV remote -->
+    <!-- TransportOverlay playback-speed label; %1$s = speed multiplier such as 1.5, shown with the multiplication sign. -->
     <string name="tv_transport_speed">%1$s×</string>
+    <!-- TransportOverlay remote-key hint; OK/Play/Pause/Seek/Volume are TV-remote actions, seek = move within media, not search. -->
     <string name="tv_transport_hint">OK Play/Pause · ◀ ▶ Seek · ▲ ▼ Volume</string>
+    <!-- TransportOverlay previous-button accessibility label; previous track = preceding song/episode in playback, track = media item. -->
     <string name="tv_transport_previous">Previous track</string>
+    <!-- TransportOverlay play-button label when paused; play = resume media playback, not a theatre play. -->
     <string name="tv_transport_play">Play</string>
+    <!-- TransportOverlay pause-button label when playing; pause = suspend media playback temporarily. -->
     <string name="tv_transport_pause">Pause</string>
+    <!-- TransportOverlay next-button accessibility label; next track = following song/episode in playback, track = media item. -->
     <string name="tv_transport_next">Next track</string>
+    <!-- NowPlaying/TransportOverlay seek-bar description; %1$s = elapsed time, %2$s = total duration, of = progress within media. -->
     <string name="tv_transport_seek_progress">%1$s of %2$s</string>
-
-    <!-- Accessibility & error feedback -->
+    <!-- PairingScreen accessibility description for the spoken code; %1$s = pairing code digits read aloud by TalkBack. -->
     <string name="tv_pairing_code_description">Pairing code %1$s</string>
+    <!-- ReadyScreen accessibility description merging a how-to step; %1$s = step number, %2$s = that step's title text. -->
     <string name="tv_howto_step_description">Step %1$s: %2$s</string>
+    <!-- Toast-style message in ReceiverContent when no TV settings screen can open; could not open = settings intent failed. -->
     <string name="tv_settings_unavailable">Could not open TV settings</string>
-
-    <!-- Now playing, for an audio-only session where there is no picture -->
+    <!-- NowPlaying placeholder when audio plays with no image; no cover art = no album artwork image, art = album cover image. -->
     <string name="tv_now_playing_no_artwork">No cover art</string>
+    <!-- NowPlaying artwork image accessibility label; cover art = album/track artwork image, not a protective cover. -->
     <string name="tv_now_playing_artwork">Cover art</string>
+    <!-- NowPlaying status when playback is paused; paused = media playback suspended, shown on the now-playing screen. -->
     <string name="tv_now_playing_paused">Paused</string>
+    <!-- NowPlaying status while data loads; buffering = media data loading before playback, not a chemical buffer. -->
     <string name="tv_now_playing_buffering">Buffering…</string>
-
-    <!-- Foreground service -->
+    <!-- ReceiverService low-importance notification channel name; channel = Android notification channel, receiving = awaiting casts. -->
     <string name="tv_notification_channel_name">Receiving</string>
+    <!-- ReceiverService notification-channel description in system settings; active while ready to cast = receiver waiting for a cast. -->
     <string name="tv_notification_channel_desc">Active while ready to cast</string>
+    <!-- ReceiverService notification text in the pairing phase; waiting to pair = a phone is entering the pairing code. -->
     <string name="tv_notification_text_pairing">Waiting to pair</string>
-
-    <!-- Incoming connection: the high-importance channel whose full-screen intent opens the TV
-         on its own when a phone connects while the app is in the background. Silent: appearing
-         on screen is the alert. -->
+    <!-- ReceiverService high-importance channel name for background connects; incoming cast = a phone starting to send media/screen. -->
     <string name="tv_incoming_channel_name">Incoming cast</string>
+    <!-- Incoming-cast channel description; auto-opens = full-screen intent launches the TV app when a phone casts to it. -->
     <string name="tv_incoming_channel_desc">Auto-opens when a phone casts</string>
-
-    <!-- Auto-open prompt on the idle screen, until full-screen-intent access is granted. -->
+    <!-- ReadyScreen AutoOpenHintCard text before the grant; open automatically = app launches itself when casting starts. -->
     <string name="tv_auto_open_hint">Open automatically when casting</string>
+    <!-- ReadyScreen AutoOpenHintCard button; allow auto-open = grant full-screen-intent permission so the app can self-launch. -->
     <string name="tv_auto_open_grant">Allow auto-open</string>
-
-    <!-- Ready screen: the three how-to steps. Step 2 names this TV. -->
+    <!-- ReadyScreen how-to step 1; open Cast = launch the sender app on the phone, same Wi-Fi = same local network as the TV. -->
     <string name="tv_howto_step1_title">Open Cast on the same Wi-Fi</string>
+    <!-- ReadyScreen how-to step 2; pick = select in the phone app, %1$s = this TV's name in the device list. -->
     <string name="tv_howto_step2_title">Pick %1$s</string>
+    <!-- ReadyScreen how-to step 3; enter the pairing code = type the code shown on the TV into the phone. -->
     <string name="tv_howto_step3_title">Enter the pairing code</string>
-    <!-- Ready screen footer: privacy facts, plus the network the receiver could read. -->
+    <!-- ReadyScreen footer privacy summary; end-to-end encrypted/local Wi-Fi/no account describe the cast connection, not storage. -->
     <string name="tv_privacy_facts">End-to-end encrypted · Local Wi-Fi · No account</string>
+    <!-- ReadyScreen DeviceCard network line; on = connected to, %1$s = Wi-Fi/network name the receiver read. -->
     <string name="tv_network_line">On %1$s</string>
-
-    <!-- The receiver could not advertise itself: open the app Settings page to grant access. -->
+    <!-- NetworkBlockedScreen button opening this app's system settings page; open Settings = launch Android TV settings. -->
     <string name="tv_local_network_open_settings">Open Settings</string>
 </resources>

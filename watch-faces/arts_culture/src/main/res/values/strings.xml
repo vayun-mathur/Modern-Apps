@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- AndroidManifest: user sees or taps "Watch Arts & Culture"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="watch_face_name">Watch Arts &amp; Culture</string>
 </resources>

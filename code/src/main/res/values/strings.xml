@@ -1,166 +1,328 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Used in app launcher / CodeLoadingScreen title. "Code" here means source-code editor app, not a secret code. -->
     <string name="app_name">Code</string>
+    <!-- Used in EditorBody/FileTreePane open-folder action. -->
     <string name="open_folder">Open folder</string>
+    <!-- Used in EditorBody empty editor state. -->
     <string name="no_file_open">No file open</string>
+    <!-- Used in EditorBody/EditorToolbar open-file action. -->
     <string name="open_file">Open file</string>
+    <!-- Used in FindBar/EditorToolbar find-in-file. "Find" here means locate text in a file, not discover generally. -->
     <string name="find">Find</string>
+    <!-- Used in FindBar replace field/button. -->
     <string name="replace">Replace</string>
+    <!-- Used in FileTreePane empty state. -->
     <string name="no_folder_opened">No folder opened</string>
+    <!-- Used in EditorBody empty-state prompt. -->
     <string name="open_a_folder_to_browse_your_project_or">Open a folder or file.</string>
+    <!-- Used in FileTreePane pane title. "Explorer" here means project file explorer pane, not a person who explores. -->
     <string name="explorer">Explorer</string>
+    <!-- Used in FileTreePane/CodeDialogEntries create file. -->
     <string name="new_file">New file</string>
+    <!-- Used in FileTreePane/CodeDialogEntries create folder. -->
     <string name="new_folder">New folder</string>
+    <!-- Used in DeleteNodeDialog title. -->
     <string name="delete_title">Delete "%1$s"?</string>
+    <!-- Used in DeleteNodeDialog body. -->
     <string name="delete_message">This cannot be undone.</string>
+    <!-- Used in SettingsContent appearance section. -->
     <string name="appearance">Appearance</string>
+    <!-- Used in SettingsContent editor section. "Editor" here means the code-editor settings section/screen, not a person who edits. -->
     <string name="editor">Editor</string>
+    <!-- Used in SettingsContent setting. -->
     <string name="font_size">Font size</string>
+    <!-- Used in SettingsContent setting / dialog. -->
     <string name="tab_width">Tab width</string>
+    <!-- Used in SettingsContent setting / dialog. -->
     <string name="theme">Theme</string>
+    <!-- Used in SettingsContent setting / dialog. -->
     <string name="editor_theme">Editor color theme</string>
+    <!-- Used in theme chooser option. -->
     <string name="theme_system">System</string>
+    <!-- Used in theme chooser option. "Light" here means light colour theme, not lightweight or a lamp. -->
     <string name="theme_light">Light</string>
+    <!-- Used in theme chooser option. "Dark" here means dark colour theme, not secret or evil. -->
     <string name="theme_dark">Dark</string>
+    <!-- Used in SettingsContent toggle. -->
     <string name="auto_indent">Auto-indent</string>
+    <!-- Used in SettingsContent toggle description. -->
     <string name="auto_indent_desc">Carry indentation to new lines</string>
+    <!-- Used in SettingsContent toggle. -->
     <string name="auto_close_brackets">Auto-close brackets</string>
+    <!-- Used in SettingsContent toggle description. -->
     <string name="auto_close_brackets_desc">Insert matching brackets and quotes</string>
+    <!-- Used in SettingsContent/EditorToolbar toggle. -->
     <string name="soft_wrap">Soft wrap</string>
+    <!-- Used in SettingsContent toggle description. -->
     <string name="soft_wrap_desc">Wrap long lines</string>
+    <!-- Used in GoToLineDialog/EditorToolbar action. -->
     <string name="go_to_line">Go to line</string>
+    <!-- Used in GoToLineDialog line-number field. "Line" here means line of code/text, not a queue or cord. -->
     <string name="line">Line</string>
+    <!-- Used in GoToLineDialog confirm button. "Go" here means confirm/go to the line, not leave or travel. -->
     <string name="go">Go</string>
+    <!-- Used in DiscardTabDialog title. -->
     <string name="discard_changes_title">Discard unsaved changes?</string>
+    <!-- Used in DiscardTabDialog/ExitGuardDialog button. "Discard" here means throw away unsaved edits, not discard a playing card. -->
     <string name="discard">Discard</string>
+    <!-- Used in FindBar/SearchContent search option. -->
     <string name="match_case">Match case</string>
+    <!-- Used in FindBar/SearchContent search option. -->
     <string name="use_regex">Regex</string>
+    <!-- Used in FindBar regex error. -->
     <string name="invalid_regex">Invalid pattern</string>
+    <!-- Used in EditorToolbar project-search action. -->
     <string name="search_in_project">Search in project</string>
+    <!-- Used in SearchContent/FuzzyPickerDialog empty state. -->
     <string name="no_results">No results</string>
+    <!-- Used in MainActivity storage permission prompt. -->
     <string name="storage_permission_title">Storage access needed</string>
+    <!-- Used in MainActivity storage permission prompt. -->
     <string name="storage_permission_rationale">Needed to open projects, run git, and use the terminal.</string>
+    <!-- Used in FolderBrowserContent action. -->
     <string name="open_this_folder">Open this folder</string>
+    <!-- Used in EditorToolbar editor command. -->
     <string name="toggle_comment">Toggle comment</string>
+    <!-- Used in EditorToolbar editor command. -->
     <string name="duplicate_line">Duplicate line</string>
+    <!-- Used in EditorToolbar editor command. -->
     <string name="move_line_up">Move line up</string>
+    <!-- Used in EditorToolbar editor command. -->
     <string name="move_line_down">Move line down</string>
+    <!-- Used in EditorToolbar editor command. -->
     <string name="delete_line">Delete line</string>
+    <!-- Used in SettingsContent toggle. -->
     <string name="auto_save">Auto-save</string>
+    <!-- Used in SettingsContent toggle description. -->
     <string name="auto_save_desc">Save automatically after editing</string>
+    <!-- Used in SettingsContent toggle. -->
     <string name="trim_trailing_whitespace">Trim trailing whitespace</string>
+    <!-- Used in SettingsContent toggle description. -->
     <string name="trim_trailing_whitespace_desc">Remove trailing spaces on save</string>
+    <!-- Used in SettingsContent toggle. -->
     <string name="final_newline">Final newline</string>
+    <!-- Used in SettingsContent toggle description. -->
     <string name="final_newline_desc">End file with a newline on save</string>
+    <!-- Used in GitPage/GitContent/EditorToolbar git panel. "Source control" here means git version control, not controlling a source. -->
     <string name="source_control">Source control</string>
+    <!-- Used in GitContent empty git state. -->
     <string name="not_a_git_repo">Not a git repository.</string>
+    <!-- Used in GitContent initialise-repo button. -->
     <string name="git_init">Initialize repository</string>
+    <!-- Used in GitContent clone-repo button. -->
     <string name="git_clone">Clone</string>
+    <!-- Used in GitContent clone URL field hint. -->
     <string name="clone_url_hint">https://github.com/user/repo.git</string>
+    <!-- Used in GitContent branch section. "Branch" here means git branch, not a tree branch. -->
     <string name="branch">Branch</string>
+    <!-- Used in GitContent branch switch action. "Switch" here means change to another git branch, not an electrical switch. -->
     <string name="switch_branch">Switch</string>
+    <!-- Used in GitContent/NewBranchDialog. -->
     <string name="new_branch">New branch</string>
+    <!-- Used in GitContent pull button. "Pull" here means git pull (fetch and merge remote), not pull physically. -->
     <string name="git_pull">Pull</string>
+    <!-- Used in GitContent push button. "Push" here means git push to remote, not push physically. -->
     <string name="git_push">Push</string>
+    <!-- Used in GitContent commit section/button. "Commit" here means git commit (record changes), not commit to a promise. -->
     <string name="commit">Commit</string>
+    <!-- Used in GitContent commit-message field. -->
     <string name="commit_message">Commit message</string>
+    <!-- Used in GitContent staged group heading. "Staged" here means git-staged for commit, not staged on a theatre stage. -->
     <string name="staged_changes">Staged changes</string>
+    <!-- Used in GitContent unstaged group heading. "Changes" here means git working-tree changes, not general alterations only. -->
     <string name="changes">Changes</string>
+    <!-- Used in GitContent/DiffView empty state. -->
     <string name="no_changes">No changes</string>
+    <!-- Used in GitContent/DiffView diff viewer title. "Diff" here means git/file differences, not difficulty. -->
     <string name="diff">Diff</string>
+    <!-- Used in GitContent credentials section. -->
     <string name="git_credentials">HTTPS credentials</string>
+    <!-- Used in GitContent username field. -->
     <string name="git_username">Username</string>
+    <!-- Used in GitContent token field. -->
     <string name="git_token">Personal access token</string>
+    <!-- Used in GitContent author-name field. -->
     <string name="git_author_name">Author name</string>
+    <!-- Used in GitContent author-email field. -->
     <string name="git_author_email">Author email</string>
+    <!-- Used in TerminalPage/EditorToolbar terminal screen. "Terminal" here means command-line terminal, not an airport terminal or final stage. -->
     <string name="terminal">Terminal</string>
+    <!-- Used in TerminalContent empty state. -->
     <string name="terminal_needs_folder">Open a folder to use the terminal.</string>
+    <!-- Used in TerminalContent command field hint. "Command" in hint context means a shell command to run, not an order generally. -->
     <string name="terminal_hint">Enter a command</string>
+    <!-- Used in PreviewPage/EditorToolbar preview screen. "Preview" here means render preview of file, not a film preview. -->
     <string name="preview">Preview</string>
+    <!-- Used in PreviewPage empty state. "Preview" here means file render preview, not a film preview. -->
     <string name="preview_no_file">Open a file to preview.</string>
+    <!-- Used in PreviewPage unsupported-type message. -->
     <string name="preview_unsupported">No preview for %1$s files.</string>
+    <!-- Used in EditorToolbar editor command. -->
     <string name="format_document">Format document</string>
+    <!-- Used in EditorToolbar/CodeDialogEntries quick-open. -->
     <string name="quick_open">Quick open</string>
+    <!-- Used in EditorToolbar/CodeDialogEntries palette. -->
     <string name="command_palette">Command palette</string>
+    <!-- Used in EditorToolbar edit command. "Redo" here means reapply an undone edit, not do again generally. -->
     <string name="redo">Redo</string>
+    <!-- Used in EditorToolbar/ExitGuardDialog action. -->
     <string name="save_all">Save all</string>
+    <!-- Used in EditorToolbar disk-change banner. -->
     <string name="disk_changed">This file changed on disk.</string>
+    <!-- Used in EditorToolbar reload-from-disk action. "Reload" here means reload file from disk, not reload a weapon or web page only. -->
     <string name="reload">Reload</string>
+    <!-- Used in EditorToolbar keep-local-version action. "Keep mine" here means keep my local file version in a conflict, not keep my possession. -->
     <string name="keep_mine">Keep mine</string>
+    <!-- Used in ExitGuardDialog title. -->
     <string name="exit_unsaved_title">Unsaved changes</string>
+    <!-- Used in ExitGuardDialog body. -->
     <string name="exit_unsaved_message">Save before leaving?</string>
+    <!-- Used in SnippetsPage/SettingsContent snippets. -->
     <string name="user_snippets">User snippets</string>
+    <!-- Used in SettingsContent snippets entry. -->
     <string name="manage_snippets">Manage snippets</string>
+    <!-- Used in SnippetsContent/SnippetEditDialog. -->
     <string name="add_snippet">Add snippet</string>
+    <!-- Used in SnippetEditDialog title. -->
     <string name="edit_snippet">Edit snippet</string>
+    <!-- Used in SnippetsContent empty state. -->
     <string name="no_snippets">No snippets yet.</string>
+    <!-- Used in SnippetEditDialog trigger field. "Trigger" here means snippet keyword that expands it, not a gun trigger. -->
     <string name="snippet_trigger">Trigger</string>
+    <!-- Used in SnippetEditDialog template field. "Template" here means snippet code template/body, not a document template generally. -->
     <string name="snippet_template">Template</string>
+    <!-- Used in SnippetEditDialog hint. -->
     <string name="snippet_caret_hint">Use $0 for cursor position.</string>
+    <!-- Used in SnippetsContent/SnippetEditDialog filter. -->
     <string name="all_languages">All languages</string>
+    <!-- Used in SnippetEditDialog programming-language field. "Language" here means programming language, not natural/spoken language. -->
     <string name="language">Language</string>
+    <!-- Used in EditorToolbar/CodeDialogEntries symbol picker. -->
     <string name="go_to_symbol">Go to symbol</string>
+    <!-- Used in GitContent diff layout option. -->
     <string name="side_by_side">Side by side</string>
+    <!-- Used in MergeResolverDialog/EditorToolbar. -->
     <string name="resolve_conflicts">Resolve conflicts</string>
+    <!-- Used in MergeResolverDialog empty state. -->
     <string name="no_conflicts">No merge conflicts.</string>
+    <!-- Used in MergeResolverDialog current-version label. "Ours" here means our git branch version in a merge conflict, not our belongings generally. -->
     <string name="conflict_ours">Current (ours)</string>
+    <!-- Used in MergeResolverDialog incoming label. "Theirs" here means the incoming git branch version, not other people's belongings generally. -->
     <string name="conflict_theirs">Incoming (theirs)</string>
+    <!-- Used in MergeResolverDialog keep-current button. -->
     <string name="conflict_keep_ours">Ours</string>
+    <!-- Used in MergeResolverDialog keep-incoming button. -->
     <string name="conflict_keep_theirs">Theirs</string>
+    <!-- Used in MergeResolverDialog keep-both button. -->
     <string name="conflict_keep_both">Both</string>
+    <!-- Used in EditorToolbar split-editor action. "Split" here means split editor panes side by side, not leave or split apart generally. -->
     <string name="split_view">Split view</string>
+    <!-- Used in SettingsContent toggle. -->
     <string name="experimental_editor">Experimental editor</string>
+    <!-- Used in SettingsContent toggle description. -->
     <string name="experimental_editor_desc">Virtualized editor engine (in progress)</string>
+    <!-- Used in SettingsContent toggle. -->
     <string name="show_whitespace">Show whitespace</string>
+    <!-- Used in SettingsContent toggle description. -->
     <string name="show_whitespace_desc">Mark leading spaces and tabs</string>
+    <!-- Used in SettingsContent toggle. -->
     <string name="show_indent_guides">Indent guides</string>
+    <!-- Used in SettingsContent toggle description. -->
     <string name="show_indent_guides_desc">Show vertical indent guides</string>
+    <!-- Used in SettingsContent toggle. -->
     <string name="show_minimap">Minimap</string>
+    <!-- Used in SettingsContent toggle description. -->
     <string name="show_minimap_desc">Show code overview beside editor</string>
+    <!-- Used in EditorToolbar/CodeDialogEntries diagnostics. "Problems" here means code errors/warnings (diagnostics), not personal problems. -->
     <string name="problems">Problems</string>
+    <!-- Used in EditorFileTreeOps error message. -->
     <string name="error_open_folder">Could not open folder</string>
+    <!-- Used in EditorFileTreeOps/SaveOps error message. -->
     <string name="error_open_file">Could not open \"%1$s\"</string>
+    <!-- Used in EditorSaveOps error message. -->
     <string name="error_save_file">Could not save \"%1$s\"</string>
+    <!-- Used in EditorFileTreeOps error message. -->
     <string name="error_create_file">Could not create file \"%1$s\"</string>
+    <!-- Used in EditorFileTreeOps error message. -->
     <string name="error_create_folder">Could not create folder \"%1$s\"</string>
+    <!-- Used in EditorFileTreeOps error message. -->
     <string name="error_rename">Could not rename to \"%1$s\"</string>
+    <!-- Used in EditorFileTreeOps error message. -->
     <string name="error_delete">Could not delete \"%1$s\"</string>
+    <!-- Used in EditorFileTreeOps unsafe-location error. -->
     <string name="error_unsafe_uri">Cannot open this file location</string>
+    <!-- Used in EditorPage no-picker error. -->
     <string name="error_no_file_picker">No file picker app available</string>
+    <!-- Used in EditorTerminalOps error message. -->
     <string name="error_terminal_write">Could not send command to terminal</string>
+    <!-- Used in EditorGitOps diff error message. -->
     <string name="error_git_diff">Could not load diff</string>
+    <!-- Used in FindBar previous-match button. -->
     <string name="find_previous_match">Previous match</string>
+    <!-- Used in FindBar next-match button. -->
     <string name="find_next_match">Next match</string>
+    <!-- Used in FindBar close button. -->
     <string name="close_find_bar">Close find bar</string>
+    <!-- Used in EditorToolbar tab close CD. -->
     <string name="close_tab_cd">Close %1$s</string>
+    <!-- Used in SplitEditors close CD. -->
     <string name="close_split_view">Close split view</string>
+    <!-- Used in EditorToolbar diagnostics CD. -->
     <string name="problems_summary_cd">%1$d errors, %2$d warnings</string>
+    <!-- Used in EditorToolbar unsaved-tab CD/state. -->
     <string name="unsaved_changes">Unsaved changes</string>
+    <!-- Used in FileTreePane expanded CD. -->
     <string name="state_expanded">Expanded</string>
+    <!-- Used in FileTreePane collapsed CD. -->
     <string name="state_collapsed">Collapsed</string>
+    <!-- Used in EditorToolbar toggle state CD. "On" here means toggle enabled, not on top of. -->
     <string name="state_on">On</string>
+    <!-- Used in EditorToolbar toggle state CD. "Off" here means toggle disabled, not away or spoiled. -->
     <string name="state_off">Off</string>
+    <!-- Used in GitContent dismiss-error CD. -->
     <string name="dismiss_error">Dismiss error</string>
+    <!-- Used in GitContent stage-file CD. -->
     <string name="git_stage_file_cd">Stage %1$s</string>
+    <!-- Used in GitContent unstage-file CD. -->
     <string name="git_unstage_file_cd">Unstage %1$s</string>
+    <!-- Used in TerminalPage/EditorPage CD. -->
     <string name="terminal_restart_cd">Restart terminal</string>
+    <!-- Used in TerminalPage/EditorPage CD. "Clear" here means erase terminal output, not transparent or make clear (explain). -->
     <string name="terminal_clear_cd">Clear terminal</string>
+    <!-- Used in TerminalContent run-command CD. -->
     <string name="terminal_run_cd">Run command</string>
+    <!-- Used in EditorPage hide-terminal CD. -->
     <string name="terminal_close_cd">Hide terminal</string>
+    <!-- Used in SnippetsContent edit CD. -->
     <string name="edit_snippet_cd">Edit %1$s</string>
+    <!-- Used in SnippetsContent delete CD. -->
     <string name="delete_snippet_cd">Delete %1$s</string>
+    <!-- Used in FolderBrowserContent parent CD. -->
     <string name="parent_folder">Parent folder</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Used in FindBar replace-all button. "All" here means replace all matches in FindBar, not everything in general. -->
     <string name="all">All</string>
+    <!-- Used in MergeResolverDialog apply button. "Apply" here means apply the chosen conflict resolution/settings, not apply for a job. -->
     <string name="apply">Apply</string>
+    <!-- Used in dialogs cancel button. "Cancel" here means abort this dialog/action, not cancel a subscription. -->
     <string name="cancel">Cancel</string>
+    <!-- Used in dialogs/DiffView close button. "Close" here means close (shut) a dialog/tab, not near (close by). -->
     <string name="close">Close</string>
+    <!-- Used in NewBranchDialog/CodeDialogEntries create button. "Create" here means create a new file/branch, not create art generally. -->
     <string name="create">Create</string>
+    <!-- Used in DeleteNodeDialog/FileTreePane delete action. "Delete" here means delete a file/folder permanently, not erase text contents only. -->
     <string name="delete">Delete</string>
+    <!-- Used in NameDialog/NewBranchDialog name field. "Name" here means file/branch name label, not a person's name. -->
     <string name="name">Name</string>
+    <!-- Used in FileTreePane/CodeDialogEntries rename action. "Rename" here means change a file/branch name, not rename a person. -->
     <string name="rename">Rename</string>
+    <!-- Used in EditorToolbar/SnippetEditDialog save button. "Save" here means save a file to disk, not rescue or save money. -->
     <string name="save">Save</string>
+    <!-- Used in SearchPage/CodeDialogEntries search action. "Search" here means search files/text in project, not web search. -->
     <string name="search">Search</string>
+    <!-- Used in SettingsPage/EditorToolbar settings screen. "Settings" here means app preferences screen, not place settings. -->
     <string name="settings">Settings</string>
+    <!-- Used in EditorToolbar undo edit command. "Undo" here means reverse last edit, not untie. -->
     <string name="undo">Undo</string>
 </resources>

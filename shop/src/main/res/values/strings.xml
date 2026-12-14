@@ -1,40 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- AndroidManifest: user sees or taps "Shop"; "shop" here means a shop/store, not to shop (verb). -->
     <string name="app_name">Shop</string>
+    <!-- Navigation: user sees or taps "Search"; "search" here means look up by typing a query (verb/noun for the search action), not a physical search of a place. -->
     <string name="search">Search</string>
+    <!-- Search: user sees or taps "No products found". -->
     <string name="no_products_found">No products found</string>
+    <!-- Search: user sees or taps "Enter a search term"; "search" here means look up by typing a query (verb/noun for the search action), not a physical search of a place. -->
     <string name="check_connection_retry">Enter a search term</string>
-    <!-- SearchScreen: initial state before any search has run -->
+    <!-- SearchScreen: initial state before any search has run "search" here means look up by typing a query (verb/noun for the search action), not a physical search of a place. -->
     <string name="search_initial_title">Find products</string>
     <!-- SearchScreen: no-results message echoing the submitted query. %1$s is the query -->
     <string name="no_products_for_query">No matches for \"%1$s\"</string>
-    <!-- SearchScreen: error state title; the stored error string is shown verbatim below it -->
+    <!-- SearchScreen: error state title; the stored error string is shown verbatim below it "search" here means look up by typing a query (verb/noun for the search action), not a -->
     <string name="search_failed">Search failed</string>
+    <!-- Navigation: user sees or taps "Cart"; "cart" here means a shopping cart, not a horse cart. -->
     <string name="cart">Cart</string>
+    <!-- Cart: user sees or taps "Your cart is empty"; "cart" here means a shopping cart, not a horse cart. -->
     <string name="cart_empty">Your cart is empty</string>
+    <!-- Cart: user sees or taps "Checkout". -->
     <string name="checkout">Checkout</string>
+    <!-- Orders: user sees or taps "Orders". -->
     <string name="orders">Orders</string>
+    <!-- Orders: user sees or taps "No orders yet". -->
     <string name="no_orders_yet">No orders yet</string>
+    <!-- Orders: user sees or taps "Continue in browser". -->
     <string name="continue_in_browser">Continue in browser</string>
-    <!-- OrdersScreen: confirmation after an in-progress order is deleted from the orders list -->
+    <!-- OrdersScreen: confirmation after an in-progress order is deleted from the orders list "order" here means a purchase order, not command or sequence order. -->
     <string name="order_deleted">Order deleted</string>
+    <!-- Cart: user sees or taps "Estimated subtotal". -->
     <string name="estimated_subtotal">Estimated subtotal</string>
+    <!-- Orders: user sees or taps "Payment not confirmed". -->
     <string name="checkout_pending">Payment not confirmed</string>
+    <!-- Orders: user sees or taps "Order placed"; "order" here means a purchase order, not command or sequence order. -->
     <string name="order_placed">Order placed</string>
+    <!-- Orders: user sees or taps "View order"; "view" here means see/display a screen or item, not a scenic view. -->
     <string name="view_order">View order</string>
+    <!-- Orders: user sees or taps "Track package"; "track" here means a music track or to track location, not a race track. -->
     <string name="track_package">Track package</string>
+    <!-- OrderTrackingWorker: user sees or taps "Order confirmed"; "order" here means a purchase order, not command or sequence order. -->
     <string name="tracking_confirmed">Order confirmed</string>
+    <!-- OrderTrackingWorker: user sees or taps "Shipped". -->
     <string name="tracking_shipped">Shipped</string>
+    <!-- OrderTrackingWorker: user sees or taps "In transit". -->
     <string name="tracking_in_transit">In transit</string>
+    <!-- OrderTrackingWorker: user sees or taps "Out for delivery". -->
     <string name="tracking_out_for_delivery">Out for delivery</string>
+    <!-- OrderTrackingWorker: user sees or taps "Partially delivered". -->
     <string name="tracking_partially_delivered">Partially delivered</string>
+    <!-- OrderTrackingWorker: user sees or taps "Delivered". -->
     <string name="tracking_delivered">Delivered</string>
+    <!-- OrderTrackingWorker: user sees or taps "Delivery issue". -->
     <string name="tracking_delivery_issue">Delivery issue</string>
+    <!-- OrderTrackingWorker: user sees or taps "Canceled". -->
     <string name="tracking_canceled">Canceled</string>
+    <!-- Orders: user sees or taps "Refunded %1$s". -->
     <string name="tracking_refunded">Refunded %1$s</string>
+    <!-- OrderTrackingWorker: user sees or taps "Delivery updates". -->
     <string name="delivery_updates_channel">Delivery updates</string>
+    <!-- OrderTrackingWorker: user sees or taps "%1$s order%2$s"; "order" here means a purchase order, not command or sequence order. -->
     <string name="order_update_title">%1$s order%2$s</string>
+    <!-- ProductDetail: user sees or taps "Buy now". -->
     <string name="buy_now">Buy now</string>
+    <!-- ProductDetail: user sees or taps "Add to cart"; "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_to_cart">Add to cart</string>
     <!-- Product quantity stepper: accessibility label to decrease quantity -->
     <string name="decrease_quantity">Decrease quantity</string>
@@ -42,28 +70,28 @@
     <string name="increase_quantity">Increase quantity</string>
     <!-- Product quantity stepper: accessibility label for the current quantity. %1$d = quantity -->
     <string name="quantity_value">Quantity: %1$d</string>
-    <!-- Order row: item count. %1$d = number of items in the order -->
+    <!-- Order row: item count. %1$d = number of items in the order "order" here means a purchase order, not command or sequence order. -->
     <plurals name="order_items">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
-    <!-- CartScreen: section header fallback when a cart line has no store name -->
+    <!-- CartScreen: section header fallback when a cart line has no store name "store" here means a shop/store, not to store/save data. -->
     <string name="unknown_store">Unknown store</string>
-    <!-- CartScreen: checkout button when the cart spans multiple stores. %1$s is the store name -->
+    <!-- CartScreen: checkout button when the cart spans multiple stores. %1$s is the store name "store" here means a shop/store, not to store/save data. -->
     <string name="checkout_with_store">Checkout with %1$s</string>
     <!-- CartScreen: cart line price summary. %1$s is the formatted unit price, %2$d is the quantity -->
     <string name="price_times_quantity">%1$s × %2$d</string>
     <!-- CartScreen: message when a checkout continue URL is missing or not HTTPS -->
     <string name="payment_link_missing">Payment link unavailable</string>
-    <!-- CartScreen: message when no installed app can open the payment page -->
+    <!-- CartScreen: message when no installed app can open the payment page "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="payment_page_no_app">No app can open the payment page.</string>
-    <!-- EmbeddedCheckoutScreen: shown when the merchant checkout WebView fails to load -->
+    <!-- EmbeddedCheckoutScreen: shown when the merchant checkout WebView fails to load "store" here means a shop/store, not to store/save data. -->
     <string name="checkout_load_failed">The store\'s checkout didn\'t load.</string>
-    <!-- EmbeddedCheckoutScreen: button opening the merchant checkout in a browser instead -->
+    <!-- EmbeddedCheckoutScreen: button opening the merchant checkout in a browser instead "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="open_in_browser">Open in browser</string>
-    <!-- EmbeddedCheckoutScreen: confirmation after the merchant reports checkout completion. %1$s is the store name -->
+    <!-- EmbeddedCheckoutScreen: confirmation after the merchant reports checkout completion. %1$s is the store name "order" here means a purchase order, not command or sequence -->
     <string name="order_placed_with_store">Order placed with %1$s</string>
-    <!-- ProductScreen: refresh failure when the publishing store domain is missing; cart actions stay disabled -->
+    <!-- ProductScreen: refresh failure when the publishing store domain is missing; cart actions stay disabled "store" here means a shop/store, not to store/save data. -->
     <string name="product_domain_missing">Store domain missing</string>
     <!-- ProductScreen: refresh failure when the store no longer lists the exact variant; cart actions stay disabled -->
     <string name="product_variant_missing">Variant no longer listed</string>
@@ -75,9 +103,9 @@
     <string name="product_unavailable">Product unavailable</string>
     <!-- ProductScreen: shown when live price and availability could not be verified; cart actions stay disabled -->
     <string name="product_not_verified">Price and stock unverified</string>
-    <!-- ProductScreen: confirmation after the selected variant is added to the cart -->
+    <!-- ProductScreen: confirmation after the selected variant is added to the cart "cart" here means a shopping cart, not a horse cart. -->
     <string name="added_to_cart">Added to cart</string>
-    <!-- ProductScreen: section header for the selling store -->
+    <!-- ProductScreen: section header for the selling store "store" here means a shop/store, not to store/save data. -->
     <string name="store_label">Store</string>
     <!-- ProductScreen: section header for the selected variant price -->
     <string name="price_label">Price</string>
@@ -87,13 +115,13 @@
     <string name="options_label">Options</string>
     <!-- ProductScreen: shown when the selected variant is unavailable for purchase -->
     <string name="product_variant_out_of_stock">This variant is out of stock.</string>
-    <!-- ProductScreen: button opening the product page on the merchant site -->
+    <!-- ProductScreen: button opening the product page on the merchant site "view" here means see/display a screen or item, not a scenic view. -->
     <string name="view_on_merchant_site">View on merchant site</string>
     <!-- ProductScreen: section header for the product description -->
     <string name="details_label">Details</string>
-    <!-- ProfileScreen: top bar title for the buyer profile form -->
+    <!-- ProfileScreen: top bar title for the buyer profile form "title" here means a heading/title text, not a job title or title deed. -->
     <string name="profile_title">Profile</string>
-    <!-- ProfileScreen: first-run gate headline above the profile form -->
+    <!-- ProfileScreen: first-run gate headline above the profile form "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="profile_add_details">Add your details to start shopping.</string>
     <!-- ProfileScreen: label for the first name field -->
     <string name="first_name">First name</string>
@@ -117,15 +145,15 @@
     <string name="postal_code">Postal code</string>
     <!-- ProfileScreen: confirmation after the profile is saved from the Profile tab -->
     <string name="profile_saved">Profile saved</string>
-    <!-- SearchScreen: scope chip label for merchant-scoped results. %1$s is the store name -->
+    <!-- SearchScreen: scope chip label for merchant-scoped results. %1$s is the store name "store" here means a shop/store, not to store/save data. -->
     <string name="results_from_store">Results from %1$s</string>
-    <!-- SearchScreen: link-defaults prompt card title -->
+    <!-- SearchScreen: link-defaults prompt card title "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="open_store_links_title">Open store links in Shop</string>
-    <!-- SearchScreen: link-defaults prompt card body. Keep the quoted button label in double quotes -->
+    <!-- SearchScreen: link-defaults prompt card body. Keep the quoted button label in double quotes "tap" here means tap on screen, not a water tap/faucet. -->
     <string name="open_store_links_body">Tap \"Add link\" and select all in settings.</string>
     <!-- SearchScreen: link-defaults prompt dismiss button -->
     <string name="not_now">Not now</string>
-    <!-- SearchScreen: link-defaults prompt button opening system settings -->
+    <!-- SearchScreen: link-defaults prompt button opening system settings "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="open_settings">Open settings</string>
     <!-- VariantPicker: fallback title for the default variant -->
     <string name="variant_default">Default</string>
@@ -135,19 +163,19 @@
     <string name="selected_label">Selected</string>
     <!-- VariantPicker: button label to select a variant -->
     <string name="select_label">Select</string>
-    <!-- OrdersScreen: order row summary. %1$s is the item-count text, %2$s is the formatted order total -->
+    <!-- OrdersScreen: order row summary. %1$s is the item-count text, %2$s is the formatted order total "order" here means a purchase order, not command or sequence order. -->
     <string name="order_summary_format">%1$s · %2$s</string>
-    <!-- LinkDefaults: message when no system settings activity can handle the link-defaults intent -->
+    <!-- LinkDefaults: message when no system settings activity can handle the link-defaults intent "open" here means open a file, link, screen or item, not in an open (not closed) -->
     <string name="settings_no_app">No app can open settings.</string>
-    <!-- ProfileScreen: message when saving the encrypted profile fails -->
+    <!-- ProfileScreen: message when saving the encrypted profile fails "save" here means write/save to storage, not rescue someone. -->
     <string name="profile_save_failed">Couldn\'t save profile. Try again.</string>
-    <!-- SearchScreen: TalkBack label for the dismissible store-scope chip. %1$s is the store name -->
+    <!-- SearchScreen: TalkBack label for the dismissible store-scope chip. %1$s is the store name "clear" here means erase/remove what is shown or entered, not cloudless sky. -->
     <string name="clear_store_filter">Clear store filter for %1$s</string>
     <!-- ProductScreen: TalkBack label for a product gallery photo without alt text. %1$s = title, %2$d = index, %3$d = total -->
     <string name="product_image_description">%1$s, photo %2$d of %3$d</string>
-    <!-- CartScreen: TalkBack label for removing one product line. %1$s is the product title -->
+    <!-- CartScreen: TalkBack label for removing one product line. %1$s is the product title "remove" here means remove/delete an item, not move to another place. -->
     <string name="remove_item_from_cart">Remove %1$s</string>
-    <!-- CartScreen: heading for the checkout summary card on wide screens -->
+    <!-- CartScreen: heading for the checkout summary card on wide screens "cart" here means a shopping cart, not a horse cart. -->
     <string name="cart_summary_title">Summary</string>
     <!-- VariantPicker: TalkBack label for selecting an available variant. %1$s = variant title, %2$s = formatted price -->
     <string name="select_variant_description">Select %1$s, %2$s</string>
@@ -155,8 +183,12 @@
     <string name="selected_variant_description">%1$s, %2$s, selected</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="continue_label">Continue</string>
+    <!-- Profile: user sees or taps "Email". -->
     <string name="email">Email</string>
+    <!-- Cart: user sees or taps "Remove"; "remove" here means remove/delete an item, not move to another place. -->
     <string name="remove">Remove</string>
+    <!-- Product: user sees or taps "Retry". -->
     <string name="retry">Retry</string>
+    <!-- Profile: user sees or taps "Save"; "save" here means write/save to storage, not rescue someone. -->
     <string name="save">Save</string>
 </resources>

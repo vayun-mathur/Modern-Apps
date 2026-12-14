@@ -43,7 +43,9 @@
     <string name="action_unfavorite">Remove from favorites</string>
     <!-- Empty state of the Favorites album -->
     <string name="favorites_empty">No favorites yet</string>
+    <!-- Empty-state title in Gallery and Album detail when no photos. Noun phrase -->
     <string name="gallery_empty_title">No photos yet</string>
+    <!-- Empty-state subtitle under gallery_empty_title in Gallery. Sentence -->
     <string name="gallery_empty_message">Photos and videos appear here</string>
     <!-- Snackbar when the system refuses to change a photo's favorite state. Sentence -->
     <string name="favorite_failed">Couldn\'t update favorites</string>
@@ -550,8 +552,11 @@
     <string name="editor_desc_shape_ellipse">Drag to draw a filled ellipse.</string>
     <!-- Desc: drag to draw a line -->
     <string name="editor_desc_shape_line">Drag to draw a line.</string>
+    <!-- 'Edit with' chooser label for the external edit intent in AndroidManifest; Photos is the app name. Verb phrase -->
     <string name="edit_with_label">Edit with Photos</string>
+    <!-- Live wallpaper description in live_wallpaper.xml, shown in the wallpaper picker. Noun phrase -->
     <string name="live_wallpaper_description">Animated wallpaper from your photos</string>
+    <!-- Error in LiveWallpaperLauncher when the device lacks live-wallpaper support. Sentence -->
     <string name="live_wallpaper_unavailable">Live wallpapers are not supported on this device</string>
     <!-- Content description for photo editor redo button. Verb -->
     <string name="action_redo">Redo</string>
@@ -572,11 +577,18 @@
     <!-- Content description for a color swatch button. %1$d = 1-based swatch number -->
     <string name="color_swatch">Color <xliff:g id="index" example="1">%1$d</xliff:g></string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Editor button: apply the current adjustment or tool. Verb -->
     <string name="apply">Apply</string>
+    <!-- Editor/dialog button: abandon the current edit or dialog. Verb -->
     <string name="cancel">Cancel</string>
+    <!-- Photo-detail button: close the current view. Verb -->
     <string name="close">Close</string>
+    <!-- Dialog/editor button: finish and confirm the current step. Completion verb -->
     <string name="done">Done</string>
+    <!-- Editor button: reset the current tool's adjustments to defaults. Verb -->
     <string name="reset">Reset</string>
+    <!-- Search field placeholder in Gallery and the loading screen. Field label, noun sense -->
     <string name="search">Search</string>
+    <!-- Share chooser title for sending a photo to another app. Verb -->
     <string name="share">Share</string>
 </resources>

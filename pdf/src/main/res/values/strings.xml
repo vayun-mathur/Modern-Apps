@@ -1,147 +1,188 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name displayed in launcher -->
+    <!-- Launcher label: "PDF" here is the app name, not a PDF document file. -->
     <string name="app_name" translatable="false">PDF</string>
-
-    <!-- MainActivity: Button to open system file picker for PDFs -->
+    <!-- Home screen button: opens the system picker to choose an existing PDF document. -->
     <string name="open_pdf">Open PDF</string>
-    <!-- MainActivity: Error text when viewer cannot open file -->
+    <!-- Viewer/launch error shown when a PDF cannot be opened or rendered. -->
     <string name="safe_pdf_error">Couldn\'t open this PDF</string>
+    <!-- Viewer error shown when the selected file is not actually a PDF document. -->
     <string name="safe_pdf_not_a_pdf">This file isn\'t a PDF</string>
-    <!-- MainActivity: Toolbar title for camera capture flow -->
+    <!-- Capture screen title/home button: "Capture" here means photograph pages with the camera, not save or download. -->
     <string name="capture_pdf_title">Capture PDF</string>
-    <!-- MainActivity: Button to request android.permission.CAMERA -->
+    <!-- Capture landing button: "Allow camera" here means grant the camera permission, not open a camera app. -->
     <string name="request_camera_permission">Allow camera</string>
-    <!-- MainActivity: Button to pick image from gallery for PDF creation -->
+    <!-- Capture buttons: "Choose image" here means pick an existing image from the gallery, not upload it over a network. -->
     <string name="upload_image">Choose image</string>
-    <!-- Snackbar: PDF written to storage -->
+    <!-- Snackbar after a PDF is written to storage, confirming the save completed. -->
     <string name="pdf_saved">PDF saved</string>
-    <!-- Snackbar: error while saving PDF -->
+    <!-- Snackbar shown when writing or exporting a PDF to storage fails. -->
     <string name="pdf_save_error">Couldn\'t save PDF</string>
-    <!-- Button: share PDF via system share sheet -->
+    <!-- Viewer button/menu item: shares the current PDF through the system share sheet. -->
     <string name="share_pdf">Share PDF</string>
-    <!-- Button: save current document, overwrites -->
+    <!-- Viewer/capture button: "Save" here means save the current document, not save as a new file. -->
     <string name="pdf_save">Save</string>
-    <!-- Button: enter crop UI for scanned page -->
+    <!-- Crop screen button/title: "Crop Image" here means adjust the scanned page corners/area, not trim a gallery photo. -->
     <string name="crop_image">Crop Image</string>
-    <!-- Generic verb. Button to continue to next step in scan flow -->
+    <!-- Crop screen button: "Continue" here means proceed to the next capture step, not resume playback. -->
     <string name="continue_label">Continue</string>
-    <!-- Toggle: auto-detect document edges in camera -->
+    <!-- Capture/crop toggle: "Auto Detect" here means automatically detect document edges, not detect any object. -->
     <string name="auto_detect">Auto Detect</string>
-
-    <!-- CapturePdfScreen: Checkbox label to run OCR and make PDF text searchable -->
+    <!-- Capture scan-options checkbox: run OCR so scanned PDF text becomes searchable. -->
     <string name="searchable_ocr">Searchable (OCR)</string>
-    <!-- CapturePdfScreen: Scan filter menu options -->
+    <!-- Capture scan-filter menu: "Grayscale" here means shades of gray, not black-and-white only. -->
     <string name="scan_filter_grayscale">Grayscale</string>
+    <!-- Capture scan-filter menu: "Black & white" here means bilevel black/white output, not grayscale. -->
     <string name="scan_filter_bw">Black &amp; white</string>
+    <!-- Capture scan-filter menu: "High contrast" here means boost scan contrast, not a display accessibility setting. -->
     <string name="scan_filter_contrast">High contrast</string>
-
-    <!-- Button: append image as new page -->
+    <!-- Cut & Glue menu: "Append image" here means add an image as a new page at the end, not attach a file to a message. -->
     <string name="append_image">Append image</string>
-    <!-- Button: append another PDF as pages -->
+    <!-- Cut & Glue menu: "Append PDF" here means add another PDF's pages at the end, not open it separately. -->
     <string name="append_pdf">Append PDF</string>
-    <!-- Feature name displayed as screen title -->
+    <!-- Cut & Glue screen title: "Cut & Glue" here means assemble pages into one PDF, not clipboard cut and paste. -->
     <string name="cut_glue">Cut &amp; Glue</string>
-    <!-- MainActivity: accessibility / short feature description -->
+    <!-- Home button/feature label for Cut & Glue, which assembles PDFs and images into one PDF. -->
     <string name="pdf_cut_and_glue">PDF cut and glue</string>
-    <!-- CutGlueScreen: Empty state hint, + refers to FAB button -->
+    <!-- Cut & Glue empty-state hint: "+" here means the add/append button, not a mathematical plus sign. -->
     <string name="tap_to_append_a_pdf_or_image">Tap + to append a PDF or image</string>
-
-    <!-- Placeholder in sticky-note text field -->
+    <!-- Sticky-note dialog: placeholder in the text field for the note's written content. -->
     <string name="note_text">Note text</string>
-    <!-- Color picker: red color name -->
+    <!-- Annotation palette/RGB slider: "Red" here means the red colour or red channel, not a warning state. -->
     <string name="red">Red</string>
-    <!-- Color picker: green color name -->
+    <!-- Annotation palette/RGB slider: "Green" here means the green colour or green channel, not go/approved. -->
     <string name="green">Green</string>
-    <!-- Color picker: blue color name -->
+    <!-- Annotation palette/RGB slider: "Blue" here means the blue colour or blue channel, not sad/down. -->
     <string name="blue">Blue</string>
-    <!-- Section header for color picker -->
+    <!-- Annotation style section header: "Color" here means annotation colour, not the app theme colour. -->
     <string name="color">Color</string>
-    <!-- Slider label. %1$s = opacity value 0-100 -->
+    <!-- Annotation style slider: %1$s is the opacity value 0-100; "Opacity" here means how opaque, not transparency. -->
     <string name="opacity">Opacity <xliff:g id="value" example="75">%1$s</xliff:g>%%</string>
-    <!-- Checkbox/button to encrypt output PDF with password -->
+    <!-- Viewer option: encrypt the exported PDF so a password is required to open it. -->
     <string name="encrypt_with_password">Encrypt with password</string>
-    <!-- Button: open encrypted PDF after entering password. Verb. -->
+    <!-- Password dialog confirm button: "Open" here is a verb meaning open the encrypted PDF, not the adjective open. -->
     <string name="open">Open</string>
-    <!-- Annotation type: yellow sticky note -->
+    <!-- Annotation dialog/type: a yellow sticky-note annotation pinned to a page, not a separate notes app. -->
     <string name="sticky_note">Sticky note</string>
-    <!-- Error shown after wrong password entered -->
+    <!-- Password dialog error shown after the wrong password is entered for an encrypted PDF. -->
     <string name="incorrect_password">Incorrect password</string>
-    <!-- Dialog title/prompt asking for password -->
+    <!-- Dialog title when an encrypted PDF needs its password before it can be opened. -->
     <string name="password_required">Password required</string>
-    <!-- Button: save PDF with password encryption applied -->
+    <!-- Password dialog button: save the PDF with password encryption applied. -->
     <string name="save_encrypted">Save encrypted</string>
-    <!-- Section header: annotation appearance style -->
+    <!-- Annotation style dialog/section: "Style" here means annotation appearance (colour, width, opacity), not fashion. -->
     <string name="style">Style</string>
-    <!-- Menu item: Save as… with ellipsis -->
+    <!-- Viewer menu item: "Save as\u2026" here means save to a new file or name, not overwrite the current file. -->
     <string name="save_as_u2026">Save as\u2026</string>
-    <!-- Text formatting button icon label. Shows 'Aa', represents font style. Keep short if possible, do not translate if 'Aa' is universal in your language -->
+    <!-- Viewer search toggle label: "Aa" here means case-sensitive matching, not font style or text size. -->
     <string name="aa">Aa</string>
-    <!-- Annotation type: callout text box with arrow -->
+    <!-- Annotation dialog/type: "Callout" here means a text box with an arrow to a page spot, not a phone call. -->
     <string name="callout">Callout</string>
-    <!-- EditText hint: enter password -->
+    <!-- Password dialog: hint in the text field where the document password is typed. -->
     <string name="password">Password</string>
-    <!-- Default content for new free-text annotation. Lowercase intentional -->
+    <!-- Text-selection clipboard label: "text" (lowercase) here labels copied PDF text, not a text message. -->
     <string name="text">text</string>
-    <!-- Slider label. %1$s = line width number, e.g. 2 -->
+    <!-- Annotation style slider: %1$s is the line/stroke width number, e.g. 2. -->
     <string name="line_width">Line width <xliff:g id="width" example="2">%1$s</xliff:g></string>
-    <!-- Tab title: PDF outline / bookmarks -->
+    <!-- Viewer drawer/side pane: "Outline" here means the PDF bookmarks/document outline, not a drawn border. -->
     <string name="outline">Outline</string>
-    <!-- Button: add signature annotation -->
+    <!-- Signature form-field placeholder: "Sign" here is a verb meaning add a signature, not a sign or symbol. -->
     <string name="sign">Sign</string>
-    <!-- PDF viewer, shown in place of a page that could not be decoded -->
+    <!-- Viewer placeholder shown in place of a PDF page that could not be decoded or displayed. -->
     <string name="pdf_page_failed">This page could not be displayed</string>
-    <!-- Viewer / page placeholder while loading -->
+    <!-- Viewer/Cut & Glue placeholder while content loads: "Loading\u2026" here means please wait, not loading cargo. -->
     <string name="loading">Loading\u2026</string>
-    <!-- Placeholder in callout text field -->
+    <!-- Callout dialog: placeholder in the text field for the callout's written text. -->
     <string name="callout_text">Callout text</string>
-    <!-- Line annotation menu items -->
+    <!-- Drawing tool menu: "Line" here means a straight-line annotation, not a line of text. -->
     <string name="tool_line">Line</string>
+    <!-- Drawing tool menu: a polyline annotation made of connected straight segments. -->
     <string name="tool_polyline">Polyline</string>
+    <!-- Drawing tool menu: "B\u00e9zier curve" here means a curved line annotation, not text on a path. -->
     <string name="tool_bezier">Bézier curve</string>
-
-    <!-- Accessibility & error feedback -->
+    <!-- Viewer search toggle description: match letter case exactly when enabled. -->
     <string name="case_sensitive_search">Case-sensitive search</string>
+    <!-- Viewer search button: go to the previous matching text result in the document. -->
     <string name="previous_match">Previous match</string>
+    <!-- Viewer search button: go to the next matching text result in the document. -->
     <string name="next_match">Next match</string>
+    <!-- Viewer search status shown when the search query finds no matching text. -->
     <string name="no_matches">No matches</string>
+    <!-- Viewer search status: %1$d is the current match number and %2$d is the total number of matches. -->
     <string name="search_match_position">Match <xliff:g id="current" example="1">%1$d</xliff:g> of <xliff:g id="total" example="5">%2$d</xliff:g></string>
+    <!-- Viewer/page scrubber status: %1$d is the current page number and %2$d is the total page count. -->
     <string name="page_indicator">Page <xliff:g id="current" example="1">%1$d</xliff:g> of <xliff:g id="total" example="10">%2$d</xliff:g></string>
+    <!-- Viewer toolbar: "Edit PDF" here means enter annotation/edit mode, not edit the PDF as a word document. -->
     <string name="enter_edit_mode">Edit PDF</string>
+    <!-- Viewer toolbar: leave annotation/edit mode and return to reading the PDF. -->
     <string name="exit_edit_mode">Exit edit mode</string>
+    <!-- Viewer edit toolbar: permanently apply the marked redactions to the PDF. -->
     <string name="apply_redactions">Apply redactions</string>
+    <!-- Viewer drawing toolbar: discard the current unfinished drawing without keeping it. -->
     <string name="discard_drawing">Discard drawing</string>
+    <!-- Viewer drawing toolbar: finish and keep the current drawing annotation. -->
     <string name="finish_drawing">Finish drawing</string>
+    <!-- Annotation style palette: colour swatch name for orange. -->
     <string name="color_orange">Orange</string>
+    <!-- Annotation style palette: colour swatch name for yellow. -->
     <string name="color_yellow">Yellow</string>
+    <!-- Annotation style palette: colour swatch name for cyan. -->
     <string name="color_cyan">Cyan</string>
+    <!-- Annotation style palette: colour swatch name for indigo. -->
     <string name="color_indigo">Indigo</string>
+    <!-- Annotation style palette: colour swatch name for purple. -->
     <string name="color_purple">Purple</string>
+    <!-- Annotation style palette: colour swatch name for magenta. -->
     <string name="color_magenta">Magenta</string>
+    <!-- Annotation style palette: colour swatch name for black. -->
     <string name="color_black">Black</string>
+    <!-- Annotation style palette: colour swatch name for gray. -->
     <string name="color_gray">Gray</string>
+    <!-- Annotation style palette: colour swatch name for white. -->
     <string name="color_white">White</string>
+    <!-- Capture screen button/menu: scan options such as filter choice and OCR. -->
     <string name="scan_options">Scan options</string>
+    <!-- Camera preview button: "Take photo" here means capture the camera frame as a scan page, not open the gallery. -->
     <string name="capture_photo">Take photo</string>
+    <!-- Capture screen button: photograph another page and add it to the current scan. -->
     <string name="capture_add_page">Capture new page</string>
+    <!-- Capture thumbnail label: %1$d is the captured page number in scan order. -->
     <string name="captured_page_number">Captured page <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <!-- Camera preview error shown when the camera is unavailable or cannot start. -->
     <string name="camera_error">Camera unavailable</string>
+    <!-- Camera error shown when taking a photo for a scan page fails. -->
     <string name="capture_error">Couldn\'t capture photo</string>
+    <!-- Crop screen error shown when the captured or chosen image cannot be loaded. -->
     <string name="crop_load_error">Couldn\'t load image</string>
+    <!-- Crop overlay accessibility label: draggable top-left crop corner handle. -->
     <string name="crop_corner_top_left">Top-left crop handle</string>
+    <!-- Crop overlay accessibility label: draggable top-right crop corner handle. -->
     <string name="crop_corner_top_right">Top-right crop handle</string>
+    <!-- Crop overlay accessibility label: draggable bottom-right crop corner handle. -->
     <string name="crop_corner_bottom_right">Bottom-right crop handle</string>
+    <!-- Crop overlay accessibility label: draggable bottom-left crop corner handle. -->
     <string name="crop_corner_bottom_left">Bottom-left crop handle</string>
+    <!-- Cut & Glue add button description: opens a menu to add a PDF or image as a page. -->
     <string name="append_page_menu">Add PDF or image</string>
+    <!-- Cut & Glue page action: remove page %1$d from the assembled document. -->
     <string name="remove_page_number">Remove page <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <!-- Cut & Glue error shown when appending another PDF fails. -->
     <string name="append_pdf_error">Couldn\'t append PDF</string>
+    <!-- Cut & Glue error shown when appending an image as a page fails. -->
     <string name="append_image_error">Couldn\'t append image</string>
+    <!-- Viewer error shown when adding an image stamp/annotation to a page fails. -->
     <string name="image_stamp_error">Couldn\'t add image</string>
+    <!-- Viewer PDF link action: open the external link %1$s (a URL) from the PDF. -->
     <string name="open_link">Open link <xliff:g id="url" example="https://example.com">%1$s</xliff:g></string>
+    <!-- Viewer PDF internal-link action: go to page %1$d within the same PDF. -->
     <string name="go_to_page">Go to page <xliff:g id="number" example="1">%1$d</xliff:g></string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Note/callout dialog confirm button: "Add" here means add the annotation to the page, not add a file. -->
     <string name="add">Add</string>
+    <!-- Dialog button: "Cancel" here means dismiss without applying the current change, not cancel a subscription. -->
     <string name="cancel">Cancel</string>
+    <!-- Style dialog confirm button: "Done" here means confirm and close, not that a task is completed. -->
     <string name="done">Done</string>
+    <!-- Capture scan-filter menu: "None" here means no scan filter is applied, not no documents or no results. -->
     <string name="none">None</string>
+    <!-- Viewer search field placeholder: "Search" here means find text inside this PDF, not search the web. -->
     <string name="search">Search</string>
 </resources>

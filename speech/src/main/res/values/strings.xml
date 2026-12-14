@@ -1,37 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App/launcher name. "Speech" here means speech services (recognition + synthesis), not a formal address or speech as in a talk. -->
     <string name="app_name">Speech</string>
+    <!-- System label for this app's text-to-speech engine service. "Speech" here means synthesised spoken output, not speech recognition. -->
     <string name="tts_engine_label">MA Speech</string>
+    <!-- System label for this app's speech-recognition service. "Speech" here means spoken input to be transcribed, not synthesised voice. -->
     <string name="recognition_service_label">MA Speech</string>
+    <!-- Permission gate title and setup-step button requesting microphone access. "Grant" here means give/allow permission, not a grant award. -->
     <string name="grant_microphone">Grant microphone</string>
+    <!-- Setup-step button that opens system voice-input settings. "Open" here means launch/navigate to settings, not unfold or unfasten. -->
     <string name="open_voice_input_settings">Open voice input settings</string>
+    <!-- Setup-step button that opens system text-to-speech settings. "Open" here means launch/navigate to settings, not unfold. -->
     <string name="open_text_to_speech_settings">Open text-to-speech settings</string>
+    <!-- Heading of the speech-recognition test card. "Try it" here means test/sample the recogniser, not attempt in a legal sense. -->
     <string name="try_it">Try it</string>
+    <!-- Button in the recognition test card that starts listening. "Test microphone" here means check the mic by speaking, verb test. -->
     <string name="test_microphone">Test microphone</string>
+    <!-- Heading of the text-to-speech test card. "Try the voice" here means sample/listen to the synthetic voice, not attempt it. -->
     <string name="try_the_voice">Try the voice</string>
+    <!-- Button that plays a sample utterance in the chosen voice. "Speak sample" here means synthesise an example sentence aloud. -->
     <string name="speak_sample">Speak sample</string>
+    <!-- Recognition test result line; %1$s = transcribed text. "Heard" here means what the recogniser picked up, past sense of hear. -->
     <string name="heard">Heard: %1$s</string>
+    <!-- Warning card title when speech models appear missing. "Install" here is the app installation (noun), not the install action. -->
     <string name="broken_install_title">Install looks damaged</string>
+    <!-- Warning card body advising reinstall to restore models. "Speech models" here means on-device recognition/synthesis model files. -->
     <string name="broken_install_body">Reinstall the app to restore speech models.</string>
+    <!-- Setup step 1 title, about microphone permission. "Step" here means a numbered setup stage, not a stair or footstep. -->
     <string name="step_microphone_access">Microphone access</string>
+    <!-- Setup step 2 title. "Set as speech recognizer" here means designate/select this app as the default recogniser, not place it. -->
     <string name="step_set_recognizer">Set as speech recognizer</string>
+    <!-- Setup step 3 title. "Set as text-to-speech engine" here means designate this app as the default TTS engine, not place it. -->
     <string name="step_set_tts">Set as text-to-speech engine</string>
+    <!-- Recognition test error when no recogniser is selected; refers to setup step 2. "Recognizer" here means the speech-recognition service. -->
     <string name="status_no_recognizer">Select a recognizer in step 2.</string>
+    <!-- Recognition test status while the microphone is capturing. "Listening" here means the device is recording speech, not a user command. -->
     <string name="status_listening">Listening…</string>
+    <!-- Recognition test status while audio is converted to text. "Transcribing" here means speech-to-text conversion in progress. -->
     <string name="status_transcribing">Transcribing…</string>
+    <!-- Recognition test error when nothing was picked up. "No speech" here means no spoken words detected, not no formal address. -->
     <string name="status_no_speech">No speech heard.</string>
+    <!-- Recognition test error for an audio capture failure. "Audio error" here means a microphone/recording error, not a sound file. -->
     <string name="status_audio_error">Audio error.</string>
+    <!-- Recognition test error when the recogniser is in use. "Busy" here means occupied/already running, not busy as in hectic. -->
     <string name="status_recognizer_busy">Recognizer busy.</string>
+    <!-- Recognition test error when RECORD_AUDIO is missing. "Permission needed" here means the microphone permission must be granted. -->
     <string name="status_mic_permission_needed">Microphone permission needed.</string>
+    <!-- Generic recognition error status; %1$d = error code. "Error" here means a recogniser failure code, shown in parentheses. -->
     <string name="status_error">Error (%1$d)</string>
+    <!-- TTS test error when no voices are available. "Voices" here means synthetic TTS voices, not human voices or votes. -->
     <string name="status_voices_unavailable">Voices unavailable.</string>
+    <!-- TTS test status while the engine/voices load. "Loading" here means waiting for the TTS engine to initialise. -->
     <string name="status_loading">Loading…</string>
+    <!-- TTS test error when the engine will not start. "Engine" here means the text-to-speech software engine, not a motor. -->
     <string name="status_engine_failed">Engine failed to start.</string>
+    <!-- Setup error when system settings cannot be opened. "Open" here means launch the Settings app, not unfold. -->
     <string name="status_settings_unavailable">Unable to open system settings.</string>
+    <!-- Recognition test error when the recogniser will not start. "Speech recognizer" here means the speech-to-text service. -->
     <string name="status_recognizer_failed">Speech recognizer failed to start.</string>
+    <!-- TTS test error when the sample cannot be spoken. "Speak sample" here means play the example utterance via TTS. -->
     <string name="status_tts_speak_failed">Unable to speak sample.</string>
+    <!-- Accessibility state for a finished setup step. "Completed" here means the step's requirement is satisfied, not finished speaking. -->
     <string name="step_status_done">Completed</string>
+    <!-- Accessibility state for an unfinished setup step. "Not completed" here means the step's requirement is not yet satisfied. -->
     <string name="step_status_pending">Not completed</string>
+    <!-- Accessibility state description for the closed voice-language dropdown. "Voice language" here means the TTS voice's language. -->
     <string name="tts_language_selector">Voice language</string>
+    <!-- Accessibility state for the open voice-language dropdown. "Expanded" here means the dropdown is open, not enlarged text. -->
     <string name="tts_language_selector_expanded">Voice language, expanded</string>
 </resources>

@@ -3,9 +3,9 @@
     <string name="app_name" translatable="false">Word Maker</string>
     <!-- WordMakerViewModel: Error when loading or generating a level fails. Sentence -->
     <string name="error_parse_level">Couldn\'t load level.</string>
-    <!-- WordMakerTopBar: Title in casual mode when level number present. %1$d = level number integer, e.g. 12. Noun phrase -->
+    <!-- WordMakerModeChooser: Title in casual mode when level number present. %1$d = level number, e.g. 12. Noun phrase -->
     <string name="level_number">Level <xliff:g id="level" example="12">%1$d</xliff:g></string>
-    <!-- WordGameScreen: Accessibility label of the bonus words button (book icon, with a count badge) that opens the list of extra words found that are not in the puzzle. Noun phrase -->
+    <!-- WordGameCornerButtons: A11y label of bonus words button (book icon, count badge) opening extra found words not in puzzle. Noun phrase -->
     <string name="bonus_words">Bonus Words</string>
     <!-- BonusWordsDialog: Title of the dialog listing extra words found that are not in the puzzle; %1$d = how many have been found in this puzzle. Noun phrase -->
     <plurals name="bonus_words_title">
@@ -32,9 +32,9 @@
     <string name="yes">Yes</string>
     <!-- Hint confirmation dialog: Dismiss button. No -->
     <string name="no">No</string>
-    <!-- GameModeDropdown: Casual mode label. Noun/adjective -->
+    <!-- WordMakerModeChooser: Casual (untimed, no scoring) game mode label. Adjective, casual as in relaxed, not informal clothing. -->
     <string name="mode_casual">Casual</string>
-    <!-- GameModeDropdown: Competitive timed mode label. Adjective -->
+    <!-- WordMakerModeChooser: Timed, scored competitive game mode label. Adjective -->
     <string name="mode_competitive">Competitive</string>
     <!-- CompetitiveLobbyScreen / CompetitiveStatusBar: Score display. %1$d = current competitive score integer, e.g. 150. Noun with number -->
     <string name="competitive_score">Score: <xliff:g id="score" example="150">%1$d</xliff:g></string>
@@ -58,18 +58,18 @@
         <item quantity="other">Time\'s up! <xliff:g id="points" example="-15">%1$d</xliff:g> points</item>
     </plurals>
 
-    <!-- GameModeDropdown: Daily challenge mode label. One date-seeded puzzle per day. Adjective -->
+    <!-- WordMakerModeChooser: Daily challenge mode label; one date-seeded puzzle per day. Adjective, daily as in once per day. -->
     <string name="mode_daily">Daily</string>
     <!-- WordGameScreen: Shown after solving the daily, in place of the Next Level button. Sentence -->
     <string name="daily_come_back_tomorrow">Solved! Come back tomorrow.</string>
 
     <!-- LetterChooser: Accessibility content description for shuffle button that randomizes letter order. Verb -->
     <string name="cd_shuffle">Shuffle</string>
-    <!-- WordGameScreen: Accessibility description for hint button (help icon) that reveals a letter with 30s cooldown indicator. Noun -->
+    <!-- WordGameCornerButtons: A11y label for hint button (help icon) revealing a letter; 30s cooldown. Noun, hint as in clue. -->
     <string name="cd_hint">Hint</string>
-    <!-- WordGameScreen tap mode: Accessibility description for submit button (return icon) to submit formed word. Verb -->
+    <!-- LetterChooser (tap mode): A11y label for submit button (return icon) submitting the formed word. Verb -->
     <string name="cd_submit">Submit</string>
-    <!-- WordGameScreen tap mode: Accessibility description for backspace button to delete last selected letter. Noun -->
+    <!-- LetterChooser (tap mode): A11y label for backspace button deleting the last selected letter. Noun -->
     <string name="cd_backspace">Backspace</string>
 
     <!-- LetterChooser: TalkBack description of one letter tile on the wheel: %1$s is the letter. Noun phrase -->
@@ -98,13 +98,20 @@
         <item quantity="one">Available in <xliff:g id="seconds" example="1">%1$d</xliff:g> second</item>
         <item quantity="other">Available in <xliff:g id="seconds" example="15">%1$d</xliff:g> seconds</item>
     </plurals>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- DefinitionDialog / BonusWordsDialog: Button dismissing the dialog. Verb, close as in shut, not near. -->
     <string name="close">Close</string>
+    <!-- DailyStatusBar: Heading for the one puzzle seeded by today's date. Noun phrase, daily as in once per day. -->
     <string name="daily_challenge">Daily Challenge</string>
+    <!-- DifficultyDropdown: Lowest competitive difficulty option. Adjective, easy as in not difficult. -->
     <string name="easy">Easy</string>
+    <!-- DifficultyDropdown: Highest competitive difficulty option. Adjective, hard as in difficult, not solid. -->
     <string name="hard">Hard</string>
+    <!-- DifficultyDropdown: Middle competitive difficulty option. Adjective, medium as in intermediate, not size or psychic. -->
     <string name="medium">Medium</string>
+    <!-- WordGameWheel / CompetitiveLobbyScreen: Button advancing to the following puzzle after finishing one. Button label. -->
     <string name="next_level">Next Level</string>
+    <!-- WordMakerLoadError: Button re-attempting a failed level load. Verb, try again. -->
     <string name="retry">Retry</string>
+    <!-- SettingsScreen: Title of settings screen (tap-to-spell, wheel spacing). Noun, preferences, not a gear icon alone. -->
     <string name="settings">Settings</string>
 </resources>

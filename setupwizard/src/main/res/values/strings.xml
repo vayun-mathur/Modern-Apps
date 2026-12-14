@@ -1,101 +1,101 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Application label. Never shown in a launcher; appears in Settings > Apps. -->
+    <!-- AndroidManifest app label, also Settings > Apps; "Setup" is a noun, first-time device configuration, not the verb to set up. -->
     <string name="app_name">Setup</string>
 
-    <!-- Footer button advancing to the next step. Shown on most steps. -->
+    <!-- WelcomeScreen and LocationScreen primary footer button; "Next" means go to the following setup step, not the next item or person. -->
     <string name="next">Next</string>
-    <!-- Footer button leaving a step without doing it. Shown on the restore and gesture steps. -->
+    <!-- GesturesScreen and MigrationScreen secondary footer button; "Skip" is a verb, bypass this step, not jump or leap. -->
     <string name="skip">Skip</string>
-    <!-- Dismisses a picker dialog without changing anything. -->
+    <!-- LanguagePickerDialog dismiss button; "Cancel" is a verb, close without changing the language, not cancel a service or order. -->
     <string name="cancel">Cancel</string>
 
-    <!-- Welcome step: the display heading, shown very large above everything else. -->
+    <!-- WelcomeScreen SetupScaffold large heading at the start of first-run setup. -->
     <string name="welcome_to_modern_apps_os">Welcome to Modern Apps OS</string>
-    <!-- Welcome step: subtitle shown to the device owner. -->
+    <!-- WelcomeScreen subtitle for the primary user (device owner); "set up" means configure for first use. -->
     <string name="lets_setup_your_device">Set up your device in a few steps.</string>
-    <!-- Welcome step: subtitle shown instead of the above to a secondary user setting up their own profile. -->
+    <!-- WelcomeScreen subtitle for a secondary user instead of the device subtitle; a user profile, not an account bio. -->
     <string name="lets_setup_your_profile">Set up your profile in a few steps.</string>
-    <!-- Welcome step: button opening the system language picker. Falls back to this when the current locale has no display name. -->
+    <!-- WelcomeScreen language row fallback label when the current locale has no display name; opens the language picker. -->
     <string name="english_united_states">English (United States)</string>
-    <!-- Welcome step: button opening the accessibility settings shown during setup. -->
+    <!-- WelcomeScreen entry-row label opening setup-time assistive settings; noun, disability access features, not physical entry. -->
     <string name="accessibility">Accessibility</string>
-    <!-- Welcome step: footer button opening the emergency dialer. Only on devices that can call. -->
+    <!-- WelcomeScreen secondary footer button, telephony devices only; verb phrase, call emergency services, not a call-log category. -->
     <string name="emergency_call">Emergency call</string>
-    <!-- Title of the language picker dialog opened from the welcome step. -->
+    <!-- LanguagePickerDialog title, also WelcomeScreen language row click label; choose the system display language. -->
     <string name="choose_your_language">Choose your language</string>
 
-    <!-- Wi-Fi step: title passed to the system Wi-Fi setup screen. -->
+    <!-- WifiStep title handed to the system Wi-Fi setup screen; connect this device to a wireless network. -->
     <string name="connect_to_wi_fi">Connect to Wi-Fi</string>
-    <!-- Wi-Fi step: description passed to the system Wi-Fi setup screen. -->
+    <!-- WifiStep description handed to the system Wi-Fi setup screen; pick one listed Wi-Fi network. -->
     <string name="select_a_network">Select a network</string>
-    <!-- Wi-Fi step: label for the skip button on the system Wi-Fi setup screen. -->
+    <!-- WifiStep skip label in the system Wi-Fi screen; continue setup with no Wi-Fi, "set up" means configure the device. -->
     <string name="set_up_without_wi_fi">Set up without Wi-Fi</string>
 
-    <!-- Location step: heading. -->
+    <!-- LocationScreen SetupScaffold heading for the system location feature, not a business that provides locations. -->
     <string name="location_services">Location services</string>
-    <!-- Location step: title of the first switch row. -->
+    <!-- LocationScreen first switch title; allow permitted apps to use the device position. -->
     <string name="location_access_title">Use location</string>
-    <!-- Location step: supporting text under the "Use location" switch. -->
+    <!-- LocationScreen supporting text under the Use location switch. -->
     <string name="location_access_desc">Let permitted apps access your location.</string>
-    <!-- Location step: title of the second switch row. Device owner only. -->
+    <!-- LocationScreen second switch title, primary user only; scan for Wi-Fi networks to aid positioning. -->
     <string name="wifi_scanning_always_available_enabled_title">Wi-Fi scanning</string>
-    <!-- Location step: supporting text under the Wi-Fi scanning switch. -->
+    <!-- LocationScreen supporting text under the Wi-Fi scanning switch, including when Wi-Fi itself is off. -->
     <string name="wifi_scanning_always_available_enabled_desc">Improve location accuracy even when Wi-Fi is off.</string>
 
-    <!-- Restore step: heading. -->
+    <!-- MigrationScreen heading; "Restore" is a verb, bring back apps and data from backup, not repair them. -->
     <string name="restore_apps_and_data"><![CDATA[Restore apps & data]]></string>
-    <!-- Restore step: subtitle under the heading. -->
+    <!-- MigrationScreen subtitle under the restore heading; source is a previous Modern Apps OS backup. -->
     <string name="data_restore_desc">Restore from a previous Modern Apps OS backup.</string>
-    <!-- Restore step: footer button starting the restore flow in the backup app. -->
+    <!-- MigrationScreen primary footer button starting the backup app; verb, bring back from backup, not repair or renovate. -->
     <string name="restore">Restore</string>
 
-    <!-- Gesture step: heading. -->
+    <!-- GesturesScreen heading about swipe navigation gestures, not a swipe payment or dating action. -->
     <string name="swipe_gestures_title">Swipe to navigate</string>
-    <!-- Gesture step: subtitle under the heading. -->
+    <!-- GesturesScreen subtitle under the heading; covers Home, Back, and switching apps. -->
     <string name="swipe_gestures_desc">Learn to go home, go back, and switch apps.</string>
-    <!-- Gesture step: footer button opening the gesture tutorial. -->
+    <!-- GesturesScreen primary footer button opening the gesture tutorial; "Try" means practise it, not buy or test a product. -->
     <string name="try_it">Try it</string>
 
-    <!-- Final step: heading. -->
+    <!-- FinishScreen heading on the final setup step; idiom meaning setup is complete, not that objects are placed. -->
     <string name="you_re_all_set_now">You\'re all set!</string>
-    <!-- Final step: subtitle shown to the device owner. -->
+    <!-- FinishScreen subtitle for the primary user (device owner) on the final step. -->
     <string name="device_setup_done_desc">Your device is ready to use.</string>
-    <!-- Final step: subtitle shown instead of the above to a secondary user. -->
+    <!-- FinishScreen subtitle for a secondary user instead of the device subtitle; a user profile, not an account bio. -->
     <string name="profile_setup_done_desc">Your profile is ready to use.</string>
-    <!-- Final step: footer button that completes setup and leaves the wizard. -->
+    <!-- FinishScreen primary footer button completing setup; "Start" means begin using the device, not power on or launch an app. -->
     <string name="start">Start</string>
-    <!-- Final step: label of the checkbox offering to turn OEM unlocking back off. -->
+    <!-- FinishScreen checkbox label, owner and locked bootloader only; turn the OEM unlocking developer toggle back off. -->
     <string name="disable_oem_unlocking">Disable OEM unlocking</string>
-    <!-- Final step: supporting text under the "Disable OEM unlocking" checkbox. -->
+    <!-- FinishScreen supporting text under the Disable OEM unlocking checkbox. -->
     <string name="disable_oem_unlocking_desc">Recommended for device security.</string>
 
-    <!-- Welcome & bootloader steps: warning when the bootloader is unlocked. -->
+    <!-- WelcomeScreen notice and OemUnlockScreen subtitle when the bootloader is unlocked; security warning, do not soften. -->
     <string name="oem_unlocked_warning">Bootloader unlocked. OS isn\'t verified; attackers can read your data.</string>
-    <!-- Line introducing the bootloader locking instructions URL. -->
+    <!-- WelcomeScreen and OemUnlockScreen line introducing the lock-guide URL below it; the URL follows on the next line. -->
     <string name="visit_this_link_on_another_device">Lock guide on another device:</string>
-    <!-- The bootloader locking instructions URL. Shown as plain text, not a link: the device has no browser during setup. -->
+    <!-- WelcomeScreen and OemUnlockScreen plain-text URL, not tappable; no browser exists during setup. Value is not translated. -->
     <string name="oem_lock_url" translatable="false">grapheneos.org/UBL</string>
-    <!-- Bootloader step: heading. Shown after the welcome step when the bootloader is unlocked. -->
+    <!-- OemUnlockScreen heading when setup is diverted for an unlocked bootloader; lock is a verb, secure the bootloader. -->
     <string name="lock_your_bootloader">Lock your bootloader</string>
-    <!-- Bootloader step: supporting note below the unlocked-bootloader warning. -->
+    <!-- OemUnlockScreen body text below the unlocked-bootloader warning, before the consent checkbox. -->
     <string name="oem_unlock_fullscreen_desc">Don\'t store sensitive data. Locking later wipes all device data.</string>
-    <!-- Bootloader step: footer button that reboots straight into the bootloader. -->
+    <!-- OemUnlockScreen primary footer button; reboot into the bootloader so it can be locked. Noun: firmware boot menu. -->
     <string name="reboot_to_bootloader">Reboot to bootloader</string>
-    <!-- Bootloader step: footer button dismissing the warning. Disabled until the countdown ends and the risks are acknowledged. -->
+    <!-- OemUnlockScreen secondary footer button after countdown and consent; continue setup keeping the bootloader unlocked. -->
     <string name="continue_without_locking">Continue unlocked</string>
-    <!-- Bootloader step: the same button while the countdown runs. %d is the seconds remaining. -->
+    <!-- OemUnlockScreen secondary footer button during countdown; %d is seconds remaining. Same action as Continue unlocked. -->
     <string name="continue_without_locking_timer">Continue unlocked (%d)</string>
-    <!-- Bootloader step: label of the checkbox that must be ticked before setup can continue. -->
+    <!-- OemUnlockScreen consent checkbox label; must be ticked, after the countdown, before continuing unlocked. -->
     <string name="oem_unlock_ack_risks">I accept the security risks of an unlocked bootloader.</string>
-    <!-- Bootloader step: accessibility announcement once the countdown finishes and risks can be accepted to continue. -->
+    <!-- OemUnlockScreen polite live-region announcement when the countdown ends and consent can unlock Continue. -->
     <string name="oem_unlock_countdown_ready">Countdown complete. Accept the risks to continue.</string>
-    <!-- Welcome step: accessibility action label for the Accessibility settings button. -->
+    <!-- WelcomeScreen accessibility row click label (spoken action); open the setup-time assistive settings. -->
     <string name="open_accessibility_settings">Open accessibility settings</string>
-    <!-- Restore step: error shown when the restore handler cannot be launched. -->
+    <!-- MigrationStep messenger error when the backup restore handler cannot be launched on this device. -->
     <string name="restore_unavailable">Backup restore isn\'t available on this device.</string>
-    <!-- Gesture step: error shown when the gesture tutorial cannot be launched. -->
+    <!-- GesturesStep messenger error when the gesture tutorial cannot be launched on this device. -->
     <string name="gesture_tutorial_unavailable">Gesture tutorial isn\'t available on this device.</string>
-    <!-- Bootloader step: error shown when rebooting to the bootloader is refused. -->
+    <!-- SetupViewModel messenger error when rebooting to the bootloader is refused. -->
     <string name="reboot_to_bootloader_failed">Couldn\'t reboot to bootloader.</string>
 </resources>

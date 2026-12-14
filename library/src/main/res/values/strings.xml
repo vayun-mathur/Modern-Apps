@@ -1,14 +1,12 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- Shared library: Core utilities - App name placeholder, required by manifest, not user-visible -->
+    <!-- Fallback app label referenced as @string/app_name by app manifests; apps override it. 'App' = application (noun), not a brand name. -->
     <string name="app_name">App</string>
-
-    <!-- Shared daily-puzzle reminder, used by every game with a daily challenge -->
-    <!-- Notification channel name, shown in system notification settings. Noun -->
+    <!-- DailyPuzzleReminderWorker notification-channel name in system Settings; 'Daily puzzle reminder' = the daily nudge (noun) for a puzzle. -->
     <string name="daily_reminder_channel_name">Daily puzzle reminder</string>
-    <!-- Notification channel description, shown in system notification settings. Sentence -->
+    <!-- DailyPuzzleReminderWorker channel description in system Settings; 'played' = attempted today's puzzle game, 'today's puzzle' = daily challenge. -->
     <string name="daily_reminder_channel_description">A daily nudge when you haven\'t played today\'s puzzle.</string>
-    <!-- Reminder notification title. Sentence -->
+    <!-- DailyPuzzleReminder notification title; 'waiting' = ready for the player and still unfinished, 'Today's puzzle' = the daily challenge. -->
     <string name="daily_reminder_title">Today\'s puzzle is waiting</string>
-    <!-- Reminder notification body. %1$s = app name e.g. Wordmaker. Sentence -->
+    <!-- DailyPuzzleReminder notification body; %1$s = host game name (e.g. Wordmaker), 'finished' = completed the puzzle, not merely stopped playing. -->
     <string name="daily_reminder_text">You haven\'t finished today\'s <xliff:g id="app_name" example="Wordmaker">%1$s</xliff:g> puzzle yet.</string>
 </resources>

@@ -1,287 +1,348 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- DashboardScreen / launcher: App name. Noun, proper, displayed in TopAppBar -->
+    <!-- DashboardScreen/HubLoadingScreen: top-bar app name; hub=central games home (proper name), not wheel/network hub. -->
     <string name="app_name" translatable="false">GameHub</string>
-    <!-- MainActivity: Bottom-navigation tab label for the dashboard. Noun -->
+    <!-- MainActivity: bottom-nav home tab; home=start/dashboard screen, not a house. -->
     <string name="tab_home">Home</string>
-    <!-- MainActivity / GamesListScreen: Tab title and content description for Games list. Noun -->
+    <!-- MainActivity/GamesListScreen: bottom-nav/list title; games=video games, noun plural. -->
     <string name="tab_games">Games</string>
-    <!-- MainActivity: Bottom-navigation tab label for the achievements list. Noun -->
+    <!-- MainActivity: bottom-nav achievements tab; achievements=unlocked game milestones, noun plural. -->
     <string name="tab_achievements">Achievements</string>
-    <!-- MainActivity: Bottom-navigation tab label for the player profile. Noun -->
+    <!-- MainActivity: bottom-nav profile tab; profile=player identity page, noun. -->
     <string name="tab_profile">Profile</string>
-    <!-- ActivityFeedScreen / GameDetailScreen: Tab title for activity feed section. Noun -->
+    <!-- ActivityFeedScreen/GameDetailScreen: activity section/tab; activity=recent game events, noun. -->
     <string name="tab_activity">Activity</string>
-    <!-- StreakIndicator: Content description for streak icon. Noun -->
+    <!-- StreakIndicator: content description for streak icon; streak=consecutive playing days, not a stripe. -->
     <string name="streak">Streak</string>
-    <!-- DashboardScreen: Section header for continue playing recent games list. Verb phrase -->
+    <!-- DashboardScreen: section header for recently played games; continue=resume playing, verb phrase. -->
     <string name="continue_playing">Continue playing</string>
-    <!-- DashboardScreen: Section header for recent activity list. Noun phrase -->
+    <!-- DashboardScreen: section header; recent activity=latest game events, noun phrase. -->
     <string name="recent_activity">Recent activity</string>
-    <!-- GamesListScreen: Sort dropdown option by last played time. Noun phrase -->
+    <!-- GamesListScreen: sort-menu option; last played=most recently played (time), not final. -->
     <string name="sort_last_played">Last played</string>
-    <!-- GamesListScreen: Sort dropdown option by most played time. Noun phrase -->
+    <!-- GamesListScreen: sort-menu option; most played=greatest playtime/count. -->
     <string name="sort_most_played">Most played</string>
-    <!-- GamesListScreen: Sort dropdown option by completion percentage. Noun -->
+    <!-- GamesListScreen: sort-menu option; completion=achievement completion percentage, noun. -->
     <string name="sort_completion">Completion</string>
-    <!-- AchievementsScreen: Filter chip for locked achievements. Adjective -->
+    <!-- AchievementsScreen: filter chip; locked=achievement not yet earned, not physically locked. -->
     <string name="filter_locked">Locked</string>
-    <!-- AchievementsScreen: Filter chip for unlocked achievements. Adjective -->
+    <!-- AchievementsScreen: filter chip; unlocked=achievement already earned. -->
     <string name="filter_unlocked">Unlocked</string>
-    <!-- GameCard / GameDetailScreen: Badge/label indicating game SDK registered and installed. Adjective -->
+    <!-- GameCard/GameDetailScreen: badge; installed=game app present on device, adjective. -->
     <string name="installed">Installed</string>
-    <!-- GameCard / GameDetailScreen: Label when game not registered/installed. Adjective phrase -->
+    <!-- GameCard/GameDetailScreen: badge; not installed=game app absent from device. -->
     <string name="not_installed">Not installed</string>
-    <!-- MainActivity: Content description for achievements tab. Noun -->
+    <!-- Dashboard/ProfileScreen: stat-card label; achievements=earned milestones count, noun plural. -->
     <string name="achievements_for">Achievements</string>
-    <!-- ProfileScreen: Label for avatar picker field. Noun -->
+    <!-- ProfileScreen edit dialog: label above avatar picker; avatar=profile icon/character, noun. -->
     <string name="avatar">Avatar</string>
-
-    <!-- AchievementsScreen: Filter chip for all games aggregated view. Noun phrase -->
+    <!-- AchievementsScreen: filter chip for every game combined; all games=aggregate view. -->
     <string name="all_games">All games</string>
-    <!-- AchievementsScreen: Empty state when filter yields no results. Sentence -->
+    <!-- AchievementsScreen: empty state when achievement filter matches none; sentence. -->
     <string name="no_matching_achievements">No matching achievements</string>
-    <!-- ActivityFeedScreen: Empty feed message. Short phrase -->
+    <!-- ActivityFeedScreen: empty-feed title; no activity yet= nothing recorded so far. -->
     <string name="no_activity_yet_start_playing_games_to_s">No activity yet</string>
-    <!-- DashboardScreen: Button to see all items in section (recent activity, continue playing). Verb phrase -->
+    <!-- DashboardScreen: button expanding a dashboard section; see all=view full list, verb phrase. -->
     <string name="see_all">See all</string>
-    <!-- DashboardScreen: Empty activity card message. Short sentence -->
+    <!-- DashboardScreen: empty activity card; invites playing a game, short sentence. -->
     <string name="no_activity_yet_play_a_game">No activity yet — play a game</string>
-    <!-- GameCard: Playtime and sessions summary. %1$s = formatted playtime e.g. 2h 15m, %2$s = session count e.g. 5. Noun phrase with bullet -->
+    <!-- GameCard: playtime + session count line; %1$s=playtime (2h 15m), %2$s=session count; play=game play. -->
     <string name="playtime_sessions">Playtime: <xliff:g id="playtime" example="2h 15m">%1$s</xliff:g> • <xliff:g id="sessions" example="5">%2$s</xliff:g> sessions</string>
-    <!-- GameCard: Achievements progress. %1$s = unlocked count e.g. 3, %2$s = total count e.g. 10. Noun with fraction -->
+    <!-- GameCard: achievements progress; %1$s=unlocked count, %2$s=total count. -->
     <string name="achievements_2">Achievements: <xliff:g id="unlocked" example="3">%1$s</xliff:g>/<xliff:g id="total" example="10">%2$s</xliff:g></string>
-    <!-- GameCard: Compact daily-puzzle streak label. %1$s = current streak days e.g. 5, %2$s = longest streak days e.g. 12. Noun phrase -->
+    <!-- GameCard: daily streak line; %1$s=current streak days, %2$s=best/longest days; streak=consecutive days. -->
     <string name="daily_streak_days">Daily streak: <xliff:g id="current" example="5">%1$s</xliff:g> (best <xliff:g id="best" example="12">%2$s</xliff:g>)</string>
-    <!-- GameDetailScreen: Game not found null state. Sentence -->
+    <!-- GameDetailScreen: missing-game state title; game not found, sentence. -->
     <string name="game_not_found">Game not found</string>
-    <!-- GameDetailScreen: Section header for achievements with progress. %1$s = unlocked e.g. 3, %2$s = total e.g. 10. Noun -->
+    <!-- GameDetailScreen: achievements section header; %1$s=unlocked, %2$s=total; achievements=milestones. -->
     <string name="achievements">Achievements <xliff:g id="unlocked" example="3">%1$s</xliff:g>/<xliff:g id="total" example="10">%2$s</xliff:g></string>
-    <!-- GameDetailScreen: Section header for recent play sessions. Noun phrase -->
+    <!-- GameDetailScreen: section header; recent sessions=latest play sessions, not login sessions. -->
     <string name="recent_sessions">Recent Sessions</string>
-    <!-- ProfileScreen: Section header for stats cards. Noun -->
+    <!-- ProfileScreen: statistics section header; stats=player statistics, noun plural. -->
     <string name="stats">Stats</string>
-    <!-- ProfileScreen: Section header for level table showing progression. Noun phrase -->
+    <!-- ProfileScreen: XP level table header; level=progression rank, not flatness. -->
     <string name="level_table">Level table</string>
-    <!-- ProfileScreen: Row in level table. %1$s = level number e.g. 5, %2$s = level title e.g. Beginner, %3$s = optional marker like (you) or empty. Noun phrase with title -->
+    <!-- ProfileScreen level-table row; %1$s=level number, %2$s=level title, %3$s=' (you)' marker or empty. -->
     <string name="level_2">Level <xliff:g id="level" example="5">%1$s</xliff:g> — <xliff:g id="title" example="Beginner">%2$s</xliff:g><xliff:g id="you_marker" example=" (you)">%3$s</xliff:g></string>
-    <!-- ProfileScreen / XpProgressBar: XP display. %1$s = XP or level XP amount e.g. 1500 or 500. Noun -->
+    <!-- ProfileScreen/XpProgressBar: XP amount label; %1$s=XP amount; XP=experience points. -->
     <string name="xp"><xliff:g id="xp_amount" example="1500">%1$s</xliff:g> XP</string>
-    <!-- ProfileScreen: Button / section to edit profile name and avatar. Verb phrase -->
+    <!-- ProfileScreen: edit-profile dialog/button; edit profile=change name/avatar, verb phrase. -->
     <string name="edit_profile">Edit profile</string>
-    <!-- ProfileScreen: Text field label for display name input. Noun phrase -->
+    <!-- ProfileScreen/ControllerPad: text-field label; display name=name shown to others, noun phrase. -->
     <string name="display_name">Display name</string>
-    <!-- SettingsScreen: Section header for data management. Noun -->
+    <!-- SettingsScreen: data-management section header; data=stored app data, noun. -->
     <string name="data">Data</string>
-    <!-- SettingsScreen: Button to clear cache. Verb phrase -->
+    <!-- SettingsScreen: destructive action title; clear cache=delete cached data (clear=empty, verb), not transparent. -->
     <string name="clear_cache">Clear cache</string>
-    <!-- SettingsScreen: Confirmation dialog body warning deletion of cached data. Short sentence -->
+    <!-- SettingsScreen: clear-cache confirmation body; deletes cached games/achievements/activity. -->
     <string name="this_will_delete_all_cached_games_achiev">Deletes cached games, achievements, and activity.</string>
-    <!-- StreakIndicator: Text showing current streak. %1$s = streak days count as string e.g. 5. Noun phrase -->
+    <!-- StreakIndicator: current streak text; %1$s=streak days; streak=consecutive days played. -->
     <string name="day_streak"><xliff:g id="streak_days" example="5">%1$s</xliff:g> day streak</string>
-    <!-- StreakIndicator: Longest streak display. %1$s = longest days count as string e.g. 12. Noun phrase -->
+    <!-- StreakIndicator: longest streak text; %1$s=longest consecutive days; longest=best streak. -->
     <string name="longest_days">Longest: <xliff:g id="days" example="12">%1$s</xliff:g> days</string>
-
-    <!-- AchievementRow: Spoken state of an achievement's icon / visible badge on locked rows. Adjective -->
+    <!-- AchievementRow: TalkBack/badge for earned achievement; unlocked=earned, adjective. -->
     <string name="achievement_unlocked">Unlocked</string>
+    <!-- AchievementRow: badge on locked row; locked=not yet earned, adjective. -->
     <string name="achievement_locked">Locked</string>
-    <!-- ActivityItem: Spoken name of an activity-feed entry's icon (TalkBack). Noun phrases -->
+    <!-- ActivityItem: TalkBack icon name for achievement event; achievement unlocked=milestone earned. -->
     <string name="activity_type_achievement">Achievement unlocked</string>
+    <!-- ActivityItem: TalkBack icon name; level up=XP progression increase, noun phrase. -->
     <string name="activity_type_level_up">Level up</string>
+    <!-- ActivityItem: TalkBack icon name; game added=game registered in hub. -->
     <string name="activity_type_game_added">Game added</string>
+    <!-- ActivityItem: TalkBack icon name; play session=one game-playing period, not login session. -->
     <string name="activity_type_session">Play session</string>
+    <!-- ActivityItem: TalkBack icon name; first play=first time a game was played. -->
     <string name="activity_type_first_play">First play</string>
+    <!-- ActivityItem: TalkBack icon name; game launched=game app opened. -->
     <string name="activity_type_launched">Game launched</string>
+    <!-- ActivityItem: TalkBack fallback icon name; activity=generic game event, noun. -->
     <string name="activity_type_other">Activity</string>
-
-    <!-- AchievementRow: Badge showing XP reward for achievement. %1$s = XP amount as string e.g. 50. Noun phrase -->
+    <!-- AchievementRow: XP reward badge; %1$s=XP amount; XP=experience points. -->
     <string name="xp_1">+<xliff:g id="xp" example="50">%1$s</xliff:g> XP</string>
-    <!-- AchievementRow: Hint for secret achievement hidden. Imperative sentence encouraging play -->
+    <!-- AchievementRow: hint under secret locked achievement; keep playing to reveal, imperative. -->
     <string name="keep_playing_to_reveal">Keep playing to reveal</string>
-    <!-- AchievementRow / GameDetailScreen: Label when achievement/session completed. Adjective/verb status -->
+    <!-- AchievementRow/GameDetailScreen: completed status; completed=finished/done, not merely unlocked. -->
     <string name="completed">Completed!</string>
-    <!-- DashboardScreen: Fallback display name when profile null. Noun generic player -->
+    <!-- Dashboard/Profile/ControllerPad: fallback display name; player=game player (person), not media player. -->
     <string name="player">Player</string>
-    <!-- GameDetailScreen: Play button including game name. %1$s = game display name e.g. Solitaire. Verb phrase CTA -->
+    <!-- GameCard/GameDetail/DiscoverGameCard: play button + TalkBack label; %1$s=game name; play=launch/play game (verb), not media playback. -->
     <string name="play_1">Play <xliff:g id="game_name" example="Solitaire">%1$s</xliff:g></string>
-    <!-- GameCard / GameDetailScreen: Button (and its TalkBack label) that opens a missing game's store listing. %1$s = game display name e.g. Solitaire. Verb phrase CTA -->
+    <!-- GameCard/GameDetail/DiscoverGameCard: install button + TalkBack label; %1$s=game name; install=add app to device. -->
     <string name="install_game">Install <xliff:g id="game_name" example="Solitaire">%1$s</xliff:g></string>
-    <!-- Snackbar when Play/Install finds neither the game nor any app store. %1$s = game display name e.g. Solitaire. Short sentence -->
+    <!-- RememberGameOpener: snackbar; %1$s=game name; game not installed and no app store found. -->
     <string name="game_unavailable"><xliff:g id="game_name" example="Solitaire">%1$s</xliff:g> isn\'t installed and no store was found.</string>
-    <!-- GameDetailScreen: Badge for session currently in progress (no end time). Adjective phrase -->
+    <!-- GameDetailScreen: badge for open play session; in progress=currently running, session=play period. -->
     <string name="session_in_progress">In progress</string>
-    <!-- GamesListScreen: Empty state when search query matches no games. Sentence -->
+    <!-- GamesListScreen: search empty state; no games match the query. -->
     <string name="no_matching_games">No matching games</string>
-    <!-- GamesListScreen: First-run message above the list of games to install. Keep "No games registered" first (UI tests match it) -->
+    <!-- GamesListScreen: first-run empty state; keep 'No games registered' first (UI tests match it). -->
     <string name="no_games_registered_yet_install">No games registered yet — play or install one below.</string>
-    <!-- DashboardScreen: First-run button that opens the Games tab's install list. Verb phrase -->
+    <!-- DashboardScreen: first-run button opening Games tab install list; browse=look through, verb. -->
     <string name="browse_games">Browse games</string>
-    <!-- DiscoverGameCard: Short button label to install a missing game (Play reuses library/ui's "play"). Verb -->
+    <!-- DiscoverGameCard: short install button; install=add missing game app to device, verb. -->
     <string name="install">Install</string>
-    <!-- ProfileScreen: Suffix when showing own level in table. Includes leading space, e.g. (you). Pronoun marker -->
+    <!-- ProfileScreen level table: suffix marking own level, includes leading space; you=the current player, pronoun. -->
     <string name="you"> (you)</string>
-    <!-- XpProgressBar: Level header with title. %1$s = level number as string e.g. 5, %2$s = level title e.g. Adventurer. Noun phrase -->
+    <!-- XpProgressBar: level header; %1$s=level number, %2$s=level title; level=progression rank. -->
     <string name="level_3">Level <xliff:g id="level" example="5">%1$s</xliff:g> • <xliff:g id="title" example="Adventurer">%2$s</xliff:g></string>
-    <!-- XpProgressBar: Progress to next level. %1$s = XP needed as string e.g. 200, %2$s = next level number as string e.g. 6. Noun phrase -->
+    <!-- XpProgressBar: progress text; %1$s=XP still needed, %2$s=next level number; L=level abbreviation. -->
     <string name="xp_to_l"><xliff:g id="needed_xp" example="200">%1$s</xliff:g> XP to L<xliff:g id="next_level" example="6">%2$s</xliff:g></string>
-    <!-- XpProgressBar: Total XP display. %1$s = total XP as string e.g. 1500. Noun phrase -->
+    <!-- XpProgressBar: total XP text; %1$s=total XP amount; total=cumulative. -->
     <string name="xp_total"><xliff:g id="total_xp" example="1500">%1$s</xliff:g> XP total</string>
-    <!-- XpProgressBar: Next level XP requirement. %1$s = XP amount for next level as string e.g. 2000. Noun phrase -->
+    <!-- XpProgressBar: next-level requirement; %1$s=XP needed for next level; next=following level. -->
     <string name="next_xp">Next: <xliff:g id="xp_needed" example="2000">%1$s</xliff:g> XP</string>
-
+    <!-- Dashboard/GameDetail/ProfileScreen: stat-card label; playtime=total time spent playing, noun. -->
     <string name="playtime">Playtime</string>
+    <!-- GameDetail/ProfileScreen: stat-card label; sessions=play sessions count, not login sessions. -->
     <string name="sessions">Sessions</string>
+    <!-- ProfileScreen: stat-card label; XP=experience points abbreviation, noun. -->
     <string name="xp_2">XP</string>
+    <!-- ProfileScreen: stat-card label; best streak=longest run of consecutive playing days. -->
     <string name="best_streak">Best streak</string>
+    <!-- GameDetailScreen: stat-card label for last-played time; last=most recent, not final. -->
     <string name="last">Last</string>
-    <!-- GameDetailScreen: Fallback value when a game has never been played. Adverb -->
+    <!-- GameDetailScreen: fallback last-played value; never=not played at any time, adverb. -->
     <string name="never">Never</string>
-
-    <!-- ProfileScreen: Human-readable avatar option labels in the edit profile dialog. Nouns -->
+    <!-- ProfileScreen avatar picker: person icon label; person=human figure, noun. -->
     <string name="avatar_person">Person</string>
+    <!-- ProfileScreen avatar picker: game-controller icon label; controller=gamepad, not manager. -->
     <string name="avatar_controller">Controller</string>
+    <!-- ProfileScreen avatar picker: trophy icon label; trophy=achievement prize/cup, noun. -->
     <string name="avatar_trophy">Trophy</string>
+    <!-- ProfileScreen avatar picker: shield icon label; shield=protective emblem, noun. -->
     <string name="avatar_shield">Shield</string>
+    <!-- ProfileScreen avatar picker: star icon label; star=star shape, not celebrity. -->
     <string name="avatar_star">Star</string>
+    <!-- ProfileScreen avatar picker: bolt icon label; bolt=lightning bolt, not fastener or running away. -->
     <string name="avatar_bolt">Bolt</string>
+    <!-- ProfileScreen avatar picker: flame icon label; fire=flame, noun. -->
     <string name="avatar_fire">Fire</string>
+    <!-- ProfileScreen avatar picker: rocket icon label; rocket=spacecraft, noun. -->
     <string name="avatar_rocket">Rocket</string>
+    <!-- ProfileScreen avatar picker: diamond icon label; diamond=gem/diamond shape, noun. -->
     <string name="avatar_diamond">Diamond</string>
+    <!-- ProfileScreen avatar picker: face/psychology icon label; face=human face, noun. -->
     <string name="avatar_face">Face</string>
+    <!-- ProfileScreen avatar picker: lightbulb icon label; idea=concept (lightbulb symbol), noun. -->
     <string name="avatar_idea">Idea</string>
+    <!-- ProfileScreen avatar picker: school/book icon label; book=reading book, noun. -->
     <string name="avatar_book">Book</string>
+    <!-- ProfileScreen avatar picker: premium/badge icon label; badge=emblem/insignia, noun. -->
     <string name="avatar_badge">Badge</string>
+    <!-- ProfileScreen avatar picker: bed icon label; rest=sleep/relaxation (bed symbol), noun. -->
     <string name="avatar_rest">Rest</string>
-
-    <!-- Kart detail: opens the hub-hosted phone controller for the TV game. -->
+    <!-- GameDetail/PlayOnTvScreen: button/screen title; play on TV=start phone-controller for TV game, play=game play. -->
     <string name="play_on_tv">Play on TV</string>
-    <!-- Dashboard: generic phone-as-controller entry; lists any TV game lobby on the LAN. -->
+    <!-- DashboardScreen: phone-as-controller entry; connect to TV=link phone to television, verb phrase. -->
     <string name="connect_to_tv">Connect to TV</string>
-    <!-- Dashboard: explains the generic controller entry. -->
+    <!-- DashboardScreen: subtitle under Connect to TV; phone used as TV game controller. -->
     <string name="connect_to_tv_subtitle">Use this phone as a TV controller</string>
-
-    <!-- MainActivity / YuuScreen: Tab label and screen title for the Yuu avatar plaza (dev builds). Noun -->
+    <!-- MainActivity/YuuScreen: tab and screen title; Yuu=custom avatar character (proper coined name), noun. -->
     <string name="tab_yuu">Yuu</string>
-    <!-- ControllerPad ("Play on TV", phone as a TV game controller). -->
-    <!-- Error after a failed connection to a TV. Short sentence -->
+    <!-- ControllerPad: connection error; couldn't reach TV, check Wi-Fi and retry; pad=game controller. -->
     <string name="pad_connect_failed">Couldn\'t reach that TV — check Wi-Fi and retry.</string>
-    <!-- Error when the local-network permission is denied. Short sentence -->
+    <!-- ControllerPad: permission error; allow local-network access in Settings, then rescan. -->
     <string name="pad_local_network_blocked">Allow local-network access in Settings, then rescan.</string>
-    <!-- Status while searching for TVs. Short phrase -->
+    <!-- ControllerPad: discovery status; looking for TVs on this Wi-Fi; looking=searching. -->
     <string name="pad_looking">Looking for TVs on this Wi-Fi…</string>
-    <!-- Under a found TV's name. %1$s = game name e.g. Kart. Phrase -->
+    <!-- ControllerPad: under found TV name; %1$s=game name; hosting=TV running/hosting that game. -->
     <string name="pad_hosting">Hosting <xliff:g id="game_name" example="Kart">%1$s</xliff:g></string>
-    <!-- Button to connect to a found TV. Verb -->
+    <!-- ControllerPad: button for found TV; connect=join/link to TV, verb. -->
     <string name="pad_connect">Connect</string>
-    <!-- Under a found game: seats taken of seats offered. %1$d = drivers seated, %2$d = capacity. Phrase -->
+    <!-- ControllerPad: lobby capacity line; %1$d=drivers seated, %2$d=capacity; drivers=race-game players. -->
     <string name="pad_lobby_count"><xliff:g id="seated" example="2">%1$d</xliff:g> of <xliff:g id="capacity" example="8">%2$d</xliff:g> drivers</string>
-    <!-- Button on a full open game: visible but disabled. Label -->
+    <!-- ControllerPad: disabled button on full lobby; full=no seats left, adjective (lobby full). -->
     <string name="pad_full">Full</string>
-    <!-- Button to search for TVs again. Verb -->
+    <!-- ControllerPad: button to search again; rescan=search for TVs again, verb. -->
     <string name="pad_rescan">Rescan</string>
-    <!-- Pairing prompt. %1$d = number of digits e.g. 6. Short imperative -->
+    <!-- ControllerPad: pairing prompt (plurals); %1$d=digit count; enter TV pairing digit(s). -->
     <plurals name="pad_pin_prompt">
         <item quantity="one">Enter the <xliff:g id="digits" example="1">%1$d</xliff:g> digit on the TV</item>
         <item quantity="other">Enter the <xliff:g id="digits" example="6">%1$d</xliff:g> digits on the TV</item>
     </plurals>
-    <!-- Field label for the pairing code input. Noun phrase -->
+    <!-- ControllerPad: pairing-code field label; code=numeric pairing code, noun phrase. -->
     <string name="pad_code_label">Pairing code</string>
-    <!-- Button to submit the pairing code. Verb -->
+    <!-- ControllerPad: submit pairing code button; pair=connect phone to TV (verb), not a set of two. -->
     <string name="pad_pair">Pair</string>
-    <!-- After pairing: seats already taken in lobby. %1$d = seats taken e.g. 2. Short phrase -->
+    <!-- ControllerPad: after pairing (plurals); %1$d=seats taken; paired=connected, seat=lobby place. -->
     <plurals name="pad_paired_seats_taken">
         <item quantity="one">Paired • <xliff:g id="seats" example="1">%1$d</xliff:g> seat taken</item>
         <item quantity="other">Paired • <xliff:g id="seats" example="2">%1$d</xliff:g> seats taken</item>
     </plurals>
-    <!-- Button to take a seat in the lobby. Verb phrase -->
+    <!-- ControllerPad: lobby button; join game=take a seat in the game, verb phrase. -->
     <string name="pad_join">Join game</string>
-    <!-- Lobby roster. %1$s = comma-separated player names e.g. Ada, Grace. Phrase -->
+    <!-- ControllerPadPane: roster line; %1$s=comma-separated player names; lobby=game waiting room, not hotel lobby. -->
     <string name="pad_lobby">Lobby: <xliff:g id="players" example="Ada, Grace">%1$s</xliff:g></string>
-    <!-- Shown while a race is running. Short phrase -->
+    <!-- ControllerPadPane: status during race; race in progress, joining locked; race=car race. -->
     <string name="pad_race_live">Race in progress — joining locked</string>
-    <!-- Debug-ish readout of the last rumble. %1$d = milliseconds e.g. 120. Phrase -->
+    <!-- ControllerPadPane: debug readout; %1$d=rumble duration ms; rumble=controller vibration/haptics. -->
     <string name="pad_rumble">Rumble: <xliff:g id="ms" example="120">%1$d</xliff:g> ms</string>
-    <!-- Button to leave the lobby. Verb -->
+    <!-- ControllerPadPane: leave-lobby button; leave=exit the game lobby, verb. -->
     <string name="pad_leave">Leave</string>
-    <!-- TalkBack names of the arrow-glyph D-pad buttons. Directions -->
+    <!-- ControllerPadPane: TalkBack name for up D-pad button; up=direction, arrow button. -->
     <string name="pad_dpad_up">Up</string>
+    <!-- ControllerPadPane: TalkBack name for left D-pad button; left=direction, arrow button. -->
     <string name="pad_dpad_left">Left</string>
+    <!-- ControllerPadPane: TalkBack name for down D-pad button; down=direction, arrow button. -->
     <string name="pad_dpad_down">Down</string>
+    <!-- ControllerPadPane: TalkBack name for right D-pad button; right=direction (not correct), arrow button. -->
     <string name="pad_dpad_right">Right</string>
-
-    <!-- YuuScreen: Empty state title when no Yuus exist yet. Sentence -->
+    <!-- YuuScreen: empty-state title; no Yuus yet=no avatar characters created. -->
     <string name="yuu_empty_title">No Yuus yet</string>
-    <!-- YuuScreen: Empty state body inviting creation. Short phrase -->
+    <!-- YuuScreen: empty-state body; tap + to create a Yuu (avatar character). -->
     <string name="yuu_empty_body">Tap + to create a Yuu</string>
-    <!-- YuuScreen: Overflow menu edit action. Verb -->
+    <!-- YuuScreen: overflow-menu edit action; edit=modify a Yuu, verb. -->
     <string name="yuu_edit">Edit</string>
-    <!-- YuuScreen: Overflow menu duplicate action. Verb -->
+    <!-- YuuScreen: overflow-menu duplicate action; duplicate=make a copy of a Yuu, verb. -->
     <string name="duplicate">Duplicate</string>
-    <!-- YuuScreen: Overflow menu action linking a Yuu as the profile avatar. Verb phrase -->
+    <!-- YuuScreen: overflow-menu action; set this Yuu as the profile avatar, verb phrase. -->
     <string name="set_as_profile_avatar">Set as profile avatar</string>
-    <!-- YuuScreen: Overflow menu action unlinking the profile Yuu. Verb phrase -->
+    <!-- YuuScreen: overflow-menu action; unlink Yuu from profile avatar, verb phrase. -->
     <string name="remove_profile_avatar">Remove profile avatar</string>
-    <!-- YuuScreen: Label marking the Yuu linked as profile avatar. Noun phrase -->
+    <!-- YuuScreen: badge on linked Yuu; profile avatar=Yuu used as profile picture, noun phrase. -->
     <string name="profile_avatar">Profile avatar</string>
-    <!-- YuuEditorScreen: Error when the name field is blank. Sentence -->
+    <!-- YuuEditorScreen: blank-name error; give your Yuu a name, sentence. -->
     <string name="yuu_name_required">Give your Yuu a name</string>
-    <!-- YuuEditorScreen: Category labels. Nouns -->
+    <!-- YuuEditorScreen: category tab; face=facial features category, noun. -->
     <string name="yuu_cat_face">Face</string>
+    <!-- YuuEditorScreen: category tab; body=body features category, noun. -->
     <string name="yuu_cat_body">Body</string>
+    <!-- YuuEditorScreen: category tab; hair=head hair category, noun. -->
     <string name="yuu_cat_hair">Hair</string>
+    <!-- YuuEditorScreen: category tab; eyes=eye features category, noun plural. -->
     <string name="yuu_cat_eyes">Eyes</string>
+    <!-- YuuEditorScreen: category tab; brows=eyebrows category, noun plural. -->
     <string name="yuu_cat_brows">Brows</string>
+    <!-- YuuEditorScreen: category tab; nose=nose feature category, noun. -->
     <string name="yuu_cat_nose">Nose</string>
+    <!-- YuuEditorScreen: category tab; mouth=mouth feature category, noun. -->
     <string name="yuu_cat_mouth">Mouth</string>
+    <!-- YuuEditorScreen: category tab; extras=optional add-ons (glasses/beard/etc.), noun plural. -->
     <string name="yuu_cat_extras">Extras</string>
-    <!-- YuuEditorScreen: Section labels. Noun phrases -->
+    <!-- YuuEditorScreen: section label; face shape=outline shape of face, noun phrase. -->
     <string name="yuu_face_shape">Face shape</string>
+    <!-- YuuEditorScreen: section label; skin tone=skin colour shade, noun phrase. -->
     <string name="yuu_skin_tone">Skin tone</string>
+    <!-- YuuEditorScreen: slider label; ear size=size of ears (slider). -->
     <string name="yuu_ear_size">Ear size</string>
+    <!-- YuuEditorScreen: section label; hairstyle=style of head hair (one word sense). -->
     <string name="yuu_hair_style">Hairstyle</string>
+    <!-- YuuEditorScreen: section label; hair color=colour of head hair. -->
     <string name="yuu_hair_color">Hair color</string>
+    <!-- YuuEditorScreen: section label; eyes=eye style choice (label text is 'Eyes'). -->
     <string name="yuu_eye_style">Eyes</string>
+    <!-- YuuEditorScreen: section label; eye color=iris colour. -->
     <string name="yuu_eye_color">Eye color</string>
+    <!-- YuuEditorScreen: slider label; size=eye size (Size under Eyes). -->
     <string name="yuu_eye_size">Size</string>
+    <!-- YuuEditorScreen: slider label; spacing=distance between eyes. -->
     <string name="yuu_eye_spacing">Spacing</string>
+    <!-- YuuEditorScreen: slider label; height=vertical position of eyes. -->
     <string name="yuu_eye_height">Height</string>
+    <!-- YuuEditorScreen: slider label; rotation=eye tilt angle. -->
     <string name="yuu_eye_rotation">Rotation</string>
+    <!-- YuuEditorScreen: section label; eyebrows=brow style choice (label is 'Eyebrows'). -->
     <string name="yuu_brow_style">Eyebrows</string>
+    <!-- YuuEditorScreen: section label; brow color=eyebrow colour. -->
     <string name="yuu_brow_color">Brow color</string>
+    <!-- YuuEditorScreen: slider label; brow height=vertical position of eyebrows. -->
     <string name="yuu_brow_height">Brow height</string>
+    <!-- YuuEditorScreen: slider label; brow rotation=eyebrow tilt angle. -->
     <string name="yuu_brow_rotation">Brow rotation</string>
+    <!-- YuuEditorScreen: section label; nose=nose style choice (label is 'Nose'). -->
     <string name="yuu_nose_style">Nose</string>
+    <!-- YuuEditorScreen: slider label; nose height=vertical position of nose. -->
     <string name="yuu_nose_height">Nose height</string>
+    <!-- YuuEditorScreen: section label; mouth=mouth style choice (label is 'Mouth'). -->
     <string name="yuu_mouth_style">Mouth</string>
+    <!-- YuuEditorScreen: section label; mouth color=mouth/lip colour. -->
     <string name="yuu_mouth_color">Mouth color</string>
+    <!-- YuuEditorScreen: slider label; mouth size=size of mouth. -->
     <string name="yuu_mouth_size">Mouth size</string>
+    <!-- YuuEditorScreen: slider label; mouth height=vertical position of mouth. -->
     <string name="yuu_mouth_height">Mouth height</string>
+    <!-- YuuEditorScreen: extras label; glasses=eyeglasses/spectacles, noun plural. -->
     <string name="yuu_glasses">Glasses</string>
+    <!-- YuuEditorScreen: extras label; facial hair=beard/moustache, noun phrase. -->
     <string name="yuu_beard">Facial hair</string>
+    <!-- YuuEditorScreen: extras label; beauty mark=small mole on skin, not animal/spy mole. -->
     <string name="yuu_mole">Beauty mark</string>
+    <!-- YuuEditorScreen: extras label; wrinkles=skin lines, noun plural. -->
     <string name="yuu_wrinkles">Wrinkles</string>
+    <!-- YuuEditorScreen: extras label; blush=rosy cheek colouring, noun. -->
     <string name="yuu_blush">Blush</string>
-    <!-- YuuEditorScreen: Body category labels. Nouns -->
+    <!-- YuuEditorScreen: body slider; height=character body height (tallness). -->
     <string name="yuu_body_height">Height</string>
+    <!-- YuuEditorScreen: body slider; weight=character body weight/build. -->
     <string name="yuu_body_weight">Weight</string>
-    <!-- Yuu pose gallery label. Noun -->
+    <!-- YuuEditorScreen: pose gallery label; pose=character body posture, noun. -->
     <string name="yuu_pose">Pose</string>
-    <!-- LevelBadge: Spoken level label for TalkBack. %1$d = level number e.g. 4. Noun phrase -->
+    <!-- LevelBadge: TalkBack level label; %1$d=level number; level=progression rank. -->
     <string name="level_badge_cd">Level <xliff:g id="level" example="4">%1$d</xliff:g></string>
-    <!-- ControllerPadPane: Spoken label for the analog joystick canvas. Noun phrase -->
+    <!-- ControllerPadPane: TalkBack label for joystick; analog stick=thumb joystick, pad=controller. -->
     <string name="pad_analog_stick">Analog stick</string>
-    <!-- YuuEditorScreen: Spoken label for color swatch choices. %1$s = section label e.g. Hair color, %2$d = 1-based index -->
+    <!-- YuuEditorScreen: TalkBack swatch label; %1$s=section label, %2$d=1-based option index. -->
     <string name="yuu_color_option"><xliff:g id="label" example="Hair color">%1$s</xliff:g> option <xliff:g id="index" example="1">%2$d</xliff:g></string>
-    <!-- YuuEditorScreen: Spoken label for 3D variant choices. %1$s = section label e.g. Face shape, %2$d = 1-based index -->
+    <!-- YuuEditorScreen: TalkBack variant label; %1$s=section label, %2$d=1-based index; style=variant. -->
     <string name="yuu_variant_option"><xliff:g id="label" example="Face shape">%1$s</xliff:g> style <xliff:g id="index" example="1">%2$d</xliff:g></string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- AchievementsScreen: filter chip; all=every achievement/game (filter), adjective/pronoun sense. -->
     <string name="all">All</string>
+    <!-- ProfileScreen edit dialog: dismiss button; cancel=discard changes/close without saving, verb. -->
     <string name="cancel">Cancel</string>
+    <!-- SettingsScreen: clear-cache confirmation button; clear=empty/delete cache (verb), not transparent. -->
     <string name="clear">Clear</string>
+    <!-- YuuScreen: overflow-menu delete action; delete=permanently remove a Yuu, verb. -->
     <string name="delete">Delete</string>
+    <!-- GamesListScreen sort option / YuuEditor name field: name=display name; sort sense vs field label, noun. -->
     <string name="name">Name</string>
+    <!-- YuuEditorScreen: first variant cell; none=no variant/feature selected, pronoun (not zero people). -->
     <string name="none">None</string>
+    <!-- DiscoverGameCard: short play button; play=start/play the game (verb), not media playback or theatre play. -->
     <string name="play">Play</string>
+    <!-- ProfileScreen edit dialog: confirm button; save=keep profile changes, verb. -->
     <string name="save">Save</string>
+    <!-- Achievements/GamesListScreen: search-field placeholder; search=find by text, verb/noun placeholder. -->
     <string name="search">Search</string>
+    <!-- SettingsScreen: screen title; settings=app configuration options, noun plural. -->
     <string name="settings">Settings</string>
 </resources>

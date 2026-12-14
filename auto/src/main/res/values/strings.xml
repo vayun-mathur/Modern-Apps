@@ -1,205 +1,314 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- Launcher and title. -->
+    <!-- Launcher/app title in AutoScreen and manifest. "Auto" here means the car-projection app, not automatic. -->
     <string name="app_name">Auto</string>
 
-    <!-- Connection status card. -->
+    <!-- AutoScreen: connection status card heading. "Connection" here means the phone-to-car head-unit link, not internet. -->
     <string name="connection">Connection</string>
+    <!-- AutoScreen: connection status when no car head unit is linked. -->
     <string name="state_disconnected">Not connected to a car</string>
+    <!-- AutoScreen: connection status while the phone-to-car link is being established. -->
     <string name="state_connecting">Connecting…</string>
-    <!-- %1$s is the car name reported by the head unit. -->
+    <!-- AutoScreen: connection status projecting the phone UI to the named car. %1$s is the car name from the head unit. -->
     <string name="state_projecting">Projecting to <xliff:g example="Pioneer" id="car">%1$s</xliff:g></string>
+    <!-- AutoScreen: connection status when the car head unit refuses this phone. -->
     <string name="state_rejected">Car rejected this phone</string>
 
-    <!-- Session status card. -->
+    <!-- SessionCard: heading for the live projection-session statistics card. -->
     <string name="session_headline">Session</string>
-    <!-- %1$d × %2$d resolution, %3$d fps, %4$d config index. -->
+    <!-- SessionCard: video format line. %1$d width, %2$d height, %3$d fps, %4$d config index. -->
     <string name="session_video">Video <xliff:g example="800" id="width">%1$d</xliff:g>×<xliff:g example="480" id="height">%2$d</xliff:g> @ <xliff:g example="30" id="fps">%3$d</xliff:g> fps, config <xliff:g example="0" id="config">%4$d</xliff:g></string>
+    <!-- SessionCard: video value when no video frame has been received yet. -->
     <string name="session_video_none">No video yet</string>
+    <!-- SessionCard: row label for video focus. "Focus" here means which surface has video focus, not camera or attention. -->
     <string name="session_focus">Focus</string>
+    <!-- SessionCard: video-focus value when focus is unknown/none; also the wire-focus fallback. -->
     <string name="session_focus_none">Unknown</string>
+    <!-- SessionCard: video-focus value when the projected (car) surface has focus. -->
     <string name="session_focus_projected">Projected</string>
+    <!-- SessionCard: video-focus value when the native (phone) surface has focus. "Native" here means on-phone, not native language. -->
     <string name="session_focus_native">Native</string>
+    <!-- SessionCard: row label for the raw wire/protocol focus value. "Wire" here means the protocol wire, not a cable. -->
     <string name="session_focus_wire">Wire focus</string>
+    <!-- SessionCard: row label for audio focus state. "Focus" here means Android audio-focus ownership, not attention. -->
     <string name="session_audio_focus">Audio focus</string>
+    <!-- SessionCard: audio-focus value when no audio focus is held. -->
     <string name="session_audio_focus_none">None</string>
+    <!-- SessionCard: audio-focus value gained. "Gain" here means acquiring audio focus, not volume gain or profit. -->
     <string name="session_audio_focus_gain">Gain</string>
+    <!-- SessionCard: audio-focus value for transient gain. "Transient" here means temporary, not a transient person. -->
     <string name="session_audio_focus_gain_transient">Gain (transient)</string>
+    <!-- SessionCard: audio-focus value for media gain. "Gain" here means acquiring audio focus for media playback. -->
     <string name="session_audio_focus_gain_media">Gain (media)</string>
+    <!-- SessionCard: audio-focus value for navigation-guidance gain. "Gain" here means acquiring audio focus. -->
     <string name="session_audio_focus_gain_guidance">Gain (guidance)</string>
+    <!-- SessionCard: audio-focus value lost. "Loss" here means losing audio focus, not financial loss. -->
     <string name="session_audio_focus_loss">Loss</string>
+    <!-- SessionCard: audio-focus value for transient (temporary) loss of audio focus. -->
     <string name="session_audio_focus_loss_transient">Loss (transient)</string>
+    <!-- SessionCard: audio-focus value for duck loss. "Duck" here means lowering other audio volume, not the bird. -->
     <string name="session_audio_focus_loss_duck">Loss (duck)</string>
+    <!-- SessionCard: row label for whether car input is allowed. "Input" here means touches/keys from the car. -->
     <string name="session_input_allowed">Input</string>
+    <!-- SessionCard: input value when car input is allowed through. -->
     <string name="session_input_allowed_yes">Allowed</string>
+    <!-- SessionCard: input value when car input is withheld. "Held" here means blocked/withheld, not physically held. -->
     <string name="session_input_allowed_no">Held</string>
+    <!-- SessionCard: row label for video frames sent versus acknowledgements received. -->
     <string name="session_frames">Frames / acks</string>
-    <!-- %1$d frames sent, %2$d acks seen. -->
+    <!-- SessionCard: frames/acks value. %1$d frames sent, %2$d acks seen. -->
     <string name="session_frames_value"><xliff:g example="120" id="frames">%1$d</xliff:g> / <xliff:g example="118" id="acks">%2$d</xliff:g></string>
-    <!-- Shared numeric count for session stats. -->
+    <!-- SessionCard/AudioRow: shared numeric count value for session statistics. %1$d is the count. -->
     <string name="session_stat_value"><xliff:g example="3" id="count">%1$d</xliff:g></string>
+    <!-- SessionCard: row label counting frame/ack sequence mismatches. -->
     <string name="session_ack_mismatch">Ack mismatches</string>
+    <!-- SessionCard: row label for sent versus acked frame rates. -->
     <string name="session_rates">Sent / acked rate</string>
-    <!-- %1$.1f frames/s sent, %2$.1f acks/s. -->
+    <!-- SessionCard: rate value. %1$.1f frames/s sent, %2$.1f acks/s. -->
     <string name="session_rates_value"><xliff:g example="30.0" id="sent_fps">%1$.1f</xliff:g> / <xliff:g example="29.5" id="ack_fps">%2$.1f</xliff:g> fps</string>
+    <!-- SessionCard: row label for time since the last acknowledgement. "Ack" here means protocol acknowledgement. -->
     <string name="session_ack_age">Last ack</string>
-    <!-- %1$s is a formatted duration like "0.4 s" or "12 s". -->
+    <!-- SessionCard: last-ack value. %1$s is a formatted duration such as "0.4 s". -->
     <string name="session_ack_age_value"><xliff:g example="0.4 s" id="age">%1$s</xliff:g> ago</string>
+    <!-- SessionCard: fractional-seconds part of the last-ack age. %1$.1f is seconds. -->
     <string name="session_ack_age_secs"><xliff:g example="0.4" id="secs">%1$.1f</xliff:g> s</string>
+    <!-- SessionCard: whole-seconds part of the last-ack age. %1$d is seconds. -->
     <string name="session_ack_age_secs_whole"><xliff:g example="12" id="secs">%1$d</xliff:g> s</string>
+    <!-- SessionCard: last-ack value when no acknowledgement has been seen yet. -->
     <string name="session_ack_age_none">No acks yet</string>
+    <!-- SessionCard: row label for the acknowledgement sequence number. -->
     <string name="session_ack_seq">Ack sequence</string>
+    <!-- SessionCard: placeholder em dash shown when a session statistic has no value yet. -->
     <string name="session_value_none">—</string>
+    <!-- SessionCard: row label for encode-to-send latency. "Latency" here means encoding delay in the video pipeline. -->
     <string name="session_latency">Encode latency</string>
-    <!-- %1$d rolling mean encode-to-send latency in microseconds. -->
+    <!-- SessionCard: latency value. %1$d is the rolling mean encode-to-send latency in microseconds. -->
     <string name="session_latency_value"><xliff:g example="8300" id="latency_us">%1$d</xliff:g> µs</string>
+    <!-- SessionCard: row label counting encoder drain events. "Drains" here means encoder output drains, not plumbing. -->
     <string name="session_drains">Encoder drains</string>
+    <!-- SessionCard: row label for the video display surface. "Surface" here means the rendering surface, not a physical surface. -->
     <string name="session_surface">Surface</string>
+    <!-- SessionCard: surface value when the rendering surface is valid/ready. -->
     <string name="session_surface_valid">Valid</string>
+    <!-- SessionCard: surface value when the rendering surface is down. "Down" here means unavailable/invalid, not the direction. -->
     <string name="session_surface_invalid">Down</string>
+    <!-- SessionCard: row label for the projection certificate. "Certificate" here means the TLS/security certificate. -->
     <string name="session_credential">Certificate</string>
+    <!-- SessionCard: certificate value when its expiry date is unknown. -->
     <string name="session_credential_unknown">Expiry unknown</string>
+    <!-- SessionCard: certificate value showing days remaining. %1$d is days left before expiry. -->
     <plurals name="session_credential_days">
         <item quantity="one"><xliff:g example="120" id="days">%1$d</xliff:g> day left</item>
         <item quantity="other"><xliff:g example="120" id="days">%1$d</xliff:g> days left</item>
     </plurals>
+    <!-- SessionCard: certificate warning when renewal is due soon. %1$d is days left. -->
     <plurals name="session_credential_warning">
         <item quantity="one">Renew soon — <xliff:g example="45" id="days">%1$d</xliff:g> day left</item>
         <item quantity="other">Renew soon — <xliff:g example="45" id="days">%1$d</xliff:g> days left</item>
     </plurals>
+    <!-- SessionCard: certificate warning when expiry is urgent. %1$d is days left. -->
     <plurals name="session_credential_urgent">
         <item quantity="one">Expiring — <xliff:g example="12" id="days">%1$d</xliff:g> day left</item>
         <item quantity="other">Expiring — <xliff:g example="12" id="days">%1$d</xliff:g> days left</item>
     </plurals>
+    <!-- SessionCard: certificate warning when expiry is critical. %1$d is days left; renew the certificate. -->
     <plurals name="session_credential_critical">
         <item quantity="one">Expires in <xliff:g example="3" id="days">%1$d</xliff:g> day — renew certificate</item>
         <item quantity="other">Expires in <xliff:g example="3" id="days">%1$d</xliff:g> days — renew certificate</item>
     </plurals>
+    <!-- SessionCard: certificate value when the certificate has already expired. -->
     <string name="session_credential_expired">Expired — renew certificate</string>
+    <!-- SessionCard: row label for elapsed session time. "Session time" here means duration of the current projection session. -->
     <string name="session_elapsed">Session time</string>
 
-    <!-- Messages in the car. -->
+    <!-- MessagingConsentCard and manifest: heading/label for in-car messaging. "Messages in the car" means phone messages shown in the car. -->
     <string name="messaging_headline">Messages in the car</string>
+    <!-- MessagingConsentCard: toggle label for mirroring messages to the car. "Mirror" here means display a copy in the car, not a reflective mirror. -->
     <string name="messaging_consent">Mirror messages</string>
+    <!-- MessagingConsentCard: consent state where messages are shown and read aloud in the car. -->
     <string name="messaging_consent_on">Shown and read aloud in car</string>
+    <!-- MessagingConsentCard: consent state where messages stay only on the phone. -->
     <string name="messaging_consent_off">Stays on phone</string>
+    <!-- MessagingConsentCard: row label for notification-listener access needed to mirror messages. -->
     <string name="messaging_listener">Notification access</string>
+    <!-- MessagingConsentCard: notification-access value when permission is granted. "Allowed" here means permission granted. -->
     <string name="messaging_listener_granted">Allowed</string>
+    <!-- MessagingConsentCard: notification-access value when permission is not granted. -->
     <string name="messaging_listener_missing">Not allowed</string>
+    <!-- MessagingConsentCard: button that opens system notification settings. -->
     <string name="messaging_open_settings">Open settings</string>
+    <!-- MessagingConsentCard: error toast when notification settings cannot be opened. -->
     <string name="messaging_settings_unavailable">Couldn\'t open notification settings</string>
+    <!-- SessionCard: row label counting message threads mirrored to the car. -->
     <string name="session_messaging_threads">Message threads</string>
+    <!-- SessionCard: row label counting messages posted to the car. -->
     <string name="session_messaging_messages">Messages posted</string>
+    <!-- SessionCard: row label counting replies sent from the car. -->
     <string name="session_messaging_replies">Car replies</string>
 
-    <!-- Input stats. -->
+    <!-- SessionCard: row label counting touch inputs received from the car. -->
     <string name="session_input_touches">Car touches</string>
+    <!-- SessionCard: row label counting key inputs from the car. "Keys" here means keyboard/key presses, not physical or cryptographic keys. -->
     <string name="session_input_keys">Car keys</string>
+    <!-- SessionCard: row label counting scroll inputs from the car. -->
     <string name="session_input_scrolls">Car scrolls</string>
+    <!-- SessionCard: row label counting car inputs that were dropped/discarded. -->
     <string name="session_input_dropped">Input dropped</string>
 
-    <!-- Now playing. -->
+    <!-- SessionCard: heading/row label for current media playback in the car session. -->
     <string name="session_now_playing">Now playing</string>
+    <!-- SessionCard: now-playing value when no media has played yet. -->
     <string name="session_now_playing_none">No media yet</string>
-    <!-- %1$s track title, %2$s artist, %3$s playback state. -->
+    <!-- SessionCard: now-playing value. %1$s track title, %2$s artist, %3$s playback state (Playing/Paused). -->
     <string name="session_now_playing_value"><xliff:g example="Midnight City" id="title">%1$s</xliff:g> — <xliff:g example="M83" id="artist">%2$s</xliff:g> (<xliff:g example="Playing" id="state">%3$s</xliff:g>)</string>
+    <!-- SessionCard: playback-state value when media is playing. -->
     <string name="session_now_playing_playing">Playing</string>
+    <!-- SessionCard: playback-state value when media is paused. -->
     <string name="session_now_playing_paused">Paused</string>
+    <!-- SessionCard: fallback track title when the track name is unknown. "Track" here means a music track, not a path. -->
     <string name="session_now_playing_unknown">Unknown track</string>
+    <!-- SessionCard: fallback artist name when the artist is unknown. -->
     <string name="session_now_playing_unknown_artist">Unknown artist</string>
 
-    <!-- Pairing screen. -->
+    <!-- PairingScreen: screen title for connecting a car. "Connect a car" means link to a car head unit. -->
     <string name="pairing_title">Connect a car</string>
+    <!-- AutoScreen: button/section label that opens pairing. "Pairing" here means Bluetooth/USB device pairing, not pairing items. -->
     <string name="pairing_open">Pairing</string>
+    <!-- PairingScreen: USB section label for the wired cable connection. -->
     <string name="pairing_usb">USB cable</string>
+    <!-- PairingScreen: USB status when no cable is connected. "Detached" here means the cable is unplugged. -->
     <string name="pairing_usb_detached">No cable connected</string>
-    <!-- %1$s is the accessory label. -->
+    <!-- PairingScreen: USB status waiting for accessory permission. %1$s is the accessory label. -->
     <string name="pairing_usb_permission">Waiting for permission %1$s</string>
+    <!-- PairingScreen: USB status when USB permission was denied. -->
     <string name="pairing_usb_denied">USB permission denied</string>
+    <!-- PairingScreen: button to ask again for USB permission. "Ask again" means re-request permission. -->
     <string name="pairing_usb_retry">Ask again</string>
-    <!-- %1$s is the accessory label. -->
+    <!-- PairingScreen: USB status when the accessory is connected. %1$s is the accessory label. -->
     <string name="pairing_usb_connected">Connected %1$s</string>
+    <!-- PairingScreen: USB status when the cable connection is lost/disconnected. -->
     <string name="pairing_usb_lost">Cable disconnected</string>
+    <!-- PairingScreen: wireless status when not scanning for cars. -->
     <string name="pairing_wireless_idle">Not looking for cars</string>
+    <!-- PairingScreen: button to start scanning for cars wirelessly. -->
     <string name="pairing_wireless_search">Look for cars</string>
+    <!-- PairingScreen: wireless status while scanning for cars. -->
     <string name="pairing_wireless_searching">Looking for cars…</string>
+    <!-- PairingScreen: wireless status when a car is found and connection is starting. -->
     <string name="pairing_wireless_ready">Car found — connecting…</string>
+    <!-- PairingScreen: button to stop wireless scanning. "Stop" here means cancel the scan, not stop a vehicle. -->
     <string name="pairing_wireless_cancel">Stop</string>
+    <!-- PairingScreen: wireless status when connected to a car wirelessly. -->
     <string name="pairing_wireless_connected">Connected wirelessly</string>
+    <!-- PairingScreen: wireless status when the wireless car connection is lost. -->
     <string name="pairing_wireless_lost">Wireless connection lost</string>
+    <!-- PairingScreen: wireless status/error when the nearby-devices permission is required but missing. -->
     <string name="pairing_wireless_permission_denied">Nearby devices permission required</string>
+    <!-- PairingScreen: row label for the active data transport. "Transport" here means the USB/wireless data link, not vehicle transport. -->
     <string name="pairing_transport">Active transport</string>
+    <!-- PairingScreen: transport value for the USB cable link. -->
     <string name="pairing_transport_usb">USB</string>
+    <!-- PairingScreen: transport value for the wireless link. -->
     <string name="pairing_transport_wireless">Wireless</string>
+    <!-- PairingScreen: transport value for the developer TCP loopback link. "Loopback" here means local developer testing. -->
     <string name="pairing_transport_loopback">Developer loopback</string>
+    <!-- PairingScreen: transport value when no transport is active. -->
     <string name="pairing_transport_none">None</string>
+    <!-- PairingScreen: row label for the Android system role. "Role" here means the system projection role, not a job role. -->
     <string name="pairing_role">System role</string>
+    <!-- PairingScreen: role status when the projection system role is granted/held. -->
     <string name="pairing_role_held">Projection role granted</string>
+    <!-- PairingScreen: role status when no projection role is held; mirroring only. "Mirroring" here means screen mirroring. -->
     <string name="pairing_role_missing">No projection role (mirroring only)</string>
 
-    <!-- Foreground notifications. -->
+    <!-- ProjectionNotification/MusicCaptureService: notification channel name for projection. "Projection" here means screen projection to the car, not a forecast. -->
     <string name="projection_channel">Projection</string>
+    <!-- ProjectionNotification: foreground notification text while projecting to a car. -->
     <string name="projection_running">Connected to a car</string>
 
-    <!-- Car display launcher. -->
+    <!-- PinnedAppsScreen/LauncherHomeGrid: empty-state text when no car apps are installed. -->
     <string name="car_no_apps">No car apps installed</string>
 
-    <!-- Audio stats. -->
+    <!-- AudioRow: row label for system audio channel. "System audio" means OS/system sounds routed to the car. -->
     <string name="session_audio_sys">System audio</string>
+    <!-- AudioRow: row label for media audio channel. -->
     <string name="session_audio_media">Media audio</string>
+    <!-- AudioRow: audio-sink value when there is no channel. "Sink" here means an audio output endpoint, not a washbasin; "channel" means an audio channel. -->
     <string name="session_audio_sink_none">No channel</string>
+    <!-- AudioRow: audio-sink value when the channel type is unsupported. -->
     <string name="session_audio_sink_unsupported">Unsupported</string>
+    <!-- AudioRow: audio-sink value when the channel is idle (not streaming). -->
     <string name="session_audio_sink_idle">Idle</string>
-    <!-- %1$s is the arbitrated gain ("Full", "Ducked", "Muted"). -->
+    <!-- AudioRow: audio-sink value when streaming. %1$s is the arbitrated gain: Full, Ducked or Muted. -->
     <string name="session_audio_sink_streaming">Streaming (<xliff:g example="Full" id="gain">%1$s</xliff:g>)</string>
+    <!-- AudioRow: gain value at full volume. "Full" here means unattenuated audio gain, not a full container. -->
     <string name="session_audio_gain_full">Full</string>
+    <!-- AudioRow: gain value when ducked. "Ducked" here means volume temporarily lowered, not the bird. -->
     <string name="session_audio_gain_ducked">Ducked</string>
+    <!-- AudioRow: gain value when muted (silent). -->
     <string name="session_audio_gain_muted">Muted</string>
+    <!-- AudioRow: row label counting audio bytes sent to the car. -->
     <string name="session_audio_bytes">Audio bytes</string>
+    <!-- AudioRow: row label counting music captured for the car. -->
     <string name="session_audio_music_captured">Music captured</string>
+    <!-- AudioRow: row label for the car microphone channel. "Mic" here means the car microphone input. -->
     <string name="session_audio_mic">Car mic</string>
-    <!-- %1$d mic turns, %2$d acked chunks. -->
+    <!-- AudioRow: mic value. %1$d mic turns (voice turns), %2$d acked chunks. "Turn" here means a voice-input turn, not a rotation. -->
     <plurals name="session_audio_mic_value">
         <item quantity="one"><xliff:g example="2" id="turns">%1$d</xliff:g> turn / <xliff:g example="140" id="acks">%2$d</xliff:g> acked</item>
         <item quantity="other"><xliff:g example="2" id="turns">%1$d</xliff:g> turns / <xliff:g example="140" id="acks">%2$d</xliff:g> acked</item>
     </plurals>
+    <!-- AudioRow: row label for car text-to-speech audio. "TTS" means text-to-speech. -->
     <string name="session_audio_tts">Car TTS</string>
 
-    <!-- Music in the car. -->
+    <!-- MusicCaptureCard: heading for sending music to the car. -->
     <string name="music_capture_headline">Music in the car</string>
+    <!-- MusicCaptureCard: toggle label for sending music to the car speakers. -->
     <string name="music_capture_consent">Send music to the car</string>
+    <!-- MusicCaptureCard: consent state where music plays on car speakers. -->
     <string name="music_capture_consent_on">Plays on car speakers</string>
+    <!-- MusicCaptureCard: consent state where music plays only on the phone. -->
     <string name="music_capture_consent_off">Plays on phone</string>
+    <!-- MusicCaptureCard: row label for screen-cast permission. "Projection" here means screen-cast/media projection permission, not a forecast. -->
     <string name="music_capture_projection">Screen-cast permission</string>
+    <!-- MusicCaptureCard: screen-cast permission value when granted. "Allowed" means permission granted. -->
     <string name="music_capture_projection_granted">Allowed</string>
+    <!-- MusicCaptureCard: screen-cast permission value when not granted. -->
     <string name="music_capture_projection_missing">Not allowed</string>
+    <!-- MusicCaptureCard: error/status when the music-capture permission was denied. -->
     <string name="music_capture_denied">Permission denied</string>
+    <!-- MusicCaptureService: foreground notification text while sending music to the car. -->
     <string name="music_capture_notification">Sending music to the car</string>
 
-    <!-- Car microphone. -->
+    <!-- MicPermissionCard: heading for the car microphone section. -->
     <string name="mic_headline">Car microphone</string>
+    <!-- MicPermissionCard: row label for microphone permission/access. -->
     <string name="mic_permission">Microphone access</string>
+    <!-- MicPermissionCard: mic-permission value when granted for voice replies. -->
     <string name="mic_permission_granted">Allowed for voice replies</string>
+    <!-- MicPermissionCard: mic-permission value when permission is still needed for voice replies. -->
     <string name="mic_permission_missing">Needed for voice replies</string>
+    <!-- MicPermissionCard/MusicCaptureCard: button to allow a permission. "Allow" means grant the system permission. -->
     <string name="mic_allow">Allow</string>
 
-    <!-- Car dock pin picker. -->
+    <!-- PinnedAppsScreen/AutoScreen: title for the car dock pin picker. "Dock" here means the car launcher dock bar, not a boat dock. -->
     <string name="pinned_apps_title">Car dock</string>
-    <!-- %1$d is the max number of pinned apps. -->
+    <!-- PinnedAppsScreen: instruction text for pinning apps to the car dock. %1$d is the maximum number of pinned apps. "Pin" means attach to the dock, not a PIN code. -->
     <plurals name="pinned_apps_body">
         <item quantity="one">Pin up to %1$d app to the car dock</item>
         <item quantity="other">Pin up to %1$d apps to the car dock</item>
     </plurals>
-    <!-- %1$d is the 1-based pinned position. -->
+    <!-- PinnedAppsScreen: label showing a pinned app position. %1$d is the 1-based pinned position. -->
     <string name="pinned_apps_rank">Pinned %1$d</string>
-    <!-- %1$d is the max number of pinned apps. -->
+    <!-- PinnedAppsScreen: text when the car dock is full. %1$d is the maximum number of apps the dock holds. -->
     <plurals name="pinned_apps_full">
         <item quantity="one">Dock holds up to %1$d app</item>
         <item quantity="other">Dock holds up to %1$d apps</item>
     </plurals>
-    <!-- %1$s is the car app label. -->
+    <!-- PinnedAppsScreen: accessibility action to move an app up in the dock. %1$s is the car app label. -->
     <string name="pinned_apps_move_up">Move <xliff:g example="Maps" id="app">%1$s</xliff:g> up</string>
-    <!-- %1$s is the car app label. -->
+    <!-- PinnedAppsScreen: accessibility action to move an app down in the dock. %1$s is the car app label. -->
     <string name="pinned_apps_move_down">Move <xliff:g example="Maps" id="app">%1$s</xliff:g> down</string>
+    <!-- LauncherBottomBar: label/button for the car launcher home. "Home" here means the launcher home screen, not a residence. -->
     <string name="car_dock_home">Car launcher home</string>
 </resources>

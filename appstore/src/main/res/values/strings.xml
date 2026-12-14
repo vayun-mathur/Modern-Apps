@@ -1,117 +1,200 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- App name in launcher/manifest and Wear header. "App Store" here means this store app, not a generic shop. -->
     <string name="app_name">App Store</string>
+    <!-- App detail action button. "Uninstall" here means remove the app from the device, not disable it. -->
     <string name="uninstall">Uninstall</string>
+    <!-- App detail link. Opens this app's listing in the Play Store app/site. -->
     <string name="view_in_play_store">View in Play Store</string>
+    <!-- Badge on app rows/tiles. "Installed" here means already on the device (state), not the act of installing. -->
     <string name="installed">Installed</string>
+    <!-- App detail status. "Installed %1$s" here means on device, followed by its version name (%1$s). -->
     <string name="installed_2">Installed %1$s</string>
+    <!-- Uninstall confirmation dialog title (phone and TV). %1$s is the app name. -->
     <string name="uninstall_3">Uninstall %1$s?</string>
+    <!-- Uninstall dialog message. %1$s is the package name; removal is reversible by reinstalling. -->
     <string name="this_will_uninstall_you_can_reinstall_la">Remove %1$s. You can reinstall it anytime.</string>
     <!-- Sources page, warning shown when the user has switched every source off. -->
     <string name="sources_all_disabled">All sources are off. Turn one on to browse apps.</string>
 
     <!-- Bottom navigation. -->
+    <!-- Bottom navigation / TV rail tab. "Home" here means the store home tab, not a house or home page on the web. -->
     <string name="nav_home">Home</string>
+    <!-- Bottom navigation / TV rail tab. "Search" here means the search tab (noun/label), not the verb to search. -->
     <string name="nav_search">Search</string>
+    <!-- Bottom navigation / TV rail tab. "Updates" here means pending app updates (noun), not the verb. -->
     <string name="nav_updates">Updates</string>
+    <!-- Bottom navigation / TV rail tab. "Library" here means installed apps from sources, not a book library. -->
     <string name="nav_library">Library</string>
+    <!-- Bottom navigation / TV rail tab. "Sources" here means catalogue sources/repos, not source code. -->
     <string name="nav_sources">Sources</string>
 
     <!-- Source chips. Factual labels; the sources are not ranked. -->
+    <!-- Source filter chip / badge label for the Modern Apps source. Proper name; not translated as a description. -->
     <string name="source_chip_modern_apps" translatable="false">Modern Apps</string>
+    <!-- Source filter chip / badge label for the F-Droid source. Proper name. -->
     <string name="source_chip_fdroid">F-Droid</string>
+    <!-- Source filter chip / badge label for the IzzyOnDroid source. Proper name. -->
     <string name="source_chip_izzy">IzzyOnDroid</string>
+    <!-- Source filter chip / badge label for the Play Store source. -->
     <string name="source_chip_play">Play Store</string>
+    <!-- Source filter chip / badge label for the Accrescent source. Proper name. -->
     <string name="source_chip_accrescent">Accrescent</string>
+    <!-- Source filter chip / badge. "Proprietary" here means closed-source apps from the Play mirror, not owned items. -->
     <string name="source_chip_proprietary">Proprietary</string>
+    <!-- Source filter chip / badge for the Watch Faces source (faces for a watch). -->
     <string name="source_chip_watch_faces">Watch Faces</string>
+    <!-- Filter chip: show every source/category. "All" here means no filter, not all apps owned. -->
     <string name="filter_all">All</string>
+    <!-- Library filter chip with count: %1$s is the filter name, %2$d is how many apps match. -->
     <string name="filter_with_count">%1$s (%2$d)</string>
 
     <!-- Home. -->
+    <!-- Home section action. "Browse" here means view the full catalogue section, not browse the web. -->
     <string name="action_browse">Browse</string>
     <!-- Browse page: the section's full catalogue came back empty. -->
     <string name="browse_empty_title">Nothing here yet</string>
+    <!-- Browse page empty state message: suggest syncing sources or searching. -->
     <string name="browse_empty_message">Sync sources or search for an app.</string>
+    <!-- Home section heading for apps from the Modern Apps source. -->
     <string name="section_modern_apps">From Modern Apps</string>
+    <!-- Home section subtitle under From Modern Apps: built and signed by Modern Apps. -->
     <string name="section_modern_apps_subtitle">Built and signed by Modern Apps</string>
+    <!-- Home section heading for the top charts from the Play Store source. -->
     <string name="section_play_top_charts">Top on the Play Store</string>
+    <!-- Home section heading for the newest releases from Modern Apps. -->
     <string name="section_modern_apps_recent">New from Modern Apps</string>
+    <!-- Home section subtitle under New from Modern Apps. -->
     <string name="section_modern_apps_recent_subtitle">Latest releases</string>
+    <!-- Home section heading for the newest apps in the Proprietary (Play mirror) source. -->
     <string name="section_proprietary_recent">New in Proprietary</string>
+    <!-- Home section subtitle under New in Proprietary: latest from the Play mirror. -->
     <string name="section_proprietary_recent_subtitle">Latest from the Play mirror</string>
+    <!-- Home section heading for the newest apps on F-Droid. -->
     <string name="section_fdroid_recent">New on F-Droid</string>
+    <!-- Home section subtitle under New on F-Droid. -->
     <string name="section_fdroid_recent_subtitle">Latest on F-Droid</string>
+    <!-- Home section heading for the newest apps on IzzyOnDroid. -->
     <string name="section_izzy_recent">New on IzzyOnDroid</string>
+    <!-- Home section subtitle under New on IzzyOnDroid: latest reproducible builds. -->
     <string name="section_izzy_recent_subtitle">Latest reproducible builds</string>
+    <!-- Home/Browse category section subtitle: apps belonging to this category. -->
     <string name="section_category_subtitle">Apps in this category</string>
+    <!-- Home section heading for apps available on Accrescent. -->
     <string name="section_accrescent">On Accrescent</string>
+    <!-- Home section subtitle under On Accrescent: developer-signed apps. -->
     <string name="section_accrescent_subtitle">Developer-signed apps</string>
+    <!-- Home section heading for watch faces. Shown only when relevant to a connected watch. -->
     <string name="section_watch_faces">Watch Faces</string>
+    <!-- Home section subtitle under Watch Faces: faces intended for the user's watch. -->
     <string name="section_watch_faces_subtitle">For your watch</string>
+    <!-- Home page (and TV home/detail fallback) empty state title when no apps are shown. -->
     <string name="home_empty_title">Nothing here yet</string>
+    <!-- Home page empty state message: suggest syncing sources or searching for an app. -->
     <string name="home_empty_message">Sync sources or search for an app.</string>
+    <!-- Home updates banner subtitle. Tapping opens Updates to review then install. -->
     <string name="updates_banner_subtitle">Tap to review and install</string>
+    <!-- Status/loading label while catalogues are syncing. "Syncing" here means fetching source catalogues. -->
     <string name="sync_in_progress">Syncing…</string>
+    <!-- Sync progress step label: checking F-Droid builds during catalogue sync. -->
     <string name="sync_step_fdroid">Checking F-Droid builds…</string>
+    <!-- Sync progress step label: checking IzzyOnDroid builds during catalogue sync. -->
     <string name="sync_step_izzy">Checking IzzyOnDroid builds…</string>
+    <!-- Sync progress step label: checking Modern Apps during catalogue sync. -->
     <string name="sync_step_modern_apps">Checking Modern Apps…</string>
+    <!-- Sync progress step label: checking the proprietary Play mirror during catalogue sync. -->
     <string name="sync_step_proprietary">Checking proprietary mirror…</string>
+    <!-- Sync progress step label: checking watch faces during catalogue sync. -->
     <string name="sync_step_watch_faces">Checking watch faces…</string>
+    <!-- Sync result message (plurals). %1$d is the number of apps in the updated catalogue. -->
     <plurals name="sync_done"><item quantity="one">Catalogue updated — %1$d app</item><item quantity="other">Catalogue updated — %1$d apps</item></plurals>
+    <!-- Sync error when every source failed to sync. -->
     <string name="sync_failed_all">Couldn\'t sync sources.</string>
+    <!-- Sync error when only/ specifically F-Droid failed to sync. -->
     <string name="sync_failed_fdroid">Couldn\'t sync F-Droid.</string>
+    <!-- Sync error when IzzyOnDroid failed to sync. -->
     <string name="sync_failed_izzy">Couldn\'t sync IzzyOnDroid.</string>
+    <!-- Sync error when Modern Apps failed to sync. -->
     <string name="sync_failed_modern_apps">Couldn\'t sync Modern Apps.</string>
+    <!-- Sync error when the Proprietary mirror failed to sync. -->
     <string name="sync_failed_proprietary">Couldn\'t sync Proprietary.</string>
     <!-- Message after tapping Sync sources with every source switched off. -->
     <string name="sync_all_sources_off">All sources are off.</string>
+    <!-- Search status when Play Store results fail. %1$s is the error/reason text. -->
     <string name="play_unavailable">Play Store results unavailable: %1$s</string>
     <!-- Status line under the top bar while the store is waiting out a Play Store rate limit. -->
     <string name="play_rate_limited">Play Store rate limited — waiting…</string>
 
     <!-- Search. -->
+    <!-- Search page prompt/empty-state title inviting the user to search for apps. -->
     <string name="search_prompt_title">Search apps</string>
+    <!-- Search page prompt message. "Search by app or package name" here means type an app name or package ID. -->
     <string name="search_prompt_message">Search by app or package name.</string>
+    <!-- Search page error title when a search fails. -->
     <string name="search_failed_title">Search failed</string>
+    <!-- Search results empty title. %1$s is the search query the user typed. -->
     <string name="search_no_results_title">No results for \"%1$s\"</string>
+    <!-- Search results empty message: suggest a different app name or package ID. -->
     <string name="search_no_results_message">Try a different name or package ID.</string>
 
     <!-- Library. -->
+    <!-- Library page empty state title when no installed app matches the filter. -->
     <string name="library_empty_title">Nothing matches this filter</string>
+    <!-- Library page empty state message: installed apps from enabled sources appear here. -->
     <string name="library_empty_message">Installed apps from enabled sources appear here.</string>
 
+    <!-- Updates page button. "Update all (%1$d)" here means install every pending update; %1$d is the count. -->
     <string name="update_all">Update all (%1$d)</string>
+    <!-- Updates page/TV action to re-run the update check. "Check again" here means re-check for updates. -->
     <string name="action_check_again">Check again</string>
+    <!-- Updates page empty state title. "Up to date" here means no app updates are pending. -->
     <string name="all_apps_up_to_date">Everything is up to date</string>
+    <!-- Updates page empty message: background checks run every 12 hours on Wi-Fi. -->
     <string name="updates_empty_message">Checks every 12 hours on Wi-Fi.</string>
+    <!-- Updates page/worker status while checking for app updates. -->
     <string name="updates_checking">Checking for updates…</string>
+    <!-- Updates page status. %1$s is the date/time the last update check ran. -->
     <string name="updates_last_checked">Last checked %1$s</string>
+    <!-- Update notification body (no confirmation needed). Tapping reviews and installs updates. -->
     <string name="updates_notification_body">Tap to review and install.</string>
+    <!-- Update notification body when installs need user confirmation first. -->
     <string name="updates_confirm_notification_body">Tap to confirm and install updates.</string>
+    <!-- Android notification channel name for app-update notifications. -->
     <string name="updates_channel_name">App updates</string>
+    <!-- Android notification channel description for app-update notifications. -->
     <string name="updates_channel_description">Notifications for available app updates.</string>
+    <!-- Sources/settings row title for the automatic-update-install setting. -->
     <string name="setting_auto_install_updates_title">Automatically install updates</string>
+    <!-- Setting summary: store-installed apps update automatically; others only notify. -->
     <string name="setting_auto_install_updates_summary">Install store app updates automatically; others notify.</string>
     <!-- Sources page, background update-check status card. -->
     <string name="setting_update_check_title">Background update checks</string>
+    <!-- Background update-check card. %1$s is when updates were last checked. -->
     <string name="setting_update_check_last">Last checked %1$s</string>
+    <!-- Background update-check card status when no check has run yet. -->
     <string name="setting_update_check_never">Never checked yet</string>
+    <!-- Background update-check card status: scheduled every 12 hours on Wi-Fi. -->
     <string name="setting_update_check_active">Scheduled — every 12 hours on Wi-Fi</string>
+    <!-- Background update-check card status: not scheduled; reopening the store resumes it. -->
     <string name="setting_update_check_inactive">Not scheduled — reopen App Store to resume.</string>
+    <!-- Background update-check card note: system Settings restrict background activity. -->
     <string name="setting_update_check_restricted">Background activity restricted in system Settings.</string>
+    <!-- Updates count (plurals) on Home/Updates/notification. %1$d is pending updates available. -->
     <plurals name="updates_count">
         <item quantity="one">%1$d update available</item>
         <item quantity="other">%1$d updates available</item>
     </plurals>
+    <!-- Notification count (plurals). %1$d is updates that need the user's confirmation. -->
     <plurals name="updates_confirm_count">
         <item quantity="one">%1$d update needs your confirmation</item>
         <item quantity="other">%1$d updates need your confirmation</item>
     </plurals>
+    <!-- Notification progress (plurals). %1$d is updates currently being installed. -->
     <plurals name="updates_installing">
         <item quantity="one">Installing %1$d update…</item>
         <item quantity="other">Installing %1$d updates…</item>
     </plurals>
+    <!-- Notification result (plurals). %1$d is updates that finished installing. -->
     <plurals name="updates_installed">
         <item quantity="one">Installed %1$d update</item>
         <item quantity="other">Installed %1$d updates</item>
@@ -125,81 +208,135 @@
     </plurals>
     <!-- Message after Update all when some apps failed. %3$s is the reason the first one gave. -->
     <string name="updates_batch_partial">Updated %1$d of %2$d; failed: %3$s</string>
-    <!-- Header over updates for apps installed by another store: listed for an explicit
-        tap, never part of Update all. -->
+    <!-- Header over updates for apps installed by another store: listed for an explicit tap, never part of Update all. -->
     <string name="updates_foreign_title">Installed elsewhere</string>
+    <!-- Subtitle under Installed elsewhere: tap Update on one app to update it here. -->
     <string name="updates_foreign_subtitle">Tap Update individually to update here.</string>
 
     <!-- Install actions and progress. -->
+    <!-- App detail button. "Install" here means download and install this app, not set up a device. -->
     <string name="action_install">Install</string>
+    <!-- App detail/updates button. "Update" here means install the newer version (verb), not an update notice (noun). -->
     <string name="action_update">Update</string>
+    <!-- App detail button for an archived app. "Restore" here means unarchive/reinstall it, not restore a backup. -->
     <string name="action_restore">Restore</string>
+    <!-- App detail note for an archived app: its on-device data was kept. -->
     <string name="archived_data_kept">Archived — app data kept on device</string>
+    <!-- App detail action. "Dismiss" here means close/hide this banner or item, not reject a person. -->
     <string name="action_dismiss">Dismiss</string>
-    <!-- Wear OS sync (detail screen, shown only when a watch is connected).
-         Installs are never silent: the watch always asks its wearer to confirm. -->
+    <!-- Wear OS sync (detail screen, shown only when a watch is connected). Installs are never silent: the watch asks its wearer to confirm. -->
     <string name="wear_title">On your watch</string>
+    <!-- Watch action button: send this app's install offer/APK to the connected watch. -->
     <string name="wear_send">Send to watch</string>
+    <!-- Watch sync status while sending the app to the watch. -->
     <string name="wear_sending">Sending to watch…</string>
+    <!-- Watch sync status: app is on the watch; open App Store there to install it. -->
     <string name="wear_on_watch">On watch — open App Store there to install.</string>
+    <!-- Watch sync status: install was requested; the wearer must confirm on the watch. -->
     <string name="wear_install_requested">Install requested — confirm on watch.</string>
+    <!-- Watch sync status: app finished installing on the watch. -->
     <string name="wear_installed">Installed on watch.</string>
+    <!-- Watch action button: ask the watch to install (watch always asks its wearer to confirm). -->
     <string name="wear_request_install">Ask watch to install</string>
+    <!-- Watch sync status: this app has not been sent to the watch yet. -->
     <string name="wear_not_sent">Not sent to watch.</string>
+    <!-- Watch sync error with detail. %1$s is the failure reason. -->
     <string name="wear_failed">Watch sync failed: %1$s</string>
+    <!-- Watch sync error without a specific reason. -->
     <string name="wear_failed_generic">Watch sync failed.</string>
+    <!-- App description toggle. "Read more" here means expand the full description text. -->
     <string name="action_read_more">Read more</string>
+    <!-- App description toggle. "Show less" here means collapse the expanded description text. -->
     <string name="action_show_less">Show less</string>
+    <!-- Install progress stage label: preparing the download/install. -->
     <string name="stage_preparing">Preparing…</string>
+    <!-- Install progress stage label. %1$d is download percent complete. -->
     <string name="stage_downloading">Downloading %1$d%%</string>
+    <!-- Install progress stage label: checking/verifying the downloaded APK. -->
     <string name="stage_verifying">Checking the download…</string>
+    <!-- Install progress stage label: the system installer is installing the app. -->
     <string name="stage_installing">Installing…</string>
+    <!-- Install progress stage label for failure. %1$s is the failure reason. -->
     <string name="stage_failed">Failed: %1$s</string>
+    <!-- Install status message. %1$s is the app name now installing. -->
     <string name="install_started">Installing %1$s</string>
+    <!-- Install status for an unverified install. %1$s is the app name. -->
     <string name="install_started_unverified">Installing %1$s, unverified</string>
+    <!-- Install status: install was blocked. %1$s is the app name, %2$s is why. -->
     <string name="install_blocked">%1$s was blocked: %2$s</string>
+    <!-- Install error message. %1$s is the app name that could not install. -->
     <string name="install_failed">Couldn\'t install %1$s</string>
+    <!-- Install failure notification. %1$s is the package name, %2$s is the reason. -->
     <string name="install_failed_reason">Couldn\'t install %1$s: %2$s</string>
+    <!-- Install failure reason fragment: the app is not built for this device. -->
     <string name="install_failure_incompatible">it isn\'t built for this device</string>
+    <!-- Install failure reason fragment: not enough storage space on the device. -->
     <string name="install_failure_storage">not enough storage</string>
+    <!-- Install failure reason fragment: conflicts with a version already installed. -->
     <string name="install_failure_conflict">it conflicts with a version already installed</string>
+    <!-- Install failure reason fragment: the system rejected it for an unknown reason. -->
     <string name="install_failure_unknown">the system rejected it</string>
-    <!-- Install-confirmation notification: posted when a background install needs the
-        user, because the system prompt cannot be shown while the app is in the
-        background. %1$s is the package name. -->
+    <!-- Install-confirmation notification when a background install needs the user; %1$s is the package name. -->
     <string name="install_confirm_title">Update ready for %1$s</string>
+    <!-- Install-confirmation notification body: tap to confirm the update. -->
     <string name="install_confirm_body">Tap to confirm the update.</string>
+    <!-- Android notification channel name for install-confirmation prompts. -->
     <string name="install_confirm_channel_name">Install confirmations</string>
+    <!-- Android notification channel description for background-update confirmation prompts. -->
     <string name="install_confirm_channel_description">Prompts to confirm background app updates.</string>
+    <!-- Error when the system uninstaller could not be opened. -->
     <string name="uninstaller_unavailable">Couldn\'t open the uninstaller</string>
+    <!-- Share sheet text for an app: %1$s is the app name, %2$s is its store link. -->
     <string name="share_app_text">%1$s — %2$s</string>
 
     <!-- App detail. -->
+    <!-- App detail fact label. "Rating" here means the average star rating (noun), not rating an app now. -->
     <string name="fact_rating">Rating</string>
+    <!-- App detail fact label. "Installs" here means total install count (noun), not installs something (verb). -->
     <string name="fact_installs">Installs</string>
+    <!-- App detail fact label for APK/app size. -->
     <string name="fact_size">Size</string>
+    <!-- App detail fact label. "Rated" here means the content-age rating, e.g. Everyone/Teen. -->
     <string name="fact_rated">Rated</string>
+    <!-- App detail fact label for the app version name. -->
     <string name="fact_version">Version</string>
     <!-- Updates list: shows the currently-installed version and the new one, e.g. "1.2 (3) → 1.3 (4)" -->
     <string name="version_update">%1$s → %2$s</string>
+    <!-- App detail section heading for the changelog. "What's new" here means what changed in this version. -->
     <string name="detail_whats_new">What\'s new</string>
+    <!-- App detail fact label. "Package" here means the Android package ID, not a parcel or bundle. -->
     <string name="detail_package">Package</string>
+    <!-- App detail fact label for the app's software licence. -->
     <string name="detail_license">License</string>
+    <!-- App detail fact label: Android API level the app was built for. -->
     <string name="detail_target_sdk">Built for Android API</string>
+    <!-- App detail fact label. "Ratings" here means how many ratings exist (count), not the average score. -->
     <string name="detail_rating_count">Ratings</string>
+    <!-- App detail section label for Android permissions the app requests. -->
     <string name="detail_permissions">Permissions</string>
+    <!-- App detail info chip: the app contains advertising. -->
     <string name="chip_contains_ads">Contains ads</string>
+    <!-- App detail/list badge: this build is a reproducible build. -->
     <string name="chip_reproducible">Reproducible build</string>
+    <!-- App detail link label: open the developer's website. -->
     <string name="link_website">Website</string>
+    <!-- App detail link label. "Source code" here means the app's code repository, not a catalogue source. -->
     <string name="link_source">Source code</string>
+    <!-- App detail link label: open the app's privacy policy. -->
     <string name="link_privacy">Privacy policy</string>
+    <!-- App detail verification note: install blocked. %1$s is the reason. -->
     <string name="detail_install_blocked">Install blocked: %1$s</string>
+    <!-- App detail verification note: what was checked on install. %1$s is the detail. -->
     <string name="detail_checked_on_install">Checked on install: %1$s</string>
+    <!-- App detail verification note: installed without verification. %1$s is the reason/detail. -->
     <string name="detail_installed_unverified">Installed unverified: %1$s</string>
     <!-- Screenshot strip on the app page and the full-screen viewer it opens (#918). -->
     <string name="screenshot_description">%1$s screenshot %2$d of %3$d</string>
+    <!-- Screenshot action/accessibility label: open the screenshot full screen. -->
     <string name="screenshot_open_full_screen">View full screen</string>
+    <!-- Full-screen screenshot viewer counter: %1$d of %2$d screenshots. -->
     <string name="screenshot_counter">%1$d / %2$d</string>
+    <!-- Full-screen screenshot viewer error when an image cannot load. -->
     <string name="screenshot_load_failed">Couldn\'t load this screenshot</string>
 
     <!-- Store guarantees: true of every install, from every source. -->
@@ -207,29 +344,43 @@
     <!-- How each source is checked. Deliberately not a ranking. -->
 
     <!-- Shared clause factored out of the per-source limits strings below. -->
-
+    <!-- Security/trust profile title for the Modern Apps source. Proper name. -->
     <string name="trust_modern_apps_title" translatable="false">Modern Apps</string>
+    <!-- Security/trust profile title for Google Play as a source. -->
     <string name="trust_play_title">Google Play</string>
 
     <!-- Sources page. -->
+    <!-- Sources page row title for the Modern Apps source. Proper name. -->
     <string name="source_modern_apps" translatable="false">Modern Apps</string>
+    <!-- Sources page row title: Play Store accessed anonymously (no Google account). -->
     <string name="source_play">Play Store (anonymous)</string>
+    <!-- Sources page row summary for Watch Faces: faces for your watch from this store. -->
     <string name="source_watch_faces_summary">Faces for your watch, from this store</string>
 
     <!-- TV browse and detail. -->
+    <!-- TV app detail back button. "Back" here means return to the previous screen, not the rear side. -->
     <string name="tv_detail_back">Back</string>
+    <!-- TV app detail fact label. "Developer" here means the app author/developer, not a developer option. -->
     <string name="tv_detail_author">Developer</string>
     <!-- TV rail: Updates tab label with the pending count baked in, e.g. "Updates · 3". -->
     <string name="tv_updates_with_count">Updates · %1$d</string>
     <!-- TV search hub. -->
+    <!-- TV search hub prompt: search by app name or package name. -->
     <string name="tv_search_prompt_tv">Search by app or package name.</string>
     <!-- TV detail and hero secondary action. -->
+    <!-- TV detail section/hero action label for the app screenshots shelf. -->
     <string name="tv_detail_screenshots">Screenshots</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Uninstall dialog dismiss button. "Cancel" here means abort the uninstall, not cancel a subscription. -->
     <string name="cancel">Cancel</string>
+    <!-- Screenshot viewer close button. "Close" here means dismiss the viewer, not close in distance. -->
     <string name="close">Close</string>
+    <!-- Error when opening a link: no installed app can handle/open this link. -->
     <string name="no_app_found">No app can open this link</string>
+    <!-- App detail button. "Open" here means launch the installed app, not open a file or a listing. -->
     <string name="open">Open</string>
+    <!-- Search error retry button. "Retry" here means try the failed search again. -->
     <string name="retry">Retry</string>
+    <!-- Search field placeholder/tab action. "Search" here means type to find apps, not a web search engine. -->
     <string name="search">Search</string>
 </resources>

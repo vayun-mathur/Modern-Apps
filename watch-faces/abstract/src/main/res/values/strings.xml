@@ -1,60 +1,117 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App label in AndroidManifest. Watch: wrist timepiece noun, not observe; Abstract: abstract-design face style name, not a summary. -->
     <string name="watch_face_name">Watch Abstract</string>
+    <!-- Heading for themeColor ColorConfiguration in watchface.xml editor. Color: face colour theme picker, not a single swatch. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Colour option under Color theme in face editor. Graphite: dark grey colour from the mineral, not a pencil or writing lead. -->
     <string name="opt_theme_color_graphite">Graphite</string>
+    <!-- Colour option under Color theme in face editor. Cloud: pale grey-white colour like a cloud, not cloud computing or weather. -->
     <string name="opt_theme_color_cloud">Cloud</string>
+    <!-- Colour option under Color theme in face editor. Almond: pale creamy-brown colour like the nut, not the nut as food. -->
     <string name="opt_theme_color_almond">Almond</string>
+    <!-- Colour option under Color theme in face editor. Watermelon: pink-red colour like the fruit flesh, not the fruit itself. -->
     <string name="opt_theme_color_watermelon">Watermelon</string>
+    <!-- Colour option under Color theme in face editor. Coral: pink-orange colour, not the marine animal or its skeleton. -->
     <string name="opt_theme_color_coral">Coral</string>
+    <!-- Colour option under Color theme in face editor. Pomelo: pale pink-citrus colour like the fruit, not the fruit itself. -->
     <string name="opt_theme_color_pomelo">Pomelo</string>
+    <!-- Colour option under Color theme in face editor. Guava: soft pink colour like the fruit flesh, not the fruit itself. -->
     <string name="opt_theme_color_guava">Guava</string>
+    <!-- Colour option under Color theme in face editor. Peach: pale orange-pink colour like the fruit, not the fruit itself. -->
     <string name="opt_theme_color_peach">Peach</string>
+    <!-- Colour option under Color theme in face editor. Champagne: pale gold colour like the wine, not the drink itself. -->
     <string name="opt_theme_color_champagne">Champagne</string>
+    <!-- Colour option under Color theme in face editor. Chai: warm spiced-tea brown colour, not the drink itself. -->
     <string name="opt_theme_color_chai">Chai</string>
+    <!-- Colour option under Color theme in face editor. Sand: beige colour like sand, not beach material or the verb to smooth. -->
     <string name="opt_theme_color_sand">Sand</string>
+    <!-- Colour option under Color theme in face editor. Honey: golden-amber colour like honey, not the food itself. -->
     <string name="opt_theme_color_honey">Honey</string>
+    <!-- Colour option under Color theme in face editor. Melon: pale orange-yellow colour like melon flesh, not the fruit itself. -->
     <string name="opt_theme_color_melon">Melon</string>
+    <!-- Colour option under Color theme in face editor. Wheat: pale gold colour like wheat grain, not the crop or flour. -->
     <string name="opt_theme_color_wheat">Wheat</string>
+    <!-- Colour option under Color theme in face editor. Dandelion: bright yellow colour like the flower, not the plant itself. -->
     <string name="opt_theme_color_dandelion">Dandelion</string>
+    <!-- Colour option under Color theme in face editor. Limoncello: pale lemon-yellow colour like the liqueur, not the drink itself. -->
     <string name="opt_theme_color_limoncello">Limoncello</string>
+    <!-- Colour option under Color theme in face editor. Lemongrass: pale yellow-green colour like the herb, not the plant itself. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Colour option under Color theme in face editor. Lime: yellow-green citrus colour, not the fruit, mineral, or verb. -->
     <string name="opt_theme_color_lime">Lime</string>
+    <!-- Colour option under Color theme in face editor. Pear: pale yellow-green colour like the fruit, not the fruit itself. -->
     <string name="opt_theme_color_pear">Pear</string>
+    <!-- Colour option under Color theme in face editor. Spearmint: fresh green colour like the mint herb, not the herb itself. -->
     <string name="opt_theme_color_spearmint">Spearmint</string>
+    <!-- Colour option under Color theme in face editor. Fern: green colour like the fern plant, not the plant itself. -->
     <string name="opt_theme_color_fern">Fern</string>
+    <!-- Colour option under Color theme in face editor. Forest: deep green colour like a forest, not a wooded area. -->
     <string name="opt_theme_color_forest">Forest</string>
+    <!-- Colour option under Color theme in face editor. Mint: pale green colour like mint leaves, not the herb, candy, or coin-making. -->
     <string name="opt_theme_color_mint">Mint</string>
+    <!-- Colour option under Color theme in face editor. Jade: green colour like the gemstone, not the stone itself. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Colour option under Color theme in face editor. Sage: grey-green colour like sage leaves, not the herb or a wise person. -->
     <string name="opt_theme_color_sage">Sage</string>
+    <!-- Colour option under Color theme in face editor. Stream: pale blue colour name, not flowing water or media streaming. -->
     <string name="opt_theme_color_stream">Stream</string>
+    <!-- Colour option under Color theme in face editor. Aqua: bright water-blue colour, Latin water in origin, not water itself. -->
     <string name="opt_theme_color_aqua">Aqua</string>
+    <!-- Colour option under Color theme in face editor. Sky: pale blue colour like the sky, not the sky itself. -->
     <string name="opt_theme_color_sky">Sky</string>
+    <!-- Colour option under Color theme in face editor. Ocean: blue colour like the sea, not the ocean itself. -->
     <string name="opt_theme_color_ocean">Ocean</string>
+    <!-- Colour option under Color theme in face editor. Sapphire: deep blue colour like the gemstone, not the gem itself. -->
     <string name="opt_theme_color_sapphire">Sapphire</string>
+    <!-- Colour option under Color theme in face editor. Amethyst: purple colour like the gemstone, not the gem itself. -->
     <string name="opt_theme_color_amethyst">Amethyst</string>
+    <!-- Colour option under Color theme in face editor. Lilac: pale purple colour like the lilac flower, not the plant itself. -->
     <string name="opt_theme_color_lilac">Lilac</string>
+    <!-- Colour option under Color theme in face editor. Lavender: pale purple colour like the flower, not the plant itself. -->
     <string name="opt_theme_color_lavender">Lavender</string>
+    <!-- Colour option under Color theme in face editor. Flamingo: pink colour like the bird's feathers, not the bird itself. -->
     <string name="opt_theme_color_flamingo">Flamingo</string>
+    <!-- Colour option under Color theme in face editor. Bubble Gum: bright pink colour like bubble-gum candy, not the gum itself. -->
     <string name="opt_theme_color_bubble_gum">Bubble Gum</string>
+    <!-- Colour option under Color theme in face editor. Milkshake: creamy pastel colour name, not the drink itself. -->
     <string name="opt_theme_color_milkshake">Milkshake</string>
+    <!-- Colour option under Color theme in face editor. Verbena: pink-purple colour like verbena flowers, not the plant itself. -->
     <string name="opt_theme_color_verbena">Verbena</string>
+    <!-- Colour option under Color theme in face editor. Salmon: pink-orange colour like salmon flesh, not the fish as food. -->
     <string name="opt_theme_color_salmon">Salmon</string>
+    <!-- Colour option under Color theme in face editor. Amber: golden-orange colour like the resin, not the resin or an alert. -->
     <string name="opt_theme_color_amber">Amber</string>
+    <!-- Colour option under Color theme in face editor. Cantaloupe: pale orange colour like the melon flesh, not the fruit itself. -->
     <string name="opt_theme_color_cantaloupe">Cantaloupe</string>
+    <!-- Colour option under Color theme in face editor. Mustard: yellow-brown colour like the condiment, not the condiment itself. -->
     <string name="opt_theme_color_mustard">Mustard</string>
+    <!-- Colour option under Color theme in face editor. Key Lime: pale yellow-green colour of the Key lime, not the pie or fruit itself. -->
     <string name="opt_theme_color_key_lime">Key Lime</string>
+    <!-- Colour option under Color theme in face editor. Spring: fresh green colour name evoking the season, not the season or a coil. -->
     <string name="opt_theme_color_spring">Spring</string>
+    <!-- Colour option under Color theme in face editor. Avocado: green colour like the fruit flesh, not the fruit itself. -->
     <string name="opt_theme_color_avocado">Avocado</string>
+    <!-- Colour option under Color theme in face editor. Polar: icy white-blue colour name, not the geographic poles. -->
     <string name="opt_theme_color_polar">Polar</string>
+    <!-- Colour option under Color theme in face editor. Arctic: icy blue colour name, not the Arctic region itself. -->
     <string name="opt_theme_color_arctic">Arctic</string>
+    <!-- Colour option under Color theme in face editor. Winter: cool pale blue colour name evoking winter, not the season itself. -->
     <string name="opt_theme_color_winter">Winter</string>
+    <!-- Colour option under Color theme in face editor. Macaron: pastel colour like the cookie, not the cookie itself. -->
     <string name="opt_theme_color_macaron">Macaron</string>
+    <!-- Colour option under Color theme in face editor. Sunset: warm pastel colour name evoking sunset, not the daily event itself. -->
     <string name="opt_theme_color_sunset">Sunset</string>
+    <!-- Colour option under Color theme in face editor. Seafoam: pale green colour like sea foam, not foam itself. -->
     <string name="opt_theme_color_seafoam">Seafoam</string>
+    <!-- Colour option under Color theme in face editor. Charcoal: dark grey colour like charcoal, not the fuel itself. -->
     <string name="opt_theme_color_charcoal">Charcoal</string>
+    <!-- Heading for tickStyle ListConfiguration in watchface.xml editor. Styles: choice of dial tick/numeral style, not fashion styles. -->
     <string name="cfg_tick_style">Styles</string>
+    <!-- Option under Styles in face editor: no hour ticks or numerals on the dial. None: absence of marks, not a pronoun. -->
     <string name="opt_tick_style_none">None</string>
+    <!-- Option under Styles in face editor: show hour numerals 1-12 on the dial. Numerals: number symbols, not values in data. -->
     <string name="opt_tick_style_numerals">Numerals</string>
+    <!-- Label for showSeconds BooleanConfiguration in watchface.xml editor: toggle the second hand. Seconds: second-hand time unit, not second items. -->
     <string name="cfg_show_seconds">Seconds</string>
 </resources>

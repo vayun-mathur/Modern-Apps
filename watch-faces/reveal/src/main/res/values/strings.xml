@@ -1,75 +1,147 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Manifest label and face-picker name. "Watch" is the wristwatch; "Reveal" is this face's proper name, not the verb to show. -->
     <string name="watch_face_name">Watch Reveal</string>
+    <!-- watchface.xml ColorConfiguration heading in the face editor. "Color" noun: the palette choice, not the verb to colour. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: many colours at once, not a single hue. -->
     <string name="opt_theme_color_multicolor">Multicolor</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: misty grey-blue; "fog" is low cloud/mist, noun. -->
     <string name="opt_theme_color_fog">Fog</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: warm rock tones of a canyon, a deep gorge. -->
     <string name="opt_theme_color_canyon">Canyon</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: dull green-brown of the olive fruit and tree. -->
     <string name="opt_theme_color_olive">Olive</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: black volcanic glass, obsidian. -->
     <string name="opt_theme_color_obsidian">Obsidian</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: bright burst of light; not trousers or a distress signal. -->
     <string name="opt_theme_color_flare">Flare</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: pale green of the pistachio nut. -->
     <string name="opt_theme_color_pistachio">Pistachio</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: off-white flax cloth, linen fabric. -->
     <string name="opt_theme_color_linen">Linen</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: pink-yellow of the grapefruit citrus fruit. -->
     <string name="opt_theme_color_grapefruit">Grapefruit</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: grey-blue of a pigeon bird, not an informant. -->
     <string name="opt_theme_color_pigeon">Pigeon</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: dim evening twilight; "dusk" is the time of day, noun. -->
     <string name="opt_theme_color_dusk">Dusk</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: pale milky gemstone, moonstone. -->
     <string name="opt_theme_color_moonstone">Moonstone</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: green of ivy, the climbing plant, not a university league. -->
     <string name="opt_theme_color_ivy">Ivy</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: smooth ceramic white, porcelain china. -->
     <string name="opt_theme_color_porcelain">Porcelain</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: purple of the iris flower, not the iris of the eye. -->
     <string name="opt_theme_color_iris">Iris</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: pale yellow-green of lemongrass, the herb. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: green gemstone jade, not a tired horse or a verb. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: deep blue-violet dye colour, indigo. -->
     <string name="opt_theme_color_indigo">Indigo</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: soft pink of the peony flower. -->
     <string name="opt_theme_color_peony">Peony</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: earthy terracotta brown; "terra" is Latin for earth. -->
     <string name="opt_theme_color_terra">Terra</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: grey-brown of a pebble, a small smooth stone, not a brand. -->
     <string name="opt_theme_color_pebble">Pebble</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: soft green of moss, the small plant. -->
     <string name="opt_theme_color_moss">Moss</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: fresh greens of a meadow, grassland. -->
     <string name="opt_theme_color_meadow">Meadow</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: pale ice blue of a glacier, a slow-moving ice mass. -->
     <string name="opt_theme_color_glacier">Glacier</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: ocean blue named for the Atlantic Ocean. -->
     <string name="opt_theme_color_atlantic">Atlantic</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: pink of the azalea flowering shrub. -->
     <string name="opt_theme_color_azalea">Azalea</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: vivid red-pink of the hibiscus tropical flower. -->
     <string name="opt_theme_color_hibiscus">Hibiscus</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: bright yellow of the sunflower bloom. -->
     <string name="opt_theme_color_sunflower">Sunflower</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: intense red evoking a red-eye glow, one word as written. -->
     <string name="opt_theme_color_redeye">Redeye</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: flower blossom tones; "bloom" is the flower, noun. -->
     <string name="opt_theme_color_bloom">Bloom</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: warm fall browns; "autumn" is the season (fall). -->
     <string name="opt_theme_color_autumn">Autumn</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: fast sound-wave blue; "sonic" relates to sound. -->
     <string name="opt_theme_color_sonic">Sonic</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: spun-sugar pink-blue, cotton candy (candy floss), one word. -->
     <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: rose pinks and greens of a rose bush shrub. -->
     <string name="opt_theme_color_rosebush">Rosebush</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: pastel dessert tones of ice cream, one word as written. -->
     <string name="opt_theme_color_icecream">Icecream</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: warm browns of cedar, the conifer tree and its wood. -->
     <string name="opt_theme_color_cedar">Cedar</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: bright harlequin colours of a court jester (fool). -->
     <string name="opt_theme_color_jester">Jester</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: bold stripes of a beach ball toy, one word as written. -->
     <string name="opt_theme_color_beachball">Beachball</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: slime greens; "ooze" here is the slime noun, not the verb. -->
     <string name="opt_theme_color_ooze">Ooze</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: follows the system defaults; "system" is the OS theme. -->
     <string name="opt_theme_color_system">System</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: dark night tones; "nocturnal" means active at night. -->
     <string name="opt_theme_color_nocturnal">Nocturnal</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: soft pink of a flower petal. -->
     <string name="opt_theme_color_petal">Petal</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: festival brights of a carnival fair, not a cruise brand. -->
     <string name="opt_theme_color_carnival">Carnival</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: tropical brights evoking paradise, an idyllic place. -->
     <string name="opt_theme_color_paradise">Paradise</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: dark tones; a nightcrawler is an earthworm out at night. -->
     <string name="opt_theme_color_nightcrawler">Nightcrawler</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: outer-space neons; "cosmic" relates to the cosmos. -->
     <string name="opt_theme_color_cosmic">Cosmic</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: mythical-horse pastels; the animal, not a startup. -->
     <string name="opt_theme_color_unicorn">Unicorn</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: bitter red of Campari, the aperitif drink. -->
     <string name="opt_theme_color_campari">Campari</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: end-point greys; a terminus is a final stop or end. -->
     <string name="opt_theme_color_terminus">Terminus</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: icy white-blue evoking frost; not a stop command. -->
     <string name="opt_theme_color_freeze">Freeze</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: water blues; an aquifer is water-bearing rock. -->
     <string name="opt_theme_color_aquifer">Aquifer</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: silver greys of sterling silver, the silver alloy. -->
     <string name="opt_theme_color_sterling">Sterling</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: bright greens of a parakeet, the small parrot. -->
     <string name="opt_theme_color_parakeet">Parakeet</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: leaf green of chlorophyll, the plant pigment. -->
     <string name="opt_theme_color_chlorophyll">Chlorophyll</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: pale grey-green of celadon glaze pottery. -->
     <string name="opt_theme_color_celadon">Celadon</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: vivid red pigment vermilion (spelled Vermillion as written). -->
     <string name="opt_theme_color_vermillion">Vermillion</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: warm tones of a sunbeam, a shaft of sunlight. -->
     <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: coastal blues named for Montauk, the Long Island place. -->
     <string name="opt_theme_color_montauk">Montauk</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: pond greens of algae, plant-like organisms (plural). -->
     <string name="opt_theme_color_algae">Algae</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: green of the kiwi fruit, not the bird or a person. -->
     <string name="opt_theme_color_kiwi">Kiwi</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: ice-like pale sheen; "icy" is the adjective, ice-cold. -->
     <string name="opt_theme_color_icy">Icy</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: iridescent tones of a beetle insect, not the car. -->
     <string name="opt_theme_color_beetle">Beetle</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: gemstone tones of tourmaline, the mineral. -->
     <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: iridescent blue-green of a peacock bird's plumage. -->
     <string name="opt_theme_color_peacock">Peacock</string>
+    <!-- watchface.xml ColorOption under Color. Palette name: sea blues; a mariner is a sailor, not a sports team. -->
     <string name="opt_theme_color_mariner">Mariner</string>
+    <!-- watchface.xml ListConfiguration heading in the face editor. "Layout" noun: arrangement of the time elements. -->
     <string name="cfg_layout">Layout</string>
+    <!-- watchface.xml ListOption under Layout. Time in one line; "linear" means along a line, not mathematics. -->
     <string name="opt_layout_linear">Linear</string>
+    <!-- watchface.xml ListOption under Layout. Hours above minutes; "stacked" means piled vertically. -->
     <string name="opt_layout_stacked">Stacked</string>
+    <!-- watchface.xml BooleanConfiguration label in the face editor. Toggle for the seconds value, the time unit. -->
     <string name="cfg_show_seconds">Seconds</string>
+    <!-- watchface.xml BooleanConfiguration label in the face editor. Toggle for the calendar date shown on the face. -->
     <string name="cfg_show_date">Date</string>
 </resources>

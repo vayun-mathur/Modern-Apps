@@ -1,202 +1,208 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- MainActivity: App name displayed in TopAppBar and launcher. Noun, proper -->
+    <!-- Manifest android:label / launcher + top bar: app name; chess = the board game, not a chest. Proper noun -->
     <string name="app_name">Chess</string>
-    <!-- ChessGame / NewGameDialog: Dialog title when starting new Human vs AI game. Verb phrase -->
+    <!-- NewGameDialog (ChessGameScreens): dialog title to start a fresh Human-vs-AI chess game. Verb phrase -->
     <string name="start_new_game">Start New Game</string>
-    <!-- NewGameDialog: Label before color chooser White/Black. Verb phrase -->
+    <!-- NewGameDialog: label above White/Black side picker; play as = choose the colour/side you control. Verb phrase -->
     <string name="play_as">Play as</string>
-    <!-- NewGameDialog: Color option White for player side. Noun/adjective -->
+    <!-- NewGameDialog side picker + online ClockCell: White = first-moving chess side/pieces, not race or skin colour. Noun -->
     <string name="color_white">White</string>
-    <!-- NewGameDialog: Color option Black for player side. Noun/adjective -->
+    <!-- NewGameDialog side picker + online ClockCell: Black = second-moving chess side/pieces, not race or skin colour. Noun -->
     <string name="color_black">Black</string>
-    <!-- NewGameDialog: AI difficulty Master (hardest). Noun/adjective -->
+    <!-- NewGameDialog difficulty picker: Master = highest Maia AI tier, not a teacher or expert person. Noun -->
     <string name="difficulty_master">Master</string>
-    <!-- NewGameDialog: Confirm button to start AI game. Verb phrase CTA -->
+    <!-- NewGameDialog: confirm button starting the configured AI game. Verb-phrase call to action -->
     <string name="start_game">Start Game</string>
-    <!-- MainActivity: Game mode option for two players on same device. Noun phrase -->
+    <!-- NewGameDialog: mode for two humans sharing one device; local = same device, not nearby online. Noun phrase -->
     <string name="two_player_local">2-Player Local</string>
-    <!-- MainActivity: Game mode option Human vs AI. Noun phrase -->
+    <!-- NewGameDialog/MainActivity mode: human player versus Maia AI opponent. Noun phrase -->
     <string name="human_vs_ai">Human vs AI</string>
-    <!-- PawnPromotionDialog / Learn / Puzzles: Title when pawn reaches last rank choose piece. Verb phrase -->
+    <!-- PawnPromotionDialog: title when a pawn reaches the last rank; promote = upgrade pawn to queen/rook/bishop/knight, not job promotion. Verb phrase -->
     <string name="promote_pawn">Promote Pawn</string>
-    <!-- ChessViewModel: Game status when king in check. Interjection/noun -->
+    <!-- ChessViewModel status: Check! = king is under attack and must escape, not verify or a tick mark. Chess term, exclamation -->
     <string name="check">Check!</string>
-    <!-- ChessGame: Accessibility label of the app-bar button that opens the achievements screen. Noun, plural -->
+    <!-- ChessGameScreens top bar: TalkBack label for trophy button opening the games-hub achievements screen. Noun, plural -->
     <string name="achievements">Achievements</string>
-    <!-- ChessGame: Status shown while the AI works out its reply; taps on the board are ignored meanwhile. Verb progressive, short -->
+    <!-- ChessGameScreens: status while Maia AI computes its reply; board input is paused. Thinking = AI computing, present participle -->
     <string name="ai_thinking">Thinking…</string>
-    <!-- ChessViewModel: Game over when white checkmates black. Sentence -->
+    <!-- ChessViewModel game-over: checkmate by White; checkmate = king attacked with no legal escape, game ends. Sentence -->
     <string name="white_wins">Checkmate! White wins.</string>
-    <!-- ChessViewModel: Game over when black checkmates white. Sentence -->
+    <!-- ChessViewModel game-over: checkmate by Black; checkmate = king attacked with no legal escape, game ends. Sentence -->
     <string name="black_wins">Checkmate! Black wins.</string>
-    <!-- ChessViewModel: Game over stalemate draw. Sentence -->
+    <!-- ChessViewModel game-over: stalemate draw; stalemate = side to move has no legal move but king not in check. Draw = tied game, not sketch. Sentence -->
     <string name="stalemate">Stalemate! It\'s a draw.</string>
-    <!-- ChessViewModel: Game over insufficient material draw. Sentence -->
+    <!-- ChessViewModel game-over: draw for insufficient material; material = remaining chess pieces able to mate. Draw = tie, not sketch. Sentence -->
     <string name="draw_insufficient_material">Draw — insufficient material.</string>
-    <!-- ChessViewModel: Game over fivefold repetition draw. Sentence -->
+    <!-- ChessViewModel game-over: draw when same board position repeats five times. Draw = tied game, not drawing a picture. Sentence -->
     <string name="draw_fivefold_repetition">Draw — same position five times.</string>
-    <!-- ChessViewModel: Game over seventy-five-move draw. Sentence -->
+    <!-- ChessViewModel game-over: draw under 75-move rule (no pawn move or capture). Draw = tied game, not sketch. Sentence -->
     <string name="draw_seventy_five_move">Draw — 75-move rule.</string>
 
-    <!-- ChessBoard: Accessibility content description for white king piece. Noun phrase -->
+    <!-- ChessPiece/BoardGrid TalkBack: White king chess piece; king = most important piece, not a monarch person. Noun phrase -->
     <string name="piece_white_king">White King</string>
-    <!-- ChessBoard: Accessibility description for white queen. Noun -->
+    <!-- ChessPiece/BoardGrid TalkBack: White queen chess piece; queen = strongest piece, not a female monarch. Noun phrase -->
     <string name="piece_white_queen">White Queen</string>
-    <!-- ChessBoard: Accessibility description for white rook. Noun -->
+    <!-- ChessPiece/BoardGrid TalkBack: White rook chess piece; rook = castle-shaped piece moving orthogonally, not a bird. Noun phrase -->
     <string name="piece_white_rook">White Rook</string>
-    <!-- ChessBoard: Accessibility description for white bishop. Noun -->
+    <!-- ChessPiece/BoardGrid TalkBack: White bishop chess piece; bishop = diagonal-moving piece, not a clergyman. Noun phrase -->
     <string name="piece_white_bishop">White Bishop</string>
-    <!-- ChessBoard: Accessibility description for white knight. Noun -->
+    <!-- ChessPiece/BoardGrid TalkBack: White knight chess piece; knight = L-shaped jumping horse piece, not a medieval warrior. Noun phrase -->
     <string name="piece_white_knight">White Knight</string>
-    <!-- ChessBoard: Accessibility description for white pawn. Noun -->
+    <!-- ChessPiece/BoardGrid TalkBack: White pawn chess piece; pawn = lowest-value forward-moving piece, not a shop loan pledge. Noun phrase -->
     <string name="piece_white_pawn">White Pawn</string>
-    <!-- ChessBoard: Accessibility description for black king. Noun -->
+    <!-- ChessPiece/BoardGrid TalkBack: Black king chess piece; king = most important piece, not a monarch person. Noun phrase -->
     <string name="piece_black_king">Black King</string>
-    <!-- ChessBoard: Accessibility description for black queen. Noun -->
+    <!-- ChessPiece/BoardGrid TalkBack: Black queen chess piece; queen = strongest piece, not a female monarch. Noun phrase -->
     <string name="piece_black_queen">Black Queen</string>
-    <!-- ChessBoard: Accessibility description for black rook. Noun -->
+    <!-- ChessPiece/BoardGrid TalkBack: Black rook chess piece; rook = castle-shaped piece moving orthogonally, not a bird. Noun phrase -->
     <string name="piece_black_rook">Black Rook</string>
-    <!-- ChessBoard: Accessibility description for black bishop. Noun -->
+    <!-- ChessPiece/BoardGrid TalkBack: Black bishop chess piece; bishop = diagonal-moving piece, not a clergyman. Noun phrase -->
     <string name="piece_black_bishop">Black Bishop</string>
-    <!-- ChessBoard: Accessibility description for black knight. Noun -->
+    <!-- ChessPiece/BoardGrid TalkBack: Black knight chess piece; knight = L-shaped jumping horse piece, not a medieval warrior. Noun phrase -->
     <string name="piece_black_knight">Black Knight</string>
-    <!-- ChessBoard: Accessibility description for black pawn. Noun -->
+    <!-- ChessPiece/BoardGrid TalkBack: Black pawn chess piece; pawn = lowest-value forward-moving piece, not a shop loan pledge. Noun phrase -->
     <string name="piece_black_pawn">Black Pawn</string>
-    <!-- ChessBoard: TalkBack label for an occupied square. %1$s = square in chess notation (e.g. e4), %2$s = piece (e.g. White Bishop). Noun phrase -->
+    <!-- BoardGrid TalkBack: occupied board square; board = 64-square chessboard, square = one cell (e.g. e4), not a plaza/shape. %1$s=square, %2$s=piece -->
     <string name="square_with_piece"><xliff:g id="square" example="e4">%1$s</xliff:g>, <xliff:g id="piece" example="White Bishop">%2$s</xliff:g></string>
-    <!-- ChessBoard: TalkBack label for an empty square. %1$s = square in chess notation (e.g. e4). Noun phrase -->
+    <!-- BoardGrid TalkBack: empty board square; board = 64-square chessboard, square = one cell such as e4, not shape/plaza. %1$s=square -->
     <string name="square_empty"><xliff:g id="square" example="e4">%1$s</xliff:g>, empty</string>
-    <!-- ChessBoard: TalkBack state of a square the selected piece can move to. Short noun phrase, lowercase -->
+    <!-- BoardGrid TalkBack: square state the selected piece may legally move to; move = chess move, not relocation. Lowercase phrase -->
     <string name="square_state_legal_move">legal move</string>
-    <!-- ChessBoard: TalkBack state of an occupied square the selected piece can capture on. Short phrase, lowercase -->
+    <!-- BoardGrid TalkBack: square state that can capture = take an opponent chess piece, not record/photo. Lowercase phrase -->
     <string name="square_state_capture">can capture</string>
-    <!-- ChessBoard: TalkBack state of a square that was part of the last move. Short noun phrase, lowercase -->
+    <!-- BoardGrid TalkBack: square was part of previous chess move; last = most recent, not final ever. Lowercase phrase -->
     <string name="square_state_last_move">last move</string>
-    <!-- ChessBoard: TalkBack state of the square of a king that is in check. Short phrase, lowercase -->
+    <!-- BoardGrid TalkBack: king square in check = king under attack, not verified/ticked. Chess sense, lowercase phrase -->
     <string name="square_state_check">in check</string>
-    <!-- ChessBoard: TalkBack double-tap action on a square holding a piece. Verb -->
+    <!-- BoardGrid TalkBack: double-tap action selecting the piece on a square; select = choose piece to move. Verb -->
     <string name="square_action_select">Select</string>
-    <!-- ChessBoard: TalkBack double-tap action on a square the selected piece can move to. Verb phrase -->
+    <!-- BoardGrid TalkBack: double-tap action moving selected piece to this square; move = chess move to a board cell. Verb phrase -->
     <string name="square_action_move_here">Move here</string>
 
-    <!-- MainActivity: Bottom navigation tab for offline (local + AI) play. Noun phrase -->
+    <!-- MainActivity bottom bar: tab for local/AI play without internet; offline = on-device play, not app being down. Noun phrase -->
     <string name="tab_offline">Offline Play</string>
-    <!-- MainActivity: Bottom navigation tab for online (Lichess) play. Noun phrase -->
+    <!-- MainActivity bottom bar + online screens title: tab for Lichess internet games. Online = network play. Noun phrase -->
     <string name="tab_online">Online Play</string>
-    <!-- MainActivity: Bottom navigation tab for Puzzles screen. Noun -->
+    <!-- MainActivity bottom bar: tab for chess puzzles; puzzle = tactical chess problem to solve, not a jigsaw. Noun, plural -->
     <string name="tab_puzzles">Puzzles</string>
-    <!-- MainActivity: Bottom navigation tab for Learn lessons. Noun -->
+    <!-- MainActivity bottom bar: tab for Learn lessons teaching chess. Learn = study chess (verb used as tab noun) -->
     <string name="tab_learn">Learn</string>
-    <!-- Learn: Stage intro dialog title. %1$d = stage id integer e.g. 1, %2$s = stage title e.g. Basics. Noun heading -->
+    <!-- ChessLearnScreens stage-intro dialog title; stage = curriculum unit, not theatre stage. %1$d=stage number, %2$s=stage title -->
     <string name="learn_stage_number">Stage <xliff:g id="stage_id" example="1">%1$d</xliff:g>: <xliff:g id="stage_title" example="Basics">%2$s</xliff:g></string>
-    <!-- Learn: CTA button in stage intro to start lessons. Verb phrase -->
+    <!-- ChessLearnScreens stage-intro dialog: button starting the stage lessons. Encouraging call to action -->
     <string name="learn_lets_go">Let\'s go!</string>
-    <!-- Learn: Feedback text when lesson succeeded. Declarative, celebratory -->
+    <!-- ChessLearnScreens: live-region feedback after a Learn level succeeds; well done = praise for solving, not cooked. Exclamation -->
     <string name="learn_completed">Well done!</string>
-    <!-- Learn: StageCompleteDialog title. %1$d = stage id e.g. 2. Noun phrase -->
+    <!-- ChessLearnScreens stage-complete dialog title; stage = curriculum unit completed, not theatre. Plurals, %1$d=stage number -->
     <plurals name="learn_stage_complete_n">
         <item quantity="one">Stage <xliff:g id="stage_id" example="2">%1$d</xliff:g> complete</item>
         <item quantity="other">Stage <xliff:g id="stage_id" example="2">%1$d</xliff:g> complete</item>
     </plurals>
-    <!-- Learn: Score display in stage complete dialog. %1$d = score integer e.g. 350, includes apples, captures, bonus -->
+    <!-- ChessLearnScreens stage-complete dialog: score = points earned in Learn (apples/captures/bonus), not a test grade only. %1$d=score -->
     <string name="learn_your_score">Your score: <xliff:g id="score" example="350">%1$d</xliff:g></string>
-    <!-- Learn: Button to go to next stage after completing. %1$s = next stage title e.g. Tactics. CTA -->
+    <!-- ChessLearnScreens stage-complete dialog: button to following curriculum stage, not theatre stage. Next = following, %1$s=stage title -->
     <string name="learn_next_stage">Next: <xliff:g id="next_stage" example="Tactics">%1$s</xliff:g></string>
-    <!-- Learn: Button back to main menu after stage complete. Verb phrase -->
+    <!-- ChessLearnScreens stage-complete dialog: button returning to Learn/main menu. Menu = app menu, not food menu. Verb phrase -->
     <string name="learn_back_to_menu">Back to menu</string>
-    <!-- Learn: Progress indicator on stage card. %1$d = completed levels with star e.g. 3, %2$d = total levels e.g. 5. Status -->
+    <!-- ChessLearnScreens stage card: completed/total Learn levels with stars. Progress = levels done. %1$d=done, %2$d=total -->
     <string name="learn_progress"><xliff:g id="done" example="3">%1$d</xliff:g>/<xliff:g id="total" example="5">%2$d</xliff:g></string>
-    <!-- Learn: TalkBack label for an incomplete level button in the level stepper. %1$d = 1-based level number. Noun phrase -->
+    <!-- ChessLearnScreens TalkBack: incomplete Learn level button; level = lesson step, not difficulty or floor. %1$d=1-based level -->
     <string name="learn_level_description">Level <xliff:g id="level" example="2">%1$d</xliff:g></string>
-    <!-- Learn: TalkBack label for a completed level button in the level stepper. %1$d = 1-based level number, %2$d = earned stars (1-3). Noun phrase -->
+    <!-- ChessLearnScreens TalkBack: completed Learn level button; level = lesson step, stars = 1-3 rating earned. %1$d=level, %2$d=stars -->
     <string name="learn_level_completed_description">Level <xliff:g id="level" example="2">%1$d</xliff:g>, <xliff:g id="stars" example="3">%2$d</xliff:g> stars</string>
-    <!-- Learn: TalkBack summary for a star rating row. %1$d = earned stars, %2$d = max stars (3). Noun phrase -->
+    <!-- ChessLearnScreens TalkBack StarRow: stars = earned Learn rating (max 3), not favourite/bookmark stars. %1$d=earned, %2$d=max -->
     <string name="learn_stars_description"><xliff:g id="earned" example="3">%1$d</xliff:g> of <xliff:g id="max" example="3">%2$d</xliff:g> stars</string>
-    <!-- Puzzles: Header showing puzzle rating. %1$d = Lichess rating integer e.g. 1200. Noun -->
+    <!-- ChessPuzzleScreens header: Lichess puzzle rating = Elo-like difficulty/strength number, not a user review score. %1$d=rating, e.g. 1200 -->
     <string name="puzzle_rating">Rating <xliff:g id="rating" example="1200">%1$d</xliff:g></string>
-    <!-- Puzzles: Instruction when puzzle starts, user to find best move. Sentence -->
+    <!-- ChessPuzzleScreens solving status: prompt to find best chess move; move = piece move/turn, puzzle = tactical problem, not jigsaw. Sentence -->
     <string name="puzzle_your_move">Your turn — find the best move.</string>
-    <!-- Puzzles: Turn indicator White to move. Declarative -->
+    <!-- ChessPuzzleScreens: turn indicator; White to move = White side plays next chess move, White = chess side, not race. Declarative -->
     <string name="puzzle_white_to_move">White to move.</string>
-    <!-- Puzzles: Turn indicator Black to move. Declarative -->
+    <!-- ChessPuzzleScreens: turn indicator; Black to move = Black side plays next chess move, Black = chess side, not race. Declarative -->
     <string name="puzzle_black_to_move">Black to move.</string>
-    <!-- Puzzles: Status when puzzle solved correctly. Declarative -->
+    <!-- ChessPuzzleScreens/Learn status: chess puzzle solved correctly. Solved = found the solution moves. Exclamation -->
     <string name="puzzle_solved">Solved!</string>
-    <!-- Puzzles: Status when puzzle failed. Sentence, encouraging retry -->
+    <!-- ChessPuzzleScreens + Learn: status after a wrong move/attempt, inviting retry; not quite = incorrect try, not a system failure. Sentence -->
     <string name="puzzle_failed">Not quite — try again.</string>
-    <!-- Puzzles: Button to load next random puzzle after solved. Verb phrase -->
+    <!-- ChessPuzzleScreens: button loading next random chess puzzle; next = following puzzle, puzzle = tactical problem, not jigsaw. Verb phrase -->
     <string name="puzzle_next">Next Puzzle</string>
-    <!-- Puzzles: Button to reveal solution after failing. Verb phrase -->
+    <!-- ChessPuzzleScreens: button/status revealing the puzzle solution moves; show = display, solution = correct moves. Verb phrase -->
     <string name="puzzle_show_solution">Show Solution</string>
-    <!-- Puzzles: Loading state while fetching puzzle. Verb progressive -->
+    <!-- ChessPuzzleScreens: loading state fetching a chess puzzle; loading = retrieving puzzle, not loading cargo. Present participle -->
     <string name="puzzle_loading">Loading puzzle…</string>
 
-    <!-- Online: Sign-in CTA. Opens Lichess OAuth in a Custom Tab. Verb phrase -->
+    <!-- ChessOnlineScreens: button opening Lichess OAuth sign-in in a Custom Tab; sign in = log into Lichess account. Verb phrase -->
     <string name="online_sign_in">Sign in with Lichess</string>
-    <!-- Online: Signed-in identity line. %1$s = Lichess username e.g. alice. Status -->
+    <!-- ChessOnlineScreens lobby: current Lichess account identity line. Signed in = logged in, %1$s=Lichess username -->
     <string name="online_signed_in_as">Signed in as <xliff:g id="username" example="alice">%1$s</xliff:g></string>
-    <!-- Online: Sign-out button. Verb phrase -->
+    <!-- ChessOnlineScreens lobby: button logging out of Lichess; sign out = end account session, not signing a document. Verb phrase -->
     <string name="online_sign_out">Sign out</string>
-    <!-- Online: Lobby time-control option 1+0 (1 minute, no increment). Label -->
+    <!-- ChessOnlineScreens lobby: 1+0 time control = 1 minute total, 0s increment per move; bullet chess speed. Clock label, do not translate digits -->
     <string name="online_tc_1_0">1+0</string>
-    <!-- Online: Lobby time-control option 3+2. Label -->
+    <!-- ChessOnlineScreens lobby: 3+2 time control = 3 minutes + 2s increment per move; blitz chess speed. Clock label, do not translate digits -->
     <string name="online_tc_3_2">3+2</string>
-    <!-- Online: Lobby time-control option 5+3. Label -->
+    <!-- ChessOnlineScreens lobby: 5+3 time control = 5 minutes + 3s increment per move. Clock label, do not translate digits -->
     <string name="online_tc_5_3">5+3</string>
-    <!-- Online: Lobby time-control option 10+0. Label -->
+    <!-- ChessOnlineScreens lobby: 10+0 time control = 10 minutes, no increment; rapid chess speed. Clock label, do not translate digits -->
     <string name="online_tc_10_0">10+0</string>
-    <!-- Online: Quick Seek button, starts matchmaking with selected time control. Verb phrase CTA -->
+    <!-- ChessOnlineScreens lobby: button starting Lichess matchmaking; seek = request an opponent match, not search files. Verb phrase -->
     <string name="online_quick_seek">Quick Seek</string>
-    <!-- Online: Seeking indicator while matchmaking. %1$s = time control e.g. 3+2. Verb progressive -->
+    <!-- ChessOnlineScreens: matchmaking indicator; seeking = waiting for Lichess to pair an opponent, not searching. %1$s=time control, e.g. 3+2 -->
     <string name="online_seeking">Seeking <xliff:g id="time_control" example="3+2">%1$s</xliff:g>…</string>
-    <!-- Online: Username field label for challenge-by-username. Noun phrase -->
+    <!-- ChessOnlineScreens lobby: text-field label; challenge = invite a named Lichess user to a game, not a difficult task. Noun phrase -->
     <string name="online_challenge_username">Challenge by username</string>
-    <!-- Online: Challenge button. Sends a game challenge to the typed username. Verb phrase CTA -->
+    <!-- ChessOnlineScreens lobby: button sending the game challenge/invite above; challenge = challenge a player (verb), not a difficulty. Call to action -->
     <string name="online_challenge">Challenge</string>
-    <!-- Online: Confirmation after a challenge is sent. %1$s = opponent username e.g. alice. Sentence -->
+    <!-- ChessOnlineScreens lobby: polite confirmation a game invite was sent; challenge = Lichess game invite. %1$s=opponent username. Sentence -->
     <string name="online_challenge_sent">Challenge sent to <xliff:g id="username" example="alice">%1$s</xliff:g>.</string>
-    <!-- Online: Notice when the challenged player declines. Sentence -->
+    <!-- ChessOnlineScreens lobby: notice the invited player declined the game challenge/invite (not a decline in quality). Sentence -->
     <string name="online_challenge_declined">Challenge declined.</string>
-    <!-- Online: Waiting for the Lichess approval to come back to the app. Verb progressive -->
+    <!-- ChessOnlineScreens: waiting state for Lichess OAuth approval returning to app; signing in = account login in progress. Present participle -->
     <string name="online_signing_in">Waiting for Lichess approval…</string>
-    <!-- Online: You-resigned result line. Sentence -->
+    <!-- OnlineChessViewModel result: you resigned = you conceded this chess game, not quit a job. Sentence -->
     <string name="online_result_resigned">You resigned.</string>
-    <!-- Online: Opponent resigns result line. Sentence -->
+    <!-- OnlineChessViewModel result: opponent resigned = opponent conceded, so you win; resign = concede game, not quit job. Sentence -->
     <string name="online_result_opponent_resigned">Opponent resigned. You win!</string>
-    <!-- Online: Win result line. Sentence -->
+    <!-- OnlineChessViewModel result: you won the online chess game. Win = victory in this game. Sentence -->
     <string name="online_result_win">You win!</string>
-    <!-- Online: Draw result line. Sentence -->
+    <!-- OnlineChessViewModel result incl. aborted games: draw = game tied/no winner, not a sketch or lottery draw. Noun as sentence -->
     <string name="online_result_draw">Draw.</string>
-    <!-- Online: Loss result line. Sentence -->
+    <!-- OnlineChessViewModel result: you lost the online chess game. Lose = defeated in this game. Sentence -->
     <string name="online_result_loss">You lose.</string>
-    <!-- Online: Back-to-lobby button shown after a game ends. Verb phrase -->
+    <!-- ChessOnlineScreens post-game: button returning to online lobby; lobby = Lichess matchmaking hub, not a building lobby. Verb phrase -->
     <string name="online_back_to_lobby">Back to lobby</string>
-    <!-- Online: Resign confirm dialog title. Verb phrase -->
+    <!-- ChessOnlineScreens: resign-confirmation dialog title; resign = concede this chess game, not quit employment. Question -->
     <string name="online_resign_title">Resign this game?</string>
-    <!-- Online: Resign confirm button. Verb -->
+    <!-- ChessOnlineScreens: confirm button + in-game action conceding the game; resign = give up this chess game voluntarily. Verb -->
     <string name="online_resign_confirm">Resign</string>
-    <!-- Online: Abort confirm dialog title. Shown before either side's first move. Verb phrase -->
+    <!-- ChessOnlineScreens: abort-confirmation dialog title before any move; abort = cancel this started game, chess/Lichess sense. Question -->
     <string name="online_abort_title">Abort this game?</string>
-    <!-- Online: Abort confirm button. Verb -->
+    <!-- ChessOnlineScreens: confirm button + in-game action cancelling game before first moves count; abort = cancel game. Verb -->
     <string name="online_abort_confirm">Abort</string>
-    <!-- Online: Connection banner while the game stream reconnects. Verb progressive -->
+    <!-- ChessOnlineScreens banner/title state: game stream reconnecting to Lichess; connection = live game network stream. Present participle -->
     <string name="online_reconnecting">Reconnecting…</string>
-    <!-- Online: Error when the Lichess token expired (HTTP 401). Sentence -->
+    <!-- OnlineChessViewModel error (HTTP 401): Lichess session expired, sign in again; session = login token, expired = no longer valid. Sentence -->
     <string name="online_auth_expired">Session expired. Sign in again.</string>
-    <!-- Online: Error when a seek or challenge fails. Sentence -->
+    <!-- ChessOnlineScreens error: seek/challenge could not start a Lichess game; matchmaking = pairing opponents, start = begin game. Sentence -->
     <string name="online_matchmaking_failed">Could not start a game. Try again.</string>
-    <!-- Online: Error when sending a move fails. Sentence -->
+    <!-- OnlineChessViewModel error: sending your chess move to Lichess failed; move = board move sent over network, not relocation. Sentence -->
     <string name="online_move_failed">Move not sent. Try again.</string>
-    <!-- Online: Error when sign-in fails. Sentence -->
+    <!-- OnlineChessViewModel error: Lichess login failed; sign-in = account authentication, failed = did not complete. Sentence -->
     <string name="online_sign_in_failed">Sign-in failed. Try again.</string>
-    <!-- Online: Opponent label in game screen. %1$s = opponent username. Noun -->
+    <!-- ChessOnlineScreens game title: opponent = the other Lichess chess player (bare username shown as title), not a personal enemy. %1$s=username -->
     <string name="online_opponent"><xliff:g id="username" example="alice">%1$s</xliff:g></string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Dialogs/online confirms (ChessGameScreens, PawnPromotionDialog, ChessOnlineScreens): dismiss without applying; cancel = close dialog, not cancel a subscription. Verb -->
     <string name="cancel">Cancel</string>
+    <!-- NewGameDialog AI difficulty + ChessPuzzleScreens difficulty picker: Easy = lowest AI/puzzle difficulty tier. Adjective -->
     <string name="easy">Easy</string>
+    <!-- NewGameDialog AI difficulty + ChessPuzzleScreens difficulty picker: Hard = high difficulty tier below Master, not physically hard. Adjective -->
     <string name="hard">Hard</string>
+    <!-- NewGameDialog AI difficulty + ChessPuzzleScreens difficulty picker: Medium = middle difficulty tier, not size, average, or psychic. Adjective -->
     <string name="medium">Medium</string>
+    <!-- ChessGameScreens: New Game dialog title and buttons starting a fresh chess game; new = fresh match, not a newly installed game. Noun phrase -->
     <string name="new_game">New Game</string>
+    <!-- ChessLearnScreens: button advancing to next Learn level; next = following lesson level, not next puzzle. Adverb/button label -->
     <string name="next">Next</string>
+    <!-- ChessPuzzleScreens + ChessLearnScreens: button trying a failed puzzle/level again; retry = repeat the attempt, not resend a network request only. Verb -->
     <string name="retry">Retry</string>
 </resources>

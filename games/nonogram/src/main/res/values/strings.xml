@@ -59,17 +59,24 @@
     <!-- NonogramBoard: TalkBack action on the zoomed board corner to return to 1x zoom. Verb phrase -->
     <string name="cd_reset_zoom">Reset board zoom</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- NonogramGameScreen restart dialog: Dismiss button. "Cancel" here means close the dialog and keep the board, not cancel an order or subscription. Verb -->
     <string name="cancel">Cancel</string>
+    <!-- NonogramGameScreen header via DailyStreakText: "streak" here means consecutive days finishing the daily, not a stripe. %1$d = day count -->
     <plurals name="game_daily_streak">
             <item quantity="one"><xliff:g id="days" example="1">%1$d</xliff:g> day streak</item>
             <item quantity="other"><xliff:g id="days" example="5">%1$d</xliff:g> day streak</item>
         </plurals>
+    <!-- NonogramGameScreen via HeartsRow: TalkBack label for lives left. "heart" here means one attempt on this board, not an organ. %1$d = hearts left -->
     <plurals name="game_hearts_left">
             <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> heart left</item>
             <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hearts left</item>
         </plurals>
+    <!-- NonogramGameScreen under Solved!: Button to the following numbered level. "Next Level" here means next stage, not a harder difficulty setting. Button -->
     <string name="next_level">Next Level</string>
+    <!-- NonogramGameScreen controls and restart-dialog confirm button: "Restart" here means clear this puzzle and play it again, not restart the app. Verb -->
     <string name="restart">Restart</string>
+    <!-- SettingsScreen top bar: Screen title. "Settings" here means app preferences such as the daily reminder, not in-game puzzle options. Noun -->
     <string name="settings">Settings</string>
+    <!-- NonogramGameScreen controls: Button taking back the last board move. "Undo" here means revert that move, not cancel a dialog. Verb, imperative -->
     <string name="undo">Undo</string>
 </resources>

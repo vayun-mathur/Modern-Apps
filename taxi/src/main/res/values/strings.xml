@@ -1,139 +1,242 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App name on launcher/home screen. 'Taxi' = hired car service, not a verb. -->
     <string name="app_name">Taxi</string>
 
     <!-- Navigation -->
+    <!-- Bottom-nav tab and loading-screen label (RideScreen). Noun: a taxi trip, not an amusement ride or the verb to ride. -->
     <string name="nav_ride">Ride</string>
 
     <!-- Ride planning -->
+    <!-- RideInputs destination field label. The place the rider wants to travel to. -->
     <string name="destination">Destination</string>
+    <!-- RideInputs destination search hint, 'Where to?' asking for the trip destination. -->
     <string name="search_placeholder">Where to?</string>
+    <!-- RideInputs pickup field label. 'Pickup' = where the driver collects the rider, not a pickup truck. -->
     <string name="pickup_label">Pickup</string>
+    <!-- RideInputs pickup field placeholder/hint for the collection location. -->
     <string name="pickup_placeholder">Pickup location</string>
+    <!-- RideContent/RideInputs progress text while place search is running. -->
     <string name="searching">Searching…</string>
+    <!-- RideResults empty state. Despite the name, it reports no fares (prices) for the route; 'fare' = price, not fairness. -->
     <string name="no_places_found">No fares for this route</string>
+    <!-- RideResults heading prompting the rider to pick one quoted ride option. -->
     <string name="choose_ride">Choose a ride</string>
+    <!-- RideResults progress text while Uber/Lyft prices are fetched. 'Fare' = trip price. -->
     <string name="comparing_fares">Comparing fares…</string>
+    <!-- RideResults empty-state prompt: fares appear only after a destination is entered. -->
     <string name="enter_destination">Enter a destination to see fares</string>
+    <!-- RideResults badge on the cheapest quote. 'Price' = fare amount. -->
     <string name="best_price">Best price</string>
+    <!-- RideResults vehicle capacity via pluralStringResource. %1$d = number of passenger seats available. -->
     <plurals name="seats">
         <item quantity="one">%1$d seat</item>
         <item quantity="other">%1$d seats</item>
     </plurals>
+    <!-- RideResults surge badge. %1$s = multiplier (e.g. 1.5); 'surge' = temporary higher pricing, not an electrical surge. -->
     <string name="surge_short">%1$s× surge</string>
+    <!-- RideResults/LyftBooking prompt. %1$s = provider name; sign in to that provider to reveal its fares (prices). -->
     <string name="connect_prompt">Sign in to %1$s to see fares</string>
 
     <!-- Providers -->
+    <!-- Provider name shown in UberConnect/UberSignIn screens. Proper noun, do not translate. -->
     <string name="provider_uber">Uber</string>
+    <!-- Provider name shown in Accounts/LyftBooking/LyftSignIn screens. Proper noun, do not translate. -->
     <string name="provider_lyft">Lyft</string>
 
     <!-- Quotes -->
+    <!-- RideResults/tracking/booking: %1$d = minutes until the driver arrives. ETA = estimated arrival time. -->
     <string name="eta_minutes">%1$d min away</string>
+    <!-- RideResults call to action. %1$s = provider; 'book' = reserve a ride, not a book (object). -->
     <string name="book_with">Book with %1$s</string>
 
+    <!-- Lyft/Uber sign-in field label for the mobile phone number used for verification. -->
     <string name="phone_number">Phone number</string>
+    <!-- Lyft/Uber sign-in button: send an SMS verification code to the phone number. -->
     <string name="send_code">Send code</string>
+    <!-- Lyft/Uber sign-in field label for the one-time code sent by SMS. Not a programming code. -->
     <string name="verification_code">Verification code</string>
+    <!-- Lyft/Uber sign-in button that submits the verification code. Verb: confirm, not test software. -->
     <string name="verify">Verify</string>
+    <!-- LyftSignIn confirmation. %1$s = phone/account identifier the user signed in with. -->
     <string name="signed_in_as">Signed in as %1$s</string>
+    <!-- AccountsScreen status: the provider account is authenticated. -->
     <string name="signed_in">Signed in</string>
+    <!-- AccountsScreen status: no provider account is authenticated. -->
     <string name="not_signed_in">Not signed in</string>
+    <!-- LyftSignIn field label for the email address on the provider account. -->
     <string name="account_email">Account email</string>
+    <!-- UberSignIn field label for the telephone country calling code (e.g. +1), not a country name. -->
     <string name="country_code">Country code</string>
+    <!-- UberSignIn status/debug line. %1$s = name of the next Uber web/native screen in the flow. -->
     <string name="uber_next_screen">Uber next screen: %1$s</string>
+    <!-- UberSignIn button: continue Uber sign-in in the embedded web view (browser page inside the app). -->
     <string name="uber_use_webview">Sign in with web</string>
+    <!-- UberConnect button: attempt Uber's native (in-app, non-web) sign-in flow. -->
     <string name="uber_try_native">Try native sign-in</string>
+    <!-- LyftSignIn instruction. %1$s = challenge detail; complete the browser sign-in challenge. -->
     <string name="lyft_web_challenge">Complete sign-in in browser: %1$s</string>
 
-    <!-- Uber API discovery (see uber-re/api-notes.md) -->
+    <!-- UberConnect diagnostic count. %1$d = captured GraphQL API calls; developer-facing, not phone calls. -->
     <string name="uber_captured_calls">Captured %1$d GraphQL calls</string>
 
     <!-- Payment methods (Settings) -->
+    <!-- AccountsScreen section title and navigation label for saved payment cards/methods. -->
     <string name="payment_methods">Payment methods</string>
+    <!-- LyftBooking progress text while saved payment methods load. -->
     <string name="payment_methods_loading">Loading payment methods…</string>
+    <!-- AccountsScreen empty state: no saved payment method exists. -->
     <string name="payment_methods_none">No payment methods</string>
+    <!-- AccountsScreen error. %1$s = underlying error detail for loading payment methods. -->
     <string name="payment_methods_error">Couldn\'t load payment methods: %1$s</string>
+    <!-- AccountsScreen prompt to sign in to Lyft before managing payment methods. -->
     <string name="payment_sign_in">Sign in to Lyft to manage payments</string>
+    <!-- AccountsScreen badge: this payment method is the default. 'Default' = preselected, not a fault/failure. -->
     <string name="payment_default">Default</string>
 
     <!-- Add card -->
+    <!-- AccountsScreen button to start adding a payment card. 'Card' = payment card, not a greeting card. -->
     <string name="add_card">Add card</string>
+    <!-- AddCardDialog title: add a payment card. -->
     <string name="add_card_title">Add a card</string>
+    <!-- AddCardDialog field label for the payment-card number. -->
     <string name="card_number">Card number</string>
+    <!-- AddCardDialog field label/hint: card expiry date in MM/YY format. Keep the format unchanged. -->
     <string name="card_expiry">MM/YY</string>
+    <!-- AddCardDialog field label for the card security code (CVC). Keep the abbreviation. -->
     <string name="card_cvc">CVC</string>
+    <!-- AddCardDialog field label for the billing ZIP/postal code. -->
     <string name="card_zip">ZIP code</string>
+    <!-- Accounts/AddCardDialog action: make this payment card the default (preselected) method. -->
     <string name="card_set_default">Set as default</string>
+    <!-- AddCardDialog progress text while the card is being saved. -->
     <string name="adding_card">Adding card…</string>
+    <!-- AddCardDialog validation error: the payment-card number is not valid. -->
     <string name="card_invalid_number">Invalid card number</string>
+    <!-- AddCardDialog validation error: enter the expiry in MM/YY format. Keep the format unchanged. -->
     <string name="card_invalid_expiry">Use MM/YY expiry</string>
+    <!-- AddCardDialog validation error: the payment card is past its expiry date. -->
     <string name="card_expired">Card expired</string>
+    <!-- AddCardDialog validation error: the card security code (CVC) is not valid. -->
     <string name="card_invalid_cvc">Invalid CVC</string>
+    <!-- TaxiDialogEntries error: this provider/flow does not support adding a card here. -->
     <string name="add_card_unsupported">Adding cards isn\'t available</string>
 
     <!-- In-app booking -->
+    <!-- LyftPaymentPickerDialog title: pick which saved payment method to charge. 'Charge' sense is payment, below. -->
     <string name="choose_payment">Choose payment</string>
+    <!-- LyftConfirmBookingDialog title/action: confirm reserving the ride. 'Book' = reserve, not a book object. -->
     <string name="confirm_booking">Confirm booking</string>
+    <!-- LyftConfirmBookingDialog primary button: reserve this ride now. Verb, not a book (object). -->
     <string name="book">Book</string>
+    <!-- LyftBooking progress text while the ride reservation is being created. -->
     <string name="booking">Booking…</string>
+    <!-- LyftBooking error. %1$s = reason the ride reservation failed. -->
     <string name="booking_failed">Booking failed: %1$s</string>
+    <!-- LyftBooking error explaining a card must first be added in Settings to book (reserve) a ride. -->
     <string name="booking_no_payment">Add a card in Settings to book.</string>
+    <!-- LyftConfirmBookingDialog line. %1$s = payment method; 'charge to' = pay with, not electrical charging. -->
     <string name="booking_charge_to">Charge to %1$s</string>
+    <!-- LyftConfirmBookingDialog notice for a simulated booking: no real request/ride will be sent/created. -->
     <string name="booking_dry_run_notice">Dry run: request will not be sent.</string>
+    <!-- LyftBooking dialog title for a simulated ride creation. 'Dry run' = trial without real effect. -->
     <string name="booking_dry_run_title">Dry run: create ride</string>
+    <!-- LyftBooking result for the simulated booking: finished, and no real ride was created. -->
     <string name="booking_dry_run_done">Dry run complete — nothing sent.</string>
+    <!-- LyftBooking success title. %1$s = optional ' (ride ID)' suffix or empty; a real ride was reserved. -->
     <string name="ride_created">Ride created%1$s</string>
+    <!-- RideTracking/CancelRideDialog action to cancel the booked trip. 'Ride' = taxi trip here and below. -->
     <string name="cancel_ride">Cancel ride</string>
+    <!-- CancelRideDialog confirmation title asking whether to cancel the trip. -->
     <string name="cancel_ride_title">Cancel ride?</string>
+    <!-- CancelRideDialog warning that cancelling the trip may incur a cancellation fee (charge). -->
     <string name="cancel_ride_message">Cancelling may incur a fee.</string>
+    <!-- CancelRideDialog dismiss action: do not cancel; keep the existing trip booking. -->
     <string name="keep_ride">Keep ride</string>
 
     <!-- Live ride tracking -->
+    <!-- RideTrackingScreen title for following the live trip on the map. -->
     <string name="tracking_title">Track ride</string>
+    <!-- RideTrackingMap placeholder while the map/ride data loads. Generic progress, no object implied. -->
     <string name="loading">Loading…</string>
+    <!-- RideLiveUpdate notification/status: the taxi trip has started and is underway. -->
     <string name="ride_in_progress">Ride in progress</string>
+    <!-- RideTrackingCards status: the driver is arriving at the pickup point now. -->
     <string name="driver_arriving_now">Driver arriving</string>
+    <!-- RideLiveUpdate/RideTrackingCards status: driver is travelling to the pickup point. 'On the way' to collect the rider. -->
     <string name="status_en_route">Driver on the way</string>
+    <!-- RideLiveUpdate/RideTrackingCards status: driver has arrived at the pickup point. -->
     <string name="status_arrived">Driver arrived</string>
+    <!-- RideLiveUpdate/RideTrackingCards status: rider is in the car heading to the destination. -->
     <string name="status_on_trip">Heading to destination</string>
+    <!-- RideTrackingCards label for the driver section/name. The person driving the taxi, not software. -->
     <string name="driver_label">Driver</string>
+    <!-- RideLiveUpdate/RideTrackingCards status: the trip has finished. -->
     <string name="ride_ended">Ride ended</string>
+    <!-- RideTrackingScreen progress text while trip tracking data loads. -->
     <string name="tracking_loading">Loading ride…</string>
+    <!-- Current/RideTrackingScreen error. %1$s = reason the trip data could not load. -->
     <string name="tracking_error">Couldn\'t load ride: %1$s</string>
+    <!-- CancelResultDialog result: the trip was cancelled. -->
     <string name="ride_cancelled">Ride cancelled</string>
+    <!-- CancelResultDialog error. %1$s = reason the trip cancellation failed. -->
     <string name="cancel_failed">Couldn\'t cancel ride: %1$s</string>
+    <!-- CancelResultDialog error: this provider/flow does not support cancelling the trip. -->
     <string name="cancel_unsupported">Cancellation isn\'t supported</string>
+    <!-- RideTracking/CancelRideDialog progress text while the cancellation is processed. -->
     <string name="cancelling">Cancelling…</string>
+    <!-- Bottom-nav (TaxiNavigationChrome) and CurrentRideScreen label for the ongoing trip. -->
     <string name="nav_current_ride">Current ride</string>
+    <!-- CurrentRideScreen empty state: no trip is currently underway. -->
     <string name="no_current_ride">No ride in progress</string>
+    <!-- RideTrackingCards heading for the assigned driver. Possessive: the rider's taxi driver. -->
     <string name="your_driver">Your driver</string>
+    <!-- RideLiveUpdate/RideTrackingCards status: a driver is still being matched/assigned. -->
     <string name="status_finding_driver">Finding a driver</string>
+    <!-- RideLiveUpdate/RideTrackingCards status: trip finished successfully. Completion, not 'complete' as in entire/full. -->
     <string name="ride_complete">Ride complete</string>
 
     <!-- Accessibility & error messages -->
+    <!-- RideInputs action: use the device's current GPS location as the pickup point. -->
     <string name="use_current_location">Use current location</string>
+    <!-- RideInputs accessibility/action label: remove the entered destination text. -->
     <string name="clear_destination">Clear destination</string>
+    <!-- RideScreen messenger error: no app/browser can open the provider booking link. -->
     <string name="booking_open_failed">No app or browser available to open booking link</string>
+    <!-- LyftSignIn messenger error: the sign-in session could not be saved on this device. -->
     <string name="sign_in_save_failed">Couldn\'t save sign-in session on this device</string>
 
     <!-- Live Update notification -->
+    <!-- RideLiveUpdate Android notification-channel name for live trip updates. System settings surface. -->
     <string name="ride_tracking_channel">Ride tracking</string>
+    <!-- RideLiveUpdate notification-channel description shown in system settings: live updates during the trip. -->
     <string name="ride_tracking_channel_desc">Live updates during your ride</string>
-    <!-- %1$s = status label e.g. Driver on the way, %2$d = minutes remaining -->
+    <!-- RideLiveUpdate notification body. %1$s = status label (e.g. Driver on the way), %2$d = minutes remaining. -->
     <string name="notif_status_eta">%1$s · %2$d min</string>
 
     <!-- Account -->
+    <!-- Accounts/SignOutDialog action to end the Lyft session on this device. -->
     <string name="sign_out">Sign out</string>
+    <!-- SignOutDialog confirmation title asking whether to sign out of Lyft. -->
     <string name="sign_out_title">Sign out of Lyft?</string>
+    <!-- SignOutDialog explanation: signing out revokes (invalidates) the Lyft session on this device. -->
     <string name="sign_out_message">Revokes your Lyft session on this device.</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- AddCardDialog confirm button: add this payment card. Short verb button, not 'add' as in mathematics in isolation. -->
     <string name="add">Add</string>
+    <!-- RideTrackingCards button beside the driver: place a phone call to the driver. Not a shout or a function call. -->
     <string name="call">Call</string>
+    <!-- Generic dialog dismiss button (booking/add-card/sign-out/payment). Cancels the dialog/action, not by itself a paid trip. -->
     <string name="cancel">Cancel</string>
+    <!-- Generic dialog close button (LyftBooking results/CancelResult). Dismisses the dialog; 'close' = shut/dismiss, not nearby. -->
     <string name="close">Close</string>
+    <!-- LyftPaymentPickerDialog button: proceed to the next booking step. Verb 'continue', not the noun continuum. -->
     <string name="continue_label">Continue</string>
+    <!-- LyftSignIn button shown after successful sign-in: finish and return. Signals completion, not that food is cooked. -->
     <string name="done">Done</string>
+    <!-- AccountsScreen destructive text button: remove this saved payment method. Deletes it from the account list. -->
     <string name="remove">Remove</string>
+    <!-- Accounts/CurrentRide error buttons: try the failed load again. -->
     <string name="retry">Retry</string>
+    <!-- AccountsScreen title and bottom-nav label (TaxiNavigationChrome) opening app/account settings (preferences). -->
     <string name="settings">Settings</string>
 </resources>

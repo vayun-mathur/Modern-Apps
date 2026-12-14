@@ -1,63 +1,123 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Face name shown in the watch-face picker and as the app label (AndroidManifest). "Analog" here means hands-and-dial clock, not an analogue/similar thing. -->
     <string name="watch_face_name">Watch Analog</string>
+    <!-- Watch-face editor label for the theme-colour picker (ColorConfiguration themeColor in watchface.xml). "Color" here is the noun: dial/hand colour theme. -->
     <string name="cfg_theme_color">Color</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a medium grey colour shade name, not the mineral/graphite pencil material. -->
     <string name="opt_theme_color_graphite">Graphite</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a very light grey/off-white colour shade name, not a weather cloud. -->
     <string name="opt_theme_color_cloud">Cloud</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a creamy off-white colour shade name, not the almond nut. -->
     <string name="opt_theme_color_almond">Almond</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a watermelon pink-red colour shade name, not the watermelon fruit. -->
     <string name="opt_theme_color_watermelon">Watermelon</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a coral pink-orange colour shade name, not marine coral. -->
     <string name="opt_theme_color_coral">Coral</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale pink-red colour shade name, not the pomelo fruit. -->
     <string name="opt_theme_color_pomelo">Pomelo</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale pink colour shade name, not the guava fruit. -->
     <string name="opt_theme_color_guava">Guava</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a peach orange-pink colour shade name, not the peach fruit. -->
     <string name="opt_theme_color_peach">Peach</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale champagne beige-pink colour shade name, not the sparkling wine. -->
     <string name="opt_theme_color_champagne">Champagne</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a warm tan-brown colour shade name, not the spiced tea drink. -->
     <string name="opt_theme_color_chai">Chai</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a sandy tan colour shade name, not beach sand as a substance. -->
     <string name="opt_theme_color_sand">Sand</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a honey gold-yellow colour shade name, not honey as a food. -->
     <string name="opt_theme_color_honey">Honey</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale melon yellow-orange colour shade name, not the melon fruit. -->
     <string name="opt_theme_color_melon">Melon</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale wheat cream-yellow colour shade name, not the wheat grain/crop. -->
     <string name="opt_theme_color_wheat">Wheat</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a dandelion yellow colour shade name, not the dandelion flower/plant. -->
     <string name="opt_theme_color_dandelion">Dandelion</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale lemon-yellow colour shade name, not the lemon liqueur. -->
     <string name="opt_theme_color_limoncello">Limoncello</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale yellow-green colour shade name, not the lemongrass herb. -->
     <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a lime yellow-green colour shade name, not the lime fruit. -->
     <string name="opt_theme_color_lime">Lime</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a light pear-green colour shade name, not the pear fruit. -->
     <string name="opt_theme_color_pear">Pear</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a light spearmint-green colour shade name, not the spearmint herb/flavour. -->
     <string name="opt_theme_color_spearmint">Spearmint</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a fern green colour shade name, not the fern plant. -->
     <string name="opt_theme_color_fern">Fern</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a dark forest green-grey colour shade name, not a forest/woodland. -->
     <string name="opt_theme_color_forest">Forest</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale mint cyan-green colour shade name, not the mint herb/flavour. -->
     <string name="opt_theme_color_mint">Mint</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale jade green colour shade name, not the jade gemstone. -->
     <string name="opt_theme_color_jade">Jade</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale sage grey-green colour shade name, not the sage herb. -->
     <string name="opt_theme_color_sage">Sage</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale stream blue-cyan colour shade name, not a stream of water/data. -->
     <string name="opt_theme_color_stream">Stream</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a aqua cyan-blue colour shade name, not water in general (Latin aqua). -->
     <string name="opt_theme_color_aqua">Aqua</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a sky light blue colour shade name, not the sky itself. -->
     <string name="opt_theme_color_sky">Sky</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a ocean blue; the default theme colour shade name, not the ocean/sea itself. -->
     <string name="opt_theme_color_ocean">Ocean</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a sapphire blue colour shade name, not the sapphire gemstone. -->
     <string name="opt_theme_color_sapphire">Sapphire</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a amethyst violet-purple colour shade name, not the amethyst gemstone. -->
     <string name="opt_theme_color_amethyst">Amethyst</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale lilac purple colour shade name, not the lilac flower/shrub. -->
     <string name="opt_theme_color_lilac">Lilac</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a lavender purple-pink colour shade name, not the lavender plant/scent. -->
     <string name="opt_theme_color_lavender">Lavender</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a flamingo pink-purple colour shade name, not the flamingo bird. -->
     <string name="opt_theme_color_flamingo">Flamingo</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a bubble-gum pink colour shade name, not chewing gum as a substance. -->
     <string name="opt_theme_color_bubble_gum">Bubble Gum</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a creamy pink milkshake shade colour shade name, not the milkshake drink. -->
     <string name="opt_theme_color_milkshake">Milkshake</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pink-purple verbena shade colour shade name, not the verbena flower/plant. -->
     <string name="opt_theme_color_verbena">Verbena</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a salmon pink colour shade name, not the salmon fish. -->
     <string name="opt_theme_color_salmon">Salmon</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a amber gold-yellow colour shade name, not amber fossil resin/jewellery. -->
     <string name="opt_theme_color_amber">Amber</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale cantaloupe cream-orange colour shade name, not the cantaloupe melon. -->
     <string name="opt_theme_color_cantaloupe">Cantaloupe</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a mustard tan-yellow colour shade name, not mustard as a condiment. -->
     <string name="opt_theme_color_mustard">Mustard</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a key-lime green-yellow colour shade name, not the key lime fruit/pie. -->
     <string name="opt_theme_color_key_lime">Key Lime</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a spring green colour shade name, not the spring season or a coil/water source. -->
     <string name="opt_theme_color_spring">Spring</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a dark avocado green colour shade name, not the avocado fruit. -->
     <string name="opt_theme_color_avocado">Avocado</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale polar grey-cyan colour shade name, not the polar regions/bear. -->
     <string name="opt_theme_color_polar">Polar</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a arctic blue colour shade name, not the Arctic region. -->
     <string name="opt_theme_color_arctic">Arctic</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale winter violet-blue colour shade name, not the winter season. -->
     <string name="opt_theme_color_winter">Winter</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pastel macaron purple-peach colour shade name, not the macaron biscuit. -->
     <string name="opt_theme_color_macaron">Macaron</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pastel sunset blue-pink colour shade name, not a sunset event. -->
     <string name="opt_theme_color_sunset">Sunset</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a pale seafoam green colour shade name, not sea foam as a substance. -->
     <string name="opt_theme_color_seafoam">Seafoam</string>
+    <!-- Theme-colour option in the watch-face editor (ColorOption under themeColor in watchface.xml): a dark charcoal grey colour shade name, not charcoal fuel/material. -->
     <string name="opt_theme_color_charcoal">Charcoal</string>
+    <!-- Watch-face editor label for the dial-marking picker (ListConfiguration tickStyle in watchface.xml). "Styles" here means tick/numeral styles, not fashion styles. -->
     <string name="cfg_tick_style">Styles</string>
+    <!-- Tick-style option in the watch-face editor (tickStyle in watchface.xml): "None" here means no hour ticks or numerals on the dial, not none of something else. -->
     <string name="opt_tick_style_none">None</string>
+    <!-- Tick-style option in the watch-face editor (tickStyle in watchface.xml): variant I, smaller Arabic numerals 1-12 with minute/hour tick lines. -->
     <string name="opt_tick_style_numerals_i">Numerals I</string>
+    <!-- Tick-style option in the watch-face editor (tickStyle in watchface.xml): variant II, larger Arabic numerals 1-12 only, without tick lines. -->
     <string name="opt_tick_style_numerals_ii">Numerals II</string>
+    <!-- Tick-style option in the watch-face editor (tickStyle in watchface.xml): thick dash marks at the hour positions. "Dashes" here means dial marks, not dashes in text or running. -->
     <string name="opt_tick_style_dashes">Dashes</string>
+    <!-- Tick-style option in the watch-face editor (tickStyle in watchface.xml): variant I, dot marks at the 12/3/6/9 positions only. -->
     <string name="opt_tick_style_dots_i">Dots I</string>
+    <!-- Watch-face editor toggle label (BooleanConfiguration showSeconds in watchface.xml): show the seconds hand. "Seconds" here is the time unit/hand, not second=2nd/other. -->
     <string name="cfg_show_seconds">Seconds</string>
 </resources>

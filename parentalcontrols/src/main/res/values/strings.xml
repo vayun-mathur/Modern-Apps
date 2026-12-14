@@ -1,41 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name. Shown in app info and in Settings' list of supervision apps; there is still no launcher entry. -->
+    <!-- App name in app info/Settings supervision list; no launcher entry. "Controls" here means parental restrictions, not device buttons. -->
     <string name="app_name">Parental Controls</string>
 
-    <!-- Dashboard: title of the top-level parental-controls screen. Noun phrase. -->
+    <!-- Dashboard: title of top-level parental-controls screen. "Controls" here means parental restrictions, not device buttons. -->
     <string name="dashboard_title">Parental controls</string>
-    <!-- Dashboard: the master on/off switch for all controls on this device. Noun phrase. -->
+    <!-- Dashboard: master on/off switch for all controls on this device. "Controls" here means parental restrictions, not device buttons. -->
     <string name="controls_for_this_phone">Controls for this phone</string>
-    <!-- Dashboard: row that opens the web content filters. Noun phrase. -->
+    <!-- Dashboard: row that opens web content filters. "Filters" here means blocking explicit websites, not photo filters. -->
     <string name="dashboard_web_filters">Web content filters</string>
     <!-- Dashboard: row that opens PIN management. Verb phrase. -->
     <string name="dashboard_manage_pin">Manage your PIN</string>
-    <!-- Dashboard: summary for a control that is turned off. Adjective. -->
+    <!-- Dashboard: summary for a control turned off. "Off" here means the rule is disabled, not the phone powered off. -->
     <string name="summary_off">Off</string>
     <!-- Dashboard: summary for a limit with no value set. Verb phrase. -->
     <string name="summary_not_set">Not set</string>
-    <!-- Dashboard: summary under App limits when at least one app is capped. Statement. -->
+    <!-- Dashboard: summary under App limits when at least one app is capped. "Limits" here means per-app daily time caps. -->
     <string name="summary_app_limits_set">App limits set</string>
-    <!-- Dashboard: summary under App limits when none are capped. Statement. -->
+    <!-- Dashboard: summary under App limits when none are capped. "Limits" here means per-app daily time caps. -->
     <string name="summary_no_app_limits">No app limits</string>
 
     <!-- Web content filters screen: title. Noun phrase. -->
     <string name="web_filters_title">Web content filters</string>
-    <!-- Web content filters screen: the on/off toggle. Verb phrase. -->
+    <!-- Web filters screen: on/off toggle. "Filter" here means block explicit websites, not sort content or a photo filter. -->
     <string name="web_filters_toggle">Filter explicit sites</string>
     <!-- Web content filters screen: honest status under the toggle, which has no enforcement hook yet. -->
     <string name="web_filters_not_yet_enforced">Saved, not yet enforced</string>
     <!-- Web content filters screen: status on a device without supervision, where the toggle belongs to the supervised tier only. -->
     <string name="web_filters_supervision_only">Supervised devices only</string>
 
-    <!-- Bedtime screen: title, also the label of its row in Settings > Parental controls. Noun phrase. -->
+    <!-- Bedtime screen title; also Settings row label. "Bedtime" here means overnight blocked-apps schedule, not sleep advice. -->
     <string name="bedtime_title">Child bedtime</string>
-    <!-- One-line summary under the Child bedtime row in Settings. -->
+    <!-- Summary under Child bedtime row in Settings. "Block" here means prevent apps opening, not block a contact. -->
     <string name="bedtime_summary">Block chosen apps overnight</string>
     <!-- Bedtime screen: the main on/off switch. Verb phrase. -->
     <string name="bedtime_enable">Use a bedtime schedule</string>
-    <!-- Bedtime screen: explanation under the main switch. -->
+    <!-- Bedtime screen: explanation under main switch. "Block" here means prevent apps opening, not block a contact. -->
     <string name="bedtime_enable_hint">Block selected apps during these hours</string>
     <!-- Shared schedule rows for the bedtime, downtime and school time screens: row for the time the window opens. Noun phrase. -->
     <string name="schedule_start">Starts at</string>
@@ -50,11 +50,11 @@
     <!-- Spoken full day names for TalkBack on the seven day chips, Monday first, comma separated. -->
     <string name="bedtime_day_names">Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday</string>
 
-    <!-- App limits screen: title, also the label of its row in Settings > Parental controls. Noun phrase. -->
+    <!-- App limits screen title; also Settings row label. "Limits" here means daily time caps per app, not app-count limits. -->
     <string name="limits_title">App limits</string>
-    <!-- One-line summary under the App limits row in Settings. -->
+    <!-- Summary under App limits row in Settings. "Limits" here means daily time caps per app, not app-count limits. -->
     <string name="limits_summary">Daily time limits per app</string>
-    <!-- App limits screen: shown for an app with no limit set, and as the option that removes one. -->
+    <!-- App limits: app with no limit, and option that removes one. "No limit" here means no daily time cap. -->
     <string name="limits_none">No limit</string>
 
     <!-- Shown in place of the app list while installed apps are still being read. -->
@@ -68,7 +68,7 @@
     <string name="pin_challenge_hint">Enter the parent PIN to continue.</string>
     <!-- PIN challenge: label of the PIN entry field. Noun. -->
     <string name="pin_label">PIN</string>
-    <!-- PIN challenge: button that submits the entered PIN. Verb. -->
+    <!-- PIN challenge: button submitting PIN. "Unlock" here means open parent-only area, not unlock the phone. -->
     <string name="pin_unlock">Unlock</string>
     <!-- PIN challenge: shown after a wrong entry while attempts remain. -->
     <string name="pin_wrong">Wrong PIN. Try again.</string>
@@ -86,34 +86,42 @@
     <!-- PIN setup: shown under the repeat field when the two entries differ. -->
     <string name="pin_mismatch">PINs do not match.</string>
 
-    <!-- Lock screens: title shown for each block reason. Noun phrases. -->
+    <!-- Lock screen/notification: title when bedtime blocks an app. "Bedtime" here means overnight blocked-apps schedule. -->
     <string name="lock_bedtime_title">Bedtime</string>
+    <!-- Lock screen/notification: title when downtime blocks an app. "Downtime" here means only-approved-apps period, not outage. -->
     <string name="lock_downtime_title">Downtime</string>
+    <!-- Lock screen/notification: title when school time blocks an app. "School time" here means only-learning-apps period. -->
     <string name="lock_school_title">School time</string>
+    <!-- Lock screen/notification: title when total daily cap is hit. "Daily limit" here means total screen-time cap, not per-app cap. -->
     <string name="lock_daily_title">Daily limit reached</string>
+    <!-- Lock screen/notification: title when one app cap is hit. "App limit" here means per-app daily time cap, not app-count limit. -->
     <string name="lock_applimit_title">App limit reached</string>
-    <!-- Lock screens: explanation under each title. -->
+    <!-- Lock screen/notification: body under Bedtime title. "Unavailable" here means app blocked from opening, not deleted. -->
     <string name="lock_bedtime_hint">Unavailable during bedtime.</string>
+    <!-- Lock screen/notification: body under Downtime title. "Unavailable" here means app blocked from opening, not deleted. -->
     <string name="lock_downtime_hint">Unavailable during downtime.</string>
+    <!-- Lock screen/notification: body under School time title. "Unavailable" here means app blocked from opening, not deleted. -->
     <string name="lock_school_hint">Unavailable during school hours.</string>
+    <!-- Lock screen/notification: body under Daily limit title. "Unlocks" here means the time cap lifts at midnight, not phone unlock. -->
     <string name="lock_daily_hint">Unlocks again at midnight.</string>
+    <!-- Lock screen/notification: body under App limit title. "Unlocks" here means the time cap lifts at midnight, not phone unlock. -->
     <string name="lock_applimit_hint">Unlocks again at midnight.</string>
-    <!-- Lock screens: button that starts the parent-PIN bonus flow. Verb phrase. -->
+    <!-- Lock screens: button that starts the parent-PIN bonus flow. "More time" here means extra minutes past a time cap. -->
     <string name="lock_ask_parent">Ask a parent for more time</string>
     <!-- Lock screens: button that dismisses the notice. Verb. -->
     <string name="lock_close">OK</string>
     <!-- Notifications: channel for restriction notices. Noun phrase. -->
     <string name="lock_channel_name">Restrictions</string>
-    <!-- Notifications: channel description. -->
+    <!-- Notifications: channel description. "Blocked" here means an app prevented from opening, not a blocked contact. -->
     <string name="lock_channel_description">Alerts when an app is blocked</string>
 
-    <!-- Downtime screen: title, also the label of its row in Settings > Parental controls. Noun. -->
+    <!-- Downtime screen title; also Settings row label. "Downtime" here means only-approved-apps period, not service outage. -->
     <string name="downtime_title">Downtime</string>
-    <!-- One-line summary under the Downtime row in Settings. -->
+    <!-- Summary under Downtime row in Settings. "Downtime" here means only-approved-apps period, not service outage. -->
     <string name="downtime_summary">Only approved apps during set hours</string>
-    <!-- Downtime screen: the main on/off switch. Verb phrase. -->
+    <!-- Downtime screen: main on/off switch. "Downtime" here means only-approved-apps period, not service outage. -->
     <string name="downtime_enable">Use a downtime schedule</string>
-    <!-- Downtime screen: explanation under the main switch. -->
+    <!-- Downtime screen: explanation under switch. "Downtime" here means only-approved-apps period, not service outage. -->
     <string name="downtime_enable_hint">Only approved apps open during these hours</string>
     <!-- Downtime screen: heading above the list of apps that stay available. Noun phrase. -->
     <string name="downtime_apps">Approved apps</string>
@@ -129,19 +137,19 @@
     <!-- School time screen: heading above the list of learning apps. Noun phrase. -->
     <string name="school_apps">Learning apps</string>
 
-    <!-- Daily limit screen: title, also the label of its row in Settings > Parental controls. Noun phrase. -->
+    <!-- Daily limit screen title; also Settings row label. "Daily limit" here means total daily screen-time cap, not per-app cap. -->
     <string name="daily_title">Daily limit</string>
-    <!-- One-line summary under the Daily limit row in Settings. -->
+    <!-- Summary under Daily limit row in Settings. "Limit" here means total daily screen-time cap, not per-app cap. -->
     <string name="daily_summary">Total daily screen time limit</string>
-    <!-- Daily limit screen: row showing the current budget. Noun phrase. -->
+    <!-- Daily limit screen: row showing current budget. "Budget" here means daily time allowance, not money. -->
     <string name="daily_budget">Daily budget</string>
-    <!-- Dashboard: shown when the platform cannot enforce (no supervision role / supervision off). -->
+    <!-- Dashboard: when platform cannot enforce. "Controls" here means parental restriction rules, not device buttons. -->
     <string name="enforcement_unavailable">Controls not enforcing</string>
     <!-- Dashboard: explanation under the not-enforcing notice. -->
     <string name="enforcement_unavailable_hint">Saved rules won\'t enforce until enabled in Settings.</string>
-    <!-- Tablet two-pane detail placeholder when controls are enabled and no control row is open yet. -->
+    <!-- Tablet detail placeholder, controls on, no row open. "Control" here means one parental rule, not a button. -->
     <string name="detail_placeholder_select_control">Choose a control on the left to review or edit its settings.</string>
-    <!-- Tablet two-pane detail placeholder when the master controls switch is turned off. -->
+    <!-- Tablet detail placeholder, master switch off. "Controls" here means parental restrictions, not device buttons. -->
     <string name="detail_placeholder_controls_paused">Controls are paused. Turn on Controls for this phone or select a rule to edit.</string>
     <!-- Error snackbar shown when saving the parent PIN to keystore-backed storage fails. -->
     <string name="pin_save_failed">Could not save PIN. Try again.</string>
@@ -151,7 +159,8 @@
     <string name="pin_gate_unavailable">Could not open PIN prompt.</string>
     <!-- Error message when the platform supervision setup flow is unavailable on this device. -->
     <string name="setup_unavailable">Supervision setup is unavailable on this device.</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Dialog/button: dismiss without persisting. "Cancel" here means discard changes, not cancel a subscription. -->
     <string name="cancel">Cancel</string>
+    <!-- Dialog/button: persist changes. "Save" here means store settings, not save money or download a file. -->
     <string name="save">Save</string>
 </resources>

@@ -1,478 +1,446 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name displayed in launcher -->
+    <!-- Used in AndroidManifest launcher label: app name 'Maps' (noun, product name). -->
     <string name="app_name">Maps</string>
-
-    <!-- TTS spoken: Announces next maneuver with distance. %1$s=distance string e.g. "1 kilometer", %2$s=maneuver instruction -->
+    <!-- Used in NavigationTts spoken guidance: announces next maneuver after a distance; %1$s=distance, %2$s=instruction. -->
     <string name="tts_in_distance">In <xliff:g id="distance" example="1 kilometer">%1$s</xliff:g>, <xliff:g id="instruction" example="Turn left onto Main St">%2$s</xliff:g></string>
-    <!-- TTS spoken: Announces next maneuver within meters. %1$d=meters threshold e.g. 300, %2$s=instruction -->
+    <!-- Used in NavigationTts spoken guidance (plurals): maneuver in %1$d metres; %2$s=instruction. -->
     <plurals name="tts_in_meters"><item quantity="one">In <xliff:g id="meters" example="300">%1$d</xliff:g> meter, <xliff:g id="instruction" example="Turn right">%2$s</xliff:g></item><item quantity="other">In <xliff:g id="meters" example="300">%1$d</xliff:g> meters, <xliff:g id="instruction" example="Turn right">%2$s</xliff:g></item></plurals>
-    <!-- TTS spoken: Immediate instruction. %1$s=maneuver text -->
+    <!-- Used in NavigationTts spoken guidance: immediate maneuver now; %1$s=instruction text. -->
     <string name="tts_now">Now, <xliff:g id="instruction" example="Turn left">%1$s</xliff:g></string>
-    <!-- TTS distance plural: spoken distance in kilometers. %1$d=kilometer count -->
+    <!-- Used in NavigationTts (plurals): spoken distance in kilometres; %1$d=kilometre count. -->
     <plurals name="tts_kilometers">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> kilometer</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> kilometers</item>
     </plurals>
-
-    <!-- BottomSheet: Current location label. Noun. -->
+    <!-- Used in WaypointList origin row: label for user's current location (noun phrase). -->
     <string name="your_location">Your location</string>
-    <!-- Place-pane title for a bare coordinate opened from a geo:/maps deep link
-         that has no name and no reverse-geocode match. Noun. -->
+    <!-- Used in MainActivity for an unnamed geo/maps point: place title 'Dropped pin' (noun). -->
     <string name="dropped_pin">Dropped pin</string>
-    <!-- BottomSheet: Error when routing fails -->
+    <!-- Used in RouteSheet: error when no route can be calculated (statement). -->
     <string name="no_route_found">No route found</string>
-    <!-- BottomSheet: Loading state while route is calculated -->
+    <!-- Used in RouteSheet/BottomSheetContent: progress text while a route is calculated. -->
     <string name="generating_route">Finding route…</string>
+    <!-- Used in RouteAlternatives: header above other route options (noun phrase). -->
     <string name="alternative_routes_title">Other routes</string>
-    <!-- Generic loading label -->
+    <!-- Used in SearchSheet/StreetView loading states: generic 'Loading…' progress label. -->
     <string name="loading">Loading…</string>
-    <!-- MapPage: shown while the basemap style is read and patched, before the map can draw -->
-
-    <!-- SearchPage: Hint in search box for places and addresses -->
+    <!-- Used in SearchSheet search field: hint to search places/addresses (verb, 'Search'). -->
     <string name="search_nearby">Search</string>
-    <!-- SearchPage: Empty state when search yields nothing in viewport -->
+    <!-- Used in SearchSheet/MapPage: empty state when search finds nothing in the area. -->
     <string name="no_results_found">No results found in this area</string>
-    <!-- SearchPage: Helper text prompting user to type -->
+    <!-- Used in SearchSheet: helper prompting typing at least 2 characters to search. -->
     <string name="type_to_search">Type at least 2 characters to search</string>
-    <!-- SearchPage: Header above the recent-searches list. Noun. -->
+    <!-- Used in SearchSheet: header for recent searches; 'Recent' means recent searches (adj.). -->
     <string name="recent_searches">Recent</string>
-    <!-- SearchPage: Quick category chip — eating places. Noun. -->
+    <!-- Used in CategoryChips quick chip: restaurants/eating places (noun, plural). -->
     <string name="search_category_restaurants">Restaurants</string>
-    <!-- SearchPage: Quick category chip — coffee shops. Noun. -->
+    <!-- Used in CategoryChips quick chip: coffee shops (noun; drink/place category). -->
     <string name="search_category_coffee">Coffee</string>
-    <!-- SearchPage: Quick category chip — fuel/charging stations. Noun. -->
+    <!-- Used in CategoryChips quick chip: fuel/charging stations; 'gas'=petrol/fuel, not gas state. -->
     <string name="search_category_gas">Gas</string>
-    <!-- SearchPage: Quick category chip — grocery stores. Noun. -->
+    <!-- Used in CategoryChips quick chip: grocery stores (noun, plural). -->
     <string name="search_category_groceries">Groceries</string>
-    <!-- SearchPage: Quick category chip — hotels/lodging. Noun. -->
+    <!-- Used in CategoryChips quick chip: hotels/lodging (noun, plural). -->
     <string name="search_category_hotels">Hotels</string>
-    <!-- SearchPage: Quick category chip — cash machines. Noun. -->
+    <!-- Used in CategoryChips quick chip: cash machines/ATMs (noun, plural). -->
     <string name="search_category_atms">ATMs</string>
-    <!-- SearchPage: Displays lat/lon. %1$s=latitude e.g. "37.7749", %2$s=longitude e.g. "-122.4194" -->
+    <!-- Used in SearchSheet place row: shows latitude/longitude; %1$s=lat, %2$s=lon. -->
     <string name="coordinates">Coordinates: <xliff:g id="latitude" example="37.7749">%1$s</xliff:g>, <xliff:g id="longitude" example="-122.4194">%2$s</xliff:g></string>
-
-    <!-- Place detail: Rating summary. %1$s=stars e.g. "4.5", %2$s=review count e.g. "128" -->
+    <!-- Used in PlaceSheetHeader: rating summary; %1$s=star rating, %2$s=review count. -->
     <string name="reviews_summary"><xliff:g id="rating" example="4.5">%1$s</xliff:g> stars | <xliff:g id="review_count" example="128">%2$s</xliff:g> reviews</string>
-
-    <!-- Place detail: Label above a short summary of what reviewers say about the place. Noun phrase. -->
+    <!-- Used in PlaceSheetRows: header for summary of reviewer comments (noun phrase). -->
     <string name="review_summary_label">Review summary</string>
-
-    <!-- Place detail: Fuel price section header, shown for gas stations only. Noun phrase. -->
+    <!-- Used in PoiEnrichment for fuel stations: 'Fuel price' section header (noun phrase). -->
     <string name="poi_fuel_price_header">Fuel price</string>
-    <!-- Place detail: Label of the first tab under the action buttons, holding the
-         description, address and opening hours. Noun, plural. -->
+    <!-- Used in PlaceSheetHeader details tab: 'Overview' tab with description/address/hours. -->
     <string name="poi_tab_details">Overview</string>
-    <!-- Place detail: Photos section header. Noun. -->
+    <!-- Used in PlaceSheetHeader: 'Photos' section header (noun, plural). -->
     <string name="poi_photos_header">Photos</string>
-    <!-- Place detail: Popular times section header. Noun phrase. -->
+    <!-- Used in PoiEnrichment: 'Popular times' busy-times section header (noun phrase). -->
     <string name="poi_popular_times_header">Popular times</string>
-    <!-- Place detail: About/overview section header. Noun. -->
-    <!-- Place detail: Google hours section header. Noun. -->
+    <!-- Used in PoiEnrichment: opening-hours section header; 'Hours'=opening hours (noun). -->
     <string name="poi_hours_header">Hours</string>
-    <!-- Place detail: badge beside the one weekday whose hours came from Google's live feed, overriding the OSM schedule for today only. -->
+    <!-- Used in PlaceSheetHours: badge for live Google hours; 'Live'=real-time (adj.), not reside. -->
     <string name="poi_hours_live">Live</string>
-    <!-- Place detail: Content description for a business photo thumbnail. -->
+    <!-- Used in PoiEnrichment: accessibility description for a business photo thumbnail. -->
     <string name="poi_photo_description">Business photo</string>
-    <!-- Button: Get directions. Noun/Verb. -->
+    <!-- Used in PlaceActionRow/ParkingSheet: button to get route directions (noun; route, not compass). -->
     <string name="directions">Directions</string>
-    <!-- Button: Add selected place as stop on route -->
+    <!-- Used in PlaceActionRow: button adding the place as a stop on the current route (verb phrase). -->
     <string name="add_stop_to_route">Add stop</string>
-    <!-- Place sheet action row: call the place's phone number -->
-    <!-- Place sheet action row: open the place's website -->
+    <!-- Used in PlaceActionRow: action opening the place's website (noun, site link). -->
     <string name="place_action_website">Website</string>
-    <!-- Country/state/city sheet: open the area's Wikipedia article -->
+    <!-- Used in BottomSheetContent area sheet: link opening the area's Wikipedia article (proper noun). -->
     <string name="wikipedia">Wikipedia</string>
-    <!-- Place sheet action row: order from this restaurant via the food-delivery app -->
+    <!-- Used in PlaceActionRow: order food from this restaurant; 'Order'=place an order (verb), not sequence. -->
     <string name="place_action_order">Order</string>
-    <!-- Place sheet action row: share the place -->
-    <!-- Place sheet action row: save the place (bookmark) -->
-    <!-- Share sheet body. %1$s=place name, %2$s=maps URL -->
+    <!-- Used in PlaceActionRow share sheet: shared text; %1$s=place name, %2$s=maps URL. -->
     <string name="place_share_text"><xliff:g id="name" example="Blue Bottle Coffee">%1$s</xliff:g>\n<xliff:g id="url" example="https://www.openstreetmap.org/?mlat=37.0&amp;mlon=-122.0#map=17/37.0/-122.0">%2$s</xliff:g></string>
-    <!-- Label: Place is currently open. Adjective. -->
-    <!-- Label: Place is closed. Adjective. -->
+    <!-- Used in PlaceSheetHours: place currently closed for business; 'Closed' (adj.), not close button. -->
     <string name="closed_status">Closed</string>
-    <!-- Label: Closing time. %1$s=time e.g. "9 PM" -->
+    <!-- Used in PlaceSheetHours: place closing time; %1$s=time e.g. 9 PM. -->
     <string name="closes_at">Closes <xliff:g id="time" example="9 PM">%1$s</xliff:g></string>
-    <!-- Label: Opening time. %1$s=time e.g. "9 AM" -->
+    <!-- Used in PlaceSheetHours: place opening time; %1$s=time e.g. 9 AM. -->
     <string name="opens_at">Opens <xliff:g id="time" example="9 AM">%1$s</xliff:g></string>
-    <!-- Label: Section header for menu -->
+    <!-- Used in PlaceSheet: section/action for a restaurant menu; 'Menu'=food menu (noun). -->
     <string name="menu_label">Menu</string>
-    <!-- Place detail: opens the Google Street View panorama viewer. "Street View" is a
-         Google product name, so it stays non-translatable. -->
-    <!-- Street View viewer: close button content description. -->
-    <!-- Street View viewer: shown while the panorama tiles are downloading. -->
-    <!-- Street View viewer: shown when no panorama could be loaded for this place. -->
+    <!-- Used in StreetViewScreen/Pegman: message when no panorama exists for this place. -->
     <string name="street_view_unavailable">Street View is not available here</string>
-    <!-- Street View: content description of a navigation arrow lying on the road in the
-         panorama. %1$s = 8-wind compass point such as "NE". Tapping it moves to the
-         adjacent panorama in that direction. -->
+    <!-- Used in StreetView arrows: accessibility label to move in panorama; %1$s=compass point e.g. NE. -->
     <string name="street_view_move">Move <xliff:g id="direction" example="NE">%1$s</xliff:g></string>
-    <!-- MapPage: content description of the peg you drag off the map controls and drop
-         on a point to open Street View there. -->
+    <!-- Used in StreetViewPegman: label for the peg dragged onto the map to open Street View. -->
     <string name="street_view_peg">Drag onto the map to open Street View</string>
-
-    <!-- MapPage: Placeholder for map search bar -->
+    <!-- Used in MapChrome search pill: placeholder 'Search' (verb/noun, find places). -->
     <string name="search_placeholder">Search</string>
-    <!-- MapPage: Overview mode offline prompt. %1$d=zone number -->
-
-    <!-- Toast shown when no app on the device can pick a contact -->
+    <!-- Used in ContactAddressButton: message when no contacts app can pick a contact. -->
     <string name="no_contact_picker">No contacts app available</string>
-    <!-- Title of the dialog that lets the user pick one of a contact's several postal addresses -->
+    <!-- Used in ContactAddressChooserDialog: title asking user to pick one contact address. -->
     <string name="choose_address">Choose an address</string>
-    <!-- MainActivity: Status text while navigation tiling metadata downloads -->
-    <!-- MainActivity: Status text while road data downloads -->
-    <!-- MainActivity: Status text while offline POI index downloads -->
-    <!-- MainActivity: Status text while the offline world transit index downloads -->
-    <!-- MainActivity: Status text while the offline map basemap archive downloads -->
+    <!-- Used in MainActivity archive gate: status while offline map data downloads. -->
     <string name="downloading_basemap">Downloading map data…</string>
-    <!-- MainActivity: Button to request location permission -->
+    <!-- Used in MainActivity permission gate: button requesting location permission (verb phrase). -->
     <string name="grant_location_permission">Grant Location Permission</string>
-
-    <!-- Maneuver: Depart initial road. %1$s=road/street name -->
+    <!-- Used in OfflineRouterRouteBuilder: start maneuver toward named road; %1$s=road name. -->
     <string name="maneuver_depart">Head toward <xliff:g id="road_name" example="Main Street">%1$s</xliff:g></string>
-    <!-- Maneuver: Depart without road name. Generic start -->
+    <!-- Used in OfflineRouterRouteBuilder: start maneuver with no road name, toward destination. -->
     <string name="maneuver_depart_unnamed">Head toward destination</string>
-    <!-- Maneuver: Continue straight on named road. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: continue straight on named road; %1$s=road name. -->
     <string name="maneuver_straight">Continue on <xliff:g id="road_name" example="Market St">%1$s</xliff:g></string>
-    <!-- Maneuver: Continue straight unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: continue straight with no road name. -->
     <string name="maneuver_straight_unnamed">Continue straight</string>
-    <!-- Maneuver: Left turn onto named road. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: turn left onto named road; %1$s=road name. -->
     <string name="maneuver_turn_left">Turn left onto <xliff:g id="road_name" example="1st Ave">%1$s</xliff:g></string>
-    <!-- Maneuver: Left turn unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: turn left with no road name. -->
     <string name="maneuver_turn_left_unnamed">Turn left</string>
-    <!-- Maneuver: Right turn onto named road. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: turn right onto named road; %1$s=road name. -->
     <string name="maneuver_turn_right">Turn right onto <xliff:g id="road_name" example="Broadway">%1$s</xliff:g></string>
-    <!-- Maneuver: Right turn unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: turn right with no road name. -->
     <string name="maneuver_turn_right_unnamed">Turn right</string>
-    <!-- Maneuver: Slight left onto named road. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: slight-left turn onto named road; %1$s=road name. -->
     <string name="maneuver_turn_slight_left">Turn slight left onto <xliff:g id="road_name" example="Main St">%1$s</xliff:g></string>
-    <!-- Maneuver: Slight left unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: slight-left turn with no road name. -->
     <string name="maneuver_turn_slight_left_unnamed">Turn slight left</string>
-    <!-- Maneuver: Slight right onto named road. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: slight-right turn onto named road; %1$s=road name. -->
     <string name="maneuver_turn_slight_right">Turn slight right onto <xliff:g id="road_name" example="Main St">%1$s</xliff:g></string>
-    <!-- Maneuver: Slight right unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: slight-right turn with no road name. -->
     <string name="maneuver_turn_slight_right_unnamed">Turn slight right</string>
-    <!-- Maneuver: Sharp left onto named road. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: sharp-left turn onto named road; %1$s=road name. -->
     <string name="maneuver_turn_sharp_left">Turn sharp left onto <xliff:g id="road_name" example="Alpine Rd">%1$s</xliff:g></string>
-    <!-- Maneuver: Sharp left unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: sharp-left turn with no road name. -->
     <string name="maneuver_turn_sharp_left_unnamed">Turn sharp left</string>
-    <!-- Maneuver: Sharp right onto named road. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: sharp-right turn onto named road; %1$s=road name. -->
     <string name="maneuver_turn_sharp_right">Turn sharp right onto <xliff:g id="road_name" example="Alpine Rd">%1$s</xliff:g></string>
-    <!-- Maneuver: Sharp right unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: sharp-right turn with no road name. -->
     <string name="maneuver_turn_sharp_right_unnamed">Turn sharp right</string>
-    <!-- Maneuver: U-turn onto named road. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: U-turn onto named road; %1$s=road name. -->
     <string name="maneuver_uturn">Make a U-turn onto <xliff:g id="road_name" example="Main St">%1$s</xliff:g></string>
-    <!-- Maneuver: U-turn unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: U-turn with no road name. -->
     <string name="maneuver_uturn_unnamed">Make a U-turn</string>
-    <!-- Maneuver: Merge onto named road. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: merge onto named road; %1$s=road name. -->
     <string name="maneuver_merge">Merge onto <xliff:g id="road_name" example="I-80">%1$s</xliff:g></string>
-    <!-- Maneuver: Merge unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: merge with no road name. -->
     <string name="maneuver_merge_unnamed">Merge</string>
-    <!-- Maneuver: Take left ramp toward destination. %1$s=road name/destination -->
+    <!-- Used in OfflineRouterRouteBuilder: take left ramp toward named road/place; %1$s=road. -->
     <string name="maneuver_ramp_left">Take the ramp on the left toward <xliff:g id="road_name" example="Hwy 101">%1$s</xliff:g></string>
-    <!-- Maneuver: Take left ramp unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: take left ramp with no road name. -->
     <string name="maneuver_ramp_left_unnamed">Take the ramp on the left</string>
-    <!-- Maneuver: Take right ramp toward destination. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: take right ramp toward named road/place; %1$s=road. -->
     <string name="maneuver_ramp_right">Take the ramp on the right toward <xliff:g id="road_name" example="Hwy 101">%1$s</xliff:g></string>
-    <!-- Maneuver: Take right ramp unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: take right ramp with no road name. -->
     <string name="maneuver_ramp_right_unnamed">Take the ramp on the right</string>
-    <!-- Maneuver: Fork keep left toward destination. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: keep left at fork toward named place; %1$s=road/place. -->
     <string name="maneuver_fork_left">Keep left toward <xliff:g id="road_name" example="Downtown">%1$s</xliff:g></string>
-    <!-- Maneuver: Fork keep left unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: keep left at fork with no road name. -->
     <string name="maneuver_fork_left_unnamed">Keep left</string>
-    <!-- Maneuver: Fork keep right toward destination. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: keep right at fork toward named place; %1$s=road/place. -->
     <string name="maneuver_fork_right">Keep right toward <xliff:g id="road_name" example="Airport">%1$s</xliff:g></string>
-    <!-- Maneuver: Fork keep right unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: keep right at fork with no road name. -->
     <string name="maneuver_fork_right_unnamed">Keep right</string>
-    <!-- Maneuver: Roundabout onto named road. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: at roundabout continue onto named road; %1$s=road. -->
     <string name="maneuver_roundabout">At the roundabout, continue onto <xliff:g id="road_name" example="Main St">%1$s</xliff:g></string>
-    <!-- Maneuver: Roundabout unnamed -->
+    <!-- Used in OfflineRouterRouteBuilder: at roundabout continue, no road name. -->
     <string name="maneuver_roundabout_unnamed">At the roundabout, continue</string>
-    <!-- Maneuver: Generic unspecified named. %1$s=road name -->
+    <!-- Used in OfflineRouterRouteBuilder: generic continue onto named road; %1$s=road name. -->
     <string name="maneuver_unspecified">Continue onto <xliff:g id="road_name" example="Main St">%1$s</xliff:g></string>
-    <!-- Maneuver: Generic unspecified unnamed -->
-    <!-- Maneuver: Transit wait step. %1$s=wait duration e.g. "5 min", %2$s=transit line/road name -->
+    <!-- Used in OfflineRouterRouteBuilder: transit wait; %1$s=wait duration, %2$s=line name. -->
     <string name="maneuver_wait">Wait <xliff:g id="wait_duration" example="5 min">%1$s</xliff:g> for <xliff:g id="line_name" example="N-Judah">%2$s</xliff:g></string>
-    <!-- Maneuver: Transit wait at stop. %1$s=duration, %2$s=line, %3$s=stop name/code -->
+    <!-- Used in OfflineRouterRouteBuilder: transit wait at stop; %1$s=duration, %2$s=line, %3$s=stop. -->
     <string name="maneuver_wait_at">Wait <xliff:g id="wait_duration" example="5 min">%1$s</xliff:g> for <xliff:g id="line_name" example="N-Judah">%2$s</xliff:g> at <xliff:g id="stop_name" example="Market St">%3$s</xliff:g></string>
-    <!-- Maneuver: Transit ride. %1$s=line name e.g. "N-Judah", %2$s=from stop, %3$s=to stop, %4$d=stop count -->
+    <!-- Used in OfflineRouterRouteBuilder (plurals): ride transit line; %1$s=line, %2$s=from, %3$s=to, %4$d=stops. -->
     <plurals name="maneuver_ride_transit"><item quantity="one">Ride <xliff:g id="line_name" example="N-Judah">%1$s</xliff:g> from <xliff:g id="from_stop" example="Downtown">%2$s</xliff:g> to <xliff:g id="to_stop" example="Ocean Beach">%3$s</xliff:g> (<xliff:g id="stop_count" example="3">%4$d</xliff:g> stop)</item><item quantity="other">Ride <xliff:g id="line_name" example="N-Judah">%1$s</xliff:g> from <xliff:g id="from_stop" example="Downtown">%2$s</xliff:g> to <xliff:g id="to_stop" example="Ocean Beach">%3$s</xliff:g> (<xliff:g id="stop_count" example="3">%4$d</xliff:g> stops)</item></plurals>
-
-    <!-- Travel mode: Walking. Noun. -->
+    <!-- Used in RouteSheet mode selector: walking mode; 'Walk' (verb used as mode label). -->
     <string name="travel_mode_walk">Walk</string>
-    <!-- Travel mode: Bicycling. Noun. -->
+    <!-- Used in RouteSheet mode selector: cycling mode; 'Bicycle' (noun, vehicle/mode). -->
     <string name="travel_mode_bicycle">Bicycle</string>
-    <!-- Travel mode: Driving. Noun/Verb. -->
+    <!-- Used in RouteSheet mode selector: driving mode; 'Drive' (verb used as mode label). -->
     <string name="travel_mode_drive">Drive</string>
-
-    <!-- Route sheet: header of the option to book a taxi/ride for this origin→destination
-         via the MA taxi app. -->
+    <!-- Used in RouteSheet taxi option header: 'Ride'=taxi ride (noun), not horse/vehicle ride elsewhere. -->
     <string name="route_taxi_title">Ride</string>
-    <!-- Route sheet: button that opens the taxi app with this trip pre-filled to book a ride. -->
+    <!-- Used in RouteSheetTabs: button opening taxi app to book this ride; 'Book'=reserve (verb). -->
     <string name="route_taxi_book">Book ride</string>
-    <!-- Route sheet: taxi pickup ETA shown inline, e.g. "4 min away". %1$d = minutes until
-         pickup. -->
-    <!-- Route sheet: the MA taxi app's name, shown as the ride option subtitle. Product/app
-         name, so it is not translated. -->
-
-    <!-- Notification channel name for foreground nav service -->
+    <!-- Used in NavigationService notification channel: channel name 'Navigation' (noun). -->
     <string name="nav_channel_name">Navigation</string>
-    <!-- Notification channel description -->
+    <!-- Used in NavigationService notification channel: description of live navigation channel. -->
     <string name="nav_channel_desc">Live turn-by-turn navigation</string>
-    <!-- Fallback destination text when no name. Noun fragment, lower case -->
+    <!-- Used in NavigationService/NavMapScreen: fallback destination wording when unnamed (noun phrase). -->
     <string name="nav_default_destination">your destination</string>
-    <!-- Notification title destination format. %1$s=place name -->
+    <!-- Used in NavigationService notification: title 'To %1$s'; %1$s=destination name. -->
     <string name="nav_destination_format">To <xliff:g id="destination" example="Central Park">%1$s</xliff:g></string>
-    <!-- Nav status: idle ready -->
+    <!-- Used in NavigationService notification: ready-to-navigate status text. -->
     <string name="nav_status_idle">Ready to navigate</string>
-    <!-- Nav status: starting navigation -->
+    <!-- Used in NavigationService notification: starting-navigation status text. -->
     <string name="nav_status_starting">Starting navigation…</string>
-    <!-- Nav status: recalculating after off-route -->
+    <!-- Used in NavigationService notification: recalculating-route status after going off route. -->
     <string name="nav_status_recalculating">Recalculating route…</string>
-    <!-- Nav status: failed/stopped -->
+    <!-- Used in NavigationService notification: navigation stopped/failed status text. -->
     <string name="nav_status_failed">Navigation stopped</string>
-    <!-- Nav failure reason when location permission is missing -->
+    <!-- Used in NavigationSessionManager: failure when location permission is missing. -->
     <string name="nav_error_no_location">Location permission required</string>
-    <!-- Nav failure reason when rerouting fails after retries -->
+    <!-- Used in NavigationSessionManager: failure when route recalculation fails after retries. -->
     <string name="nav_error_recalc_failed">Could not recalculate route</string>
-    <!-- Button: End navigation. Verb. -->
+    <!-- Used in NavigationService/NavMapScreen: button ending navigation; 'End' (verb, finish trip). -->
     <string name="nav_action_end">End</string>
-    <!-- NavigationOverlay: title of the confirmation shown before ending a trip -->
+    <!-- Used in EndTripDialog: confirmation title before ending the trip (question). -->
     <string name="nav_end_confirm_title">End this trip?</string>
-    <!-- NavigationOverlay: body of the end-trip confirmation -->
+    <!-- Used in EndTripDialog: body explaining turn-by-turn guidance will stop. -->
     <string name="nav_end_confirm_message">Turn-by-turn guidance will stop.</string>
-    <!-- Button: Recenter map on user location. Verb. -->
+    <!-- Used in NavigationOverlay: button recentring map on user; 'Recenter' (verb). -->
     <string name="nav_action_recenter">Recenter</string>
-    <!-- Header for the full turn-by-turn step list sheet. -->
+    <!-- Used in NavigationOverlayCards: header for full turn-by-turn steps list; 'Steps'=maneuvers (noun). -->
     <string name="nav_steps_title">Steps</string>
-    <!-- Header for the route elevation profile chart. -->
+    <!-- Used in ElevationChart/nav tests: header for route elevation profile chart (noun). -->
     <string name="nav_elevation_title">Elevation</string>
-    <!-- Route elevation gain/loss summary. %1$d=metres climbed, %2$d=metres descended. -->
+    <!-- Used in ElevationChart: ascent/descent summary; %1$d=metres climbed, %2$d=metres descended. -->
     <string name="nav_elevation_gain_loss">↑ <xliff:g id="ascent" example="120">%1$d</xliff:g> m   ↓ <xliff:g id="descent" example="80">%2$d</xliff:g> m</string>
-    <!-- Button: Start navigation for selected mode. Verb. -->
+    <!-- Used in RouteSheet: button starting navigation for the selected mode (verb phrase). -->
     <string name="nav_action_start">Start Navigation</string>
-    <!-- Notification content for drive. %1$s=distance/duration, %2$s=ETA time -->
+    <!-- Used in NavigationService drive notification: %1$s=distance/duration, %2$s=ETA time. -->
     <string name="nav_drive_content_format"><xliff:g id="distance_or_duration" example="2.3 km">%1$s</xliff:g> · ETA <xliff:g id="eta" example="10:30 AM">%2$s</xliff:g></string>
-    <!-- Notification title walking. %1$s=destination -->
+    <!-- Used in NavigationService walking notification title; %1$s=destination name. -->
     <string name="nav_walk_title_format">Walking to <xliff:g id="destination" example="Central Park">%1$s</xliff:g></string>
-    <!-- Notification title biking. %1$s=destination -->
+    <!-- Used in NavigationService cycling notification title; %1$s=destination name. -->
     <string name="nav_bike_title_format">Biking to <xliff:g id="destination" example="Golden Gate">%1$s</xliff:g></string>
-    <!-- Notification title transit. %1$s=destination -->
+    <!-- Used in NavigationService transit notification title; %1$s=destination name. -->
     <string name="nav_transit_title_default">Transit to <xliff:g id="destination" example="Downtown">%1$s</xliff:g></string>
-    <!-- Notification progress line. %1$d=percent 0-100, %2$s=remaining distance/time, %3$s=ETA -->
+    <!-- Used in NavigationService notification: %1$d=percent done, %2$s=remaining, %3$s=ETA. -->
     <string name="nav_progress_content_format"><xliff:g id="progress" example="60">%1$d</xliff:g>%% · <xliff:g id="remaining" example="2.1 km">%2$s</xliff:g> left · ETA <xliff:g id="eta" example="10:30 AM">%3$s</xliff:g></string>
-    <!-- Notification big title when arrived -->
+    <!-- Used in NavigationService/overlay: arrival notification title 'You have arrived'. -->
     <string name="nav_arrived_title">You have arrived</string>
-    <!-- Button: Dismiss arrival notification. Verb. -->
-    <!-- Nav banner: Off route warning -->
+    <!-- Used in NavigationOverlay banner: off-route warning while recalculating. -->
     <string name="nav_off_route">Off route — recalculating…</string>
-
-    <!-- NavigationOverlay: Next maneuver preview. %1$s=next instruction -->
+    <!-- Used in ManeuverBanner: prefix for next maneuver; 'Then:'=next instruction (adverb), %1$s=instruction. -->
     <string name="then">Then: <xliff:g id="next_instruction" example="Turn left onto Main St">%1$s</xliff:g></string>
-    <!-- NavigationOverlay: Route summary. %1$s=duration e.g. "12", %2$s=distance e.g. "1.2 km" -->
+    <!-- Used in NavigationOverlayCards route summary: %1$s=minutes (abbrev. 'min'), %2$s=distance. -->
     <string name="min"><xliff:g id="minutes" example="12">%1$s</xliff:g> min · <xliff:g id="distance" example="1.2 km">%2$s</xliff:g></string>
-
-    <!-- LayersSheet: title of the map-layers toggle sheet. Noun. -->
+    <!-- Used in LayersSheet/LayersButton: map-layers sheet title; 'layers'=map overlays (noun). -->
     <string name="layers_title">Map layers</string>
-    <!-- LayersSheet: traffic layer toggle. Noun. -->
+    <!-- Used in LayersSheet: traffic overlay toggle; 'Traffic'=road congestion (noun). -->
     <string name="layer_traffic">Traffic</string>
-    <!-- LayersSheet: traffic layer description. -->
+    <!-- Used in LayersSheet: traffic toggle description, live road conditions. -->
     <string name="layer_traffic_desc">Live traffic conditions</string>
-    <!-- LayersSheet: satellite imagery toggle. Noun. -->
+    <!-- Used in LayersSheet: satellite imagery toggle (noun, aerial imagery layer). -->
     <string name="layer_satellite">Satellite</string>
-    <!-- LayersSheet: satellite imagery description. -->
+    <!-- Used in LayersSheet: satellite toggle description, aerial imagery. -->
     <string name="layer_satellite_desc">Aerial imagery</string>
-    <!-- LayersSheet: safety layers toggle (speed cameras, stop signs, signals). Noun. -->
+    <!-- Used in LayersSheet: safety overlays toggle (speed cameras, stop signs, signals). -->
     <string name="layer_safety">Safety layers</string>
-    <!-- LayersSheet: safety layers description when available. -->
+    <!-- Used in LayersSheet: safety toggle description when safety data is available. -->
     <string name="layer_safety_desc">Speed cameras, stop signs, and signals</string>
-    <!-- LayersSheet: safety layers description while the data isn't available yet. -->
+    <!-- Used in LayersSheet: safety toggle description when data is not yet available ('Coming soon'). -->
     <string name="layer_safety_unavailable">Coming soon</string>
-    <!-- LayersSheet: public-transit layer toggle. Noun. -->
+    <!-- Used in LayersSheet: public-transit overlay toggle; 'Transit'=public transport (noun). -->
     <string name="layer_transit">Transit</string>
-    <!-- LayersSheet: transit layer description. Rail lines the basemap renderer draws, live vehicle pictograms and the departure board for the stop nearest a tap; stop pins are a tracked renderer gap (TransitStopsLayer is a no-op). -->
+    <!-- Used in LayersSheet: transit toggle description (rail lines, live vehicles, departures). -->
     <string name="layer_transit_desc">Rail lines, live vehicles, and departures</string>
-
-    <!-- Departure board: section subtitle under the stop name. Noun. -->
+    <!-- Used in DeparturesSheet: subtitle/header for departures board (noun, plural). -->
     <string name="transit_departures_title">Departures</string>
-    <!-- Vehicle trip sheet: section subtitle under the line headsign. Noun. -->
+    <!-- Used in TripSheet: subtitle under line headsign, list of trip stops (noun phrase). -->
     <string name="transit_trip_title">Trip stops</string>
-    <!-- Departure board: shown while the live board is loading. -->
+    <!-- Used in DeparturesSheet/TripSheet: loading text while live departures load. -->
     <string name="transit_departures_loading">Loading departures\u2026</string>
-    <!-- Departure board: shown when no upcoming departures were found. -->
+    <!-- Used in DeparturesSheet/TripSheet: empty state, no upcoming departures found. -->
     <string name="transit_departures_none">No upcoming departures</string>
-    <!-- Departure board: live fetch failed and the board shown is the last-good one. -->
+    <!-- Used in DeparturesSheet: cached-board notice when live fetch fails. -->
     <string name="transit_departures_stale">Live departures unavailable — showing cached</string>
-    <!-- Departure board: live fetch failed with the fetch time of the last-good board. %1$s = time, e.g. 5:04 PM -->
+    <!-- Used in DeparturesSheet: cached-board notice with last update time; %1$s=time. -->
     <string name="transit_departures_stale_at">Live unavailable — updated %1$s</string>
-    <!-- Departure board: live fetch failed and no last-good board exists. -->
+    <!-- Used in DeparturesSheet: title when departures cannot be loaded at all. -->
     <string name="transit_departures_unavailable_title">Departures unavailable</string>
-    <!-- Departure board: explanation for the unavailable state. -->
+    <!-- Used in DeparturesSheet: explanation for unavailable departures, check connection. -->
     <string name="transit_departures_unavailable_message">Check your connection and try again.</string>
-    <!-- Departure board: retry action for the unavailable state. -->
+    <!-- Used in DeparturesSheet: retry button for unavailable departures; 'Retry' (verb). -->
     <string name="transit_departures_retry">Retry</string>
-    <!-- Departure board: platform/track label. %1$s = platform name e.g. "3" -->
+    <!-- Used in DepartureList: platform/track label; %1$s=platform number/name (station platform, not OS). -->
     <string name="transit_platform">Platform %1$s</string>
-    <!-- Departure board: a cancelled trip. -->
+    <!-- Used in DepartureList/TripSheet: label for a cancelled departure/trip (adj.). -->
     <string name="transit_cancelled">Cancelled</string>
-    <!-- Departure board: a departure that is due now / already departing. -->
+    <!-- Used in DepartureList/TripSheet: departure due now; 'Now'=departing now (adverb). -->
     <string name="transit_now">Now</string>
-    <!-- Departure board: minutes until departure. %1$d = whole minutes e.g. "5 min" -->
+    <!-- Used in DepartureList: minutes until departure; %1$d=whole minutes. -->
     <string name="transit_minutes">%1$d min</string>
-    <!-- A departure that has already left, inside the last ten minutes. -->
+    <!-- Used in DepartureList/TripSheet: departure left minutes ago; %1$d=minutes since departure. -->
     <string name="transit_minutes_ago">%1$d min ago</string>
-    <!-- Departure board: realtime delay vs schedule, signed. %1$d = signed minutes e.g. "+3 min" -->
-    <!--
-      Delay, in words. "+3 min" and "-4 min" made the reader work out which sign meant trouble;
-      a train is late or early, and the board should just say so. Both take a positive number,
-      so the sign lives in the wording rather than the digits.
-    -->
+    <!-- Used in DepartureList: delay shown as minutes late; %1$d=positive minutes late. -->
     <string name="transit_late_minutes">%1$d min late</string>
+    <!-- Used in DepartureList: early departure as minutes early; %1$d=positive minutes early. -->
     <string name="transit_early_minutes">%1$d min early</string>
-    <!-- Transit directions: the direction a line is heading. %1$s = headsign e.g. "Ocean Beach" -->
+    <!-- Used in RouteAlternatives: line direction toward headsign; %1$s=headsign/destination. -->
     <string name="transit_towards">Towards %1$s</string>
-    <!-- Transit directions: how many stops are ridden. %1$d = stop count -->
+    <!-- Used in RouteAlternatives (plurals): number of stops ridden; %1$d=stop count. -->
     <plurals name="transit_stop_count">
         <item quantity="one">%1$d stop</item>
         <item quantity="other">%1$d stops</item>
     </plurals>
-    <!-- Transit directions: joins the headsign and the stop count, e.g. "Towards Ocean Beach · 4 stops" -->
+    <!-- Used in RouteAlternatives: joins headsign and stop count; %1$s=headsign, %2$s=stops text. -->
     <string name="transit_detail_separator">%1$s \u00b7 %2$s</string>
-    <!-- Transit directions: a walk leg of an itinerary, phrased from its duration. %1$d = whole minutes -->
+    <!-- Used in OfflineRouterRouteBuilder (plurals): walk leg duration; %1$d=whole minutes. -->
     <plurals name="maneuver_walk_minutes">
         <item quantity="one">Walk %1$d min</item>
         <item quantity="other">Walk %1$d min</item>
     </plurals>
-    <!-- Route sheet: a journey too short to show in minutes. -->
+    <!-- Used in RegionalUnits: duration wording for a journey under one minute. -->
     <string name="duration_under_a_minute">less than a minute</string>
-    <!-- Transit directions: when to set off, so the first ride is caught. %1$s = time e.g. "08:42" -->
+    <!-- Used in RouteSheet itinerary: departure time to catch first ride; %1$s=time. -->
     <string name="leave_at">Leave at <xliff:g id="time" example="08:42">%1$s</xliff:g></string>
-    <!-- Transit directions: when the itinerary reaches the destination. %1$s = time e.g. "09:15" -->
+    <!-- Used in RouteSheet itinerary: arrival time at destination; %1$s=time. -->
     <string name="arrive_at">Arrive at <xliff:g id="time" example="09:15">%1$s</xliff:g></string>
-
-    <!-- Settings: screen title. Noun. -->
-    <!-- Settings: section header for display options. Noun. -->
+    <!-- Used in MapSettingsPage: Display settings section header (noun, display options). -->
     <string name="settings_section_display">Display</string>
-    <!-- Settings: section header for places and maps entries. Noun. -->
+    <!-- Used in MapSettingsPage: Places & maps settings section header (noun phrase). -->
     <string name="settings_section_places">Places &amp; maps</string>
-    <!-- Settings: map-theme setting title. Noun. -->
+    <!-- Used in MapSettingsPage: map-theme setting title (noun phrase). -->
     <string name="settings_theme">Map theme</string>
-    <!-- Settings: theme option following the system day/night setting. -->
+    <!-- Used in MapSettingsPage: theme following system day/night setting (option label). -->
     <string name="settings_theme_system">System default</string>
-    <!-- Settings: light (day) theme option. -->
+    <!-- Used in MapSettingsPage: light/day theme option (adj.). -->
     <string name="settings_theme_light">Light</string>
-    <!-- Settings: dark (night) theme option. -->
+    <!-- Used in MapSettingsPage: dark/night theme option (adj.). -->
     <string name="settings_theme_dark">Dark</string>
-    <!-- Settings: voice-guidance toggle title. Noun. -->
+    <!-- Used in MapSettingsPage: voice-guidance toggle title (noun phrase, spoken directions). -->
     <string name="settings_voice_guidance">Voice guidance</string>
-    <!-- Settings: voice-guidance toggle description. -->
+    <!-- Used in MapSettingsPage: voice-guidance toggle description, speak directions. -->
     <string name="settings_voice_guidance_desc">Speak turn-by-turn directions</string>
-    <!-- Settings: globe toggle title. Noun. -->
+    <!-- Used in MapSettingsPage: globe-view toggle title; 'Globe view'=3D globe (noun phrase). -->
     <string name="settings_globe">Globe view</string>
-    <!-- Settings: globe toggle description. -->
+    <!-- Used in MapSettingsPage: globe toggle description, show map as 3D globe. -->
     <string name="settings_globe_desc">Show map as a 3D globe</string>
-    <!-- Google consent dialog: title. Noun phrase. -->
+    <!-- Used in GoogleConsentDialog: title asking to enable Google services (question). -->
     <string name="google_consent_title">Enable Google services?</string>
-    <!-- Google consent dialog: body explaining what enabling contacts. -->
+    <!-- Used in GoogleConsentDialog: body explaining Google photos/hours/Street View loading. -->
     <string name="google_consent_message">Load place photos, hours, and Street View from Google.</string>
-    <!-- Google consent dialog: opt-in button. Verb. -->
+    <!-- Used in GoogleConsentDialog: opt-in button; 'Enable' (verb, turn on Google services). -->
     <string name="google_consent_enable">Enable</string>
-    <!-- Google consent dialog: opt-out button. Verb. -->
+    <!-- Used in GoogleConsentDialog: opt-out button; 'Keep offline'=stay offline (verb phrase). -->
     <string name="google_consent_disable">Keep offline</string>
-    <!-- Settings: Google services toggle title. Noun. -->
+    <!-- Used in MapSettingsPage: Google services toggle title (noun phrase, proper noun Google). -->
     <string name="settings_google_services">Google services</string>
-    <!-- Settings: Google services toggle description. -->
+    <!-- Used in MapSettingsPage: Google services description (photos, hours, Street View). -->
     <string name="settings_google_services_desc">Place photos and hours, Street View</string>
-    <!-- Settings: section header for offline map data. Noun. -->
+    <!-- Used in MapSettingsPage: offline map-data section header (noun phrase). -->
     <string name="settings_section_map_data">Offline map data</string>
-    <!-- Settings: check-for-updates row title. Verb phrase. -->
+    <!-- Used in MapSettingsPage: check-for-map-updates row; 'Check' (verb phrase, look for updates). -->
     <string name="settings_map_update">Check for map updates</string>
-    <!-- Settings: update row when bytes are pending. %1$d = MB. -->
+    <!-- Used in MapSettingsPage: update downloading row; %1$d=size in MB. -->
     <string name="settings_map_update_pending"><xliff:g id="mb" example="340">%1$d</xliff:g> MB update downloading</string>
-    <!-- Settings: update row when an overlay is applied. %1$d = sequence. -->
+    <!-- Used in MapSettingsPage (plurals): installed map-update row; %1$d=update sequence number. -->
     <plurals name="settings_map_update_applied"><item quantity="one">Map data update <xliff:g id="seq" example="7">%1$d</xliff:g> installed</item><item quantity="other">Map data update <xliff:g id="seq" example="7">%1$d</xliff:g> installed</item></plurals>
-    <!-- Settings: update row when the base is current. -->
+    <!-- Used in MapSettingsPage: row when map data is already up to date. -->
     <string name="settings_map_update_current">Map data is up to date</string>
-    <!-- Settings: auto-update toggle title. Noun phrase. -->
+    <!-- Used in MapSettingsPage: auto-update toggle title; 'Auto-update maps' (verb phrase). -->
     <string name="settings_map_auto_update">Auto-update maps</string>
-    <!-- Settings: auto-update toggle description. -->
+    <!-- Used in MapSettingsPage: auto-update description, download on Wi-Fi only. -->
     <string name="settings_map_auto_update_desc">Download updates on Wi-Fi only</string>
-    <!-- Body switch: Earth option. Noun. -->
+    <!-- Used in BodyDropdown globe switch: Earth option (proper noun, planet). -->
     <string name="body_earth">Earth</string>
-    <!-- Body switch: Moon option. Noun. -->
+    <!-- Used in BodyDropdown globe switch: Moon option (proper noun, Earth's moon). -->
     <string name="body_moon">Moon</string>
+    <!-- Used in BodyDropdown globe switch: Mercury option (proper noun, planet, not element). -->
     <string name="body_mercury">Mercury</string>
+    <!-- Used in BodyDropdown globe switch: Venus option (proper noun, planet). -->
     <string name="body_venus">Venus</string>
+    <!-- Used in BodyDropdown globe switch: Mars option (proper noun, planet). -->
     <string name="body_mars">Mars</string>
+    <!-- Used in BodyDropdown globe switch: Jupiter option (proper noun, planet). -->
     <string name="body_jupiter">Jupiter</string>
+    <!-- Used in BodyDropdown globe switch: Saturn option (proper noun, planet). -->
     <string name="body_saturn">Saturn</string>
+    <!-- Used in BodyDropdown globe switch: Uranus option (proper noun, planet). -->
     <string name="body_uranus">Uranus</string>
+    <!-- Used in BodyDropdown globe switch: Neptune option (proper noun, planet). -->
     <string name="body_neptune">Neptune</string>
-
-    <!-- SavedPlacesPage: screen title. Noun. -->
+    <!-- Used in SavedPlacesPage/settings entry: saved-places screen title (noun phrase). -->
     <string name="saved_places_title">Saved places</string>
-    <!-- SavedPlacesPage: section header for the starred list. Noun. -->
-    <!-- SavedPlacesPage: shown when the starred list is empty. -->
+    <!-- Used in SavedPlacesPage: empty state, places saved by user appear here. -->
     <string name="saved_list_empty">Places you save appear here</string>
-    <!-- SavedPlacesPage: section header for named lists. Noun. -->
+    <!-- Used in SavedPlacesPage: header for named saved-place lists; 'Lists' (noun, plural). -->
     <string name="saved_lists_header">Lists</string>
-    <!-- SavedPlacesPage: row/action to create a new list. Verb phrase. -->
+    <!-- Used in SavedPlacesPage: create-new-list row/action; 'New list' (noun phrase/action). -->
     <string name="saved_lists_new">New list</string>
-    <!-- SavedPlacesPage: confirm button to create a list. Verb. -->
-    <!-- SavedPlacesPage: number of places in a list. -->
+    <!-- Used in SavedPlacesPage (plurals): number of places in a list; %1$d=place count. -->
     <plurals name="saved_list_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> place</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> places</item>
     </plurals>
-    <!-- SavedPlacesPage: rename dialog title. Verb. -->
+    <!-- Used in RenameSavedPlaceDialog: rename-place dialog title; 'Rename' (verb). -->
     <string name="saved_rename_title">Rename place</string>
-    <!-- SavedPlacesPage: overflow action to rename a saved place. Verb. -->
-    <!-- SavedPlacesPage: overflow action to add a saved place to a list. Verb phrase. -->
+    <!-- Used in SavedPlacesPage/AddSavedPlaceToListDialog: add saved place to a list (verb phrase). -->
     <string name="saved_action_add_to_list">Add to list</string>
-    <!-- SavedPlacesPage: overflow action to remove a saved place. Verb. -->
-    <!-- SavedPlacesPage: generic cancel button. Verb. -->
-
-    <!-- Parking memory (P9): title of the parking sheet and FAB label. Noun. -->
+    <!-- Used in ParkingSheet/Navigation: parking sheet/FAB title; 'Parking'=parked car (noun). -->
     <string name="parking_title">Parking</string>
-    <!-- Parking FAB glyph — the standard "P" parking symbol; not translated. -->
+    <!-- Used in MapFabStack parking FAB: 'P' parking symbol glyph, not translated (letter). -->
     <string name="parking_pin_glyph" translatable="false">P</string>
-    <!-- Parking sheet: when the car was parked. %1$s=formatted date/time e.g. "Aug 17, 9:41 AM" -->
+    <!-- Used in ParkingSheet: when car was parked; %1$s=date/time e.g. Aug 17, 9:41 AM. -->
     <string name="parking_saved_at">Parked <xliff:g id="time" example="Aug 17, 9:41 AM">%1$s</xliff:g></string>
-    <!-- Parking sheet: placeholder for the optional note field. -->
+    <!-- Used in ParkingSheet: placeholder for optional parking note (level, section). -->
     <string name="parking_note_hint">Add a note (level, section…)</string>
-    <!-- Parking sheet: clears the saved parking spot. Verb. -->
-
-    <!-- Android Auto (P12) car app strings. -->
+    <!-- Used in Android Auto CarSearchScreen: hint to tap Search and speak a destination. -->
     <string name="car_voice_hint">Tap Search to speak a destination.</string>
+    <!-- Used in Android Auto car screens: no search results found message (sentence). -->
     <string name="car_no_results">No results found.</string>
+    <!-- Used in Android Auto CarSearchScreen: searching progress message. -->
     <string name="car_searching">Searching\u2026</string>
+    <!-- Used in Android Auto car screens: no route found message for car search/navigation. -->
     <string name="car_route_failed">No route found.</string>
-    <!-- MapPage: content description for resetting a rotated map back to north-up. -->
+    <!-- Used in CompassButton: accessibility label resetting rotated map to north-up. -->
     <string name="compass_reset_north">Reset map to north</string>
-    <!-- NavigationOverlay: north-up toggle when north-up mode is active. -->
+    <!-- Used in NavigationOverlay: north-up map toggle label when north-up is active. -->
     <string name="nav_compass_north_up">North-up map</string>
-    <!-- NavigationOverlay: north-up toggle when heading-up mode is active. -->
+    <!-- Used in NavigationOverlay: heading-up map toggle label when heading-up is active. -->
     <string name="nav_compass_heading_up">Heading-up map</string>
-    <!-- VoiceSearchButton: content description for voice search microphone button. -->
+    <!-- Used in VoiceSearchButton: accessibility label for voice-search microphone button. -->
     <string name="voice_search">Voice search</string>
-    <!-- SpeedWidget: TalkBack description for posted speed limit sign. %1$d=speed limit, %2$s=unit -->
+    <!-- Used in SpeedWidget accessibility text: posted speed limit; %1$d=limit, %2$s=unit e.g. mph. -->
     <string name="speed_limit_desc">Speed limit <xliff:g id="limit" example="55">%1$d</xliff:g> <xliff:g id="unit" example="mph">%2$s</xliff:g></string>
-    <!-- LaneGuidance: TalkBack description for the lane guidance strip. -->
+    <!-- Used in LaneGuidance accessibility text: label for lane-guidance strip (noun phrase). -->
     <string name="lane_guidance_desc">Lane guidance</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- Used in PlaceActionRow: phone-call button for a place; 'Call'=phone someone (verb), not name/shout. -->
     <string name="call">Call</string>
+    <!-- Used in dialogs (EndTrip/TextEntry/contacts): cancel button; 'Cancel'=stop/discard current action (verb). -->
     <string name="cancel">Cancel</string>
+    <!-- Used in ParkingSheet/SearchSheet: erase saved parking/search query/recents; 'Clear'=erase/remove, not transparent. -->
     <string name="clear">Clear</string>
+    <!-- Used in OfflineRouter/NavMapScreen: continue guidance/action; 'Continue'=carry on (verb), not resume file. -->
     <string name="continue_label">Continue</string>
+    <!-- Used in CreateSavedList/AddSavedPlace dialogs: create a saved list; 'Create'=make new (verb). -->
     <string name="create">Create</string>
+    <!-- Used in ArrivalSummary/NavigationOverlayCards: close arrival/result card; 'Dismiss'=close/acknowledge, not reject. -->
     <string name="dismiss">Dismiss</string>
+    <!-- Used in PlaceSheetHours: place open for business now; 'Open' (adj., operating), not open a file/app (verb). -->
     <string name="open">Open</string>
+    <!-- No src/main reference; asserted in MainActivityNavigationSlice3Test as permission-gate title: grant permissions (verb phrase). -->
     <string name="permission_gate_title">Grant Required Permissions</string>
+    <!-- Used in SavedPlacesPage overflow: remove a saved place from saved/list; 'Remove'=take out, not permanently erase file. -->
     <string name="remove">Remove</string>
+    <!-- Used in SavedPlacesPage/RenameSavedPlaceDialog: rename a saved place/list; 'Rename' (verb). -->
     <string name="rename">Rename</string>
+    <!-- Used in PlaceActionRow: bookmark a place; 'Save'=save/bookmark place (verb), not save a file. -->
     <string name="save">Save</string>
+    <!-- Used in PlaceActionRow/SavedPlacesPage: already-bookmarked label and saved header; 'Saved' (adj./state). -->
     <string name="saved">Saved</string>
+    <!-- Used in Android Auto CarSearch/NavMapScreen: search action/title; 'Search'=find places (verb/noun). -->
     <string name="search">Search</string>
+    <!-- Used in MapSettingsPage/MapSheetEffects: settings screen/action; 'Settings' (noun, preferences). -->
     <string name="settings">Settings</string>
+    <!-- Used in PlaceActionRow: share a place with others; 'Share' (verb, send/share place). -->
     <string name="share">Share</string>
 </resources>

@@ -1,104 +1,144 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name. Shown in Settings > Safety & emergency and app info; no launcher entry. -->
+    <!-- App name: manifest label, Settings > Safety & emergency and Edit top bar. Proper noun for the urgent-help feature. -->
     <string name="app_name">Emergency</string>
 
-    <!-- One-line summary under the Settings > Safety & emergency row when nothing is set. -->
+    <!-- Settings > Safety & emergency row summary when nothing is set. Imperative verb phrase telling the user what to add. -->
     <string name="injection_summary_empty">Add contacts and medical info</string>
-    <!-- Settings suggestion: title shown to first-run users. -->
+
+    <!-- Settings suggestion card title for first-run users. Imperative verb phrase: add the user's own emergency details. -->
     <string name="settings_suggestion_title">Add emergency info</string>
-    <!-- Settings suggestion: explanation shown to first-run users. -->
+
+    <!-- Settings suggestion card body. Statement: the saved info can be seen on the lock screen during an emergency. -->
     <string name="settings_suggestion_body">Visible on the lock screen in an emergency</string>
 
-    <!-- View screen: heading above the owner's name and address cards. Noun. -->
+    <!-- View (lock-screen) screen heading over the owner's name/address. 'Owner' noun: the phone's owner, a person. -->
     <string name="group_owner">Owner</string>
-    <!-- View screen: heading above each emergency contact's name and number cards. Noun phrase. -->
+
+    <!-- View screen heading over a contact's name/number. 'Contact' noun: a person to call, not the verb 'to contact'. -->
     <string name="group_emergency_contact">Emergency contact</string>
-    <!-- View screen: heading above the allergies group. Noun. -->
+
+    <!-- View screen heading over allergies. Noun, medical sense: harmful immune reactions, not a dislike. -->
     <string name="section_allergies">Allergies</string>
-    <!-- View screen: heading above the conditions group. Noun. -->
+
+    <!-- View screen heading over conditions. Noun, medical sense: illnesses/health conditions, not terms or a state. -->
     <string name="section_conditions">Conditions</string>
-    <!-- View screen: shown when neither medical info nor contacts are set. -->
+
+    <!-- View screen empty-state text when no medical info and no contacts are saved. Statement: none exists yet. -->
     <string name="no_info">No emergency info</string>
 
-    <!-- Edit screen: address row. Noun. -->
+    <!-- View screen label for the address value. 'Address' noun: a postal address, not the verb 'to address'. -->
     <string name="field_address">Address</string>
-    <!-- Edit screen: heading above the owner's picked identity. Noun phrase. -->
+
+    <!-- Edit screen heading over the picked self-contact. Noun phrase: the user's own identity/contact card. -->
     <string name="section_owner_identity">Your identity</string>
-    <!-- Edit screen: row that opens the contact picker for the owner's identity. Verb phrase. -->
+
+    <!-- Edit screen row opening the picker for the user's own contact card. Verb phrase; 'your contact' means self, not an emergency contact. -->
     <string name="choose_owner_contact">Choose your contact</string>
-    <!-- Edit screen: hint shown when no owner contact has been picked yet. -->
+
+    <!-- Edit screen hint before a self-contact is picked. 'Fills' verb: picking one auto-fills name and postal address. -->
     <string name="owner_identity_empty">Fills your name and address</string>
-    <!-- Address chooser: title asking which of the picked contact's addresses to use. Has the contact's name as its argument. -->
+
+    <!-- Owner address dialog title; %1$s is the contact's name. Noun phrase asking which postal address of that person to save. -->
     <string name="owner_address_chooser_title">Address for <xliff:g id="name" example="Sam Rivera">%1$s</xliff:g></string>
-    <!-- Edit screen: shown when the picked owner contact could not be read. -->
+
+    <!-- Edit screen error when the picked self-contact cannot be read. Past-failure statement shown to the user. -->
     <string name="fail_pick_owner">Couldn\'t read contact</string>
-    <!-- Edit screen: blood-type row. Noun phrase. -->
+
+    <!-- Row label in Edit (picker) and View. Noun phrase, medical sense: the person's ABO/Rh blood classification. -->
     <string name="field_blood_type">Blood type</string>
-    <!-- Edit screen: organ-donor row. Noun phrase. -->
+
+    <!-- Row label in Edit (dropdown) and View. Noun phrase: whether the person is registered to donate organs after death. -->
     <string name="field_organ_donor">Organ donor</string>
-    <!-- Edit screen: "yes" option in the organ-donor dropdown. -->
+
+    <!-- Organ-donor dropdown and View value. 'Yes' answer particle: the person is an organ donor. -->
     <string name="organ_donor_yes">Yes</string>
-    <!-- Edit screen: "no" option in the organ-donor dropdown. -->
+
+    <!-- Organ-donor dropdown and View value. 'No' answer particle: the person is not an organ donor. -->
     <string name="organ_donor_no">No</string>
-    <!-- Edit screen: "unknown" option in the organ-donor dropdown. Adjective. -->
+
+    <!-- Organ-donor dropdown value. 'Unknown' adjective: donor status is not known/recorded, not a noun. -->
     <string name="organ_donor_unknown">Unknown</string>
-    <!-- Edit screen: heading above the contact list. Noun phrase. -->
+
+    <!-- Edit screen heading over the contact list. Noun phrase; 'contacts' are people to call in an emergency. -->
     <string name="section_emergency_contacts">Emergency contacts</string>
-    <!-- Edit screen: row that opens the contact picker. Verb phrase. -->
+
+    <!-- Edit screen row/button opening the contact picker. Imperative verb phrase: add a person as an emergency contact. -->
     <string name="add_emergency_contact">Add contact</string>
-    <!-- Edit screen: shown when adding a contact whose number can no longer be read. -->
+
+    <!-- Edit screen error when the picked contact's number can no longer be read. Past-failure statement. -->
     <string name="fail_add_contact">Couldn\'t add contact</string>
-    <!-- Edit screen: heading above the medical info section. Noun phrase. -->
+
+    <!-- Edit screen heading over medical fields. Noun phrase: health information, e.g. blood type and donor status. -->
     <string name="section_medical_info">Medical info</string>
-    <!-- Contact row: button that removes the contact. Verb. -->
+
+    <!-- Button on an emergency-contact row in Edit. 'Remove' verb, imperative: delete this person from the list. -->
     <string name="remove_contact">Remove</string>
 
-    <!-- Contacts permission: title of the prompt shown before the contact list. -->
+    <!-- Contacts-permission rationale title in the Edit contacts section. Noun phrase asking to allow access to contacts. -->
     <string name="contacts_permission_title">Allow contacts access</string>
-    <!-- Contacts permission: explanation shown before the contact list. -->
+
+    <!-- Contacts-permission rationale body in Edit. Explanation: access is needed to pick people as emergency contacts. -->
     <string name="contacts_permission_hint">Needed to pick emergency contacts</string>
-    <!-- SOS: countdown subtitle naming the number about to be dialled. Has the number as its argument. -->
+
+    <!-- SOS screen countdown subtitle; %1$s is the number, %2$d seconds left. 'Calling X in N' means the call starts after the countdown. -->
     <string name="sos_subtitle">Calling <xliff:g id="number" example="911">%1$s</xliff:g> in <xliff:g id="seconds" example="5">%2$d</xliff:g></string>
-    <!-- SOS: slide-to-cancel control. Verb. -->
+
+    <!-- Cancel button on the SOS screen/notification and the owner-address dialog. 'Cancel' verb: stop the call or close without saving. -->
     <string name="sos_cancel">Cancel</string>
-    <!-- SOS: notification text while counting down. Has the number as its argument. -->
+
+    <!-- SOS countdown notification text; %1$s is the number. Present-progressive statement: the call is about to be placed. -->
     <string name="sos_notification_text">Calling <xliff:g id="number" example="911">%1$s</xliff:g></string>
-    <!-- Notifications: channel for the SOS countdown. Noun phrase. -->
+
+    <!-- Android notification-channel name in system settings for SOS. Noun phrase naming the Emergency SOS feature. -->
     <string name="sos_channel_name">Emergency SOS</string>
-    <!-- Notifications: channel description. -->
+
+    <!-- Android notification-channel description in system settings. Noun phrase describing the SOS call-countdown alerts. -->
     <string name="sos_channel_description">Emergency SOS call countdown</string>
-    <!-- SOS: shown when the gesture is not enabled and the screen is opened directly. -->
+
+    <!-- SOS screen text when opened while the gesture is disabled. 'Off' means switched off/disabled, not away. -->
     <string name="sos_not_enabled">Emergency SOS is off</string>
 
-    <!-- Shown in place of the contact list while contacts are still being read. -->
+    <!-- Disabled row in the Edit contacts section while contacts load. 'Loading...' progress state, not a completed action. -->
     <string name="contacts_loading">Loading contacts…</string>
 
-    <!-- View screen: heading above current medications read from Health Connect. Noun phrase. -->
+    <!-- View screen heading over Health Connect medications. Noun: medicines the person currently takes. -->
     <string name="section_current_medications">Medications</string>
-    <!-- Allergy criticality shown as a trailing label on high-severity allergies. Noun phrase. -->
+
+    <!-- Trailing label on a high-severity allergy in View. 'Severe' adjective: serious/high severity, not a noun. -->
     <string name="allergy_high">Severe</string>
-    <!-- Allergy criticality shown as a trailing label on low-severity allergies. Noun. -->
+
+    <!-- Trailing label on a low-severity allergy in View. 'Mild' adjective: low severity, not severe. -->
     <string name="allergy_low">Mild</string>
-    <!-- Edit screen: row that grants Health Connect access to import allergies, conditions, and medications. Verb phrase. -->
+
+    <!-- Edit screen row that starts Health Connect permission/import. Verb phrase: import allergies, conditions and medications. -->
     <string name="health_connect_connect">Import from Health Connect</string>
-    <!-- Edit screen: shown once Health Connect access has been granted. Statement. -->
+
+    <!-- Edit screen status after Health Connect is granted. 'Connected' adjective/status: linked, shown as current state. -->
     <string name="health_connect_connected">Connected to Health Connect</string>
-    <!-- Edit screen: explanation under the Health Connect import row. -->
+
+    <!-- Edit screen supporting text under the Health Connect row. Lists the imported data: allergies, conditions, medications. -->
     <string name="health_connect_hint">Allergies, conditions, and medications</string>
-    <!-- Edit screen: snackbar shown when no app can open the contact picker. -->
+
+    <!-- Edit screen snackbar when no app can open the contacts picker. Past-failure statement. -->
     <string name="fail_open_contact_picker">Couldn\'t open contacts picker</string>
-    <!-- Edit screen: snackbar shown when Health Connect permissions cannot be opened. -->
+
+    <!-- Edit screen snackbar when Health Connect permission screens cannot be opened. Past-failure statement. -->
     <string name="fail_open_health_connect">Couldn\'t open Health Connect</string>
-    <!-- Edit screen: snackbar shown when requesting contacts permission fails. -->
+
+    <!-- Edit screen snackbar when requesting contacts permission fails. Past-failure statement. -->
     <string name="fail_request_permission">Couldn\'t request contacts permission</string>
-    <!-- Accessibility: action label on inline error rows that dismiss on tap. -->
+
+    <!-- Accessibility action label on a tappable inline error row in Edit. 'Dismiss' verb: hide/close the error. -->
     <string name="dismiss_error">Dismiss</string>
-    <!-- Accessibility: content description for removing a named emergency contact. -->
+
+    <!-- Accessibility description for removing a contact; %1$s is the person's name. 'Remove X' verb phrase spoken by screen readers. -->
     <string name="remove_contact_description">Remove <xliff:g id="name" example="Alex Rivera">%1$s</xliff:g></string>
-    <!-- Accessibility: content description for cancelling an active SOS countdown. -->
+
+    <!-- Accessibility description for cancelling SOS; %1$s is the number. Verb phrase: stop the emergency call to that number. -->
     <string name="sos_cancel_description">Cancel emergency call to <xliff:g id="number" example="911">%1$s</xliff:g></string>
-    <!-- Accessibility: action label on address rows in the owner address chooser dialog. -->
+
+    <!-- Accessibility click label on an address row in the owner-address dialog. 'Select' verb: choose this postal address. -->
     <string name="select_address_action">Select address</string>
 
 </resources>

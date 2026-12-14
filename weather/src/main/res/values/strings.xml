@@ -1,272 +1,252 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- App name: launcher label and system widget owner title. Noun -->
+    <!-- Home/Wear/Car title and launcher label. Noun: the weather app name, not a forecast. -->
     <string name="app_name">Weather</string>
-    <!-- Glance widget metadata description shown in widget picker — what widget does. Short phrase -->
+    <!-- Widget picker description for glance widget. Noun phrase: time/date/weather shown. -->
     <string name="weather_widget_description">Current time, date, and weather</string>
-
-    <!-- Empty state headline when no cities saved. Noun phrase -->
+    <!-- HomePage empty state when no cities saved. Headline, noun phrase: absence of locations. -->
     <string name="no_locations_yet">No locations yet</string>
-    <!-- Primary CTA button when empty to add first city. Verb phrase -->
+    <!-- HomePage empty-state button adding first city. Verb phrase, call to action. -->
     <string name="add_location">Add a location</string>
-    <!-- Button / Tab label for using device location (GPS). Verb phrase -->
+    <!-- HomePage/UseDeviceLocationCard button using GPS position. Verb phrase, not a place name. -->
     <string name="use_current_location">Use current location</string>
-    <!-- Button label while requesting location permission / GPS fix. Verb present participle with ellipsis -->
+    <!-- HomePage/UseDeviceLocationCard while GPS fix loads. Present participle with ellipsis, in progress. -->
     <string name="locating">Locating…</string>
-
-    <!-- Supporting text explaining automatic device location detection -->
+    <!-- UseDeviceLocationCard idle label. Verb phrase: auto-detect device position, not manual search. -->
     <string name="detect_your_device_s_current_location_au">Detect automatically</string>
-    <!-- Default label for device current location row. Noun phrase -->
+    <!-- Device GPS place label in lists/search/ViewModel default name. Noun phrase: here, not a saved city. -->
     <string name="current_location">Current location</string>
-
-    <!-- Section header title for locations drawer sheet. Noun plural -->
+    <!-- LocationsScreen header and MainSearchBar action. Plural noun: saved places list. -->
     <string name="locations">Locations</string>
-    <!-- Locations panel action: opens the OS regional units settings. Noun phrase -->
+    <!-- LocationsScreen/SettingsPage row opening system regional units. Noun: measurement units, not settings in general. -->
     <string name="set_units">Units</string>
-    <!-- Search dialog title and bottom bar button to open search. Verb phrase -->
+    <!-- LocationsScreen/Search dialog title and button opening place search. Verb phrase: search for a place. -->
     <string name="search_location">Search location</string>
-    <!-- Empty search results when query yields no city matches. Noun phrase -->
+    <!-- SearchLocationContent empty result state. Noun phrase: zero matching cities. -->
     <string name="no_matches">No matches</string>
-    <!-- Bottom sheet confirmation button for delete action. Verb phrase -->
+    <!-- LocationsScreen delete-confirmation sheet button. Verb phrase: confirm removing a location. -->
     <string name="confirm_delete">Confirm delete</string>
-    <!-- Progress label while loading forecast or search results. Verb present participle with ellipsis -->
+    <!-- Forecast/Search/Map/Car loading state. Present participle with ellipsis: waiting, not a button. -->
     <string name="loading">Loading…</string>
-    <!-- Error title when forecast fails to load. Short phrase -->
+    <!-- ForecastColumn error title when forecast fails. Past-failure message, forecast data. -->
     <string name="error_load_forecast">Could not load forecast</string>
-    <!-- Android Auto empty state when no locations are saved. Short sentence -->
+    <!-- WeatherCarLocationsScreen empty state. Sentence telling user to add places on phone. -->
     <string name="car_no_locations">Add locations on your phone.</string>
-    <!-- Android Auto action button to request location permission. Short verb phrase -->
+    <!-- WeatherCarLocationsScreen permission button. Verb phrase: grant location access in car UI. -->
     <string name="car_allow_location">Allow location</string>
-    <!-- Android Auto message when a previously opened location was deleted. Short sentence -->
+    <!-- WeatherCarDetailScreen when opened place was deleted. Sentence: place no longer saved. -->
     <string name="car_location_removed">Location removed.</string>
-    <!-- Toast error when LocationProvider fails to obtain fix -->
+    <!-- DeviceLocation toast when GPS fix fails. Error sentence: position unknown. -->
     <string name="couldn_t_determine_location">Couldn\'t determine location</string>
-    <!-- Toast error when user denies location permission -->
+    <!-- DeviceLocation toast when permission refused. Error: access denied, not location itself. -->
     <string name="location_permission_denied">Location permission denied</string>
-
-    <!-- Row label showing daily high/low temps. %1$s = max temp e.g. 28°C, %2$s = min temp e.g. 14°C. Keep Max/Min keywords -->
+    <!-- CurrentWeatherCard daily range line. %1$s=high temp, %2$s=low temp; Max/Min are temperature extremes. -->
     <string name="max_min">Max <xliff:g id="max" example="28°C">%1$s</xliff:g>  Min <xliff:g id="min" example="14°C">%2$s</xliff:g></string>
-    <!-- Feels-like temperature row. %1$s = apparent temperature e.g. 26°C -->
+    <!-- CurrentWeatherCard/Wear apparent temperature. %1$s=temp; feels-like, not measured air temp. -->
     <string name="feels_like">Feels like <xliff:g id="temp" example="26°C">%1$s</xliff:g></string>
-    <!-- HumidityBlock: row label for dew point inside humidity details. Noun phrase -->
+    <!-- HumidityBlock detail and MetricSeries chart label. Noun: dew-point temperature. -->
     <string name="dew_point">Dew point</string>
-    <!-- WindBlock: wind details line. %1$s = compass direction e.g. NW, %2$s = gusts speed e.g. 18 km/h -->
-
-    <!-- Placeholder when not enough data points (<2) to draw graph line -->
+    <!-- MetricGraphSheet when fewer than 2 points. Message: chart cannot be drawn yet. -->
     <string name="not_enough_data_to_plot">Not enough data to plot.</string>
-    <!-- MetricGraphSheet: screen-reader summary of the metric chart. %1$s = metric title, %2$s/%3$s = start/end time labels, %4$s = minimum value, %5$s = maximum value -->
+    <!-- MetricGraphSheet screen-reader chart summary. %1$s=metric, %2$s/%3$s=start/end, %4$s=min, %5$s=max. -->
     <string name="metric_graph_summary">%1$s chart, %2$s to %3$s, minimum %4$s, maximum %5$s</string>
-    <!-- MetricGraphSheet: screen-reader summary when a point is selected. %1$s = metric title, %2$s/%3$s = start/end time labels, %4$s = minimum value, %5$s = maximum value, %6$s = selected value, %7$s = selected time label -->
+    <!-- MetricGraphSheet screen-reader summary with selection. %1$s=metric, %2$s/%3$s=range, %4$s=min, %5$s=max, %6$s=selected, %7$s=time. -->
     <string name="metric_graph_summary_selected">%1$s chart, %2$s to %3$s, minimum %4$s, maximum %5$s, selected %6$s at %7$s</string>
-
-    <!-- Map time slider label when layer time is null fallback. Noun -->
-
-    <!-- Condition: clear sky. Adjective/noun -->
-    <!-- Condition: mainly/mostly clear sky. Adverb + adjective -->
+    <!-- WmoCode/CloudCoverBlock weather condition. Mostly cloudless sky, not mostly erased. -->
     <string name="condition_mostly_clear">Mostly clear</string>
-    <!-- Condition: partly cloudy. Noun phrase -->
+    <!-- WmoCode/CloudCoverBlock weather condition. Partly cloudy sky. -->
     <string name="condition_partly_cloudy">Partly cloudy</string>
-    <!-- Condition: fully cloudy. Adjective -->
+    <!-- WmoCode weather condition. Adjective: cloudy sky, general overcast state. -->
     <string name="condition_cloudy">Cloudy</string>
-    <!-- Condition: fog. Noun -->
+    <!-- WmoCode weather condition. Noun: fog, low visibility from fog. -->
     <string name="condition_fog">Fog</string>
-    <!-- Condition: drizzle. Noun -->
+    <!-- WmoCode weather condition. Noun: light drizzle rain. -->
     <string name="condition_drizzle">Drizzle</string>
-    <!-- Condition: rain. Noun -->
+    <!-- WmoCode weather condition. Noun: rain, not drizzle/snow. -->
     <string name="condition_rain">Rain</string>
-    <!-- Condition: snow. Noun -->
+    <!-- WmoCode weather condition. Noun: snow precipitation. -->
     <string name="condition_snow">Snow</string>
-    <!-- Condition: thunderstorm. Noun -->
+    <!-- WmoCode weather condition. Noun: thunderstorm with lightning. -->
     <string name="condition_thunderstorm">Thunderstorm</string>
-    <!-- Condition: unknown/fallback. Adjective -->
-
-    <!-- Metric: air temperature. Noun -->
+    <!-- MetricSeries chart metric selector. Noun: air temperature. -->
     <string name="metric_temperature">Temperature</string>
-    <!-- Metric: feels-like temperature. Noun phrase -->
+    <!-- MetricSeries chart metric selector. Noun phrase: apparent/feels-like temperature. -->
     <string name="metric_feels_like">Feels like</string>
-    <!-- Metric: relative humidity percentage. Noun -->
+    <!-- MetricSeries/HumidityBlock title and chart metric. Noun: relative humidity. -->
     <string name="metric_humidity">Humidity</string>
-    <!-- Metric: precipitation amount/probability. Noun -->
+    <!-- MetricSeries/PrecipitationBlock title and chart metric. Noun: precipitation amount/chance. -->
     <string name="metric_precipitation">Precipitation</string>
-    <!-- Metric: wind speed average. Noun phrase -->
+    <!-- MetricSeries chart metric. Noun phrase: sustained wind speed, not gusts. -->
     <string name="metric_wind_speed">Wind speed</string>
-    <!-- Metric: wind gusts max. Noun phrase -->
+    <!-- MetricSeries chart metric. Noun phrase: gust wind speed, stronger peaks. -->
     <string name="metric_wind_gusts">Wind gusts</string>
-    <!-- Metric: atmospheric pressure. Noun -->
+    <!-- MetricSeries/PressureBlock title and chart metric. Noun: atmospheric pressure. -->
     <string name="metric_pressure">Pressure</string>
-    <!-- Metric: visibility distance. Noun -->
+    <!-- MetricSeries/VisibilityBlock title and chart metric. Noun: visibility distance. -->
     <string name="metric_visibility">Visibility</string>
-    <!-- Metric: cloud cover percentage. Noun phrase -->
+    <!-- MetricSeries/CloudCoverBlock title and chart metric. Noun phrase: sky cloud percentage. -->
     <string name="metric_cloud_cover">Cloud cover</string>
-    <!-- Metric: UV index value. Noun phrase, keep UV uppercase -->
+    <!-- MetricSeries/UvIndexBlock title and chart metric. Noun phrase: UV index; keep UV uppercase. -->
     <string name="metric_uv_index">UV index</string>
-
-    <!-- Block title: sun. Noun -->
+    <!-- SunBlock header. Noun: sun section, sunrise/sunset. -->
     <string name="block_sun">Sun</string>
-    <!-- Block title: pollen. Noun -->
+    <!-- PollenBlock header. Noun: pollen section/level. -->
     <string name="block_pollen">Pollen</string>
-    <!-- Block title: wind. Noun -->
+    <!-- WindBlock header. Noun: wind section. -->
     <string name="block_wind">Wind</string>
-    <!-- Block title: air quality. Noun phrase -->
+    <!-- AirQualityBlock header. Noun phrase: air-quality/AQI section. -->
     <string name="block_air_quality">Air quality</string>
-    <!-- Block title: moon. Noun -->
+    <!-- MoonBlock header. Noun: moon section, phases/times. -->
     <string name="block_moon">Moon</string>
-
-    <!-- Moon phase: the moon is unlit. Noun phrase -->
+    <!-- MoonBlock phase label. New Moon: moon unlit, start of cycle. -->
     <string name="moon_phase_new">New Moon</string>
-    <!-- Moon phase: a growing sliver, less than a quarter lit. Noun phrase -->
+    <!-- MoonBlock phase label. Waxing Crescent: growing lit sliver, under quarter lit. -->
     <string name="moon_phase_waxing_crescent">Waxing Crescent</string>
-    <!-- Moon phase: half lit and growing. Noun phrase, named for the quarter of the cycle elapsed, not the fraction lit -->
+    <!-- MoonBlock phase label. First Quarter: half lit/growing; quarter of cycle, not quarter lit. -->
     <string name="moon_phase_first_quarter">First Quarter</string>
-    <!-- Moon phase: more than half lit and growing. Noun phrase -->
+    <!-- MoonBlock phase label. Waxing Gibbous: over half lit and growing. -->
     <string name="moon_phase_waxing_gibbous">Waxing Gibbous</string>
-    <!-- Moon phase: fully lit. Noun phrase -->
+    <!-- MoonBlock phase label. Full Moon: fully lit disc. -->
     <string name="moon_phase_full">Full Moon</string>
-    <!-- Moon phase: more than half lit and shrinking. Noun phrase -->
+    <!-- MoonBlock phase label. Waning Gibbous: over half lit and shrinking. -->
     <string name="moon_phase_waning_gibbous">Waning Gibbous</string>
-    <!-- Moon phase: half lit and shrinking. Noun phrase, named for the quarter of the cycle remaining, not the fraction lit -->
+    <!-- MoonBlock phase label. Last Quarter: half lit/shrinking; quarter remaining, not quarter lit. -->
     <string name="moon_phase_last_quarter">Last Quarter</string>
-    <!-- Moon phase: a shrinking sliver, less than a quarter lit. Noun phrase -->
+    <!-- MoonBlock phase label. Waning Crescent: shrinking lit sliver, under quarter lit. -->
     <string name="moon_phase_waning_crescent">Waning Crescent</string>
-
-    <!-- Card header: hourly forecast. Noun phrase -->
+    <!-- HourlyCard header. Noun phrase: hour-by-hour forecast. -->
     <string name="hourly_forecast">Hourly forecast</string>
-    <!-- Card header: daily forecast. Noun phrase -->
+    <!-- DailyCard header. Noun phrase: day-by-day forecast. -->
     <string name="daily_forecast">Daily forecast</string>
-    <!-- Label for current hour in hourly strip. Adverb -->
+    <!-- HourlyCard current-hour label. Adverb: at this moment/current hour, not a button. -->
     <string name="now">Now</string>
-    <!-- Label for today in daily strip. Noun -->
-    <!-- Abbreviation for today in hourly day label. Keep short (3 letters) -->
+    <!-- HourlyCard day abbreviation for today. Short form of today; keep very short. -->
     <string name="today_short">TDY</string>
-    <!-- Abbreviation for tomorrow in hourly day label. Keep short (3 letters) -->
+    <!-- HourlyCard day abbreviation for tomorrow. Short form of tomorrow; keep very short. -->
     <string name="tomorrow_short">TMR</string>
-
-    <!-- Level: none. Adjective/noun -->
-    <!-- Level: low. Adjective -->
+    <!-- PollenBlock/UvIndexBlock intensity label. Adjective: low level, lowest band. -->
     <string name="level_low">Low</string>
-    <!-- Level: medium. Adjective -->
-    <!-- Level: moderate. Adjective -->
+    <!-- AirQuality/UvIndex intensity label. Adjective: moderate/medium band, between low and high. -->
     <string name="level_moderate">Moderate</string>
-    <!-- Level: high. Adjective -->
+    <!-- Pollen/UvIndex intensity label. Adjective: high level, above moderate. -->
     <string name="level_high">High</string>
-    <!-- Level: very high. Adjective phrase -->
+    <!-- UvIndexBlock intensity label. Adjective phrase: very high, below extreme. -->
     <string name="level_very_high">Very high</string>
-    <!-- Level: extreme. Adjective -->
+    <!-- UvIndexBlock intensity label. Adjective: extreme, highest UV band. -->
     <string name="level_extreme">Extreme</string>
-    <!-- Level: severe. Adjective -->
+    <!-- PollenBlock intensity label. Adjective: severe, highest pollen band. -->
     <string name="level_severe">Severe</string>
-
-    <!-- Cloud cover: mostly cloudy -->
+    <!-- CloudCoverBlock label at 70-90% cover. Mostly cloudy sky, near overcast. -->
     <string name="cloud_mostly_cloudy">Mostly cloudy</string>
-    <!-- Cloud cover: overcast -->
+    <!-- CloudCoverBlock label at 90-100% cover. Overcast: fully cloud-covered sky. -->
     <string name="cloud_overcast">Overcast</string>
-
-    <!-- AQI level: good -->
+    <!-- AirQualityBlock AQI 0-50 label. Adjective: good air quality, lowest risk. -->
     <string name="aqi_good">Good</string>
-    <!-- AQI level: unhealthy for sensitive groups. Keep short -->
+    <!-- AirQualityBlock AQI 101-150 label. Unhealthy for sensitive groups; keep concise. -->
     <string name="aqi_unhealthy_sensitive">Unhealthy (sensitive)</string>
-    <!-- AQI level: unhealthy -->
+    <!-- AirQualityBlock AQI 151-200 label. Adjective: unhealthy air for everyone. -->
     <string name="aqi_unhealthy">Unhealthy</string>
-    <!-- AQI level: very unhealthy -->
+    <!-- AirQualityBlock AQI 201-300 label. Adjective phrase: very unhealthy air. -->
     <string name="aqi_very_unhealthy">Very unhealthy</string>
-    <!-- AQI level: hazardous -->
+    <!-- AirQualityBlock AQI over 300 label. Adjective: hazardous air, highest risk. -->
     <string name="aqi_hazardous">Hazardous</string>
-
-    <!-- Precipitation nowcast: raining now -->
+    <!-- Precipitation nowcast when raining currently. Present state: rain now, not forecast later. -->
     <string name="precip_raining_now">Raining now</string>
-    <!-- Precipitation nowcast: no rain in next 2 hours -->
+    <!-- Precipitation nowcast. No rain expected for next 2 hours. -->
     <string name="precip_no_rain_next_2h">No rain for 2 hours</string>
-    <!-- WindBlock: gusts-only detail line. %1$s = gusts speed e.g. 18 km/h -->
+    <!-- WindBlock gusts-only line. %1$s=gust speed; gusts are peak wind, not average speed. -->
     <string name="gusts">Gusts <xliff:g id="gusts" example="18 km/h">%1$s</xliff:g></string>
-    <!-- Precipitation nowcast: rain starting now -->
+    <!-- Precipitation nowcast. Rain beginning at this moment. -->
     <string name="precip_rain_starting_now">Rain starting now</string>
-    <!-- Precipitation nowcast: rain expected in ~N minutes. %1$d = rounded minutes -->
+    <!-- Precipitation nowcast. %1$d=minutes until rain starts; approximate, with ~. -->
     <string name="precip_rain_in_min">Rain in ~<xliff:g id="minutes" example="15">%1$d</xliff:g> min</string>
-
-    <!-- Locations drawer: last updated template. %1$s = relative time e.g. "2h ago" -->
+    <!-- LocationsPage freshness line. %1$s=relative time; last successful update time. -->
     <string name="last_updated">Last updated <xliff:g id="time_ago" example="2h ago">%1$s</xliff:g></string>
-    <!-- Placeholder when no fetch yet -->
+    <!-- LocationsPage/WearLocationsScreen before first fetch. Placeholder: no data yet, not empty search. -->
     <string name="no_data_yet">No data yet</string>
-    <!-- Relative time: just now -->
+    <!-- SearchLocationPage relative time under 60s. Adverb phrase: moments ago, lowercase style. -->
     <string name="just_now">just now</string>
-    <!-- Relative time: minutes ago. %1$d = minutes -->
+    <!-- SearchLocationPage relative time. %1$d=minutes elapsed; m abbreviates minutes in source style. -->
     <string name="minutes_ago"><xliff:g id="minutes" example="5">%1$d</xliff:g>m ago</string>
-    <!-- Relative time: hours ago. %1$d = hours -->
+    <!-- SearchLocationPage relative time. %1$d=hours elapsed; h abbreviates hours. -->
     <string name="hours_ago"><xliff:g id="hours" example="2">%1$d</xliff:g>h ago</string>
-    <!-- Relative time: days ago. %1$d = days -->
+    <!-- SearchLocationPage relative time. %1$d=days elapsed; d abbreviates days. -->
     <string name="days_ago"><xliff:g id="days" example="3">%1$d</xliff:g>d ago</string>
-
-    <!-- Duration: hours and minutes. %1$d = hours, %2$d = minutes -->
+    <!-- SunBlock daylight duration. %1$d=hours, %2$d=minutes; h/m are duration units. -->
     <string name="duration_h_m"><xliff:g id="hours" example="11">%1$d</xliff:g>h <xliff:g id="minutes" example="30">%2$d</xliff:g>m</string>
-
-    <!-- Card header for AI-generated daily summary. Noun -->
+    <!-- SummaryCard header for AI daily summary. Noun: summary section title. -->
     <string name="summary_title">Summary</string>
-    <!-- Fallback when current WMO code unavailable, sentence fragment used as condition placeholder. Noun phrase lowercased in sentence -->
+    <!-- Summary fallback phrase inside sentence. Mixed conditions: varied weather, lowercased fragment. -->
     <string name="summary_mixed_conditions">mixed conditions</string>
-    <!-- Sentence template: Expect {condition}. %1$s = condition phrase e.g. light rain -->
+    <!-- Summary sentence. %1$s=condition phrase; expect this weather today. -->
     <string name="summary_expect_conditions">Expect <xliff:g id="conditions" example="light rain">%1$s</xliff:g>.</string>
-    <!-- Sentence template: daily high/low temps. %1$s = high e.g. 24°C, %2$s = low e.g. 12°C -->
+    <!-- Summary sentence with daily extremes. %1$s=high temp, %2$s=low temp. -->
     <string name="summary_high_low">High <xliff:g id="high" example="24°C">%1$s</xliff:g>, low <xliff:g id="low" example="12°C">%2$s</xliff:g>.</string>
-    <!-- Warning: rain highly likely today -->
+    <!-- Summary warning when rain probability high. Sentence: rain likely today. -->
     <string name="summary_rain_likely">Rain likely.</string>
-    <!-- Warning: showers possible later -->
+    <!-- Summary warning. Sentence: possible showers later today. -->
     <string name="summary_showers_possible">Possible showers.</string>
-    <!-- Warning: slight chance of rain threshold -->
+    <!-- Summary warning at low rain threshold. Sentence: slight chance of rain. -->
     <string name="summary_slight_chance_rain">Slight chance of rain.</string>
-    <!-- Warning: noticeable wind today -->
+    <!-- Summary warning for noticeable wind. Short sentence: windy today. -->
     <string name="summary_winds_noticeable">Windy.</string>
-
-    <!-- Widget: empty state dash when no weather cached yet. Symbol, not translatable content but kept in strings.xml per lint -->
+    <!-- Widgets/Search/Moon empty placeholder. Em dash symbol meaning no value, do not translate as words. -->
     <string name="weather_no_data">—</string>
-    <!-- Widget: temperature format for glance widget. %1$d = rounded Celsius temperature integer -->
+    <!-- Glance widgets temperature display. %1$d=temperature degrees; degree symbol only, unit in code. -->
     <string name="weather_temp_format"><xliff:g id="temp" example="22">%1$d</xliff:g>°</string>
-    <!-- Blob widget description shown in widget picker. Short phrase -->
+    <!-- Widget picker description for blob widget. Compact widget showing temperature and condition. -->
     <string name="weather_blob_widget_description">Compact temperature and condition</string>
-
-    <!-- Settings: refresh section heading. Noun -->
+    <!-- SettingsPage refresh section heading. Noun: data refresh section, not a refresh button. -->
     <string name="settings_refresh">Refresh</string>
-    <!-- Settings: background refresh toggle title. Noun phrase -->
+    <!-- SettingsPage toggle title. Noun phrase: automatic refresh in background. -->
     <string name="settings_background_refresh">Background refresh</string>
-    <!-- Settings: background refresh toggle description. Short phrase -->
+    <!-- SettingsPage toggle description. Saved places refresh hourly in background. -->
     <string name="settings_background_refresh_description">Refresh saved locations hourly</string>
-    <!-- Settings: display section heading. Noun -->
+    <!-- SettingsPage display section heading. Noun: display/appearance section. -->
     <string name="settings_display">Display</string>
-    <!-- Settings: current units info title. Noun phrase -->
+    <!-- SettingsPage units row title. Noun phrase: currently selected measurement units. -->
     <string name="settings_current_units">Current units</string>
-    <!-- Settings: units action description. Short phrase -->
+    <!-- SettingsPage units row description. Device regional settings determine units. -->
     <string name="settings_units_description">Device regional settings</string>
-
-    <!-- Accessibility / errors -->
-    <!-- TalkBack label for wind direction arrow. %1$s = compass direction e.g. NW -->
+    <!-- WindBlock screen-reader wind direction. %1$s=compass point; wind blowing from that direction. -->
     <string name="wind_from">From <xliff:g id="direction" example="NW">%1$s</xliff:g></string>
-    <!-- TalkBack action label on tappable weather metric blocks. Verb phrase -->
+    <!-- WeatherBlocks screen-reader action on metric blocks. Verb phrase: open the chart. -->
     <string name="view_chart">View chart</string>
-    <!-- TalkBack long-press action label on saved location rows. Noun phrase -->
+    <!-- LocationItem long-press screen-reader action. Noun phrase: options for a saved location. -->
     <string name="location_options">Location options</string>
-    <!-- TalkBack label for sunrise time row. Noun -->
+    <!-- SunBlock time-row label. Noun: sunrise time, morning sun rising. -->
     <string name="sunrise">Sunrise</string>
-    <!-- TalkBack label for sunset time row. Noun -->
+    <!-- SunBlock time-row label. Noun: sunset time, evening sun setting. -->
     <string name="sunset">Sunset</string>
-    <!-- TalkBack label for daylight duration row. Noun -->
+    <!-- SunBlock duration-row label. Noun: daylight duration between sunrise and sunset. -->
     <string name="daylight">Daylight</string>
-    <!-- TalkBack label for moonrise time row. Noun -->
+    <!-- MoonBlock time-row label. Noun: moonrise time, moon rising. -->
     <string name="moonrise">Moonrise</string>
-    <!-- TalkBack label for moonset time row. Noun -->
+    <!-- MoonBlock time-row label. Noun: moonset time, moon setting. -->
     <string name="moonset">Moonset</string>
-    <!-- TalkBack label for weather map time scrubber slider. Noun phrase -->
+    <!-- WeatherMapPage screen-reader slider label. Noun phrase: forecast time being scrubbed on map. -->
     <string name="map_time_slider">Forecast time</string>
-    <!-- Snackbar error when place search throws an exception. Short phrase -->
+    <!-- SearchLocationPage error when search fails. Message: place search could not complete. -->
     <string name="error_search_locations">Could not search locations</string>
-    <!-- Snackbar error when no system settings activity can handle regional units. Short phrase -->
+    <!-- SearchLocationPage/SettingsPage error opening system settings. Message: settings could not open. -->
     <string name="error_open_settings">Could not open settings</string>
-    <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <!-- WmoCode/CloudCoverBlock weather condition. Clear sky: cloudless, NOT erase/delete/empty. -->
     <string name="clear">Clear</string>
+    <!-- Wear screens fallback place name when name blank. Singular noun: a place/location, not GPS action. -->
     <string name="location">Location</string>
+    <!-- PollenBlock level 2 label (0=None,1=Low,3=High). Adjective: medium intensity, NOT media or size. -->
     <string name="medium">Medium</string>
+    <!-- PollenBlock level 0 label. Pronoun/adjective: no pollen/none present, not a button. -->
     <string name="none">None</string>
+    <!-- ForecastColumn error action button. Verb: try loading again, call to action. -->
     <string name="retry">Retry</string>
+    <!-- SearchLocationContent query field placeholder. Verb/noun hint: type to search places. -->
     <string name="search">Search</string>
+    <!-- SettingsPage screen title. Plural noun: app settings screen, not a single setting. -->
     <string name="settings">Settings</string>
+    <!-- WeatherMapPage fallback slider heading when no forecast time. Noun: forecast time label, not clock hour alone. -->
     <string name="time">Time</string>
+    <!-- DailyCard/Car day label for current day. Noun/adverb: today, the current calendar day. -->
     <string name="today">Today</string>
+    <!-- WmoCode fallback condition. Adjective: unknown weather condition, not an unknown person. -->
     <string name="unknown">Unknown</string>
 </resources>

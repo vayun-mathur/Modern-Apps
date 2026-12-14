@@ -51,24 +51,33 @@
     <string name="achievement_unlocked">Achievement Unlocked!</string>
     <!-- Shared library: UI – EditorFormatter: Accessibility content description for link toolbar icon button, not visible text. Active when cursor on link -->
     <string name="cd_link">Link</string>
-    <!-- Shared across every app. Defined here so each app does not carry
-         its own copy to translate; an app that needs different wording can
-         still override by declaring the same name. -->
+    <!-- Shared library: UI - dialogs/pickers (BackupButtons, EditorLink, Date/TimePicker): abandon the pending action without applying it; not Undo. Verb -->
     <string name="cancel">Cancel</string>
+    <!-- Shared library: UI - shared generic action: permanently delete the item or data; stronger than Remove. Verb -->
     <string name="delete">Delete</string>
+    <!-- Shared library: UI - ShareVaultDialog/SingleChoiceDialog dismiss button: shut the dialog; not 'near' in distance. Verb -->
     <string name="close">Close</string>
+    <!-- Shared library: UI - shared generic action: take an item out of a list or set, without implying permanent deletion; weaker than Delete. Verb -->
     <string name="remove">Remove</string>
+    <!-- Shared library: UI - shared generic action: give an existing item a new name. Verb -->
     <string name="rename">Rename</string>
-    <!-- Shown when no installed app can handle an intent. -->
+    <!-- Shared library: UI - ExternalIntents/BackupButtons message: no installed app can handle the intent; a 'link', not a file. Full sentence -->
     <string name="no_app_found">No app can open this link</string>
-    <!-- Shared across every app; see the block above. -->
+    <!-- Shared library: UI - shared generic label: the app settings screen or section; a noun, not the verb 'to set'. Noun -->
     <string name="settings">Settings</string>
+    <!-- Shared library: UI - EditorLink/DailyReminderSettingsSection confirm: persist the entered value; not 'rescue'. Verb -->
     <string name="save">Save</string>
+    <!-- Shared library: UI - EditorLink confirm when inserting a new link: add a new item. Verb -->
     <string name="add">Add</string>
+    <!-- Shared library: UI - shared generic confirm: finish and confirm completion; keep short. Verb -->
     <string name="done">Done</string>
+    <!-- Shared library: UI - BackupButtons/Date/TimePicker confirm button: acknowledge and confirm the dialog. Keep as OK -->
     <string name="ok">OK</string>
+    <!-- Shared library: UI - DatePickerDialog Clear button (allowClear): erase the selected date/value; NOT cloudless weather or transparent. Verb -->
     <string name="clear">Clear</string>
+    <!-- Shared library: UI - shared generic action: send content to another app or person via the system share flow. Verb -->
     <string name="share">Share</string>
+    <!-- Shared library: UI - shared generic action: reverse the most recent action; not Cancel. Verb -->
     <string name="undo">Undo</string>
     <!-- Shared across every app. Generic create action. Verb, keep short. -->
     <string name="create">Create</string>
@@ -86,7 +95,7 @@
     <string name="name">Name</string>
     <!-- Shared across every app. Generic open action. Verb, keep short. -->
     <string name="open">Open</string>
-    <!-- Shared across every app. Generic play action. Verb, keep short. -->
+    <!-- Shared across every app. Generic play action: start media playback or a game; not a theatrical play. Verb, keep short. -->
     <string name="play">Play</string>
     <!-- Shared across every app. Reset to defaults. Verb, keep short. -->
     <string name="reset">Reset</string>
@@ -106,9 +115,9 @@
     <string name="none">None</string>
     <!-- Shared across every app. Refers to the current day. Noun. -->
     <string name="today">Today</string>
-    <!-- Shared across every app. Generic time label. Noun. -->
+    <!-- Shared across every app. Generic time label: time of day or elapsed time; not multiplication. Noun. -->
     <string name="time">Time</string>
-    <!-- Shared across every app. Generic date label. Noun. -->
+    <!-- Shared across every app. Generic date label: a calendar date; not a fruit or a romantic meeting. Noun. -->
     <string name="date">Date</string>
     <!-- Shared across every app. Generic location label. Noun. -->
     <string name="location">Location</string>
@@ -230,7 +239,7 @@
     <string name="game_level">Level</string>
     <!-- Shared library: UI - MovesBox: title over the move counter. Noun, plural -->
     <string name="game_moves">Moves</string>
-    <!-- Shared library: UI - MovesBox: the player's fewest moves on this level against the level's par (optimal move count), e.g. Best 12 · Par 10. %1$s = best move count, or a dash when the level has not been finished yet; %2$d = par. Keep short: shown in a small fixed-width box -->
+    <!-- Shared library: UI - MovesBox: fewest moves vs par (optimal count), e.g. Best 12 · Par 10. %1$s = best or a dash if unfinished; %2$d = par. Keep short -->
     <string name="game_moves_best_par">Best <xliff:g id="best" example="12">%1$s</xliff:g> · Par <xliff:g id="par" example="10">%2$d</xliff:g></string>
     <!-- Shared library: UI - MovesBox: what TalkBack reads for the best/par line; the quantity follows the best move count. %1$d = best move count, %2$d = par (optimal move count) -->
     <plurals name="game_moves_best_par_description">
@@ -363,7 +372,7 @@
     <string name="friendly_error_parse">Invalid or unreadable response.</string>
     <!-- Shared library: UI - FriendlyError: fallback for every other failure. Full sentence -->
     <string name="friendly_error_generic">Something went wrong.</string>
-    <!-- Shared library: UI - StateScreens/ErrorState: small correlation id under a throwable-backed error, quoted in user reports to find the log line. %1$s = 8-char hex id from Log.errorWithId, e.g. 3f9a1c07 -->
+    <!-- Shared library: UI - StateScreens/ErrorState: small correlation id under an error, quoted in reports to find the log line. %1$s = 8-char hex id, e.g. 3f9a1c07 -->
     <string name="error_id_format">Error ID: <xliff:g id="error_id" example="3f9a1c07">%1$s</xliff:g></string>
     <!-- Shared library: UI - SettingsPage/ColorChoice: TalkBack content description for a colour swatch option. %1$s = setting title, %2$d = 1-based option index -->
     <string name="color_choice_option_description"><xliff:g id="title" example="Accent color">%1$s</xliff:g>, option <xliff:g id="index" example="1">%2$d</xliff:g></string>

@@ -3,9 +3,9 @@
     <!-- App name displayed in launcher -->
     <string name="app_name">Global eSIM</string>
 
-    <!-- Navigation/HomeScreen: Purchase tab label and screen title. Noun. -->
+    <!-- Navigation/HomeScreen: Purchase tab label and screen title. Noun. "title" here means a heading/title text, not a job title or title deed. -->
     <string name="purchase_title">Purchase</string>
-    <!-- Navigation: Pricing tab label. Noun. -->
+    <!-- Navigation: Pricing tab label. Noun. "title" here means a heading/title text, not a job title or title deed. -->
     <string name="pricing_title">Pricing</string>
     <!-- HomeScreen: Heading shown after a payment while the eSIM is being created. -->
     <string name="payment_received">Payment received</string>
@@ -25,9 +25,9 @@
     <string name="setup_headline">One global eSIM for 200+ countries</string>
     <!-- HomeScreen SetupTerms: Subtitle under setup_headline. -->
     <string name="setup_subtitle">Pay as you go · credit never expires.</string>
-    <!-- HomeScreen SetupTerms: One-time setup fee line. $3 is the fee amount in USD. -->
+    <!-- HomeScreen SetupTerms: One-time setup fee line. $3 is the fee amount in USD. "title" here means a heading/title text, not a job title or title deed. -->
     <string name="setup_fee_title">$3 one-time setup fee</string>
-    <!-- HomeScreen SetupTerms: Detail under setup_fee_title. $5 is the minimum top-up in USD. -->
+    <!-- HomeScreen SetupTerms: Detail under setup_fee_title. $5 is the minimum top-up in USD. "top" here means top up / at the top, not a spinning top toy. -->
     <string name="setup_fee_detail">Deducted from your first top-up ($5 min).</string>
     <!-- HomeScreen BalanceSummary: Balance caption. %1$s is the status label, e.g. Active. -->
     <string name="balance_with_status">Balance · %1$s</string>
@@ -61,7 +61,7 @@
     <!-- PricingScreen: Fallback line when no carrier breakdown is available. %1$s is the formatted price, e.g. $1.00. -->
     <string name="carrier_breakdown_unavailable">Charged at %1$s / GB</string>
 
-    <!-- TopUpCard: Label of the custom top-up amount field. USD is the currency code. -->
+    <!-- TopUpCard: Label of the custom top-up amount field. USD is the currency code. "top" here means top up / at the top, not a spinning top toy. -->
     <string name="topup_amount_label">Top up amount (USD)</string>
     <!-- TopUpCard: Error when the amount cannot be parsed. -->
     <string name="topup_invalid_amount">Enter a valid amount.</string>
@@ -76,7 +76,7 @@
     <!-- TopUpCard: Button that reopens the pending crypto checkout. Verb phrase. -->
     <string name="reopen_checkout">Reopen checkout</string>
 
-    <!-- ClaimCard: Prompt above the SIM ID field. -->
+    <!-- ClaimCard: Prompt above the SIM ID field. "title" here means a heading/title text, not a job title or title deed. -->
     <string name="claim_title">Already have an eSIM?</string>
     <!-- ClaimCard: Button that claims the entered SIM ID on this phone. Verb phrase. -->
     <string name="claim_action">Claim eSIM</string>
@@ -145,7 +145,10 @@
     <string name="payment_amount_bounds">Payments must be $5–$20.</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Cancel</string>
+    <!-- Navigation: user sees or taps "No app can open this link"; "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="no_app_found">No app can open this link</string>
+    <!-- Pricing: user sees or taps "Retry". -->
     <string name="retry">Retry</string>
+    <!-- Pricing: user sees or taps "Search"; "search" here means look up by typing a query (verb/noun for the search action), not a physical search of a place. -->
     <string name="search">Search</string>
 </resources>

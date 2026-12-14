@@ -1,82 +1,162 @@
 <resources>
+    <!-- App label in manifest, loading and status headers. Watch: wrist timepiece noun, not the verb meaning observe. -->
     <string name="app_name">Watch</string>
+    <!-- Status screen line 'Link: %1$s' with a link_state_* value. Link: phone-watch connection, not a web hyperlink. -->
     <string name="link_state">Link: %1$s</string>
+    <!-- Status screen value for link_state. Connected: phone-watch link is up, not socially connected. -->
     <string name="link_state_connected">Connected</string>
+    <!-- Status screen value for link_state. Connecting: link setup in progress. -->
     <string name="link_state_connecting">Connecting</string>
+    <!-- Status screen value for link_state. Stopped: conduit service/link halted, not media stopped. -->
     <string name="link_state_stopped">Stopped</string>
+    <!-- Status screen value for link_state. Sense: Bluetooth permission not yet granted. -->
     <string name="link_state_permission_missing">Permission needed</string>
+    <!-- Status screen value for link_state. Sense: Bluetooth radio is switched off. -->
     <string name="link_state_bluetooth_off">Bluetooth off</string>
+    <!-- Status screen value for link_state. Paired phone: Bluetooth-bonded phone; none is bonded. -->
     <string name="link_state_no_bonded_peer">No paired phone</string>
+    <!-- Status screen value for link_state. Failed: link attempt failed. -->
     <string name="link_state_failed">Failed</string>
+    <!-- Status screen value for link_state. Not installed: peer/companion app absent, not this app. -->
     <string name="link_state_not_installed">Not installed</string>
+    <!-- Status screen value for link_state. Unavailable: link capability cannot be used now. -->
     <string name="link_state_unavailable">Unavailable</string>
+    <!-- Button on status screen requesting Bluetooth permission. Allow: grant permission, verb. -->
     <string name="grant_bluetooth_permission">Allow Bluetooth</string>
+    <!-- Heading on status screen above apps registered with the conduit. Registered: enrolled apps, not user accounts. -->
     <string name="registered_apps">Registered apps</string>
+    <!-- Empty state under Registered apps. No apps: no conduit-registered apps found. -->
     <string name="no_apps">No apps</string>
+    <!-- Status row per registered app: name, message count, data count. msg is abbreviated; keep compact visual form. -->
     <string name="app_traffic">%1$s · %2$d msg, %3$d data</string>
+    <!-- Spoken content description for app_traffic. Full words for accessibility; same counts as app_traffic. -->
     <string name="app_traffic_cd">%1$s, %2$d messages, %3$d data items</string>
+    <!-- Loading screen label under the app title. Loading: data/service loading in progress, noun/gerund state. -->
     <string name="loading">Loading</string>
+    <!-- Title of foreground-service notification for the phone link in ConduitService. Link: connection, not hyperlink. -->
     <string name="conduit_notification_title">Watch link</string>
+    <!-- Body of conduit foreground notification. Phone link active: connection is live, not a hyperlink. -->
     <string name="conduit_notification_text">Phone link active</string>
+    <!-- Media screen/notification fallback title when no track title exists. Controls: playback controls, noun. -->
     <string name="media_controls">Media controls</string>
+    <!-- Launcher label for MediaControlsActivity in manifest. Controls: playback controls, noun. -->
     <string name="media_controls_label">Media controls</string>
+    <!-- Empty media screen when listener granted but no session plays. Nothing playing: no media, not silence state. -->
     <string name="media_nothing">Nothing playing</string>
+    <!-- Empty media screen prompt when listener not granted. Sense: enable notification access in phone settings. -->
     <string name="media_grant_phone">Allow notification access on phone</string>
+    <!-- Play button label/action in media screen and notification. Play: start/resume playback, verb. -->
     <string name="media_play">Play</string>
+    <!-- Pause button label/action in media screen and notification. Pause: suspend playback, verb. -->
     <string name="media_pause">Pause</string>
+    <!-- Next-track button in media screen/notification. Next: following track, not next screen/step. -->
     <string name="media_next">Next</string>
+    <!-- Previous-track button in media screen. Previous: preceding track, not previous screen. -->
     <string name="media_previous">Previous</string>
+    <!-- Seek button in media screen. Back 10s: move playback 10 seconds earlier, not go back a screen. -->
     <string name="media_back10">Back 10s</string>
+    <!-- Seek button in media screen. Forward 10s: move playback 10 seconds later, not forward/share. -->
     <string name="media_fwd10">Forward 10s</string>
+    <!-- Volume button in media screen. Volume up: raise phone playback volume. -->
     <string name="media_vol_up">Volume up</string>
+    <!-- Volume button in media screen. Volume down: lower phone playback volume. -->
     <string name="media_vol_down">Volume down</string>
+    <!-- Visible volume readout in media screen: current/max level numbers. -->
     <string name="media_volume">Volume %1$d/%2$d</string>
+    <!-- Spoken content description for media_volume. Volume: loudness level, not book/storage volume. -->
     <string name="media_volume_cd">Volume %1$d of %2$d</string>
+    <!-- Visible playback progress in media screen: elapsed/total time texts. -->
     <string name="media_progress">%1$s / %2$s</string>
+    <!-- Spoken content description for media_progress. Position: elapsed playback position, not location. -->
     <string name="media_progress_cd">Position %1$s of %2$s</string>
+    <!-- Section/button label in media screen for other media sessions. Players: media player apps/sessions, not people. -->
     <string name="media_other_players">Other players</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Analog: hands dial, not an analog signal. -->
     <string name="face_analog">Watch Analog</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Pilot: aviation-style dial, not a person who flies. -->
     <string name="face_pilot">Watch Pilot</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Concentric: nested-ring dial layout. -->
     <string name="face_concentric">Watch Concentric</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Digital: numeral display; Bold: heavy type. -->
     <string name="face_digital_bold">Watch Digital Bold</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Modular: modular row layout, not detachable hardware. -->
     <string name="face_modular">Watch Modular</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Analog: hands dial; Arcs: curved indicators. -->
     <string name="face_analog_arcs">Watch Analog Arcs</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Analog: hands dial; Bold: heavy hands/numerals. -->
     <string name="face_analog_bold">Watch Analog Bold</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Pilot: aviation style; Bold: heavy type. -->
     <string name="face_pilot_bold">Watch Pilot Bold</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Adventure: outdoor style name, not a trip/event. -->
     <string name="face_adventure">Watch Adventure</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Field: field-watch outdoor style, not a data field. -->
     <string name="face_field">Watch Field</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Expedition: outdoor style name. -->
     <string name="face_expedition">Watch Expedition</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Pacific: proper style name, not peaceful in meaning. -->
     <string name="face_pacific">Watch Pacific</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Chronograph: stopwatch-style dial design. -->
     <string name="face_chronograph">Watch Chronograph</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Vista: proper scenic style name. -->
     <string name="face_vista">Watch Vista</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Large Scale: oversized dial/numerals, not map scale. -->
     <string name="face_large_scale">Watch Large Scale</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Bold: heavy type; Utility: practical style, not a bill. -->
     <string name="face_bold_utility">Watch Bold Utility</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Reveal: proper style name, not the verb to reveal. -->
     <string name="face_reveal">Watch Reveal</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Prime: proper style name, not prime number/subscription. -->
     <string name="face_prime">Watch Prime</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Corsa: proper style name. -->
     <string name="face_corsa">Watch Corsa</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Rotation: rotating-dial style, not screen rotation. -->
     <string name="face_rotation">Watch Rotation</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Create: proper Create-face name, not a create action. -->
     <string name="face_create">Watch Create</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Active: sport style name, not currently-selected status. -->
     <string name="face_active">Watch Active</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Bedtime Mode: sleep-mode face name; mode means theme. -->
     <string name="face_bedtime">Watch Bedtime Mode</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Downtime: rest/limited-use theme, not a server outage. -->
     <string name="face_downtime">Watch Downtime</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. School: school-time theme, not a place/action. -->
     <string name="face_school">Watch School</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Track: proper style name, not location tracking. -->
     <string name="face_track">Watch Track</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. TimeInTime: coined proper name; time is clock time. -->
     <string name="face_time_in_time">Watch TimeInTime</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Abstract: abstract-art style. -->
     <string name="face_abstract">Watch Abstract</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Arts & Culture: art-themed proper name. -->
     <string name="face_arts_culture">Watch Arts &amp; Culture</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Colorform: coined color/shape proper name. -->
     <string name="face_colorform">Watch Colorform</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Shapes: geometric-shape artwork. -->
     <string name="face_shapes">Watch Shapes</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Ink: ink-drawn style, not printer ink. -->
     <string name="face_ink">Watch Ink</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Weave: woven pattern, noun sense, not the verb. -->
     <string name="face_weave">Watch Weave</string>
+    <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Stephen Curry: person proper name, not the food curry. -->
     <string name="face_curry">Watch Stephen Curry</string>
+    <!-- Heading/nav label for watch-face list in status, faces screen and activity title. Faces: timepiece dials, not human faces. -->
     <string name="watch_faces">Watch faces</string>
+    <!-- Empty state in face list. No watch faces: no installed faces found. Faces: dials, not human faces. -->
     <string name="faces_none">No watch faces</string>
+    <!-- Badge in face list marking the selected face. Current: currently selected, adjective; not electric current. -->
     <string name="face_current">Current</string>
+    <!-- Button in face list opening the system face picker. Picker: system chooser UI. -->
     <string name="face_open_picker">Open picker</string>
+    <!-- Message in face list when system picker is missing. Picker: system watch-face chooser UI. -->
     <string name="face_picker_unavailable">System watch face picker unavailable</string>
+    <!-- Wallpaper meta-data description in xml/watch_face.xml. Watch face: timepiece dial, not human face. -->
     <string name="face_description">Watch face</string>
+    <!-- Notification channel name for face-picker requests. Channel: Android notification channel, not TV channel. -->
     <string name="face_picker_channel">Watch face picker</string>
+    <!-- Title of face-picker request notification. Picker: system watch-face chooser. -->
     <string name="face_picker_notification_title">Watch face picker</string>
+    <!-- Body of face-picker notification. Tap to choose a face: dial, not human face; choose verb. -->
     <string name="face_picker_notification_text">Tap to choose a face</string>
+    <!-- Body of face-picker notification naming the requested face %1$s. Picker: system chooser. -->
     <string name="face_picker_notification_text_named">Open picker for %1$s</string>
 </resources>

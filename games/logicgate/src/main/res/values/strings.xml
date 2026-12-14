@@ -1,14 +1,14 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- Launcher + app bar: App name. Proper noun, title of the logic gate puzzle game -->
+    <!-- Launcher + app bar: app name, proper noun. Sense: gate=logic gate, an electrical circuit element, not an entrance; title of the circuit puzzle game -->
     <string name="app_name" translatable="false">Logic Gate</string>
 
-    <!-- Level map: tagline under the title. Sentence -->
+    <!-- Level map: tagline under the title. Sentence. Sense: computer=a stored-program computer built from logic gates, not just any PC -->
     <string name="lg_tagline">Start with NAND. End with a computer.</string>
     <!-- Level map: progress line. %1$d = solved levels e.g. 5, %2$d = total e.g. 28 -->
     <string name="lg_solved_count">Solved: <xliff:g id="solved" example="5">%1$d</xliff:g> / <xliff:g id="total" example="28">%2$d</xliff:g></string>
     <!-- Level map: chapter 1 heading. Noun -->
     <string name="lg_chapter_basics">Basics</string>
-    <!-- Level map: chapter 2 heading. Noun phrase -->
+    <!-- Level map: chapter 2 heading. Noun phrase. Sense: buses=multi-bit data buses (bundles of wires), not vehicles -->
     <string name="lg_chapter_routing">Routing &amp; buses</string>
     <!-- Level map: chapter 3 heading. Noun -->
     <string name="lg_chapter_arithmetic">Arithmetic</string>
@@ -16,9 +16,9 @@
     <string name="lg_chapter_memory">Memory</string>
     <!-- Level map: chapter 5 heading. Noun, the processor -->
     <string name="lg_chapter_cpu">CPU</string>
-    <!-- Level map: chapter 1 subtitle. Noun phrase -->
+    <!-- Level map: chapter 1 subtitle. Noun phrase. Sense: gate=logic gate, an electrical circuit element, not an entrance -->
     <string name="lg_chapter_basics_desc">Every gate, from NAND alone</string>
-    <!-- Level map: chapter 2 subtitle. Noun phrase -->
+    <!-- Level map: chapter 2 subtitle. Noun phrase. Sense: buses=multi-bit data buses (bundles of wires), not vehicles -->
     <string name="lg_chapter_routing_desc">Selectors, decoders and multi-bit buses</string>
     <!-- Level map: chapter 3 subtitle. Noun phrase -->
     <string name="lg_chapter_arithmetic_desc">Adders, all the way up to an ALU</string>
@@ -26,9 +26,9 @@
     <string name="lg_chapter_memory_desc">Latches, registers, a program counter and RAM</string>
     <!-- Level map: chapter 5 subtitle. Noun phrase -->
     <string name="lg_chapter_cpu_desc">A stored-program computer that runs real code</string>
-    <!-- Level card: best score. %1$d = best NAND cost e.g. 12, %2$d = par e.g. 9 -->
+    <!-- Level card: best score. %1$d = best NAND cost e.g. 12, %2$d = par e.g. 9. Sense: par=target NAND count, not golf par; cost=NAND count -->
     <string name="lg_best_cost">Best <xliff:g id="best" example="12">%1$d</xliff:g> · par <xliff:g id="par" example="9">%2$d</xliff:g></string>
-    <!-- Level card: target score before solving. %1$d = par NAND cost e.g. 9 -->
+    <!-- Level card: target score before solving. %1$d = par NAND cost e.g. 9. Sense: par=target NAND count, not golf par -->
     <string name="lg_par">Par <xliff:g id="par" example="9">%1$d</xliff:g></string>
     <!-- Level card: accessibility label for a locked level. Adjective -->
     <string name="lg_cd_locked">Locked</string>
@@ -42,18 +42,18 @@
 
     <!-- Chip tray: accessibility label for a chip card. %1$s = chip name e.g. NAND, %2$d = cost e.g. 1 -->
     <string name="lg_cd_chip"><xliff:g id="chip" example="NAND">%1$s</xliff:g>, costs <xliff:g id="cost" example="1">%2$d</xliff:g> NAND. Tap for info or drag onto the board.</string>
-    <!-- Chip tray: badge for a chip with multi-bit pins. %1$d = widest bus width e.g. 8 -->
+    <!-- Chip tray: badge for a chip with multi-bit pins. %1$d = widest bus width e.g. 8. Sense: bus=multi-bit wire bundle carrying a value, not a vehicle -->
     <string name="lg_bus_badge"><xliff:g id="width" example="8">%1$d</xliff:g>-bit</string>
-    <!-- Chip info sheet: primary action placing the chip in the middle of the board. Verb phrase -->
+    <!-- Chip info sheet: primary action placing the chip in the middle of the board. Verb phrase. Sense: board=circuit board canvas, not a wooden board -->
     <string name="lg_add_to_board">Add to board</string>
 
-    <!-- Trash zone: shown over the chip tray while a gate is being dragged. Instruction -->
+    <!-- Trash zone: shown over the chip tray while a gate is being dragged. Instruction. Sense: gate=logic gate chip on the circuit board, not an entrance -->
     <string name="lg_drag_to_delete">Drag here to delete</string>
-    <!-- Trash zone: shown while a dragged gate is over the chip tray. Instruction -->
+    <!-- Trash zone: shown while a dragged gate is over the chip tray. Instruction. Sense: gate=logic gate chip on the circuit board, not an entrance -->
     <string name="lg_release_to_delete">Release to delete</string>
-    <!-- Selection bar: label when a wire is selected. Noun -->
+    <!-- Selection bar: label when a wire is selected. Noun. Sense: wire=electrical connection between chip pins, drawn as a line on the board -->
     <string name="lg_selected_wire">Wire</string>
-    <!-- Selection bar: delete the selected gate or wire. Verb -->
+    <!-- Selection bar: delete the selected gate or wire. Verb. Sense: gate=logic gate chip; wire=electrical connection between pins -->
     <string name="lg_delete">Delete</string>
 
     <!-- Editor page: shown briefly while a level or component loads. Verb progressive -->
@@ -66,53 +66,53 @@
     <string name="lg_tests_fail">✗ <xliff:g id="passed" example="3">%1$d</xliff:g>/<xliff:g id="total" example="4">%2$d</xliff:g> · <xliff:g id="row" example="1 OR 1 = 1">%3$s</xliff:g></string>
     <!-- Test panel: a combinational feedback loop oscillates. Sentence -->
     <string name="lg_oscillating">Oscillating loop (outlined in red).</string>
-    <!-- Test panel: the computer level has no RAM16 chip. Sentence -->
+    <!-- Test panel: the computer level has no RAM16 chip. Sentence. Sense: computer=final Computer level (CPU wired to RAM); chip=logic chip, a circuit element -->
     <string name="lg_no_ram">Add a RAM16 to hold the test programs.</string>
-    <!-- Test panel: column header for the row description. Short noun -->
+    <!-- Test panel: column header for the row description. Short noun. Sense: test=one circuit verification case (a table row), not a school exam -->
     <string name="lg_col_test">test</string>
-    <!-- Test panel: column header for actual outputs. Short noun -->
+    <!-- Test panel: column header for actual outputs. Short noun. Sense: got=actual output the circuit produced (informal past of get), as opposed to expected -->
     <string name="lg_col_got">got</string>
-    <!-- Test panel: sequential stepping position. %1$d = tick number e.g. 3, %2$s = what the tick checks, e.g. q=1, hold -->
+    <!-- Test panel: sequential stepping position. %1$d = tick number e.g. 3, %2$s = what the tick checks, e.g. q=1, hold. Sense: tick=one simulator clock step, not an insect -->
     <string name="lg_tick">Tick <xliff:g id="tick" example="3">%1$d</xliff:g>: <xliff:g id="title" example="q=1, hold">%2$s</xliff:g></string>
-    <!-- Test panel: explains probing. Sentence -->
+    <!-- Test panel: explains probing. Sentence. Sense: probe=inspect wire values for one test row, not a medical or space probe; wire=electrical connection -->
     <string name="lg_probe_hint">Tap a row to probe wires.</string>
-    <!-- Test panel: explains live mode with no row selected. Sentence -->
+    <!-- Test panel: explains live mode with no row selected. Sentence. Sense: live=interactive live simulation you can flip now, not a broadcast; flip=toggle 0/1 -->
     <string name="lg_live_hint">Tap board inputs to flip.</string>
-    <!-- Test panel: button returning from a probed row to live mode. Verb phrase -->
+    <!-- Test panel: button returning from a probed row to live mode. Verb phrase. Sense: live=interactive live simulation, not a broadcast; probe=inspect a test row -->
     <string name="lg_back_to_live">Back to live</string>
 
-    <!-- Brief sheet: section heading. Noun -->
+    <!-- Brief sheet: section heading. Noun. Sense: Inputs=electrical input pins and signals of the level circuit, not text-entry fields -->
     <string name="lg_brief_inputs">Inputs</string>
-    <!-- Brief sheet: section heading. Noun -->
+    <!-- Brief sheet: section heading. Noun. Sense: Outputs=electrical output pins and signals of the level circuit, not text or files -->
     <string name="lg_brief_outputs">Outputs</string>
-    <!-- Brief sheet: a pin with its bus width. %1$s = pin name e.g. a, %2$d = width e.g. 8 -->
+    <!-- Brief sheet: a pin with its bus width. %1$s = pin name e.g. a, %2$d = width e.g. 8. Sense: pin=electrical pin, not PIN code; bus=multi-bit wire bundle, not a vehicle -->
     <string name="lg_pin_width"><xliff:g id="pin" example="a">%1$s</xliff:g> (<xliff:g id="width" example="8">%2$d</xliff:g>-bit)</string>
-    <!-- Brief sheet: shown for a level without inputs. Noun phrase -->
+    <!-- Brief sheet: shown for a level without inputs. Noun phrase. Sense: none=there are no inputs (lowercase pronoun), not a name -->
     <string name="lg_brief_none">none</string>
     <!-- Brief sheet: reveal the hint. Verb phrase -->
     <string name="lg_show_hint">Show hint</string>
     <!-- Brief sheet: reward line. %1$s = comma separated chip names e.g. XOR -->
     <string name="lg_brief_unlocks">Unlocks: <xliff:g id="chips" example="XOR">%1$s</xliff:g></string>
-    <!-- Brief sheet: how to use the editor. Short controls summary -->
+    <!-- Brief sheet: how to use the editor. Short controls summary. Sense: pin=electrical pin on a chip, not a sewing pin or PIN code; wire (verb)=connect pins -->
     <string name="lg_brief_controls">Drag up to place, down to delete · Drag pins to wire · Pinch to zoom</string>
-    <!-- Brief sheet: close button. Verb phrase -->
+    <!-- Brief sheet: close button. Verb phrase. Sense: building=constructing the circuit (verb), not a building as a structure -->
     <string name="lg_start_building">Start building</string>
 
-    <!-- Bus input dialog: title. %1$s = input pin name e.g. a -->
+    <!-- Bus input dialog: title. %1$s = input pin name e.g. a. Sense: set (verb)=choose the value, not a set as a collection; pin=electrical pin, not PIN code -->
     <string name="lg_set_value">Set <xliff:g id="pin" example="a">%1$s</xliff:g></string>
     <!-- Bus input dialog: confirm. Verb -->
     <string name="lg_done">Done</string>
 
-    <!-- Wire error: both ends are inputs or both are outputs. Sentence -->
+    <!-- Wire error: both ends are inputs or both are outputs. Sentence. Sense: pin=electrical contact on a chip, not a sewing pin or PIN code; wire=connect electrically -->
     <string name="lg_wire_same_side">Connect an output pin to an input pin.</string>
-    <!-- Wire error: bus widths differ, with a fix. %1$d = source width, %2$d = target width, %3$s = chip name e.g. SPLIT 8 -->
+    <!-- Wire error: bus widths differ, with a fix. %1$d = source width, %2$d = target width, %3$s = chip name e.g. SPLIT 8. Sense: bus=multi-bit wire bundle, not a vehicle -->
     <string name="lg_wire_width"><xliff:g id="from" example="8">%1$d</xliff:g>-bit → <xliff:g id="to" example="1">%2$d</xliff:g>-bit: add a <xliff:g id="chip" example="SPLIT 8">%3$s</xliff:g></string>
 
     <!-- Level complete overlay: title. Short exclamation -->
     <string name="lg_solved_title">Circuit verified!</string>
-    <!-- Level complete overlay: title for the final level. Exclamation -->
+    <!-- Level complete overlay: title for the final level. Exclamation. Sense: computer=a stored-program computer you built from logic gates, celebrated on finishing it -->
     <string name="lg_computer_title">You built a computer!</string>
-    <!-- Level complete overlay: score line. %1$d = cost e.g. 12, %2$d = par e.g. 9 -->
+    <!-- Level complete overlay: score line. %1$d = cost e.g. 12, %2$d = par e.g. 9. Sense: par=target NAND count, not golf; cost=NAND count -->
     <string name="lg_cost_vs_par">Cost <xliff:g id="cost" example="12">%1$d</xliff:g> NAND · par <xliff:g id="par" example="9">%2$d</xliff:g></string>
     <!-- Level complete overlay: reward line. %1$s = chip names e.g. XOR -->
     <string name="lg_new_chips">New chips: <xliff:g id="chips" example="XOR">%1$s</xliff:g></string>
@@ -126,13 +126,13 @@
     <string name="lg_level_not_title" translatable="false">@string/lg_chip_not_label</string>
     <!-- Brief sheet: goal of the "NOT" level. Sentence -->
     <string name="lg_level_not_brief">NAND outputs 0 only when both inputs are 1. Make o = NOT a.</string>
-    <!-- Brief sheet: hint for the "NOT" level, shown on request. Sentence -->
+    <!-- Brief sheet: hint for the "NOT" level, shown on request. Sentence. Sense: wire (verb)=connect with an electrical wire on the circuit board -->
     <string name="lg_level_not_hint">Wire a into both inputs of a single NAND.</string>
     <!-- Level map and brief sheet: title of the level that builds this chip. Same text as the chip name -->
     <string name="lg_level_and_title" translatable="false">@string/lg_chip_and_label</string>
     <!-- Brief sheet: goal of the "AND" level. Sentence -->
     <string name="lg_level_and_brief">Output o = 1 only when both a and b are 1.</string>
-    <!-- Brief sheet: hint for the "AND" level, shown on request. Sentence -->
+    <!-- Brief sheet: hint for the "AND" level, shown on request. Sentence. Sense: gate=logic gate, an electrical circuit element, not an entrance -->
     <string name="lg_level_and_hint">Invert a NAND\'s output with a NOT gate.</string>
     <!-- Level map and brief sheet: title of the level that builds this chip. Same text as the chip name -->
     <string name="lg_level_or_title" translatable="false">@string/lg_chip_or_label</string>
@@ -144,7 +144,7 @@
     <string name="lg_level_nor_title" translatable="false">@string/lg_chip_nor_label</string>
     <!-- Brief sheet: goal of the "NOR" level. Sentence -->
     <string name="lg_level_nor_brief">Output o = 1 only when both a and b are 0.</string>
-    <!-- Brief sheet: hint for the "NOR" level, shown on request. Sentence -->
+    <!-- Brief sheet: hint for the "NOR" level, shown on request. Sentence. Sense: gate=logic gate, an electrical circuit element, not an entrance -->
     <string name="lg_level_nor_hint">Put a NOT after an OR gate.</string>
     <!-- Level map and brief sheet: title of the level that builds this chip. Same text as the chip name -->
     <string name="lg_level_xor_title" translatable="false">@string/lg_chip_xor_label</string>
@@ -184,7 +184,7 @@
     <string name="lg_level_nibble_swap_hint">Use NIB SPLIT on x, then wire lo/hi crossed to NIB JOIN.</string>
     <!-- Level map and brief sheet: title of the "Bus MUX" level. Short noun phrase -->
     <string name="lg_level_bus_mux_title">Bus MUX</string>
-    <!-- Brief sheet: goal of the "Bus MUX" level. Sentence -->
+    <!-- Brief sheet: goal of the "Bus MUX" level. Sentence. Sense: Bus=multi-bit data path (bundle of wires), not a vehicle; MUX=a multiplexer selecting one input -->
     <string name="lg_level_bus_mux_brief">8-bit MUX: o = a when s=0, o = b when s=1 (all 8 bits).</string>
     <!-- Brief sheet: hint for the "Bus MUX" level, shown on request. Sentence -->
     <string name="lg_level_bus_mux_hint">SPLIT 8 a and b, wire 8 MUXes sharing s, then JOIN 8 to o.</string>
@@ -250,7 +250,7 @@
     <string name="lg_level_d_latch_hint">SR latch with s = en AND d, r = en AND NOT d.</string>
     <!-- Level map and brief sheet: title of the "1-bit register" level. Short noun phrase -->
     <string name="lg_level_bit_title">1-bit register</string>
-    <!-- Brief sheet: goal of the "1-bit register" level. Sentence -->
+    <!-- Brief sheet: goal of the "1-bit register" level. Sentence. Sense: tick=one simulator clock step; hold=keep the stored value unchanged -->
     <string name="lg_level_bit_brief">On each tick, store d if load=1, else hold. Output q = stored bit.</string>
     <!-- Brief sheet: hint for the "1-bit register" level, shown on request. Sentence -->
     <string name="lg_level_bit_hint">MUX(a = DFF q, b = d, s = load) into DFF input.</string>
@@ -260,7 +260,7 @@
     <string name="lg_level_reg8_brief">On each tick, store byte d if load=1, else hold. q = stored byte.</string>
     <!-- Brief sheet: hint for the "8-bit register" level, shown on request. Sentence -->
     <string name="lg_level_reg8_hint">MUX8b(a = DFF8 q, b = d, s = load) into DFF8.</string>
-    <!-- Level map and brief sheet: title of the "Program counter" level. Short noun phrase -->
+    <!-- Level map and brief sheet: title of the "Program counter" level. Short noun phrase. Sense: counter=a register counting program steps, not a shop counter -->
     <string name="lg_level_pc4_title">Program counter</string>
     <!-- Brief sheet: goal of the "Program counter" level. Sentence -->
     <string name="lg_level_pc4_brief">Each tick: load=1 → pc=v; else en=1 → pc+1 (wrap 15→0); else hold.</string>
@@ -284,7 +284,7 @@
     <string name="lg_level_cpu_brief">Run 1 byte instr/tick: hi 4 bits = op, lo 4 bits = operand.\n• addr = operand; data = RAM[addr]; acc = accumulator\n• Update acc via ALU; STA sets dout = acc, we = 1\n• Advance pc (jump to operand on jump; freeze on halt=1)</string>
     <!-- Brief sheet: hint for the "CPU" level, shown on request. Sentence -->
     <string name="lg_level_cpu_hint">NIB SPLIT instr→op(DECODER), operand(addr &amp; PC4 v). REG8 acc→ZERO8→z; ALU8(acc, MUX8b(data, operand, useImm)); PC4 load=jump, en=NOT halt.</string>
-    <!-- Level map and brief sheet: title of the "Computer" level. Short noun phrase -->
+    <!-- Level map and brief sheet: title of the "Computer" level. Short noun phrase. Sense: Computer=final level wiring CPU to RAM16, distinct from the bottom-bar Computer tab -->
     <string name="lg_level_computer_title">Computer</string>
     <!-- Brief sheet: goal of the "Computer" level. Sentence -->
     <string name="lg_level_computer_brief">Wire CPU to RAM16 to run 3 RAM programs. Expose CPU\'s acc and halt.</string>
@@ -296,11 +296,11 @@
     <string name="lg_chip_nand_label">NAND</string>
     <!-- Chip info sheet: explanation of the NAND chip. Sentence -->
     <string name="lg_chip_nand_info">o = 0 only when a=1 and b=1; otherwise 1.</string>
-    <!-- Chip tray and canvas: name of the HIGH chip, printed on a small box. Keep it very short; use the abbreviation people in your language use for this logic chip, or keep HIGH -->
+    <!-- Chip tray and canvas: name of the HIGH chip on a small box. Keep very short. Sense: HIGH=a constant logic-1 signal, not height or pitch; keep HIGH or the local term -->
     <string name="lg_chip_high_label">HIGH</string>
     <!-- Chip info sheet: explanation of the HIGH chip. Sentence -->
     <string name="lg_chip_high_info">Always outputs o = 1.</string>
-    <!-- Chip tray and canvas: name of the LOW chip, printed on a small box. Keep it very short; use the abbreviation people in your language use for this logic chip, or keep LOW -->
+    <!-- Chip tray and canvas: name of the LOW chip on a small box. Keep very short. Sense: LOW=a constant logic-0 signal, not lowness or a low sound; keep LOW or the local term -->
     <string name="lg_chip_low_label">LOW</string>
     <!-- Chip info sheet: explanation of the LOW chip. Sentence -->
     <string name="lg_chip_low_info">Always outputs o = 0.</string>
@@ -356,7 +356,7 @@
     <string name="lg_chip_join4_label">JOIN 4</string>
     <!-- Chip info sheet: explanation of the JOIN4 chip. Sentence -->
     <string name="lg_chip_join4_info">Joins bits b0 (low) to b3 (high) into 4-bit x.</string>
-    <!-- Chip tray and canvas: name of the NIB SPLIT chip, printed on a small box. Keep it very short; use the abbreviation people in your language use for this logic chip, or keep NIB SPLIT -->
+    <!-- Chip tray and canvas: name of the NIB SPLIT chip, printed on a small box. Keep it very short; use the local abbreviation for this logic chip, or keep NIB SPLIT -->
     <string name="lg_chip_nib_split_label">NIB SPLIT</string>
     <!-- Chip info sheet: explanation of the NIB_SPLIT chip. Sentence -->
     <string name="lg_chip_nib_split_info">Splits 8-bit x into 4-bit lo (low) and hi (high).</string>
@@ -388,11 +388,11 @@
     <string name="lg_chip_mux4b_label" translatable="false">MUX4b</string>
     <!-- Chip info sheet: explanation of the MUX4B chip. Sentence -->
     <string name="lg_chip_mux4b_info">4-bit MUX: o = a when s=0, b when s=1.</string>
-    <!-- Chip tray and canvas: name of the HALF chip, printed on a small box. Keep it very short; use the abbreviation people in your language use for this logic chip, or keep HALF -->
+    <!-- Chip tray and canvas: name of the HALF chip on a small box. Keep very short. Sense: HALF=a half adder adding two bits with no carry-in, not the fraction one-half -->
     <string name="lg_chip_half_label">HALF</string>
     <!-- Chip info sheet: explanation of the HALF chip. Sentence -->
     <string name="lg_chip_half_info">Adds bits a + b → sum bit s and carry bit c.</string>
-    <!-- Chip tray and canvas: name of the FULL chip, printed on a small box. Keep it very short; use the abbreviation people in your language use for this logic chip, or keep FULL -->
+    <!-- Chip tray and canvas: name of the FULL chip on a small box. Keep very short. Sense: FULL=a full adder adding two bits plus carry-in, not full as in complete or filled -->
     <string name="lg_chip_full_label">FULL</string>
     <!-- Chip info sheet: explanation of the FULL chip. Sentence -->
     <string name="lg_chip_full_info">Adds bits a + b + cin → sum s and carry-out cout.</string>
@@ -432,7 +432,7 @@
     <string name="lg_chip_dff8_label" translatable="false">DFF8</string>
     <!-- Chip info sheet: explanation of the DFF8 chip. Sentence -->
     <string name="lg_chip_dff8_info">8-bit D flip-flop: latches d each tick; q = prior d.</string>
-    <!-- Chip tray and canvas: name of the BIT chip, printed on a small box. Keep it very short; use the abbreviation people in your language use for this logic chip, or keep BIT -->
+    <!-- Chip tray and canvas: name of the BIT chip on a small box. Keep very short. Sense: BIT=a 1-bit register chip storing one binary digit, not a small piece or tool bit -->
     <string name="lg_chip_bit_label">BIT</string>
     <!-- Chip info sheet: explanation of the BIT chip. Sentence -->
     <string name="lg_chip_bit_info">1-bit register: stores d on tick when load=1, else holds.</string>
@@ -461,19 +461,19 @@
     <!-- Chip info sheet: explanation of the CPU chip. Sentence -->
     <string name="lg_chip_cpu_info">Runs instr/tick with RAM data; outputs pc, addr, dout, we, acc, halt.</string>
 
-    <!-- Bottom bar: tab holding the level map. Short noun -->
+    <!-- Bottom bar: tab holding the level map. Short noun. Sense: Computer=the build-a-computer level journey on this tab, not a physical PC nor only the final level -->
     <string name="lg_tab_computer">Computer</string>
-    <!-- Bottom bar: tab holding the player's own components. Short noun -->
+    <!-- Bottom bar: tab holding the player's own components. Short noun. Sense: Sandbox=free-build workshop for custom chips, not a children's sandpit -->
     <string name="lg_tab_sandbox">Sandbox</string>
-    <!-- Sandbox list: title. Short noun -->
+    <!-- Sandbox list: title. Short noun. Sense: Sandbox=free-build workshop for custom chips, not a children's sandpit -->
     <string name="lg_sandbox_title">Sandbox</string>
-    <!-- Sandbox list: line under the title. Sentence -->
+    <!-- Sandbox list: line under the title. Sentence. Sense: chip=a reusable custom logic chip (component) you build, not a food or poker chip -->
     <string name="lg_sandbox_tagline">Build custom chips and reuse them anywhere.</string>
-    <!-- Sandbox list: shown when there are no components yet. Sentence -->
+    <!-- Sandbox list: shown when there are no components yet. Sentence. Sense: component=a reusable custom logic chip built by the player, not a UI widget -->
     <string name="lg_sandbox_empty">No components yet.</string>
-    <!-- Sandbox list: floating button that creates a component. Short verb phrase -->
+    <!-- Sandbox list: floating button that creates a component. Short verb phrase. Sense: component=a reusable custom logic chip built by the player, not a UI widget -->
     <string name="lg_new_component">New component</string>
-    <!-- Sandbox list: default name for a newly created component -->
+    <!-- Sandbox list: default name for a newly created component. Sense: component=a reusable custom logic chip built by the player, not a UI widget -->
     <string name="lg_component_default_name">Component <xliff:g id="number" example="3">%1$d</xliff:g></string>
     <!-- Sandbox list: default group a new component is filed under. Short noun phrase -->
     <string name="lg_component_default_group">My components</string>
@@ -497,7 +497,7 @@
     <string name="lg_component_pins">Pins</string>
     <!-- Component sheet: shown when the component has no pins yet. Sentence -->
     <string name="lg_component_no_pins">No pins yet.</string>
-    <!-- Component sheet: delete button -->
+    <!-- Component sheet: delete button. Sense: component=a reusable custom logic chip built by the player, not a UI widget -->
     <string name="lg_component_delete">Delete component</string>
     <!-- Delete component dialog: title -->
     <string name="lg_component_delete_title">Delete <xliff:g id="name" example="Adder">%1$s</xliff:g>?</string>
@@ -505,28 +505,28 @@
     <string name="lg_component_delete_message">Also removes copies in other components and levels.</string>
     <!-- Component sheet: content description of the button deleting one pin -->
     <string name="lg_cd_delete_pin">Delete pin <xliff:g id="name" example="a">%1$s</xliff:g></string>
-    <!-- Sandbox editor: status line under the board -->
+    <!-- Sandbox editor: status line under the board. Sense: Sandbox=free-build mode; board=circuit board; flip=toggle an input between 0 and 1; inputs=board input pins -->
     <string name="lg_sandbox_status">Sandbox · tap inputs to flip</string>
-    <!-- Chip tray: tab for board inputs and outputs. Short noun -->
+    <!-- Chip tray: tab for board inputs and outputs. Short noun. Sense: Pins=electrical input/output pins of the circuit board, not sewing pins or PIN codes -->
     <string name="lg_group_pins">Pins</string>
-    <!-- Chip tray and canvas: name of a board input placed from the tray. Short noun -->
+    <!-- Chip tray and canvas: name of a board input placed from the tray. Short noun. Sense: IN=abbreviation for an electrical input pin, printed on a small pin chip -->
     <string name="lg_chip_input_label">IN</string>
     <!-- Chip info sheet: explanation of a board input. Sentences -->
     <string name="lg_chip_input_info">Component input pin. Tap on the board to change its value.</string>
-    <!-- Chip tray and canvas: name of a board output placed from the tray. Short noun -->
+    <!-- Chip tray and canvas: name of a board output placed from the tray. Short noun. Sense: OUT=abbreviation for an electrical output pin, printed on a small pin chip -->
     <string name="lg_chip_output_label">OUT</string>
     <!-- Chip info sheet: explanation of a board output. Sentence -->
     <string name="lg_chip_output_info">Component output pin.</string>
-    <!-- Chip info sheet: shown for a component the player built. Sentence -->
+    <!-- Chip info sheet: shown for a component the player built. Sentence. Sense: component=a reusable custom logic chip built by the player, not a UI widget -->
     <string name="lg_chip_custom_info">Custom component in <xliff:g id="group" example="Adders">%1$s</xliff:g>.</string>
-    <!-- Editor: TalkBack description of the circuit board. %1$s = gate count e.g. "3 gates", %2$s = wire count e.g. "4 wires" -->
+    <!-- Editor: TalkBack description of the circuit board. %1$s = gate count e.g. 3 gates, %2$s = wire count e.g. 4 wires. Sense: gate=logic gate chip; wire=electrical link -->
     <string name="lg_cd_board">Circuit board, <xliff:g id="gates" example="3 gates">%1$s</xliff:g> and <xliff:g id="wires" example="4 wires">%2$s</xliff:g>.</string>
-    <!-- Editor: TalkBack, number of gates on the board. %d = count -->
+    <!-- Editor: TalkBack, number of gates on the board. %d = count. Sense: gate=a logic gate chip on the circuit board, not an entrance gate -->
     <plurals name="lg_cd_board_gates">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> gate</item>
         <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> gates</item>
     </plurals>
-    <!-- Editor: TalkBack, number of wires on the board. %d = count -->
+    <!-- Editor: TalkBack, number of wires on the board. %d = count. Sense: wire=an electrical connection between chip pins, drawn as a line -->
     <plurals name="lg_cd_board_wires">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> wire</item>
         <item quantity="other"><xliff:g id="count" example="4">%d</xliff:g> wires</item>
@@ -539,7 +539,7 @@
     <string name="lg_cd_pin_value"><xliff:g id="name" example="a">%1$s</xliff:g> = <xliff:g id="value" example="1">%2$s</xliff:g></string>
     <!-- Editor: TalkBack action flipping a 1-bit input. %1$s = pin name e.g. a, %2$s = current value e.g. 0 -->
     <string name="lg_action_toggle_input">Flip input <xliff:g id="name" example="a">%1$s</xliff:g> (now <xliff:g id="value" example="0">%2$s</xliff:g>)</string>
-    <!-- Editor: TalkBack action opening the value dialog of a bus input. %1$s = pin name e.g. a, %2$s = current value e.g. 0x3F -->
+    <!-- Editor: TalkBack action opening the value dialog of a bus input. %1$s = pin name e.g. a, %2$s = current value e.g. 0x3F. Sense: bus=multi-bit signal, not a vehicle -->
     <string name="lg_action_set_input">Set input <xliff:g id="name" example="a">%1$s</xliff:g> (now <xliff:g id="value" example="0x3F">%2$s</xliff:g>)</string>
     <!-- Test panel: TalkBack description of a passing test row. %1$s = row title e.g. "1 OR 1 = 1", %2$s = outputs the circuit gave e.g. 1 -->
     <string name="lg_cd_case_pass"><xliff:g id="title" example="1 OR 1 = 1">%1$s</xliff:g>: passed, got <xliff:g id="actual" example="1">%2$s</xliff:g></string>
@@ -547,11 +547,11 @@
     <string name="lg_cd_case_fail"><xliff:g id="title" example="1 OR 1 = 1">%1$s</xliff:g>: failed, got <xliff:g id="actual" example="0">%2$s</xliff:g></string>
     <!-- Editor app bar: TalkBack description for the button that centers and zooms the circuit to fit the screen. Verb phrase -->
     <string name="lg_cd_fit_board">Fit circuit to view</string>
-    <!-- Editor app bar: TalkBack description for opening the level brief sheet. Noun phrase -->
+    <!-- Editor app bar: TalkBack description for opening the level brief sheet. Noun phrase. Sense: brief=a short summary of the level goal, inputs and outputs, not a legal brief -->
     <string name="lg_cd_level_brief">Level brief</string>
     <!-- Editor app bar: TalkBack description for opening the sandbox component settings sheet. Noun phrase -->
     <string name="lg_cd_component_settings">Component settings</string>
-    <!-- Selection bar: TalkBack description for dismissing the current gate or wire selection. Verb phrase -->
+    <!-- Selection bar: TalkBack description for dismissing the current gate or wire selection. Verb phrase. Sense: clear=deselect (remove highlighting), not erase or delete -->
     <string name="lg_cd_clear_selection">Clear selection</string>
     <!-- Test panel: TalkBack description for stepping to the previous test case. Noun phrase -->
     <string name="lg_cd_prev_test">Previous test case</string>
@@ -563,10 +563,10 @@
     <string name="lg_cd_tests_collapsed">Collapsed</string>
     <!-- Test panel: TalkBack action label for expanding or collapsing the test cases. Verb phrase -->
     <string name="lg_cd_toggle_tests">Toggle test cases</string>
-    <!-- Bus input dialog: TalkBack description for decrementing the bus value by one. Verb phrase -->
+    <!-- Bus input dialog: TalkBack description for decrementing the bus value by one. Verb phrase. Sense: bus=a multi-bit input signal, not a vehicle; value=its binary number -->
     <string name="lg_cd_decrease_value">Decrease value</string>
-    <!-- Bus input dialog: TalkBack description for incrementing the bus value by one. Verb phrase -->
+    <!-- Bus input dialog: TalkBack description for incrementing the bus value by one. Verb phrase. Sense: bus=a multi-bit input signal, not a vehicle; value=its binary number -->
     <string name="lg_cd_increase_value">Increase value</string>
-    <!-- Bus input dialog: TalkBack description for one bit toggle. %1$d = bit index 0..7, %2$d = value 0 or 1 -->
+    <!-- Bus input dialog: TalkBack description for one bit toggle. %1$d = bit index 0..7, %2$d = value 0 or 1. Sense: bit=one binary digit of the bus value, not a small piece -->
     <string name="lg_cd_bit">Bit <xliff:g id="bit" example="3">%1$d</xliff:g>, <xliff:g id="value" example="1">%2$d</xliff:g></string>
 </resources>
