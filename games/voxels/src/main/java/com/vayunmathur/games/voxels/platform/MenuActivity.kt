@@ -43,6 +43,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.installRageShakeOverlay
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
@@ -140,6 +141,7 @@ class MenuActivity : ComponentActivity() {
         // silently dropped and no join request is ever sent.
         parseJoinLink(intent)?.let { pendingJoinLink.value = it }
         enableEdgeToEdge()
+        installRageShakeOverlay()
         setContent {
             // Standard app theme (Material You / system colors), matching the other apps — the menu
             // isn't part of the in-game world so it shouldn't use the green Voxels palette.

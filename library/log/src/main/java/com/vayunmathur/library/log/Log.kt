@@ -43,6 +43,9 @@ import java.security.SecureRandom
  * module's manifest) calls [init] from the manifest `debuggable` flag before
  * `Application.onCreate`. Until then [dev] is silent.
  *
+ * Every emitted line is also retained in [LogBuffer]'s bounded ring so a
+ * rageshake report can attach recent logs with no network or file access.
+ *
  * ## Error correlation
  *
  * [newErrorId] mints a short per-error id (8 lowercase hex chars) and
@@ -73,13 +76,19 @@ object Log {
     /** DEBUG-level log that only emits when the dev gate is enabled. See [init]. */
     @JvmStatic
     fun dev(tag: String, content: String) {
-        if (devEnabled) AndroidLog.d(tag, content)
+        if (devEnabled) {
+            LogBuffer.record("D", tag, content, null)
+            AndroidLog.d(tag, content)
+        }
     }
 
     /** DEBUG-level log with an attached throwable, gated like [dev]. */
     @JvmStatic
     fun dev(tag: String, content: String, tr: Throwable?) {
-        if (devEnabled) AndroidLog.d(tag, content, tr)
+        if (devEnabled) {
+            LogBuffer.record("D", tag, content, tr)
+            AndroidLog.d(tag, content, tr)
+        }
     }
 
     /**
@@ -89,6 +98,7 @@ object Log {
      */
     @JvmStatic
     fun debug(tag: String, content: String) {
+        LogBuffer.record("D", tag, content, null)
         AndroidLog.d(tag, content)
     }
 
@@ -98,30 +108,35 @@ object Log {
      */
     @JvmStatic
     fun debug(tag: String, content: String, tr: Throwable?) {
+        LogBuffer.record("D", tag, content, tr)
         AndroidLog.d(tag, content, tr)
     }
 
     /** INFO-level log, always emitted. Absorbs old `Log.i` and `Log.w` call sites. */
     @JvmStatic
     fun status(tag: String, content: String) {
+        LogBuffer.record("I", tag, content, null)
         AndroidLog.i(tag, content)
     }
 
     /** INFO-level log with an attached throwable, always emitted. */
     @JvmStatic
     fun status(tag: String, content: String, tr: Throwable?) {
+        LogBuffer.record("I", tag, content, tr)
         AndroidLog.i(tag, content, tr)
     }
 
     /** ERROR-level log, always emitted. */
     @JvmStatic
     fun error(tag: String, content: String) {
+        LogBuffer.record("E", tag, content, null)
         AndroidLog.e(tag, content)
     }
 
     /** ERROR-level log with an attached throwable, always emitted. */
     @JvmStatic
     fun error(tag: String, content: String, tr: Throwable?) {
+        LogBuffer.record("E", tag, content, tr)
         AndroidLog.e(tag, content, tr)
     }
 
@@ -151,6 +166,7 @@ object Log {
     @JvmStatic
     fun errorWithId(tag: String, content: String): String {
         val id = newErrorId()
+        LogBuffer.record("E", tag, "errorId=$id $content", null)
         AndroidLog.e(tag, "errorId=$id $content")
         return id
     }
@@ -159,6 +175,7 @@ object Log {
     @JvmStatic
     fun errorWithId(tag: String, content: String, tr: Throwable?): String {
         val id = newErrorId()
+        LogBuffer.record("E", tag, "errorId=$id $content", tr)
         AndroidLog.e(tag, "errorId=$id $content", tr)
         return id
     }

@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
+import com.vayunmathur.library.rageshake.RageShakeHost
 
 /**
  * Shared activity shell for every Modern App.
@@ -30,6 +31,9 @@ import androidx.fragment.app.FragmentActivity
  * Apps with their own theme (a game theme, office's dark chrome, the TV
  * receiver theme) override [AppTheme]; the one TV activity without
  * edge-to-edge sets [edgeToEdge] to false.
+ *
+ * Every activity also gets shake-to-report for free: [RageShakeHost] wraps
+ * [Content] and raises the rageshake dialog on a recognised shake.
  */
 abstract class MaActivity : ComponentActivity() {
     /** False for the one TV activity that never drew edge-to-edge. */
@@ -93,7 +97,9 @@ abstract class MaActivity : ComponentActivity() {
     private fun showContent() {
         setContent {
             AppTheme {
-                Content()
+                RageShakeHost {
+                    Content()
+                }
             }
         }
         StartupTiming.mark(StartupMarks.CONTENT_SET)
@@ -156,7 +162,9 @@ abstract class MaFragmentActivity : FragmentActivity() {
     protected fun showContent() {
         setContent {
             AppTheme {
-                Content()
+                RageShakeHost {
+                    Content()
+                }
             }
         }
         StartupTiming.mark(StartupMarks.CONTENT_SET)

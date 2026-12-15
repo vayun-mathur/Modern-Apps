@@ -41,6 +41,8 @@ Monorepo: ~100 Gradle modules + Rust workspace. Do scoped work only.
 | xr | `library/xr/` | Android XR scaffolding (`XrCapabilities`, `SpatialAppHost`) — the only module depending on the Jetpack XR SDK |
 | xr-stub | `library/xr-stub/` | Non-spatial stand-in for `library/xr` with the identical public API and no XR native libraries; `common-conventions-app` substitutes it for `:library:xr` in phone/watch form-factor builds (`-PformFactor=phone\|watch`). Universal/spatial builds (the default) use the real module. Public API changes in `library/xr` must be mirrored here in the same commit |
 | biometric/ink | `library/biometric/`, `library/ink/` | biometric / stylus ink |
+| log | `library/log/` | `Log` facade + `LogBuffer` ring + `CrashCapture` |
+| rageshake | `library/rageshake/` | shake detection + `rageshake.zip` building + report dialog; consumed ONLY by `library/ui` (the shell: `RageShakeHost` via `MaActivity`, `installRageShakeOverlay()` elsewhere) as an implementation dep — apps never see it. Reports are saved files uploaded by the user at `git.maproj.org/rageshake`, never network calls from the app |
 | downloadservice | `library/downloadservice/` | foreground downloads (INTERNET itself) |
 | format | `library/format/` | relative-age bucketing + `"<amount>m ago"` wording (opt-in; calendar dates stay in `library/ui` `DateString`) |
 | findfamily-core | `library/findfamily-core/` | FindFamily shared KMP brain (wire, invite fingerprint/security code, PairAuth, NoShow, FirstRun, waypoint hysteresis) for `findfamily/` + `apple/FindFamily/`; spec in `docs/findfamily-spec.md` |

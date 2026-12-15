@@ -28,6 +28,7 @@
 
 ## Key files
 ### Shell + scaffolds — start here
+- com/vayunmathur/library/ui/RageShakeActivity.kt — `installRageShakeOverlay()` for activities not on the shared shell (Voxels); hosts the `:library:rageshake` dialog, which `MaActivity`/`MaFragmentActivity` instead wrap via `RageShakeHost`
 - com/vayunmathur/library/ui/MaActivity.kt — shared activity shell (incl. `MaFragmentActivity`); installs the custom splash (`installSplashScreen`, never held, no exit animation — the theme in `:library` supplies icon/background) before `super.onCreate`; `deferAfterFirstFrame` queues non-essential startup work past the first drawn frame
 - com/vayunmathur/library/ui/StartupTiming.kt — permanent cold-start marks (activityCreate→firstFrame→fullyDrawn, logged via `Log`) + `FirstFrameGate`/`StartupMarks`/`FullyDrawnGate`; first frame is TTID only, `reportFullyDrawn` fires solely from `StartupTiming.onFullyDrawn`
 - com/vayunmathur/library/ui/FullyDrawn.kt — `FullyDrawnWhen(ready)` composable: signals TTFD once primary content is interactive (drive `ready` from loaded-content state, never first frame)

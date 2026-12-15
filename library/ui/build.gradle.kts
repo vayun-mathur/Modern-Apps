@@ -26,6 +26,10 @@ extensions.configure<com.android.build.api.variant.LibraryAndroidComponentsExten
 
 dependencies {
     implementation(project(":library"))
+    // Shake-to-report for every app on this shell: MaActivity wraps content
+    // in RageShakeHost. Implementation only — app modules never see the
+    // :library:rageshake types.
+    implementation(project(":library:rageshake"))
 
     // Expose Material 3 to consumers via `api` so the same-named wrappers/aliases in this
     // module compile in app code. Apps depend only on `:library:ui` and must not import

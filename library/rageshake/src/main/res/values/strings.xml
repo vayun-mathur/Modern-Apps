@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- RageShakeHost dialog title: report a problem by saving a rageshake.zip. Noun phrase -->
+    <string name="rageshake_title">Report a problem</string>
+    <!-- RageShakeHost dialog body: explains the saved zip and that nothing is sent automatically. Full sentences -->
+    <string name="rageshake_body">Save a rageshake.zip with this app\'s recent logs, crash reports, and device and app details. Nothing is sent automatically — you choose where the file goes and can inspect it first.</string>
+    <!-- RageShakeHost description field label. Noun phrase -->
+    <string name="rageshake_description_label">What went wrong?</string>
+    <!-- RageShakeHost after saving: %1$s = saved file name. Full sentence -->
+    <string name="rageshake_saved">Saved <xliff:g id="file_name" example="rageshake-20261215-070000.zip">%1$s</xliff:g>.</string>
+    <!-- RageShakeHost after saving: %1$s = upload page URL. Full sentence -->
+    <string name="rageshake_upload_at">Upload it at <xliff:g id="url" example="https://git.maproj.org/rageshake">%1$s</xliff:g> so it can be looked into.</string>
+    <!-- RageShakeHost save failure message. Full sentence -->
+    <string name="rageshake_failed">Could not save the report. Please try again.</string>
+    <!-- RageShakeHost dismiss button: abandon the report without saving. Verb -->
+    <string name="rageshake_cancel">Cancel</string>
+    <!-- RageShakeHost confirm button after saving: close the dialog. Verb -->
+    <string name="rageshake_done">Done</string>
+    <!-- RageShakeHost confirm button: save the rageshake.zip via the document picker. Verb -->
+    <string name="rageshake_save">Save</string>
+</resources>

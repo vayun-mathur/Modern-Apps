@@ -102,6 +102,7 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconMenu
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.installRageShakeOverlay
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.GameHubComposeHook
@@ -151,6 +152,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         paused = savedInstanceState?.getBoolean(STATE_PAUSED, false) ?: false
         enableEdgeToEdge()
+        installRageShakeOverlay()
         hideSystemBars()
         // World to load: passed by MenuActivity. Fall back to a default world if launched directly.
         val worldDir = intent.getStringExtra("world_dir")
