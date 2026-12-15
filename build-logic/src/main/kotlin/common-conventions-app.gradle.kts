@@ -1,3 +1,4 @@
+import org.gradle.api.GradleException
 import org.gradle.api.tasks.bundling.AbstractArchiveTask
 import org.gradle.testing.jacoco.tasks.JacocoReport
 
@@ -101,15 +102,18 @@ val launcherIcon = extensions.create("launcherIcon", LauncherIconExtension::clas
 val materialSymbolsRef = "819d78680a849ceef4c78f863d8753e3160b7c89"
 val materialSymbolsCache = File(gradle.gradleUserHomeDir, "material-symbols-cache")
 
-// Apps are arm64-only unless they opt in with `nativeAbis { armv7 = true }`
-// (see NativeAbisExtension). Read in finalizeDsl below, not here.
+// Retained so existing app `nativeAbis { ... }` declarations keep
+// configuring: the form factor (below) now alone determines the ABI set,
+// so the declaration no longer changes what is packaged.
 val nativeAbis = extensions.create("nativeAbis", NativeAbisExtension::class.java).apply {
     armv7.convention(false)
 }
 
-// Form-factor build profile, chosen per Gradle invocation (never per app):
-//   universal (default) - today's single merged APK: arm64 (+ armv7 when the
-//                         app opts in), real :library:xr, XR manifest entries.
+// Form-factor build profile, chosen per Gradle invocation (never per app).
+// There is no default and no universal/merged APK: every invocation that
+// configures an app module must name exactly one form factor, so a build
+// can never silently ship the wrong device's APK (e.g. the XR-carrying
+// build to phones, which upstream F-Droid's scanner rejects).
 //   phone               - arm64 only, :library:xr substituted by
 //                         :library:xr-stub (no XR native libraries), no XR
 //                         manifest entries.
@@ -121,9 +125,15 @@ val nativeAbis = extensions.create("nativeAbis", NativeAbisExtension::class.java
 // The phone/watch/spatial/TV APKs are published to separate F-Droid-format
 // repos and the App Store selects one per device at install time; all
 // carry the same applicationId, signing and versionCode.
-val formFactor: String = providers.gradleProperty("formFactor").getOrElse("universal")
-require(formFactor in setOf("universal", "phone", "watch", "spatial", "tv")) {
-    "Unknown -PformFactor=$formFactor (expected universal, phone, watch, spatial or tv)"
+val formFactor: String = providers.gradleProperty("formFactor").orNull
+    ?: throw GradleException(
+        "Missing -PformFactor: specify exactly one of phone, watch, spatial or tv " +
+            "(e.g. ./gradlew :camera:assembleRelease -PformFactor=phone). " +
+            "There is no universal/default APK."
+    )
+require(formFactor in setOf("phone", "watch", "spatial", "tv")) {
+    "Unknown -PformFactor=$formFactor (expected phone, watch, spatial or tv; " +
+        "there is no universal APK)"
 }
 if (formFactor == "phone" || formFactor == "watch" || formFactor == "tv") {
     configurations.configureEach {
@@ -145,13 +155,13 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
     beforeVariants(selector().withBuildType("debug")) { variant ->
         variant.enable = false
     }
-    // abiFilters is a plain Set rather than a lazy Provider, so the opt-in can only be
-    // read once the app's own build file has been evaluated — reading nativeAbis.armv7
-    // straight from the defaultConfig block below would always observe the convention.
+    // abiFilters is a plain Set rather than a lazy Provider, so it can only
+    // be adjusted once the app's own build file has been evaluated.
     finalizeDsl { ext ->
+        // The form factor alone determines the ABI set (the defaultConfig
+        // below starts from arm64-only); there is no per-app opt-in.
         when (formFactor) {
-            // Phone and spatial builds are arm64-only even for apps that opt
-            // into armv7 for their merged/watch builds.
+            // Phone and spatial builds are arm64-only.
             "phone", "spatial" -> Unit
             // TV builds span both ABIs: TV hardware includes 32-bit-only
             // boxes and arm64 streamers, and there are no spatial native
@@ -167,10 +177,6 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
                 ext.defaultConfig.ndk.abiFilters.clear()
                 ext.defaultConfig.ndk.abiFilters.add(ABI_ARMV7)
                 ext.buildTypes.getByName("dev").ndk.abiFilters.clear()
-                ext.buildTypes.getByName("dev").ndk.abiFilters.add(ABI_ARMV7)
-            }
-            else -> if (nativeAbis.armv7.get()) {
-                ext.defaultConfig.ndk.abiFilters.add(ABI_ARMV7)
                 ext.buildTypes.getByName("dev").ndk.abiFilters.add(ABI_ARMV7)
             }
         }
@@ -190,13 +196,12 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
         }
         variant.sources.res?.addGeneratedSourceDirectory(gen, GenerateLauncherIconTask::outputDir)
         // Form-factor manifest entries are injected here rather than
-        // hand-written per app. Universal and spatial builds get the XR
-        // uses-features (required=false for universal, so the same APK
-        // installs everywhere; spatial builds are only ever served to
-        // headsets by the App Store) plus the FULL_SPACE_MANAGED start
-        // mode (see InjectXrManifestTask; no app uses Home Space). Watch
-        // builds instead declare the watch feature as required, which
-        // keeps them out of phone installs. Phone builds get neither.
+        // hand-written per app. Spatial builds get the XR uses-features
+        // plus the FULL_SPACE_MANAGED start mode (see InjectXrManifestTask;
+        // no app uses Home Space) and are only ever served to headsets by
+        // the App Store. Watch builds instead declare the watch feature
+        // as required, which keeps them out of phone installs. Phone
+        // builds get neither.
         when (formFactor) {
             "phone" -> Unit
             "tv" -> {
@@ -221,7 +226,7 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
                     )
                     .toTransform(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
             }
-            else -> {
+            "spatial" -> {
                 val injectXrManifest =
                     tasks.register<InjectXrManifestTask>("inject${variant.name.replaceFirstChar { it.uppercase() }}XrManifest")
                 variant.artifacts
@@ -371,7 +376,8 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         // arm64-v8a only by default — all phones/tablets + Apple Silicon emulator are
         // arm64. AGP otherwise configures buildCMakeDebug for armeabi-v7a/x86/x86_64
         // which wastes time and broke when offline router's sqlite3.c was removed.
-        // 32-bit devices (Google TV) opt in with `nativeAbis { armv7 = true }`.
+        // finalizeDsl above adjusts this per form factor (watch clears it
+        // for armeabi-v7a only; tv adds armeabi-v7a alongside).
         ndk {
             abiFilters.add(ABI_ARM64)
             // `-PemulatorAbi=x86_64` additionally packages x86_64, so a native module can

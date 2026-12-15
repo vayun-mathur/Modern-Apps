@@ -27,6 +27,9 @@ Description:
     model, --device=watch selects the Pixel Watch by model (only merged
     single-APK apps, :watch:wear and the watch-faces-* WFF faces make sense there). Also accepts
     --device 8|9 / --device=8|9. There is no default device.
+  - The device selects the mandatory Gradle form factor: 8|9 builds
+    -PformFactor=phone, --device=watch builds -PformFactor=watch. There
+    is no universal/default APK.
   - Installs via adb package sessions with the .idsig sidecar staged, so
     updates to preinstalled MAOS system apps get fs-verity (plain
     installDev/installRelease and `adb install` never stage it and always fail
@@ -542,6 +545,7 @@ while [[ $idx -lt ${#TASKS[@]} ]]; do
 done
 
 echo "Variant: $VARIANT_LC (assemble + adb session install)"
+echo "Form factor: $(if [[ "$DEVICE_HINT" == "watch" ]]; then echo watch; else echo phone; fi) (from target device)"
 echo "Modules (${#NORMALIZED_MODULES[@]}): $modules_str"
 echo "Gradle tasks: $tasks_str"
 echo ""
@@ -772,8 +776,15 @@ install_apk_via_session() {
 }
 
 # --- Extra Gradle args: --continue so one broken module doesn't block the rest ---
-GRADLE_ARGS=(--continue)
-gradle_args_str=" --continue"
+# The target device mandates the form factor (app builds have no default):
+# Pixel 8/9 get the phone APK, the Pixel Watch gets the watch APK.
+if [[ "$DEVICE_HINT" == "watch" ]]; then
+  FORM_FACTOR="watch"
+else
+  FORM_FACTOR="phone"
+fi
+GRADLE_ARGS=(--continue -P"formFactor=$FORM_FACTOR")
+gradle_args_str=" --continue -PformFactor=$FORM_FACTOR"
 if [[ "$VARIANT_LC" == "release" && $ALL_EXPANDED -eq 1 ]]; then
   # Match the repo-wide R8 process cap in gradle.properties (48 single-thread
   # deterministic processes); a lower cap here only lengthens release builds.

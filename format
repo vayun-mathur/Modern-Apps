@@ -14,7 +14,9 @@
 # games:/personal: shorthand, 'all' keyword, deduped. Gradle tasks run
 # with --continue so one broken module does not block the rest; exit
 # code is nonzero if anything failed. Configuration cache stays on
-# (repo gradle.properties), so repeat runs are cheap.
+# (repo gradle.properties), so repeat runs are cheap. App modules are
+# configured in the phone form factor (-PformFactor=phone; there is no
+# default/universal build).
 #
 # Kotlin style lives in the root .editorconfig (indent 4, max line 120,
 # LF, final newline); ktlint runs its standard rule set against it.
@@ -138,7 +140,7 @@ echo "Gradle tasks: ${TASKS[*]}"
 echo ""
 
 GRADLE_RC=0
-"$SCRIPT_DIR/gradlew" "${TASKS[@]}" --continue --console=plain || GRADLE_RC=$?
+"$SCRIPT_DIR/gradlew" "${TASKS[@]}" -PformFactor=phone --continue --console=plain || GRADLE_RC=$?
 echo ""
 [[ $GRADLE_RC -ne 0 ]] && echo "Warning: $KT_TASK reported failures (exit $GRADLE_RC)."
 

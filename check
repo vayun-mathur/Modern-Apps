@@ -16,7 +16,9 @@
 #
 # Module notation mirrors ./install: slash == colon, games:/personal: shorthand,
 # 'all' keyword, deduped. Tasks run with --continue so one broken module does not
-# block the rest; exit code is nonzero if anything failed.
+# block the rest; exit code is nonzero if anything failed. App modules are
+# verified in the phone form factor (-PformFactor=phone, the canonical
+# lint/test configuration; there is no default/universal build).
 #
 # Rust: a module with src/main/rust/Cargo.toml is checked with `cargo check
 # --locked`: workspace members together via `-p` from the repo root, standalone
@@ -156,7 +158,7 @@ fi
 echo ""
 
 DETEKT_RC=0
-"$SCRIPT_DIR/gradlew" "${TASKS[@]}" --continue --console=plain || DETEKT_RC=$?
+"$SCRIPT_DIR/gradlew" "${TASKS[@]}" -PformFactor=phone --continue --console=plain || DETEKT_RC=$?
 echo ""
 [[ $DETEKT_RC -ne 0 ]] && echo "Warning: detekt/lint reported failures (exit $DETEKT_RC)."
 

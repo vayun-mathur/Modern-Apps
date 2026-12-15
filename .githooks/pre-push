@@ -95,7 +95,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   )
   if [ "${#TASKS[@]}" -gt 0 ]; then
     echo "pre-push: release lint backstop for: ${TASKS[*]}"
-    if ! ./gradlew "${TASKS[@]}" --console=plain -q; then
+    if ! ./gradlew "${TASKS[@]}" -PformFactor=phone --console=plain -q; then
       echo "pre-push: REJECTED — release lint failed." >&2
       fail=1
     fi

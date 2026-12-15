@@ -84,7 +84,7 @@ done < <(
 )
 if [ "${#TASKS[@]}" -gt 0 ]; then
   echo "pre-commit: release lint for staged modules: ${TASKS[*]}"
-  if ! ./gradlew "${TASKS[@]}" --console=plain -q; then
+  if ! ./gradlew "${TASKS[@]}" -PformFactor=phone --console=plain -q; then
     echo "pre-commit: REJECTED — release lint failed for a staged module. Fix it before this commit lands on main." >&2
     exit 1
   fi

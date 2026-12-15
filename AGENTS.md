@@ -92,14 +92,14 @@ The backend (relay server for findfamily/everysync/office/voxels) lives outside 
 
 ## 3. Verify (slice touched, never whole repo)
 ```
-./gradlew :<module>:compileDevKotlin
-./gradlew :<module>:lint
-./gradlew :<module>:checkMetadata
+./gradlew :<module>:compileDevKotlin -PformFactor=phone
+./gradlew :<module>:lint -PformFactor=phone
+./gradlew :<module>:checkMetadata -PformFactor=phone
 ```
 Gradle defaults to a small daemon heap (`-Xmx8g`) with wide task parallelism (`org.gradle.workers.max=128` in `gradle.properties`; `./install all` escalates the heap, not the worker count). New build logic must be configuration-cache compatible. New/changed UI previews: `./gradlew :<module>:metadata`.
 Rust builds use the fast cargo profile for dev tasks and the release profile for release/ambiguous tasks, overridable with `-Pmodernapps.rustProfile=release|fast`.
 Variants: apps and libraries both define only `dev` and `release` build types (the AGP `debug` type's variants are disabled in both convention plugins; neither `dev` variant is debuggable, and both initialise from `release`). App `dev` consumes library `dev` by exact build-type match — the `matchingFallbacks` lists in the conventions exist only for external AARs, which ship just debug/release. Library unit tests run as `:module:testDevUnitTest` (`testBuildType = "dev"` in both conventions), so one library variant serves assembleDev and tests.
-Form-factor builds: `-PformFactor=universal` (default) builds today's merged APK. `phone` (arm64-only, `:library:xr-stub`, no XR manifest entries), `watch` (armeabi-v7a-only, `xr-stub`, watch uses-feature required), `spatial` (arm64-only, real `:library:xr`) and `tv` (arm64 + armeabi-v7a, `xr-stub`, leanback required) build the dedicated per-device APKs that the release pipeline publishes as `<app>-release.apk` / `<app>-watch-release.apk` / `<app>-spatial-release.apk` / `<app>-tv-release.apk` to the phone/watch/spatial/TV F-Droid-format repos; the App Store selects one per device at install time (see `appstore/AGENTS.md`). All form factors share applicationId, signing and versionCode.
+Form-factor builds: `-PformFactor` is mandatory for every Gradle invocation that configures an app module — there is no default and no universal/merged APK, and omitting it (or naming any other value) fails configuration. `phone` (arm64-only, `:library:xr-stub`, no XR manifest entries), `watch` (armeabi-v7a-only, `xr-stub`, watch uses-feature required), `spatial` (arm64-only, real `:library:xr`) and `tv` (arm64 + armeabi-v7a, `xr-stub`, leanback required) build the dedicated per-device APKs that the release pipeline publishes as `<app>-release.apk` / `<app>-watch-release.apk` / `<app>-spatial-release.apk` / `<app>-tv-release.apk` to the phone/watch/spatial/TV F-Droid-format repos; the App Store selects one per device at install time (see `appstore/AGENTS.md`). `./install` derives the form factor from its target device (8/9 → phone, watch → watch); `./check` and `./format` verify in the phone form factor. All form factors share applicationId, signing and versionCode.
 
 ## 4. Tools — use these, not raw gradle/adb
 Work in repo dir. Experiments/logs go in `analysis/` (gitignored).

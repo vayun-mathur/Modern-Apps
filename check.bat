@@ -209,14 +209,14 @@ $CheckBashCmd = Get-Command bash -ErrorAction SilentlyContinue
 if ($CheckBashCmd -and (Test-Path -LiteralPath $CheckGradlewSh)) {
   $CheckPrevPref = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
-  & $CheckBashCmd.Source $CheckGradlewSh @CheckTasks --continue --console=plain
+  & $CheckBashCmd.Source $CheckGradlewSh @CheckTasks -PformFactor=phone --continue --console=plain
   $CheckDetektRc = $LASTEXITCODE
   $ErrorActionPreference = $CheckPrevPref
 }
 elseif (Test-Path -LiteralPath $CheckGradlewBat) {
   $CheckPrevPref = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
-  & $CheckGradlewBat @CheckTasks --continue --console=plain
+  & $CheckGradlewBat @CheckTasks -PformFactor=phone --continue --console=plain
   $CheckDetektRc = $LASTEXITCODE
   $ErrorActionPreference = $CheckPrevPref
 }

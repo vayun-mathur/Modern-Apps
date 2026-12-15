@@ -3,7 +3,7 @@ plugins {
 }
 
 // Non-spatial stand-in for :library:xr, substituted by build-logic for the
-// phone and watch form-factor builds (-PformFactor=phone|watch). It carries
+// phone, watch and TV form-factor builds (-PformFactor=phone|watch|tv). It carries
 // the same public API (packages, types, signatures) with no Jetpack XR
 // dependency and therefore no XR native libraries: capabilities always
 // report None, SpatialAppHost renders its content directly, and perception
