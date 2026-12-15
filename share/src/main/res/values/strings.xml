@@ -41,7 +41,7 @@
     <!-- Notification channel description in ShareReceiveNotifier; progress and results of nearby transfers. -->
     <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description rendered by Android system Settings -->
     <string name="share_channel_transfers_desc">Progress and results of nearby file transfers</string>
-    <!-- Incoming-request notification body in ShareReceiveNotifier; %1$d = file count from the sender. 'Send' = transfer to this device. -->
+    <!-- Incoming-request notification body in ShareReceiveNotifier; {count} = file count from the sender. 'Send' = transfer to this device. -->
     <!-- STRING SCREENSHOT EXCEPTION: incoming-transfer notification body rendered by Android system shade -->
     <plurals name="share_wants_to_send">
         <item quantity="one">Wants to send <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
@@ -59,10 +59,10 @@
     <!-- Receiving progress notification body in ShareReceiveNotifier while files arrive. -->
     <!-- STRING SCREENSHOT EXCEPTION: receiving-progress notification body rendered by Android system shade -->
     <string name="share_receiving">Receiving…</string>
-    <!-- Receiving progress subtext in ShareReceiveNotifier; %1$d KB received of %2$d KB total. -->
+    <!-- Receiving progress subtext in ShareReceiveNotifier; {received_kb} KB received of {total_kb} KB total. -->
     <!-- STRING SCREENSHOT EXCEPTION: receiving-progress notification subtext rendered by Android system shade -->
     <string name="share_progress_kb"><xliff:g id="received_kb" example="128">%1$d</xliff:g> KB / <xliff:g id="total_kb" example="512">%2$d</xliff:g> KB</string>
-    <!-- Done notification body in ShareReceiveNotifier; %1$d = number of files received. -->
+    <!-- Done notification body in ShareReceiveNotifier; {count} = number of files received. -->
     <!-- STRING SCREENSHOT EXCEPTION: completed-transfer notification body rendered by Android system shade -->
     <plurals name="share_received_count">
         <item quantity="one">Received <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
@@ -74,13 +74,13 @@
     <!-- System chooser title in ShareReceiveNotifier for sharing received files onward. 'Share' = send via another app, not the nearby transfer itself. -->
     <!-- STRING SCREENSHOT EXCEPTION: Android system Intent.createChooser title -->
     <string name="share_received_chooser">Share received file</string>
-    <!-- Toast in ShareSaveActivity after saving copies; %1$d = files saved. 'Save' = write a copy to user-chosen storage. -->
+    <!-- Toast in ShareSaveActivity after saving copies; {count} = files saved. 'Save' = write a copy to user-chosen storage. -->
     <!-- STRING SCREENSHOT EXCEPTION: system Toast in headless ShareSaveActivity trampoline with no Compose UI -->
     <plurals name="share_save_succeeded">
         <item quantity="one">Saved <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
         <item quantity="other">Saved <xliff:g id="count" example="3">%1$d</xliff:g> files</item>
     </plurals>
-    <!-- Toast in ShareSaveActivity when saving copies fails; %1$d = files not saved. 'Save' = write a copy to storage. -->
+    <!-- Toast in ShareSaveActivity when saving copies fails; {count} = files not saved. 'Save' = write a copy to storage. -->
     <!-- STRING SCREENSHOT EXCEPTION: system Toast in headless ShareSaveActivity trampoline with no Compose UI -->
     <plurals name="share_save_failed">
         <item quantity="one">Could not save <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
@@ -109,12 +109,12 @@
     <string name="share_no_devices">No devices found</string>
     <!-- Outgoing-files heading in OutgoingFilesCard and SharePopupSheet when no file is chosen yet. -->
     <string name="share_no_files_selected">No files selected</string>
-    <!-- Outgoing-files heading in OutgoingFilesCard and SharePopupSheet; %1$d = chosen file count. -->
+    <!-- Outgoing-files heading in OutgoingFilesCard and SharePopupSheet; {count} = chosen file count. -->
     <plurals name="share_files_selected">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file selected</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files selected</item>
     </plurals>
-    <!-- Overflow line in OutgoingFilesCard and SharePopupSheet; %1$d = files beyond the preview list. -->
+    <!-- Overflow line in OutgoingFilesCard and SharePopupSheet; {count} = files beyond the preview list. -->
     <string name="share_more_files">+<xliff:g id="count" example="2">%1$d</xliff:g> more</string>
     <!-- Button in OutgoingFilesCard when the list is empty; opens the picker to choose files to send. -->
     <string name="share_pick_files">Pick files</string>
@@ -128,13 +128,13 @@
     <string name="share_source_both">Wi-Fi • Bluetooth</string>
     <!-- Device-row subtitle in DeviceRow while a discovered device has no network address yet. -->
     <string name="share_waiting_for_address">Waiting for network…</string>
-    <!-- TransferCard heading; %1$s = destination device name. 'Sending to' = transferring files to that device. -->
+    <!-- TransferCard heading; {device_name} = destination device name. 'Sending to' = transferring files to that device. -->
     <string name="share_sending_to">Sending to <xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g></string>
     <!-- TransferCard live status while handshaking with the destination device. -->
     <string name="share_connecting">Connecting…</string>
     <!-- TransferCard live status while the recipient has not yet accepted the transfer. -->
     <string name="share_waiting_for_accept">Waiting for recipient to accept…</string>
-    <!-- TransferCard live status while sending; %1$d = kilobytes sent so far. -->
+    <!-- TransferCard live status while sending; {sent_kb} = kilobytes sent so far. -->
     <string name="share_sending_kb">Sending… <xliff:g id="sent_kb" example="256">%1$d</xliff:g> KB</string>
     <!-- TransferCard success status after files are sent. 'Sent' = delivered to the nearby device. -->
     <string name="share_sent">Sent</string>
@@ -158,13 +158,13 @@
     <!-- AirDrop -->
     <!-- Device-row transport label in DeviceRow for Apple AirDrop discovery. -->
     <string name="share_source_airdrop">AirDrop</string>
-    <!-- AppMessages status in ShareViewModel; %1$s = AirDrop recipient name awaiting accept. -->
+    <!-- AppMessages status in ShareViewModel; {recipient_name} = AirDrop recipient name awaiting accept. -->
     <string name="share_airdrop_waiting">Waiting for <xliff:g id="recipient_name" example="Alice's iPhone">%1$s</xliff:g> to accept…</string>
-    <!-- AppMessages success in ShareViewModel; %1$s = AirDrop recipient name. 'Sent' = delivered via AirDrop. -->
+    <!-- AppMessages success in ShareViewModel; {recipient_name} = AirDrop recipient name. 'Sent' = delivered via AirDrop. -->
     <string name="share_airdrop_sent">Sent to <xliff:g id="recipient_name" example="Alice's iPhone">%1$s</xliff:g></string>
-    <!-- AppMessages status in ShareViewModel; %1$s = device that refused the AirDrop transfer. -->
+    <!-- AppMessages status in ShareViewModel; {device_name} = device that refused the AirDrop transfer. -->
     <string name="share_airdrop_declined"><xliff:g id="device_name" example="Alice's iPhone">%1$s</xliff:g> declined</string>
-    <!-- AppMessages error in ShareViewModel; %1$s = AirDrop failure reason. -->
+    <!-- AppMessages error in ShareViewModel; {reason} = AirDrop failure reason. -->
     <string name="share_airdrop_failed">AirDrop failed: <xliff:g id="reason" example="Connection lost">%1$s</xliff:g></string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <!-- Button/notification action in TransferCard and ShareReceiveNotifier. 'Cancel' = abort the in-progress transfer, not merely close the card. -->

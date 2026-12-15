@@ -20,15 +20,15 @@
     <string name="pass_details">Details</string>
     <!-- Detail back-fields section header. "back" here means the reverse/info side of a pass, not navigation back. -->
     <string name="pass_back_fields">Back fields</string>
-    <!-- Detail barcode caption, %1$s is the encoded value. "Barcode" here means the generic pass barcode, format unspecified. -->
+    <!-- Detail barcode caption, {value} is the encoded value. "Barcode" here means the generic pass barcode, format unspecified. -->
     <string name="pass_barcode_message">Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
-    <!-- Barcode content description for QR format, %1$s is the encoded value. "QR code" here means the square 2D barcode. -->
+    <!-- Barcode content description for QR format, {value} is the encoded value. "QR code" here means the square 2D barcode. -->
     <string name="pass_barcode_qr">QR code: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
-    <!-- Barcode content description for Aztec format, %1$s is the encoded value. "Aztec" here means the 2D barcode format. -->
+    <!-- Barcode content description for Aztec format, {value} is the encoded value. "Aztec" here means the 2D barcode format. -->
     <string name="pass_barcode_aztec">Aztec barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
-    <!-- Barcode content description for PDF417 format, %1$s is the encoded value. "PDF417" here means the stacked 2D barcode format. -->
+    <!-- Barcode content description for PDF417 format, {value} is the encoded value. "PDF417" here means the stacked 2D barcode format. -->
     <string name="pass_barcode_pdf417">PDF417 barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
-    <!-- Barcode content description for Code 128 format, %1$s is the encoded value. "Code 128" here means the 1D barcode format. -->
+    <!-- Barcode content description for Code 128 format, {value} is the encoded value. "Code 128" here means the 1D barcode format. -->
     <string name="pass_barcode_code128">Code 128 barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
     <!-- Detail share button and share-chooser title. "Share pass" here means send the .pkpass file, not share a password. -->
     <string name="pass_share">Share pass</string>
@@ -36,17 +36,17 @@
     <string name="pass_delete">Delete pass</string>
     <!-- Delete-confirmation dialog title. "pass" here means the stored .pkpass ticket/card, not a password. -->
     <string name="pass_delete_title">Delete pass?</string>
-    <!-- Delete dialog body, %1$s is pass name; also deletes its .pkpass file. "pass" here means a .pkpass ticket/card. -->
+    <!-- Delete dialog body, {pass_name} is pass name; also deletes its .pkpass file. "pass" here means a .pkpass ticket/card. -->
     <string name="pass_delete_body"><xliff:g id="pass_name" example="Boarding Pass">%1$s</xliff:g> will be removed, including its stored .pkpass file.</string>
     <!-- Confirm button in the delete-pass dialog. "Delete" here means permanently remove the pass and its file. -->
     <string name="pass_delete_confirm">Delete</string>
     <!-- Dismiss button in the delete-pass dialog. "Cancel" here means keep the pass and close the dialog. -->
     <string name="pass_cancel">Cancel</string>
-    <!-- Detail relevant-date line, %1$s is the date/time. "Relevant" here means when the pass becomes timely (e.g. boarding), not relevant text. -->
+    <!-- Detail relevant-date line, {date_time} is the date/time. "Relevant" here means when the pass becomes timely (e.g. boarding), not relevant text. -->
     <string name="pass_relevant">Relevant: <xliff:g id="date_time" example="May 12, 9:00 AM">%1$s</xliff:g></string>
-    <!-- Detail expiry line, %1$s is the date/time. "Expires" here means the pass validity end date, not a session expiry. -->
+    <!-- Detail expiry line, {date_time} is the date/time. "Expires" here means the pass validity end date, not a session expiry. -->
     <string name="pass_expires">Expires: <xliff:g id="date_time" example="Dec 31, 2026">%1$s</xliff:g></string>
-    <!-- Transient message after import, %1$s is pass name. "Pass added" here means a .pkpass was imported, not a password saved. -->
+    <!-- Transient message after import, {pass_name} is pass name. "Pass added" here means a .pkpass was imported, not a password saved. -->
     <string name="pass_added">Pass added: <xliff:g id="pass_name" example="Boarding Pass">%1$s</xliff:g></string>
     <!-- Transient message after deletion. "Pass deleted" here means the .pkpass ticket/card was removed, not a password. -->
     <string name="pass_deleted">Pass deleted</string>

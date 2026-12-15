@@ -40,17 +40,17 @@
     <string name="couldn_t_determine_location">Couldn\'t determine location</string>
     <!-- DeviceLocation toast when permission refused. Error: access denied, not location itself. -->
     <string name="location_permission_denied">Location permission denied</string>
-    <!-- CurrentWeatherCard daily range line. %1$s=high temp, %2$s=low temp; Max/Min are temperature extremes. -->
+    <!-- CurrentWeatherCard daily range line. {max}=high temp, {min}=low temp; Max/Min are temperature extremes. -->
     <string name="max_min">Max <xliff:g id="max" example="28°C">%1$s</xliff:g>  Min <xliff:g id="min" example="14°C">%2$s</xliff:g></string>
-    <!-- CurrentWeatherCard/Wear apparent temperature. %1$s=temp; feels-like, not measured air temp. -->
+    <!-- CurrentWeatherCard/Wear apparent temperature. {temp}=temp; feels-like, not measured air temp. -->
     <string name="feels_like">Feels like <xliff:g id="temp" example="26°C">%1$s</xliff:g></string>
     <!-- HumidityBlock detail and MetricSeries chart label. Noun: dew-point temperature. -->
     <string name="dew_point">Dew point</string>
     <!-- MetricGraphSheet when fewer than 2 points. Message: chart cannot be drawn yet. -->
     <string name="not_enough_data_to_plot">Not enough data to plot.</string>
-    <!-- MetricGraphSheet screen-reader chart summary. %1$s=metric, %2$s/%3$s=start/end, %4$s=min, %5$s=max. -->
+    <!-- MetricGraphSheet screen-reader chart summary. {metric}=metric, {start_time}/{end_time}=start/end, {min_value}=min, {max_value}=max. -->
     <string name="metric_graph_summary"><xliff:g id="metric" example="Temperature">%1$s</xliff:g> chart, <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> to <xliff:g id="end_time" example="9:00 PM">%3$s</xliff:g>, minimum <xliff:g id="min_value" example="14°C">%4$s</xliff:g>, maximum <xliff:g id="max_value" example="26°C">%5$s</xliff:g></string>
-    <!-- MetricGraphSheet screen-reader summary with selection. %1$s=metric, %2$s/%3$s=range, %4$s=min, %5$s=max, %6$s=selected, %7$s=time. -->
+    <!-- MetricGraphSheet screen-reader summary with selection. {metric}=metric, {start_time}/{end_time}=range, {min_value}=min, {max_value}=max, {selected_value}=selected, {selected_time}=time. -->
     <string name="metric_graph_summary_selected"><xliff:g id="metric" example="Temperature">%1$s</xliff:g> chart, <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> to <xliff:g id="end_time" example="9:00 PM">%3$s</xliff:g>, minimum <xliff:g id="min_value" example="14°C">%4$s</xliff:g>, maximum <xliff:g id="max_value" example="26°C">%5$s</xliff:g>, selected <xliff:g id="selected_value" example="22°C">%6$s</xliff:g> at <xliff:g id="selected_time" example="2:00 PM">%7$s</xliff:g></string>
     <!-- WmoCode/CloudCoverBlock weather condition. Mostly cloudless sky, not mostly erased. -->
     <string name="condition_mostly_clear">Mostly clear</string>
@@ -154,33 +154,33 @@
     <string name="precip_raining_now">Raining now</string>
     <!-- Precipitation nowcast. No rain expected for next 2 hours. -->
     <string name="precip_no_rain_next_2h">No rain for 2 hours</string>
-    <!-- WindBlock gusts-only line. %1$s=gust speed; gusts are peak wind, not average speed. -->
+    <!-- WindBlock gusts-only line. {gusts}=gust speed; gusts are peak wind, not average speed. -->
     <string name="gusts">Gusts <xliff:g id="gusts" example="18 km/h">%1$s</xliff:g></string>
     <!-- Precipitation nowcast. Rain beginning at this moment. -->
     <string name="precip_rain_starting_now">Rain starting now</string>
-    <!-- Precipitation nowcast. %1$d=minutes until rain starts; approximate, with ~. -->
+    <!-- Precipitation nowcast. {minutes}=minutes until rain starts; approximate, with ~. -->
     <string name="precip_rain_in_min">Rain in ~<xliff:g id="minutes" example="15">%1$d</xliff:g> min</string>
-    <!-- LocationsPage freshness line. %1$s=relative time; last successful update time. -->
+    <!-- LocationsPage freshness line. {time_ago}=relative time; last successful update time. -->
     <string name="last_updated">Last updated <xliff:g id="time_ago" example="2h ago">%1$s</xliff:g></string>
     <!-- LocationsPage/WearLocationsScreen before first fetch. Placeholder: no data yet, not empty search. -->
     <string name="no_data_yet">No data yet</string>
     <!-- SearchLocationPage relative time under 60s. Adverb phrase: moments ago, lowercase style. -->
     <string name="just_now">just now</string>
-    <!-- SearchLocationPage relative time. %1$d=minutes elapsed; m abbreviates minutes in source style. -->
+    <!-- SearchLocationPage relative time. {minutes}=minutes elapsed; m abbreviates minutes in source style. -->
     <string name="minutes_ago"><xliff:g id="minutes" example="5">%1$d</xliff:g>m ago</string>
-    <!-- SearchLocationPage relative time. %1$d=hours elapsed; h abbreviates hours. -->
+    <!-- SearchLocationPage relative time. {hours}=hours elapsed; h abbreviates hours. -->
     <string name="hours_ago"><xliff:g id="hours" example="2">%1$d</xliff:g>h ago</string>
-    <!-- SearchLocationPage relative time. %1$d=days elapsed; d abbreviates days. -->
+    <!-- SearchLocationPage relative time. {days}=days elapsed; d abbreviates days. -->
     <string name="days_ago"><xliff:g id="days" example="3">%1$d</xliff:g>d ago</string>
-    <!-- SunBlock daylight duration. %1$d=hours, %2$d=minutes; h/m are duration units. -->
+    <!-- SunBlock daylight duration. {hours}=hours, {minutes}=minutes; h/m are duration units. -->
     <string name="duration_h_m"><xliff:g id="hours" example="11">%1$d</xliff:g>h <xliff:g id="minutes" example="30">%2$d</xliff:g>m</string>
     <!-- SummaryCard header for AI daily summary. Noun: summary section title. -->
     <string name="summary_title">Summary</string>
     <!-- Summary fallback phrase inside sentence. Mixed conditions: varied weather, lowercased fragment. -->
     <string name="summary_mixed_conditions">mixed conditions</string>
-    <!-- Summary sentence. %1$s=condition phrase; expect this weather today. -->
+    <!-- Summary sentence. {conditions}=condition phrase; expect this weather today. -->
     <string name="summary_expect_conditions">Expect <xliff:g id="conditions" example="light rain">%1$s</xliff:g>.</string>
-    <!-- Summary sentence with daily extremes. %1$s=high temp, %2$s=low temp. -->
+    <!-- Summary sentence with daily extremes. {high}=high temp, {low}=low temp. -->
     <string name="summary_high_low">High <xliff:g id="high" example="24°C">%1$s</xliff:g>, low <xliff:g id="low" example="12°C">%2$s</xliff:g>.</string>
     <!-- Summary warning when rain probability high. Sentence: rain likely today. -->
     <string name="summary_rain_likely">Rain likely.</string>
@@ -192,7 +192,7 @@
     <string name="summary_winds_noticeable">Windy.</string>
     <!-- Widgets/Search/Moon empty placeholder. Em dash symbol meaning no value, do not translate as words. -->
     <string name="weather_no_data">—</string>
-    <!-- Glance widgets temperature display. %1$d=temperature degrees; degree symbol only, unit in code. -->
+    <!-- Glance widgets temperature display. {temp}=temperature degrees; degree symbol only, unit in code. -->
     <!-- STRING SCREENSHOT EXCEPTION: Glance RemoteViews home-screen widget temperature format; not Compose UI and single-char literal -->
     <string name="weather_temp_format"><xliff:g id="temp" example="22">%1$d</xliff:g>°</string>
     <!-- Widget picker description for blob widget. Compact widget showing temperature and condition. -->
@@ -210,7 +210,7 @@
     <string name="settings_current_units">Current units</string>
     <!-- SettingsPage units row description. Device regional settings determine units. -->
     <string name="settings_units_description">Device regional settings</string>
-    <!-- WindBlock screen-reader wind direction. %1$s=compass point; wind blowing from that direction. -->
+    <!-- WindBlock screen-reader wind direction. {direction}=compass point; wind blowing from that direction. -->
     <string name="wind_from">From <xliff:g id="direction" example="NW">%1$s</xliff:g></string>
     <!-- WeatherBlocks screen-reader action on metric blocks. Verb phrase: open the chart. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel semantics action; not rendered as visible text or contentDescription -->

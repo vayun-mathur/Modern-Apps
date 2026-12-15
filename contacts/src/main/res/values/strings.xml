@@ -5,17 +5,17 @@
     <!-- Contact details and watch app: error when the person entry (contact) is missing from the provider. -->
     <string name="contact_not_found">Contact not found</string>
 
-    <!-- Contact list rows in ContactUiHelpers: display format. %1$s is the person full name, %2$s their nickname. -->
+    <!-- Contact list rows in ContactUiHelpers: display format. {name} is the person full name, {nickname} their nickname. -->
     <string name="name_nickname_format"><xliff:g id="name" example="John Doe">%1$s</xliff:g> (<xliff:g id="nickname" example="Johnny">%2$s</xliff:g>)</string>
 
-    <!-- ContactAvatar accessibility: photo description. %1$s is the contact (person) name. -->
+    <!-- ContactAvatar accessibility: photo description. {contact_name} is the contact (person) name. -->
     <string name="contact_photo_description"><xliff:g id="contact_name" example="John Doe">%1$s</xliff:g> photo</string>
 
     <!-- Contact details and list: action and chooser title to share one contact (person entry) as a VCF file. -->
     <!-- STRING SCREENSHOT EXCEPTION: OS Intent.createChooser title -->
     <string name="share_contact">Share Contact</string>
 
-    <!-- Contact details About section header. %1$s is the person first name; About means information about them. -->
+    <!-- Contact details About section header. {first_name} is the person first name; About means information about them. -->
     <string name="about_name">About <xliff:g id="first_name" example="John">%1$s</xliff:g></string>
 
     <!-- Contact details, editor and calendar sync: field label for the person date of birth (calendar date). -->
@@ -101,7 +101,7 @@
     <!-- Account picker, editor and import: label for the storage account (for example Google or local) holding contacts. -->
     <string name="account">Account</string>
 
-    <!-- Editor account picker item: %1$s is the account name or On-Device, %2$s is the account type identifier. -->
+    <!-- Editor account picker item: {account_name} is the account name or On-Device, {account_type} is the account type identifier. -->
     <string name="account_display_format"><xliff:g id="account_name" example="Personal">%1$s</xliff:g> (<xliff:g id="account_type" example="com.google">%2$s</xliff:g>)</string>
 
     <!-- Editor detail groups: button to add another phone number field. Add is a verb, phone means a number. -->
@@ -161,7 +161,7 @@
     <!-- Delete confirmation dialog: message asking whether to delete this contact (person entry), without showing its name. -->
     <string name="delete_contact_confirm">Delete this contact?</string>
 
-    <!-- Delete confirmation dialog: message asking whether to delete the named contact. %1$s is the person display name. -->
+    <!-- Delete confirmation dialog: message asking whether to delete the named contact. {contact_name} is the person display name. -->
     <string name="delete_contact_name_confirm">Delete \"<xliff:g id="contact_name" example="John Doe">%1$s</xliff:g>\"?</string>
 
     <!-- MainActivity permission screen: prompt asking the user to grant the system contacts permission. Grant is a verb. -->
@@ -194,13 +194,13 @@
     <!-- DeleteSelectedContactsDialog: dialog title for deleting several selected contacts (person entries). -->
     <string name="delete_selected_contacts_title">Delete selected contacts</string>
 
-    <!-- DeleteSelectedContactsDialog: bulk delete confirmation. %1$d is the number of selected contacts (people). -->
+    <!-- DeleteSelectedContactsDialog: bulk delete confirmation. {count} is the number of selected contacts (people). -->
     <plurals name="delete_selected_contacts_confirm">
         <item quantity="one">Delete <xliff:g id="count" example="1">%1$d</xliff:g> contact?</item>
         <item quantity="other">Delete <xliff:g id="count" example="5">%1$d</xliff:g> contacts?</item>
     </plurals>
 
-    <!-- Contact list multi-select top bar: shows how many contacts are selected. %1$d is the selected count. -->
+    <!-- Contact list multi-select top bar: shows how many contacts are selected. {count} is the selected count. -->
     <plurals name="selected_count">
         <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> selected</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> selected</item>
@@ -281,7 +281,7 @@
     <!-- Contact pickers, list and import: empty state when no contacts (person entries) are found. -->
     <string name="no_contacts_found">No contacts found</string>
 
-    <!-- ImportVcfScreen: summary of contacts parsed from the VCF and ready to import. %1$d is the contact count. -->
+    <!-- ImportVcfScreen: summary of contacts parsed from the VCF and ready to import. {count} is the contact count. -->
     <plurals name="import_summary_contacts">
         <item quantity="one"><xliff:g id="count" example="10">%1$d</xliff:g> contact ready to import</item>
         <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> contacts ready to import</item>
@@ -293,7 +293,7 @@
     <!-- Contact rows and details header: placeholder shown when a contact (person) has no name stored. -->
     <string name="no_name">(No name)</string>
 
-    <!-- GroupsScreen account section: count label for contacts (person entries) in an account. %1$d is the count. -->
+    <!-- GroupsScreen account section: count label for contacts (person entries) in an account. {count} is the count. -->
     <plurals name="contacts_count">
         <item quantity="one"><xliff:g id="count" example="42">%1$d</xliff:g> contact</item>
         <item quantity="other"><xliff:g id="count" example="42">%1$d</xliff:g> contacts</item>
@@ -320,19 +320,19 @@
     <!-- Editor save validation for SIM contacts: error when neither a person name nor a phone number was entered. -->
     <string name="sim_name_or_phone_required">Enter a name or phone number</string>
 
-    <!-- Contact rows and account picker in SimContacts: storage label naming the SIM card slot. %1$d is the 1-based slot number. -->
+    <!-- Contact rows and account picker in SimContacts: storage label naming the SIM card slot. {slot} is the 1-based slot number. -->
     <string name="sim_slot_label">SIM <xliff:g id="slot" example="1">%1$d</xliff:g></string>
 
     <!-- EditContactPage: error toast when saving the contact (person entry) fails. Save means store the changes. -->
     <string name="save_failed">Save failed</string>
 
-    <!-- Contact saving in accounts code: error when a cloud default account blocks saving on device or SIM. %1$s is that account. -->
+    <!-- Contact saving in accounts code: error when a cloud default account blocks saving on device or SIM. {account} is that account. -->
     <string name="cloud_default_rejected">Can\'t save here; default is <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>.</string>
 
     <!-- Contact saving in accounts code: same cloud default error as cloud_default_rejected, when the account name is unknown. -->
     <string name="cloud_default_rejected_generic">Can\'t save here with a cloud default account.</string>
 
-    <!-- Account pickers and move dialog: disabled account note under the cloud default rule. %1$s is the default account name. -->
+    <!-- Account pickers and move dialog: disabled account note under the cloud default rule. {account} is the default account name. -->
     <string name="account_unavailable_cloud_default">Unavailable (default: <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>)</string>
 
     <!-- Contact list and pickers: empty state on first run or when all accounts are hidden; no person entries yet. -->
@@ -353,7 +353,7 @@
     <!-- MoveToAccountDialog confirm button: verb to move the selected contacts to the chosen account, not physical motion. -->
     <string name="move">Move</string>
 
-    <!-- MoveToAccountDialog: subtitle asking for the destination account. %1$d is the number of contacts being moved. -->
+    <!-- MoveToAccountDialog: subtitle asking for the destination account. {count} is the number of contacts being moved. -->
     <plurals name="move_to_account_subtitle">
         <item quantity="one">Move <xliff:g id="count" example="1">%1$d</xliff:g> contact to:</item>
         <item quantity="other">Move <xliff:g id="count" example="3">%1$d</xliff:g> contacts to:</item>
@@ -362,7 +362,7 @@
     <!-- MoveToAccountDialog SIM warning: title warning that some contact fields will not fit in SIM card storage. -->
     <string name="move_to_sim_warning_title">Some info won\'t fit on the SIM</string>
 
-    <!-- MoveToAccountDialog SIM warning: body listing dropped fields. %1$s is the SIM label, %2$s the dropped field list. -->
+    <!-- MoveToAccountDialog SIM warning: body listing dropped fields. {sim_label} is the SIM label, {dropped} the dropped field list. -->
     <string name="move_to_sim_warning_body"><xliff:g id="sim_label" example="SIM 1">%1$s</xliff:g> will drop: <xliff:g id="dropped" example="photo, addresses">%2$s</xliff:g>.</string>
 
     <!-- MoveDialogHost SIM warning list: dropped field label for the contact photo (image), shown as a list item. -->
@@ -407,13 +407,13 @@
     <!-- MoveToAccountDialog SIM warning: confirm button to move contacts despite fields being dropped. Anyway means despite that. -->
     <string name="move_anyway">Move anyway</string>
 
-    <!-- MoveDialogHost: snackbar after all selected contacts were moved successfully. %1$d is the number moved. -->
+    <!-- MoveDialogHost: snackbar after all selected contacts were moved successfully. {count} is the number moved. -->
     <plurals name="move_success">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> contact moved</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> contacts moved</item>
     </plurals>
 
-    <!-- MoveDialogHost: snackbar when some contacts moved and some failed. %1$d is moved count, %2$d is failed count. -->
+    <!-- MoveDialogHost: snackbar when some contacts moved and some failed. {moved} is moved count, {failed} is failed count. -->
     <plurals name="move_partial_failure">
         <item quantity="one"><xliff:g id="moved" example="2">%1$d</xliff:g> moved, <xliff:g id="failed" example="1">%2$d</xliff:g> failed</item>
         <item quantity="other"><xliff:g id="moved" example="2">%1$d</xliff:g> moved, <xliff:g id="failed" example="1">%2$d</xliff:g> failed</item>

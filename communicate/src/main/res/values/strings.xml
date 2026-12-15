@@ -85,23 +85,23 @@
     <string name="call_voicemail">Call voicemail</string>
     <!-- ConversationComposeRow input hint. "message" here is the input hint noun, not a notification. -->
     <string name="message_hint">Message</string>
-    <!-- Call log row: the seconds part of a call's duration, abbreviated. %1$d = whole seconds -->
+    <!-- Call log row: the seconds part of a call's duration, abbreviated. {seconds} = whole seconds -->
     <plurals name="duration_seconds">
         <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> sec</item>
         <item quantity="other"><xliff:g id="seconds" example="12">%1$d</xliff:g> sec</item>
     </plurals>
-    <!-- Call log row: the minutes part of a call's duration, abbreviated. %1$d = whole minutes -->
+    <!-- Call log row: the minutes part of a call's duration, abbreviated. {minutes} = whole minutes -->
     <plurals name="duration_minutes">
         <item quantity="one"><xliff:g id="minutes" example="1">%1$d</xliff:g> min</item>
         <item quantity="other"><xliff:g id="minutes" example="5">%1$d</xliff:g> min</item>
     </plurals>
-    <!-- Call log row: the hours part of a call's duration, abbreviated. %1$d = whole hours -->
+    <!-- Call log row: the hours part of a call's duration, abbreviated. {hours} = whole hours -->
     <plurals name="duration_hours">
         <item quantity="one"><xliff:g id="hours" example="1">%1$d</xliff:g> hr</item>
         <item quantity="other"><xliff:g id="hours" example="2">%1$d</xliff:g> hr</item>
     </plurals>
-    <!-- CallLogsContent: joins two duration units, e.g. "5 min 12 sec". %1$s = coarser unit, %2$s = finer unit. -->
-    <!-- STRING SCREENSHOT EXCEPTION: format-only joiner (%1$s %2$s) with 1 literal char, unmatchable by PreviewStringsManifest -->
+    <!-- CallLogsContent: joins two duration units, e.g. "5 min 12 sec". {coarser_unit} = coarser unit, {finer_unit} = finer unit. -->
+    <!-- STRING SCREENSHOT EXCEPTION: format-only joiner ({coarser_unit} {finer_unit}) with 1 literal char, unmatchable by PreviewStringsManifest -->
     <string name="duration_two_units"><xliff:g id="coarser_unit" example="5 min">%1$s</xliff:g> <xliff:g id="finer_unit" example="12 sec">%2$s</xliff:g></string>
     <!-- CallLogsContent call-type label. "missed" here means the call was not answered, not felt absent. -->
     <string name="missed_call">Missed</string>

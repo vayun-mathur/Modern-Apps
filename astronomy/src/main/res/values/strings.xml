@@ -9,16 +9,16 @@
     <!-- SettingsScreen Display toggle enabling red night mode; sense: red overlay preserving dark adaptation, not OS dark theme. -->
     <string name="night_mode">Night mode (red)</string>
 
-    <!-- ObjectDetailScreen error when an object id is not found; %1$s is the searched object id or name. -->
+    <!-- ObjectDetailScreen error when an object id is not found; {object_name} is the searched object id or name. -->
     <string name="object_not_found">Object not found: <xliff:g id="object_name" example="Polaris">%1$s</xliff:g></string>
 
     <!-- ObjectDetailScreen rise/set status; sense: circumpolar object never dips below the horizon, so it never sets. -->
     <string name="circumpolar_never_sets">Circumpolar — never sets</string>
 
-    <!-- ObjectDetailScreen coordinates; %1$s is altitude in degrees, %2$s is azimuth in degrees, both horizon coordinates. -->
+    <!-- ObjectDetailScreen coordinates; {altitude} is altitude in degrees, {azimuth} is azimuth in degrees, both horizon coordinates. -->
     <string name="alt_az">Alt: <xliff:g id="altitude" example="45">%1$s</xliff:g>° Az: <xliff:g id="azimuth" example="180">%2$s</xliff:g>°</string>
 
-    <!-- ObjectDetailScreen brightness label; %1$s is stellar magnitude, where lower or negative values are brighter. -->
+    <!-- ObjectDetailScreen brightness label; {magnitude} is stellar magnitude, where lower or negative values are brighter. -->
     <string name="mag">Mag: <xliff:g id="magnitude" example="1.5">%1$s</xliff:g></string>
 
     <!-- ObjectDetailScreen section heading; senses: rise/set are horizon crossings, transit is meridian crossing. -->
@@ -27,40 +27,40 @@
     <!-- ObjectDetailScreen note under detail card; sense: object's 24-hour path in 15-minute steps, drawn yellow on the sky map. -->
     <string name="trajectory_24h_15m_steps_yellow_line_on">24h path shown in yellow on map</string>
 
-    <!-- ObjectDetailScreen rise/set row; %1$s is transit time, the meridian-crossing time, not transport. -->
+    <!-- ObjectDetailScreen rise/set row; {time} is transit time, the meridian-crossing time, not transport. -->
     <string name="transit_1">Transit: <xliff:g id="time" example="21:30">%1$s</xliff:g></string>
 
     <!-- ObjectDetailScreen placeholder while rise, transit and set times are being computed. -->
     <string name="calculating">Calculating…</string>
 
-    <!-- ObjectDetailScreen equatorial coordinates; %1$s is right ascension in degrees, %2$s is declination in degrees. -->
+    <!-- ObjectDetailScreen equatorial coordinates; {ra} is right ascension in degrees, {dec} is declination in degrees. -->
     <string name="ra_dec">RA: <xliff:g id="ra" example="5.5">%1$s</xliff:g>° Dec: <xliff:g id="dec" example="-8.2">%2$s</xliff:g>°</string>
 
     <!-- ObjectDetailScreen rise/set status; sense: object never rises above the horizon at the observer's location. -->
     <string name="never_rises_at_this_location">Never rises here</string>
 
-    <!-- ObjectDetailScreen rise/set row; %1$s is rise time, when the object appears above the horizon. -->
+    <!-- ObjectDetailScreen rise/set row; {time} is rise time, when the object appears above the horizon. -->
     <string name="rise_1">Rise: <xliff:g id="time" example="18:45">%1$s</xliff:g></string>
 
-    <!-- ObjectDetailScreen rise/set row; %1$s is set time, when the object disappears below the horizon. -->
+    <!-- ObjectDetailScreen rise/set row; {time} is set time, when the object disappears below the horizon. -->
     <string name="set_1">Set: <xliff:g id="time" example="04:12">%1$s</xliff:g></string>
 
-    <!-- ObjectDetailScreen coordinate row; %1$s is right ascension converted from degrees to hours (degrees divided by 15). -->
+    <!-- ObjectDetailScreen coordinate row; {hours} is right ascension converted from degrees to hours (degrees divided by 15). -->
     <string name="ra_h_h">RA h: <xliff:g id="hours" example="5.5">%1$s</xliff:g>h</string>
 
     <!-- ObjectDetailPage resolveDetail subtitle for the Sun only; sense: star as a celestial luminous body, not a celebrity or rating. -->
     <string name="object_type_star">Star</string>
 
-    <!-- ObjectDetailPage Sun and planet detail line; %1$s is distance in astronomical units (AU), the Earth-Sun distance. -->
+    <!-- ObjectDetailPage Sun and planet detail line; {distance} is distance in astronomical units (AU), the Earth-Sun distance. -->
     <string name="detail_distance_au">Distance <xliff:g id="distance" example="1.000">%1$s</xliff:g> AU</string>
 
-    <!-- ObjectDetailPage Moon detail line; %1$s is illuminated percent, %2$s is lunar age in days since new moon. -->
+    <!-- ObjectDetailPage Moon detail line; {illumination} is illuminated percent, {age} is lunar age in days since new moon. -->
     <string name="detail_moon_info">Illum <xliff:g id="illumination" example="62">%1$s</xliff:g>%% · Age <xliff:g id="age" example="9.4">%2$s</xliff:g>d</string>
 
-    <!-- ObjectDetailPage deep-sky detail line; %1$s is angular size in arcminutes, not physical size. -->
+    <!-- ObjectDetailPage deep-sky detail line; {size} is angular size in arcminutes, not physical size. -->
     <string name="detail_size_arcmin">Size <xliff:g id="size" example="85">%1$s</xliff:g> arcmin</string>
 
-    <!-- ObjectDetailPage star detail line; %1$s is the B-V colour index of the star, a colour-temperature measure. -->
+    <!-- ObjectDetailPage star detail line; {bv} is the B-V colour index of the star, a colour-temperature measure. -->
     <string name="detail_bv">BV <xliff:g id="bv" example="0.45">%1$s</xliff:g></string>
 
     <!-- SearchScreen empty state when a catalog search matches no celestial objects. -->
@@ -72,10 +72,10 @@
     <!-- SkyMapScreen top-bar icon description toggling the AR camera overlay; sense: device camera preview, not a camera app. -->
     <string name="camera">Camera</string>
 
-    <!-- SkyCanvas TalkBack description for the sky map; %1$d is field of view in degrees, the angular width shown. -->
+    <!-- SkyCanvas TalkBack description for the sky map; {fov} is field of view in degrees, the angular width shown. -->
     <string name="sky_map_description">Interactive night sky map, field of view <xliff:g id="fov" example="70">%1$d</xliff:g> degrees</string>
 
-    <!-- SkyCanvas TalkBack description with selection; %1$s is the selected object name, %2$d is field of view in degrees. -->
+    <!-- SkyCanvas TalkBack description with selection; {object} is the selected object name, {fov} is field of view in degrees. -->
     <string name="sky_map_selected_description">Interactive night sky map, <xliff:g id="object" example="Jupiter">%1$s</xliff:g> selected, field of view <xliff:g id="fov" example="70">%2$d</xliff:g> degrees</string>
 
     <!-- CameraBackground message via AppMessages when the AR camera preview cannot start; sense: camera unavailable notice. -->
@@ -91,7 +91,7 @@
     <!-- SettingsScreen title and SkyMapScreen settings icon description; sense: app preferences, as a noun. -->
     <string name="settings">Settings</string>
 
-    <!-- SettingsScreen Display slider; %1$s is the faintest stellar magnitude shown, where higher values show fainter objects. -->
+    <!-- SettingsScreen Display slider; {limit} is the faintest stellar magnitude shown, where higher values show fainter objects. -->
     <string name="magnitude_limit">Magnitude limit: <xliff:g id="limit" example="4.5">%1$s</xliff:g></string>
 
     <!-- SettingsScreen Location text field; sense: manual observer longitude in degrees, east or west of Greenwich. -->
@@ -139,7 +139,7 @@
     <!-- SettingsScreen Display toggle; sense: show planets plus the Sun and Moon on the sky map. -->
     <string name="planets_sun_moon">Planets, Sun &amp; Moon</string>
 
-    <!-- SettingsScreen Display slider; %1$s is field of view in degrees, the angular width of the sky view. -->
+    <!-- SettingsScreen Display slider; {degrees} is field of view in degrees, the angular width of the sky view. -->
     <string name="fov">FOV: <xliff:g id="degrees" example="60">%1$s</xliff:g>°</string>
 
     <!-- Models Planet enum, SkyCanvas label and ObjectDetailPage title; sense: the Sun, our star, named as a catalog body. -->
@@ -172,13 +172,13 @@
     <!-- AstronomySkyComputation search-result subtitle and ObjectDetailPage planet subtitle; sense: result type is a planet. -->
     <string name="search_result_planet">Planet</string>
 
-    <!-- AstronomySkyComputation and ObjectDetailPage fallback star name; %1$s is the star catalog id, star means celestial body. -->
+    <!-- AstronomySkyComputation and ObjectDetailPage fallback star name; {star_id} is the star catalog id, star means celestial body. -->
     <string name="search_result_star_fallback">Star <xliff:g id="star_id" example="123">%1$s</xliff:g></string>
 
-    <!-- AstronomySkyComputation search-result subtitle; %1$s is stellar magnitude, where lower values are brighter. -->
+    <!-- AstronomySkyComputation search-result subtitle; {magnitude} is stellar magnitude, where lower values are brighter. -->
     <string name="search_result_star_mag">Star mag <xliff:g id="magnitude" example="2.1">%1$s</xliff:g></string>
 
-    <!-- AstronomySkyComputation search-result subtitle; %1$s is the constellation abbreviation, a named star pattern. -->
+    <!-- AstronomySkyComputation search-result subtitle; {constellation} is the constellation abbreviation, a named star pattern. -->
     <string name="search_result_constellation">Constellation <xliff:g id="constellation" example="Orion">%1$s</xliff:g></string>
 
     <!-- ObjectDetailScreen bottom button dismissing the detail card; sense: close as a verb command, not near in distance. -->

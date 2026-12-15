@@ -12,13 +12,13 @@
     <string name="feed_search_empty">No matching articles.</string>
     <!-- FeedScreen empty state: corpus exists but no stories match the device languages. -->
     <string name="feed_empty_languages">No stories in your device languages yet. Pull to refresh.</string>
-    <!-- FeedScreen Local chip label with the set location appended. %1$s = location name. Local means nearby-region news. -->
+    <!-- FeedScreen Local chip label with the set location appended. {location} = location name. Local means nearby-region news. -->
     <string name="feed_local_with_location">Local · <xliff:g id="location" example="Seattle">%1$s</xliff:g></string>
     <!-- FeedScreen Local empty state when no location is set in Settings. -->
     <string name="feed_local_no_location">Set your location in Settings for local news.</string>
     <!-- FeedScreen button in the Local empty state that opens Settings. Settings is the app settings screen. -->
     <string name="feed_local_open_settings">Open Settings</string>
-    <!-- FeedScreen Local empty state for a set location with no news yet. %1$s = location name. -->
+    <!-- FeedScreen Local empty state for a set location with no news yet. {location} = location name. -->
     <string name="feed_local_empty">No news from <xliff:g id="location" example="Seattle">%1$s</xliff:g> yet.</string>
     <!-- Wide-screen feed detail placeholder prompting the user to pick a story to read. -->
     <string name="feed_select_story">Select a story to read.</string>
@@ -62,22 +62,22 @@
     <string name="local_location_title">Local news location</string>
     <!-- SettingsScreen description when no local-news location has been set. -->
     <string name="local_location_unset">Not set</string>
-    <!-- LocalLocationScreen row showing the current location. %1$s = location name. -->
+    <!-- LocalLocationScreen row showing the current location. {location} = location name. -->
     <string name="local_location_current">Current: <xliff:g id="location" example="Seattle, WA">%1$s</xliff:g></string>
     <!-- LocalLocationScreen supporting text under the current location; tapping clears it. -->
     <string name="local_location_clear">Tap to clear</string>
-    <!-- LocalLocationScreen row to use the typed place name. %1$s = typed text, in curly quotes. -->
+    <!-- LocalLocationScreen row to use the typed place name. {place_name} = typed text, in curly quotes. -->
     <string name="local_location_use_typed">Use “<xliff:g id="place_name" example="Portland">%1$s</xliff:g>”</string>
     <!-- LocalLocationScreen empty state when no places are available to pick. -->
     <string name="local_location_empty">No places available.</string>
-    <!-- Story card/story screen source count. %d = number of news sources (outlets) covering the story. -->
+    <!-- Story card/story screen source count. {source_count} = number of news sources (outlets) covering the story. -->
     <plurals name="story_sources">
         <item quantity="one"><xliff:g id="source_count" example="1">%d</xliff:g> source</item>
         <item quantity="other"><xliff:g id="source_count" example="5">%d</xliff:g> sources</item>
     </plurals>
-    <!-- StoryScreen byline prefix naming the first source. %1$s = source/outlet name. From means published by. -->
+    <!-- StoryScreen byline prefix naming the first source. {source_name} = source/outlet name. From means published by. -->
     <string name="story_from">from <xliff:g id="source_name" example="BBC News">%1$s</xliff:g></string>
-    <!-- StoryScreen line showing when the story was last updated. %1$s = relative time. -->
+    <!-- StoryScreen line showing when the story was last updated. {updated_time} = relative time. -->
     <string name="story_updated">updated <xliff:g id="updated_time" example="2h ago">%1$s</xliff:g></string>
     <!-- StoryScreen title when the opened story is no longer available. -->
     <string name="story_not_found">Story no longer available.</string>

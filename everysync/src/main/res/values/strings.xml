@@ -17,13 +17,13 @@
     <!-- AccountsScreen: account-row status while sync (data reconciliation/copying) is in progress. -->
     <string name="syncing">Syncing…</string>
 
-    <!-- AccountsScreen: account-row last-sync time. Sync=past data reconciliation; %1$s=formatted date/time. -->
+    <!-- AccountsScreen: account-row last-sync time. Sync=past data reconciliation; {date}=formatted date/time. -->
     <string name="last_synced">Last synced: <xliff:g id="date" example="Today 10:30 AM">%1$s</xliff:g></string>
 
     <!-- AccountsScreen: account-row status when the account has never completed a sync (data copy/reconciliation). -->
     <string name="never_synced">Never synced</string>
 
-    <!-- AccountsScreen: TalkBack description for syncing one account. Sync=verb, reconcile/copy its data; %1$s=account name. -->
+    <!-- AccountsScreen: TalkBack description for syncing one account. Sync=verb, reconcile/copy its data; {account}=account name. -->
     <string name="sync_account_description">Sync <xliff:g id="account" example="Personal vaults">%1$s</xliff:g></string>
 
     <!-- AccountDetailPlaceholder: wide-screen empty detail-pane prompt to pick an account for sync settings and vaults. -->
@@ -86,10 +86,10 @@
     <!-- VaultSharingSection VaultRow: button opening vault sharing. Share=grant another person/device vault access, verb. -->
     <string name="vault_share">Share</string>
 
-    <!-- VaultSharingSection VaultRow: TalkBack label to refresh one vault; %1$s=vault title. Vault=encrypted container. -->
+    <!-- VaultSharingSection VaultRow: TalkBack label to refresh one vault; {vault}=vault title. Vault=encrypted container. -->
     <string name="vault_refresh_description">Refresh <xliff:g id="vault" example="Family contacts">%1$s</xliff:g></string>
 
-    <!-- VaultSharingSection VaultRow: TalkBack label to share one vault; %1$s=vault title. Share=grant vault access. -->
+    <!-- VaultSharingSection VaultRow: TalkBack label to share one vault; {vault}=vault title. Share=grant vault access. -->
     <string name="vault_share_description">Share <xliff:g id="vault" example="Family contacts">%1$s</xliff:g></string>
 
     <!-- VaultSharingSection: chooser title for the vault share-link sheet. Share=send an invite link granting vault access. -->
@@ -177,7 +177,7 @@
     <!-- SnapshotSection: header for recovery snapshots. Snapshot=encrypted backup copy at a point in time, not a photo. -->
     <string name="snapshots_title">Recovery snapshots</string>
 
-    <!-- SnapshotSection: snapshot row; %1$s=vault type, %2$d=record count. Snapshot=encrypted recovery backup. -->
+    <!-- SnapshotSection: snapshot row; {vault_type}=vault type, {count}=record count. Snapshot=encrypted recovery backup. -->
     <plurals name="snapshot_row">
         <item quantity="one"><xliff:g id="vault_type" example="Notes">%1$s</xliff:g> · <xliff:g id="count" example="42">%2$d</xliff:g> record</item>
         <item quantity="other"><xliff:g id="vault_type" example="Notes">%1$s</xliff:g> · <xliff:g id="count" example="42">%2$d</xliff:g> records</item>
@@ -186,7 +186,7 @@
     <!-- SnapshotSection: button restoring a snapshot. Restore=bring backed-up records back, not factory reset. -->
     <string name="snapshot_restore">Restore</string>
 
-    <!-- SnapshotSection: TalkBack label to restore one snapshot; %1$s=date, %2$s=vault type. Restore=recover backup. -->
+    <!-- SnapshotSection: TalkBack label to restore one snapshot; {date}=date, {type}=vault type. Restore=recover backup. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onClick action label (SemanticsPropertyReceiver.onClick), never rendered visually or via contentDescription -->
     <string name="snapshot_restore_description">Restore <xliff:g id="date" example="Oct 13, 2026">%1$s</xliff:g> (<xliff:g id="type" example="Notes">%2$s</xliff:g>)</string>
 
@@ -205,10 +205,10 @@
     <!-- RestoreSnapshotDialog: confirmation-dialog title asking whether to restore the selected snapshot backup. -->
     <string name="snapshot_restore_title">Restore snapshot?</string>
 
-    <!-- RestoreSnapshotDialog: confirmation body; %1$s=date, %2$s=vault type. Restore=recover backup, keeping newer edits. -->
+    <!-- RestoreSnapshotDialog: confirmation body; {date}=date, {type}=vault type. Restore=recover backup, keeping newer edits. -->
     <string name="snapshot_restore_confirm">Restore <xliff:g id="date" example="Oct 13, 2026">%1$s</xliff:g> (<xliff:g id="type" example="Passwords">%2$s</xliff:g>)? Newer edits are kept.</string>
 
-    <!-- EverySyncViewModel: announce after restore; %1$d=restored record count, then syncing. Restore=recover backup. -->
+    <!-- EverySyncViewModel: announce after restore; {count}=restored record count, then syncing. Restore=recover backup. -->
     <plurals name="snapshot_restored">
         <item quantity="one">Restored <xliff:g id="count" example="42">%1$d</xliff:g> record. Syncing…</item>
         <item quantity="other">Restored <xliff:g id="count" example="42">%1$d</xliff:g> records. Syncing…</item>

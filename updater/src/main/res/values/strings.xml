@@ -15,10 +15,10 @@
     <!-- Status line after an update check fails; 'check' is the verb 'query the server for updates', shown when that query could not complete. -->
     <string name="check_failed">Could not check for updates</string>
 
-    <!-- Status line when a newer OS build is found; %1$s is the build number (e.g. 2026090700) and 'Update' is a noun. -->
+    <!-- Status line when a newer OS build is found; {build} is the build number (e.g. 2026090700) and 'Update' is a noun. -->
     <string name="update_available">Update available: <xliff:g id="build" example="2026090700">%1$s</xliff:g></string>
 
-    <!-- Label plus value on UpdaterScreen for the OS build now running; %1$s is the build number. 'Build' means OS build, not construction. -->
+    <!-- Label plus value on UpdaterScreen for the OS build now running; {build} is the build number. 'Build' means OS build, not construction. -->
     <string name="current_build">Current build <xliff:g id="build" example="2026090500">%1$s</xliff:g></string>
 
     <!-- Fallback text on UpdaterScreen when the current OS build identifier cannot be read. -->
@@ -84,7 +84,7 @@
     <!-- STRING SCREENSHOT EXCEPTION: System OTA reboot-pending notification title posted by UpdateNotifications -->
     <string name="notify_reboot_title">Restart to finish updating</string>
 
-    <!-- Body of the reboot-pending notification; %1$s is the ready build number and 'when idle' means when the device is unused. -->
+    <!-- Body of the reboot-pending notification; {build} is the ready build number and 'when idle' means when the device is unused. -->
     <!-- STRING SCREENSHOT EXCEPTION: System OTA reboot-pending notification body posted by UpdateNotifications -->
     <string name="notify_reboot_text">Build <xliff:g id="build" example="2026090700">%1$s</xliff:g> ready; restarts when idle</string>
 
@@ -96,7 +96,7 @@
     <!-- STRING SCREENSHOT EXCEPTION: System OTA update-available notification title posted by UpdateNotifications -->
     <string name="notify_available_title">System update available</string>
 
-    <!-- Body of the update-available notification; %1$s is the build number and 'ready to download' means not yet downloaded. -->
+    <!-- Body of the update-available notification; {build} is the build number and 'ready to download' means not yet downloaded. -->
     <!-- STRING SCREENSHOT EXCEPTION: System OTA update-available notification body posted by UpdateNotifications -->
     <string name="notify_available_text">Build <xliff:g id="build" example="2026090700">%1$s</xliff:g> is ready to download.</string>
 

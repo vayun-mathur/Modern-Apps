@@ -32,16 +32,16 @@
     <!-- DirectoryMenus action on a zip. Verb: unzip/expand archive contents, not extract a substance. -->
     <string name="extract">Extract</string>
 
-    <!-- Snackbar when extraction starts. Unzipping=expanding a zip archive to the named folder. %1$s=destination folder. -->
+    <!-- Snackbar when extraction starts. Unzipping=expanding a zip archive to the named folder. {dest_name}=destination folder. -->
     <string name="unzipping_started_to">Unzipping to <xliff:g id="dest_name" example="Downloads">%1$s</xliff:g></string>
 
-    <!-- Snackbar when move/rename fails. Move=relocate a file/folder, not movement in general. %1$s=error detail. -->
+    <!-- Snackbar when move/rename fails. Move=relocate a file/folder, not movement in general. {error}=error detail. -->
     <string name="move_failed">Move failed: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
 
-    <!-- Snackbar when a zip archive cannot be opened/read. Zip=compressed archive file. %1$s=error detail. -->
+    <!-- Snackbar when a zip archive cannot be opened/read. Zip=compressed archive file. {error}=error detail. -->
     <string name="could_not_open_zip">Could not open zip: <xliff:g id="error" example="Invalid format">%1$s</xliff:g></string>
 
-    <!-- Snackbar when archive needs more space than available. Extract=unzip. %1$s=needed size, %2$s=free space. -->
+    <!-- Snackbar when archive needs more space than available. Extract=unzip. {needed}=needed size, {available}=free space. -->
     <string name="zip_too_large_to_extract">Not enough space: needs <xliff:g id="needed" example="4.2 GB">%1$s</xliff:g>, <xliff:g id="available" example="1.1 GB">%2$s</xliff:g> free</string>
 
     <!-- Message when no app can handle a file. Open=launch/view a document/data file with another app. -->
@@ -105,19 +105,19 @@
     <!-- RenameDialog text field label. New file/folder name to assign; name=filename, not a person's name. -->
     <string name="new_name_label">New name</string>
 
-    <!-- Snackbar after copying files to clipboard. Copy=duplicate files, count-dependent plural. %1$d=item count. -->
+    <!-- Snackbar after copying files to clipboard. Copy=duplicate files, count-dependent plural. {count}=item count. -->
     <plurals name="copied_n">
         <item quantity="one">Copied <xliff:g id="count" example="1">%1$d</xliff:g> item</item>
         <item quantity="other">Copied <xliff:g id="count" example="3">%1$d</xliff:g> items</item>
     </plurals>
 
-    <!-- Snackbar after cutting files to clipboard. Cut=staged move of files, count-dependent plural. %1$d=item count. -->
+    <!-- Snackbar after cutting files to clipboard. Cut=staged move of files, count-dependent plural. {count}=item count. -->
     <plurals name="cut_n">
         <item quantity="one">Cut <xliff:g id="count" example="1">%1$d</xliff:g> item</item>
         <item quantity="other">Cut <xliff:g id="count" example="3">%1$d</xliff:g> items</item>
     </plurals>
 
-    <!-- Paste bar label. Clipboard files are ready to place here, count-dependent plural. %1$d=item count. -->
+    <!-- Paste bar label. Clipboard files are ready to place here, count-dependent plural. {count}=item count. -->
     <plurals name="ready_to_paste">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item ready to paste</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> items ready to paste</item>
@@ -156,7 +156,7 @@
     <!-- Home section header. Recently modified/used document/data files, not recent in a news sense. -->
     <string name="recent_files">Recent files</string>
 
-    <!-- Home storage meter caption. %1$s=used space, %2$s=total storage capacity. -->
+    <!-- Home storage meter caption. {used}=used space, {total}=total storage capacity. -->
     <string name="storage_usage"><xliff:g id="used" example="12 GB">%1$s</xliff:g> used of <xliff:g id="total" example="128 GB">%2$s</xliff:g></string>
 
     <!-- Create menu action. Make a new folder/directory for files, not a folded paper item. -->
@@ -189,7 +189,7 @@
     <!-- Empty-folder placeholder. Nothing here=no files/folders in this place, not the number zero as a name. -->
     <string name="no_files">Nothing here</string>
 
-    <!-- Search empty state in a folder tree. No matches for the query. %1$s=search query text. -->
+    <!-- Search empty state in a folder tree. No matches for the query. {query}=search query text. -->
     <string name="no_search_results">No results for “<xliff:g id="query" example="invoice">%1$s</xliff:g>”</string>
 
     <!-- Search progress state. Searching files by name in the folder tree, in progress. -->
@@ -222,7 +222,7 @@
     <!-- DocumentPicker (SAF) button. Confirm the current folder as the picked folder for the caller app. -->
     <string name="saf_use_this_folder">Use this folder</string>
 
-    <!-- DocumentPicker (SAF) confirm button for multi-selection. Select=choose files. %1$d=number selected. -->
+    <!-- DocumentPicker (SAF) confirm button for multi-selection. Select=choose files. {count}=number selected. -->
     <string name="saf_select_count">Select (<xliff:g id="count" example="3">%1$d</xliff:g>)</string>
 
     <!-- Drawer/home entry and Trash screen title. Trash=system recycle bin for deleted files, noun; not an insult. -->
@@ -240,7 +240,7 @@
     <!-- Trash screen action. Permanently delete everything in the system trash/recycle bin. -->
     <string name="empty_trash">Empty trash</string>
 
-    <!-- Permanent-delete confirmation title, count-dependent plural. Permanently=irreversibly. %1$d=item count. -->
+    <!-- Permanent-delete confirmation title, count-dependent plural. Permanently=irreversibly. {count}=item count. -->
     <plurals name="delete_permanently_title">
         <item quantity="one">Delete <xliff:g id="count" example="1">%1$d</xliff:g> item permanently?</item>
         <item quantity="other">Delete <xliff:g id="count" example="3">%1$d</xliff:g> items permanently?</item>
@@ -249,19 +249,19 @@
     <!-- Permanent-delete confirmation body. Warns the deletion cannot be undone/reversed. -->
     <string name="delete_permanently_message">This cannot be undone.</string>
 
-    <!-- Snackbar after deleting to trash, count-dependent plural. Trash=system recycle bin. %1$d=item count. -->
+    <!-- Snackbar after deleting to trash, count-dependent plural. Trash=system recycle bin. {count}=item count. -->
     <plurals name="moved_to_trash">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item moved to trash</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> items moved to trash</item>
     </plurals>
 
-    <!-- Snackbar after restoring trashed files, count-dependent plural. Restore=move back, not restore furniture. %1$d=count. -->
+    <!-- Snackbar after restoring trashed files, count-dependent plural. Restore=move back, not restore furniture. {count}=count. -->
     <plurals name="restored_n">
         <item quantity="one">Restored <xliff:g id="count" example="1">%1$d</xliff:g> item</item>
         <item quantity="other">Restored <xliff:g id="count" example="3">%1$d</xliff:g> items</item>
     </plurals>
 
-    <!-- Snackbar after permanent deletion, count-dependent plural. Deleted forever=irreversibly removed. %1$d=count. -->
+    <!-- Snackbar after permanent deletion, count-dependent plural. Deleted forever=irreversibly removed. {count}=count. -->
     <plurals name="deleted_forever_n">
         <item quantity="one">Deleted <xliff:g id="count" example="1">%1$d</xliff:g> item permanently</item>
         <item quantity="other">Deleted <xliff:g id="count" example="3">%1$d</xliff:g> items permanently</item>
@@ -288,7 +288,7 @@
     <!-- Message when system settings cannot be opened to grant a permission. Settings=Android system settings. -->
     <string name="settings_unavailable">Could not open system settings</string>
 
-    <!-- Accessibility description: remove this folder bookmark. Bookmark=folder shortcut. %1$s=folder name. -->
+    <!-- Accessibility description: remove this folder bookmark. Bookmark=folder shortcut. {name}=folder name. -->
     <string name="cd_remove_bookmark">Remove bookmark <xliff:g id="name" example="Documents">%1$s</xliff:g></string>
 
     <!-- Accessibility description for the icon button that closes/exits search in the directory view. -->
@@ -313,19 +313,19 @@
     <!-- OptimizeSpaceDialog confirm button. Verb: start re-encoding selected media smaller; optimize=compress media. -->
     <string name="optimize">Optimize</string>
 
-    <!-- Optimize confirmation for photos, count-dependent plural. Convert to AVIF and delete originals. %1$d=count, %2$s=size. -->
+    <!-- Optimize confirmation for photos, count-dependent plural. Convert to AVIF and delete originals. {count}=count, {size}=size. -->
     <plurals name="optimize_images_message">
         <item quantity="one">Convert <xliff:g id="count" example="1">%1$d</xliff:g> photo (<xliff:g id="size" example="4.2 MB">%2$s</xliff:g>) to AVIF and delete the original? The AVIF copy keeps the same metadata and dates. This cannot be undone.</item>
         <item quantity="other">Convert <xliff:g id="count" example="5">%1$d</xliff:g> photos (<xliff:g id="size" example="18.4 MB">%2$s</xliff:g>) to AVIF and delete the originals? Each AVIF copy keeps the same metadata and dates. This cannot be undone.</item>
     </plurals>
 
-    <!-- Optimize confirmation for videos, count-dependent plural. Convert to AV1/Opus and delete originals. %1$d=count, %2$s=size. -->
+    <!-- Optimize confirmation for videos, count-dependent plural. Convert to AV1/Opus and delete originals. {count}=count, {size}=size. -->
     <plurals name="optimize_videos_message">
         <item quantity="one">Convert <xliff:g id="count" example="1">%1$d</xliff:g> video (<xliff:g id="size" example="42 MB">%2$s</xliff:g>) to AV1 with Opus audio and delete the original? The copy keeps the same metadata and dates. This cannot be undone.</item>
         <item quantity="other">Convert <xliff:g id="count" example="3">%1$d</xliff:g> videos (<xliff:g id="size" example="128 MB">%2$s</xliff:g>) to AV1 with Opus audio and delete the originals? Each copy keeps the same metadata and dates. This cannot be undone.</item>
     </plurals>
 
-    <!-- Optimize confirmation for audio, count-dependent plural. Convert to Opus and delete originals. %1$d=count, %2$s=size. -->
+    <!-- Optimize confirmation for audio, count-dependent plural. Convert to Opus and delete originals. {count}=count, {size}=size. -->
     <plurals name="optimize_audio_message">
         <item quantity="one">Convert <xliff:g id="count" example="1">%1$d</xliff:g> audio file (<xliff:g id="size" example="8.5 MB">%2$s</xliff:g>) to Opus and delete the original? The Opus copy keeps the same metadata and dates. This cannot be undone.</item>
         <item quantity="other">Convert <xliff:g id="count" example="4">%1$d</xliff:g> audio files (<xliff:g id="size" example="32 MB">%2$s</xliff:g>) to Opus and delete the originals? Each Opus copy keeps the same metadata and dates. This cannot be undone.</item>
@@ -342,7 +342,7 @@
     <!-- STRING SCREENSHOT EXCEPTION: OS foreground Notification title rendered outside Compose UI -->
     <string name="optimizing_space">Optimizing space…</string>
 
-    <!-- Snackbar after optimization, count-dependent plural. Optimized=re-encoded smaller. %1$d=file count, %2$s=saved size. -->
+    <!-- Snackbar after optimization, count-dependent plural. Optimized=re-encoded smaller. {count}=file count, {saved_size}=saved size. -->
     <plurals name="optimized_saved_n">
         <item quantity="one">Optimized <xliff:g id="count" example="1">%1$d</xliff:g> file, saved <xliff:g id="saved_size" example="2.1 MB">%2$s</xliff:g></item>
         <item quantity="other">Optimized <xliff:g id="count" example="5">%1$d</xliff:g> files, saved <xliff:g id="saved_size" example="12.4 MB">%2$s</xliff:g></item>

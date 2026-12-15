@@ -8,11 +8,11 @@
     <string name="view_in_play_store">View in Play Store</string>
     <!-- Badge on app rows/tiles. "Installed" here means already on the device (state), not the act of installing. -->
     <string name="installed">Installed</string>
-    <!-- App detail status. "Installed %1$s" here means on device, followed by its version name (%1$s). -->
+    <!-- App detail status. "Installed {version}" here means on device, followed by its version name ({version}). -->
     <string name="installed_2">Installed <xliff:g id="version" example="1.2.3">%1$s</xliff:g></string>
-    <!-- Uninstall confirmation dialog title (phone and TV). %1$s is the app name. -->
+    <!-- Uninstall confirmation dialog title (phone and TV). {app_name} is the app name. -->
     <string name="uninstall_3">Uninstall <xliff:g id="app_name" example="Notes">%1$s</xliff:g>?</string>
-    <!-- Uninstall dialog message. %1$s is the package name; removal is reversible by reinstalling. -->
+    <!-- Uninstall dialog message. {package_name} is the package name; removal is reversible by reinstalling. -->
     <string name="this_will_uninstall_you_can_reinstall_la">Remove <xliff:g id="package_name" example="org.example.notes">%1$s</xliff:g>. You can reinstall it anytime.</string>
     <!-- Sources page, warning shown when the user has switched every source off. -->
     <string name="sources_all_disabled">All sources are off. Turn one on to browse apps.</string>
@@ -46,7 +46,7 @@
     <string name="source_chip_watch_faces">Watch Faces</string>
     <!-- Filter chip: show every source/category. "All" here means no filter, not all apps owned. -->
     <string name="filter_all">All</string>
-    <!-- Library filter chip with count: %1$s is the filter name, %2$d is how many apps match. -->
+    <!-- Library filter chip with count: {filter} is the filter name, {count} is how many apps match. -->
     <string name="filter_with_count"><xliff:g id="filter" example="F-Droid">%1$s</xliff:g> (<xliff:g id="count" example="12">%2$d</xliff:g>)</string>
 
     <!-- Home. -->
@@ -106,7 +106,7 @@
     <string name="sync_step_proprietary">Checking proprietary mirror…</string>
     <!-- Sync progress step label: checking watch faces during catalogue sync. -->
     <string name="sync_step_watch_faces">Checking watch faces…</string>
-    <!-- Sync result message (plurals). %1$d is the number of apps in the updated catalogue. -->
+    <!-- Sync result message (plurals). {count} is the number of apps in the updated catalogue. -->
     <plurals name="sync_done"><item quantity="one">Catalogue updated — <xliff:g id="count" example="1">%1$d</xliff:g> app</item><item quantity="other">Catalogue updated — <xliff:g id="count" example="42">%1$d</xliff:g> apps</item></plurals>
     <!-- Sync error when every source failed to sync. -->
     <string name="sync_failed_all">Couldn\'t sync sources.</string>
@@ -120,7 +120,7 @@
     <string name="sync_failed_proprietary">Couldn\'t sync Proprietary.</string>
     <!-- Message after tapping Sync sources with every source switched off. -->
     <string name="sync_all_sources_off">All sources are off.</string>
-    <!-- Search status when Play Store results fail. %1$s is the error/reason text. -->
+    <!-- Search status when Play Store results fail. {error} is the error/reason text. -->
     <string name="play_unavailable">Play Store results unavailable: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
     <!-- Status line under the top bar while the store is waiting out a Play Store rate limit. -->
     <string name="play_rate_limited">Play Store rate limited — waiting…</string>
@@ -132,7 +132,7 @@
     <string name="search_prompt_message">Search by app or package name.</string>
     <!-- Search page error title when a search fails. -->
     <string name="search_failed_title">Search failed</string>
-    <!-- Search results empty title. %1$s is the search query the user typed. -->
+    <!-- Search results empty title. {query} is the search query the user typed. -->
     <string name="search_no_results_title">No results for \"<xliff:g id="query" example="weather">%1$s</xliff:g>\"</string>
     <!-- Search results empty message: suggest a different app name or package ID. -->
     <string name="search_no_results_message">Try a different name or package ID.</string>
@@ -143,7 +143,7 @@
     <!-- Library page empty state message: installed apps from enabled sources appear here. -->
     <string name="library_empty_message">Installed apps from enabled sources appear here.</string>
 
-    <!-- Updates page button. "Update all (%1$d)" here means install every pending update; %1$d is the count. -->
+    <!-- Updates page button. "Update all ({count})" here means install every pending update; {count} is the count. -->
     <string name="update_all">Update all (<xliff:g id="count" example="3">%1$d</xliff:g>)</string>
     <!-- Updates page/TV action to re-run the update check. "Check again" here means re-check for updates. -->
     <string name="action_check_again">Check again</string>
@@ -153,7 +153,7 @@
     <string name="updates_empty_message">Checks every 12 hours on Wi-Fi.</string>
     <!-- Updates page/worker status while checking for app updates. -->
     <string name="updates_checking">Checking for updates…</string>
-    <!-- Updates page status. %1$s is the date/time the last update check ran. -->
+    <!-- Updates page status. {time} is the date/time the last update check ran. -->
     <string name="updates_last_checked">Last checked <xliff:g id="time" example="5 minutes ago">%1$s</xliff:g></string>
     <!-- Update notification body (no confirmation needed). Tapping reviews and installs updates. -->
     <!-- STRING SCREENSHOT EXCEPTION: Background update notification body, not rendered in app UI -->
@@ -173,7 +173,7 @@
     <string name="setting_auto_install_updates_summary">Install store app updates automatically; others notify.</string>
     <!-- Sources page, background update-check status card. -->
     <string name="setting_update_check_title">Background update checks</string>
-    <!-- Background update-check card. %1$s is when updates were last checked. -->
+    <!-- Background update-check card. {time} is when updates were last checked. -->
     <string name="setting_update_check_last">Last checked <xliff:g id="time" example="5 minutes ago">%1$s</xliff:g></string>
     <!-- Background update-check card status when no check has run yet. -->
     <string name="setting_update_check_never">Never checked yet</string>
@@ -183,37 +183,37 @@
     <string name="setting_update_check_inactive">Not scheduled — reopen App Store to resume.</string>
     <!-- Background update-check card note: system Settings restrict background activity. -->
     <string name="setting_update_check_restricted">Background activity restricted in system Settings.</string>
-    <!-- Updates count (plurals) on Home/Updates/notification. %1$d is pending updates available. -->
+    <!-- Updates count (plurals) on Home/Updates/notification. {count} is pending updates available. -->
     <plurals name="updates_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> update available</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> updates available</item>
     </plurals>
-    <!-- Notification count (plurals). %1$d is updates that need the user's confirmation. -->
+    <!-- Notification count (plurals). {count} is updates that need the user's confirmation. -->
     <!-- STRING SCREENSHOT EXCEPTION: Background update confirmation notification title, not rendered in app UI -->
     <plurals name="updates_confirm_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> update needs your confirmation</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> updates need your confirmation</item>
     </plurals>
-    <!-- Notification progress (plurals). %1$d is updates currently being installed. -->
+    <!-- Notification progress (plurals). {count} is updates currently being installed. -->
     <!-- STRING SCREENSHOT EXCEPTION: Background update foreground notification progress text, not rendered in app UI -->
     <plurals name="updates_installing">
         <item quantity="one">Installing <xliff:g id="count" example="1">%1$d</xliff:g> update…</item>
         <item quantity="other">Installing <xliff:g id="count" example="3">%1$d</xliff:g> updates…</item>
     </plurals>
-    <!-- Notification result (plurals). %1$d is updates that finished installing. -->
+    <!-- Notification result (plurals). {count} is updates that finished installing. -->
     <!-- STRING SCREENSHOT EXCEPTION: Background update completion notification text, not rendered in app UI -->
     <plurals name="updates_installed">
         <item quantity="one">Installed <xliff:g id="count" example="1">%1$d</xliff:g> update</item>
         <item quantity="other">Installed <xliff:g id="count" example="3">%1$d</xliff:g> updates</item>
     </plurals>
-    <!-- Updates screen, status line under the buttons during Update all. %1$s is the app being updated. -->
+    <!-- Updates screen, status line under the buttons during Update all. {app_name} is the app being updated. -->
     <string name="updates_progress">Updating <xliff:g id="app_name" example="Notes">%1$s</xliff:g> — <xliff:g id="current" example="1">%2$d</xliff:g> of <xliff:g id="total" example="4">%3$d</xliff:g></string>
     <!-- Message after Update all finishes with nothing having gone wrong. -->
     <plurals name="updates_batch_installed">
         <item quantity="one">Updated <xliff:g id="count" example="1">%1$d</xliff:g> app</item>
         <item quantity="other">Updated <xliff:g id="count" example="4">%1$d</xliff:g> apps</item>
     </plurals>
-    <!-- Message after Update all when some apps failed. %3$s is the reason the first one gave. -->
+    <!-- Message after Update all when some apps failed. {reason} is the reason the first one gave. -->
     <string name="updates_batch_partial">Updated <xliff:g id="updated_count" example="2">%1$d</xliff:g> of <xliff:g id="total" example="3">%2$d</xliff:g>; failed: <xliff:g id="reason" example="Network error">%3$s</xliff:g></string>
     <!-- Header over updates for apps installed by another store: listed for an explicit tap, never part of Update all. -->
     <string name="updates_foreign_title">Installed elsewhere</string>
@@ -247,7 +247,7 @@
     <string name="wear_request_install">Ask watch to install</string>
     <!-- Watch sync status: this app has not been sent to the watch yet. -->
     <string name="wear_not_sent">Not sent to watch.</string>
-    <!-- Watch sync error with detail. %1$s is the failure reason. -->
+    <!-- Watch sync error with detail. {reason} is the failure reason. -->
     <string name="wear_failed">Watch sync failed: <xliff:g id="reason" example="Watch not connected">%1$s</xliff:g></string>
     <!-- Watch sync error without a specific reason. -->
     <string name="wear_failed_generic">Watch sync failed.</string>
@@ -257,23 +257,23 @@
     <string name="action_show_less">Show less</string>
     <!-- Install progress stage label: preparing the download/install. -->
     <string name="stage_preparing">Preparing…</string>
-    <!-- Install progress stage label. %1$d is download percent complete. -->
+    <!-- Install progress stage label. {percent} is download percent complete. -->
     <string name="stage_downloading">Downloading <xliff:g id="percent" example="45">%1$d</xliff:g>%%</string>
     <!-- Install progress stage label: checking/verifying the downloaded APK. -->
     <string name="stage_verifying">Checking the download…</string>
     <!-- Install progress stage label: the system installer is installing the app. -->
     <string name="stage_installing">Installing…</string>
-    <!-- Install progress stage label for failure. %1$s is the failure reason. -->
+    <!-- Install progress stage label for failure. {reason} is the failure reason. -->
     <string name="stage_failed">Failed: <xliff:g id="reason" example="Network error">%1$s</xliff:g></string>
-    <!-- Install status message. %1$s is the app name now installing. -->
+    <!-- Install status message. {app_name} is the app name now installing. -->
     <string name="install_started">Installing <xliff:g id="app_name" example="Notes">%1$s</xliff:g></string>
-    <!-- Install status for an unverified install. %1$s is the app name. -->
+    <!-- Install status for an unverified install. {app_name} is the app name. -->
     <string name="install_started_unverified">Installing <xliff:g id="app_name" example="Notes">%1$s</xliff:g>, unverified</string>
-    <!-- Install status: install was blocked. %1$s is the app name, %2$s is why. -->
+    <!-- Install status: install was blocked. {app_name} is the app name, {reason} is why. -->
     <string name="install_blocked"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> was blocked: <xliff:g id="reason" example="Signature mismatch">%2$s</xliff:g></string>
-    <!-- Install error message. %1$s is the app name that could not install. -->
+    <!-- Install error message. {app_name} is the app name that could not install. -->
     <string name="install_failed">Couldn\'t install <xliff:g id="app_name" example="Notes">%1$s</xliff:g></string>
-    <!-- Install failure notification. %1$s is the package name, %2$s is the reason. -->
+    <!-- Install failure notification. {package_name} is the package name, {reason} is the reason. -->
     <string name="install_failed_reason">Couldn\'t install <xliff:g id="package_name" example="org.example.notes">%1$s</xliff:g>: <xliff:g id="reason" example="Not enough storage">%2$s</xliff:g></string>
     <!-- Install failure reason fragment: the app is not built for this device. -->
     <string name="install_failure_incompatible">it isn\'t built for this device</string>
@@ -283,7 +283,7 @@
     <string name="install_failure_conflict">it conflicts with a version already installed</string>
     <!-- Install failure reason fragment: the system rejected it for an unknown reason. -->
     <string name="install_failure_unknown">the system rejected it</string>
-    <!-- Install-confirmation notification when a background install needs the user; %1$s is the package name. -->
+    <!-- Install-confirmation notification when a background install needs the user; {package_name} is the package name. -->
     <!-- STRING SCREENSHOT EXCEPTION: Background install-confirmation notification title, not rendered in app UI -->
     <string name="install_confirm_title">Update ready for <xliff:g id="package_name" example="org.example.notes">%1$s</xliff:g></string>
     <!-- Install-confirmation notification body: tap to confirm the update. -->
@@ -297,7 +297,7 @@
     <string name="install_confirm_channel_description">Prompts to confirm background app updates.</string>
     <!-- Error when the system uninstaller could not be opened. -->
     <string name="uninstaller_unavailable">Couldn\'t open the uninstaller</string>
-    <!-- Share sheet text for an app: %1$s is the app name, %2$s is its store link. -->
+    <!-- Share sheet text for an app: {app_name} is the app name, {url} is its store link. -->
     <string name="share_app_text"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> — <xliff:g id="url" example="https://f-droid.org/packages/org.example.notes">%2$s</xliff:g></string>
 
     <!-- App detail. -->
@@ -335,18 +335,18 @@
     <string name="link_source">Source code</string>
     <!-- App detail link label: open the app's privacy policy. -->
     <string name="link_privacy">Privacy policy</string>
-    <!-- App detail verification note: install blocked. %1$s is the reason. -->
+    <!-- App detail verification note: install blocked. {reason} is the reason. -->
     <string name="detail_install_blocked">Install blocked: <xliff:g id="reason" example="Signature mismatch">%1$s</xliff:g></string>
-    <!-- App detail verification note: what was checked on install. %1$s is the detail. -->
+    <!-- App detail verification note: what was checked on install. {detail} is the detail. -->
     <string name="detail_checked_on_install">Checked on install: <xliff:g id="detail" example="SHA-256 verified">%1$s</xliff:g></string>
-    <!-- App detail verification note: installed without verification. %1$s is the reason/detail. -->
+    <!-- App detail verification note: installed without verification. {reason} is the reason/detail. -->
     <string name="detail_installed_unverified">Installed unverified: <xliff:g id="reason" example="No signing metadata">%1$s</xliff:g></string>
     <!-- Screenshot strip on the app page and the full-screen viewer it opens (#918). -->
     <string name="screenshot_description"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> screenshot <xliff:g id="index" example="1">%2$d</xliff:g> of <xliff:g id="total" example="4">%3$d</xliff:g></string>
     <!-- Screenshot action/accessibility label: open the screenshot full screen. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel for screenshot thumbnails, not rendered visually -->
     <string name="screenshot_open_full_screen">View full screen</string>
-    <!-- Full-screen screenshot viewer counter: %1$d of %2$d screenshots. -->
+    <!-- Full-screen screenshot viewer counter: {index} of {total} screenshots. -->
     <string name="screenshot_counter"><xliff:g id="index" example="1">%1$d</xliff:g> / <xliff:g id="total" example="4">%2$d</xliff:g></string>
     <!-- Full-screen screenshot viewer error when an image cannot load. -->
     <string name="screenshot_load_failed">Couldn\'t load this screenshot</string>

@@ -34,18 +34,18 @@
     <!-- BarChartDetails / SleepDetailsPage: Empty chart placeholder when no health data for period. Sentence -->
     <string name="no_data_available">No data available for this period</string>
 
-    <!-- BarChartDetails: Unit shown when tab != Day and not line chart, displaying average per day. %1$s = unit string e.g. steps, kcal, km -->
+    <!-- BarChartDetails: Unit shown when tab != Day and not line chart, displaying average per day. {unit} = unit string e.g. steps, kcal, km -->
     <string name="unit_per_day_avg_format"><xliff:g id="unit" example="steps">%1$s</xliff:g> per day (avg)</string>
-    <!-- BarChartDetails: Unit-only format with leading non-breaking space. %1$s = unit string e.g. steps. Uses \u0020 NBSP -->
+    <!-- BarChartDetails: Unit-only format with leading non-breaking space. {unit} = unit string e.g. steps. Uses \u0020 NBSP -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-space format template has fewer than 2 literal characters for manifest regex matching -->
     <string name="unit_only_format">\u0020<xliff:g id="unit" example="steps">%1$s</xliff:g></string>
-    <!-- BarChartDetails + HealthViewModel: Month year header format. %1$s = month name e.g. January or Jan, %2$d = year integer e.g. 2026 -->
+    <!-- BarChartDetails + HealthViewModel: Month year header format. {month} = month name e.g. January or Jan, {year} = year integer e.g. 2026 -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-space format template has fewer than 2 literal characters for manifest regex matching -->
     <string name="month_year_format"><xliff:g id="month" example="January">%1$s</xliff:g> <xliff:g id="year" example="2026">%2$d</xliff:g></string>
-    <!-- BarChartDetails: History row trailing value with space before unit. %1$s = formatted value e.g. 12,345, %2$s = unit e.g. steps -->
+    <!-- BarChartDetails: History row trailing value with space before unit. {value} = formatted value e.g. 12,345, {unit} = unit e.g. steps -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-space format template has fewer than 2 literal characters for manifest regex matching -->
     <string name="value_unit_space_format"><xliff:g id="value" example="12,345">%1$s</xliff:g> <xliff:g id="unit" example="steps">%2$s</xliff:g></string>
-    <!-- BarChartDetails: Y-axis value formatter for >=10k, converting to k shorthand. %1$s = value divided by 1000 rounded e.g. 12 -->
+    <!-- BarChartDetails: Y-axis value formatter for >=10k, converting to k shorthand. {thousands} = value divided by 1000 rounded e.g. 12 -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-character shorthand format template has fewer than 2 literal characters for manifest regex matching -->
     <string name="k_format"><xliff:g id="thousands" example="12">%1$s</xliff:g>k</string>
 
@@ -110,7 +110,7 @@
     <string name="label_core">Core</string>
     <!-- SleepDetailsPage: Label for Deep sleep stage. Adjective -->
     <string name="label_deep">Deep</string>
-    <!-- SleepStageGraph: screen-reader summary of the stage graph. %1$s/%2$s = start/end time labels, %3$s = Awake duration, %4$s = REM duration, %5$s = Core duration, %6$s = Deep duration -->
+    <!-- SleepStageGraph: screen-reader summary of the stage graph. {start_time}/{end_time} = start/end time labels, {awake_duration} = Awake duration, {rem_duration} = REM duration, {core_duration} = Core duration, {deep_duration} = Deep duration -->
     <string name="sleep_stage_graph_summary">Sleep stage graph, <xliff:g id="start_time" example="11:00 PM">%1$s</xliff:g> to <xliff:g id="end_time" example="7:00 AM">%2$s</xliff:g>. Awake <xliff:g id="awake_duration" example="25m">%3$s</xliff:g>, REM <xliff:g id="rem_duration" example="1h 45m">%4$s</xliff:g>, Core <xliff:g id="core_duration" example="4h 20m">%5$s</xliff:g>, Deep <xliff:g id="deep_duration" example="1h 30m">%6$s</xliff:g></string>
 
     <!-- BodyPage: Section header for body composition metrics. Noun phrase -->
@@ -119,14 +119,14 @@
     <!-- TodayPage / ActivityPage / AddConditionPage: Short label for active-calories ring and for a condition in effect. "Active" here means currently in effect, not exercising. -->
     <string name="label_active">Active</string>
 
-    <!-- BarChartDetails: Slash format for dual averages, e.g. active/basal or systolic/diastolic avg. %1$s = first avg string, %2$s = second avg string -->
+    <!-- BarChartDetails: Slash format for dual averages, e.g. active/basal or systolic/diastolic avg. {first} = first avg string, {second} = second avg string -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-slash format template has fewer than 2 literal characters for manifest regex matching -->
     <string name="slash_value_format"><xliff:g id="first" example="120">%1$s</xliff:g>/<xliff:g id="second" example="80">%2$s</xliff:g></string>
-    <!-- BarChartDetails: Dash format for range averages like heart-rate min-max. %1$s = min value string, %2$s = max value string -->
+    <!-- BarChartDetails: Dash format for range averages like heart-rate min-max. {min} = min value string, {max} = max value string -->
     <string name="dash_value_format"><xliff:g id="min" example="60">%1$s</xliff:g> - <xliff:g id="max" example="140">%2$s</xliff:g></string>
-    <!-- HealthFormat: Sleep duration hours and minutes. %1$d = hours integer, %2$d = minutes integer e.g. 7h 30m -->
+    <!-- HealthFormat: Sleep duration hours and minutes. {hours} = hours integer, {minutes} = minutes integer e.g. 7h 30m -->
     <string name="hours_minutes_format"><xliff:g id="hours" example="7">%1$d</xliff:g>h <xliff:g id="minutes" example="30">%2$d</xliff:g>m</string>
-    <!-- HealthFormat: Duration minutes only when hours zero. %1$d = minutes integer e.g. 25 -->
+    <!-- HealthFormat: Duration minutes only when hours zero. {minutes} = minutes integer e.g. 25 -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-character duration format template has fewer than 2 literal characters for manifest regex matching -->
     <string name="minutes_format"><xliff:g id="minutes" example="25">%1$d</xliff:g>m</string>
     <!-- TodayPage: Label for Mindfulness minutes row. Noun -->
@@ -176,7 +176,7 @@
     <string name="recipe_name">Recipe Name</string>
     <!-- RecipeManagementPage: Button to save recipe after ingredients added. Verb phrase -->
     <string name="save_recipe">Save Recipe</string>
-    <!-- RecipeManagementPage: Dialog title to set quantity for ingredient. %1$s = ingredient display name e.g. Tomato -->
+    <!-- RecipeManagementPage: Dialog title to set quantity for ingredient. {ingredient} = ingredient display name e.g. Tomato -->
     <string name="set_quantity_for_format">Set Quantity for <xliff:g id="ingredient" example="Tomato">%1$s</xliff:g></string>
     <!-- RecipeManagementPage: Input label for quantity in grams or factor. Noun -->
     <string name="quantity">Quantity</string>
@@ -189,7 +189,7 @@
     <!-- NutritionPage: Button to add a meal entry using a recipe. Verb phrase; "log" here means add a health entry, not a system log. -->
     <string name="log_meal">Log Meal</string>
 
-    <!-- BodyLoggingDialog: Title to add a body-metric entry. %1$s = metric e.g. Weight; "log" here means add a health entry, not a system log. -->
+    <!-- BodyLoggingDialog: Title to add a body-metric entry. {metric} = metric e.g. Weight; "log" here means add a health entry, not a system log. -->
     <string name="log_body_metric">Log <xliff:g id="metric" example="Weight">%1$s</xliff:g></string>
 
     <!-- MainActivity BottomNavBar / NutritionDetailsPage / SleepDetailsPage: Today tab and date badge label. Noun -->
@@ -213,7 +213,7 @@
     <string name="view_full_breakdown">View full breakdown</string>
     <!-- RecipeManagementPage: Placeholder when ingredient search yields no results. Sentence -->
     <string name="no_results_found">No results</string>
-    <!-- Label showing original ingredient name. %1$s = original name e.g. Tomato. Keep same translation as original label -->
+    <!-- Label showing original ingredient name. {original_name} = original name e.g. Tomato. Keep same translation as original label -->
     <string name="original_1">Original: <xliff:g id="original_name" example="Tomato">%1$s</xliff:g></string>
     <!-- RecipeManagementPage: Sub-header for locally saved ingredients. Noun phrase -->
     <string name="saved_locally">Saved Locally</string>
@@ -221,7 +221,7 @@
     <string name="food_database">Food Database</string>
     <!-- RecipeManagementPage: Shown while the bundled food database is still being built on first launch. Sentence -->
     <string name="food_database_absent">Preparing food database. Saved items work now.</string>
-    <!-- RecipeManagementPage: First-run build progress. %1$s = products written e.g. 120,000, %2$s = total e.g. 465,000 -->
+    <!-- RecipeManagementPage: First-run build progress. {products_done} = products written e.g. 120,000, {products_total} = total e.g. 465,000 -->
     <string name="food_database_preparing">Preparing <xliff:g id="products_done" example="120,000">%1$s</xliff:g> of <xliff:g id="products_total" example="465,000">%2$s</xliff:g> products</string>
     <!-- RecipeManagementPage: Button shown after the food database failed to build. Verb -->
     <string name="food_database_retry">Retry</string>
@@ -232,9 +232,9 @@
     <string name="segments">Segments</string>
     <!-- ExerciseDetailsPage: Section header for laps list in workout details. Noun -->
     <string name="laps">Laps</string>
-    <!-- ExerciseDetailsPage: Lap entry label. %1$s = lap index string e.g. 1 -->
+    <!-- ExerciseDetailsPage: Lap entry label. {lap_index} = lap index string e.g. 1 -->
     <string name="lap">Lap <xliff:g id="lap_index" example="1">%1$s</xliff:g></string>
-    <!-- ExerciseDetailsPage: Repetitions display for workout activity. %1$s = reps count string e.g. 12 -->
+    <!-- ExerciseDetailsPage: Repetitions display for workout activity. {reps_count} = reps count string e.g. 12 -->
     <string name="reps"><xliff:g id="reps_count" example="12">%1$s</xliff:g> reps</string>
     <!-- ExerciseDetailsPage: Badge that a GPS route exists for the workout. Phrase; "recorded" here means the route was captured/tracked, not a health record. -->
     <string name="route_recorded">Route recorded</string>
@@ -242,7 +242,7 @@
     <string name="ingredient">(Ingredient)</string>
     <!-- NutritionPage: Header above calorie goal display. Noun -->
     <string name="calories">Calories</string>
-    <!-- NutritionPage: Calorie goal progress. %1$s = current calories string e.g. 1,200, %2$s = goal string e.g. 2,000 -->
+    <!-- NutritionPage: Calorie goal progress. {current_cal} = current calories string e.g. 1,200, {goal_cal} = goal string e.g. 2,000 -->
     <string name="kcal"><xliff:g id="current_cal" example="1200">%1$s</xliff:g> / <xliff:g id="goal_cal" example="2000">%2$s</xliff:g> kcal</string>
     <!-- RecipeManagementPage: Button to create first recipe when empty list. Verb phrase -->
     <string name="create_recipe">Create Recipe</string>
@@ -255,7 +255,7 @@
 
     <!-- NutritionPage: Empty state for today. Sentence; "logged" here means meals added as entries, not system logs. -->
     <string name="no_meals_logged_today">No meals logged today</string>
-    <!-- NutritionPage: Logged meals summary leading to full breakdown. %1$s = meal count as string e.g. 3, %2$s = total calories string e.g. 850 -->
+    <!-- NutritionPage: Logged meals summary leading to full breakdown. {meal_count} = meal count as string e.g. 3, {total_cal} = total calories string e.g. 850 -->
     <string name="meals_cal"><xliff:g id="meal_count" example="3">%1$s</xliff:g> meals · <xliff:g id="total_cal" example="850">%2$s</xliff:g> cal</string>
 
     <!-- FoodLoggingDialogs HydrationUnit: Liters option. Noun -->
@@ -303,7 +303,7 @@
     <string name="add_vaccination">Add vaccination</string>
     <!-- AddVaccinationPage: Title when changing an existing record. Verb phrase -->
     <string name="edit_vaccination">Edit vaccination</string>
-    <!-- MedicalPage: Confirm deleting one medical entry. %1$s = entry name; "record" here means a health record/entry, not to record (capture). -->
+    <!-- MedicalPage: Confirm deleting one medical entry. {record_name} = entry name; "record" here means a health record/entry, not to record (capture). -->
     <string name="delete_record_confirm">Delete <xliff:g id="record_name" example="Influenza vaccine">%1$s</xliff:g>?</string>
     <!-- MedicalPage: accessibility action mirroring the swipe-to-delete gesture. Verb phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (not visually rendered or captured) -->
@@ -389,11 +389,11 @@
     <string name="preparing_medication_catalog">Loading catalog…</string>
     <!-- CatalogPickerPage: Shown when the reference catalogue is not bundled in this build. Sentence -->
     <string name="medication_catalog_absent">Catalog unavailable; type a name.</string>
-    <!-- CatalogPickerPage: Action accepting the typed text rather than a catalogue entry, %1$s is what was typed -->
+    <!-- CatalogPickerPage: Action accepting the typed text rather than a catalogue entry, {typed_name} is what was typed -->
     <string name="use_typed_name">Use “<xliff:g id="typed_name" example="Ibuprofen">%1$s</xliff:g>”</string>
     <!-- CatalogPickerPage: Marks a vaccine code the CDC has retired. Adjective -->
     <string name="cvx_retired">Retired code</string>
-    <!-- BarChartDetails / MedicalPage: Range header for a chart or health-record group. %1$s = start date, %2$s = end date; "record" here means a health entry, not to capture. -->
+    <!-- BarChartDetails / MedicalPage: Range header for a chart or health-record group. {start} = start date, {end} = end date; "record" here means a health entry, not to capture. -->
     <string name="date_range"><xliff:g id="start" example="Mar 1 2026">%1$s</xliff:g> – <xliff:g id="end" example="Apr 4 2026">%2$s</xliff:g></string>
 
     <!-- Notification channel for the alert when a medication dose is due. Noun phrase -->
@@ -532,7 +532,7 @@
     <string name="lab_import_confirm">Add results</string>
     <!-- LabImportReviewPage: Badge for a lab test not yet in the catalogue. Noun phrase; "test" here means a laboratory test, not an exam or trial. -->
     <string name="lab_import_new_test">New test</string>
-    <!-- LabImportReviewPage / AddLabResultPage: Source line for an extracted result. %1$d = PDF page; "import" here means brought in from a file, not important. -->
+    <!-- LabImportReviewPage / AddLabResultPage: Source line for an extracted result. {page_number} = PDF page; "import" here means brought in from a file, not important. -->
     <string name="lab_import_from_pdf">PDF import · page <xliff:g id="page_number" example="2">%1$d</xliff:g></string>
     <!-- AddLabResultPage: Section heading for the PDF a lab result came from. Noun phrase; "source" here means the originating file, not a sauce or spring. -->
     <string name="lab_import_source_pdf">Source PDF</string>
@@ -652,7 +652,7 @@
     <string name="phr_permission_unavailable">Couldn’t open Health Connect permissions.</string>
 
     <!-- Accessibility labels -->
-    <!-- PickerField: Screen-reader label for the clear button on a field. %1$s = field name; "clear" here means erase the value, not clear weather/transparent. -->
+    <!-- PickerField: Screen-reader label for the clear button on a field. {field} = field name; "clear" here means erase the value, not clear weather/transparent. -->
     <string name="a11y_clear_field">Clear <xliff:g id="field" example="Planned end date">%1$s</xliff:g></string>
     <!-- BarChartDetailsScreen: Screen-reader label for the previous chart period button. Phrase; "period" here means a day/week/month span, not punctuation. -->
     <string name="a11y_previous_period">Previous period</string>
@@ -668,11 +668,11 @@
     <!-- MedicalCategoryGroup / MedicalSections: Screen-reader state for a collapsed section. Adjective; "collapsed" here means closed/hiding detail, not fallen down. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered or captured) -->
     <string name="a11y_collapsed">Collapsed</string>
-    <!-- MedicalSections: Screen-reader action to mark a dose as consumed. %1$s = medication; "taken" here means dose consumed, not removed. -->
+    <!-- MedicalSections: Screen-reader action to mark a dose as consumed. {medication} = medication; "taken" here means dose consumed, not removed. -->
     <string name="a11y_record_dose_taken">Mark <xliff:g id="medication" example="Aspirin">%1$s</xliff:g> as taken</string>
-    <!-- AddVaccinationPage: Screen-reader label to remove an attached file. %1$s = file name; "remove" here means detach the file, not delete the vaccination record. -->
+    <!-- AddVaccinationPage: Screen-reader label to remove an attached file. {file} = file name; "remove" here means detach the file, not delete the vaccination record. -->
     <string name="a11y_remove_attachment">Remove <xliff:g id="file" example="card.pdf">%1$s</xliff:g></string>
-    <!-- IngredientsPage: Screen-reader label for using an ingredient as a standalone meal. %1$s = ingredient; "standalone" here means by itself, not a stand. -->
+    <!-- IngredientsPage: Screen-reader label for using an ingredient as a standalone meal. {ingredient} = ingredient; "standalone" here means by itself, not a stand. -->
     <string name="a11y_standalone_meal_toggle">Use <xliff:g id="ingredient" example="Oats">%1$s</xliff:g> as standalone meal</string>
     <!-- IngredientsPage: Screen-reader state that a toggle is on. Adjective; "enabled" here means switched on/available, not capable. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered or captured) -->
@@ -680,15 +680,15 @@
     <!-- IngredientsPage: Screen-reader state that a toggle is off. Adjective; "disabled" here means switched off, not a person with a disability. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered or captured) -->
     <string name="a11y_disabled">Disabled</string>
-    <!-- IngredientQuantityDialog / LogHydrationDialog: Screen-reader label for choosing a unit. %1$s = unit; "unit" here means a measurement unit, not a device/apartment. -->
+    <!-- IngredientQuantityDialog / LogHydrationDialog: Screen-reader label for choosing a unit. {unit} = unit; "unit" here means a measurement unit, not a device/apartment. -->
     <string name="a11y_select_unit">Unit: <xliff:g id="unit" example="Liters">%1$s</xliff:g></string>
-    <!-- GenericBarChart: Screen-reader summary of a bar chart. %1$d = entries, %2$s/%3$s/%4$s = average/max/goal; "bar" here means a chart bar, not a drinks bar. -->
+    <!-- GenericBarChart: Screen-reader summary of a bar chart. {count} = entries, {avg}/{max}/{goal} = average/max/goal; "bar" here means a chart bar, not a drinks bar. -->
     <string name="a11y_bar_chart_summary">Bar chart with <xliff:g id="count" example="7">%1$d</xliff:g> entries. Average <xliff:g id="avg" example="8,200">%2$s</xliff:g>, max <xliff:g id="max" example="12,000">%3$s</xliff:g>, goal <xliff:g id="goal" example="10,000">%4$s</xliff:g>.</string>
-    <!-- GenericLineChart: Screen-reader summary of a line chart. %1$d = entries, %2$s-%5$s = average/min/max/goal; "line" here means a chart line, not a queue. -->
+    <!-- GenericLineChart: Screen-reader summary of a line chart. {count} = entries, {avg}-{goal} = average/min/max/goal; "line" here means a chart line, not a queue. -->
     <string name="a11y_line_chart_summary">Line chart with <xliff:g id="count" example="7">%1$d</xliff:g> entries. Average <xliff:g id="avg" example="72">%2$s</xliff:g>, min <xliff:g id="min" example="58">%3$s</xliff:g>, max <xliff:g id="max" example="112">%4$s</xliff:g>, goal <xliff:g id="goal" example="70">%5$s</xliff:g>.</string>
-    <!-- GenericBarChart: Screen-reader label for the selected chart bar. %1$s = label, %2$s = value; "bar" here means a chart bar, not a drinks bar. -->
+    <!-- GenericBarChart: Screen-reader label for the selected chart bar. {label} = label, {value} = value; "bar" here means a chart bar, not a drinks bar. -->
     <string name="a11y_selected_bar"><xliff:g id="label" example="Mon">%1$s</xliff:g>: <xliff:g id="value" example="8,500">%2$s</xliff:g></string>
-    <!-- TodayHero: Screen-reader summary of activity rings. %1$d = steps, %2$d = active calories, %3$d = mindfulness minutes; "rings" here means progress rings, not jewellery. -->
+    <!-- TodayHero: Screen-reader summary of activity rings. {steps} = steps, {calories} = active calories, {mindfulness} = mindfulness minutes; "rings" here means progress rings, not jewellery. -->
     <string name="a11y_activity_rings_summary">Activity rings: <xliff:g id="steps" example="8000">%1$d</xliff:g> steps, <xliff:g id="calories" example="450">%2$d</xliff:g> active calories, <xliff:g id="mindfulness" example="15">%3$d</xliff:g> mindfulness minutes</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <!-- App dialogs/pages: Generic add button. Verb; "add" here means create a new health entry/item, not arithmetic addition. -->

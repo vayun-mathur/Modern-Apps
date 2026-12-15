@@ -7,7 +7,7 @@
     <!-- Bottom nav: Playlists tab. Noun. -->
     <string name="nav_playlists">Playlists</string>
 
-    <!-- NowPlaying: Button to navigate to source. %1$s=source name e.g. "All Songs", "My Mix" -->
+    <!-- NowPlaying: Button to navigate to source. {source}=source name e.g. "All Songs", "My Mix" -->
     <string name="go_to_source">Go to <xliff:g id="source" example="All Songs">%1$s</xliff:g></string>
     <!-- NowPlaying: Fallback title when track metadata missing -->
     <string name="unknown_title">Unknown Title</string>
@@ -34,15 +34,15 @@
 
     <!-- Detail screen: Overline label for album type. Noun. -->
     <string name="label_album">Album</string>
-    <!-- Detail screen: Album info line. %1$s=artist e.g. "Beatles", %2$s=year e.g. "1970", %3$s=song count (preformatted plural, e.g. "10 songs"), %4$s=duration e.g. "42:30" -->
+    <!-- Detail screen: Album info line. {artist}=artist e.g. "Beatles", {year}=year e.g. "1970", {song_count}=song count (preformatted plural, e.g. "10 songs"), {duration}=duration e.g. "42:30" -->
     <string name="album_info_format"><xliff:g id="artist" example="The Beatles">%1$s</xliff:g>\n<xliff:g id="year" example="1970">%2$s</xliff:g> • <xliff:g id="song_count" example="10 songs">%3$s</xliff:g> • <xliff:g id="duration" example="42:30">%4$s</xliff:g></string>
     <!-- Detail screen: Overline label for artist type. Noun. -->
     <string name="label_artist">Artist</string>
-    <!-- Detail screen: Artist info summary. %1$s=song count (preformatted plural, e.g. "25 songs"), %2$s=duration e.g. "1h 42m" -->
+    <!-- Detail screen: Artist info summary. {song_count}=song count (preformatted plural, e.g. "25 songs"), {duration}=duration e.g. "1h 42m" -->
     <string name="artist_info_format"><xliff:g id="song_count" example="25 songs">%1$s</xliff:g> • <xliff:g id="duration" example="1h 42m">%2$s</xliff:g></string>
     <!-- Detail screen: Overline label for playlist type. Noun. -->
     <string name="label_playlist">Playlist</string>
-    <!-- Detail screen: Song count label. %1$d=number of songs -->
+    <!-- Detail screen: Song count label. {count}=number of songs -->
     <plurals name="num_songs_format">
         <item quantity="one"><xliff:g id="count" example="10">%1$d</xliff:g> song</item>
         <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> songs</item>
@@ -60,7 +60,7 @@
     <string name="dialog_rename_playlist">Rename Playlist</string>
     <!-- Dialog title: Delete playlist confirmation -->
     <string name="dialog_delete_playlist">Delete Playlist</string>
-    <!-- Dialog message: Confirm delete playlist. %1$s=playlist name e.g. "My Mix" -->
+    <!-- Dialog message: Confirm delete playlist. {playlist_name}=playlist name e.g. "My Mix" -->
     <string name="dialog_delete_playlist_confirm">Delete \"<xliff:g id="playlist_name" example="My Mix">%1$s</xliff:g>\"?</string>
 
     <!-- Button/List item: Create new empty playlist -->
@@ -80,7 +80,7 @@
     <!-- Content description: Grid of album arts -->
     <string name="content_desc_album_art_grid">Album Art Grid</string>
 
-    <!-- Android Auto: Folder item count. %1$d=number of items -->
+    <!-- Android Auto: Folder item count. {count}=number of items -->
     <plurals name="car_item_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item</item>
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> items</item>
@@ -109,7 +109,7 @@
     <string name="a11y_show_album_art">Show album art</string>
     <!-- Now Playing and audio preview: accessibility description for the playback-position slider. Seek means moving the playback position. -->
     <string name="a11y_seek_bar">Playback position</string>
-    <!-- Now Playing and audio preview: accessibility readout of slider position. %1$s=current position, %2$s=total duration. -->
+    <!-- Now Playing and audio preview: accessibility readout of slider position. {position}=current position, {duration}=total duration. -->
     <string name="a11y_seek_position"><xliff:g id="position" example="1:00">%1$s</xliff:g> of <xliff:g id="duration" example="4:00">%2$s</xliff:g></string>
     <!-- Now Playing transport: accessibility state for the repeat button when repeat is off. Repeat means looping playback, not saying again. -->
     <string name="a11y_repeat_off">Repeat off</string>
@@ -133,9 +133,9 @@
     <string name="a11y_remove_from_playlist">Remove from playlist</string>
     <!-- Cast button: accessibility description (live region) while a connection to a Cast device is being established. -->
     <string name="a11y_cast_connecting">Connecting to cast device</string>
-    <!-- Cast button: accessibility description while a track is prepared for casting. %1$s=receiver name; a track is a song, not tracking. -->
+    <!-- Cast button: accessibility description while a track is prepared for casting. {receiver}=receiver name; a track is a song, not tracking. -->
     <string name="a11y_cast_preparing">Preparing track for <xliff:g id="receiver" example="Living Room TV">%1$s</xliff:g>, tap to disconnect</string>
-    <!-- Cast button: accessibility description when casting to a device; tapping disconnects. %1$s=receiver (TV/speaker) name. -->
+    <!-- Cast button: accessibility description when casting to a device; tapping disconnects. {receiver}=receiver (TV/speaker) name. -->
     <string name="a11y_cast_connected_to">Casting to <xliff:g id="receiver" example="Living Room TV">%1$s</xliff:g>, tap to disconnect</string>
     <!-- Audio preview popup: accessibility click label for the scrim/close action that dismisses the preview without choosing anything. -->
     <string name="a11y_dismiss">Dismiss</string>

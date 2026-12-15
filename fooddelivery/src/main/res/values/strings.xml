@@ -33,7 +33,7 @@
     <string name="promo_code">Promo code</string>
     <!-- RestaurantContent empty state when the restaurant menu has no items at all; menu = food menu. -->
     <string name="no_menu_items">No menu items</string>
-    <!-- RestaurantContent empty state for menu search; %1$s = search text, match = food items matching that search. -->
+    <!-- RestaurantContent empty state for menu search; {query} = search text, match = food items matching that search. -->
     <string name="no_menu_items_match">No menu items match “<xliff:g id="query" example="tacos">%1$s</xliff:g>”</string>
     <!-- EditProfileDialog/DialogEntries confirm button saving edited profile fields; save = persist changes. -->
     <string name="save_changes">Save changes</string>
@@ -45,14 +45,14 @@
     <string name="deals_will_appear_here">New offers will show up here</string>
     <!-- DealsScreen label when a promotional deal becomes available after reaching its order threshold. -->
     <string name="deal_unlocked">Deal unlocked</string>
-    <!-- DealsScreen loyalty/deal progress; %1$d = food orders so far, %2$d = orders needed in total. -->
+    <!-- DealsScreen loyalty/deal progress; {completed_orders} = food orders so far, {required_orders} = orders needed in total. -->
     <plurals name="deal_progress">
         <item quantity="one"><xliff:g id="completed_orders" example="1">%1$d</xliff:g> of <xliff:g id="required_orders" example="5">%2$d</xliff:g> order</item>
         <item quantity="other"><xliff:g id="completed_orders" example="3">%1$d</xliff:g> of <xliff:g id="required_orders" example="5">%2$d</xliff:g> orders</item>
     </plurals>
     <!-- RestaurantSections heading for loyalty rewards balance/credit earned from food orders. -->
     <string name="rewards">Rewards</string>
-    <!-- RestaurantSections text; %1$s = dollar amount of loyalty reward credit available to spend. -->
+    <!-- RestaurantSections text; {reward_amount} = dollar amount of loyalty reward credit available to spend. -->
     <string name="rewards_available"><xliff:g id="reward_amount" example="$5.00">%1$s</xliff:g> rewards available</string>
     <!-- RestaurantSections empty text when the loyalty rewards balance for this restaurant is zero. -->
     <string name="no_rewards_here_yet">No rewards yet</string>
@@ -68,7 +68,7 @@
     <string name="send_verification_email">Send verification email</string>
     <!-- AccountProfile heading/row for inviting other people to the app; referrals = invited sign-ups. -->
     <string name="referrals">Referrals</string>
-    <!-- AccountProfile stat; %1$s = total dollar amount saved by all customers versus other delivery apps. -->
+    <!-- AccountProfile stat; {savings_amount} = total dollar amount saved by all customers versus other delivery apps. -->
     <string name="platform_savings"><xliff:g id="savings_amount" example="$12,450">%1$s</xliff:g> saved by customers</string>
     <!-- EditProfileDialog title for editing the user's first/last name and email. -->
     <string name="edit_profile">Edit profile</string>
@@ -98,11 +98,11 @@
     <string name="your_courier">Your courier</string>
     <!-- OrderTracking heading and photo content description; the proof-of-delivery photo taken at drop-off. -->
     <string name="delivered_photo">Delivered</string>
-    <!-- OrderTracking ETA line; %1$d = minutes remaining, %2$s = arrival clock time e.g. 7:45 PM. -->
+    <!-- OrderTracking ETA line; {minutes} = minutes remaining, {arrival_time} = arrival clock time e.g. 7:45 PM. -->
     <string name="eta_minutes">About <xliff:g id="minutes" example="18">%1$d</xliff:g> min (<xliff:g id="arrival_time" example="7:45 PM">%2$s</xliff:g>)</string>
     <!-- OrderTracking ETA line when arrival is imminent and the minute estimate is zero or past. -->
     <string name="eta_any_moment">Arriving any moment</string>
-    <!-- OrderTracking line; %1$s = courier distance in miles from the customer, e.g. 1.4 mi away. -->
+    <!-- OrderTracking line; {distance_miles} = courier distance in miles from the customer, e.g. 1.4 mi away. -->
     <string name="driver_distance"><xliff:g id="distance_miles" example="1.4">%1$s</xliff:g> mi away</string>
     <!-- OrderFeedbackDialog optional text field for comments about the order experience. -->
     <string name="feedback_optional">Feedback (optional)</string>
@@ -188,13 +188,13 @@
     <string name="apt_unit">Apt / Unit</string>
     <!-- AddressForm optional field for the access/gate entry code for the courier. -->
     <string name="gate_code">Gate code</string>
-    <!-- CheckoutSections address summary line; %1$s = apartment/unit value from the saved address. -->
+    <!-- CheckoutSections address summary line; {apt_unit} = apartment/unit value from the saved address. -->
     <string name="apt_unit_2">Apt/Unit: <xliff:g id="apt_unit" example="4B">%1$s</xliff:g></string>
-    <!-- CheckoutSections address summary line; %1$s = gate/access code value, gate = property entrance, not a feature gate. -->
+    <!-- CheckoutSections address summary line; {gate_code} = gate/access code value, gate = property entrance, not a feature gate. -->
     <string name="gate">Gate: <xliff:g id="gate_code" example="#1234">%1$s</xliff:g></string>
-    <!-- Home/Restaurant merchant badge; %1$s%% back = cashback percentage earned as rewards, back = returned money, not navigation. -->
+    <!-- Home/Restaurant merchant badge; {cashback_percent}%% back = cashback percentage earned as rewards, back = returned money, not navigation. -->
     <string name="back"><xliff:g id="cashback_percent" example="5">%1$s</xliff:g>%% back</string>
-    <!-- ModifierDialog instruction; %1$s (from group.maxSelections) = maximum number of food-item options selectable. -->
+    <!-- ModifierDialog instruction; {max_selections} (from group.maxSelections) = maximum number of food-item options selectable. -->
     <string name="select_up_to">Select up to <xliff:g id="max_selections" example="3">%1$s</xliff:g></string>
     <!-- OrderLiveUpdate Android notification channel name for live food-order status notifications. -->
     <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name; rendered in system notification settings, never inside Compose UI -->
@@ -202,7 +202,7 @@
     <!-- OrderLiveUpdate notification channel description shown in system settings; live status updates for orders. -->
     <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description; rendered in system notification settings, never inside Compose UI -->
     <string name="order_tracking_channel_desc">Live order status updates</string>
-    <!-- OrderLiveUpdate notification text; %1$s = order status label e.g. Driving to you, %2$d = minutes remaining. -->
+    <!-- OrderLiveUpdate notification text; {order_status} = order status label e.g. Driving to you, {minutes} = minutes remaining. -->
     <!-- STRING SCREENSHOT EXCEPTION: Android system notification content text for live order tracking; rendered by SystemUI, never inside Compose UI -->
     <string name="notif_status_eta"><xliff:g id="order_status" example="Driving to you">%1$s</xliff:g> · <xliff:g id="minutes" example="12">%2$d</xliff:g> min</string>
     <!-- EmailVerificationScreen success headline confirming the account email address is verified. -->

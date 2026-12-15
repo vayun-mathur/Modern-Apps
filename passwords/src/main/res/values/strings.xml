@@ -23,7 +23,7 @@
     <string name="section_totp">TOTP</string>
     <!-- Placeholder shown when TOTP secret is empty. Parentheses intentional, lower case -->
     <string name="totp_not_configured">(not configured)</string>
-    <!-- TOTP countdown label. %1$d = seconds remaining until code rotates, e.g. 15. Keep %1$d and 's' for seconds -->
+    <!-- TOTP countdown label. {seconds} = seconds remaining until code rotates, e.g. 15. Keep {seconds} and 's' for seconds -->
     <string name="totp_refreshes_in">Refreshes in <xliff:g id="seconds" example="15">%1$d</xliff:g> s</string>
     <!-- Section header for associated websites list. Noun plural -->
     <string name="section_websites">Websites</string>
@@ -70,12 +70,12 @@
     <string name="passkey_link_dialog_title">Link to entry</string>
     <!-- Empty state in the link dialog when the vault has no password entries -->
     <string name="passkey_link_dialog_empty">No entries to link to</string>
-    <!-- Confirmation message. %1$s = name of the password entry the passkey was linked to -->
+    <!-- Confirmation message. {entry} = name of the password entry the passkey was linked to -->
     <string name="passkey_linked_message">Linked to <xliff:g id="entry" example="Example Mail">%1$s</xliff:g></string>
     <!-- Confirmation message after unlinking a passkey from its entry -->
     <string name="passkey_unlinked_message">Passkey unlinked</string>
-    <!-- Badge on a list row with more than one passkey. %1$d = how many, e.g. 2 -->
-    <!-- STRING SCREENSHOT EXCEPTION: Bare numeric format placeholder (%1$d) with no literal characters; cannot be matched unambiguously in screenshot text manifest -->
+    <!-- Badge on a list row with more than one passkey. {count} = how many, e.g. 2 -->
+    <!-- STRING SCREENSHOT EXCEPTION: Bare numeric format placeholder ({count}) with no literal characters; cannot be matched unambiguously in screenshot text manifest -->
     <string name="passkey_count"><xliff:g id="count" example="2">%1$d</xliff:g></string>
     <!-- Biometric/auth prompt action label shown when database needs unlocking (PasskeyCredentialService pending intent). Verb phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: Android Credential Provider AuthenticationAction label rendered by system Credential Manager UI -->
@@ -180,22 +180,22 @@
     <string name="sync_error_wrong_password">Wrong vault password.</string>
     <!-- Error: the merged vault failed its re-parse check, so the file was left untouched -->
     <string name="sync_error_verify_failed">Vault verification failed; file not written.</string>
-    <!-- Error with details. %1$s = raw failure message from the sync -->
+    <!-- Error with details. {reason} = raw failure message from the sync -->
     <string name="sync_error_generic">Sync failed: <xliff:g id="reason" example="No space left on device">%1$s</xliff:g></string>
     <!-- Status: entries vanished from the file without deletion markers, so sync halted with nothing changed -->
     <string name="sync_error_quarantined">Sync paused: entries missing from file.</string>
     <!-- Quarantine row title. Noun phrase -->
     <string name="sync_quarantine_title">Review paused sync</string>
-    <!-- Quarantine row supporting text. %1$s = date/time the sync was paused -->
+    <!-- Quarantine row supporting text. {when} = date/time the sync was paused -->
     <string name="sync_quarantine_description">Paused <xliff:g id="when" example="Oct 14, 2026 9:41 PM">%1$s</xliff:g></string>
-    <!-- Quarantine dialog body. %1$s = internal reason code for support -->
+    <!-- Quarantine dialog body. {reason} = internal reason code for support -->
     <string name="sync_quarantine_dialog">Entries missing from sync file (<xliff:g id="reason" example="foreign_delete">%1$s</xliff:g>). Resume to re-check.</string>
     <!-- Quarantine dialog confirm button. Verb phrase -->
     <string name="sync_quarantine_resolve">Re-check and resume</string>
 
     <!-- Two-pane placeholder shown on tablets/foldables when no password or passkey is selected -->
     <string name="select_credential_prompt">Select a password or passkey</string>
-    <!-- Accessibility action label for copying a named credential field. %1$s = field label e.g. Username -->
+    <!-- Accessibility action label for copying a named credential field. {field} = field label e.g. Username -->
     <string name="copy_field_action">Copy <xliff:g id="field" example="Username">%1$s</xliff:g></string>
     <!-- Accessibility action label for copying the current TOTP code -->
     <string name="copy_totp_action">Copy TOTP code</string>
@@ -203,7 +203,7 @@
     <string name="password_visible_state">Password visible</string>
     <!-- Accessibility state description when a password field is masked -->
     <string name="password_hidden_state">Password hidden</string>
-    <!-- Accessibility action label for removing a website chip. %1$s = website host -->
+    <!-- Accessibility action label for removing a website chip. {website} = website host -->
     <string name="remove_website_action">Remove <xliff:g id="website" example="example.com">%1$s</xliff:g></string>
     <!-- Error snackbar when no system file picker activity can handle document selection -->
     <string name="file_picker_unavailable">No file picker available</string>

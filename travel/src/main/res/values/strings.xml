@@ -5,13 +5,13 @@
     <!-- HomeScreen.kt header button and TripsScreen.kt title: saved journeys (trips=journey, not stumble). -->
     <string name="my_trips">My trips</string>
 
-    <!-- OutboundFlightCard.kt count text: inbound flights pairing this outbound. %1$d=count. -->
+    <!-- OutboundFlightCard.kt count text: inbound flights pairing this outbound. {count}=count. -->
     <plurals name="return_flight_options">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> return flight</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> return flights</item>
     </plurals>
 
-    <!-- HomeScreen.kt overflow link: view all saved journeys (trip=journey). %1$s=total count. -->
+    <!-- HomeScreen.kt overflow link: view all saved journeys (trip=journey). {count}=total count. -->
     <plurals name="see_all_trips">
         <item quantity="one">See all <xliff:g id="count" example="3">%1$s</xliff:g> trip</item>
         <item quantity="other">See all <xliff:g id="count" example="3">%1$s</xliff:g> trips</item>
@@ -113,7 +113,7 @@
     <!-- FlightResultsScreen.kt banner while live fares reload; prices=money fares, in progress. -->
     <string name="refreshing_prices">Refreshing prices…</string>
 
-    <!-- FlightResultsScreen.kt banner: fares locked until a deadline. %1$s=expiry time. -->
+    <!-- FlightResultsScreen.kt banner: fares locked until a deadline. {expiry}=expiry time. -->
     <string name="prices_held">Prices held · <xliff:g id="expiry" example="10:42 AM">%1$s</xliff:g></string>
 
     <!-- FlightResultsScreen.kt and OfferReviewScreen.kt fallback carrier name: single air service; noun (journey, not escape). -->
@@ -125,28 +125,28 @@
     <!-- OfferReviewScreen.kt banner while one fare reloads; price=money fare, in progress. -->
     <string name="refreshing_price">Refreshing price…</string>
 
-    <!-- OfferReviewScreen.kt banner: fare locked until a deadline. %1$s=expiry e.g. countdown. -->
+    <!-- OfferReviewScreen.kt banner: fare locked until a deadline. {expiry}=expiry e.g. countdown. -->
     <string name="price_held">Price held · <xliff:g id="expiry" example="5m 23s">%1$s</xliff:g></string>
 
-    <!-- OfferReviewScreen.kt segment row: included baggage allowance. %1$s=e.g. 1 checked bag. -->
+    <!-- OfferReviewScreen.kt segment row: included baggage allowance. {allowance}=e.g. 1 checked bag. -->
     <string name="bags">Bags: <xliff:g id="allowance" example="1 checked bag">%1$s</xliff:g></string>
 
-    <!-- OfferReviewScreen.kt disclaimer under fare: hold deadline warning. %1$s=deadline time. -->
+    <!-- OfferReviewScreen.kt disclaimer under fare: hold deadline warning. {deadline}=deadline time. -->
     <string name="offer_held_until_price_may_change">Offer held until <xliff:g id="deadline" example="10:45 AM">%1$s</xliff:g> · price may change</string>
 
     <!-- OfferReviewScreen.kt section header: refund and change rules for this fare; noun phrase. -->
     <string name="fare_policies">Fare policies</string>
 
-    <!-- OfferReviewScreen.kt policy row: money-back terms. %1$s=policy text (refund=repayment). -->
+    <!-- OfferReviewScreen.kt policy row: money-back terms. {policy}=policy text (refund=repayment). -->
     <string name="refund_policy">Refund: <xliff:g id="policy" example="Refundable before departure">%1$s</xliff:g></string>
 
-    <!-- OfferReviewScreen.kt policy row: date-change terms. %1$s=policy text (change=modify booking). -->
+    <!-- OfferReviewScreen.kt policy row: date-change terms. {policy}=policy text (change=modify booking). -->
     <string name="change_policy">Changes: <xliff:g id="policy" example="Changeable with fee">%1$s</xliff:g></string>
 
-    <!-- OfferReviewScreen.kt carrier line with flight number. %1$s=airline, %2$s=flight e.g. BA 249. -->
+    <!-- OfferReviewScreen.kt carrier line with flight number. {airline}=airline, {flight}=flight e.g. BA 249. -->
     <string name="operated_by_flight">Operated by <xliff:g id="airline" example="British Airways">%1$s</xliff:g> · <xliff:g id="flight" example="BA 249">%2$s</xliff:g></string>
 
-    <!-- OfferReviewScreen.kt carrier line without flight number. %1$s=airline name. -->
+    <!-- OfferReviewScreen.kt carrier line without flight number. {airline}=airline name. -->
     <string name="operated_by">Operated by <xliff:g id="airline" example="British Airways">%1$s</xliff:g></string>
 
     <!-- OfferReviewScreen.kt, OrderDetailScreen.kt, StayGuestsScreen.kt price row: full money sum; noun (amount, not complete). -->
@@ -188,7 +188,7 @@
     <!-- AncillariesRows.kt notice with retry: seat layout still pricing; sentence (seat=aircraft chair). -->
     <string name="seat_maps_still_loading">Seat maps still loading.</string>
 
-    <!-- AncillariesScreen.kt row listing chosen aircraft seats. %1$s=seat codes e.g. 12A, 12B. -->
+    <!-- AncillariesScreen.kt row listing chosen aircraft seats. {seats}=seat codes e.g. 12A, 12B. -->
     <string name="seats">Seats: <xliff:g id="seats" example="12A, 12B">%1$s</xliff:g></string>
 
     <!-- AncillariesScreen.kt button: alter chosen seats; verb Change=modify selection, not coins. -->
@@ -203,7 +203,7 @@
     <!-- AncillariesRows.kt price suffix per bag unit; leading space is intentional inline spacing. -->
     <string name="each"> each</string>
 
-    <!-- AncillariesRows.kt baggage and service rows: traveller this add-on belongs to. %1$s=name. -->
+    <!-- AncillariesRows.kt baggage and service rows: traveller this add-on belongs to. {passenger}=name. -->
     <string name="for_passenger">For <xliff:g id="passenger" example="John">%1$s</xliff:g></string>
 
     <!-- AncillariesRows.kt category label for a paid add-on (seat or bag); noun Extra=add-on item. -->
@@ -299,7 +299,7 @@
     <!-- PaymentScreen.kt and OrderDetailScreen.kt checkbox: agree to the repriced sum; verb phrase. -->
     <string name="accept_new_price">Accept new price</string>
 
-    <!-- OrderDetailScreen.kt line comparing fares. %1$s=original, %2$s=new (arrow shows repricing). -->
+    <!-- OrderDetailScreen.kt line comparing fares. {original}=original, {new}=new (arrow shows repricing). -->
     <string name="price_changed_summary"><xliff:g id="original" example="$410">%1$s</xliff:g> → <xliff:g id="new" example="$438">%2$s</xliff:g></string>
 
     <!-- ConfirmationScreen.kt and StayConfirmationScreen.kt titles: reservation succeeded; booking=reservation made. -->
@@ -410,7 +410,7 @@
     <!-- OrderDetailScreen.kt and OfferReviewScreen.kt section title: journey plan slices; noun (travel plan). -->
     <string name="itinerary">Itinerary</string>
 
-    <!-- OrderDetailScreen.kt numbered slice title. %1$d=index (Flight 1, Flight 2; flight=air service). -->
+    <!-- OrderDetailScreen.kt numbered slice title. {number}=index (Flight 1, Flight 2; flight=air service). -->
     <string name="flight_n">Flight <xliff:g id="number" example="1">%1$d</xliff:g></string>
 
     <!-- TripsScreen.kt trip card chip: money still owed on this journey; noun phrase (due=payable). -->
@@ -434,10 +434,10 @@
     <!-- CancellationScreen.kt notice: void request in progress; sentence (cancellation=voiding booking). -->
     <string name="cancellation_processing">Cancellation is processing…</string>
 
-    <!-- CancellationScreen.kt quote line. %1$s=amount, %2$s=destination e.g. original payment (refund=money back). -->
+    <!-- CancellationScreen.kt quote line. {amount}=amount, {destination}=destination e.g. original payment (refund=money back). -->
     <string name="refund_of_issued_to_your">Refund of <xliff:g id="amount" example="$120.00">%1$s</xliff:g> issued to your <xliff:g id="destination" example="original payment">%2$s</xliff:g>.</string>
 
-    <!-- CancellationScreen.kt result line when destination known. %1$s=e.g. original payment (refund=money back). -->
+    <!-- CancellationScreen.kt result line when destination known. {destination}=e.g. original payment (refund=money back). -->
     <string name="refunded_to_your">Refunded to your <xliff:g id="destination" example="original payment">%1$s</xliff:g>.</string>
 
     <!-- CancellationScreen.kt fallback refund destination: first payment method; lowercase noun phrase. -->
@@ -465,10 +465,10 @@
     <!-- ChangeScreen.kt section header: replacement flights list; noun phrase (change=alteration options). -->
     <string name="change_options">Change options</string>
 
-    <!-- ChangeScreen.kt price-difference banner: additional money owed. %1$s=amount (extra=additional). -->
+    <!-- ChangeScreen.kt price-difference banner: additional money owed. {amount}=amount (extra=additional). -->
     <string name="extra_to_pay">Extra to pay: <xliff:g id="amount" example="$45.00">%1$s</xliff:g></string>
 
-    <!-- ChangeScreen.kt price-difference banner: money back. %1$s=amount (refund=repayment). -->
+    <!-- ChangeScreen.kt price-difference banner: money back. {amount}=amount (refund=repayment). -->
     <string name="refund_1">Refund: <xliff:g id="amount" example="$45.00">%1$s</xliff:g></string>
 
     <!-- ChangeScreen.kt price-difference banner: fares equal; noun phrase (change=difference, zero). -->
@@ -543,19 +543,19 @@
     <!-- StayDetailScreen.kt stepper label: hotel rooms count; noun plural Rooms (hotel bedrooms, not spaces). -->
     <string name="rooms">Rooms</string>
 
-    <!-- StaySearchForm.kt rooms dropdown chip. %1$d=count (rooms=hotel bedrooms). -->
+    <!-- StaySearchForm.kt rooms dropdown chip. {count}=count (rooms=hotel bedrooms). -->
     <plurals name="rooms_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> room</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> rooms</item>
     </plurals>
 
-    <!-- StaySearchForm.kt guests dropdown chip. %1$d=count (guests=people staying). -->
+    <!-- StaySearchForm.kt guests dropdown chip. {count}=count (guests=people staying). -->
     <plurals name="guests_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> guest</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> guests</item>
     </plurals>
 
-    <!-- StayResultsScreen.kt results title for a city. %1$s=city e.g. Paris (hotels in that place). -->
+    <!-- StayResultsScreen.kt results title for a city. {city}=city e.g. Paris (hotels in that place). -->
     <string name="hotels_in">Hotels in <xliff:g id="city" example="Paris">%1$s</xliff:g></string>
 
     <!-- StayResultsScreen.kt, StayDetailScreen.kt fallback property name; noun Hotel (lodging, one property). -->
@@ -624,19 +624,19 @@
     <!-- PaymentPage.kt and StayGuestsPage.kt messenger: payment sheet failed to open; sentence (payment=money). -->
     <string name="payment_unavailable">Payment unavailable. Try again.</string>
 
-    <!-- CountStepper.kt stepper content description. %1$s=item label e.g. Adults (decrease=lower count). -->
+    <!-- CountStepper.kt stepper content description. {label}=item label e.g. Adults (decrease=lower count). -->
     <string name="decrease_count">Decrease <xliff:g id="label" example="Adults">%1$s</xliff:g></string>
 
-    <!-- CountStepper.kt stepper content description. %1$s=item label e.g. Adults (increase=raise count). -->
+    <!-- CountStepper.kt stepper content description. {label}=item label e.g. Adults (increase=raise count). -->
     <string name="increase_count">Increase <xliff:g id="label" example="Adults">%1$s</xliff:g></string>
 
     <!-- FlightSearchForm.kt swap button content description: exchange origin and destination; verb Swap. -->
     <string name="swap_airports">Swap origin and destination</string>
 
-    <!-- SettingsScreen.kt delete button description for profile or loyalty row. %1$s=item name (remove=delete). -->
+    <!-- SettingsScreen.kt delete button description for profile or loyalty row. {item}=item name (remove=delete). -->
     <string name="remove_item">Remove <xliff:g id="item" example="United">%1$s</xliff:g></string>
 
-    <!-- PassengerField.kt search-form button description. %1$d=total travellers (passengers=people flying). -->
+    <!-- PassengerField.kt search-form button description. {count}=total travellers (passengers=people flying). -->
     <plurals name="passengers_field_desc">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> passenger</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> passengers</item>
@@ -650,19 +650,19 @@
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack accessibilityLabel fragment interpolated into decrease_count and increase_count; never a standalone semantics node. -->
     <string name="infants_on_lap_desc">Infants on lap</string>
 
-    <!-- SeatMapScreen.kt seat content description: free seat. %1$s=designator e.g. 14A (available=free). -->
+    <!-- SeatMapScreen.kt seat content description: free seat. {seat}=designator e.g. 14A (available=free). -->
     <string name="seat_available_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, available</string>
 
-    <!-- SeatMapScreen.kt seat description: free paid seat. %1$s=designator, %2$s=price. -->
+    <!-- SeatMapScreen.kt seat description: free paid seat. {seat}=designator, {price}=price. -->
     <string name="seat_available_price_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, available, <xliff:g id="price" example="$24.00">%2$s</xliff:g></string>
 
-    <!-- SeatMapScreen.kt seat content description: chosen seat. %1$s=designator e.g. 14A. -->
+    <!-- SeatMapScreen.kt seat content description: chosen seat. {seat}=designator e.g. 14A. -->
     <string name="seat_selected_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, selected</string>
 
-    <!-- SeatMapScreen.kt seat description: chosen for a traveller. %1$s=designator, %2$s=badge e.g. P1. -->
+    <!-- SeatMapScreen.kt seat description: chosen for a traveller. {seat}=designator, {passenger}=badge e.g. P1. -->
     <string name="seat_selected_by_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, selected for <xliff:g id="passenger" example="P1">%2$s</xliff:g></string>
 
-    <!-- SeatMapScreen.kt seat content description: occupied seat. %1$s=designator (taken=unavailable). -->
+    <!-- SeatMapScreen.kt seat content description: occupied seat. {seat}=designator (taken=unavailable). -->
     <string name="seat_taken_desc">Seat <xliff:g id="seat" example="15A">%1$s</xliff:g>, taken</string>
 
     <!-- RangeCalendar.kt calendar button description: earlier month; previous=before (month navigation). -->
@@ -679,7 +679,7 @@
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription metadata only; non-visual and not captured by PreviewStringCapture. -->
     <string name="state_collapsed">Collapsed</string>
 
-    <!-- TripsScreen.kt refresh button description. %1$s=route (refresh=re-check journey status). -->
+    <!-- TripsScreen.kt refresh button description. {route}=route (refresh=re-check journey status). -->
     <string name="refresh_trip_desc">Refresh <xliff:g id="route" example="SFO to JFK">%1$s</xliff:g></string>
 
     <!-- PassengersScreen.kt messenger: address-book picker failed; sentence (contacts=address book). -->

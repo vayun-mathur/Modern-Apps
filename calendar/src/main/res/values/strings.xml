@@ -58,7 +58,7 @@
     <!-- Widget: content description for month-view app widget in widget picker -->
     <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description -->
     <string name="calendar_month_widget_description">Monthly calendar grid</string>
-    <!-- Month widget: overflow line in a day cell when events exceed the chip cap. %1$d = hidden event count -->
+    <!-- Month widget: overflow line in a day cell when events exceed the chip cap. {count} = hidden event count -->
     <!-- STRING SCREENSHOT EXCEPTION: Glance AppWidget RemoteViews overflow label -->
     <plurals name="month_widget_more_events">
         <item quantity="one">+<xliff:g id="count" example="1">%1$d</xliff:g> more</item>
@@ -73,14 +73,14 @@
     <string name="no_title">(No title)</string>
     <!-- Event display: error when a calendar event (scheduled item) ID is not found in the provider. -->
     <string name="event_not_found">Event not found</string>
-    <!-- Header showing month and year. %1$s = month name, %2$d = year number -->
+    <!-- Header showing month and year. {month_name} = month name, {year} = year number -->
     <!-- STRING SCREENSHOT EXCEPTION: format pattern has only 1 literal char (below 2-char matcher floor); rendered in CalendarScreen top bar -->
     <string name="month_year_format"><xliff:g id="month_name" example="January">%1$s</xliff:g> <xliff:g id="year" example="2025">%2$d</xliff:g></string>
-    <!-- Displays a range of calendar dates (days), e.g. Jan 1 - Jan 2. %1$s = start date, %2$s = end date. -->
+    <!-- Displays a range of calendar dates (days), e.g. Jan 1 - Jan 2. {start_date} = start date, {end_date} = end date. -->
     <string name="date_range_format"><xliff:g id="start_date" example="Jan 1">%1$s</xliff:g> - <xliff:g id="end_date" example="Jan 2">%2$s</xliff:g></string>
-    <!-- Displays same-day range with time. %1$s = date, %2$s = start time, %3$s = end time -->
+    <!-- Displays same-day range with time. {date} = date, {start_time} = start time, {end_time} = end time -->
     <string name="date_time_range_format"><xliff:g id="date" example="Jan 1">%1$s</xliff:g> • <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> - <xliff:g id="end_time" example="10:00 AM">%3$s</xliff:g></string>
-    <!-- Displays full range across days with times. %1$s = start date, %2$s = start time, %3$s = end date, %4$s = end time -->
+    <!-- Displays full range across days with times. {start_date} = start date, {start_time} = start time, {end_date} = end date, {end_time} = end time -->
     <string name="full_date_time_range_format"><xliff:g id="start_date" example="Jan 1">%1$s</xliff:g>, <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> - <xliff:g id="end_date" example="Jan 2">%3$s</xliff:g>, <xliff:g id="end_time" example="10:00 AM">%4$s</xliff:g></string>
 
     <!-- Edit event screen -->
@@ -102,7 +102,7 @@
     <!-- Settings screen -->
     <!-- Account label when calendar has no account -->
     <string name="no_account">(No account)</string>
-    <!-- Settings: shows calendar database ID. %1$d = numeric calendar ID -->
+    <!-- Settings: shows calendar database ID. {calendar_id} = numeric calendar ID -->
     <string name="calendar_id_label">ID: <xliff:g id="calendar_id" example="1">%1$d</xliff:g></string>
 
     <!-- Calendar picker dialog -->
@@ -120,7 +120,7 @@
     <string name="repeat">Repeat</string>
     <!-- Label meaning every N interval. Part of 'Every 2 weeks' -->
     <string name="every">Every</string>
-    <!-- Dropdown showing selected frequency, ▼ indicates dropdown. %1$s = frequency like Weekly -->
+    <!-- Dropdown showing selected frequency, ▼ indicates dropdown. {frequency} = frequency like Weekly -->
     <string name="dropdown_freq_format"><xliff:g id="frequency" example="Weekly">%1$s</xliff:g> ▼</string>
     <!-- Recurrence dialog: interval unit in 'Every N days'. Plural noun; calendar days. -->
     <string name="freq_days">days</string>
@@ -134,17 +134,17 @@
     <string name="on_days_of_week">On days of week</string>
     <!-- Preposition for date rules, e.g. 'On day 15' -->
     <string name="on_label">On</string>
-    <!-- Monthly recurrence: on specific day of month. %1$d = day number 1-31 -->
+    <!-- Monthly recurrence: on specific day of month. {day} = day number 1-31 -->
     <string name="month_option_day_of_month">On day <xliff:g id="day" example="15">%1$d</xliff:g> of the month</string>
-    <!-- Monthly recurrence: on nth weekday, e.g. On the second Monday. %1$s = ordinal like first/second, %2$s = weekday -->
+    <!-- Monthly recurrence: on nth weekday, e.g. On the second Monday. {ordinal} = ordinal like first/second, {weekday} = weekday -->
     <string name="month_option_nth_weekday">On the <xliff:g id="ordinal" example="second">%1$s</xliff:g> <xliff:g id="weekday" example="Monday">%2$s</xliff:g></string>
-    <!-- Monthly recurrence: on last weekday of month, e.g. On the last Friday. %1$s = weekday name -->
+    <!-- Monthly recurrence: on last weekday of month, e.g. On the last Friday. {weekday} = weekday name -->
     <string name="month_option_last_weekday">On the last <xliff:g id="weekday" example="Friday">%1$s</xliff:g></string>
-    <!-- Yearly recurrence: on month and day. %1$s = month name, %2$d = day number -->
+    <!-- Yearly recurrence: on month and day. {month} = month name, {day} = day number -->
     <string name="year_option_month_day">On <xliff:g id="month" example="March">%1$s</xliff:g> <xliff:g id="day" example="15">%2$d</xliff:g></string>
-    <!-- Yearly: on specific week of year. %1$d = week number, %2$s = weekday -->
+    <!-- Yearly: on specific week of year. {week_num} = week number, {weekday} = weekday -->
     <string name="year_option_week">On week <xliff:g id="week_num" example="12">%1$d</xliff:g> of the year on <xliff:g id="weekday" example="Monday">%2$s</xliff:g></string>
-    <!-- Yearly: on specific day of year. %1$d = day of year 1-365 -->
+    <!-- Yearly: on specific day of year. {day_of_year} = day of year 1-365 -->
     <string name="year_option_day_of_year">On day <xliff:g id="day_of_year" example="100">%1$d</xliff:g> of the year</string>
     <!-- Recurrence dialog: header for when a repeating event ends/stops. Noun sense: finish point, not a goal. -->
     <string name="end">End</string>
@@ -154,7 +154,7 @@
     <string name="count">Count</string>
     <!-- Recurrence ends on date. Preposition. -->
     <string name="until">Until</string>
-    <!-- Shows selected until date. %1$s = formatted date -->
+    <!-- Shows selected until date. {date} = formatted date -->
     <string name="until_date">Until: <xliff:g id="date" example="Dec 31, 2025">%1$s</xliff:g></string>
     <!-- Repeat mode: a recurring pattern such as every 2 weeks -->
     <string name="repeat_mode_pattern">Pattern</string>
@@ -162,11 +162,11 @@
     <string name="repeat_mode_dates">Specific dates</string>
     <!-- Header for the list of hand-picked repeat dates -->
     <string name="repeat_on_dates">Repeats on these dates</string>
-    <!-- The event's own date, always the first occurrence. %1$s = formatted date -->
+    <!-- The event's own date, always the first occurrence. {date} = formatted date -->
     <string name="repeat_date_first"><xliff:g id="date" example="Mon, Dec 1">%1$s</xliff:g> (event date)</string>
     <!-- Recurrence dates: button to add another repeat date (calendar day, not a romantic date). Verb phrase. -->
     <string name="repeat_add_date">Add date</string>
-    <!-- Repeat summary for hand-picked dates. %1$d = how many days the event happens on -->
+    <!-- Repeat summary for hand-picked dates. {count} = how many days the event happens on -->
     <plurals name="repeat_dates_summary">
         <item quantity="one">On <xliff:g id="count" example="1">%1$d</xliff:g> date</item>
         <item quantity="other">On <xliff:g id="count" example="4">%1$d</xliff:g> dates</item>
@@ -191,7 +191,7 @@
     <string name="delete_calendar">Delete calendar</string>
     <!-- Confirmation message when deleting calendar with events -->
     <string name="delete_calendar_confirm">Delete this calendar and all its events?</string>
-    <!-- Confirmation with calendar name. %1$s = calendar name -->
+    <!-- Confirmation with calendar name. {calendar_name} = calendar name -->
     <string name="delete_calendar_name_confirm">Delete \"<xliff:g id="calendar_name" example="Work">%1$s</xliff:g>\" and all its events?</string>
 
     <!-- Rename calendar dialog -->
@@ -246,7 +246,7 @@
     <string name="export_ics_file">Export .ics file</string>
     <!-- Confirmation after writing an .ics file -->
     <string name="export_ics_success">Calendar exported</string>
-    <!-- Shown when writing an .ics file failed. %1$s = error message -->
+    <!-- Shown when writing an .ics file failed. {error} = error message -->
     <string name="export_ics_failed_format">Calendar export failed: <xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
     <!-- Settings: row label for ICS import feature -->
     <string name="import_events">Import events</string>
@@ -256,7 +256,7 @@
     <string name="create_new_calendar_option">Create new calendar</string>
     <!-- Empty state when ICS file contains no parsable events -->
     <string name="no_events_found">No events found</string>
-    <!-- Summary showing number of events parsed and ready. %1$d = event count -->
+    <!-- Summary showing number of events parsed and ready. {count} = event count -->
     <plurals name="import_summary">
         <item quantity="one"><xliff:g id="count" example="5">%1$d</xliff:g> event ready to import</item>
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> events ready to import</item>
@@ -285,29 +285,29 @@
     <string name="default_reminders">Default reminders</string>
     <!-- Event details: section header above the reminder list. Noun, plural -->
     <string name="reminders">Reminders</string>
-    <!-- Description at the top of the default-reminders dialog. %1$s = calendar display name -->
+    <!-- Description at the top of the default-reminders dialog. {calendar_name} = calendar display name -->
     <string name="default_reminders_description">Added to new events in <xliff:g id="calendar_name" example="Work">%1$s</xliff:g></string>
     <!-- Toggle in the default-reminders dialog: also apply the chosen reminders to events already in the calendar -->
     <string name="apply_to_existing_events">Apply to existing events</string>
     <!-- Reminder time: days before. Plurals for day count -->
     <plurals name="reminder_days_before">
-        <!-- %1$d = number of days. One day before event -->
+        <!-- {count} = number of days. One day before event -->
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> day before</item>
-        <!-- %1$d = number of days -->
+        <!-- {count} = number of days -->
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> days before</item>
     </plurals>
     <!-- Reminder time: hours before event -->
     <plurals name="reminder_hours_before">
-        <!-- %1$d = hour count, singular -->
+        <!-- {count} = hour count, singular -->
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> hour before</item>
-        <!-- %1$d = hour count plural -->
+        <!-- {count} = hour count plural -->
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> hours before</item>
     </plurals>
     <!-- Reminder time: minutes before event -->
     <plurals name="reminder_minutes_before">
-        <!-- %1$d = minute count singular -->
+        <!-- {count} = minute count singular -->
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> minute before</item>
-        <!-- %1$d = minute count plural -->
+        <!-- {count} = minute count plural -->
         <item quantity="other"><xliff:g id="count" example="15">%1$d</xliff:g> minutes before</item>
     </plurals>
     <!-- Reminder picker: opens the dialog for a non-preset time. Adjective -->
@@ -326,7 +326,7 @@
     <plurals name="rrule_every_days">
         <!-- Every one day -->
         <item quantity="one">Every <xliff:g id="count" example="1">%1$d</xliff:g> day</item>
-        <!-- Every multiple days, %1$d = number -->
+        <!-- Every multiple days, {count} = number -->
         <item quantity="other">Every <xliff:g id="count" example="3">%1$d</xliff:g> days</item>
     </plurals>
     <!-- Recurrence summary: weekly -->
@@ -350,14 +350,14 @@
         <item quantity="one">Every <xliff:g id="count" example="1">%1$d</xliff:g> year</item>
         <item quantity="other">Every <xliff:g id="count" example="2">%1$d</xliff:g> years</item>
     </plurals>
-    <!-- Recurrence combined: base frequency on specific days, e.g. Weekly on Mon, Wed. %1$s = frequency, %2$s = days list -->
+    <!-- Recurrence combined: base frequency on specific days, e.g. Weekly on Mon, Wed. {frequency} = frequency, {days} = days list -->
     <string name="rrule_on_days"><xliff:g id="frequency" example="Weekly">%1$s</xliff:g> on <xliff:g id="days" example="Mon, Wed">%2$s</xliff:g></string>
     <!-- Recurrence suffix: ends after N occurrences -->
     <plurals name="rrule_count_suffix">
         <item quantity="one">, <xliff:g id="count" example="1">%1$d</xliff:g> time</item>
         <item quantity="other">, <xliff:g id="count" example="5">%1$d</xliff:g> times</item>
     </plurals>
-    <!-- Recurrence suffix: ends on specific date. %1$s = formatted end date -->
+    <!-- Recurrence suffix: ends on specific date. {date} = formatted end date -->
     <string name="rrule_until_suffix">, Until <xliff:g id="date" example="Dec 31, 2025">%1$s</xliff:g></string>
 
     <!-- Widget preview sample event 1: title for Glance preview in widget picker. Noun phrase -->
@@ -386,7 +386,7 @@
     <!-- ReminderReceiver: Fallback notification title when an event has no title. Noun phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: reminder notification fallback title -->
     <string name="reminder_notification_default_title">Event reminder</string>
-    <!-- ReminderReceiver: Notification body. %1$s = formatted event start time, e.g. 3:00 PM -->
+    <!-- ReminderReceiver: Notification body. {start_time} = formatted event start time, e.g. 3:00 PM -->
     <!-- STRING SCREENSHOT EXCEPTION: reminder notification body -->
     <string name="reminder_notification_text">Starts at <xliff:g id="start_time" example="3:00 PM">%1$s</xliff:g></string>
     <!-- Calendar widget and watch agenda: day-group header for the day after today. Date sense: next calendar day. -->
@@ -410,36 +410,36 @@
     <!-- Wide-screen sidebar: section header listing calendar view modes (Agenda, Day, Month). Plural noun. -->
     <string name="views_section">Views</string>
 
-    <!-- Accessibility (CalendarScreen/loading): content description to jump to a date (calendar day). %1$s = month and year. -->
+    <!-- Accessibility (CalendarScreen/loading): content description to jump to a date (calendar day). {month_year} = month and year. -->
     <string name="a11y_go_to_date_format">Go to date, <xliff:g id="month_year" example="Dec 2026">%1$s</xliff:g></string>
-    <!-- Accessibility (CalendarScreen/loading): content description naming the current calendar view mode. %1$s = layout name. -->
+    <!-- Accessibility (CalendarScreen/loading): content description naming the current calendar view mode. {layout} = layout name. -->
     <string name="a11y_calendar_view_format">Calendar view: <xliff:g id="layout" example="Full Week">%1$s</xliff:g></string>
     <!-- Accessibility (month view): content description to select a date (calendar day, not an event). -->
     <string name="a11y_select_date">Select date</string>
     <!-- Accessibility (month view): content description to create a calendar event (scheduled item) on this day. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack combinedClickable onLongClickLabel -->
     <string name="a11y_create_event_on_date">Create event on this day</string>
-    <!-- Accessibility (month view/week header): describes a date (calendar day) that is today. %1$s = formatted date. -->
+    <!-- Accessibility (month view/week header): describes a date (calendar day) that is today. {date} = formatted date. -->
     <string name="a11y_day_today_format"><xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g>, today</string>
-    <!-- Accessibility (event editor): start date (calendar day an event begins) field description. %1$s = formatted date. -->
+    <!-- Accessibility (event editor): start date (calendar day an event begins) field description. {date} = formatted date. -->
     <string name="a11y_start_date_format">Start date: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
-    <!-- Accessibility (event editor): end date (calendar day an event ends) field description. %1$s = formatted date. -->
+    <!-- Accessibility (event editor): end date (calendar day an event ends) field description. {date} = formatted date. -->
     <string name="a11y_end_date_format">End date: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
-    <!-- Accessibility (event editor): start time (clock time an event begins) field description. %1$s = formatted time. -->
+    <!-- Accessibility (event editor): start time (clock time an event begins) field description. {time} = formatted time. -->
     <string name="a11y_start_time_format">Start time: <xliff:g id="time" example="9:00 AM">%1$s</xliff:g></string>
-    <!-- Accessibility (event editor): end time (clock time an event ends) field description. %1$s = formatted time. -->
+    <!-- Accessibility (event editor): end time (clock time an event ends) field description. {time} = formatted time. -->
     <string name="a11y_end_time_format">End time: <xliff:g id="time" example="10:00 AM">%1$s</xliff:g></string>
-    <!-- Accessibility (event editor): timezone field description. %1$s = timezone ID, e.g. America/Los_Angeles. -->
+    <!-- Accessibility (event editor): timezone field description. {timezone} = timezone ID, e.g. America/Los_Angeles. -->
     <string name="a11y_timezone_format">Timezone: <xliff:g id="timezone" example="America/Los_Angeles">%1$s</xliff:g></string>
     <!-- Accessibility (event editor): content description to remove an event's recurrence/repeat rule. Verb phrase. -->
     <string name="a11y_remove_recurrence">Remove recurrence</string>
-    <!-- Accessibility (event editor): remove a reminder (notification) from an event. %1$s = reminder label. -->
+    <!-- Accessibility (event editor): remove a reminder (notification) from an event. {reminder} = reminder label. -->
     <string name="a11y_remove_reminder_format">Remove reminder: <xliff:g id="reminder" example="15 minutes before">%1$s</xliff:g></string>
-    <!-- Accessibility (recurrence dates): remove a hand-picked repeat date (calendar day). %1$s = formatted date. -->
+    <!-- Accessibility (recurrence dates): remove a hand-picked repeat date (calendar day). {date} = formatted date. -->
     <string name="a11y_remove_date_format">Remove date: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
-    <!-- Accessibility (color pickers): color swatch position description. %1$d = index, %2$d = total swatches. -->
+    <!-- Accessibility (color pickers): color swatch position description. {index} = index, {total} = total swatches. -->
     <string name="a11y_color_option_format">Color <xliff:g id="index" example="1">%1$d</xliff:g> of <xliff:g id="total" example="11">%2$d</xliff:g></string>
-    <!-- Accessibility (sidebar/settings): toggle showing a calendar (event collection). %1$s = calendar name. -->
+    <!-- Accessibility (sidebar/settings): toggle showing a calendar (event collection). {name} = calendar name. -->
     <string name="a11y_toggle_calendar_visibility_format">Show calendar <xliff:g id="name" example="Work">%1$s</xliff:g></string>
     <!-- Dialogs (custom reminder, editors): button to add the item being edited. Verb; not postal/e-mail address. -->
     <string name="add">Add</string>

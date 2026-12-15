@@ -3,7 +3,7 @@
     <string name="app_name" translatable="false">YouPipe</string>
 
     <!-- Search bar placeholder hint. Noun, also tab label for search -->
-    <!-- Video item + channel header: subscriber count. %1$s = formatted count e.g. 12K. Keep word subscribers lower case -->
+    <!-- Video item + channel header: subscriber count. {count} = formatted count e.g. 12K. Keep word subscribers lower case -->
     <string name="subscribers_count"><xliff:g id="count" example="12K">%1$s</xliff:g> subscribers</string>
     <!-- Empty state when recommendations empty, prompts user to watch videos to get personalized feed "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="empty_recommendations">Watch videos to get recommendations</string>
@@ -19,48 +19,48 @@
     <string name="empty_downloads">No downloads yet</string>
     <!-- Generic inline loading status text -->
     <string name="loading">Loading…</string>
-    <!-- Video item details: channel | views | time. %1$s = channel name, %2$s = view count e.g. 1.2M views, %3$s = time ago e.g. 2 days ago. Keep pipe separators -->
+    <!-- Video item details: channel | views | time. {channel} = channel name, {views} = view count e.g. 1.2M views, {time} = time ago e.g. 2 days ago. Keep pipe separators -->
     <string name="video_info_format"><xliff:g id="channel" example="Linus Tech Tips">%1$s</xliff:g> | <xliff:g id="views" example="1.2M">%2$s</xliff:g> views | <xliff:g id="time" example="2 days ago">%3$s</xliff:g></string>
-    <!-- Recommendation explanation line: why this video suggested. %1$s = reason e.g. watched similar -->
+    <!-- Recommendation explanation line: why this video suggested. {reason} = reason e.g. watched similar -->
     <string name="recommendation_reason">Why: <xliff:g id="reason" example="watched similar">%1$s</xliff:g></string>
     <!-- Section header for recommendations feed. Noun plural -->
     <string name="label_recommendations">Recommendations</string>
 
     <!-- Time ago: just now (<1 minute). Phrase -->
     <string name="time_ago_just_now">Just now</string>
-    <!-- Time ago: minutes. %1$d = number of minutes -->
+    <!-- Time ago: minutes. {minutes} = number of minutes -->
     <plurals name="time_ago_minutes">
         <item quantity="one"><xliff:g id="minutes" example="5">%1$d</xliff:g> minute ago</item>
         <item quantity="other"><xliff:g id="minutes" example="5">%1$d</xliff:g> minutes ago</item>
     </plurals>
-    <!-- Time ago: hours. %1$d = number of hours -->
+    <!-- Time ago: hours. {hours} = number of hours -->
     <plurals name="time_ago_hours">
         <item quantity="one"><xliff:g id="hours" example="3">%1$d</xliff:g> hour ago</item>
         <item quantity="other"><xliff:g id="hours" example="3">%1$d</xliff:g> hours ago</item>
     </plurals>
-    <!-- Time ago: days. %1$d = number of days -->
+    <!-- Time ago: days. {days} = number of days -->
     <plurals name="time_ago_days">
         <item quantity="one"><xliff:g id="days" example="2">%1$d</xliff:g> day ago</item>
         <item quantity="other"><xliff:g id="days" example="2">%1$d</xliff:g> days ago</item>
     </plurals>
-    <!-- Time ago: months. %1$d = number of months -->
+    <!-- Time ago: months. {months} = number of months -->
     <plurals name="time_ago_months">
         <item quantity="one"><xliff:g id="months" example="6">%1$d</xliff:g> month ago</item>
         <item quantity="other"><xliff:g id="months" example="6">%1$d</xliff:g> months ago</item>
     </plurals>
-    <!-- Time ago: years. %1$d = number of years -->
+    <!-- Time ago: years. {years} = number of years -->
     <plurals name="time_ago_years">
         <item quantity="one"><xliff:g id="years" example="1">%1$d</xliff:g> year ago</item>
         <item quantity="other"><xliff:g id="years" example="1">%1$d</xliff:g> years ago</item>
     </plurals>
 
-    <!-- Short count: thousands. %1$s = number like 12.3, suffix K for thousand. Keep K uppercase -->
+    <!-- Short count: thousands. {number} = number like 12.3, suffix K for thousand. Keep K uppercase -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-char suffix format (<2 literal chars) embedded in composite count strings -->
     <string name="count_k_format"><xliff:g id="number" example="12.3">%1$s</xliff:g>K</string>
-    <!-- Short count: millions. %1$s = number, suffix M -->
+    <!-- Short count: millions. {number} = number, suffix M -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-char suffix format (<2 literal chars) embedded in composite count strings -->
     <string name="count_m_format"><xliff:g id="number" example="1.2">%1$s</xliff:g>M</string>
-    <!-- Short count: billions. %1$s = number, suffix B -->
+    <!-- Short count: billions. {number} = number, suffix B -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-char suffix format (<2 literal chars) embedded in composite count strings -->
     <string name="count_b_format"><xliff:g id="number" example="3.4">%1$s</xliff:g>B</string>
 
@@ -94,13 +94,13 @@
     <string name="chapter">Chapter</string>
     <!-- Button: closed captions toggle. Abbreviation CC -->
     <string name="cc">CC</string>
-    <!-- Video stats format: views | time ago for channel list items. %1$s = views e.g. 1M, %2$s = time ago e.g. 3 days ago -->
+    <!-- Video stats format: views | time ago for channel list items. {views} = views e.g. 1M, {time} = time ago e.g. 3 days ago -->
     <string name="video_stat_format"><xliff:g id="views" example="1M">%1$s</xliff:g> views | <xliff:g id="time" example="3 days ago">%2$s</xliff:g></string>
-    <!-- Video stats format for paid videos, which have no public view count. %1$s = time ago e.g. 3 days ago -->
+    <!-- Video stats format for paid videos, which have no public view count. {time} = time ago e.g. 3 days ago -->
     <string name="video_stat_paid_format">Paid | <xliff:g id="time" example="3 days ago">%1$s</xliff:g></string>
-    <!-- Video byline for paid videos, which have no public view count. %1$s = channel name, %2$s = time ago -->
+    <!-- Video byline for paid videos, which have no public view count. {channel} = channel name, {time} = time ago -->
     <string name="video_info_paid_format"><xliff:g id="channel" example="Linus Tech Tips">%1$s</xliff:g> | Paid | <xliff:g id="time" example="2 days ago">%2$s</xliff:g></string>
-    <!-- Quality with fps and codec. %1$s = quality, %2$d = fps e.g. 60, %3$s = codec -->
+    <!-- Quality with fps and codec. {quality} = quality, {fps} = fps e.g. 60, {codec} = codec -->
     <string name="video_quality_fps_codec"><xliff:g id="quality" example="1080p">%1$s</xliff:g> (<xliff:g id="fps" example="60">%2$d</xliff:g>fps) <xliff:g id="codec" example="avc">%3$s</xliff:g></string>
 
     <!-- Button: subscribe to channel. Verb -->
@@ -155,7 +155,7 @@
     <string name="playlist_empty">No videos in this playlist yet</string>
     <!-- Progress text shown while a shared video is being added to Watch later. Present participle "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="adding_to_watch_later">Adding to Watch later…</string>
-    <!-- Supporting line under a playlist row: video count. %1$d = number of videos -->
+    <!-- Supporting line under a playlist row: video count. {count} = number of videos -->
     <plurals name="playlist_video_count">
         <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> video</item>
         <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> videos</item>
@@ -163,7 +163,7 @@
 
     <!-- Section header: watch history management in settings. Noun "title" here means a heading/title text, not a job title or title deed. -->
     <string name="title_history">History</string>
-    <!-- Selection mode badge: number selected (lowercase s in this variant). %1$s = count e.g. 3 -->
+    <!-- Selection mode badge: number selected (lowercase s in this variant). {count} = count e.g. 3 -->
     <string name="selected_count"><xliff:g id="count" example="3">%1$s</xliff:g> selected</string>
     <!-- Dialog title: clear watch history confirmation. Verb phrase "clear" here means erase/remove what is shown or entered, not cloudless sky. -->
     <string name="clear_history">Clear History</string>
@@ -309,7 +309,7 @@
     <string name="settings_sponsorblock">Sponsor skip &amp; clickbait</string>
     <!-- Settings hub row: data and backup category. Noun phrase with ampersand -->
     <string name="settings_data">Data &amp; Backup</string>
-    <!-- Settings hub summary: how many segment categories are active out of the total. %1$d = active count, %2$d = total -->
+    <!-- Settings hub summary: how many segment categories are active out of the total. {active_count} = active count, {total_count} = total -->
     <plurals name="settings_sponsorblock_summary">
         <item quantity="one"><xliff:g id="active_count" example="1">%1$d</xliff:g> of <xliff:g id="total_count" example="6">%2$d</xliff:g> active</item>
         <item quantity="other"><xliff:g id="active_count" example="4">%1$d</xliff:g> of <xliff:g id="total_count" example="6">%2$d</xliff:g> active</item>
@@ -321,10 +321,10 @@
     <string name="playback_tempo">Tempo</string>
     <!-- Player controls: title of the playback pitch slider. Noun -->
     <string name="playback_pitch">Pitch</string>
-    <!-- Player controls: tempo value as a multiplier. %1$s = value e.g. 1.5. Keep the x suffix -->
+    <!-- Player controls: tempo value as a multiplier. {value} = value e.g. 1.5. Keep the x suffix -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-char suffix format (<2 literal chars) not matchable by manifest regex -->
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>x</string>
-    <!-- Player controls: pitch value as a percentage. %1$d = value e.g. 100. Keep the percent sign -->
+    <!-- Player controls: pitch value as a percentage. {value} = value e.g. 100. Keep the percent sign -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-char suffix format (<2 literal chars) not matchable by manifest regex -->
     <string name="playback_pitch_value"><xliff:g id="value" example="100">%1$d</xliff:g>%%</string>
     <!-- Player controls: checkbox to control pitch independently of tempo (may distort audio). Phrase -->
@@ -350,7 +350,7 @@
 
     <!-- Casting the video to a TV through the MA Cast app. -->
     <!-- Content description for the cast button in the player controls -->
-    <!-- Shown where the video was, once it is playing on the TV instead. %1$s is the TV's name -->
+    <!-- Shown where the video was, once it is playing on the TV instead. {device_name} is the TV's name -->
     <string name="cast_playing_on">Playing on <xliff:g id="device_name" example="Living Room TV">%1$s</xliff:g></string>
     <!-- Button under the "playing on TV" panel -->
     <string name="cast_stop">Stop casting</string>
@@ -385,7 +385,7 @@
     <string name="tv_shelf_for_you">Recommended for you</string>
     <!-- TvPlayerChrome: user sees or taps "Added to Watch later"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="tv_added_to_watch_later">Added to Watch later</string>
-    <!-- No code reference: label "%1$s like" (from name/context). -->
+    <!-- No code reference: label "{count} like" (from name/context). -->
     <plurals name="tv_comment_likes">
         <item quantity="one"><xliff:g id="count" example="1">%1$s</xliff:g> like</item>
         <item quantity="other"><xliff:g id="count" example="1.2K">%1$s</xliff:g> likes</item>

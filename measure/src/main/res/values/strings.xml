@@ -21,7 +21,7 @@
     <!-- CompassContent: warning when the phone is tilted too far for a trustworthy magnetometer bearing. -->
     <string name="compass_tilt_warning">Hold flat for accurate bearing</string>
 
-    <!-- CompassContent: declination readout. %1$s is a signed angle already formatted with a degree sign, e.g. -3.4 degrees. -->
+    <!-- CompassContent: declination readout. {angle} is a signed angle already formatted with a degree sign, e.g. -3.4 degrees. -->
     <string name="compass_declination">Declination <xliff:g id="angle" example="-3.4°">%1$s</xliff:g></string>
 
     <!-- CompassContent: shown instead of declination when there is no location fix, so no declination correction is possible. -->
@@ -107,10 +107,10 @@
     <!-- ArMeasureContent: coaching banner when tracking is good but no surface has been detected yet for placing points. -->
     <string name="ar_tracking_ready_no_surface">Ready — no surface found yet</string>
 
-    <!-- ArReadoutCard: area readout for a closed shape. %1$s is a formatted area with unit, e.g. 2.40 m2. -->
+    <!-- ArReadoutCard: area readout for a closed shape. {area} is a formatted area with unit, e.g. 2.40 m2. -->
     <string name="ar_area">Area <xliff:g id="area" example="2.40 m²">%1$s</xliff:g></string>
 
-    <!-- ArReadoutCard: perimeter readout for a closed shape. %1$s is a formatted length with unit, e.g. 6.20 m. -->
+    <!-- ArReadoutCard: perimeter readout for a closed shape. {length} is a formatted length with unit, e.g. 6.20 m. -->
     <string name="ar_perimeter">Perimeter <xliff:g id="length" example="6.20 m">%1$s</xliff:g></string>
 
     <!-- ArMeasureContent: heading in place of the camera view when AR measuring cannot run at all. -->
@@ -140,7 +140,7 @@
     <!-- ArMeasureContent: button that places a point at the reticle. "Place point" is the tap-to-anchor action, verb phrase. -->
     <string name="ar_place_point">Place point</string>
 
-    <!-- ArReadoutCard: total polyline length readout. %1$s is a formatted length; "Total" is the summed chain length. -->
+    <!-- ArReadoutCard: total polyline length readout. {length} is a formatted length; "Total" is the summed chain length. -->
     <string name="ar_total">Total <xliff:g id="length" example="4.50 m">%1$s</xliff:g></string>
 
     <!-- ArReadoutCard: warning that a closed shape is not flat, so area is unavailable. "Not flat" means not planar/level. -->
@@ -161,7 +161,7 @@
     <!-- ArMeasureContent TrackingBanner: lost tracking did not recover before the timeout. -->
     <string name="ar_lost_timeout">Tracking didn\'t recover</string>
 
-    <!-- ArMeasureContent: chip label for one placed point, %1$d is its 1-based index. "Point" is an AR anchor point, not a decimal point. -->
+    <!-- ArMeasureContent: chip label for one placed point, {index} is its 1-based index. "Point" is an AR anchor point, not a decimal point. -->
     <string name="ar_anchor_point">Point <xliff:g id="index" example="1">%1$d</xliff:g></string>
 
     <!-- SavedMeasurementsContent: empty-state heading when no measurements have been saved yet. -->
@@ -284,40 +284,40 @@
     <!-- MeasureCamera: snackbar shown when CameraX fails to initialise or bind the camera. -->
     <string name="ar_camera_error">Couldn\'t start camera</string>
 
-    <!-- ArMeasureContent: TalkBack description for removing a placed AR point, %1$d is its 1-based index. -->
+    <!-- ArMeasureContent: TalkBack description for removing a placed AR point, {index} is its 1-based index. -->
     <string name="ar_remove_anchor_point">Remove point <xliff:g id="index" example="1">%1$d</xliff:g></string>
 
-    <!-- ArOverlay: TalkBack plurals when the reticle is locked on a hit, %1$d is the number of points already placed. -->
+    <!-- ArOverlay: TalkBack plurals when the reticle is locked on a hit, {count} is the number of points already placed. -->
     <plurals name="ar_overlay_ready">
         <item quantity="one">AR viewfinder ready, <xliff:g id="count" example="1">%1$d</xliff:g> point placed. Tap to place a point.</item>
         <item quantity="other">AR viewfinder ready, <xliff:g id="count" example="3">%1$d</xliff:g> points placed. Tap to place a point.</item>
     </plurals>
 
-    <!-- ArOverlay: TalkBack plurals while tracking is good and searching for a surface, %1$d is points placed. -->
+    <!-- ArOverlay: TalkBack plurals while tracking is good and searching for a surface, {count} is points placed. -->
     <plurals name="ar_overlay_searching">
         <item quantity="one">AR viewfinder searching for a surface, <xliff:g id="count" example="1">%1$d</xliff:g> point placed</item>
         <item quantity="other">AR viewfinder searching for a surface, <xliff:g id="count" example="3">%1$d</xliff:g> points placed</item>
     </plurals>
 
-    <!-- ArOverlay: TalkBack plurals while tracking is scanning or initialising, %1$d is points placed. -->
+    <!-- ArOverlay: TalkBack plurals while tracking is scanning or initialising, {count} is points placed. -->
     <plurals name="ar_overlay_scanning">
         <item quantity="one">AR viewfinder scanning, <xliff:g id="count" example="1">%1$d</xliff:g> point placed</item>
         <item quantity="other">AR viewfinder scanning, <xliff:g id="count" example="3">%1$d</xliff:g> points placed</item>
     </plurals>
 
-    <!-- CompassContent: TalkBack description for the compass dial, %1$s is the formatted heading. -->
+    <!-- CompassContent: TalkBack description for the compass dial, {heading} is the formatted heading. -->
     <string name="compass_dial_description">Compass dial pointing <xliff:g id="heading" example="45° NE">%1$s</xliff:g></string>
 
-    <!-- CompassContent: TalkBack description for the dial with a held bearing, %1$s heading and %2$s held bearing. -->
+    <!-- CompassContent: TalkBack description for the dial with a held bearing, {heading} heading and {held_bearing} held bearing. -->
     <string name="compass_dial_held_description">Compass dial pointing <xliff:g id="heading" example="45° NE">%1$s</xliff:g>, held bearing <xliff:g id="held_bearing" example="90° E">%2$s</xliff:g></string>
 
     <!-- LevelContent: TalkBack state when within level tolerance. "Level" means horizontally level (state), not the tool or a game level. -->
     <string name="level_state_level">Level</string>
 
-    <!-- LevelBubble: TalkBack description for the two-axis flat bubble, %1$s is pitch and %2$s is roll. -->
+    <!-- LevelBubble: TalkBack description for the two-axis flat bubble, {pitch} is pitch and {roll} is roll. -->
     <string name="level_surface_bubble_description">Surface level bubble, pitch <xliff:g id="pitch" example="1.2°">%1$s</xliff:g>, roll <xliff:g id="roll" example="-0.5°">%2$s</xliff:g></string>
 
-    <!-- LevelBubble: TalkBack description for the single-axis edge bubble, %1$s is the edge angle. -->
+    <!-- LevelBubble: TalkBack description for the single-axis edge bubble, {angle} is the edge angle. -->
     <string name="level_edge_bubble_description">Edge level bubble, <xliff:g id="angle" example="0.8°">%1$s</xliff:g></string>
 
     <!-- RulerContent: TalkBack description for the draggable on-screen ruler canvas. -->

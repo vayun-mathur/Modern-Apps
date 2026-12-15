@@ -27,7 +27,7 @@
     <!-- Foreground notification content while AI is working. Shown in notification shade -->
     <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification text shown only in system notification shade -->
     <string name="processing_ai_inference">Processing AI inference&#8230;</string>
-    <!-- Chat error: prefix for AI failure inserted as assistant message. %1$s = error detail, keep "Error:" prefix -->
+    <!-- Chat error: prefix for AI failure inserted as assistant message. {error} = error detail, keep "Error:" prefix -->
     <string name="error_prefix">Error: <xliff:g id="error" example="Timeout">%1$s</xliff:g></string>
     <!-- InferenceService: Error returned via ResultReceiver when intent request has waited >45s in queue and is dropped -->
     <!-- STRING SCREENSHOT EXCEPTION: IPC ResultReceiver error payload returned to calling apps when an intent request expires in queue -->
@@ -78,9 +78,9 @@
     <string name="wake_word_enroll">Enroll &#8220;Hey Assistant&#8221;</string>
     <!-- Enrollment screen: title. Enrollment means teaching the detector the user's voice saying the keyphrase. -->
     <string name="enrollment_title">Enroll wake word</string>
-    <!-- Enrollment screen: instructions; %1$s is the keyphrase text. -->
+    <!-- Enrollment screen: instructions; {keyphrase} is the keyphrase text. -->
     <string name="enrollment_instructions">Say &#8220;<xliff:g id="keyphrase" example="Hey Assistant">%1$s</xliff:g>&#8221; when asked. Each recording is kept only as the detector\'s voice model on this device.</string>
-    <!-- Enrollment screen: progress before a recording; %1$d is the take number, %2$d the total takes. -->
+    <!-- Enrollment screen: progress before a recording; {current} is the take number, {total} the total takes. -->
     <string name="enrollment_progress">Recording <xliff:g id="current" example="1">%1$d</xliff:g> of <xliff:g id="total" example="5">%2$d</xliff:g></string>
     <!-- Enrollment screen: shown while a take is being recorded. -->
     <string name="enrollment_listening">Listening&#8230; say the phrase now</string>

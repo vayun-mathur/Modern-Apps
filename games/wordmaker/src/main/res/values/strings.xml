@@ -3,11 +3,11 @@
     <string name="app_name" translatable="false">Word Maker</string>
     <!-- WordMakerViewModel: Error when loading or generating a level fails. Sentence -->
     <string name="error_parse_level">Couldn\'t load level.</string>
-    <!-- WordMakerModeChooser: Title in casual mode when level number present. %1$d = level number, e.g. 12. Noun phrase -->
+    <!-- WordMakerModeChooser: Title in casual mode when level number present. {level} = level number, e.g. 12. Noun phrase -->
     <string name="level_number">Level <xliff:g id="level" example="12">%1$d</xliff:g></string>
     <!-- WordGameCornerButtons: A11y label of bonus words button (book icon, count badge) opening extra found words not in puzzle. Noun phrase -->
     <string name="bonus_words">Bonus Words</string>
-    <!-- BonusWordsDialog: Title of the dialog listing extra words found that are not in the puzzle; %1$d = how many have been found in this puzzle. Noun phrase -->
+    <!-- BonusWordsDialog: Title of the dialog listing extra words found that are not in the puzzle; {count} = how many have been found in this puzzle. Noun phrase -->
     <plurals name="bonus_words_title">
         <item quantity="one">Bonus Word (<xliff:g id="count" example="1">%1$d</xliff:g>)</item>
         <item quantity="other">Bonus Words (<xliff:g id="count" example="3">%1$d</xliff:g>)</item>
@@ -36,23 +36,23 @@
     <string name="mode_casual">Casual</string>
     <!-- WordMakerModeChooser: Timed, scored competitive game mode label. Adjective -->
     <string name="mode_competitive">Competitive</string>
-    <!-- CompetitiveLobbyScreen / CompetitiveStatusBar: Score display. %1$d = current competitive score integer, e.g. 150. Noun with number -->
+    <!-- CompetitiveLobbyScreen / CompetitiveStatusBar: Score display. {score} = current competitive score integer, e.g. 150. Noun with number -->
     <string name="competitive_score">Score: <xliff:g id="score" example="150">%1$d</xliff:g></string>
     <!-- CompetitiveLobbyScreen: Primary button before first game to start competitive. Verb -->
     <string name="competitive_start">Start</string>
     <!-- CompetitiveLobbyScreen: Label above difficulty dropdown. Noun -->
     <string name="competitive_difficulty">Difficulty</string>
-    <!-- CompetitiveLobbyScreen: Info showing time limit per level for selected difficulty. %1$d = seconds e.g. 45. Noun phrase duration -->
+    <!-- CompetitiveLobbyScreen: Info showing time limit per level for selected difficulty. {seconds} = seconds e.g. 45. Noun phrase duration -->
     <plurals name="competitive_time_limit">
         <item quantity="one"><xliff:g id="seconds" example="45">%1$d</xliff:g> second per level</item>
         <item quantity="other"><xliff:g id="seconds" example="45">%1$d</xliff:g> seconds per level</item>
     </plurals>
-    <!-- CompetitiveLobbyScreen: Result when level solved within time. %1$d = points delta e.g. 50 positive. Celebratory sentence -->
+    <!-- CompetitiveLobbyScreen: Result when level solved within time. {points} = points delta e.g. 50 positive. Celebratory sentence -->
     <plurals name="competitive_solved">
         <item quantity="one">Solved! +<xliff:g id="points" example="50">%1$d</xliff:g> point</item>
         <item quantity="other">Solved! +<xliff:g id="points" example="50">%1$d</xliff:g> points</item>
     </plurals>
-    <!-- CompetitiveLobbyScreen: Result when timer expired. %1$d = points delta negative e.g. -15 or penalized, but displays as positive in string with context. Sentence -->
+    <!-- CompetitiveLobbyScreen: Result when timer expired. {points} = points delta negative e.g. -15 or penalized, but displays as positive in string with context. Sentence -->
     <plurals name="competitive_timed_out">
         <item quantity="one">Time\'s up! <xliff:g id="points" example="-15">%1$d</xliff:g> point</item>
         <item quantity="other">Time\'s up! <xliff:g id="points" example="-15">%1$d</xliff:g> points</item>
@@ -72,7 +72,7 @@
     <!-- LetterChooser (tap mode): A11y label for backspace button deleting the last selected letter. Noun -->
     <string name="cd_backspace">Backspace</string>
 
-    <!-- LetterChooser: TalkBack description of one letter tile on the wheel: %1$s is the letter. Noun phrase -->
+    <!-- LetterChooser: TalkBack description of one letter tile on the wheel: {letter} is the letter. Noun phrase -->
     <string name="letter_tile">Letter <xliff:g id="letter" example="A">%1$s</xliff:g></string>
     <!-- LetterChooser: TalkBack state of a letter tile already added to the word being spelled. Adjective -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on selected wheel tile (no visual UI) -->
@@ -85,22 +85,22 @@
     <!-- CrosswordBoard / BonusWordsDialog: TalkBack action label for tapping a word to show its definition. Verb phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel action description (no visual UI) -->
     <string name="cd_show_definition">Show definition</string>
-    <!-- WordGameScreen: TalkBack live announcement when a submitted word matches a solution word; %1$s = word. Sentence -->
+    <!-- WordGameScreen: TalkBack live announcement when a submitted word matches a solution word; {word} = word. Sentence -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only spoken announcement in invisible 0x0 liveRegion (no visual UI) -->
     <string name="a11y_word_found"><xliff:g id="word" example="CAT">%1$s</xliff:g> found</string>
-    <!-- WordGameScreen: TalkBack live announcement when a submitted word is credited as a bonus word; %1$s = word. Sentence -->
+    <!-- WordGameScreen: TalkBack live announcement when a submitted word is credited as a bonus word; {word} = word. Sentence -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only spoken announcement in invisible 0x0 liveRegion (no visual UI) -->
     <string name="a11y_bonus_word_found"><xliff:g id="word" example="ACT">%1$s</xliff:g> added to bonus words</string>
-    <!-- WordGameScreen: TalkBack live announcement when a submitted word was already found; %1$s = word. Sentence -->
+    <!-- WordGameScreen: TalkBack live announcement when a submitted word was already found; {word} = word. Sentence -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only spoken announcement in invisible 0x0 liveRegion (no visual UI) -->
     <string name="a11y_word_already_found"><xliff:g id="word" example="CAT">%1$s</xliff:g> already found</string>
-    <!-- WordGameScreen: TalkBack live announcement when a submitted word is not valid for the puzzle; %1$s = word. Sentence -->
+    <!-- WordGameScreen: TalkBack live announcement when a submitted word is not valid for the puzzle; {word} = word. Sentence -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only spoken announcement in invisible 0x0 liveRegion (no visual UI) -->
     <string name="a11y_word_invalid"><xliff:g id="word" example="XYZ">%1$s</xliff:g> not in puzzle</string>
-    <!-- WordGameWheel: TalkBack live announcement when a casual level is completed; %1$d = level number. Sentence -->
+    <!-- WordGameWheel: TalkBack live announcement when a casual level is completed; {level} = level number. Sentence -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only spoken announcement in invisible 0x0 liveRegion (no visual UI) -->
     <string name="a11y_level_complete">Level <xliff:g id="level" example="12">%1$d</xliff:g> complete</string>
-    <!-- WordGameCornerButtons: TalkBack state description while the hint button is cooling down; %1$d = seconds left. Phrase -->
+    <!-- WordGameCornerButtons: TalkBack state description while the hint button is cooling down; {seconds} = seconds left. Phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on hint button during cooldown (no visual UI) -->
     <plurals name="a11y_hint_cooldown">
         <item quantity="one">Available in <xliff:g id="seconds" example="1">%1$d</xliff:g> second</item>

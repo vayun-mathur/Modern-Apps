@@ -7,11 +7,11 @@
     <string name="backup_password_prompt">Enter backup password</string>
     <!-- Shared library: UI – BackupButtons: Toast shown when KDBX backup export succeeds. Short success feedback -->
     <string name="backup_export_success">Backup exported</string>
-    <!-- Shared library: UI – BackupButtons: Toast when export fails. %1$s = raw exception message, do not translate placeholder content -->
+    <!-- Shared library: UI – BackupButtons: Toast when export fails. {error} = raw exception message, do not translate placeholder content -->
     <string name="backup_export_failed_format">Backup export failed: <xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
     <!-- Shared library: UI – BackupButtons: Toast when import succeeds, shown just before the app relaunches itself so the restored files take effect. Long duration -->
     <string name="backup_import_success">Backup imported. Restarting…</string>
-    <!-- Shared library: UI – BackupButtons: Toast when import fails. %1$s = raw exception message, do not translate placeholder content -->
+    <!-- Shared library: UI – BackupButtons: Toast when import fails. {error} = raw exception message, do not translate placeholder content -->
     <string name="backup_import_failed_format">Backup import failed: <xliff:g id="error" example="invalid file">%1$s</xliff:g></string>
     <!-- Shared library: UI – TimePickerDialog: Dialog title for time picker, shown in top of picker. Noun phrase, keep short -->
     <string name="time_picker_title">Select time</string>
@@ -45,7 +45,7 @@
     <string name="link_action_unlink">Unlink</string>
     <!-- Shared library: UI – EditorLink: Button to open linked URL in browser via LocalUriHandler. Verb -->
     <string name="link_action_open">Open</string>
-    <!-- Shared library: UI – MarkdownEditor: Toolbar heading dropdown item. %1$s = level number 1-3. Shows in heading selector -->
+    <!-- Shared library: UI – MarkdownEditor: Toolbar heading dropdown item. {level} = level number 1-3. Shows in heading selector -->
     <string name="heading">Heading <xliff:g id="level" example="2">%1$s</xliff:g></string>
     <!-- Shared library: UI – AchievementNotification: Banner title shown when achievement unlocked, auto-dismiss ~4s, tap or swipe up to dismiss; label above achievement name -->
     <string name="achievement_unlocked">Achievement Unlocked!</string>
@@ -170,7 +170,7 @@
     <string name="compass_calibrate_figure_8">Move in a figure 8 to calibrate</string>
     <!-- Shared library: UI - RingtonePicker: label for a ringtone setting left at the system default sound -->
     <string name="ringtone_default">Default</string>
-    <!-- Shared library: UI - RingtonePicker: the system default sound, named. %1$s = the word for "Default", %2$s = the sound's name, e.g. Marimba -->
+    <!-- Shared library: UI - RingtonePicker: the system default sound, named. {default_label} = the word for "Default", {sound_name} = the sound's name, e.g. Marimba -->
     <string name="ringtone_default_named"><xliff:g id="default_label" example="Default">%1$s</xliff:g> (<xliff:g id="sound_name" example="Marimba">%2$s</xliff:g>)</string>
     <!-- Shared library: UI - RingtonePicker: label for a ringtone setting where the user chose no sound -->
     <string name="ringtone_silent">Silent</string>
@@ -215,12 +215,12 @@
     <!-- Shared library: UI – ShareVaultDialog: snackbar after copying the device id. Short confirmation -->
     <string name="share_vault_device_copied">Device ID copied</string>
 
-    <!-- Shared library: UI - HeartsRow: content description of the attempts left on the current board. %1$d = hearts remaining, e.g. 2 -->
+    <!-- Shared library: UI - HeartsRow: content description of the attempts left on the current board. {count} = hearts remaining, e.g. 2 -->
     <plurals name="game_hearts_left">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> heart left</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hearts left</item>
     </plurals>
-    <!-- Shared library: UI - DailyStreakText: consecutive days the player has cleared the daily board. %1$d = days, e.g. 5 -->
+    <!-- Shared library: UI - DailyStreakText: consecutive days the player has cleared the daily board. {days} = days, e.g. 5 -->
     <plurals name="game_daily_streak">
         <item quantity="one"><xliff:g id="days" example="1">%1$d</xliff:g> day streak</item>
         <item quantity="other"><xliff:g id="days" example="5">%1$d</xliff:g> day streak</item>
@@ -239,14 +239,14 @@
     <string name="game_level">Level</string>
     <!-- Shared library: UI - MovesBox: title over the move counter. Noun, plural -->
     <string name="game_moves">Moves</string>
-    <!-- Shared library: UI - MovesBox: fewest moves vs par (optimal count), e.g. Best 12 · Par 10. %1$s = best or a dash if unfinished; %2$d = par. Keep short -->
+    <!-- Shared library: UI - MovesBox: fewest moves vs par (optimal count), e.g. Best 12 · Par 10. {best} = best or a dash if unfinished; {par} = par. Keep short -->
     <string name="game_moves_best_par">Best <xliff:g id="best" example="12">%1$s</xliff:g> · Par <xliff:g id="par" example="10">%2$d</xliff:g></string>
-    <!-- Shared library: UI - MovesBox: what TalkBack reads for the best/par line; the quantity follows the best move count. %1$d = best move count, %2$d = par (optimal move count) -->
+    <!-- Shared library: UI - MovesBox: what TalkBack reads for the best/par line; the quantity follows the best move count. {best} = best move count, {par} = par (optimal move count) -->
     <plurals name="game_moves_best_par_description">
         <item quantity="one">Best <xliff:g id="best" example="1">%1$d</xliff:g> move, par <xliff:g id="par" example="10">%2$d</xliff:g></item>
         <item quantity="other">Best <xliff:g id="best" example="12">%1$d</xliff:g> moves, par <xliff:g id="par" example="10">%2$d</xliff:g></item>
     </plurals>
-    <!-- Shared library: UI - MovesBox: what TalkBack reads for the best/par line before the level has ever been finished. %1$d = par (optimal move count) -->
+    <!-- Shared library: UI - MovesBox: what TalkBack reads for the best/par line before the level has ever been finished. {par} = par (optimal move count) -->
     <string name="game_moves_no_best_par_description">No best yet, par <xliff:g id="par" example="10">%1$d</xliff:g></string>
     <!-- Shared library: UI - LevelPickerBox: shown under the level number once that level has been finished. Verb past participle -->
     <string name="game_completed">Completed</string>
@@ -366,14 +366,14 @@
     <string name="friendly_error_http_rate_limited">Too many requests; try again shortly.</string>
     <!-- Shared library: UI - FriendlyError: HTTP 5xx. Full sentence -->
     <string name="friendly_error_http_server">Server error; try again later.</string>
-    <!-- Shared library: UI - FriendlyError: any other HTTP status. %1$d = status code only, never exception text -->
+    <!-- Shared library: UI - FriendlyError: any other HTTP status. {code} = status code only, never exception text -->
     <string name="friendly_error_http_code">Request failed (HTTP <xliff:g id="code" example="400">%1$d</xliff:g>).</string>
     <!-- Shared library: UI - FriendlyError: response could not be parsed/decoded. Full sentence -->
     <string name="friendly_error_parse">Invalid or unreadable response.</string>
     <!-- Shared library: UI - FriendlyError: fallback for every other failure. Full sentence -->
     <string name="friendly_error_generic">Something went wrong.</string>
-    <!-- Shared library: UI - StateScreens/ErrorState: small correlation id under an error, quoted in reports to find the log line. %1$s = 8-char hex id, e.g. 3f9a1c07 -->
+    <!-- Shared library: UI - StateScreens/ErrorState: small correlation id under an error, quoted in reports to find the log line. {error_id} = 8-char hex id, e.g. 3f9a1c07 -->
     <string name="error_id_format">Error ID: <xliff:g id="error_id" example="3f9a1c07">%1$s</xliff:g></string>
-    <!-- Shared library: UI - SettingsPage/ColorChoice: TalkBack content description for a colour swatch option. %1$s = setting title, %2$d = 1-based option index -->
+    <!-- Shared library: UI - SettingsPage/ColorChoice: TalkBack content description for a colour swatch option. {title} = setting title, {index} = 1-based option index -->
     <string name="color_choice_option_description"><xliff:g id="title" example="Accent color">%1$s</xliff:g>, option <xliff:g id="index" example="1">%2$d</xliff:g></string>
 </resources>

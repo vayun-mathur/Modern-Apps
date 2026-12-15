@@ -36,15 +36,15 @@
     <string name="type_movie">Movie</string>
     <!-- Media card type badge (TvMediaCards); "Series" here means a TV series, not a sequence. -->
     <string name="type_series">Series</string>
-    <!-- TvDetail rating display; %1$.1f is the numeric star rating. -->
+    <!-- TvDetail rating display; {rating} is the numeric star rating. -->
     <string name="rating_value">★ <xliff:g id="rating" example="8.4">%1$.1f</xliff:g></string>
-    <!-- TvDetail metadata; "%1$d min" is duration in minutes, min = minutes not minimum. -->
+    <!-- TvDetail metadata; "{minutes} min" is duration in minutes, min = minutes not minimum. -->
     <string name="runtime_minutes"><xliff:g id="minutes" example="112">%1$d</xliff:g> min</string>
-    <!-- TvSeasonRow label; "Season %1$d" is a TV season number, not a time of year. -->
+    <!-- TvSeasonRow label; "Season {season_number}" is a TV season number, not a time of year. -->
     <string name="season_name">Season <xliff:g id="season_number" example="2">%1$d</xliff:g></string>
-    <!-- TvEpisodeCard label; E%1$d is episode number, %2$s is episode title. -->
+    <!-- TvEpisodeCard label; E{episode_number} is episode number, {episode_title} is episode title. -->
     <string name="episode_title">E<xliff:g id="episode_number" example="4">%1$d</xliff:g> · <xliff:g id="episode_title" example="The Rescue">%2$s</xliff:g></string>
-    <!-- TvMediaCards resume badge; S%1$d E%2$d = season and episode numbers where playback stopped. -->
+    <!-- TvMediaCards resume badge; S{season_number} E{episode_number} = season and episode numbers where playback stopped. -->
     <string name="resume_badge">S<xliff:g id="season_number" example="1">%1$d</xliff:g> E<xliff:g id="episode_number" example="3">%2$d</xliff:g></string>
     <!-- TvHome link to a full section list; "See all" means view all titles, not the verb see alone. -->
     <string name="see_all">See all</string>
@@ -76,8 +76,8 @@
     <string name="detail_failed">Detail failed to load.</string>
     <!-- Browse/search empty state (MediaGridScreen, SearchScreen): nothing to show here yet. -->
     <string name="no_results">Nothing here yet.</string>
-    <!-- SearchScreen: no-results message echoing the query. %1$s is the query -->
-    <!-- SearchScreen empty state echoing the query; %1$s is the search text. -->
+    <!-- SearchScreen: no-results message echoing the query. {query} is the query -->
+    <!-- SearchScreen empty state echoing the query; {query} is the search text. -->
     <string name="no_results_for_query">No results for \"<xliff:g id="query" example="Inception">%1$s</xliff:g>\"</string>
     <!-- ContinueWatching empty state (ContinueWatchingContent): no partly watched titles. -->
     <string name="nothing_in_progress">Nothing in progress yet.</string>
@@ -167,12 +167,12 @@
     <string name="quality">Quality</string>
     <!-- Addon detail label (AddonDetailContent) naming the streaming addon providing the stream. -->
     <string name="addon">Addon</string>
-    <!-- Addon detail text (AddonDetailContent); %1$s is the manifest URL, "Manifest:" is a file label. -->
+    <!-- Addon detail text (AddonDetailContent); {manifest_url} is the manifest URL, "Manifest:" is a file label. -->
     <string name="manifest_value">Manifest: <xliff:g id="manifest_url" example="https://example.com/manifest.json">%1$s</xliff:g></string>
-    <!-- Addon detail text (AddonDetailContent); %1$s is the version string. -->
+    <!-- Addon detail text (AddonDetailContent); {version} is the version string. -->
     <string name="version_value">Version: <xliff:g id="version" example="1.2.0">%1$s</xliff:g></string>
-    <!-- Addon card version text (AddonCard); v%1$s, %1$s is the version, v abbreviates version. -->
-    <!-- STRING SCREENSHOT EXCEPTION: single-character format prefix ("v%1$s") below PreviewStringsManifest 2-literal-char regex floor; rendered on AddonCard -->
+    <!-- Addon card version text (AddonCard); v{version}, {version} is the version, v abbreviates version. -->
+    <!-- STRING SCREENSHOT EXCEPTION: single-character format prefix ("v{version}") below PreviewStringsManifest 2-literal-char regex floor; rendered on AddonCard -->
     <string name="version_prefix">v<xliff:g id="version" example="1.2.0">%1$s</xliff:g></string>
     <!-- Addon detail button (AddonDetailContent) to reload the addon manifest. -->
     <string name="refresh_manifest">Refresh manifest</string>
@@ -195,13 +195,13 @@
     <!-- Addon card state (AddonCard): this addon is not the default. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on AddonCard default-star IconButton (never drawn as visible text and not captured by PreviewStringCapture) -->
     <string name="not_default_addon">Not default addon</string>
-    <!-- Addon card accessibility/action (AddonCard); %1$s addon name, move it up in priority order. -->
+    <!-- Addon card accessibility/action (AddonCard); {addon_name} addon name, move it up in priority order. -->
     <string name="move_addon_up">Move <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g> up</string>
-    <!-- Addon card accessibility/action (AddonCard); %1$s addon name, move it down in priority order. -->
+    <!-- Addon card accessibility/action (AddonCard); {addon_name} addon name, move it down in priority order. -->
     <string name="move_addon_down">Move <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g> down</string>
-    <!-- Addon card action (AddonCard); %1$s is the addon name to refresh. -->
+    <!-- Addon card action (AddonCard); {addon_name} is the addon name to refresh. -->
     <string name="refresh_addon_named">Refresh <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g></string>
-    <!-- Addon card action (AddonCard); %1$s is the addon name to remove. -->
+    <!-- Addon card action (AddonCard); {addon_name} is the addon name to remove. -->
     <string name="remove_addon_named">Remove <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g></string>
     <!-- Addon detail label (AddonDetailContent) for the experimental Netflix addon. -->
     <string name="netflix_experimental">Netflix (experimental)</string>
@@ -209,32 +209,32 @@
     <string name="addon_settings_advanced">Advanced settings (JSON)</string>
     <!-- Addon detail field (AddonDetailContent) holding settings as JSON text. -->
     <string name="settings_json">Settings JSON</string>
-    <!-- AddonsViewModel messenger messages. %1$s is the addon name unless noted. -->
-    <!-- AddonsViewModel toast/message; %1$s addon name was installed. -->
+    <!-- AddonsViewModel messenger messages. {addon_name} is the addon name unless noted. -->
+    <!-- AddonsViewModel toast/message; {addon_name} addon name was installed. -->
     <string name="addon_added">Added <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g></string>
-    <!-- AddonsViewModel message; %1$s addon name, %2$s its version, was installed. -->
+    <!-- AddonsViewModel message; {addon_name} addon name, {version} its version, was installed. -->
     <string name="addon_added_versioned">Added <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g> v<xliff:g id="version" example="1.2.0">%2$s</xliff:g></string>
-    <!-- AddonsViewModel message; %1$s addon name was updated. -->
+    <!-- AddonsViewModel message; {addon_name} addon name was updated. -->
     <string name="addon_updated">Updated <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g></string>
-    <!-- AddonsViewModel message; %1$s addon name, %2$s its version, was updated. -->
+    <!-- AddonsViewModel message; {addon_name} addon name, {version} its version, was updated. -->
     <string name="addon_updated_versioned">Updated <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g> v<xliff:g id="version" example="1.2.0">%2$s</xliff:g></string>
-    <!-- AddonsViewModel message; %1$d is the count of addons refreshed. -->
+    <!-- AddonsViewModel message; {addon_count} is the count of addons refreshed. -->
     <string name="addons_refreshed">Refreshed <xliff:g id="addon_count" example="3">%1$d</xliff:g> addons</string>
-    <!-- AddonsViewModel message; %1$d of %2$d addons failed to refresh. -->
+    <!-- AddonsViewModel message; {failed_count} of {total_count} addons failed to refresh. -->
     <string name="addons_refresh_failed"><xliff:g id="failed_count" example="1">%1$d</xliff:g> of <xliff:g id="total_count" example="3">%2$d</xliff:g> addons failed to refresh</string>
-    <!-- AddonsViewModel message; re-import the .js file to update %1$s addon. -->
+    <!-- AddonsViewModel message; re-import the .js file to update {addon_name} addon. -->
     <string name="addon_reimport_js">Re-import the .js file to update <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g></string>
-    <!-- AddonsViewModel message; %1$s addon was refreshed. -->
+    <!-- AddonsViewModel message; {addon_name} addon was refreshed. -->
     <string name="addon_refreshed">Refreshed <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g></string>
-    <!-- AddonsViewModel message; %1$s addon is no longer installed. -->
+    <!-- AddonsViewModel message; {addon_name} addon is no longer installed. -->
     <string name="addon_no_longer_installed"><xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g> is no longer installed</string>
-    <!-- AddonsViewModel test result; %1$s addon server is reachable. -->
+    <!-- AddonsViewModel test result; {addon_name} addon server is reachable. -->
     <string name="addon_reachable"><xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g> is reachable</string>
-    <!-- AddonsViewModel test result; %1$s works, %2$s is detail/status info. -->
+    <!-- AddonsViewModel test result; {addon_name} works, {status_detail} is detail/status info. -->
     <string name="addon_works"><xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g> works (<xliff:g id="status_detail" example="OK">%2$s</xliff:g>)</string>
-    <!-- AddonsViewModel message; signed out of %1$s service. -->
+    <!-- AddonsViewModel message; signed out of {service_name} service. -->
     <string name="signed_out_of">Signed out of <xliff:g id="service_name" example="StreamHub">%1$s</xliff:g></string>
-    <!-- AddonsViewModel message; signed in to %1$s service. -->
+    <!-- AddonsViewModel message; signed in to {service_name} service. -->
     <string name="signed_in_to">Signed in to <xliff:g id="service_name" example="StreamHub">%1$s</xliff:g></string>
     <!-- AddonsViewModel fallback error (Addon failed) when no specific message is available. -->
     <string name="addon_failed_no_message">Addon failed.</string>
@@ -268,13 +268,13 @@
     <string name="forward_ten_seconds">Forward 10 seconds</string>
     <!-- Player accessibility label (WatchBottomBar) for the playback position slider. -->
     <string name="seek_position">Playback position</string>
-    <!-- WatchControls accessibility description; %1$s is current video quality. -->
+    <!-- WatchControls accessibility description; {quality} is current video quality. -->
     <string name="quality_picker_desc">Video quality: <xliff:g id="quality" example="1080p">%1$s</xliff:g></string>
-    <!-- WatchControls accessibility description; %1$s is current subtitle choice. -->
+    <!-- WatchControls accessibility description; {subtitles} is current subtitle choice. -->
     <string name="subtitles_picker_desc">Subtitles: <xliff:g id="subtitles" example="English">%1$s</xliff:g></string>
-    <!-- WatchControls accessibility description; %1$s is current audio track. -->
+    <!-- WatchControls accessibility description; {audio_track} is current audio track. -->
     <string name="audio_picker_desc">Audio track: <xliff:g id="audio_track" example="English 5.1">%1$s</xliff:g></string>
-    <!-- WatchControls accessibility description; %1$s is current streaming server. -->
+    <!-- WatchControls accessibility description; {server_name} is current streaming server. -->
     <string name="server_picker_desc">Server: <xliff:g id="server_name" example="Primary">%1$s</xliff:g></string>
     <!-- Player control (WatchBottomBar, TvDetailPlay); "Play" here means start/resume video, not a stage play or play a game. -->
     <string name="play">Play</string>
@@ -284,13 +284,13 @@
     <string name="enter_fullscreen">Enter fullscreen</string>
     <!-- Player button (WatchBottomBar) to leave fullscreen video. -->
     <string name="exit_fullscreen">Exit fullscreen</string>
-    <!-- Addon card toggle (AddonCard); %1$s is the addon name to enable/switch on. -->
+    <!-- Addon card toggle (AddonCard); {addon_name} is the addon name to enable/switch on. -->
     <string name="enable_addon_named">Enable <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g></string>
-    <!-- ListsContent action; %1$s is the list name to rename. -->
+    <!-- ListsContent action; {list_name} is the list name to rename. -->
     <string name="rename_list_named">Rename <xliff:g id="list_name" example="Favorites">%1$s</xliff:g></string>
-    <!-- ListsContent action; %1$s is the list name to delete. -->
+    <!-- ListsContent action; {list_name} is the list name to delete. -->
     <string name="delete_list_named">Delete <xliff:g id="list_name" example="Favorites">%1$s</xliff:g></string>
-    <!-- ListsContent action; %1$s is the item title to remove from the list. -->
+    <!-- ListsContent action; {item_title} is the item title to remove from the list. -->
     <string name="remove_item_named">Remove <xliff:g id="item_title" example="Inception">%1$s</xliff:g></string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <!-- Generic Add button (ListsContent, AddAddonDialog, TvAddons); "Add" here means add an item/addon, not add up numbers. -->

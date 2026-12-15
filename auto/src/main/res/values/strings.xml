@@ -9,14 +9,14 @@
     <string name="state_disconnected">Not connected to a car</string>
     <!-- AutoScreen: connection status while the phone-to-car link is being established. -->
     <string name="state_connecting">Connecting…</string>
-    <!-- AutoScreen: connection status projecting the phone UI to the named car. %1$s is the car name from the head unit. -->
+    <!-- AutoScreen: connection status projecting the phone UI to the named car. {car} is the car name from the head unit. -->
     <string name="state_projecting">Projecting to <xliff:g example="Pioneer" id="car">%1$s</xliff:g></string>
     <!-- AutoScreen: connection status when the car head unit refuses this phone. -->
     <string name="state_rejected">Car rejected this phone</string>
 
     <!-- SessionCard: heading for the live projection-session statistics card. -->
     <string name="session_headline">Session</string>
-    <!-- SessionCard: video format line. %1$d width, %2$d height, %3$d fps, %4$d config index. -->
+    <!-- SessionCard: video format line. {width} width, {height} height, {fps} fps, {config} config index. -->
     <string name="session_video">Video <xliff:g example="800" id="width">%1$d</xliff:g>×<xliff:g example="480" id="height">%2$d</xliff:g> @ <xliff:g example="30" id="fps">%3$d</xliff:g> fps, config <xliff:g example="0" id="config">%4$d</xliff:g></string>
     <!-- SessionCard: video value when no video frame has been received yet. -->
     <string name="session_video_none">No video yet</string>
@@ -56,24 +56,24 @@
     <string name="session_input_allowed_no">Held</string>
     <!-- SessionCard: row label for video frames sent versus acknowledgements received. -->
     <string name="session_frames">Frames / acks</string>
-    <!-- SessionCard: frames/acks value. %1$d frames sent, %2$d acks seen. -->
+    <!-- SessionCard: frames/acks value. {frames} frames sent, {acks} acks seen. -->
     <string name="session_frames_value"><xliff:g example="120" id="frames">%1$d</xliff:g> / <xliff:g example="118" id="acks">%2$d</xliff:g></string>
-    <!-- SessionCard/AudioRow: shared numeric count value for session statistics. %1$d is the count. -->
-    <!-- STRING SCREENSHOT EXCEPTION: bare integer format placeholder (%1$d) has no literal characters for red-box matching -->
+    <!-- SessionCard/AudioRow: shared numeric count value for session statistics. {count} is the count. -->
+    <!-- STRING SCREENSHOT EXCEPTION: bare integer format placeholder ({count}) has no literal characters for red-box matching -->
     <string name="session_stat_value"><xliff:g example="3" id="count">%1$d</xliff:g></string>
     <!-- SessionCard: row label counting frame/ack sequence mismatches. -->
     <string name="session_ack_mismatch">Ack mismatches</string>
     <!-- SessionCard: row label for sent versus acked frame rates. -->
     <string name="session_rates">Sent / acked rate</string>
-    <!-- SessionCard: rate value. %1$.1f frames/s sent, %2$.1f acks/s. -->
+    <!-- SessionCard: rate value. {sent_fps} frames/s sent, {ack_fps} acks/s. -->
     <string name="session_rates_value"><xliff:g example="30.0" id="sent_fps">%1$.1f</xliff:g> / <xliff:g example="29.5" id="ack_fps">%2$.1f</xliff:g> fps</string>
     <!-- SessionCard: row label for time since the last acknowledgement. "Ack" here means protocol acknowledgement. -->
     <string name="session_ack_age">Last ack</string>
-    <!-- SessionCard: last-ack value. %1$s is a formatted duration such as "0.4 s". -->
+    <!-- SessionCard: last-ack value. {age} is a formatted duration such as "0.4 s". -->
     <string name="session_ack_age_value"><xliff:g example="0.4 s" id="age">%1$s</xliff:g> ago</string>
-    <!-- SessionCard: fractional-seconds part of the last-ack age. %1$.1f is seconds. -->
+    <!-- SessionCard: fractional-seconds part of the last-ack age. {secs} is seconds. -->
     <string name="session_ack_age_secs"><xliff:g example="0.4" id="secs">%1$.1f</xliff:g> s</string>
-    <!-- SessionCard: whole-seconds part of the last-ack age. %1$d is seconds. -->
+    <!-- SessionCard: whole-seconds part of the last-ack age. {secs} is seconds. -->
     <string name="session_ack_age_secs_whole"><xliff:g example="12" id="secs">%1$d</xliff:g> s</string>
     <!-- SessionCard: last-ack value when no acknowledgement has been seen yet. -->
     <string name="session_ack_age_none">No acks yet</string>
@@ -83,7 +83,7 @@
     <string name="session_value_none">—</string>
     <!-- SessionCard: row label for encode-to-send latency. "Latency" here means encoding delay in the video pipeline. -->
     <string name="session_latency">Encode latency</string>
-    <!-- SessionCard: latency value. %1$d is the rolling mean encode-to-send latency in microseconds. -->
+    <!-- SessionCard: latency value. {latency_us} is the rolling mean encode-to-send latency in microseconds. -->
     <string name="session_latency_value"><xliff:g example="8300" id="latency_us">%1$d</xliff:g> µs</string>
     <!-- SessionCard: row label counting encoder drain events. "Drains" here means encoder output drains, not plumbing. -->
     <string name="session_drains">Encoder drains</string>
@@ -97,22 +97,22 @@
     <string name="session_credential">Certificate</string>
     <!-- SessionCard: certificate value when its expiry date is unknown. -->
     <string name="session_credential_unknown">Expiry unknown</string>
-    <!-- SessionCard: certificate value showing days remaining. %1$d is days left before expiry. -->
+    <!-- SessionCard: certificate value showing days remaining. {days} is days left before expiry. -->
     <plurals name="session_credential_days">
         <item quantity="one"><xliff:g example="120" id="days">%1$d</xliff:g> day left</item>
         <item quantity="other"><xliff:g example="120" id="days">%1$d</xliff:g> days left</item>
     </plurals>
-    <!-- SessionCard: certificate warning when renewal is due soon. %1$d is days left. -->
+    <!-- SessionCard: certificate warning when renewal is due soon. {days} is days left. -->
     <plurals name="session_credential_warning">
         <item quantity="one">Renew soon — <xliff:g example="45" id="days">%1$d</xliff:g> day left</item>
         <item quantity="other">Renew soon — <xliff:g example="45" id="days">%1$d</xliff:g> days left</item>
     </plurals>
-    <!-- SessionCard: certificate warning when expiry is urgent. %1$d is days left. -->
+    <!-- SessionCard: certificate warning when expiry is urgent. {days} is days left. -->
     <plurals name="session_credential_urgent">
         <item quantity="one">Expiring — <xliff:g example="12" id="days">%1$d</xliff:g> day left</item>
         <item quantity="other">Expiring — <xliff:g example="12" id="days">%1$d</xliff:g> days left</item>
     </plurals>
-    <!-- SessionCard: certificate warning when expiry is critical. %1$d is days left; renew the certificate. -->
+    <!-- SessionCard: certificate warning when expiry is critical. {days} is days left; renew the certificate. -->
     <plurals name="session_credential_critical">
         <item quantity="one">Expires in <xliff:g example="3" id="days">%1$d</xliff:g> day — renew certificate</item>
         <item quantity="other">Expires in <xliff:g example="3" id="days">%1$d</xliff:g> days — renew certificate</item>
@@ -160,7 +160,7 @@
     <string name="session_now_playing">Now playing</string>
     <!-- SessionCard: now-playing value when no media has played yet. -->
     <string name="session_now_playing_none">No media yet</string>
-    <!-- SessionCard: now-playing value. %1$s track title, %2$s artist, %3$s playback state (Playing/Paused). -->
+    <!-- SessionCard: now-playing value. {title} track title, {artist} artist, {state} playback state (Playing/Paused). -->
     <string name="session_now_playing_value"><xliff:g example="Midnight City" id="title">%1$s</xliff:g> — <xliff:g example="M83" id="artist">%2$s</xliff:g> (<xliff:g example="Playing" id="state">%3$s</xliff:g>)</string>
     <!-- SessionCard: playback-state value when media is playing. -->
     <string name="session_now_playing_playing">Playing</string>
@@ -179,13 +179,13 @@
     <string name="pairing_usb">USB cable</string>
     <!-- PairingScreen: USB status when no cable is connected. "Detached" here means the cable is unplugged. -->
     <string name="pairing_usb_detached">No cable connected</string>
-    <!-- PairingScreen: USB status waiting for accessory permission. %1$s is the accessory label. -->
+    <!-- PairingScreen: USB status waiting for accessory permission. {accessory} is the accessory label. -->
     <string name="pairing_usb_permission">Waiting for permission <xliff:g id="accessory" example="Pioneer">%1$s</xliff:g></string>
     <!-- PairingScreen: USB status when USB permission was denied. -->
     <string name="pairing_usb_denied">USB permission denied</string>
     <!-- PairingScreen: button to ask again for USB permission. "Ask again" means re-request permission. -->
     <string name="pairing_usb_retry">Ask again</string>
-    <!-- PairingScreen: USB status when the accessory is connected. %1$s is the accessory label. -->
+    <!-- PairingScreen: USB status when the accessory is connected. {accessory} is the accessory label. -->
     <string name="pairing_usb_connected">Connected <xliff:g id="accessory" example="Pioneer">%1$s</xliff:g></string>
     <!-- PairingScreen: USB status when the cable connection is lost/disconnected. -->
     <string name="pairing_usb_lost">Cable disconnected</string>
@@ -242,7 +242,7 @@
     <string name="session_audio_sink_unsupported">Unsupported</string>
     <!-- AudioRow: audio-sink value when the channel is idle (not streaming). -->
     <string name="session_audio_sink_idle">Idle</string>
-    <!-- AudioRow: audio-sink value when streaming. %1$s is the arbitrated gain: Full, Ducked or Muted. -->
+    <!-- AudioRow: audio-sink value when streaming. {gain} is the arbitrated gain: Full, Ducked or Muted. -->
     <string name="session_audio_sink_streaming">Streaming (<xliff:g example="Full" id="gain">%1$s</xliff:g>)</string>
     <!-- AudioRow: gain value at full volume. "Full" here means unattenuated audio gain, not a full container. -->
     <string name="session_audio_gain_full">Full</string>
@@ -256,7 +256,7 @@
     <string name="session_audio_music_captured">Music captured</string>
     <!-- AudioRow: row label for the car microphone channel. "Mic" here means the car microphone input. -->
     <string name="session_audio_mic">Car mic</string>
-    <!-- AudioRow: mic value. %1$d mic turns (voice turns), %2$d acked chunks. "Turn" here means a voice-input turn, not a rotation. -->
+    <!-- AudioRow: mic value. {turns} mic turns (voice turns), {acks} acked chunks. "Turn" here means a voice-input turn, not a rotation. -->
     <plurals name="session_audio_mic_value">
         <item quantity="one"><xliff:g example="2" id="turns">%1$d</xliff:g> turn / <xliff:g example="140" id="acks">%2$d</xliff:g> acked</item>
         <item quantity="other"><xliff:g example="2" id="turns">%1$d</xliff:g> turns / <xliff:g example="140" id="acks">%2$d</xliff:g> acked</item>
@@ -297,21 +297,21 @@
 
     <!-- PinnedAppsScreen/AutoScreen: title for the car dock pin picker. "Dock" here means the car launcher dock bar, not a boat dock. -->
     <string name="pinned_apps_title">Car dock</string>
-    <!-- PinnedAppsScreen: instruction text for pinning apps to the car dock. %1$d is the maximum number of pinned apps. "Pin" means attach to the dock, not a PIN code. -->
+    <!-- PinnedAppsScreen: instruction text for pinning apps to the car dock. {max_apps} is the maximum number of pinned apps. "Pin" means attach to the dock, not a PIN code. -->
     <plurals name="pinned_apps_body">
         <item quantity="one">Pin up to <xliff:g id="max_apps" example="1">%1$d</xliff:g> app to the car dock</item>
         <item quantity="other">Pin up to <xliff:g id="max_apps" example="4">%1$d</xliff:g> apps to the car dock</item>
     </plurals>
-    <!-- PinnedAppsScreen: label showing a pinned app position. %1$d is the 1-based pinned position. -->
+    <!-- PinnedAppsScreen: label showing a pinned app position. {position} is the 1-based pinned position. -->
     <string name="pinned_apps_rank">Pinned <xliff:g id="position" example="1">%1$d</xliff:g></string>
-    <!-- PinnedAppsScreen: text when the car dock is full. %1$d is the maximum number of apps the dock holds. -->
+    <!-- PinnedAppsScreen: text when the car dock is full. {max_apps} is the maximum number of apps the dock holds. -->
     <plurals name="pinned_apps_full">
         <item quantity="one">Dock holds up to <xliff:g id="max_apps" example="1">%1$d</xliff:g> app</item>
         <item quantity="other">Dock holds up to <xliff:g id="max_apps" example="4">%1$d</xliff:g> apps</item>
     </plurals>
-    <!-- PinnedAppsScreen: accessibility action to move an app up in the dock. %1$s is the car app label. -->
+    <!-- PinnedAppsScreen: accessibility action to move an app up in the dock. {app} is the car app label. -->
     <string name="pinned_apps_move_up">Move <xliff:g example="Maps" id="app">%1$s</xliff:g> up</string>
-    <!-- PinnedAppsScreen: accessibility action to move an app down in the dock. %1$s is the car app label. -->
+    <!-- PinnedAppsScreen: accessibility action to move an app down in the dock. {app} is the car app label. -->
     <string name="pinned_apps_move_down">Move <xliff:g example="Maps" id="app">%1$s</xliff:g> down</string>
     <!-- LauncherBottomBar: label/button for the car launcher home. "Home" here means the launcher home screen, not a residence. -->
     <string name="car_dock_home">Car launcher home</string>

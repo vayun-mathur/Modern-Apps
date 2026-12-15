@@ -27,7 +27,7 @@
     <string name="share_note">Share Note</string>
     <!-- NotePage tag row: placeholder of the field that adds a tag to the note. Verb phrase. "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_tag">Add tag</string>
-    <!-- NotePage tag row: accessibility label of the x on a tag chip. %1$s is the tag. "remove" here means remove/delete an item, not move to another place. -->
+    <!-- NotePage tag row: accessibility label of the x on a tag chip. {tag_name} is the tag. "remove" here means remove/delete an item, not move to another place. -->
     <string name="remove_tag">Remove tag <xliff:g id="tag_name" example="work">%1$s</xliff:g></string>
     <!-- NotePage tag row: shown instead of the add field once a note has the maximum number of tags. "tag" here means a label/tag on an item, not the game of tag. -->
     <plurals name="tag_limit_reached">
@@ -37,7 +37,7 @@
     <!-- NotesList filter row: accessibility action for long-pressing a tag chip (opens Rename / Delete). "tag" here means a label/tag on an item, not the game of tag. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onLongClickLabel semantics action on tag filter chips -->
     <string name="tag_options">Tag options</string>
-    <!-- NotesList: empty state when a search matches nothing. %1$s is the query. -->
+    <!-- NotesList: empty state when a search matches nothing. {query} is the query. -->
     <string name="no_results_for">No results for \"<xliff:g id="query" example="groceries">%1$s</xliff:g>\"</string>
     <!-- NotesList: clears the current search from the no-results empty state. "clear" here means erase/remove what is shown or entered, not cloudless sky. -->
     <string name="clear_search">Clear search</string>
@@ -45,11 +45,11 @@
     <string name="rename_tag_title">Rename tag</string>
     <!-- Rename tag dialog: text field label. Noun. "tag" here means a label/tag on an item, not the game of tag. -->
     <string name="tag_name">Tag name</string>
-    <!-- Rename tag dialog: shown when the new name is an existing tag. %1$s is that tag. "tag" here means a label/tag on an item, not the game of tag. -->
+    <!-- Rename tag dialog: shown when the new name is an existing tag. {tag_name} is that tag. "tag" here means a label/tag on an item, not the game of tag. -->
     <string name="rename_tag_merges">Merges into \"<xliff:g id="tag_name" example="work">%1$s</xliff:g>\"</string>
-    <!-- Delete tag dialog: title. %1$s is the tag. "delete" here means permanently delete. -->
+    <!-- Delete tag dialog: title. {tag_name} is the tag. "delete" here means permanently delete. -->
     <string name="delete_tag_title">Delete tag \"<xliff:g id="tag_name" example="work">%1$s</xliff:g>\"?</string>
-    <!-- Delete tag dialog: body. %1$d is how many notes carry the tag. "tag" here means a label/tag on an item, not the game of tag. -->
+    <!-- Delete tag dialog: body. {note_count} is how many notes carry the tag. "tag" here means a label/tag on an item, not the game of tag. -->
     <plurals name="delete_tag_message">
         <item quantity="one">Removes tag from <xliff:g id="note_count" example="1">%1$d</xliff:g> note; note is kept.</item>
         <item quantity="other">Removes tag from <xliff:g id="note_count" example="5">%1$d</xliff:g> notes; notes are kept.</item>

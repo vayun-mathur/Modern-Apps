@@ -40,7 +40,7 @@
     <!-- OfficeDocumentMenuBar File menu: print the document. Verb. -->
     <string name="print_doc">Print</string>
 
-    <!-- GoToSlideDialog: field label with valid range. %1$s is total slide count, e.g. 10. -->
+    <!-- GoToSlideDialog: field label with valid range. {total} is total slide count, e.g. 10. -->
     <string name="slide_number_1">Slide number (1-<xliff:g id="total" example="10">%1$s</xliff:g>)</string>
     <!-- HeaderFooterDialog/Insert menu: page header section label. "Header" here means top-of-page area, not a heading style. -->
     <string name="header">Header</string>
@@ -56,7 +56,7 @@
     <string name="sheet_1">- Sheet</string>
     <!-- FontSizePickerDialog: dialog title for font size. Noun phrase. -->
     <string name="font_size_1">Font Size</string>
-    <!-- SortDialog: label with valid column-index range. %1$s is max index, e.g. 4. -->
+    <!-- SortDialog: label with valid column-index range. {max_index} is max index, e.g. 4. -->
     <string name="column_index_0">Column index (0-<xliff:g id="max_index" example="4">%1$s</xliff:g>)</string>
     <!-- SpreadsheetSections: unfreeze panes action. Opposite of freeze panes; unlock scrolling rows/columns. -->
     <string name="unfreeze">Unfreeze</string>
@@ -76,7 +76,7 @@
     <string name="col">- Col</string>
     <!-- GoToSlideDialog/comments: Go button navigating to the entered target. Verb. -->
     <string name="go">Go</string>
-    <!-- DrawingViews: page indicator. %1$s is current page, %2$s is total pages. -->
+    <!-- DrawingViews: page indicator. {current_page} is current page, {total_pages} is total pages. -->
     <string name="page_of">Page <xliff:g id="current_page" example="2">%1$s</xliff:g> of <xliff:g id="total_pages" example="5">%2$s</xliff:g></string>
     <!-- FootnoteDialog/Insert menu: insert a footnote. Verb phrase. -->
     <string name="insert_footnote">Insert Footnote</string>
@@ -104,7 +104,7 @@
     <string name="rename_sheet">Rename Sheet</string>
     <!-- InsertTableDialog: columns count label. Table/spreadsheet columns, plural noun. -->
     <string name="columns">Columns</string>
-    <!-- SettingsDialog: default font size setting. %1$s is size in points, e.g. 12. -->
+    <!-- SettingsDialog: default font size setting. {size} is size in points, e.g. 12. -->
     <string name="default_font_size_pt">Default Font Size: <xliff:g id="size" example="12">%1$s</xliff:g>pt</string>
     <!-- PresentationViews: add-text-box button with plus. "+ Text" adds a text box, not a text message. -->
     <string name="text">+ Text</string>
@@ -112,7 +112,7 @@
     <string name="row_1">+ Row</string>
     <!-- DrawingViews: empty state for a drawing with no content. -->
     <string name="empty_drawing">Empty drawing</string>
-    <!-- PresentationViews: slide indicator. %1$s is current slide, %2$s is total slides. -->
+    <!-- PresentationViews: slide indicator. {current} is current slide, {total} is total slides. -->
     <string name="slide_of">Slide <xliff:g id="current" example="2">%1$s</xliff:g> of <xliff:g id="total" example="10">%2$s</xliff:g></string>
     <!-- SortDialog: sort-order field label with colon. "Order" here means sorting sequence, not a command or purchase order. -->
     <string name="order">Order:</string>
@@ -186,7 +186,7 @@
     <string name="header_footer">Header &amp; footer…</string>
     <!-- ShareOnlineDialog: recipient device ID field label for sharing. -->
     <string name="recipient_device_id">Recipient device ID</string>
-    <!-- Find/word-count bar: full stats line. %1$s words, %2$s characters, %3$s reading minutes. -->
+    <!-- Find/word-count bar: full stats line. {words} words, {characters} characters, {minutes} reading minutes. -->
     <string name="words_characters_min_read"><xliff:g id="words" example="120">%1$s</xliff:g> words · <xliff:g id="characters" example="650">%2$s</xliff:g> characters · ~<xliff:g id="minutes" example="1">%3$s</xliff:g> min read</string>
     <!-- Presentation views/slide overlays: speaker notes section. Notes for the presenter, not audio speakers. -->
     <string name="speaker_notes">Speaker notes</string>
@@ -213,7 +213,7 @@
     <string name="approve">Approve</string>
     <!-- OfficeOnlineScreens: deny a join request button. Verb; refuse access. -->
     <string name="deny">Deny</string>
-    <!-- OfficeOnlineScreens: join-request line. %1$s is requester, %2$s is document title. -->
+    <!-- OfficeOnlineScreens: join-request line. {requester} is requester, {document_title} is document title. -->
     <string name="request_wants_to_join"><xliff:g id="requester" example="Alex">%1$s</xliff:g> wants to join \"<xliff:g id="document_title" example="Q4 Plan">%2$s</xliff:g>\"</string>
     <!-- MainActivity: toast while sending a join request. In-progress status. -->
     <string name="join_request_sending">Requesting access…</string>
@@ -259,7 +259,7 @@
     <string name="track_changes">Track changes…</string>
     <!-- OfficeExportMenu: export as PowerPoint (.pptx) menu item, with ellipsis. -->
     <string name="powerpoint_pptx">PowerPoint (.pptx)…</string>
-    <!-- OfficeChangesOverlays: tracked-changes title with count. %1$s is number of recorded edits. -->
+    <!-- OfficeChangesOverlays: tracked-changes title with count. {count} is number of recorded edits. -->
     <string name="tracked_changes">Tracked changes (<xliff:g id="count" example="3">%1$s</xliff:g>)</string>
     <!-- Insert menu fields: insert page-number field. Noun phrase. -->
     <string name="page_number">Page number</string>
@@ -311,7 +311,7 @@
     <string name="tsv">TSV…</string>
     <!-- Insert menu: Special character menu item with ellipsis. Opens glyph picker; variant with ellipsis. -->
     <string name="special_character_1">Special character…</string>
-    <!-- OfficeDocumentMenuBar status: short stats line. %1$s words, %2$s chars, %3$s minutes, abbreviated. -->
+    <!-- OfficeDocumentMenuBar status: short stats line. {words} words, {chars} chars, {minutes} minutes, abbreviated. -->
     <string name="words_chars_min"><xliff:g id="words" example="120">%1$s</xliff:g> words · <xliff:g id="chars" example="650">%2$s</xliff:g> chars · ~<xliff:g id="minutes" example="1">%3$s</xliff:g> min</string>
     <!-- OfficeExportMenu: export as Text (.txt) menu item, with ellipsis. Plain text file. -->
     <string name="text_txt">Text (.txt)…</string>
@@ -331,7 +331,7 @@
     <string name="footnote">Footnote…</string>
     <!-- HomeScreen: create a new spreadsheet. "Sheet" here means a new spreadsheet document/worksheet, verb phrase label. -->
     <string name="new_sheet">New Sheet</string>
-    <!-- OfficeCommentsOverlays: Comments header with count. %1$s is comment count. -->
+    <!-- OfficeCommentsOverlays: Comments header with count. {count} is comment count. -->
     <string name="comments_1">Comments (<xliff:g id="count" example="2">%1$s</xliff:g>)</string>
     <!-- ShareOnlineDialog: document name field label. Noun phrase. -->
     <string name="document_name">Document name</string>
@@ -351,7 +351,7 @@
     <string name="enable_online_sharing_1">Enable online sharing</string>
     <!-- OfficeExportMenu: export as LaTeX (.tex) menu item, with ellipsis. -->
     <string name="latex_tex">LaTeX (.tex)…</string>
-    <!-- ShareOnlineDialog: notice of your access level. %1$s is your role, e.g. editor/viewer; only owner can share. -->
+    <!-- ShareOnlineDialog: notice of your access level. {role} is your role, e.g. editor/viewer; only owner can share. -->
     <string name="you_have_access_only_the_owner_can_chang"><xliff:g id="role" example="editor">%1$s</xliff:g> access — only the owner can share.</string>
     <!-- OfficeChangesOverlays: accept all tracked changes button. Verb phrase. -->
     <string name="accept_all">Accept all</string>
@@ -385,9 +385,9 @@
     <string name="delete_row">Delete row</string>
     <!-- DeleteOnlineDocumentDialog: delete online document action in confirmation dialog title/button. Verb phrase; deletes for everyone. -->
     <string name="delete_document">Delete document</string>
-    <!-- DeleteOnlineDocumentDialog: confirmation body for deleting for everyone. %1$s is document title. -->
+    <!-- DeleteOnlineDocumentDialog: confirmation body for deleting for everyone. {document_title} is document title. -->
     <string name="delete_document_message">Delete “<xliff:g id="document_title" example="Q4 Plan">%1$s</xliff:g>” for everyone?</string>
-    <!-- DeleteOnlineDocumentDialog: confirmation body for removing a shared document from your list only. %1$s is document title. -->
+    <!-- DeleteOnlineDocumentDialog: confirmation body for removing a shared document from your list only. {document_title} is document title. -->
     <string name="remove_document_message">Remove “<xliff:g id="document_title" example="Q4 Plan">%1$s</xliff:g>” from your list?</string>
     <!-- OfficeCellFormat number format: General format option. Default cell number format, adjective/noun; not general in other senses. -->
     <string name="general">General</string>
@@ -479,15 +479,15 @@
     <string name="number_2_dp">Number (2 dp)</string>
     <!-- Cell/text format alignment: centre-align option. "Center" here means align in the middle (US spelling in source), not a place/centre building. -->
     <string name="center">Center</string>
-    <!-- OfficeViewModelDocuments/Export: toast/status when saving fails. %1$s is the error reason; Save means write the document to storage. -->
+    <!-- OfficeViewModelDocuments/Export: toast/status when saving fails. {error} is the error reason; Save means write the document to storage. -->
     <string name="save_failed">Save failed: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
 
     <!-- OfficeCommentsOverlays: fallback author name Anonymous for a comment/annotation author. Noun/adjective. -->
     <string name="anonymous">Anonymous</string>
-    <!-- OfficeCommentsOverlays: annotation line combining author and date. %1$s author, %2$s date suffix or empty. -->
-    <!-- STRING SCREENSHOT EXCEPTION: Pure placeholder concatenation template (%1$s%2$s) with zero literal text -->
+    <!-- OfficeCommentsOverlays: annotation line combining author and date. {author} author, {date_suffix} date suffix or empty. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Pure placeholder concatenation template ({author}{date_suffix}) with zero literal text -->
     <string name="annotation_author_date"><xliff:g id="author" example="Anonymous">%1$s</xliff:g><xliff:g id="date_suffix" example=" · 2024-01-01">%2$s</xliff:g></string>
-    <!-- OfficeChangesOverlays: tracked-change line. %1$s change type, %2$s author, %3$s date suffix or empty. -->
+    <!-- OfficeChangesOverlays: tracked-change line. {change_type} change type, {author} author, {date_suffix} date suffix or empty. -->
     <string name="tracked_change_author_date"><xliff:g id="change_type" example="Insertion">%1$s</xliff:g> · <xliff:g id="author" example="Unknown">%2$s</xliff:g><xliff:g id="date_suffix" example=" · 2024-01-01">%3$s</xliff:g></string>
 
     <!-- Settings/find/online: ON toggle/state label, uppercase. Switched on; adjective, not the preposition on. -->
@@ -530,7 +530,7 @@
     <string name="word_1">☐ Word</string>
     <!-- OfficeDocumentPane presence: typing-indicator suffix for a collaborator. A collaborator is typing text; suffix with leading space. -->
     <string name="typing"> (typing…)</string>
-    <!-- OfficeDocumentPane presence bar: Online presence line. %1$s is collaborator presence, e.g. name and location in doc. -->
+    <!-- OfficeDocumentPane presence bar: Online presence line. {presence} is collaborator presence, e.g. name and location in doc. -->
     <string name="online_1">Online: <xliff:g id="presence" example="Alice · Sheet1">%1$s</xliff:g></string>
     <!-- OfficePageSetupOverlays: selected Portrait orientation option with bullet. Page taller than wide; not a portrait picture. -->
     <string name="portrait">● Portrait</string>

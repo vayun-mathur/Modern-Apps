@@ -89,7 +89,7 @@
     <string name="settings_motion_photo">Motion photo</string>
     <!-- SettingsPage: Off entry of the single motion-photo dropdown -->
     <string name="settings_motion_photo_off">Off</string>
-    <!-- Motion-Photo duration: clip length in seconds. %1$d = seconds -->
+    <!-- Motion-Photo duration: clip length in seconds. {seconds} = seconds -->
     <plurals name="motion_duration">
         <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> second</item>
         <item quantity="other"><xliff:g id="seconds" example="3">%1$d</xliff:g> seconds</item>
@@ -120,20 +120,20 @@
     <string name="copy_text">Copy</string>
     <!-- WifiQrCard: button to connect to the scanned WiFi network. Verb. -->
     <string name="connect_to_wifi">Connect to WiFi</string>
-    <!-- WifiQrCard: suggestion accepted; system will prompt to join. %1$s = SSID -->
+    <!-- WifiQrCard: suggestion accepted; system will prompt to join. {ssid} = SSID -->
     <string name="wifi_connect_suggested">Connecting to <xliff:g id="ssid" example="HomeNet">%1$s</xliff:g>…</string>
-    <!-- WifiQrCard: this app already suggested the same network. %1$s = SSID -->
+    <!-- WifiQrCard: this app already suggested the same network. {ssid} = SSID -->
     <string name="wifi_already_suggested"><xliff:g id="ssid" example="HomeNet">%1$s</xliff:g> is already suggested</string>
-    <!-- WifiQrCard: suggestion unavailable, WiFi settings opened instead. %1$s = SSID -->
+    <!-- WifiQrCard: suggestion unavailable, WiFi settings opened instead. {ssid} = SSID -->
     <string name="wifi_connect_use_settings">Join <xliff:g id="ssid" example="HomeNet">%1$s</xliff:g> from WiFi settings</string>
-    <!-- WifiQrCard: connecting failed outright. %1$s = SSID -->
+    <!-- WifiQrCard: connecting failed outright. {ssid} = SSID -->
     <string name="wifi_connect_failed">Could not connect to <xliff:g id="ssid" example="HomeNet">%1$s</xliff:g></string>
     <!-- CameraScreen overlay pill: bound session has no analysis stream, so viewfinder cannot look for QR codes -->
     <string name="qr_scanning_paused">QR scanning paused</string>
 
     <!-- Shown when ISO values not available. Abbreviation for Not Available -->
     <string name="not_available">N/A</string>
-    <!-- ShutterRow overlay: counts burst shots taken while holding shutter. %1$d = shot count. Shot means a single photo -->
+    <!-- ShutterRow overlay: counts burst shots taken while holding shutter. {count} = shot count. Shot means a single photo -->
     <string name="burst_count">Burst <xliff:g id="count" example="12">%1$d</xliff:g></string>
 
     <!-- CameraScreen overlay pill: auto-exposure and auto-focus locked after long press on preview -->
@@ -144,7 +144,7 @@
 
     <!-- Generic auto option for ISO / exposure / flash etc. Noun/adjective. "Auto" here means automatic, not a car -->
     <string name="auto">Auto</string>
-    <!-- CameraPreviewOverlays: live night-extension strength in preview. "Night %1$s%%" means night processing strength, not time -->
+    <!-- CameraPreviewOverlays: live night-extension strength in preview. "Night {percent}%%" means night processing strength, not time -->
     <string name="night_2">Night <xliff:g id="percent" example="50">%1$s</xliff:g>%%</string>
 
     <!-- CameraPreviewBox: session bind failed after retries, shown over the black preview -->
@@ -223,7 +223,7 @@
     <string name="a11y_reset_shutter_speed">Reset shutter speed to auto</string>
     <!-- Accessibility: button to reset ISO back to automatic -->
     <string name="a11y_reset_iso">Reset ISO to auto</string>
-    <!-- Accessibility: zoom control label showing current zoom level. %1$s = zoom factor, e.g. 2x -->
+    <!-- Accessibility: zoom control label showing current zoom level. {zoom_factor} = zoom factor, e.g. 2x -->
     <string name="a11y_zoom_level">Zoom <xliff:g id="zoom_factor" example="2x">%1$s</xliff:g></string>
     <!-- Accessibility/error: label when the capture output destination is invalid. Capture means the photo/video being taken -->
     <string name="a11y_invalid_capture_output">Invalid capture output destination</string>

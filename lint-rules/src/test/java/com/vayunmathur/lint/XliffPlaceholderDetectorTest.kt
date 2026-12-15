@@ -71,4 +71,22 @@ class XliffPlaceholderDetectorTest : LintDetectorTest() {
             .run()
             .expectErrorCount(2)
     }
+
+    fun testRawFormatSpecifierInCommentFails() {
+        lint()
+            .files(
+                xml(
+                    "src/main/res/values/strings.xml",
+                    """
+                    <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+                        <!-- Button label: %1${'$'}d is the count. -->
+                        <string name="updates">Update all (<xliff:g id="count" example="3">%1${'$'}d</xliff:g>)</string>
+                    </resources>
+                    """.trimIndent(),
+                ),
+            )
+            .skipTestModes(TestMode.SUPPRESSIBLE)
+            .run()
+            .expectErrorCount(1)
+    }
 }

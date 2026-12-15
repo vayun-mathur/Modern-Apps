@@ -33,12 +33,12 @@
     <string name="stock_passes">Stock passes</string>
     <!-- GameConfigDialog / KlondikeBoard: Spoken label for unlimited passes through the stock (shown as ∞), incl. empty stock. Noun phrase -->
     <string name="passes_unlimited">Unlimited passes</string>
-    <!-- GameConfigDialog: Spoken label of a Klondike option allowing %1$d passes through the stock (shown as the bare number). Noun phrase -->
+    <!-- GameConfigDialog: Spoken label of a Klondike option allowing {count} passes through the stock (shown as the bare number). Noun phrase -->
     <plurals name="passes_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> pass</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> passes</item>
     </plurals>
-    <!-- KlondikeBoard: Spoken label of the empty stock (shown as ↻ and the count): %1$d more passes through the stock are allowed. Noun phrase -->
+    <!-- KlondikeBoard: Spoken label of the empty stock (shown as ↻ and the count): {count} more passes through the stock are allowed. Noun phrase -->
     <plurals name="stock_passes_left">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> pass left</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> passes left</item>
@@ -51,7 +51,7 @@
 
     <!-- HomeScreen: Label under won/played ratio on per-mode stat card. Verb past -->
     <string name="won">won</string>
-    <!-- SpiderBoard: Top bar progress indicator for completed suits. %1$s = completed suits count string e.g. 2, always out of 8 -->
+    <!-- SpiderBoard: Top bar progress indicator for completed suits. {completed} = completed suits count string e.g. 2, always out of 8 -->
     <string name="completed_8">Completed: <xliff:g id="completed" example="2">%1$s</xliff:g>/8</string>
 
     <!-- SettingsScreen: Label for the row choosing how suits are coloured on the card faces. Noun phrase -->
@@ -147,11 +147,11 @@
         <item quantity="one">Deal from stock, <xliff:g id="count" example="1">%1$d</xliff:g> deal left</item>
         <item quantity="other">Deal from stock, <xliff:g id="count" example="5">%1$d</xliff:g> deals left</item>
     </plurals>
-    <!-- FoundationSlot: Spoken label for an empty foundation (suit pile built Ace to King, not a base). %1$s = suit name. Noun phrase -->
+    <!-- FoundationSlot: Spoken label for an empty foundation (suit pile built Ace to King, not a base). {suit} = suit name. Noun phrase -->
     <string name="foundation_empty_suit">Empty <xliff:g id="suit" example="Hearts">%1$s</xliff:g> foundation</string>
-    <!-- FreeCellSlot: Spoken label for an empty free cell (temporary card-holding slot). %1$d = 1-based slot number. Noun phrase -->
+    <!-- FreeCellSlot: Spoken label for an empty free cell (temporary card-holding slot). {number} = 1-based slot number. Noun phrase -->
     <string name="freecell_empty">Empty free cell <xliff:g id="number" example="1">%1$d</xliff:g></string>
-    <!-- TableauColumn / FreeCellTableauColumn: Spoken label for an empty tableau column. %1$d = 1-based column number. Noun phrase -->
+    <!-- TableauColumn / FreeCellTableauColumn: Spoken label for an empty tableau column. {number} = 1-based column number. Noun phrase -->
     <string name="tableau_empty">Empty column <xliff:g id="number" example="1">%1$d</xliff:g></string>
     <!-- GameConfigDialog / WinOverlay / HomeScreen: button returning to the previous screen, not the rear. Adverb -->
     <string name="back">Back</string>

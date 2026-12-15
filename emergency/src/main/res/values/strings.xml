@@ -42,7 +42,7 @@
     <!-- Edit screen hint before a self-contact is picked. 'Fills' verb: picking one auto-fills name and postal address. -->
     <string name="owner_identity_empty">Fills your name and address</string>
 
-    <!-- Owner address dialog title; %1$s is the contact's name. Noun phrase asking which postal address of that person to save. -->
+    <!-- Owner address dialog title; {name} is the contact's name. Noun phrase asking which postal address of that person to save. -->
     <string name="owner_address_chooser_title">Address for <xliff:g id="name" example="Sam Rivera">%1$s</xliff:g></string>
 
     <!-- Edit screen error when the picked self-contact cannot be read. Past-failure statement shown to the user. -->
@@ -84,13 +84,13 @@
     <!-- Contacts-permission rationale body in Edit. Explanation: access is needed to pick people as emergency contacts. -->
     <string name="contacts_permission_hint">Needed to pick emergency contacts</string>
 
-    <!-- SOS screen countdown subtitle; %1$s is the number, %2$d seconds left. 'Calling X in N' means the call starts after the countdown. -->
+    <!-- SOS screen countdown subtitle; {number} is the number, {seconds} seconds left. 'Calling X in N' means the call starts after the countdown. -->
     <string name="sos_subtitle">Calling <xliff:g id="number" example="911">%1$s</xliff:g> in <xliff:g id="seconds" example="5">%2$d</xliff:g></string>
 
     <!-- Cancel button on the SOS screen/notification and the owner-address dialog. 'Cancel' verb: stop the call or close without saving. -->
     <string name="sos_cancel">Cancel</string>
 
-    <!-- SOS countdown notification text; %1$s is the number. Present-progressive statement: the call is about to be placed. -->
+    <!-- SOS countdown notification text; {number} is the number. Present-progressive statement: the call is about to be placed. -->
     <!-- STRING SCREENSHOT EXCEPTION: SOS countdown system notification body (SosNotifications), never in app Compose UI -->
     <string name="sos_notification_text">Calling <xliff:g id="number" example="911">%1$s</xliff:g></string>
 
@@ -138,10 +138,10 @@
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel semantics action; not rendered as visible text or contentDescription -->
     <string name="dismiss_error">Dismiss</string>
 
-    <!-- Accessibility description for removing a contact; %1$s is the person's name. 'Remove X' verb phrase spoken by screen readers. -->
+    <!-- Accessibility description for removing a contact; {name} is the person's name. 'Remove X' verb phrase spoken by screen readers. -->
     <string name="remove_contact_description">Remove <xliff:g id="name" example="Alex Rivera">%1$s</xliff:g></string>
 
-    <!-- Accessibility description for cancelling SOS; %1$s is the number. Verb phrase: stop the emergency call to that number. -->
+    <!-- Accessibility description for cancelling SOS; {number} is the number. Verb phrase: stop the emergency call to that number. -->
     <string name="sos_cancel_description">Cancel emergency call to <xliff:g id="number" example="911">%1$s</xliff:g></string>
 
     <!-- Accessibility click label on an address row in the owner-address dialog. 'Select' verb: choose this postal address. -->

@@ -7,6 +7,6 @@
     <string name="daily_reminder_channel_description">A daily nudge when you haven\'t played today\'s puzzle.</string>
     <!-- DailyPuzzleReminder notification title; 'waiting' = ready for the player and still unfinished, 'Today's puzzle' = the daily challenge. -->
     <string name="daily_reminder_title">Today\'s puzzle is waiting</string>
-    <!-- DailyPuzzleReminder notification body; %1$s = host game name (e.g. Wordmaker), 'finished' = completed the puzzle, not merely stopped playing. -->
+    <!-- DailyPuzzleReminder notification body; {app_name} = host game name (e.g. Wordmaker), 'finished' = completed the puzzle, not merely stopped playing. -->
     <string name="daily_reminder_text">You haven\'t finished today\'s <xliff:g id="app_name" example="Wordmaker">%1$s</xliff:g> puzzle yet.</string>
 </resources>

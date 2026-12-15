@@ -31,7 +31,7 @@
     <string name="albums_empty">No albums yet</string>
     <!-- Fallback album name for photos with no MediaStore bucket (rows predating the album column, or bucket-less MediaStore rows). Noun -->
     <string name="albums_unknown">Unknown</string>
-    <!-- Subtitle per album grid cell showing photo count. %1$d = count -->
+    <!-- Subtitle per album grid cell showing photo count. {count} = count -->
     <plurals name="album_photo_count">
         <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> photo</item>
         <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> photos</item>
@@ -60,12 +60,12 @@
     <string name="album_rename">Rename</string>
     <!-- Overflow menu item / confirm button to delete the current album. Verb -->
     <string name="album_delete">Delete album</string>
-    <!-- Delete-album confirmation body. Photos are kept; only the album grouping is removed. %1$s = album name -->
+    <!-- Delete-album confirmation body. Photos are kept; only the album grouping is removed. {name} = album name -->
     <string name="album_delete_confirm">Remove \"<xliff:g id="name" example="Beach">%1$s</xliff:g>\"? Photos stay in your library.</string>
     <!-- Generic cancel button in dialogs. Verb -->
     <string name="action_cancel">Cancel</string>
 
-    <!-- Generic selection count badge in TopAppBar of Gallery, SecureFolder, Trash. %1$d = number selected -->
+    <!-- Generic selection count badge in TopAppBar of Gallery, SecureFolder, Trash. {count} = number selected -->
     <plurals name="items_selected">
         <item quantity="one"><xliff:g id="count" example="5">%1$d</xliff:g> selected</item>
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> selected</item>
@@ -74,17 +74,17 @@
     <string name="vault_viewer_decrypt_failed">Couldn\'t open this item</string>
     <!-- Vault viewer message when the item no longer exists in the vault. Sentence -->
     <string name="vault_viewer_not_found">Item not in Secure Folder</string>
-    <!-- Gallery grouping header: month + year. %1$s = month name e.g. January, %2$d = year e.g. 2024 -->
-    <!-- STRING SCREENSHOT EXCEPTION: format-only "%1$s %2$d" header rendered in 1-gallery has fewer than 2 literal chars so PreviewStringsManifest cannot pattern-match it -->
+    <!-- Gallery grouping header: month + year. {month} = month name e.g. January, {year} = year e.g. 2024 -->
+    <!-- STRING SCREENSHOT EXCEPTION: format-only "{month} {year}" header rendered in 1-gallery has fewer than 2 literal chars so PreviewStringsManifest cannot pattern-match it -->
     <string name="month_year_format"><xliff:g id="month" example="January">%1$s</xliff:g> <xliff:g id="year" example="2024">%2$d</xliff:g></string>
-    <!-- Gallery progress when query empty: percent of photos processed. %1$d = percent 0-100, %% literal percent sign -->
+    <!-- Gallery progress when query empty: percent of photos processed. {percent} = percent 0-100, %% literal percent sign -->
     <string name="of_photos_processed"><xliff:g id="percent" example="45">%1$d</xliff:g>%% of photos processed</string>
-    <!-- Gallery progress: visual search embedding index progress. %1$d = done, %2$d = total -->
+    <!-- Gallery progress: visual search embedding index progress. {done} = done, {total} = total -->
     <plurals name="photos_indexed_for_visual_search">
         <item quantity="one"><xliff:g id="done" example="120">%1$d</xliff:g> / <xliff:g id="total" example="500">%2$d</xliff:g> photo indexed for visual search</item>
         <item quantity="other"><xliff:g id="done" example="120">%1$d</xliff:g> / <xliff:g id="total" example="500">%2$d</xliff:g> photos indexed for visual search</item>
     </plurals>
-    <!-- Gallery progress: text search OCR index progress. %1$d = done, %2$d = total -->
+    <!-- Gallery progress: text search OCR index progress. {done} = done, {total} = total -->
     <plurals name="photos_indexed_for_text_search">
         <item quantity="one"><xliff:g id="done" example="120">%1$d</xliff:g> / <xliff:g id="total" example="500">%2$d</xliff:g> photo indexed for text search</item>
         <item quantity="other"><xliff:g id="done" example="120">%1$d</xliff:g> / <xliff:g id="total" example="500">%2$d</xliff:g> photos indexed for text search</item>
@@ -95,7 +95,7 @@
     <string name="people_empty">No people found yet</string>
     <!-- Subtitle while face grouping still running -->
     <string name="people_scanning">Grouping faces…</string>
-    <!-- Linear progress text for face indexing. %1$d = processed, %2$d = total -->
+    <!-- Linear progress text for face indexing. {processed} = processed, {total} = total -->
     <string name="face_indexing_progress">Indexing <xliff:g id="processed" example="20">%1$d</xliff:g> / <xliff:g id="total" example="100">%2$d</xliff:g></string>
     <!-- Empty state when the face-grouping model is not installed -->
     <string name="people_model_missing">Face grouping unavailable</string>
@@ -107,27 +107,27 @@
     <string name="people_hide">Hide person</string>
     <!-- Overflow action / confirmation title: delete a person cluster and its face assignments. Verb -->
     <string name="people_delete">Delete person</string>
-    <!-- Confirmation body for deleting a person cluster. %1$s = person name -->
+    <!-- Confirmation body for deleting a person cluster. {name} = person name -->
     <string name="people_delete_confirm">Remove \"<xliff:g id="name" example="Ada">%1$s</xliff:g>\"? Your photos won\'t be deleted.</string>
-    <!-- Photo detail badge: number of people in this photo. Plural handling. %1$d = count -->
+    <!-- Photo detail badge: number of people in this photo. Plural handling. {count} = count -->
     <plurals name="people_in_photo">
         <!-- Singular: one person in photo -->
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> person</item>
         <!-- Plural: multiple people in photo -->
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> people</item>
     </plurals>
-    <!-- Subtitle under a person grid cell showing how many photos feature them. %1$d = count -->
+    <!-- Subtitle under a person grid cell showing how many photos feature them. {count} = count -->
     <plurals name="people_photo_count">
         <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> photo</item>
         <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> photos</item>
     </plurals>
-    <!-- Metadata row: capture date label. %1$s = formatted date e.g. Jan 5 2024 -->
+    <!-- Metadata row: capture date label. {date} = formatted date e.g. Jan 5 2024 -->
     <string name="taken_on">Taken on: <xliff:g id="date" example="Jan 5, 2024">%1$s</xliff:g></string>
-    <!-- Metadata row: reverse geocoded location. %1$s = place name -->
+    <!-- Metadata row: reverse geocoded location. {place} = place name -->
     <string name="location">Location: <xliff:g id="place" example="Paris, France">%1$s</xliff:g></string>
-    <!-- Metadata row: image resolution. %1$d = width e.g. 4000, %2$d = height e.g. 3000, keep 'x' separator -->
+    <!-- Metadata row: image resolution. {width} = width e.g. 4000, {height} = height e.g. 3000, keep 'x' separator -->
     <string name="resolution">Resolution: <xliff:g id="width" example="4000">%1$d</xliff:g> x <xliff:g id="height" example="3000">%2$d</xliff:g></string>
-    <!-- Metadata row: file size on disk. %1$s = formatted size e.g. 2.5 MB -->
+    <!-- Metadata row: file size on disk. {size} = formatted size e.g. 2.5 MB -->
     <string name="file_size">Size: <xliff:g id="size" example="2.5 MB">%1$s</xliff:g></string>
     <!-- Metadata overlay placeholder while reverse geocoding pending. Verb present participle -->
     <string name="detecting">Detecting…</string>
@@ -210,7 +210,7 @@
     <string name="rotate_90">Rotate 90°</string>
     <!-- Tool name: rotate / straighten. Verb -->
     <string name="rotate">Rotate</string>
-    <!-- Hint for selection combine mode: how to add points. %1$s = current mode e.g. New. Keep colon -->
+    <!-- Hint for selection combine mode: how to add points. {mode} = current mode e.g. New. Keep colon -->
     <string name="tap_to_add_points">Tap to add points (<xliff:g id="mode" example="New">%1$s</xliff:g>)</string>
     <!-- Slider/tool: edge softness/feather of selection. Noun phrase -->
     <string name="edge_softness">Edge softness</string>
@@ -483,7 +483,7 @@
     <string name="setting_wallpaper">Setting wallpaper…</string>
     <!-- Success snackbar after wallpaper applied. Exclamation -->
     <string name="wallpaper_set_success">Wallpaper applied!</string>
-    <!-- Failure snackbar when wallpaper setting failed. Sentence with error detail placeholder %1$s -->
+    <!-- Failure snackbar when wallpaper setting failed. Sentence with error detail placeholder {error} -->
     <string name="wallpaper_set_failed">Failed to set wallpaper: <xliff:g id="error" example="IO error">%1$s</xliff:g></string>
     <!-- Error when full-res image cannot be decoded for wallpaper. Sentence -->
     <string name="wallpaper_load_failed">Failed to load image</string>
@@ -577,9 +577,9 @@
     <string name="draw_tool_eraser">Eraser</string>
     <!-- Content description for drawing toolbar text tool. Noun -->
     <string name="draw_tool_text">Text</string>
-    <!-- Content description for layer visibility toggle button. %1$s = layer name -->
+    <!-- Content description for layer visibility toggle button. {name} = layer name -->
     <string name="layer_toggle_visibility">Toggle visibility for <xliff:g id="name" example="Layer 1">%1$s</xliff:g></string>
-    <!-- Content description for a color swatch button. %1$d = 1-based swatch number -->
+    <!-- Content description for a color swatch button. {index} = 1-based swatch number -->
     <string name="color_swatch">Color <xliff:g id="index" example="1">%1$d</xliff:g></string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <!-- Editor button: apply the current adjustment or tool. Verb -->

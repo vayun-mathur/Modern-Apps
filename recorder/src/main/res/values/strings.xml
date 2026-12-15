@@ -52,12 +52,12 @@
     <string name="playback_state_paused">Paused</string>
     <!-- Used as: content description for the seek slider on the detail player; sense: playback position within the saved audio. -->
     <string name="playback_position">Playback position</string>
-    <!-- Used as: seek-slider value text on the detail player; %1$s = current playback position, %2$s = total duration (both formatted). -->
+    <!-- Used as: seek-slider value text on the detail player; {position} = current playback position, {duration} = total duration (both formatted). -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (Slider valueFormatter) on the seek slider, never rendered visually -->
     <string name="playback_position_state"><xliff:g id="position" example="01:15">%1$s</xliff:g> of <xliff:g id="duration" example="03:40">%2$s</xliff:g></string>
-    <!-- Used as: accessibility text for elapsed time in capture card and player; %1$s = formatted elapsed duration; sense varies by caller (capture/playback). -->
+    <!-- Used as: accessibility text for elapsed time in capture card and player; {elapsed} = formatted elapsed duration; sense varies by caller (capture/playback). -->
     <string name="elapsed_time_description">Elapsed <xliff:g id="elapsed" example="01:15">%1$s</xliff:g></string>
-    <!-- Used as: accessibility text for the total length on the detail player; %1$s = formatted total duration of the saved recording. -->
+    <!-- Used as: accessibility text for the total length on the detail player; {duration} = formatted total duration of the saved recording. -->
     <string name="total_duration_description">Total duration <xliff:g id="duration" example="03:40">%1$s</xliff:g></string>
     <!-- Used as: title of the rename dialog; sense: rename recording = change the recording's title (dialog header). -->
     <string name="rename_recording">Rename recording</string>
@@ -69,7 +69,7 @@
     <string name="cancel">Cancel</string>
     <!-- Used as: title of the delete confirmation dialog; sense: delete recording = permanently remove that recording (dialog header). -->
     <string name="delete_recording">Delete recording</string>
-    <!-- Used as: body of the delete confirmation dialog; %1$s = recording title; confirms deleting that recording and its audio file. -->
+    <!-- Used as: body of the delete confirmation dialog; {recording_title} = recording title; confirms deleting that recording and its audio file. -->
     <string name="delete_recording_message">Delete \"<xliff:g id="recording_title" example="Meeting notes">%1$s</xliff:g>\" and its audio file?</string>
     <!-- Used as: button on the detail screen when no transcript exists yet; sense: transcribe = run on-device speech recognition on the recording. -->
     <string name="transcribe">Transcribe</string>

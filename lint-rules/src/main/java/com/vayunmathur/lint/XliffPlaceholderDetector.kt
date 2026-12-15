@@ -30,13 +30,32 @@ class XliffPlaceholderDetector : Detector() {
         if (!visitedFiles.add(canonicalKey)) return
 
         val xml = stringsXml.readText()
+        var prevEnd = 0
         for (match in ENTRY_REGEX.findAll(xml)) {
             val tag = match.groupValues[1]
             val attrs = match.groupValues[2]
             val body = match.groupValues[3]
             val name = NAME_ATTR.find(attrs)?.groupValues?.get(1) ?: continue
+            val prefix = xml.substring(prevEnd, match.range.first)
+            val prefixBase = prevEnd
+            prevEnd = match.range.last + 1
             if (NON_TRANSLATABLE.containsMatchIn(attrs) || NON_FORMATTED.containsMatchIn(attrs)) continue
             val entryOffset = match.range.first
+
+            for (cm in COMMENT_REGEX.findAll(prefix)) {
+                val cbody = cm.groupValues[1]
+                if (EXCEPTION_MARKER.containsMatchIn(cbody)) continue
+                val bareInComment = FORMAT_SPEC_REGEX.findAll(cbody).map { it.value }.toList()
+                if (bareInComment.isNotEmpty()) {
+                    val off = prefixBase + cm.range.first
+                    context.report(
+                        ISSUE,
+                        Location.create(stringsXml, xml, off, (off + 40).coerceAtMost(xml.length)),
+                        "Context comment above '$name' mentions raw format specifier(s) ${bareInComment.joinToString(", ")}. " +
+                            "Refer to placeholders by their <xliff:g> id (e.g. {count}) instead of raw printf syntax.",
+                    )
+                }
+            }
 
             if (tag == "plurals") {
                 for (item in ITEM_REGEX.findAll(body)) {
@@ -119,6 +138,8 @@ class XliffPlaceholderDetector : Detector() {
         private val NON_FORMATTED = Regex("""\bformatted\s*=\s*"false"""")
         private val ID_ATTR = Regex("""\bid\s*=\s*"([^"]*)"""")
         private val EXAMPLE_ATTR = Regex("""\bexample\s*=\s*"([^"]*)"""")
+        private val COMMENT_REGEX = Regex("""<!--(.*?)-->""", setOf(RegexOption.DOT_MATCHES_ALL))
+        private val EXCEPTION_MARKER = Regex("""STRING\s+SCREENSHOT\s+EXCEPTION\s*:""")
 
         internal fun resetVisitedForTests() {
             visitedFiles.clear()

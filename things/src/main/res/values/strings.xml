@@ -31,18 +31,18 @@
     <string name="label_temperature">Temperature</string>
     <!-- BottleStatusCard: user sees or taps "Purity". -->
     <string name="label_purity">Purity</string>
-    <!-- Generic percentage value. %1$d = 0-100 -->
-    <!-- STRING SCREENSHOT EXCEPTION: single-character format literal ("%1$d%%", litLen < 2 in PreviewStringsManifest); rendered in 1-home -->
+    <!-- Generic percentage value. {pct} = 0-100 -->
+    <!-- STRING SCREENSHOT EXCEPTION: single-character format literal ("{pct}%%", litLen < 2 in PreviewStringsManifest); rendered in 1-home -->
     <string name="percent"><xliff:g id="pct" example="60">%1$d</xliff:g>%%</string>
     <!-- Shown in the bottle card before the first sensor reading arrives -->
     <string name="waiting_for_data">Waiting for data…</string>
-    <!-- Timestamp of the most recent sensor reading. %1$s = clock time e.g. 14:05:30 -->
+    <!-- Timestamp of the most recent sensor reading. {time} = clock time e.g. 14:05:30 -->
     <string name="last_updated">Updated <xliff:g id="time" example="14:05:30">%1$s</xliff:g></string>
-    <!-- Bottle status: water temperature. %1$d = degrees Celsius integer -->
+    <!-- Bottle status: water temperature. {temp} = degrees Celsius integer -->
     <string name="temperature_c"><xliff:g id="temp" example="22">%1$d</xliff:g>°C</string>
-    <!-- Bottle status: water purity as TDS. %1$d = ppm integer -->
+    <!-- Bottle status: water purity as TDS. {tds} = ppm integer -->
     <string name="purity_ppm"><xliff:g id="tds" example="85">%1$d</xliff:g> ppm</string>
-    <!-- Bottle status: battery level while charging. %1$d = percent 0-100 -->
+    <!-- Bottle status: battery level while charging. {pct} = percent 0-100 -->
     <string name="battery_charging"><xliff:g id="pct" example="75">%1$d</xliff:g>%% (charging)</string>
 
     <!-- Scale section -->
@@ -60,7 +60,7 @@
     <string name="height_cm">Height (cm)</string>
     <!-- ScaleCard: user sees or taps "Athlete mode". -->
     <string name="athlete">Athlete mode</string>
-    <!-- Which of the scale's eight user slots is ours. %1$d = slot number 1-8 -->
+    <!-- Which of the scale's eight user slots is ours. {slot} = slot number 1-8 -->
     <string name="scale_user_slot">Scale user <xliff:g id="slot" example="3">%1$d</xliff:g> of 8</string>
     <!-- Shown before the scale has assigned us one of its eight user slots -->
     <string name="scale_user_unregistered">Not registered on scale</string>
@@ -82,7 +82,7 @@
     <string name="health_connect_sync_failed">Couldn\'t save reading to Health Connect</string>
 
     <!-- Bluetooth status and error messages -->
-    <!-- Snackbar shown when a BLE scan fails with a system error code. %1$d = ScanCallback error code -->
+    <!-- Snackbar shown when a BLE scan fails with a system error code. {code} = ScanCallback error code -->
     <string name="ble_scan_failed">Bluetooth scan failed (<xliff:g id="code" example="2">%1$d</xliff:g>)</string>
     <!-- Snackbar shown when a Bluetooth operation is blocked by missing runtime permission -->
     <string name="ble_permission_required">Bluetooth permission required</string>

@@ -45,15 +45,15 @@
     <string name="see_all">See all</string>
     <!-- DashboardScreen: empty activity card; invites playing a game, short sentence. -->
     <string name="no_activity_yet_play_a_game">No activity yet — play a game</string>
-    <!-- GameCard: playtime + session count line; %1$s=playtime (2h 15m), %2$s=session count; play=game play. -->
+    <!-- GameCard: playtime + session count line; {playtime}=playtime (2h 15m), {sessions}=session count; play=game play. -->
     <string name="playtime_sessions">Playtime: <xliff:g id="playtime" example="2h 15m">%1$s</xliff:g> • <xliff:g id="sessions" example="5">%2$s</xliff:g> sessions</string>
-    <!-- GameCard: achievements progress; %1$s=unlocked count, %2$s=total count. -->
+    <!-- GameCard: achievements progress; {unlocked}=unlocked count, {total}=total count. -->
     <string name="achievements_2">Achievements: <xliff:g id="unlocked" example="3">%1$s</xliff:g>/<xliff:g id="total" example="10">%2$s</xliff:g></string>
-    <!-- GameCard: daily streak line; %1$s=current streak days, %2$s=best/longest days; streak=consecutive days. -->
+    <!-- GameCard: daily streak line; {current}=current streak days, {best}=best/longest days; streak=consecutive days. -->
     <string name="daily_streak_days">Daily streak: <xliff:g id="current" example="5">%1$s</xliff:g> (best <xliff:g id="best" example="12">%2$s</xliff:g>)</string>
     <!-- GameDetailScreen: missing-game state title; game not found, sentence. -->
     <string name="game_not_found">Game not found</string>
-    <!-- GameDetailScreen: achievements section header; %1$s=unlocked, %2$s=total; achievements=milestones. -->
+    <!-- GameDetailScreen: achievements section header; {unlocked}=unlocked, {total}=total; achievements=milestones. -->
     <string name="achievements">Achievements <xliff:g id="unlocked" example="3">%1$s</xliff:g>/<xliff:g id="total" example="10">%2$s</xliff:g></string>
     <!-- GameDetailScreen: section header; recent sessions=latest play sessions, not login sessions. -->
     <string name="recent_sessions">Recent Sessions</string>
@@ -61,9 +61,9 @@
     <string name="stats">Stats</string>
     <!-- ProfileScreen: XP level table header; level=progression rank, not flatness. -->
     <string name="level_table">Level table</string>
-    <!-- ProfileScreen level-table row; %1$s=level number, %2$s=level title, %3$s=' (you)' marker or empty. -->
+    <!-- ProfileScreen level-table row; {level}=level number, {title}=level title, {you_marker}=' (you)' marker or empty. -->
     <string name="level_2">Level <xliff:g id="level" example="5">%1$s</xliff:g> — <xliff:g id="title" example="Beginner">%2$s</xliff:g><xliff:g id="you_marker" example=" (you)">%3$s</xliff:g></string>
-    <!-- ProfileScreen/XpProgressBar: XP amount label; %1$s=XP amount; XP=experience points. -->
+    <!-- ProfileScreen/XpProgressBar: XP amount label; {xp_amount}=XP amount; XP=experience points. -->
     <string name="xp"><xliff:g id="xp_amount" example="1500">%1$s</xliff:g> XP</string>
     <!-- ProfileScreen: edit-profile dialog/button; edit profile=change name/avatar, verb phrase. -->
     <string name="edit_profile">Edit profile</string>
@@ -75,9 +75,9 @@
     <string name="clear_cache">Clear cache</string>
     <!-- SettingsScreen: clear-cache confirmation body; deletes cached games/achievements/activity. -->
     <string name="this_will_delete_all_cached_games_achiev">Deletes cached games, achievements, and activity.</string>
-    <!-- StreakIndicator: current streak text; %1$s=streak days; streak=consecutive days played. -->
+    <!-- StreakIndicator: current streak text; {streak_days}=streak days; streak=consecutive days played. -->
     <string name="day_streak"><xliff:g id="streak_days" example="5">%1$s</xliff:g> day streak</string>
-    <!-- StreakIndicator: longest streak text; %1$s=longest consecutive days; longest=best streak. -->
+    <!-- StreakIndicator: longest streak text; {days}=longest consecutive days; longest=best streak. -->
     <string name="longest_days">Longest: <xliff:g id="days" example="12">%1$s</xliff:g> days</string>
     <!-- AchievementRow: TalkBack/badge for earned achievement; unlocked=earned, adjective. -->
     <string name="achievement_unlocked">Unlocked</string>
@@ -97,7 +97,7 @@
     <string name="activity_type_launched">Game launched</string>
     <!-- ActivityItem: TalkBack fallback icon name; activity=generic game event, noun. -->
     <string name="activity_type_other">Activity</string>
-    <!-- AchievementRow: XP reward badge; %1$s=XP amount; XP=experience points. -->
+    <!-- AchievementRow: XP reward badge; {xp}=XP amount; XP=experience points. -->
     <string name="xp_1">+<xliff:g id="xp" example="50">%1$s</xliff:g> XP</string>
     <!-- AchievementRow: hint under secret locked achievement; keep playing to reveal, imperative. -->
     <string name="keep_playing_to_reveal">Keep playing to reveal</string>
@@ -105,11 +105,11 @@
     <string name="completed">Completed!</string>
     <!-- Dashboard/Profile/ControllerPad: fallback display name; player=game player (person), not media player. -->
     <string name="player">Player</string>
-    <!-- GameCard/GameDetail/DiscoverGameCard: play button + TalkBack label; %1$s=game name; play=launch/play game (verb), not media playback. -->
+    <!-- GameCard/GameDetail/DiscoverGameCard: play button + TalkBack label; {game_name}=game name; play=launch/play game (verb), not media playback. -->
     <string name="play_1">Play <xliff:g id="game_name" example="Solitaire">%1$s</xliff:g></string>
-    <!-- GameCard/GameDetail/DiscoverGameCard: install button + TalkBack label; %1$s=game name; install=add app to device. -->
+    <!-- GameCard/GameDetail/DiscoverGameCard: install button + TalkBack label; {game_name}=game name; install=add app to device. -->
     <string name="install_game">Install <xliff:g id="game_name" example="Solitaire">%1$s</xliff:g></string>
-    <!-- RememberGameOpener: snackbar; %1$s=game name; game not installed and no app store found. -->
+    <!-- RememberGameOpener: snackbar; {game_name}=game name; game not installed and no app store found. -->
     <string name="game_unavailable"><xliff:g id="game_name" example="Solitaire">%1$s</xliff:g> isn\'t installed and no store was found.</string>
     <!-- GameDetailScreen: badge for open play session; in progress=currently running, session=play period. -->
     <string name="session_in_progress">In progress</string>
@@ -123,13 +123,13 @@
     <string name="install">Install</string>
     <!-- ProfileScreen level table: suffix marking own level, includes leading space; you=the current player, pronoun. -->
     <string name="you"> (you)</string>
-    <!-- XpProgressBar: level header; %1$s=level number, %2$s=level title; level=progression rank. -->
+    <!-- XpProgressBar: level header; {level}=level number, {title}=level title; level=progression rank. -->
     <string name="level_3">Level <xliff:g id="level" example="5">%1$s</xliff:g> • <xliff:g id="title" example="Adventurer">%2$s</xliff:g></string>
-    <!-- XpProgressBar: progress text; %1$s=XP still needed, %2$s=next level number; L=level abbreviation. -->
+    <!-- XpProgressBar: progress text; {needed_xp}=XP still needed, {next_level}=next level number; L=level abbreviation. -->
     <string name="xp_to_l"><xliff:g id="needed_xp" example="200">%1$s</xliff:g> XP to L<xliff:g id="next_level" example="6">%2$s</xliff:g></string>
-    <!-- XpProgressBar: total XP text; %1$s=total XP amount; total=cumulative. -->
+    <!-- XpProgressBar: total XP text; {total_xp}=total XP amount; total=cumulative. -->
     <string name="xp_total"><xliff:g id="total_xp" example="1500">%1$s</xliff:g> XP total</string>
-    <!-- XpProgressBar: next-level requirement; %1$s=XP needed for next level; next=following level. -->
+    <!-- XpProgressBar: next-level requirement; {xp_needed}=XP needed for next level; next=following level. -->
     <string name="next_xp">Next: <xliff:g id="xp_needed" example="2000">%1$s</xliff:g> XP</string>
     <!-- Dashboard/GameDetail/ProfileScreen: stat-card label; playtime=total time spent playing, noun. -->
     <string name="playtime">Playtime</string>
@@ -185,17 +185,17 @@
     <string name="pad_local_network_blocked">Allow local-network access in Settings, then rescan.</string>
     <!-- ControllerPad: discovery status; looking for TVs on this Wi-Fi; looking=searching. -->
     <string name="pad_looking">Looking for TVs on this Wi-Fi…</string>
-    <!-- ControllerPad: under found TV name; %1$s=game name; hosting=TV running/hosting that game. -->
+    <!-- ControllerPad: under found TV name; {game_name}=game name; hosting=TV running/hosting that game. -->
     <string name="pad_hosting">Hosting <xliff:g id="game_name" example="Kart">%1$s</xliff:g></string>
     <!-- ControllerPad: button for found TV; connect=join/link to TV, verb. -->
     <string name="pad_connect">Connect</string>
-    <!-- ControllerPad: lobby capacity line; %1$d=drivers seated, %2$d=capacity; drivers=race-game players. -->
+    <!-- ControllerPad: lobby capacity line; {seated}=drivers seated, {capacity}=capacity; drivers=race-game players. -->
     <string name="pad_lobby_count"><xliff:g id="seated" example="2">%1$d</xliff:g> of <xliff:g id="capacity" example="8">%2$d</xliff:g> drivers</string>
     <!-- ControllerPad: disabled button on full lobby; full=no seats left, adjective (lobby full). -->
     <string name="pad_full">Full</string>
     <!-- ControllerPad: button to search again; rescan=search for TVs again, verb. -->
     <string name="pad_rescan">Rescan</string>
-    <!-- ControllerPad: pairing prompt (plurals); %1$d=digit count; enter TV pairing digit(s). -->
+    <!-- ControllerPad: pairing prompt (plurals); {digits}=digit count; enter TV pairing digit(s). -->
     <plurals name="pad_pin_prompt">
         <item quantity="one">Enter the <xliff:g id="digits" example="1">%1$d</xliff:g> digit on the TV</item>
         <item quantity="other">Enter the <xliff:g id="digits" example="6">%1$d</xliff:g> digits on the TV</item>
@@ -204,18 +204,18 @@
     <string name="pad_code_label">Pairing code</string>
     <!-- ControllerPad: submit pairing code button; pair=connect phone to TV (verb), not a set of two. -->
     <string name="pad_pair">Pair</string>
-    <!-- ControllerPad: after pairing (plurals); %1$d=seats taken; paired=connected, seat=lobby place. -->
+    <!-- ControllerPad: after pairing (plurals); {seats}=seats taken; paired=connected, seat=lobby place. -->
     <plurals name="pad_paired_seats_taken">
         <item quantity="one">Paired • <xliff:g id="seats" example="1">%1$d</xliff:g> seat taken</item>
         <item quantity="other">Paired • <xliff:g id="seats" example="2">%1$d</xliff:g> seats taken</item>
     </plurals>
     <!-- ControllerPad: lobby button; join game=take a seat in the game, verb phrase. -->
     <string name="pad_join">Join game</string>
-    <!-- ControllerPadPane: roster line; %1$s=comma-separated player names; lobby=game waiting room, not hotel lobby. -->
+    <!-- ControllerPadPane: roster line; {players}=comma-separated player names; lobby=game waiting room, not hotel lobby. -->
     <string name="pad_lobby">Lobby: <xliff:g id="players" example="Ada, Grace">%1$s</xliff:g></string>
     <!-- ControllerPadPane: status during race; race in progress, joining locked; race=car race. -->
     <string name="pad_race_live">Race in progress — joining locked</string>
-    <!-- ControllerPadPane: debug readout; %1$d=rumble duration ms; rumble=controller vibration/haptics. -->
+    <!-- ControllerPadPane: debug readout; {ms}=rumble duration ms; rumble=controller vibration/haptics. -->
     <string name="pad_rumble">Rumble: <xliff:g id="ms" example="120">%1$d</xliff:g> ms</string>
     <!-- ControllerPadPane: leave-lobby button; leave=exit the game lobby, verb. -->
     <string name="pad_leave">Leave</string>
@@ -317,13 +317,13 @@
     <string name="yuu_body_weight">Weight</string>
     <!-- YuuEditorScreen: pose gallery label; pose=character body posture, noun. -->
     <string name="yuu_pose">Pose</string>
-    <!-- LevelBadge: TalkBack level label; %1$d=level number; level=progression rank. -->
+    <!-- LevelBadge: TalkBack level label; {level}=level number; level=progression rank. -->
     <string name="level_badge_cd">Level <xliff:g id="level" example="4">%1$d</xliff:g></string>
     <!-- ControllerPadPane: TalkBack label for joystick; analog stick=thumb joystick, pad=controller. -->
     <string name="pad_analog_stick">Analog stick</string>
-    <!-- YuuEditorScreen: TalkBack swatch label; %1$s=section label, %2$d=1-based option index. -->
+    <!-- YuuEditorScreen: TalkBack swatch label; {label}=section label, {index}=1-based option index. -->
     <string name="yuu_color_option"><xliff:g id="label" example="Hair color">%1$s</xliff:g> option <xliff:g id="index" example="1">%2$d</xliff:g></string>
-    <!-- YuuEditorScreen: TalkBack variant label; %1$s=section label, %2$d=1-based index; style=variant. -->
+    <!-- YuuEditorScreen: TalkBack variant label; {label}=section label, {index}=1-based index; style=variant. -->
     <string name="yuu_variant_option"><xliff:g id="label" example="Face shape">%1$s</xliff:g> style <xliff:g id="index" example="1">%2$d</xliff:g></string>
     <!-- AchievementsScreen: filter chip; all=every achievement/game (filter), adjective/pronoun sense. -->
     <string name="all">All</string>

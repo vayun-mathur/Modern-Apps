@@ -21,22 +21,22 @@
     <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown only in system notification settings -->
     <string name="notification_channel_entry_exit_desc">When family enter or leave saved places</string>
 
-    <!-- Per-person arrival channel name. %1$s = person name, e.g. Alice -->
+    <!-- Per-person arrival channel name. {person_name} = person name, e.g. Alice -->
     <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in system notification settings -->
     <string name="notification_channel_arrival_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · Arrivals</string>
-    <!-- Per-person arrival channel description. %1$s = person name "place" here means a saved place/location, not to place/put something. -->
+    <!-- Per-person arrival channel description. {person_name} = person name "place" here means a saved place/location, not to place/put something. -->
     <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown only in system notification settings -->
     <string name="notification_channel_arrival_desc">When <xliff:g id="person_name" example="Alice">%1$s</xliff:g> arrives at a place</string>
-    <!-- Per-person departure channel name. %1$s = person name -->
+    <!-- Per-person departure channel name. {person_name} = person name -->
     <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in system notification settings -->
     <string name="notification_channel_departure_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · Departures</string>
-    <!-- Per-person departure channel description. %1$s = person name "place" here means a saved place/location, not to place/put something. -->
+    <!-- Per-person departure channel description. {person_name} = person name "place" here means a saved place/location, not to place/put something. -->
     <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown only in system notification settings -->
     <string name="notification_channel_departure_desc">When <xliff:g id="person_name" example="Alice">%1$s</xliff:g> leaves a place</string>
-    <!-- Per-person no-show channel name. %1$s = person name, e.g. Alice -->
+    <!-- Per-person no-show channel name. {person_name} = person name, e.g. Alice -->
     <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in system notification settings -->
     <string name="notification_channel_noshow_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · No-show alerts</string>
-    <!-- Per-person no-show channel description. %1$s = person name -->
+    <!-- Per-person no-show channel description. {person_name} = person name -->
     <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown only in system notification settings -->
     <string name="notification_channel_noshow_desc">When <xliff:g id="person_name" example="Alice">%1$s</xliff:g> doesn\'t arrive on time</string>
 
@@ -47,19 +47,19 @@
     <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification body rendered by Android SystemUI -->
     <string name="notification_tracking_text">Sharing location with your selected contacts</string>
 
-    <!-- LocationTrackingService: Dynamic notification body for low battery. %1$s = contact display name, e.g. Alice -->
+    <!-- LocationTrackingService: Dynamic notification body for low battery. {person_name} = contact display name, e.g. Alice -->
     <!-- STRING SCREENSHOT EXCEPTION: System alert notification body posted via NotificationManager -->
     <string name="notification_low_battery"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> has low battery</string>
-    <!-- NoShowCheckWorker: Dynamic notification body when a watched person did not arrive at the expected place. %1$s = person name, %2$s = waypoint name "place" here means a saved -->
+    <!-- NoShowCheckWorker: Dynamic notification body when a watched person did not arrive at the expected place. {person_name} = person name, {waypoint_name} = waypoint name "place" here means a saved -->
     <!-- STRING SCREENSHOT EXCEPTION: System alert notification body posted via NotificationManager -->
     <string name="notification_noshow_at_place"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> didn\'t arrive at <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
-    <!-- NoShowCheckWorker: Dynamic notification body when a watched person sent no fresh location by the deadline. %1$s = person name "check" here means verify or checkmark/select, -->
+    <!-- NoShowCheckWorker: Dynamic notification body when a watched person sent no fresh location by the deadline. {person_name} = person name "check" here means verify or checkmark/select, -->
     <!-- STRING SCREENSHOT EXCEPTION: System alert notification body posted via NotificationManager -->
     <string name="notification_noshow_anywhere"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> didn\'t check in</string>
-    <!-- LocationTrackingService: Dynamic notification when contact enters waypoint. %1$s = person name (Alice), %2$s = waypoint name (Home) -->
+    <!-- LocationTrackingService: Dynamic notification when contact enters waypoint. {person_name} = person name (Alice), {waypoint_name} = waypoint name (Home) -->
     <!-- STRING SCREENSHOT EXCEPTION: System geofence notification body posted via NotificationManager -->
     <string name="notification_entered_waypoint"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> has entered <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
-    <!-- LocationTrackingService: Dynamic notification when contact exits waypoint. %1$s = person name, %2$s = waypoint name -->
+    <!-- LocationTrackingService: Dynamic notification when contact exits waypoint. {person_name} = person name, {waypoint_name} = waypoint name -->
     <!-- STRING SCREENSHOT EXCEPTION: System geofence notification body posted via NotificationManager -->
     <string name="notification_exited_waypoint"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> has exited <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
     <!-- Permission screen: Button to request ACCESS_FINE_LOCATION. Verb phrase -->
@@ -132,69 +132,69 @@
     <!-- MainPage: Section header for saved waypoints/places. Noun phrase "places" here means saved places/locations, not to place/put something. -->
     <string name="section_saved_places">Saved Places</string>
 
-    <!-- MainPage: AwaitingRequestCard header. %1$s = encoded sender ID in Base26, e.g. ABC123 -->
+    <!-- MainPage: AwaitingRequestCard header. {sender_id} = encoded sender ID in Base26, e.g. ABC123 -->
     <string name="request_from">Request from <xliff:g id="sender_id" example="ABC123">%1$s</xliff:g></string>
-    <!-- MainPage: TemporaryLinkCard expiry label. %1$s = relative future time string, e.g. in 5 minutes / very soon -->
+    <!-- MainPage: TemporaryLinkCard expiry label. {relative_time} = relative future time string, e.g. in 5 minutes / very soon -->
     <string name="expires">Expires <xliff:g id="relative_time" example="in 5 minutes">%1$s</xliff:g></string>
-    <!-- MainPage: TemporaryLinkCard label once the expiry has passed. %1$s = relative past time string, e.g. 5 minutes ago -->
+    <!-- MainPage: TemporaryLinkCard label once the expiry has passed. {relative_time} = relative past time string, e.g. 5 minutes ago -->
     <string name="expired">Expired <xliff:g id="relative_time" example="5 minutes ago">%1$s</xliff:g></string>
     <!-- MainPage: WaypointCard empty state when no one is inside waypoint. Noun phrase -->
     <string name="nobody_here">Nobody here</string>
-    <!-- MainPage: WaypointCard when single user inside. %1$s = person name, e.g. Alice. Sentence -->
+    <!-- MainPage: WaypointCard when single user inside. {person_name} = person name, e.g. Alice. Sentence -->
     <string name="user_is_here"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> is here</string>
-    <!-- MainPage: WaypointCard when multiple users inside. %1$s = comma-separated names, e.g. Alice, Bob. Sentence -->
+    <!-- MainPage: WaypointCard when multiple users inside. {person_names} = comma-separated names, e.g. Alice, Bob. Sentence -->
     <string name="users_are_here"><xliff:g id="person_names" example="Alice, Bob">%1$s</xliff:g> are here</string>
     <!-- MainPage: UserCard since label when last entry just happened (<60s). Adverbial phrase -->
     <string name="since_just_now">Since just now</string>
-    <!-- MainPage: UserCard since label for minutes. %1$d = minutes count, e.g. 5 -->
+    <!-- MainPage: UserCard since label for minutes. {minutes} = minutes count, e.g. 5 -->
     <plurals name="since_minutes_ago">
         <item quantity="one">Since <xliff:g id="count" example="5">%1$d</xliff:g> minute ago</item>
         <item quantity="other">Since <xliff:g id="minutes" example="5">%1$d</xliff:g> minutes ago</item>
     </plurals>
-    <!-- MainPage: UserCard since label with formatted time and date. %1$s = time e.g. 3:45 PM, %2$s = date e.g. today/yesterday/Jun 4 "date" here means a calendar date, not a -->
+    <!-- MainPage: UserCard since label with formatted time and date. {time} = time e.g. 3:45 PM, {date} = date e.g. today/yesterday/Jun 4 "date" here means a calendar date, not a -->
     <string name="since_time_date">Since <xliff:g id="time" example="3:45 PM">%1$s</xliff:g> <xliff:g id="date" example="today">%2$s</xliff:g></string>
     <!-- MainPage: Date token for yesterday. Noun, used inside since_time_date -->
     <string name="yesterday">yesterday</string>
-    <!-- MainPage: UserCard multiline status block. %1$s = last updated relative time (just now/minutes ago), %2$s = location name, %3$s = since string -->
+    <!-- MainPage: UserCard multiline status block. {last_updated} = last updated relative time (just now/minutes ago), {location_name} = location name, {since_text} = since string -->
     <string name="user_card_status">Updated <xliff:g id="last_updated" example="5 minutes ago">%1$s</xliff:g>\nAt <xliff:g id="location_name" example="Home">%2$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%3$s</xliff:g></string>
-    <!-- MainPage: UserCard status block for a phone that sent its parting shutdown report. %1$s = shutdown age (just now/5 minutes ago), %2$s = fix age, %3$s = location name, %4$s -->
+    <!-- MainPage: UserCard status block for a phone that sent its parting shutdown report. {shutdown_age} = shutdown age (just now/5 minutes ago), {last_updated} = fix age, {location_name} = location name, {since_text} -->
     <string name="user_card_shutdown">Phone switched off <xliff:g id="shutdown_age" example="5 minutes ago">%1$s</xliff:g>\nLast location <xliff:g id="last_updated" example="20 minutes ago">%2$s</xliff:g>\nAt <xliff:g id="location_name" example="Home">%3$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%4$s</xliff:g></string>
     <!-- MainPage: UserCard status block for a low-battery report (phone still alive, same stale-fix shape as shutdown). Same params as user_card_shutdown -->
     <string name="user_card_battery_low">Low battery report <xliff:g id="report_age" example="5 minutes ago">%1$s</xliff:g>\nLast location <xliff:g id="last_updated" example="20 minutes ago">%2$s</xliff:g>\nAt <xliff:g id="location_name" example="Home">%3$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%4$s</xliff:g></string>
-    <!-- MainPage: BatteryBar percentage label. %1$d = battery level 0-100, e.g. 85 -->
+    <!-- MainPage: BatteryBar percentage label. {battery_level} = battery level 0-100, e.g. 85 -->
     <!-- STRING SCREENSHOT EXCEPTION: single-character '%' format pattern excluded by manifest matcher (litLen < 2); rendered in BatteryBar -->
     <string name="battery_percentage"><xliff:g id="battery_level" example="85">%1$d</xliff:g>%%</string>
 
     <!-- MainPage: timestring helper for just now. Adverbial phrase, past -->
     <string name="time_just_now">just now</string>
-    <!-- MainPage: timestring past minutes. %1$d = count, e.g. 5 -->
+    <!-- MainPage: timestring past minutes. {minutes} = count, e.g. 5 -->
     <plurals name="time_minutes_ago">
         <item quantity="one"><xliff:g id="count" example="5">%1$d</xliff:g> minute ago</item>
         <item quantity="other"><xliff:g id="minutes" example="5">%1$d</xliff:g> minutes ago</item>
     </plurals>
-    <!-- MainPage: timestring past hours. %1$d = hours count, e.g. 2 -->
+    <!-- MainPage: timestring past hours. {hours} = hours count, e.g. 2 -->
     <plurals name="time_hours_ago">
         <item quantity="one"><xliff:g id="count" example="2">%1$d</xliff:g> hour ago</item>
         <item quantity="other"><xliff:g id="hours" example="2">%1$d</xliff:g> hours ago</item>
     </plurals>
-    <!-- MainPage: timestring past days. %1$d = days count, e.g. 3 -->
+    <!-- MainPage: timestring past days. {days} = days count, e.g. 3 -->
     <plurals name="time_days_ago">
         <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> day ago</item>
         <item quantity="other"><xliff:g id="days" example="3">%1$d</xliff:g> days ago</item>
     </plurals>
     <!-- MainPage: timestring future very soon. Adverb phrase for expiry -->
     <string name="time_very_soon">very soon</string>
-    <!-- MainPage: timestring future minutes. %1$d = minutes, e.g. 5 -->
+    <!-- MainPage: timestring future minutes. {minutes} = minutes, e.g. 5 -->
     <plurals name="time_in_minutes">
         <item quantity="one">in <xliff:g id="count" example="5">%1$d</xliff:g> minute</item>
         <item quantity="other">in <xliff:g id="minutes" example="5">%1$d</xliff:g> minutes</item>
     </plurals>
-    <!-- MainPage: timestring future hours. %1$d = hours count -->
+    <!-- MainPage: timestring future hours. {hours} = hours count -->
     <plurals name="time_in_hours">
         <item quantity="one">in <xliff:g id="count" example="2">%1$d</xliff:g> hour</item>
         <item quantity="other">in <xliff:g id="hours" example="2">%1$d</xliff:g> hours</item>
     </plurals>
-    <!-- MainPage: timestring future days. %1$d = days count -->
+    <!-- MainPage: timestring future days. {days} = days count -->
     <plurals name="time_in_days">
         <item quantity="one">in <xliff:g id="count" example="3">%1$d</xliff:g> day</item>
         <item quantity="other">in <xliff:g id="days" example="3">%1$d</xliff:g> days</item>
@@ -208,9 +208,9 @@
     <string name="enable_after">Enable after</string>
     <!-- UserPage: Auto-toggle dropdown option for never / disabled -->
     <string name="auto_toggle_never">Never</string>
-    <!-- UserPage: Auto-toggle dropdown option that flips sharing when you arrive at a saved place. %1$s = place name, e.g. Home -->
+    <!-- UserPage: Auto-toggle dropdown option that flips sharing when you arrive at a saved place. {place_name} = place name, e.g. Home -->
     <string name="arrival_at">Arrival at <xliff:g id="place_name" example="Home">%1$s</xliff:g></string>
-    <!-- MainPage map overlay: Title when in history mode. %1$s = selected user name, e.g. Alice "title" here means a heading/title text, not a job title or title deed. -->
+    <!-- MainPage map overlay: Title when in history mode. {person_name} = selected user name, e.g. Alice "title" here means a heading/title text, not a job title or title deed. -->
     <string name="history_title">History: <xliff:g id="person_name" example="Alice">%1$s</xliff:g></string>
     <!-- HistoryScrubber: Button label to step back 5 minutes. Verb with duration -->
     <string name="history_step_minus_5m">-5m</string>
@@ -298,7 +298,7 @@
     <!-- UWB Find Nearby: Notification title when someone is ranging you. Sentence "title" here means a heading/title text, not a job title or title deed. -->
     <!-- STRING SCREENSHOT EXCEPTION: System UWB request notification title posted via NotificationManager -->
     <string name="notification_uwb_request_title">Someone is finding you</string>
-    <!-- UWB Find Nearby: Notification body. %1$s = sender display name, e.g. Alice or fallback Someone "tap" here means tap on screen, not a water tap/faucet. -->
+    <!-- UWB Find Nearby: Notification body. {person_name} = sender display name, e.g. Alice or fallback Someone "tap" here means tap on screen, not a water tap/faucet. -->
     <!-- STRING SCREENSHOT EXCEPTION: System UWB request notification body posted via NotificationManager -->
     <string name="notification_uwb_request_text"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> is finding you nearby. Tap to open.</string>
     <!-- UWB Find Nearby: Fallback name when peer unknown. Noun, generic -->
@@ -354,9 +354,9 @@
     <string name="key_mismatch_body">The encryption key for this person doesn\'t match the one their invite link listed, so they weren\'t added. Ask them to send a new link.</string>
     <!-- SecurityCode: user sees or taps "Security Code"; "title" here means a heading/title text, not a job title or title deed. -->
     <string name="security_code_title">Security Code</string>
-    <!-- SecurityCode: user sees or taps "Compare this code with the one on %1$s\'s device: %2$s". -->
+    <!-- SecurityCode: user sees or taps "Compare this code with the one on {person_name}\'s device: {security_code}". -->
     <string name="security_code_body">Compare this code with the one on <xliff:g id="person_name" example="Alice">%1$s</xliff:g>\'s device: <xliff:g id="security_code" example="123456">%2$s</xliff:g></string>
-    <!-- SecurityCode: user sees or taps "%1$s\'s key isn\'t available yet. Try again once they\'ve sh". -->
+    <!-- SecurityCode: user sees or taps "{person_name}\'s key isn\'t available yet. Try again once they\'ve sh". -->
     <string name="security_code_unavailable"><xliff:g id="person_name" example="Alice">%1$s</xliff:g>\'s key isn\'t available yet. Try again once they\'ve shared their location.</string>
     <!-- PersonDetailSheet: user sees or taps "Delete person"; "delete" here means permanently delete. -->
     <string name="delete_person">Delete person</string>
@@ -387,7 +387,7 @@
 
     <!-- PersonDetailSheet: button opening the no-show watch dialog for this person. Verb phrase "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="noshow_watch_button">Watch for no-show</string>
-    <!-- NoShowAlertDialog: title. %1$s = person name, e.g. Alice. Sentence "title" here means a heading/title text, not a job title or title deed. -->
+    <!-- NoShowAlertDialog: title. {person_name} = person name, e.g. Alice. Sentence "title" here means a heading/title text, not a job title or title deed. -->
     <string name="noshow_title">Watch for <xliff:g id="person_name" example="Alice">%1$s</xliff:g> not arriving</string>
     <!-- NoShowAlertDialog: label for the expected-place dropdown. Noun phrase "place" here means a saved place/location, not to place/put something. -->
     <string name="noshow_place_label">Expected place</string>
@@ -399,7 +399,7 @@
     <string name="noshow_pick_time">Pick time</string>
     <!-- NoShowAlertDialog: label for the grace-period dropdown. Noun phrase -->
     <string name="noshow_grace_label">Wait extra</string>
-    <!-- NoShowAlertDialog: grace-period dropdown option. %1$d = minutes, e.g. 30. Duration noun, pluralized -->
+    <!-- NoShowAlertDialog: grace-period dropdown option. {minutes} = minutes, e.g. 30. Duration noun, pluralized -->
     <plurals name="noshow_grace_minutes">
         <item quantity="one"><xliff:g id="minutes" example="1">%1$d</xliff:g> minute</item>
         <item quantity="other"><xliff:g id="minutes" example="30">%1$d</xliff:g> minutes</item>
@@ -410,11 +410,11 @@
     <string name="noshow_scheduled">No-show watch set</string>
     <!-- MapView: user sees or taps "Your watch"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="your_watch">Your watch</string>
-    <!-- WatchDeviceCard: user sees or taps "Watch location %1$s"; "watch" here means a wristwatch / watch face, not to watch video. -->
+    <!-- WatchDeviceCard: user sees or taps "Watch location {location}"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="watch_device_location">Watch location <xliff:g id="location" example="Home">%1$s</xliff:g></string>
     <!-- WatchDeviceCard: user sees or taps "No location yet"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="watch_device_no_location">No location yet</string>
-    <!-- WatchDeviceCard: user sees or taps "Watch battery %1$d%%"; "watch" here means a wristwatch / watch face, not to watch video. -->
+    <!-- WatchDeviceCard: user sees or taps "Watch battery {battery_level}%%"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="watch_device_battery">Watch battery <xliff:g id="battery_level" example="85">%1$d</xliff:g>%%</string>
     <!-- WatchDeviceCard: user sees or taps "Ring watch"; "ring" here means make a phone/watch ring (sound), not a finger ring. -->
     <string name="ring_watch">Ring watch</string>

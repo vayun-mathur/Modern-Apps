@@ -1,7 +1,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App label in manifest, loading and status headers. Watch: wrist timepiece noun, not the verb meaning observe. -->
     <string name="app_name">Watch</string>
-    <!-- Status screen line 'Link: %1$s' with a link_state_* value. Link: phone-watch connection, not a web hyperlink. -->
+    <!-- Status screen line 'Link: {state}' with a link_state_* value. Link: phone-watch connection, not a web hyperlink. -->
     <string name="link_state">Link: <xliff:g id="state" example="Connected">%1$s</xliff:g></string>
     <!-- Status screen value for link_state. Connected: phone-watch link is up, not socially connected. -->
     <string name="link_state_connected">Connected</string>
@@ -164,7 +164,7 @@
     <!-- Body of face-picker notification. Tap to choose a face: dial, not human face; choose verb. -->
     <!-- STRING SCREENSHOT EXCEPTION: Notification body for face-picker requests in FacePickerRequest (non-Compose OS notification). -->
     <string name="face_picker_notification_text">Tap to choose a face</string>
-    <!-- Body of face-picker notification naming the requested face %1$s. Picker: system chooser. -->
+    <!-- Body of face-picker notification naming the requested face {face_name}. Picker: system chooser. -->
     <!-- STRING SCREENSHOT EXCEPTION: Notification body for named face-picker requests in FacePickerRequest (non-Compose OS notification). -->
     <string name="face_picker_notification_text_named">Open picker for <xliff:g id="face_name" example="Watch Analog">%1$s</xliff:g></string>
 </resources>

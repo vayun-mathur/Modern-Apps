@@ -6,9 +6,9 @@
     <string name="rageshake_body">Save a rageshake.zip with this app\'s recent logs, crash reports, and device and app details. Nothing is sent automatically — you choose where the file goes and can inspect it first.</string>
     <!-- RageShakeHost description field label. Noun phrase -->
     <string name="rageshake_description_label">What went wrong?</string>
-    <!-- RageShakeHost after saving: %1$s = saved file name. Full sentence -->
+    <!-- RageShakeHost after saving: {file_name} = saved file name. Full sentence -->
     <string name="rageshake_saved">Saved <xliff:g id="file_name" example="rageshake-20261215-070000.zip">%1$s</xliff:g>.</string>
-    <!-- RageShakeHost after saving: %1$s = upload page URL. Full sentence -->
+    <!-- RageShakeHost after saving: {url} = upload page URL. Full sentence -->
     <string name="rageshake_upload_at">Upload it at <xliff:g id="url" example="https://git.maproj.org/rageshake">%1$s</xliff:g> so it can be looked into.</string>
     <!-- RageShakeHost save failure message. Full sentence -->
     <string name="rageshake_failed">Could not save the report. Please try again.</string>

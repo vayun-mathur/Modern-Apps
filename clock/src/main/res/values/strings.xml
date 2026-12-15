@@ -11,7 +11,7 @@
     <string name="set_an_alarm">Set an alarm</string>
     <!-- AlarmRingingScreen button, all caps. “Stop” verb: dismiss the ringing alarm, not pause it. -->
     <string name="button_stop">STOP</string>
-    <!-- AlarmRingingScreen button, all caps. “Snooze”: delay the alarm; %1$d is minutes. -->
+    <!-- AlarmRingingScreen button, all caps. “Snooze”: delay the alarm; {snooze_minutes} is minutes. -->
     <string name="button_snooze">SNOOZE (<xliff:g id="snooze_minutes" example="5">%1$d</xliff:g> MIN)</string>
     <!-- AlarmSoundService foreground-notification title while an alarm is ringing; state, not an action. -->
     <!-- STRING SCREENSHOT EXCEPTION: foreground notification title while alarm is ringing (AlarmSoundService) -->
@@ -49,12 +49,12 @@
     <string name="channel_stopwatch_description">Stopwatch controls</string>
     <!-- StopwatchScreen lap-table header. “Laps” plural noun: recorded lap rows. -->
     <string name="header_laps">Laps</string>
-    <!-- LapRow label; %1$d is the lap number, preceded by the # number sign. -->
+    <!-- LapRow label; {lap_number} is the lap number, preceded by the # number sign. -->
     <string name="lap_number_format"># <xliff:g id="lap_number" example="1">%1$d</xliff:g></string>
-    <!-- LapRow time under 1 minute: seconds.centiseconds; %1$d seconds, %2$02d centiseconds. -->
+    <!-- LapRow time under 1 minute: seconds.centiseconds; {seconds} seconds, {centiseconds} centiseconds. -->
     <!-- STRING SCREENSHOT EXCEPTION: numeric format with single literal '.' (litLen < 2 in PreviewStringsManifest); rendered in 5-stopwatch -->
     <string name="duration_ms_format"><xliff:g id="seconds" example="12">%1$d</xliff:g>.<xliff:g id="centiseconds" example="34">%2$02d</xliff:g></string>
-    <!-- LapRow time of 1–59 minutes: minutes:seconds.centiseconds; %1$d/%2$02d/%3$02d in that order. -->
+    <!-- LapRow time of 1–59 minutes: minutes:seconds.centiseconds; {minutes}/{seconds}/{centiseconds} in that order. -->
     <string name="duration_m_s_ms_format"><xliff:g id="minutes" example="1">%1$d</xliff:g>:<xliff:g id="seconds" example="23">%2$02d</xliff:g>.<xliff:g id="centiseconds" example="45">%3$02d</xliff:g></string>
     <!-- LapRow time of 1+ hours: hours:minutes:seconds.centiseconds; four arguments in that order. -->
     <string name="duration_h_m_s_ms_format"><xliff:g id="hours" example="2">%1$d</xliff:g>:<xliff:g id="minutes" example="05">%2$02d</xliff:g>:<xliff:g id="seconds" example="09">%3$02d</xliff:g>.<xliff:g id="centiseconds" example="34">%4$02d</xliff:g></string>
@@ -62,17 +62,17 @@
     <string name="header_split">Split</string>
     <!-- Stopwatch lap-table column. “Total”: cumulative elapsed time since the stopwatch started. -->
     <string name="header_total">Total</string>
-    <!-- StopwatchScreen main display under 1 hour, M:SS; %1$d minutes, %2$02d seconds. -->
+    <!-- StopwatchScreen main display under 1 hour, M:SS; {minutes} minutes, {seconds} seconds. -->
     <!-- STRING SCREENSHOT EXCEPTION: numeric format with single literal ':' (litLen < 2 in PreviewStringsManifest); rendered in 5-stopwatch -->
     <string name="stopwatch_time_format"><xliff:g id="minutes" example="1">%1$d</xliff:g>:<xliff:g id="seconds" example="05">%2$02d</xliff:g></string>
-    <!-- StopwatchScreen main display at 1+ hours, H:MM:SS; %1$d hours, %2$02d minutes/seconds. -->
+    <!-- StopwatchScreen main display at 1+ hours, H:MM:SS; {hours} hours, {minutes} minutes/seconds. -->
     <string name="stopwatch_time_format_hms"><xliff:g id="hours" example="2">%1$d</xliff:g>:<xliff:g id="minutes" example="05">%2$02d</xliff:g>:<xliff:g id="seconds" example="09">%3$02d</xliff:g></string>
     <!-- TimerCard button on a running timer. Adds 60 seconds; keep the “+ 1:00” format. -->
     <string name="button_add_minute">+ 1:00</string>
     <!-- TimerReciever finished-timer notification title. “Finished”: the countdown reached zero. -->
     <!-- STRING SCREENSHOT EXCEPTION: system notification title when a timer finishes (TimerReciever) -->
     <string name="timer_finished_title">Timer Finished</string>
-    <!-- TimerReciever notification body; %1$s is the timer name and “has ended” means it reached zero. -->
+    <!-- TimerReciever notification body; {timer_name} is the timer name and “has ended” means it reached zero. -->
     <!-- STRING SCREENSHOT EXCEPTION: system notification body when a timer finishes (TimerReciever) -->
     <string name="timer_finished_text"><xliff:g id="timer_name" example="Tea">%1$s</xliff:g> has ended!</string>
     <!-- Timer/stopwatch notification action. “Pause” verb: suspend counting without resetting. -->
@@ -124,7 +124,7 @@
     <string name="vibrate">Vibrate</string>
     <!-- Alarm options/settings row: how many minutes a snooze delays the alarm. -->
     <string name="snooze_length">Snooze length</string>
-    <!-- Alarm settings snooze value; %1$d is minutes, abbreviated “min”. A value, not a heading. -->
+    <!-- Alarm settings snooze value; {minutes} is minutes, abbreviated “min”. A value, not a heading. -->
     <string name="snooze_minutes_format"><xliff:g id="minutes" example="5">%1$d</xliff:g> min</string>
     <!-- Alarm settings toggle: alarm volume ramps up gradually when it rings. -->
     <string name="gradually_increase_volume">Gradually increase volume</string>
@@ -134,7 +134,7 @@
     <string name="timer_state_running">Running</string>
     <!-- TimerCard state badge. “Paused”: this timer is suspended and can resume. -->
     <string name="timer_state_paused">Paused</string>
-    <!-- Accessibility: AlarmCard switch description; %1$s is the alarm time/label it toggles on/off. -->
+    <!-- Accessibility: AlarmCard switch description; {alarm_label} is the alarm time/label it toggles on/off. -->
     <string name="cd_toggle_alarm">Toggle alarm <xliff:g id="alarm_label" example="7:00 AM">%1$s</xliff:g></string>
     <!-- Accessibility: AlarmCard button description when alarm options are collapsed; expands them. -->
     <string name="cd_expand_alarm">Expand alarm options</string>
@@ -152,13 +152,13 @@
     <string name="cd_add_one_minute">Add 1 minute</string>
     <!-- Accessibility: SelectTimeZonesDialog button; clears the city search query. -->
     <string name="cd_clear_search">Clear search</string>
-    <!-- Accessibility: world-clock drag handle; %1$s is the city being reordered in the list. -->
+    <!-- Accessibility: world-clock drag handle; {city_name} is the city being reordered in the list. -->
     <string name="cd_reorder_city">Reorder <xliff:g id="city_name" example="Tokyo">%1$s</xliff:g></string>
-    <!-- Accessibility: TimerCard; %1$s timer name, %2$s time remaining, %3$s state. -->
+    <!-- Accessibility: TimerCard; {timer_name} timer name, {time_remaining} time remaining, {timer_state} state. -->
     <string name="cd_timer_countdown"><xliff:g id="timer_name" example="Tea">%1$s</xliff:g>, <xliff:g id="time_remaining" example="2:30">%2$s</xliff:g> remaining, <xliff:g id="timer_state" example="Running">%3$s</xliff:g></string>
-    <!-- Accessibility: StopwatchScreen dial; %1$s is the spoken elapsed stopwatch time. -->
+    <!-- Accessibility: StopwatchScreen dial; {elapsed_time} is the spoken elapsed stopwatch time. -->
     <string name="cd_stopwatch_time">Stopwatch <xliff:g id="elapsed_time" example="1:05">%1$s</xliff:g></string>
-    <!-- Accessibility: LapRow; %1$d lap number, %2$s split time, %3$s total time. -->
+    <!-- Accessibility: LapRow; {lap_number} lap number, {split_time} split time, {total_time} total time. -->
     <string name="cd_lap_row">Lap <xliff:g id="lap_number" example="1">%1$d</xliff:g>, split <xliff:g id="split_time" example="0:32.15">%2$s</xliff:g>, total <xliff:g id="total_time" example="1:04.30">%3$s</xliff:g></string>
     <!-- Accessibility: StopwatchScreen lap button; records a lap at the current time. -->
     <string name="cd_record_lap">Record lap</string>
@@ -168,11 +168,11 @@
     <string name="cd_start_stopwatch">Start stopwatch</string>
     <!-- Accessibility: StopwatchScreen button while running; pauses without resetting. -->
     <string name="cd_pause_stopwatch">Pause stopwatch</string>
-    <!-- Accessibility: timer-keypad readout; %1$s hours, %2$s minutes, %3$s seconds entered. -->
+    <!-- Accessibility: timer-keypad readout; {hours} hours, {minutes} minutes, {seconds} seconds entered. -->
     <string name="cd_timer_keypad_display"><xliff:g id="hours" example="01">%1$s</xliff:g> hours, <xliff:g id="minutes" example="30">%2$s</xliff:g> minutes, <xliff:g id="seconds" example="00">%3$s</xliff:g> seconds</string>
-    <!-- Accessibility: AlarmOptionControls row; “%1$s: %2$s” is option label plus current value. -->
+    <!-- Accessibility: AlarmOptionControls row; “{option_label}: {option_value}” is option label plus current value. -->
     <string name="cd_option_value"><xliff:g id="option_label" example="Snooze length">%1$s</xliff:g>: <xliff:g id="option_value" example="5 min">%2$s</xliff:g></string>
-    <!-- Accessibility: WearStopwatchScreen lap row; %1$d lap number, %2$s that lap's time. -->
+    <!-- Accessibility: WearStopwatchScreen lap row; {lap_number} lap number, {lap_time} that lap's time. -->
     <string name="cd_wear_lap_row">Lap <xliff:g id="lap_number" example="1">%1$d</xliff:g>, <xliff:g id="lap_time" example="0:32.15">%2$s</xliff:g></string>
     <!-- AppMessages error in AlarmPage/AlarmSettingsPage when no ringtone picker exists on device. -->
     <string name="no_ringtone_picker_found">No ringtone picker available on this device</string>

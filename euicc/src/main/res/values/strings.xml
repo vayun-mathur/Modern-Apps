@@ -46,20 +46,20 @@
     <!-- RenameDialog text-field label for the profile nickname being edited. -->
     <string name="rename_profile_label">Nickname</string>
 
-    <!-- Confirmations. %1$s is the carrier being switched to, %2$s the one being left. -->
-    <!-- EnableProfileDialog title asking whether to switch carrier; %1$s pattern not used here, question form. -->
+    <!-- Confirmations. {new_carrier} is the carrier being switched to, {current_carrier} the one being left. -->
+    <!-- EnableProfileDialog title asking whether to switch carrier; question form. -->
     <string name="enable_carrier_dialog_title">Switch carrier?</string>
-    <!-- EnableProfileDialog body: connect to new carrier %1$s instead of current carrier %2$s. -->
+    <!-- EnableProfileDialog body: connect to new carrier {new_carrier} instead of current carrier {current_carrier}. -->
     <string name="enable_carrier_dialog_text">Connect to <xliff:g id="new_carrier" example="Carrier B">%1$s</xliff:g> instead of <xliff:g id="current_carrier" example="Carrier A">%2$s</xliff:g>.</string>
-    <!-- EnableProfileDialog body when no carrier is current: connect to carrier %1$s. -->
+    <!-- EnableProfileDialog body when no carrier is current: connect to carrier {carrier_name}. -->
     <string name="enable_carrier_dialog_text_no_current">Connect to <xliff:g id="carrier_name" example="Carrier A">%1$s</xliff:g>.</string>
     <!-- DisableProfileDialog title asking whether to disable the carrier/profile. -->
     <string name="disable_carrier_dialog_title">Disable carrier?</string>
-    <!-- DisableProfileDialog body: disconnect this device from carrier %1$s. -->
+    <!-- DisableProfileDialog body: disconnect this device from carrier {carrier_name}. -->
     <string name="disable_carrier_dialog_text">Disconnect this device from <xliff:g id="carrier_name" example="Carrier A">%1$s</xliff:g>.</string>
-    <!-- EraseProfileDialog title asking whether to erase profile/carrier %1$s; destructive confirmation. -->
+    <!-- EraseProfileDialog title asking whether to erase profile/carrier {profile_name}; destructive confirmation. -->
     <string name="erase_sim_dialog_title">Erase <xliff:g id="profile_name" example="Carrier A">%1$s</xliff:g>?</string>
-    <!-- EraseProfileDialog body: removes %1$s from device without cancelling the mobile plan/subscription. -->
+    <!-- EraseProfileDialog body: removes {profile_name} from device without cancelling the mobile plan/subscription. -->
     <string name="erase_sim_dialog_text">Removes <xliff:g id="profile_name" example="Carrier A">%1$s</xliff:g> from this device without canceling your plan.</string>
 
     <!-- Device info -->
@@ -81,9 +81,9 @@
     <string name="sgp22_version">SGP.22 version</string>
     <!-- DeviceInfoScreen section heading for pending eUICC notifications awaiting handling. -->
     <string name="notifications_title">Pending notifications</string>
-    <!-- DeviceInfoScreen notification row: sequence number %1$d, separator, then operation %2$s. -->
+    <!-- DeviceInfoScreen notification row: sequence number {sequence_number}, separator, then operation {operation}. -->
     <string name="notification_title"><xliff:g id="sequence_number" example="42">%1$d</xliff:g> · <xliff:g id="operation" example="Install">%2$s</xliff:g></string>
-    <!-- Accessibility description for removing notification %1$d (%2$s) in DeviceInfoScreen; not visible text. -->
+    <!-- Accessibility description for removing notification {sequence_number} ({operation}) in DeviceInfoScreen; not visible text. -->
     <string name="remove_notification_description">Remove notification <xliff:g id="sequence_number" example="42">%1$d</xliff:g>, <xliff:g id="operation" example="Install">%2$s</xliff:g></string>
     <!-- Transient confirmation in EuiccViewModel after a pending notification is removed. -->
     <string name="notification_removed">Notification removed</string>
@@ -145,7 +145,7 @@
     <!-- Confirmation code -->
     <!-- ConfirmationCodeContent title and ActivationCodeScreen supporting text: enter the confirmation code. -->
     <string name="confirmation_code_title">Enter confirmation code</string>
-    <!-- ConfirmationCodeContent subtitle: carrier %1$s requires a confirmation code to proceed. -->
+    <!-- ConfirmationCodeContent subtitle: carrier {carrier_name} requires a confirmation code to proceed. -->
     <string name="confirmation_code_text"><xliff:g id="carrier_name" example="Carrier A">%1$s</xliff:g> requires a confirmation code.</string>
     <!-- ConfirmationCodeContent subtitle when carrier is unnamed: your carrier requires a confirmation code. -->
     <string name="confirmation_code_text_no_carrier">Your carrier requires a confirmation code.</string>
@@ -159,7 +159,7 @@
     <string name="installing_title">Setting up your eSIM</string>
     <!-- InstallingContent subtitle and DownloadService notification body: stay online, setup may take minutes. -->
     <string name="installing_text">Stay online; this may take a few minutes.</string>
-    <!-- Accessibility progress description in InstallingContent: setting up eSIM, %1$d percent complete. -->
+    <!-- Accessibility progress description in InstallingContent: setting up eSIM, {percent} percent complete. -->
     <string name="installing_progress_description">Setting up eSIM, <xliff:g id="percent" example="45">%1$d</xliff:g>%%</string>
 
     <!-- Complete -->
@@ -175,7 +175,7 @@
     <string name="download_fail_generic">Check your connection and activation code, then try again.</string>
     <!-- EuiccViewModel fallback error when the eUICC hardware/service is unavailable. -->
     <string name="euicc_unavailable">eUICC unavailable</string>
-    <!-- EuiccViewModel error message for a failed operation with numeric error code %1$d in parentheses. -->
+    <!-- EuiccViewModel error message for a failed operation with numeric error code {error_code} in parentheses. -->
     <string name="operation_failed_code">Operation failed (code <xliff:g id="error_code" example="404">%1$d</xliff:g>)</string>
     <!-- EuiccViewModel generic fallback error when an eUICC operation fails without a specific message. -->
     <string name="operation_failed">Operation failed</string>

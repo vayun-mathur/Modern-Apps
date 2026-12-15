@@ -2,17 +2,17 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name in Settings, permission screens and loading-screen title; no launcher entry. 'Log' = device log records, not a wood log or logarithm. -->
     <string name="app_name">Log Viewer</string>
-    <!-- Title bar of the error-report screen; %1$s = crashed app name, e.g. Camera. 'Error report' = crash report (noun). -->
+    <!-- Title bar of the error-report screen; {app_name} = crashed app name, e.g. Camera. 'Error report' = crash report (noun). -->
     <string name="error_report_title">Error in <xliff:g id="app_name" example="Camera">%1$s</xliff:g></string>
     <!-- Title bar/document title for the whole-device log; 'log' = system logcat record stream, not a single file. -->
     <string name="system_log_title">System log</string>
-    <!-- Title bar/document title for one app's log; %1$s = that app name. 'log' = that app's logcat records. -->
+    <!-- Title bar/document title for one app's log; {app_name} = that app name. 'log' = that app's logcat records. -->
     <string name="app_log_title"><xliff:g id="app_name" example="Camera">%1$s</xliff:g> log</string>
     <!-- Confirmation message after Copy succeeds in the share menu/report screen; the log text is on the clipboard. -->
     <string name="copied_to_clipboard">Copied to clipboard</string>
     <!-- Confirmation after Copy when the log was too large and only its tail (last part) was copied to the clipboard. -->
     <string name="copied_to_clipboard_truncated">Copied truncated text</string>
-    <!-- Confirmation after saving the log to a file; %1$s = created file name. 'Saved' = written to that file. -->
+    <!-- Confirmation after saving the log to a file; {file_name} = created file name. 'Saved' = written to that file. -->
     <string name="toast_saved">Saved “<xliff:g id="file_name" example="System log a1b2c3d4e5f6.txt">%1$s</xliff:g>”</string>
     <!-- Error message when the user-picked destination file cannot be opened for writing the log. -->
     <string name="toast_unable_to_open_file">Unable to open file</string>
@@ -64,7 +64,7 @@
     <string name="log_buffers_heading">Buffers</string>
     <!-- Section heading for the log text-size controls in LogcatFilterSidePanel. -->
     <string name="text_size_heading">Text size</string>
-    <!-- Current log text size in LogcatFilterSidePanel, between zoom buttons; %1$d = number, 'sp' = scale-independent pixels. -->
+    <!-- Current log text size in LogcatFilterSidePanel, between zoom buttons; {size} = number, 'sp' = scale-independent pixels. -->
     <string name="text_size_value"><xliff:g id="size" example="12">%1$d</xliff:g> sp</string>
     <!-- Message instead of the device log for a secondary user/work profile; only the primary user may read the device log. -->
     <string name="error_system_log_secondary_user">The device log is only available to the primary user</string>

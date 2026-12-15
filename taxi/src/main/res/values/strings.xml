@@ -29,14 +29,14 @@
     <string name="enter_destination">Enter a destination to see fares</string>
     <!-- RideResults badge on the cheapest quote. 'Price' = fare amount. -->
     <string name="best_price">Best price</string>
-    <!-- RideResults vehicle capacity via pluralStringResource. %1$d = number of passenger seats available. -->
+    <!-- RideResults vehicle capacity via pluralStringResource. {seat_count} = number of passenger seats available. -->
     <plurals name="seats">
         <item quantity="one"><xliff:g id="seat_count" example="1">%1$d</xliff:g> seat</item>
         <item quantity="other"><xliff:g id="seat_count" example="4">%1$d</xliff:g> seats</item>
     </plurals>
-    <!-- RideResults surge badge. %1$s = multiplier (e.g. 1.5); 'surge' = temporary higher pricing, not an electrical surge. -->
+    <!-- RideResults surge badge. {multiplier} = multiplier (e.g. 1.5); 'surge' = temporary higher pricing, not an electrical surge. -->
     <string name="surge_short"><xliff:g id="multiplier" example="1.5">%1$s</xliff:g>× surge</string>
-    <!-- RideResults/LyftBooking prompt. %1$s = provider name; sign in to that provider to reveal its fares (prices). -->
+    <!-- RideResults/LyftBooking prompt. {provider} = provider name; sign in to that provider to reveal its fares (prices). -->
     <string name="connect_prompt">Sign in to <xliff:g id="provider" example="Lyft">%1$s</xliff:g> to see fares</string>
 
     <!-- Providers -->
@@ -46,9 +46,9 @@
     <string name="provider_lyft">Lyft</string>
 
     <!-- Quotes -->
-    <!-- RideResults/tracking/booking: %1$d = minutes until the driver arrives. ETA = estimated arrival time. -->
+    <!-- RideResults/tracking/booking: {minutes} = minutes until the driver arrives. ETA = estimated arrival time. -->
     <string name="eta_minutes"><xliff:g id="minutes" example="5">%1$d</xliff:g> min away</string>
-    <!-- RideResults call to action. %1$s = provider; 'book' = reserve a ride, not a book (object). -->
+    <!-- RideResults call to action. {provider} = provider; 'book' = reserve a ride, not a book (object). -->
     <string name="book_with">Book with <xliff:g id="provider" example="Lyft">%1$s</xliff:g></string>
 
     <!-- Lyft/Uber sign-in field label for the mobile phone number used for verification. -->
@@ -59,7 +59,7 @@
     <string name="verification_code">Verification code</string>
     <!-- Lyft/Uber sign-in button that submits the verification code. Verb: confirm, not test software. -->
     <string name="verify">Verify</string>
-    <!-- LyftSignIn confirmation. %1$s = phone/account identifier the user signed in with. -->
+    <!-- LyftSignIn confirmation. {account} = phone/account identifier the user signed in with. -->
     <string name="signed_in_as">Signed in as <xliff:g id="account" example="+1 555-0100">%1$s</xliff:g></string>
     <!-- AccountsScreen status: the provider account is authenticated. -->
     <string name="signed_in">Signed in</string>
@@ -69,16 +69,16 @@
     <string name="account_email">Account email</string>
     <!-- UberSignIn field label for the telephone country calling code (e.g. +1), not a country name. -->
     <string name="country_code">Country code</string>
-    <!-- UberSignIn status/debug line. %1$s = name of the next Uber web/native screen in the flow. -->
+    <!-- UberSignIn status/debug line. {screen_name} = name of the next Uber web/native screen in the flow. -->
     <string name="uber_next_screen">Uber next screen: <xliff:g id="screen_name" example="OTP_VERIFY">%1$s</xliff:g></string>
     <!-- UberSignIn button: continue Uber sign-in in the embedded web view (browser page inside the app). -->
     <string name="uber_use_webview">Sign in with web</string>
     <!-- UberConnect button: attempt Uber's native (in-app, non-web) sign-in flow. -->
     <string name="uber_try_native">Try native sign-in</string>
-    <!-- LyftSignIn instruction. %1$s = challenge detail; complete the browser sign-in challenge. -->
+    <!-- LyftSignIn instruction. {challenge} = challenge detail; complete the browser sign-in challenge. -->
     <string name="lyft_web_challenge">Complete sign-in in browser: <xliff:g id="challenge" example="CAPTCHA">%1$s</xliff:g></string>
 
-    <!-- UberConnect diagnostic count. %1$d = captured GraphQL API calls; developer-facing, not phone calls. -->
+    <!-- UberConnect diagnostic count. {call_count} = captured GraphQL API calls; developer-facing, not phone calls. -->
     <string name="uber_captured_calls">Captured <xliff:g id="call_count" example="4">%1$d</xliff:g> GraphQL calls</string>
 
     <!-- Payment methods (Settings) -->
@@ -88,7 +88,7 @@
     <string name="payment_methods_loading">Loading payment methods…</string>
     <!-- AccountsScreen empty state: no saved payment method exists. -->
     <string name="payment_methods_none">No payment methods</string>
-    <!-- AccountsScreen error. %1$s = underlying error detail for loading payment methods. -->
+    <!-- AccountsScreen error. {error} = underlying error detail for loading payment methods. -->
     <string name="payment_methods_error">Couldn\'t load payment methods: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
     <!-- AccountsScreen prompt to sign in to Lyft before managing payment methods. -->
     <string name="payment_sign_in">Sign in to Lyft to manage payments</string>
@@ -132,11 +132,11 @@
     <string name="book">Book</string>
     <!-- LyftBooking progress text while the ride reservation is being created. -->
     <string name="booking">Booking…</string>
-    <!-- LyftBooking error. %1$s = reason the ride reservation failed. -->
+    <!-- LyftBooking error. {reason} = reason the ride reservation failed. -->
     <string name="booking_failed">Booking failed: <xliff:g id="reason" example="Payment declined">%1$s</xliff:g></string>
     <!-- LyftBooking error explaining a card must first be added in Settings to book (reserve) a ride. -->
     <string name="booking_no_payment">Add a card in Settings to book.</string>
-    <!-- LyftConfirmBookingDialog line. %1$s = payment method; 'charge to' = pay with, not electrical charging. -->
+    <!-- LyftConfirmBookingDialog line. {payment_method} = payment method; 'charge to' = pay with, not electrical charging. -->
     <string name="booking_charge_to">Charge to <xliff:g id="payment_method" example="Visa •••• 4242">%1$s</xliff:g></string>
     <!-- LyftConfirmBookingDialog notice for a simulated booking: no real request/ride will be sent/created. -->
     <string name="booking_dry_run_notice">Dry run: request will not be sent.</string>
@@ -144,7 +144,7 @@
     <string name="booking_dry_run_title">Dry run: create ride</string>
     <!-- LyftBooking result for the simulated booking: finished, and no real ride was created. -->
     <string name="booking_dry_run_done">Dry run complete — nothing sent.</string>
-    <!-- LyftBooking success title. %1$s = optional ' (ride ID)' suffix or empty; a real ride was reserved. -->
+    <!-- LyftBooking success title. {ride_id_suffix} = optional ' (ride ID)' suffix or empty; a real ride was reserved. -->
     <string name="ride_created">Ride created<xliff:g id="ride_id_suffix" example=" (123456)">%1$s</xliff:g></string>
     <!-- RideTracking/CancelRideDialog action to cancel the booked trip. 'Ride' = taxi trip here and below. -->
     <string name="cancel_ride">Cancel ride</string>
@@ -177,11 +177,11 @@
     <string name="ride_ended">Ride ended</string>
     <!-- RideTrackingScreen progress text while trip tracking data loads. -->
     <string name="tracking_loading">Loading ride…</string>
-    <!-- Current/RideTrackingScreen error. %1$s = reason the trip data could not load. -->
+    <!-- Current/RideTrackingScreen error. {error} = reason the trip data could not load. -->
     <string name="tracking_error">Couldn\'t load ride: <xliff:g id="error" example="Connection timed out">%1$s</xliff:g></string>
     <!-- CancelResultDialog result: the trip was cancelled. -->
     <string name="ride_cancelled">Ride cancelled</string>
-    <!-- CancelResultDialog error. %1$s = reason the trip cancellation failed. -->
+    <!-- CancelResultDialog error. {error} = reason the trip cancellation failed. -->
     <string name="cancel_failed">Couldn\'t cancel ride: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
     <!-- CancelResultDialog error: this provider/flow does not support cancelling the trip. -->
     <string name="cancel_unsupported">Cancellation isn\'t supported</string>
@@ -215,7 +215,7 @@
     <!-- RideLiveUpdate notification-channel description shown in system settings: live updates during the trip. -->
     <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown in system notification settings -->
     <string name="ride_tracking_channel_desc">Live updates during your ride</string>
-    <!-- RideLiveUpdate notification body. %1$s = status label (e.g. Driver on the way), %2$d = minutes remaining. -->
+    <!-- RideLiveUpdate notification body. {status} = status label (e.g. Driver on the way), {minutes} = minutes remaining. -->
     <!-- STRING SCREENSHOT EXCEPTION: Android Live Update notification body shown by the OS notification shade -->
     <string name="notif_status_eta"><xliff:g id="status" example="Driver on the way">%1$s</xliff:g> · <xliff:g id="minutes" example="5">%2$d</xliff:g> min</string>
 

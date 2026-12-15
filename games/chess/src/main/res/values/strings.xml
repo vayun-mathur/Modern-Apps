@@ -63,9 +63,9 @@
     <string name="piece_black_knight">Black Knight</string>
     <!-- ChessPiece/BoardGrid TalkBack: Black pawn chess piece; pawn = lowest-value forward-moving piece, not a shop loan pledge. Noun phrase -->
     <string name="piece_black_pawn">Black Pawn</string>
-    <!-- BoardGrid TalkBack: occupied board square; board = 64-square chessboard, square = one cell (e.g. e4), not a plaza/shape. %1$s=square, %2$s=piece -->
+    <!-- BoardGrid TalkBack: occupied board square; board = 64-square chessboard, square = one cell (e.g. e4), not a plaza/shape. {square}=square, {piece}=piece -->
     <string name="square_with_piece"><xliff:g id="square" example="e4">%1$s</xliff:g>, <xliff:g id="piece" example="White Bishop">%2$s</xliff:g></string>
-    <!-- BoardGrid TalkBack: empty board square; board = 64-square chessboard, square = one cell such as e4, not shape/plaza. %1$s=square -->
+    <!-- BoardGrid TalkBack: empty board square; board = 64-square chessboard, square = one cell such as e4, not shape/plaza. {square}=square -->
     <string name="square_empty"><xliff:g id="square" example="e4">%1$s</xliff:g>, empty</string>
     <!-- BoardGrid TalkBack: square state the selected piece may legally move to; move = chess move, not relocation. Lowercase phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on board squares; never rendered visually -->
@@ -94,33 +94,33 @@
     <string name="tab_puzzles">Puzzles</string>
     <!-- MainActivity bottom bar: tab for Learn lessons teaching chess. Learn = study chess (verb used as tab noun) -->
     <string name="tab_learn">Learn</string>
-    <!-- ChessLearnScreens stage-intro dialog title; stage = curriculum unit, not theatre stage. %1$d=stage number, %2$s=stage title -->
+    <!-- ChessLearnScreens stage-intro dialog title; stage = curriculum unit, not theatre stage. {stage_id}=stage number, {stage_title}=stage title -->
     <string name="learn_stage_number">Stage <xliff:g id="stage_id" example="1">%1$d</xliff:g>: <xliff:g id="stage_title" example="Basics">%2$s</xliff:g></string>
     <!-- ChessLearnScreens stage-intro dialog: button starting the stage lessons. Encouraging call to action -->
     <string name="learn_lets_go">Let\'s go!</string>
     <!-- ChessLearnScreens: live-region feedback after a Learn level succeeds; well done = praise for solving, not cooked. Exclamation -->
     <string name="learn_completed">Well done!</string>
-    <!-- ChessLearnScreens stage-complete dialog title; stage = curriculum unit completed, not theatre. Plurals, %1$d=stage number -->
+    <!-- ChessLearnScreens stage-complete dialog title; stage = curriculum unit completed, not theatre. Plurals, {stage_id}=stage number -->
     <plurals name="learn_stage_complete_n">
         <item quantity="one">Stage <xliff:g id="stage_id" example="2">%1$d</xliff:g> complete</item>
         <item quantity="other">Stage <xliff:g id="stage_id" example="2">%1$d</xliff:g> complete</item>
     </plurals>
-    <!-- ChessLearnScreens stage-complete dialog: score = points earned in Learn (apples/captures/bonus), not a test grade only. %1$d=score -->
+    <!-- ChessLearnScreens stage-complete dialog: score = points earned in Learn (apples/captures/bonus), not a test grade only. {score}=score -->
     <string name="learn_your_score">Your score: <xliff:g id="score" example="350">%1$d</xliff:g></string>
-    <!-- ChessLearnScreens stage-complete dialog: button to following curriculum stage, not theatre stage. Next = following, %1$s=stage title -->
+    <!-- ChessLearnScreens stage-complete dialog: button to following curriculum stage, not theatre stage. Next = following, {next_stage}=stage title -->
     <string name="learn_next_stage">Next: <xliff:g id="next_stage" example="Tactics">%1$s</xliff:g></string>
     <!-- ChessLearnScreens stage-complete dialog: button returning to Learn/main menu. Menu = app menu, not food menu. Verb phrase -->
     <string name="learn_back_to_menu">Back to menu</string>
-    <!-- ChessLearnScreens stage card: completed/total Learn levels with stars. Progress = levels done. %1$d=done, %2$d=total -->
-    <!-- STRING SCREENSHOT EXCEPTION: format string "%1$d/%2$d" has only 1 literal char, below PreviewStringsManifest's 2-char regex threshold -->
+    <!-- ChessLearnScreens stage card: completed/total Learn levels with stars. Progress = levels done. {done}=done, {total}=total -->
+    <!-- STRING SCREENSHOT EXCEPTION: format string "{done}/{total}" has only 1 literal char, below PreviewStringsManifest's 2-char regex threshold -->
     <string name="learn_progress"><xliff:g id="done" example="3">%1$d</xliff:g>/<xliff:g id="total" example="5">%2$d</xliff:g></string>
-    <!-- ChessLearnScreens TalkBack: incomplete Learn level button; level = lesson step, not difficulty or floor. %1$d=1-based level -->
+    <!-- ChessLearnScreens TalkBack: incomplete Learn level button; level = lesson step, not difficulty or floor. {level}=1-based level -->
     <string name="learn_level_description">Level <xliff:g id="level" example="2">%1$d</xliff:g></string>
-    <!-- ChessLearnScreens TalkBack: completed Learn level button; level = lesson step, stars = 1-3 rating earned. %1$d=level, %2$d=stars -->
+    <!-- ChessLearnScreens TalkBack: completed Learn level button; level = lesson step, stars = 1-3 rating earned. {level}=level, {stars}=stars -->
     <string name="learn_level_completed_description">Level <xliff:g id="level" example="2">%1$d</xliff:g>, <xliff:g id="stars" example="3">%2$d</xliff:g> stars</string>
-    <!-- ChessLearnScreens TalkBack StarRow: stars = earned Learn rating (max 3), not favourite/bookmark stars. %1$d=earned, %2$d=max -->
+    <!-- ChessLearnScreens TalkBack StarRow: stars = earned Learn rating (max 3), not favourite/bookmark stars. {earned}=earned, {max}=max -->
     <string name="learn_stars_description"><xliff:g id="earned" example="3">%1$d</xliff:g> of <xliff:g id="max" example="3">%2$d</xliff:g> stars</string>
-    <!-- ChessPuzzleScreens header: Lichess puzzle rating = Elo-like difficulty/strength number, not a user review score. %1$d=rating, e.g. 1200 -->
+    <!-- ChessPuzzleScreens header: Lichess puzzle rating = Elo-like difficulty/strength number, not a user review score. {rating}=rating, e.g. 1200 -->
     <string name="puzzle_rating">Rating <xliff:g id="rating" example="1200">%1$d</xliff:g></string>
     <!-- ChessPuzzleScreens solving status: prompt to find best chess move; move = piece move/turn, puzzle = tactical problem, not jigsaw. Sentence -->
     <string name="puzzle_your_move">Your turn — find the best move.</string>
@@ -141,7 +141,7 @@
 
     <!-- ChessOnlineScreens: button opening Lichess OAuth sign-in in a Custom Tab; sign in = log into Lichess account. Verb phrase -->
     <string name="online_sign_in">Sign in with Lichess</string>
-    <!-- ChessOnlineScreens lobby: current Lichess account identity line. Signed in = logged in, %1$s=Lichess username -->
+    <!-- ChessOnlineScreens lobby: current Lichess account identity line. Signed in = logged in, {username}=Lichess username -->
     <string name="online_signed_in_as">Signed in as <xliff:g id="username" example="alice">%1$s</xliff:g></string>
     <!-- ChessOnlineScreens lobby: button logging out of Lichess; sign out = end account session, not signing a document. Verb phrase -->
     <string name="online_sign_out">Sign out</string>
@@ -155,13 +155,13 @@
     <string name="online_tc_10_0">10+0</string>
     <!-- ChessOnlineScreens lobby: button starting Lichess matchmaking; seek = request an opponent match, not search files. Verb phrase -->
     <string name="online_quick_seek">Quick Seek</string>
-    <!-- ChessOnlineScreens: matchmaking indicator; seeking = waiting for Lichess to pair an opponent, not searching. %1$s=time control, e.g. 3+2 -->
+    <!-- ChessOnlineScreens: matchmaking indicator; seeking = waiting for Lichess to pair an opponent, not searching. {time_control}=time control, e.g. 3+2 -->
     <string name="online_seeking">Seeking <xliff:g id="time_control" example="3+2">%1$s</xliff:g>…</string>
     <!-- ChessOnlineScreens lobby: text-field label; challenge = invite a named Lichess user to a game, not a difficult task. Noun phrase -->
     <string name="online_challenge_username">Challenge by username</string>
     <!-- ChessOnlineScreens lobby: button sending the game challenge/invite above; challenge = challenge a player (verb), not a difficulty. Call to action -->
     <string name="online_challenge">Challenge</string>
-    <!-- ChessOnlineScreens lobby: polite confirmation a game invite was sent; challenge = Lichess game invite. %1$s=opponent username. Sentence -->
+    <!-- ChessOnlineScreens lobby: polite confirmation a game invite was sent; challenge = Lichess game invite. {username}=opponent username. Sentence -->
     <string name="online_challenge_sent">Challenge sent to <xliff:g id="username" example="alice">%1$s</xliff:g>.</string>
     <!-- ChessOnlineScreens lobby: notice the invited player declined the game challenge/invite (not a decline in quality). Sentence -->
     <string name="online_challenge_declined">Challenge declined.</string>
@@ -197,8 +197,8 @@
     <string name="online_move_failed">Move not sent. Try again.</string>
     <!-- OnlineChessViewModel error: Lichess login failed; sign-in = account authentication, failed = did not complete. Sentence -->
     <string name="online_sign_in_failed">Sign-in failed. Try again.</string>
-    <!-- ChessOnlineScreens game title: opponent = the other Lichess chess player (bare username shown as title), not a personal enemy. %1$s=username -->
-    <!-- STRING SCREENSHOT EXCEPTION: bare "%1$s" placeholder has 0 literal chars, below PreviewStringsManifest's 2-char regex threshold -->
+    <!-- ChessOnlineScreens game title: opponent = the other Lichess chess player (bare username shown as title), not a personal enemy. {username}=username -->
+    <!-- STRING SCREENSHOT EXCEPTION: bare "{username}" placeholder has 0 literal chars, below PreviewStringsManifest's 2-char regex threshold -->
     <string name="online_opponent"><xliff:g id="username" example="alice">%1$s</xliff:g></string>
     <!-- Dialogs/online confirms (ChessGameScreens, PawnPromotionDialog, ChessOnlineScreens): dismiss without applying; cancel = close dialog, not cancel a subscription. Verb -->
     <string name="cancel">Cancel</string>

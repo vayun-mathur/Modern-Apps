@@ -3,7 +3,7 @@
     <string name="app_name">App</string>
     <!-- InitialDownloader: headline (heading) on the first-launch blocker while components prepare; 'Initializing System' means starting up, not installing. -->
     <string name="initializing_system">Initializing System</string>
-    <!-- InitialDownloader FileProgressItem: speed badge; %1$s is the one-decimal speed and 'Mbps' is megabits per second (throughput), not megabytes. -->
+    <!-- InitialDownloader FileProgressItem: speed badge; {speed} is the one-decimal speed and 'Mbps' is megabits per second (throughput), not megabytes. -->
     <string name="mbps"><xliff:g id="speed" example="12.5">%1$s</xliff:g> Mbps</string>
     <!-- InitialDownloader subtitle and ModelDownloadWorker notification text; means mandatory app files/components are being downloaded now. -->
     <string name="downloading_required_components_for_this">Downloading required files.</string>

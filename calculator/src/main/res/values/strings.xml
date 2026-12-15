@@ -50,7 +50,7 @@
     <string name="currency_retry">Retry</string>
     <!-- Currency picker: placeholder in the search field at the top of the currency dropdown. -->
     <string name="currency_search_placeholder">Search currency, country, or code…</string>
-    <!-- Currency picker: timestamp line showing when exchange rates were last updated. %1$s = formatted date/time. -->
+    <!-- Currency picker: timestamp line showing when exchange rates were last updated. {updated_time} = formatted date/time. -->
     <string name="currency_rates_updated">Rates updated: <xliff:g id="updated_time" example="Today, 10:30 AM">%1$s</xliff:g></string>
     <!-- Currency picker: relative day label when rates were updated yesterday. -->
     <!-- STRING SCREENSHOT EXCEPTION: Relative day substring interpolated into currency_rates_updated ("Rates updated: Yesterday, …") and cannot match as a standalone semantics node -->
@@ -77,7 +77,7 @@
     <!-- Unit converter widget: accessibility label for the chevron that expands a unit category. -->
     <!-- STRING SCREENSHOT EXCEPTION: Glance RemoteViews home-screen widget accessibility description, outside Compose UI -->
     <string name="units_widget_choose_category">Choose a unit category</string>
-    <!-- History row: accessibility label for a past calculation. %1$s = expression, %2$s = result -->
+    <!-- History row: accessibility label for a past calculation. {expression} = expression, {result} = result -->
     <string name="history_entry_content_description"><xliff:g id="expression" example="2 + 2">%1$s</xliff:g> equals <xliff:g id="result" example="4">%2$s</xliff:g></string>
     <!-- Keypad: accessibility label for the "2nd" key, which toggles the secondary-function layer. "Second" here means second function set, not time or 2nd item. -->
     <string name="key_desc_second">Second functions</string>

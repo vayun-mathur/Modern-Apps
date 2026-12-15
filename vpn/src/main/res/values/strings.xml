@@ -26,7 +26,7 @@
     <string name="bypass_loading_apps">Loading apps…</string>
     <!-- BypassListPage: empty state when no eligible installed apps are found. -->
     <string name="bypass_no_apps">No apps found</string>
-    <!-- BypassListPage: count of apps currently bypassing the VPN. %1$d is the app count. -->
+    <!-- BypassListPage: count of apps currently bypassing the VPN. {count} is the app count. -->
     <plurals name="bypass_selected_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> app bypassing VPN</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> apps bypassing VPN</item>
@@ -35,29 +35,29 @@
     <string name="delete_all_logs">Delete all logs?</string>
     <!-- DeleteAllLogsDialog: dialog body confirming all connection logs are permanently removed. -->
     <string name="this_will_permanently_remove_all_connect">Permanently delete all connection logs.</string>
-    <!-- ConfigDetail/ConfigList: WireGuard interface address label. %1$s is the address value. -->
+    <!-- ConfigDetail/ConfigList: WireGuard interface address label. {interface_address} is the address value. -->
     <string name="address">Address: <xliff:g id="interface_address" example="10.0.0.2/32">%1$s</xliff:g></string>
-    <!-- ConfigListContent: short label for the peer AllowedIPs ranges. %1$s is the IP range list. -->
+    <!-- ConfigListContent: short label for the peer AllowedIPs ranges. {allowed_ips} is the IP range list. -->
     <string name="allowed">Allowed: <xliff:g id="allowed_ips" example="0.0.0.0/0">%1$s</xliff:g></string>
     <!-- ConfigList/GeoActivation: error when no Activity is available to request VPN permission from the OS. -->
     <string name="need_activity_to_grant_vpn_permission">Cannot request VPN permission</string>
-    <!-- ConfigDetailPage: screen title. Tunnel means a WireGuard VPN tunnel; %1$s is its name. -->
+    <!-- ConfigDetailPage: screen title. Tunnel means a WireGuard VPN tunnel; {tunnel_name} is its name. -->
     <string name="tunnel">Tunnel — <xliff:g id="tunnel_name" example="Home VPN">%1$s</xliff:g></string>
-    <!-- ConfigDetailPage Interface section: tunnel display-name label. %1$s is the name. -->
+    <!-- ConfigDetailPage Interface section: tunnel display-name label. {tunnel_name} is the name. -->
     <string name="name">Name: <xliff:g id="tunnel_name" example="Home VPN">%1$s</xliff:g></string>
-    <!-- ConfigDetailPage Peer section: WireGuard peer endpoint label. %1$s is host and port. -->
+    <!-- ConfigDetailPage Peer section: WireGuard peer endpoint label. {endpoint} is host and port. -->
     <string name="endpoint">Endpoint: <xliff:g id="endpoint" example="vpn.example.com:51820">%1$s</xliff:g></string>
-    <!-- ConfigDetailPage Interface section: DNS server label. %1$s is the DNS value. -->
+    <!-- ConfigDetailPage Interface section: DNS server label. {dns_servers} is the DNS value. -->
     <string name="dns">DNS: <xliff:g id="dns_servers" example="1.1.1.1">%1$s</xliff:g></string>
-    <!-- ConfigDetailPage Peer section: AllowedIPs label, kept as the WireGuard field name. %1$s is the ranges. -->
+    <!-- ConfigDetailPage Peer section: AllowedIPs label, kept as the WireGuard field name. {allowed_ips} is the ranges. -->
     <string name="allowedips">AllowedIPs: <xliff:g id="allowed_ips" example="0.0.0.0/0, ::/0">%1$s</xliff:g></string>
-    <!-- ConfigDetailPage: MTU and persistent-keepalive values. %1$s is MTU, %2$s is keepalive seconds. -->
+    <!-- ConfigDetailPage: MTU and persistent-keepalive values. {mtu} is MTU, {keepalive_seconds} is keepalive seconds. -->
     <string name="mtu_keepalive_s">MTU: <xliff:g id="mtu" example="1420">%1$s</xliff:g>  Keepalive: <xliff:g id="keepalive_seconds" example="25">%2$s</xliff:g>s</string>
-    <!-- ConfigDetailPage Keys section: WireGuard private key label, truncated. %1$s is the key prefix. -->
+    <!-- ConfigDetailPage Keys section: WireGuard private key label, truncated. {private_key_prefix} is the key prefix. -->
     <string name="privatekey">PrivateKey: <xliff:g id="private_key_prefix" example="aB3dE5fG">%1$s</xliff:g>…</string>
-    <!-- ConfigDetailPage Keys section: this tunnel's WireGuard public key label. %1$s is the key. -->
+    <!-- ConfigDetailPage Keys section: this tunnel's WireGuard public key label. {public_key} is the key. -->
     <string name="publickey">PublicKey: <xliff:g id="public_key" example="xY9zA1bC3dE5fG7h">%1$s</xliff:g></string>
-    <!-- ConfigDetailPage Keys section: remote peer's WireGuard public key label. %1$s is the key. -->
+    <!-- ConfigDetailPage Keys section: remote peer's WireGuard public key label. {peer_public_key} is the key. -->
     <string name="peer_publickey">Peer PublicKey: <xliff:g id="peer_public_key" example="kL2mN4pQ6rS8tU0v">%1$s</xliff:g></string>
     <!-- VpnTunnelService: Android notification channel name for the foreground VPN service. -->
     <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name in VpnTunnelService, never rendered in Compose UI -->
@@ -70,7 +70,7 @@
     <string name="geo_no_bundles">Import a .mavpn file to browse locations.</string>
     <!-- GeoPicker/GeoCountry/GeoCity: empty state when search matches no servers. -->
     <string name="geo_no_matches">No matching servers</string>
-    <!-- GeoPicker/GeoCountry: server count for a country or city. %1$d is the number of servers. -->
+    <!-- GeoPicker/GeoCountry: server count for a country or city. {count} is the number of servers. -->
     <plurals name="geo_server_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> server</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> servers</item>
@@ -85,11 +85,11 @@
     <string name="connecting_status">Connecting…</string>
     <!-- ConfigListContent: accessibility status for screen readers; the connected sense is VPN-connected. -->
     <string name="connected_status_a11y">Connected</string>
-    <!-- ConfigList/GeoServerRow: accessibility action to connect a named tunnel. %1$s is the tunnel name. -->
+    <!-- ConfigList/GeoServerRow: accessibility action to connect a named tunnel. {tunnel_name} is the tunnel name. -->
     <string name="connect_tunnel_a11y">Connect <xliff:g id="tunnel_name" example="Home VPN">%1$s</xliff:g></string>
-    <!-- ConfigListContent: accessibility action to disconnect a named tunnel. %1$s is the tunnel name. -->
+    <!-- ConfigListContent: accessibility action to disconnect a named tunnel. {tunnel_name} is the tunnel name. -->
     <string name="disconnect_tunnel_a11y">Disconnect <xliff:g id="tunnel_name" example="Home VPN">%1$s</xliff:g></string>
-    <!-- ConfigListContent: accessibility action to delete a named tunnel config. %1$s is the tunnel name. -->
+    <!-- ConfigListContent: accessibility action to delete a named tunnel config. {tunnel_name} is the tunnel name. -->
     <string name="delete_tunnel_a11y">Delete <xliff:g id="tunnel_name" example="Home VPN">%1$s</xliff:g></string>
     <!-- ConfigList/GeoServerRow: accessibility action opening a tunnel's detail screen. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel action label; non-visual SemanticsActions.OnClick -->
@@ -130,13 +130,13 @@
     <string name="tunnel_error_udp_failed">Failed to connect to VPN server</string>
     <!-- VpnTunnelService: tunnel-start error for an invalid WireGuard configuration. -->
     <string name="tunnel_error_invalid_config">Failed to start tunnel: invalid configuration</string>
-    <!-- GeoPickerPage: accessibility action to open a country. %1$s is the country name. -->
+    <!-- GeoPickerPage: accessibility action to open a country. {country_name} is the country name. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel action label; non-visual SemanticsActions.OnClick -->
     <string name="open_country_a11y">Open <xliff:g id="country_name" example="United States">%1$s</xliff:g></string>
-    <!-- GeoCountryPage: accessibility action to open a city. %1$s is the city name. -->
+    <!-- GeoCountryPage: accessibility action to open a city. {city_name} is the city name. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel action label; non-visual SemanticsActions.OnClick -->
     <string name="open_city_a11y">Open <xliff:g id="city_name" example="New York">%1$s</xliff:g></string>
-    <!-- LoggingContent: accessibility label for a leaderboard rank. Rank is position; %1$d is its number. -->
+    <!-- LoggingContent: accessibility label for a leaderboard rank. Rank is position; {rank} is its number. -->
     <string name="rank_a11y">Rank <xliff:g id="rank" example="1">%1$d</xliff:g></string>
     <!-- DeleteAllLogsDialog: dismiss button; cancels the deletion and keeps the logs. -->
     <string name="cancel">Cancel</string>

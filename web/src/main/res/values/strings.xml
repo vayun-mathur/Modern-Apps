@@ -5,7 +5,7 @@
     <string name="app_name">Web</string>
     <!-- Omnibox hint on new tab: search the web or type a URL/address, not a street address. -->
     <string name="search_or_enter_address">Search or enter address</string>
-    <!-- Omnibox hint: %1$s is search engine name; search with it or type a URL, not a street address. -->
+    <!-- Omnibox hint: {search_engine} is search engine name; search with it or type a URL, not a street address. -->
     <string name="search_with_engine_or_enter_address">Search with <xliff:g id="search_engine" example="DuckDuckGo">%1$s</xliff:g> or enter address</string>
     <!-- Menu/list title: saved bookmarked pages, not book markers. -->
     <string name="bookmarks">Bookmarks</string>
@@ -103,38 +103,38 @@
     <string name="clear_history">Clear history?</string>
     <!-- Dialog body: delete all browsing history permanently. -->
     <string name="this_will_permanently_delete_your_browsi">Delete all browsing history.</string>
-    <!-- Plural in tab switcher: %1$s browser tabs; one/other counts of browser tabs. -->
+    <!-- Plural in tab switcher: {tab_count} browser tabs; one/other counts of browser tabs. -->
     <plurals name="tabs">
         <item quantity="one"><xliff:g id="tab_count" example="1">%1$s</xliff:g> tab</item>
         <item quantity="other"><xliff:g id="tab_count" example="5">%1$s</xliff:g> tabs</item>
     </plurals>
-    <!-- Settings Site data summary: %1$s is site count, %2$s is permission count. -->
+    <!-- Settings Site data summary: {site_count} is site count, {permission_count} is permission count. -->
     <string name="sites_permission_grants"><xliff:g id="site_count" example="12">%1$s</xliff:g> sites • <xliff:g id="permission_count" example="4">%2$s</xliff:g> permissions</string>
-    <!-- Plural for History/Downloads counts: %1$s entries/items in a list. -->
+    <!-- Plural for History/Downloads counts: {entry_count} entries/items in a list. -->
     <plurals name="entries">
         <item quantity="one"><xliff:g id="entry_count" example="1">%1$s</xliff:g> entry</item>
         <item quantity="other"><xliff:g id="entry_count" example="24">%1$s</xliff:g> entries</item>
     </plurals>
-    <!-- Plural for Downloads count: %1$s downloaded files. -->
+    <!-- Plural for Downloads count: {file_count} downloaded files. -->
     <plurals name="files">
         <item quantity="one"><xliff:g id="file_count" example="1">%1$s</xliff:g> file</item>
         <item quantity="other"><xliff:g id="file_count" example="8">%1$s</xliff:g> files</item>
     </plurals>
-    <!-- Plural for installed sites count: %1$s PWAs (installed web apps); PWA usually untranslated. -->
+    <!-- Plural for installed sites count: {app_count} PWAs (installed web apps); PWA usually untranslated. -->
     <plurals name="pwas">
         <item quantity="one"><xliff:g id="app_count" example="1">%1$s</xliff:g> PWA</item>
         <item quantity="other"><xliff:g id="app_count" example="3">%1$s</xliff:g> PWAs</item>
     </plurals>
-    <!-- Plural in Site data: %1$d cookies stored by a site. -->
+    <!-- Plural in Site data: {cookie_count} cookies stored by a site. -->
     <plurals name="cookies">
         <item quantity="one"><xliff:g id="cookie_count" example="1">%1$d</xliff:g> cookie</item>
         <item quantity="other"><xliff:g id="cookie_count" example="14">%1$d</xliff:g> cookies</item>
     </plurals>
-    <!-- Site data size: %1$d KB; KB = kilobytes, keep abbreviation per locale convention. -->
+    <!-- Site data size: {size_kb} KB; KB = kilobytes, keep abbreviation per locale convention. -->
     <string name="kilobytes"><xliff:g id="size_kb" example="256">%1$d</xliff:g> KB</string>
-    <!-- Site data line: %1$s is permission name, state Allowed/granted. -->
+    <!-- Site data line: {permission_name} is permission name, state Allowed/granted. -->
     <string name="permission_status_allowed"><xliff:g id="permission_name" example="Camera">%1$s</xliff:g>: Allowed</string>
-    <!-- Site data line: %1$s is permission name, state Blocked/denied. -->
+    <!-- Site data line: {permission_name} is permission name, state Blocked/denied. -->
     <string name="permission_status_blocked"><xliff:g id="permission_name" example="Location">%1$s</xliff:g>: Blocked</string>
     <!-- Menu item: install current site as a standalone app (PWA). -->
     <string name="install_app">Install app</string>
@@ -154,17 +154,17 @@
     <string name="remove_bookmark">Remove bookmark</string>
     <!-- Loading indicator text while search results/content load. -->
     <string name="loading">Loading…</string>
-    <!-- Title of permission prompt: allow %1$s (site/host) to access the requested permission? -->
+    <!-- Title of permission prompt: allow {site_host} (site/host) to access the requested permission? -->
     <string name="allow_to_access">Allow <xliff:g id="site_host" example="example.com">%1$s</xliff:g> to access?</string>
-    <!-- Body of location prompt: %1$s (site) wants your device location. -->
+    <!-- Body of location prompt: {site_host} (site) wants your device location. -->
     <string name="wants_to_know_your_location"><xliff:g id="site_host" example="example.com">%1$s</xliff:g> wants your location.</string>
-    <!-- File-picker line: Accepted: %1$s lists accepted MIME/file types; accepted = allowed types, not agreed. -->
+    <!-- File-picker line: Accepted: {file_types} lists accepted MIME/file types; accepted = allowed types, not agreed. -->
     <string name="accepted">Accepted: <xliff:g id="file_types" example="image/*, .pdf">%1$s</xliff:g></string>
     <!-- Empty state in Site data: no site data stored yet. -->
     <string name="no_site_data_yet_cookies_localstorage_in">No site data</string>
     <!-- Empty state hint: install a site from the browser menu to see it here. -->
     <string name="open_a_site_and_tap_menu_install_app_add">Install a site from the browser menu.</string>
-    <!-- Delete-folder dialog body: bookmarks inside folder %1$s will also be deleted. -->
+    <!-- Delete-folder dialog body: bookmarks inside folder {folder_name} will also be deleted. -->
     <string name="bookmarks_inside_will_also_be_deleted">Bookmarks inside \"<xliff:g id="folder_name" example="Reading list">%1$s</xliff:g>\" will also be deleted.</string>
     <!-- Menu/share action: share the current page link/URL. -->
     <string name="share_link">Share link</string>
@@ -180,7 +180,7 @@
     <string name="shields">Shields</string>
     <!-- Shields panel status: Shields off/disabled for this site; down = off, not a server outage. -->
     <string name="shields_down">Shields down for this site</string>
-    <!-- Shields panel title: Shields settings for %1$s (site host). -->
+    <!-- Shields panel title: Shields settings for {site_host} (site host). -->
     <string name="shields_for_host">Shields for <xliff:g id="site_host" example="example.com">%1$s</xliff:g></string>
     <!-- Shields heading: protection level (Off, Standard, Aggressive). -->
     <string name="shields_level">Protection level</string>
@@ -231,12 +231,12 @@
     <!-- Error title: insecure HTTP (cleartext) connection blocked; cleartext = unencrypted HTTP, not clear text styling. -->
     <!-- STRING SCREENSHOT EXCEPTION: Injected into synthetic HTML WebResourceResponse in WebView, never rendered in Compose UI -->
     <string name="cleartext_blocked_title">Insecure connection blocked</string>
-    <!-- Error body: %1$s uses insecure HTTP, allowed on local networks only. -->
+    <!-- Error body: {site_host} uses insecure HTTP, allowed on local networks only. -->
     <!-- STRING SCREENSHOT EXCEPTION: Injected into synthetic HTML WebResourceResponse in WebView, never rendered in Compose UI -->
     <string name="cleartext_blocked_message"><xliff:g id="site_host" example="example.com">%1$s</xliff:g> uses insecure HTTP, allowed on local networks only.</string>
     <!-- Permission prompt title: allow access to a site on the local network? -->
     <string name="local_network_title">Allow local network access?</string>
-    <!-- Permission prompt body: allow loading %1$s on your local network. -->
+    <!-- Permission prompt body: allow loading {site_host} on your local network. -->
     <string name="local_network_message">Allow loading <xliff:g id="site_host" example="192.168.1.1">%1$s</xliff:g> on your local network.</string>
     <!-- Search results tab: Web (text results); here tab = results category, not a browser tab. -->
     <string name="search_tab_text">Web</string>
@@ -252,7 +252,7 @@
     <string name="search_more_results">More results</string>
     <!-- Button: retry a failed search/load; retry = try again. -->
     <string name="retry">Retry</string>
-    <!-- Plural in Shields panel: %1$d items blocked on this page; one/other forms. -->
+    <!-- Plural in Shields panel: {blocked_count} items blocked on this page; one/other forms. -->
     <plurals name="shields_blocked_count">
         <item quantity="one">1 blocked on this page</item>
         <item quantity="other"><xliff:g id="blocked_count" example="12">%1$d</xliff:g> blocked on this page</item>
@@ -281,16 +281,16 @@
     <string name="pwa_remove_failed">Could not remove app</string>
     <!-- Accessibility label for the address/URL bar (omnibox). -->
     <string name="address_bar">Address bar</string>
-    <!-- Accessibility label: Address bar with current URL %1$s. -->
+    <!-- Accessibility label: Address bar with current URL {url}. -->
     <string name="address_bar_with_url">Address bar: <xliff:g id="url" example="https://example.com">%1$s</xliff:g></string>
     <!-- Accessibility label for button that opens the tab switcher; tab = browser tab. -->
     <string name="tab_switcher_open">Switch tabs</string>
-    <!-- Plural accessibility description: %1$d open browser tabs, switch tabs; tab = browser tab. -->
+    <!-- Plural accessibility description: {tab_count} open browser tabs, switch tabs; tab = browser tab. -->
     <plurals name="tab_switcher_desc">
         <item quantity="one">1 open tab, switch tabs</item>
         <item quantity="other"><xliff:g id="tab_count" example="5">%1$d</xliff:g> open tabs, switch tabs</item>
     </plurals>
-    <!-- Accessibility label: close browser tab named %1$s; tab = browser tab. -->
+    <!-- Accessibility label: close browser tab named {tab_title}; tab = browser tab. -->
     <string name="close_tab_named">Close tab <xliff:g id="tab_title" example="News">%1$s</xliff:g></string>
     <!-- Accessibility/state label for the currently active browser tab. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.StateDescription on TabTile, not visible text or ContentDescription -->
@@ -299,9 +299,9 @@
     <string name="clear_address">Clear address</string>
     <!-- Button: close the address-bar editor/omnibox. -->
     <string name="close_address_bar">Close address bar</string>
-    <!-- Site data action: clear/erase stored data for site %1$s; clear = erase data. -->
+    <!-- Site data action: clear/erase stored data for site {site_host}; clear = erase data. -->
     <string name="clear_site_data_for">Clear data for <xliff:g id="site_host" example="example.com">%1$s</xliff:g></string>
-    <!-- Accessibility/action label: remove installed app %1$s (PWA). -->
+    <!-- Accessibility/action label: remove installed app {app_name} (PWA). -->
     <string name="remove_installed_app">Remove <xliff:g id="app_name" example="Example App">%1$s</xliff:g></string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <!-- Generic Add button (install app dialog, bookmark folder flows): add the item, not add an address. -->

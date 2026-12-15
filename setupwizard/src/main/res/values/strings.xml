@@ -88,7 +88,7 @@
     <string name="reboot_to_bootloader">Reboot to bootloader</string>
     <!-- OemUnlockScreen secondary footer button after countdown and consent; continue setup keeping the bootloader unlocked. -->
     <string name="continue_without_locking">Continue unlocked</string>
-    <!-- OemUnlockScreen secondary footer button during countdown; %d is seconds remaining. Same action as Continue unlocked. -->
+    <!-- OemUnlockScreen secondary footer button during countdown; {seconds} is seconds remaining. Same action as Continue unlocked. -->
     <string name="continue_without_locking_timer">Continue unlocked (<xliff:g id="seconds" example="10">%d</xliff:g>)</string>
     <!-- OemUnlockScreen consent checkbox label; must be ticked, after the countdown, before continuing unlocked. -->
     <string name="oem_unlock_ack_risks">I accept the security risks of an unlocked bootloader.</string>

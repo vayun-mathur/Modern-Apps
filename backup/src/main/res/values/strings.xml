@@ -12,7 +12,7 @@
     <string name="dashboard_working">Working…</string>
     <!-- DashboardScreen: heading of the status card. Noun. -->
     <string name="dashboard_status">Status</string>
-    <!-- DashboardScreen: last backup time in the status card. %1$s is the formatted date and time. -->
+    <!-- DashboardScreen: last backup time in the status card. {last_run_time} is the formatted date and time. -->
     <string name="dashboard_last_run">Last run: <xliff:g id="last_run_time" example="Dec 15, 9:30 AM">%1$s</xliff:g></string>
     <!-- DashboardScreen: status text shown before any backup (noun) has run. -->
     <string name="dashboard_no_backup_yet">No backups yet</string>
@@ -44,7 +44,7 @@
     <string name="recovery_generate">Generate recovery code</string>
     <!-- OnboardingScreen: button confirming the user saved the generated code, enabling backups (noun). -->
     <string name="recovery_confirm_saved">I saved my code</string>
-    <!-- OnboardingScreen: one numbered recovery-code word. %1$d is word position, %2$s is the word. -->
+    <!-- OnboardingScreen: one numbered recovery-code word. {word_number} is word position, {word} is the word. -->
     <string name="recovery_word_numbered"><xliff:g id="word_number" example="1">%1$d</xliff:g>. <xliff:g id="word" example="apple">%2$s</xliff:g></string>
     <!-- OnboardingScreen: label of the field for entering an existing 12-word recovery code. -->
     <string name="recovery_enter_code">12-word recovery code</string>
@@ -52,12 +52,12 @@
     <string name="recovery_restore_with_code">Restore with code</string>
     <!-- BackendSection: destination summary when no destination is selected. -->
     <string name="destination_none">No destination selected</string>
-    <!-- BackendSection: destination summary for a picked folder. %1$s is the folder name. -->
+    <!-- BackendSection: destination summary for a picked folder. {folder_name} is the folder name. -->
     <string name="destination_folder">Folder: <xliff:g id="folder_name" example="Backups">%1$s</xliff:g></string>
     <!-- BackendSection: fallback folder name in the summary when the folder name cannot be read. -->
-    <!-- STRING SCREENSHOT EXCEPTION: fallback %1$s argument interpolated into destination_folder ("Folder: %1$s"), never a standalone text node -->
+    <!-- STRING SCREENSHOT EXCEPTION: fallback argument interpolated into destination_folder ("Folder: {folder}"), never a standalone text node -->
     <string name="destination_selected">selected</string>
-    <!-- BackendSection: destination summary for a WebDAV remote. %1$s is the WebDAV URL. -->
+    <!-- BackendSection: destination summary for a WebDAV remote. {webdav_url} is the WebDAV URL. -->
     <string name="destination_webdav">WebDAV: <xliff:g id="webdav_url" example="https://cloud.example.com/dav">%1$s</xliff:g></string>
     <!-- BackendSection: heading of the backup-destination card. Noun phrase; 'Backup' is a noun modifier. -->
     <string name="backend_title">Backup destination</string>
@@ -101,12 +101,12 @@
     <string name="status_backing_up">Backing up files…</string>
     <!-- BackupViewModel: progress message while files are being restored. Verb in present participle. -->
     <string name="status_restoring">Restoring files…</string>
-    <!-- BackupViewModel: success message after file backup. %1$d is the file count; 'Backed up' is past-participle verb. -->
+    <!-- BackupViewModel: success message after file backup. {file_count} is the file count; 'Backed up' is past-participle verb. -->
     <plurals name="status_backed_up_files">
         <item quantity="one">Backed up <xliff:g id="file_count" example="1">%1$d</xliff:g> file</item>
         <item quantity="other">Backed up <xliff:g id="file_count" example="42">%1$d</xliff:g> files</item>
     </plurals>
-    <!-- BackupViewModel: success message after file restore. %1$d is the file count; 'Restored' is past-participle verb. -->
+    <!-- BackupViewModel: success message after file restore. {file_count} is the file count; 'Restored' is past-participle verb. -->
     <plurals name="status_restored_files">
         <item quantity="one">Restored <xliff:g id="file_count" example="1">%1$d</xliff:g> file</item>
         <item quantity="other">Restored <xliff:g id="file_count" example="42">%1$d</xliff:g> files</item>

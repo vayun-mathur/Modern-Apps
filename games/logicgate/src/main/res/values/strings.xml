@@ -4,7 +4,7 @@
 
     <!-- Level map: tagline under the title. Sentence. Sense: computer=a stored-program computer built from logic gates, not just any PC -->
     <string name="lg_tagline">Start with NAND. End with a computer.</string>
-    <!-- Level map: progress line. %1$d = solved levels e.g. 5, %2$d = total e.g. 28 -->
+    <!-- Level map: progress line. {solved} = solved levels e.g. 5, {total} = total e.g. 28 -->
     <string name="lg_solved_count">Solved: <xliff:g id="solved" example="5">%1$d</xliff:g> / <xliff:g id="total" example="28">%2$d</xliff:g></string>
     <!-- Level map: chapter 1 heading. Noun -->
     <string name="lg_chapter_basics">Basics</string>
@@ -26,23 +26,23 @@
     <string name="lg_chapter_memory_desc">Latches, registers, a program counter and RAM</string>
     <!-- Level map: chapter 5 subtitle. Noun phrase -->
     <string name="lg_chapter_cpu_desc">A stored-program computer that runs real code</string>
-    <!-- Level card: best score. %1$d = best NAND cost e.g. 12, %2$d = par e.g. 9. Sense: par=target NAND count, not golf par; cost=NAND count -->
+    <!-- Level card: best score. {best} = best NAND cost e.g. 12, {par} = par e.g. 9. Sense: par=target NAND count, not golf par; cost=NAND count -->
     <string name="lg_best_cost">Best <xliff:g id="best" example="12">%1$d</xliff:g> · par <xliff:g id="par" example="9">%2$d</xliff:g></string>
-    <!-- Level card: target score before solving. %1$d = par NAND cost e.g. 9. Sense: par=target NAND count, not golf par -->
+    <!-- Level card: target score before solving. {par} = par NAND cost e.g. 9. Sense: par=target NAND count, not golf par -->
     <string name="lg_par">Par <xliff:g id="par" example="9">%1$d</xliff:g></string>
     <!-- Level card: accessibility label for a locked level. Adjective -->
     <string name="lg_cd_locked">Locked</string>
-    <!-- Level card: accessibility label for the star rating. %1$d = stars earned 0..3 -->
+    <!-- Level card: accessibility label for the star rating. {stars} = stars earned 0..3 -->
     <string name="lg_cd_stars"><xliff:g id="stars" example="2">%1$d</xliff:g> of 3 stars</string>
 
-    <!-- Editor app bar: title. %1$d = level number e.g. 5, %2$s = level name e.g. XOR -->
+    <!-- Editor app bar: title. {number} = level number e.g. 5, {name} = level name e.g. XOR -->
     <string name="lg_level_title"><xliff:g id="number" example="5">%1$d</xliff:g> · <xliff:g id="name" example="XOR">%2$s</xliff:g></string>
-    <!-- Editor app bar: current circuit cost. %1$d = NAND count e.g. 12 -->
+    <!-- Editor app bar: current circuit cost. {cost} = NAND count e.g. 12 -->
     <string name="lg_cost"><xliff:g id="cost" example="12">%1$d</xliff:g> NAND</string>
 
-    <!-- Chip tray: accessibility label for a chip card. %1$s = chip name e.g. NAND, %2$d = cost e.g. 1 -->
+    <!-- Chip tray: accessibility label for a chip card. {chip} = chip name e.g. NAND, {cost} = cost e.g. 1 -->
     <string name="lg_cd_chip"><xliff:g id="chip" example="NAND">%1$s</xliff:g>, costs <xliff:g id="cost" example="1">%2$d</xliff:g> NAND. Tap for info or drag onto the board.</string>
-    <!-- Chip tray: badge for a chip with multi-bit pins. %1$d = widest bus width e.g. 8. Sense: bus=multi-bit wire bundle carrying a value, not a vehicle -->
+    <!-- Chip tray: badge for a chip with multi-bit pins. {width} = widest bus width e.g. 8. Sense: bus=multi-bit wire bundle carrying a value, not a vehicle -->
     <string name="lg_bus_badge"><xliff:g id="width" example="8">%1$d</xliff:g>-bit</string>
     <!-- Chip info sheet: primary action placing the chip in the middle of the board. Verb phrase. Sense: board=circuit board canvas, not a wooden board -->
     <string name="lg_add_to_board">Add to board</string>
@@ -60,9 +60,9 @@
     <string name="lg_loading">Loading…</string>
     <!-- Test panel: shown while the circuit is being verified. Verb progressive -->
     <string name="lg_checking">Checking…</string>
-    <!-- Test panel: all tests pass. %1$d = passing rows, %2$d = total rows -->
+    <!-- Test panel: all tests pass. {passed} = passing rows, {total} = total rows -->
     <string name="lg_tests_pass">✓ Passing: <xliff:g id="passed" example="4">%1$d</xliff:g>/<xliff:g id="total" example="4">%2$d</xliff:g></string>
-    <!-- Test panel: some tests fail. %1$d = passing rows, %2$d = total rows, %3$s = title of the first failing row, e.g. 1 OR 1 = 1 -->
+    <!-- Test panel: some tests fail. {passed} = passing rows, {total} = total rows, {row} = title of the first failing row, e.g. 1 OR 1 = 1 -->
     <string name="lg_tests_fail">✗ <xliff:g id="passed" example="3">%1$d</xliff:g>/<xliff:g id="total" example="4">%2$d</xliff:g> · <xliff:g id="row" example="1 OR 1 = 1">%3$s</xliff:g></string>
     <!-- Test panel: a combinational feedback loop oscillates. Sentence -->
     <string name="lg_oscillating">Oscillating loop (outlined in red).</string>
@@ -72,7 +72,7 @@
     <string name="lg_col_test">test</string>
     <!-- Test panel: column header for actual outputs. Short noun. Sense: got=actual output the circuit produced (informal past of get), as opposed to expected -->
     <string name="lg_col_got">got</string>
-    <!-- Test panel: sequential stepping position. %1$d = tick number e.g. 3, %2$s = what the tick checks, e.g. q=1, hold. Sense: tick=one simulator clock step, not an insect -->
+    <!-- Test panel: sequential stepping position. {tick} = tick number e.g. 3, {title} = what the tick checks, e.g. q=1, hold. Sense: tick=one simulator clock step, not an insect -->
     <string name="lg_tick">Tick <xliff:g id="tick" example="3">%1$d</xliff:g>: <xliff:g id="title" example="q=1, hold">%2$s</xliff:g></string>
     <!-- Test panel: explains probing. Sentence. Sense: probe=inspect wire values for one test row, not a medical or space probe; wire=electrical connection -->
     <string name="lg_probe_hint">Tap a row to probe wires.</string>
@@ -85,36 +85,36 @@
     <string name="lg_brief_inputs">Inputs</string>
     <!-- Brief sheet: section heading. Noun. Sense: Outputs=electrical output pins and signals of the level circuit, not text or files -->
     <string name="lg_brief_outputs">Outputs</string>
-    <!-- Brief sheet: a pin with its bus width. %1$s = pin name e.g. a, %2$d = width e.g. 8. Sense: pin=electrical pin, not PIN code; bus=multi-bit wire bundle, not a vehicle -->
+    <!-- Brief sheet: a pin with its bus width. {pin} = pin name e.g. a, {width} = width e.g. 8. Sense: pin=electrical pin, not PIN code; bus=multi-bit wire bundle, not a vehicle -->
     <string name="lg_pin_width"><xliff:g id="pin" example="a">%1$s</xliff:g> (<xliff:g id="width" example="8">%2$d</xliff:g>-bit)</string>
     <!-- Brief sheet: shown for a level without inputs. Noun phrase. Sense: none=there are no inputs (lowercase pronoun), not a name -->
     <string name="lg_brief_none">none</string>
     <!-- Brief sheet: reveal the hint. Verb phrase -->
     <string name="lg_show_hint">Show hint</string>
-    <!-- Brief sheet: reward line. %1$s = comma separated chip names e.g. XOR -->
+    <!-- Brief sheet: reward line. {chips} = comma separated chip names e.g. XOR -->
     <string name="lg_brief_unlocks">Unlocks: <xliff:g id="chips" example="XOR">%1$s</xliff:g></string>
     <!-- Brief sheet: how to use the editor. Short controls summary. Sense: pin=electrical pin on a chip, not a sewing pin or PIN code; wire (verb)=connect pins -->
     <string name="lg_brief_controls">Drag up to place, down to delete · Drag pins to wire · Pinch to zoom</string>
     <!-- Brief sheet: close button. Verb phrase. Sense: building=constructing the circuit (verb), not a building as a structure -->
     <string name="lg_start_building">Start building</string>
 
-    <!-- Bus input dialog: title. %1$s = input pin name e.g. a. Sense: set (verb)=choose the value, not a set as a collection; pin=electrical pin, not PIN code -->
+    <!-- Bus input dialog: title. {pin} = input pin name e.g. a. Sense: set (verb)=choose the value, not a set as a collection; pin=electrical pin, not PIN code -->
     <string name="lg_set_value">Set <xliff:g id="pin" example="a">%1$s</xliff:g></string>
     <!-- Bus input dialog: confirm. Verb -->
     <string name="lg_done">Done</string>
 
     <!-- Wire error: both ends are inputs or both are outputs. Sentence. Sense: pin=electrical contact on a chip, not a sewing pin or PIN code; wire=connect electrically -->
     <string name="lg_wire_same_side">Connect an output pin to an input pin.</string>
-    <!-- Wire error: bus widths differ, with a fix. %1$d = source width, %2$d = target width, %3$s = chip name e.g. SPLIT 8. Sense: bus=multi-bit wire bundle, not a vehicle -->
+    <!-- Wire error: bus widths differ, with a fix. {from} = source width, {to} = target width, {chip} = chip name e.g. SPLIT 8. Sense: bus=multi-bit wire bundle, not a vehicle -->
     <string name="lg_wire_width"><xliff:g id="from" example="8">%1$d</xliff:g>-bit → <xliff:g id="to" example="1">%2$d</xliff:g>-bit: add a <xliff:g id="chip" example="SPLIT 8">%3$s</xliff:g></string>
 
     <!-- Level complete overlay: title. Short exclamation -->
     <string name="lg_solved_title">Circuit verified!</string>
     <!-- Level complete overlay: title for the final level. Exclamation. Sense: computer=a stored-program computer you built from logic gates, celebrated on finishing it -->
     <string name="lg_computer_title">You built a computer!</string>
-    <!-- Level complete overlay: score line. %1$d = cost e.g. 12, %2$d = par e.g. 9. Sense: par=target NAND count, not golf; cost=NAND count -->
+    <!-- Level complete overlay: score line. {cost} = cost e.g. 12, {par} = par e.g. 9. Sense: par=target NAND count, not golf; cost=NAND count -->
     <string name="lg_cost_vs_par">Cost <xliff:g id="cost" example="12">%1$d</xliff:g> NAND · par <xliff:g id="par" example="9">%2$d</xliff:g></string>
-    <!-- Level complete overlay: reward line. %1$s = chip names e.g. XOR -->
+    <!-- Level complete overlay: reward line. {chips} = chip names e.g. XOR -->
     <string name="lg_new_chips">New chips: <xliff:g id="chips" example="XOR">%1$s</xliff:g></string>
     <!-- Level complete overlay: primary action. Verb phrase -->
     <string name="lg_next_level">Next level</string>
@@ -477,12 +477,12 @@
     <string name="lg_component_default_name">Component <xliff:g id="number" example="3">%1$d</xliff:g></string>
     <!-- Sandbox list: default group a new component is filed under. Short noun phrase -->
     <string name="lg_component_default_group">My components</string>
-    <!-- Sandbox list card: pin and cost summary. Quantity is the output count (%2$d); "in"/"out"/"NAND" are invariant abbreviations, so the forms are identical -->
+    <!-- Sandbox list card: pin and cost summary. Quantity is the output count ({outputs}); "in"/"out"/"NAND" are invariant abbreviations, so the forms are identical -->
     <plurals name="lg_component_summary">
         <item quantity="one"><xliff:g id="inputs" example="2">%1$d</xliff:g> in · <xliff:g id="outputs" example="1">%2$d</xliff:g> out · <xliff:g id="cost" example="4">%3$d</xliff:g> NAND</item>
         <item quantity="other"><xliff:g id="inputs" example="2">%1$d</xliff:g> in · <xliff:g id="outputs" example="1">%2$d</xliff:g> out · <xliff:g id="cost" example="4">%3$d</xliff:g> NAND</item>
     </plurals>
-    <!-- Sandbox list card: summary when the component cannot be built because it contains itself. Quantity is the output count (%2$d) -->
+    <!-- Sandbox list card: summary when the component cannot be built because it contains itself. Quantity is the output count ({outputs}) -->
     <plurals name="lg_component_broken">
         <item quantity="one"><xliff:g id="inputs" example="2">%1$d</xliff:g> in · <xliff:g id="outputs" example="1">%2$d</xliff:g> out · contains itself</item>
         <item quantity="other"><xliff:g id="inputs" example="2">%1$d</xliff:g> in · <xliff:g id="outputs" example="1">%2$d</xliff:g> out · contains itself</item>
@@ -519,37 +519,37 @@
     <string name="lg_chip_output_info">Component output pin.</string>
     <!-- Chip info sheet: shown for a component the player built. Sentence. Sense: component=a reusable custom logic chip built by the player, not a UI widget -->
     <string name="lg_chip_custom_info">Custom component in <xliff:g id="group" example="Adders">%1$s</xliff:g>.</string>
-    <!-- Editor: TalkBack description of the circuit board. %1$s = gate count e.g. 3 gates, %2$s = wire count e.g. 4 wires. Sense: gate=logic gate chip; wire=electrical link -->
+    <!-- Editor: TalkBack description of the circuit board. {gates} = gate count e.g. 3 gates, {wires} = wire count e.g. 4 wires. Sense: gate=logic gate chip; wire=electrical link -->
     <string name="lg_cd_board">Circuit board, <xliff:g id="gates" example="3 gates">%1$s</xliff:g> and <xliff:g id="wires" example="4 wires">%2$s</xliff:g>.</string>
-    <!-- Editor: TalkBack, number of gates on the board. %d = count. Sense: gate=a logic gate chip on the circuit board, not an entrance gate -->
+    <!-- Editor: TalkBack, number of gates on the board. {count} = count. Sense: gate=a logic gate chip on the circuit board, not an entrance gate -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only fragment interpolated into lg_cd_board contentDescription -->
     <plurals name="lg_cd_board_gates">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> gate</item>
         <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> gates</item>
     </plurals>
-    <!-- Editor: TalkBack, number of wires on the board. %d = count. Sense: wire=an electrical connection between chip pins, drawn as a line -->
+    <!-- Editor: TalkBack, number of wires on the board. {count} = count. Sense: wire=an electrical connection between chip pins, drawn as a line -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only fragment interpolated into lg_cd_board contentDescription -->
     <plurals name="lg_cd_board_wires">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> wire</item>
         <item quantity="other"><xliff:g id="count" example="4">%d</xliff:g> wires</item>
     </plurals>
-    <!-- Editor: TalkBack list of the board inputs and their values. %1$s = list e.g. "a = 0, b = 1" -->
+    <!-- Editor: TalkBack list of the board inputs and their values. {list} = list e.g. "a = 0, b = 1" -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clause appended into lg_cd_board contentDescription -->
     <string name="lg_cd_board_inputs">Inputs: <xliff:g id="list" example="a = 0, b = 1">%1$s</xliff:g>.</string>
-    <!-- Editor: TalkBack list of the board outputs and their values. %1$s = list e.g. "out = 1" -->
+    <!-- Editor: TalkBack list of the board outputs and their values. {list} = list e.g. "out = 1" -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clause appended into lg_cd_board contentDescription -->
     <string name="lg_cd_board_outputs">Outputs: <xliff:g id="list" example="out = 1">%1$s</xliff:g>.</string>
-    <!-- Editor: TalkBack, one pin and its value. %1$s = pin name e.g. a, %2$s = value e.g. 1 or 0x3F -->
+    <!-- Editor: TalkBack, one pin and its value. {name} = pin name e.g. a, {value} = value e.g. 1 or 0x3F -->
     <string name="lg_cd_pin_value"><xliff:g id="name" example="a">%1$s</xliff:g> = <xliff:g id="value" example="1">%2$s</xliff:g></string>
-    <!-- Editor: TalkBack action flipping a 1-bit input. %1$s = pin name e.g. a, %2$s = current value e.g. 0 -->
+    <!-- Editor: TalkBack action flipping a 1-bit input. {name} = pin name e.g. a, {value} = current value e.g. 0 -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (no visual node) -->
     <string name="lg_action_toggle_input">Flip input <xliff:g id="name" example="a">%1$s</xliff:g> (now <xliff:g id="value" example="0">%2$s</xliff:g>)</string>
-    <!-- Editor: TalkBack action opening the value dialog of a bus input. %1$s = pin name e.g. a, %2$s = current value e.g. 0x3F. Sense: bus=multi-bit signal, not a vehicle -->
+    <!-- Editor: TalkBack action opening the value dialog of a bus input. {name} = pin name e.g. a, {value} = current value e.g. 0x3F. Sense: bus=multi-bit signal, not a vehicle -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (no visual node) -->
     <string name="lg_action_set_input">Set input <xliff:g id="name" example="a">%1$s</xliff:g> (now <xliff:g id="value" example="0x3F">%2$s</xliff:g>)</string>
-    <!-- Test panel: TalkBack description of a passing test row. %1$s = row title e.g. "1 OR 1 = 1", %2$s = outputs the circuit gave e.g. 1 -->
+    <!-- Test panel: TalkBack description of a passing test row. {title} = row title e.g. "1 OR 1 = 1", {actual} = outputs the circuit gave e.g. 1 -->
     <string name="lg_cd_case_pass"><xliff:g id="title" example="1 OR 1 = 1">%1$s</xliff:g>: passed, got <xliff:g id="actual" example="1">%2$s</xliff:g></string>
-    <!-- Test panel: TalkBack description of a failing test row. %1$s = row title e.g. "1 OR 1 = 1", %2$s = outputs the circuit gave e.g. 0 -->
+    <!-- Test panel: TalkBack description of a failing test row. {title} = row title e.g. "1 OR 1 = 1", {actual} = outputs the circuit gave e.g. 0 -->
     <string name="lg_cd_case_fail"><xliff:g id="title" example="1 OR 1 = 1">%1$s</xliff:g>: failed, got <xliff:g id="actual" example="0">%2$s</xliff:g></string>
     <!-- Editor app bar: TalkBack description for the button that centers and zooms the circuit to fit the screen. Verb phrase -->
     <string name="lg_cd_fit_board">Fit circuit to view</string>
@@ -576,6 +576,6 @@
     <string name="lg_cd_decrease_value">Decrease value</string>
     <!-- Bus input dialog: TalkBack description for incrementing the bus value by one. Verb phrase. Sense: bus=a multi-bit input signal, not a vehicle; value=its binary number -->
     <string name="lg_cd_increase_value">Increase value</string>
-    <!-- Bus input dialog: TalkBack description for one bit toggle. %1$d = bit index 0..7, %2$d = value 0 or 1. Sense: bit=one binary digit of the bus value, not a small piece -->
+    <!-- Bus input dialog: TalkBack description for one bit toggle. {bit} = bit index 0..7, {value} = value 0 or 1. Sense: bit=one binary digit of the bus value, not a small piece -->
     <string name="lg_cd_bit">Bit <xliff:g id="bit" example="3">%1$d</xliff:g>, <xliff:g id="value" example="1">%2$d</xliff:g></string>
 </resources>

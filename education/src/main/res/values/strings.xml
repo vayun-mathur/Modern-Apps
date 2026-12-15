@@ -3,27 +3,27 @@
     <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label, never rendered in Compose UI -->
     <string name="app_name">Education</string>
 
-    <!-- HomePage StreakChip: plural for streak day count. %1$d = number of days -->
+    <!-- HomePage StreakChip: plural for streak day count. {count} = number of days -->
     <plurals name="day_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> day</item>
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> days</item>
     </plurals>
-    <!-- ParentPage progress: plural for skill count with stars. %1$d = number of skills -->
+    <!-- ParentPage progress: plural for skill count with stars. {count} = number of skills -->
     <plurals name="skill_stars_earned">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> skill with stars</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> skills with stars</item>
     </plurals>
-    <!-- ParentPage DailyGoalRow: plural for daily goal label. %1$d = number of activities -->
+    <!-- ParentPage DailyGoalRow: plural for daily goal label. {count} = number of activities -->
     <plurals name="daily_goal_activities">
         <item quantity="one">Daily goal: <xliff:g id="count" example="1">%1$d</xliff:g> activity</item>
         <item quantity="other">Daily goal: <xliff:g id="count" example="3">%1$d</xliff:g> activities</item>
     </plurals>
-    <!-- UnitPage lesson row suffix: plural for video count. %1$d = number of videos -->
+    <!-- UnitPage lesson row suffix: plural for video count. {count} = number of videos -->
     <plurals name="video_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> video</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> videos</item>
     </plurals>
-    <!-- DeadlineChip: plural for days until a deadline. %1$d = number of days -->
+    <!-- DeadlineChip: plural for days until a deadline. {count} = number of days -->
     <plurals name="due_in_days">
         <item quantity="one">Due in <xliff:g id="count" example="1">%1$d</xliff:g> day</item>
         <item quantity="other">Due in <xliff:g id="count" example="3">%1$d</xliff:g> days</item>
@@ -82,7 +82,7 @@
     <string name="badges">Badges</string>
     <!-- CoursePage fallback title: "Course" here means a learning course (noun), not a meal or route. -->
     <string name="course">Course</string>
-    <!-- CoursePage unit card: Subtitle showing number of lessons in unit. %1$s = count e.g. 5 -->
+    <!-- CoursePage unit card: Subtitle showing number of lessons in unit. {count} = count e.g. 5 -->
     <plurals name="lessons">
         <item quantity="one"><xliff:g id="count" example="5">%1$s</xliff:g> lesson</item>
         <item quantity="other"><xliff:g id="count" example="5">%1$s</xliff:g> lessons</item>
@@ -97,7 +97,7 @@
     <string name="start_here">Start here</string>
     <!-- ExplorerHomePage: Fallback TopAppBar title when learner name blank. Verb -->
     <string name="explore">Explore</string>
-    <!-- ExplorerHomePage: Greeting with learner name and waving emoji. %1$s = learner name. Keep emoji -->
+    <!-- ExplorerHomePage: Greeting with learner name and waving emoji. {name} = learner name. Keep emoji -->
     <string name="hi">Hi, <xliff:g id="name" example="Alex">%1$s</xliff:g>! 👋</string>
     <!-- ExplorerHomePage: Card label for continue CTA showing unmastered unit. Verb phrase -->
     <string name="jump_back_in">Jump back in</string>
@@ -105,18 +105,18 @@
     <string name="nothing_here_yet_ask_a_grown_up_to_add_l">No lessons yet</string>
     <!-- ExplorerHomePage: Empty state when search query matches no topics -->
     <string name="no_matching_topics">No matching topics</string>
-    <!-- ExplorerHomePage CourseCard: Subtitle showing topic count. %1$s = number of units/topics -->
+    <!-- ExplorerHomePage CourseCard: Subtitle showing topic count. {count} = number of units/topics -->
     <plurals name="topics">
         <item quantity="one"><xliff:g id="count" example="8">%1$s</xliff:g> topic</item>
         <item quantity="other"><xliff:g id="count" example="8">%1$s</xliff:g> topics</item>
     </plurals>
     <!-- HomePage Scholar: Fallback TopAppBar title when learner name blank. Verb -->
     <string name="learn">Learn</string>
-    <!-- HomePage Scholar: Greeting without emoji, more mature tone. %1$s = learner name. Distinct from hi -->
+    <!-- HomePage Scholar: Greeting without emoji, more mature tone. {name} = learner name. Distinct from hi -->
     <string name="hi_1">Hi, <xliff:g id="name" example="Alex">%1$s</xliff:g></string>
     <!-- HomePage Scholar: Fallback title for a deadline whose module is missing. Noun -->
     <string name="assignment">Assignment</string>
-    <!-- HomePage Scholar course card: Subtitle showing unit count. %1$s = number e.g. 4 -->
+    <!-- HomePage Scholar course card: Subtitle showing unit count. {count} = number e.g. 4 -->
     <plurals name="units">
         <item quantity="one"><xliff:g id="count" example="4">%1$s</xliff:g> unit</item>
         <item quantity="other"><xliff:g id="count" example="4">%1$s</xliff:g> units</item>
@@ -135,9 +135,9 @@
     <string name="start_exercise">Start exercise</string>
     <!-- ParentGatePage: Explanatory subtitle under grown-ups only title -->
     <string name="enter_the_parent_pin_to_manage_settings">Enter parent PIN.</string>
-    <!-- ParentPage: Label showing resolved band after override. %1$s = band name e.g. Scholar -->
+    <!-- ParentPage: Label showing resolved band after override. {band} = band name e.g. Scholar -->
     <string name="active_band">Active band: <xliff:g id="band" example="Scholar">%1$s</xliff:g></string>
-    <!-- ParentPage deadline row: Label for due date. %1$s = formatted date -->
+    <!-- ParentPage deadline row: Label for due date. {date} = formatted date -->
     <string name="due">Due <xliff:g id="date" example="May 20">%1$s</xliff:g></string>
     <!-- ParentPage deadline row: Button to set initial due date. Verb phrase -->
     <string name="set_date">Set date</string>
@@ -147,17 +147,17 @@
     <string name="saved">Saved</string>
     <!-- QuizPage fallback title: "Practice" here means a practice exercise (noun), not a profession. -->
     <string name="practice">Practice</string>
-    <!-- QuizPage: Progress header counting questions. %1$s = current index, %2$s = total -->
+    <!-- QuizPage: Progress header counting questions. {current} = current index, {total} = total -->
     <string name="question_of">Question <xliff:g id="current" example="2">%1$s</xliff:g> of <xliff:g id="total" example="10">%2$s</xliff:g></string>
     <!-- QuizPage FeedbackCard: Title when answer correct. Exclamation -->
     <string name="correct_1">Correct!</string>
     <!-- QuizPage FeedbackCard: Title when answer incorrect. Gentle correction -->
     <string name="not_quite">Not quite.</string>
-    <!-- QuizPage NumericInput: Label with unit in parentheses. %1$s = unit e.g. cm -->
+    <!-- QuizPage NumericInput: Label with unit in parentheses. {unit} = unit e.g. cm -->
     <string name="answer_1">Answer (<xliff:g id="unit" example="cm">%1$s</xliff:g>)</string>
     <!-- QuizPage MatchingQuestion: Placeholder for right-side selector until chosen -->
     <string name="choose">Choose…</string>
-    <!-- ResultsPage score: Summary line showing score. %1$s = correct count, %2$s = total -->
+    <!-- ResultsPage score: Summary line showing score. {correct} = correct count, {total} = total -->
     <string name="correct"><xliff:g id="correct" example="7">%1$s</xliff:g> / <xliff:g id="total" example="10">%2$s</xliff:g> correct</string>
     <!-- UnitPage fallback title: "Unit" here means a curriculum module (noun), not a measurement unit. -->
     <string name="unit">Unit</string>
@@ -219,17 +219,17 @@
     <string name="subject_computing">Computing</string>
     <!-- Grade label: Kindergarten special case. Noun -->
     <string name="grade_kindergarten">Kindergarten</string>
-    <!-- Grade label: Grade with number. %1$d = grade number e.g. 3 -->
+    <!-- Grade label: Grade with number. {number} = grade number e.g. 3 -->
     <string name="grade_number">Grade <xliff:g id="number" example="3">%1$d</xliff:g></string>
     <!-- K2LessonPage exercise tile: "Play" here means start the interactive exercise (verb), not play a video or a theatre play. -->
     <string name="play">Play</string>
 
-    <!-- StarRow: TalkBack description for star mastery row. %1$d = earned, %2$d = max -->
+    <!-- StarRow: TalkBack description for star mastery row. {earned} = earned, {max} = max -->
     <plurals name="stars_of_max">
         <item quantity="one"><xliff:g id="earned" example="1">%1$d</xliff:g> of <xliff:g id="max" example="1">%2$d</xliff:g> star</item>
         <item quantity="other"><xliff:g id="earned" example="2">%1$d</xliff:g> of <xliff:g id="max" example="3">%2$d</xliff:g> stars</item>
     </plurals>
-    <!-- StarsChip / K2 StarJar / K2RewardPage: plural for star count. %1$d = stars -->
+    <!-- StarsChip / K2 StarJar / K2RewardPage: plural for star count. {count} = stars -->
     <plurals name="stars_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> star</item>
         <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> stars</item>
@@ -240,11 +240,11 @@
     <string name="decrease_daily_goal">Decrease daily goal</string>
     <!-- ParentSettingsControls DailyGoalRow: TalkBack description for the increase (plus) stepper button. -->
     <string name="increase_daily_goal">Increase daily goal</string>
-    <!-- QuizSequenceInputs ordering row: TalkBack description to move an item up. %1$s = item text -->
+    <!-- QuizSequenceInputs ordering row: TalkBack description to move an item up. {item} = item text -->
     <string name="move_up_item">Move <xliff:g id="item" example="1">%1$s</xliff:g> up</string>
-    <!-- QuizSequenceInputs ordering row: TalkBack description to move an item down. %1$s = item text -->
+    <!-- QuizSequenceInputs ordering row: TalkBack description to move an item down. {item} = item text -->
     <string name="move_down_item">Move <xliff:g id="item" example="1">%1$s</xliff:g> down</string>
-    <!-- TracingCanvas: Content description for finger-tracing area. %1$s = glyph -->
+    <!-- TracingCanvas: Content description for finger-tracing area. {glyph} = glyph -->
     <string name="trace_glyph">Trace <xliff:g id="glyph" example="A">%1$s</xliff:g></string>
     <!-- BadgesPage badge row: TalkBack state when a badge/sticker is earned and unlocked. -->
     <string name="badge_unlocked">Unlocked</string>

@@ -85,7 +85,7 @@
     <!-- TodoRow and watch task label; adjective: waiting on another task (not banned or obstructed). -->
     <string name="blocked">Blocked</string>
     <!-- TodoRow: subtask progress, done of total. -->
-    <!-- STRING SCREENSHOT EXCEPTION: numeric ratio format (%1$d/%2$d) below the 2-char literal match floor -->
+    <!-- STRING SCREENSHOT EXCEPTION: numeric ratio format ({done}/{total}) below the 2-char literal match floor -->
     <string name="subtask_progress"><xliff:g id="done" example="2">%1$d</xliff:g>/<xliff:g id="total" example="5">%2$d</xliff:g></string>
 
     <!-- TodoListScreen: header of the collapsible completed section. -->

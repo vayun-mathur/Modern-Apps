@@ -3,15 +3,15 @@
     <!-- Manifest label and KartGameScreen title fallback: app name 'Kart', a kart-racing game. Proper noun. -->
     <string name="app_name" translatable="false">Kart</string>
 
-    <!-- KartGameScreen scaffold title when a cup is loaded: cup = tournament series of tracks, not a vessel. %1$s = cup name, e.g. Mushroom Cup -->
-    <!-- STRING SCREENSHOT EXCEPTION: bare %1$s placeholder has 0 literal chars so PreviewStringsManifest cannot uniquely match the rendered cup title -->
+    <!-- KartGameScreen scaffold title when a cup is loaded: cup = tournament series of tracks, not a vessel. {cup} = cup name, e.g. Mushroom Cup -->
+    <!-- STRING SCREENSHOT EXCEPTION: bare {cup} placeholder has 0 literal chars so PreviewStringsManifest cannot uniquely match the rendered cup title -->
     <string name="cup_title"><xliff:g id="cup" example="Mushroom Cup">%1$s</xliff:g></string>
-    <!-- KartGameScreen lobby cup summary: number of tracks in the cup; track = race circuit, not a song. %1$d = count, e.g. 4 -->
+    <!-- KartGameScreen lobby cup summary: number of tracks in the cup; track = race circuit, not a song. {count} = count, e.g. 4 -->
     <plurals name="cup_tracks">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> track</item>
         <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> tracks</item>
     </plurals>
-    <!-- KartGameScreen lobby cup summary, shown if >0: lifetime races won by the player. %1$d = win count, e.g. 6 -->
+    <!-- KartGameScreen lobby cup summary, shown if >0: lifetime races won by the player. {count} = win count, e.g. 6 -->
     <plurals name="races_won">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> race win</item>
         <item quantity="other"><xliff:g id="count" example="6">%1$d</xliff:g> race wins</item>
@@ -20,38 +20,38 @@
     <string name="start_race">Start Race</string>
     <!-- KartGameScreen lobby, shown while the cup loads: loading placeholder text. Label. -->
     <string name="garage_loading">Loading…</string>
-    <!-- KartGameScreen lobby: drivers seated in the LAN lobby; driver = kart player, lobby = pre-race room. %1$s = comma-joined names -->
+    <!-- KartGameScreen lobby: drivers seated in the LAN lobby; driver = kart player, lobby = pre-race room. {names} = comma-joined names -->
     <string name="lobby_drivers">In lobby: <xliff:g id="names" example="You, Pixel 9">%1$s</xliff:g></string>
     <!-- KartGameScreen lobby note: this pre-race lobby is open on LAN Wi-Fi, joinable from Games Hub with no code. Statement. -->
     <string name="lan_open_lobby">Open on Wi-Fi — join from Games Hub</string>
-    <!-- KartGameScreen lobby: number of drivers seated; driver = kart player, seat = player slot. %1$d = count, e.g. 2 -->
+    <!-- KartGameScreen lobby: number of drivers seated; driver = kart player, seat = player slot. {count} = count, e.g. 2 -->
     <plurals name="lobby_seats">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> driver</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> drivers</item>
     </plurals>
     <!-- KartGameScreen countdown before the start: hint shown while counting down. Short phrase. -->
     <string name="countdown_hint">Get ready…</string>
-    <!-- KartGameScreen countdown TalkBack live announcement: %1$d = seconds left, %2$s = countdown hint, e.g. Get ready… -->
+    <!-- KartGameScreen countdown TalkBack live announcement: {seconds} = seconds left, {hint} = countdown hint, e.g. Get ready… -->
     <string name="countdown_announcement"><xliff:g id="seconds" example="3">%1$d</xliff:g>, <xliff:g id="hint" example="Get ready…">%2$s</xliff:g></string>
     <!-- KartGameScreen and KartViewModel: fallback display name for the local player. Pronoun meaning the player themself. -->
     <!-- STRING SCREENSHOT EXCEPTION: interpolated inside lobby_drivers and race_place format strings, never rendered as a standalone text node -->
     <string name="driver_you">You</string>
-    <!-- KartGameScreen standings/lobby name for an AI opponent kart: rival = AI competitor. %1$s = rival number, e.g. 0 -->
+    <!-- KartGameScreen standings/lobby name for an AI opponent kart: rival = AI competitor. {number} = rival number, e.g. 0 -->
     <!-- STRING SCREENSHOT EXCEPTION: interpolated inside race_place format string, never rendered as a standalone text node -->
     <string name="driver_rival">Rival <xliff:g id="number" example="0">%1$s</xliff:g></string>
     <!-- KartViewModel gamepad seat fallback name: player using an unnamed hardware gamepad controller. Noun. -->
     <!-- STRING SCREENSHOT EXCEPTION: ViewModel fallback seat name for an unnamed hardware gamepad, only interpolated inside lobby_drivers and race_place -->
     <string name="driver_gamepad">Gamepad</string>
-    <!-- KartGameScreen race HUD: lap = one full circuit of the track. %1$d = current lap, %2$d = total laps -->
+    <!-- KartGameScreen race HUD: lap = one full circuit of the track. {current} = current lap, {total} = total laps -->
     <string name="race_lap">Lap <xliff:g id="current" example="2">%1$d</xliff:g> of <xliff:g id="total" example="3">%2$d</xliff:g></string>
-    <!-- KartGameScreen race and results standings row: place = ranked position, not a location. %1$d = rank, %2$s = driver name -->
+    <!-- KartGameScreen race and results standings row: place = ranked position, not a location. {place} = rank, {name} = driver name -->
     <string name="race_place"><xliff:g id="place" example="1">%1$d</xliff:g>. <xliff:g id="name" example="You">%2$s</xliff:g></string>
-    <!-- KartGameScreen race TalkBack state for a lap progress bar: lap = track circuit. %1$d = percent of lap done, 0–100 -->
+    <!-- KartGameScreen race TalkBack state for a lap progress bar: lap = track circuit. {percent} = percent of lap done, 0–100 -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually drawn on screen -->
     <string name="race_lap_percent"><xliff:g id="percent" example="50">%1$d</xliff:g> percent of lap</string>
-    <!-- KartGameScreen race HUD: time of the most recently completed lap, not the final lap. %1$s = time, e.g. 0:24.318 -->
+    <!-- KartGameScreen race HUD: time of the most recently completed lap, not the final lap. {time} = time, e.g. 0:24.318 -->
     <string name="race_last_lap">Last lap <xliff:g id="time" example="0:24.318">%1$s</xliff:g></string>
-    <!-- KartGameScreen race HUD: fastest lap time in this race; best = fastest, lap = track circuit. %1$s = time, e.g. 0:23.904 -->
+    <!-- KartGameScreen race HUD: fastest lap time in this race; best = fastest, lap = track circuit. {time} = time, e.g. 0:23.904 -->
     <string name="race_best_lap">Best lap <xliff:g id="time" example="0:23.904">%1$s</xliff:g></string>
     <!-- KartTouchControls left steering button label: hold to steer the kart left; left = direction. Label. -->
     <string name="touch_left">Left</string>

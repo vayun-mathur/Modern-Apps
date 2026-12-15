@@ -55,7 +55,7 @@
     <string name="blue">Blue</string>
     <!-- Annotation style section header: "Color" here means annotation colour, not the app theme colour. -->
     <string name="color">Color</string>
-    <!-- Annotation style slider: %1$s is the opacity value 0-100; "Opacity" here means how opaque, not transparency. -->
+    <!-- Annotation style slider: {value} is the opacity value 0-100; "Opacity" here means how opaque, not transparency. -->
     <string name="opacity">Opacity <xliff:g id="value" example="75">%1$s</xliff:g>%%</string>
     <!-- Viewer option: encrypt the exported PDF so a password is required to open it. -->
     <string name="encrypt_with_password">Encrypt with password</string>
@@ -81,7 +81,7 @@
     <string name="password">Password</string>
     <!-- Text-selection clipboard label: "text" (lowercase) here labels copied PDF text, not a text message. -->
     <string name="text">text</string>
-    <!-- Annotation style slider: %1$s is the line/stroke width number, e.g. 2. -->
+    <!-- Annotation style slider: {width} is the line/stroke width number, e.g. 2. -->
     <string name="line_width">Line width <xliff:g id="width" example="2">%1$s</xliff:g></string>
     <!-- Viewer drawer/side pane: "Outline" here means the PDF bookmarks/document outline, not a drawn border. -->
     <string name="outline">Outline</string>
@@ -107,9 +107,9 @@
     <string name="next_match">Next match</string>
     <!-- Viewer search status shown when the search query finds no matching text. -->
     <string name="no_matches">No matches</string>
-    <!-- Viewer search status: %1$d is the current match number and %2$d is the total number of matches. -->
+    <!-- Viewer search status: {current} is the current match number and {total} is the total number of matches. -->
     <string name="search_match_position">Match <xliff:g id="current" example="1">%1$d</xliff:g> of <xliff:g id="total" example="5">%2$d</xliff:g></string>
-    <!-- Viewer/page scrubber status: %1$d is the current page number and %2$d is the total page count. -->
+    <!-- Viewer/page scrubber status: {current} is the current page number and {total} is the total page count. -->
     <string name="page_indicator">Page <xliff:g id="current" example="1">%1$d</xliff:g> of <xliff:g id="total" example="10">%2$d</xliff:g></string>
     <!-- Viewer toolbar: "Edit PDF" here means enter annotation/edit mode, not edit the PDF as a word document. -->
     <string name="enter_edit_mode">Edit PDF</string>
@@ -145,7 +145,7 @@
     <string name="capture_photo">Take photo</string>
     <!-- Capture screen button: photograph another page and add it to the current scan. -->
     <string name="capture_add_page">Capture new page</string>
-    <!-- Capture thumbnail label: %1$d is the captured page number in scan order. -->
+    <!-- Capture thumbnail label: {number} is the captured page number in scan order. -->
     <string name="captured_page_number">Captured page <xliff:g id="number" example="1">%1$d</xliff:g></string>
     <!-- Camera preview error shown when the camera is unavailable or cannot start. -->
     <string name="camera_error">Camera unavailable</string>
@@ -163,7 +163,7 @@
     <string name="crop_corner_bottom_left">Bottom-left crop handle</string>
     <!-- Cut & Glue add button description: opens a menu to add a PDF or image as a page. -->
     <string name="append_page_menu">Add PDF or image</string>
-    <!-- Cut & Glue page action: remove page %1$d from the assembled document. -->
+    <!-- Cut & Glue page action: remove page {number} from the assembled document. -->
     <string name="remove_page_number">Remove page <xliff:g id="number" example="1">%1$d</xliff:g></string>
     <!-- Cut & Glue error shown when appending another PDF fails. -->
     <string name="append_pdf_error">Couldn\'t append PDF</string>
@@ -171,9 +171,9 @@
     <string name="append_image_error">Couldn\'t append image</string>
     <!-- Viewer error shown when adding an image stamp/annotation to a page fails. -->
     <string name="image_stamp_error">Couldn\'t add image</string>
-    <!-- Viewer PDF link action: open the external link %1$s (a URL) from the PDF. -->
+    <!-- Viewer PDF link action: open the external link {url} (a URL) from the PDF. -->
     <string name="open_link">Open link <xliff:g id="url" example="https://example.com">%1$s</xliff:g></string>
-    <!-- Viewer PDF internal-link action: go to page %1$d within the same PDF. -->
+    <!-- Viewer PDF internal-link action: go to page {number} within the same PDF. -->
     <string name="go_to_page">Go to page <xliff:g id="number" example="1">%1$d</xliff:g></string>
     <!-- Note/callout dialog confirm button: "Add" here means add the annotation to the page, not add a file. -->
     <string name="add">Add</string>

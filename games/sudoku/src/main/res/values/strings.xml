@@ -55,13 +55,13 @@
     <!-- HomeScreen: Heading above the per-board-size statistics cards. Noun -->
     <string name="statistics">Statistics</string>
 
-    <!-- GameBoardScreen: Spoken single grid cell. %1$d=row from 1, %2$d=column from 1, %3$s=digit or word for empty, e.g. Row 3, column 7, 5 -->
+    <!-- GameBoardScreen: Spoken single grid cell. {row}=row from 1, {column}=column from 1, {value}=digit or word for empty, e.g. Row 3, column 7, 5 -->
     <string name="cd_cell">Row <xliff:g id="row" example="3">%1$d</xliff:g>, column <xliff:g id="column" example="7">%2$d</xliff:g>, <xliff:g id="value" example="5">%3$s</xliff:g></string>
-    <!-- NumberPad: Content description of a key that writes a digit. %1$s = the digit's symbol, e.g. 7 or B -->
+    <!-- NumberPad: Content description of a key that writes a digit. {digit} = the digit's symbol, e.g. 7 or B -->
     <string name="cd_digit_key">Enter <xliff:g id="digit" example="7">%1$s</xliff:g></string>
-    <!-- NumberPad: Content description of a key that pencils a digit in, while notes mode is on. %1$s = the digit's symbol, e.g. 7 or B -->
+    <!-- NumberPad: Content description of a key that pencils a digit in, while notes mode is on. {digit} = the digit's symbol, e.g. 7 or B -->
     <string name="cd_note_key">Note <xliff:g id="digit" example="7">%1$s</xliff:g></string>
-    <!-- NumberPad: Spoken remaining count on a digit key. %1$d = remaining copies of the digit to place, e.g. 3 -->
+    <!-- NumberPad: Spoken remaining count on a digit key. {count} = remaining copies of the digit to place, e.g. 3 -->
     <plurals name="cd_digit_remaining">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> remaining</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> remaining</item>
@@ -76,7 +76,7 @@
     <string name="cd_wrong">incorrect</string>
     <!-- GameBoardScreen: Spoken state of a digit repeated in the same row, column or box. Phrase -->
     <string name="cd_conflict">repeated in row, column or box</string>
-    <!-- GameBoardScreen: Spoken pencil marks in an empty cell. %1$s = the pencilled digits separated by spaces, e.g. 1 4 7 -->
+    <!-- GameBoardScreen: Spoken pencil marks in an empty cell. {digits} = the pencilled digits separated by spaces, e.g. 1 4 7 -->
     <string name="cd_notes">notes <xliff:g id="digits" example="1 4 7">%1$s</xliff:g></string>
     <!-- GameBoardScreen give-up dialog: Dismiss button; stays in the puzzle, does not abandon it. Verb -->
     <string name="cancel">Cancel</string>
@@ -84,7 +84,7 @@
     <string name="continue_label">Continue</string>
     <!-- HomeScreen difficulty option: Easiest level, most clues given. Adjective, difficult sense -->
     <string name="easy">Easy</string>
-    <!-- GameBoardScreen HeartsRow: Spoken lives left in answer mode. %1$d = hearts remaining, e.g. 2 -->
+    <!-- GameBoardScreen HeartsRow: Spoken lives left in answer mode. {count} = hearts remaining, e.g. 2 -->
     <plurals name="game_hearts_left">
             <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> heart left</item>
             <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hearts left</item>
