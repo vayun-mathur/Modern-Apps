@@ -1,0 +1,30 @@
+{
+  "balance_with_status": [
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [84, 347, 264, 53], "img_size": [1079, 2339]}
+  ],
+  "card_topup": [
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [268, 742, 78, 53], "img_size": [1079, 2339]}
+  ],
+  "copy_sim_id": [
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [693, 942, 201, 53], "img_size": [1079, 2339]}
+  ],
+  "crypto_topup": [
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [718, 742, 110, 53], "img_size": [1079, 2339]}
+  ],
+  "install_esim": [
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [189, 942, 193, 53], "img_size": [1079, 2339]}
+  ],
+  "price_from_per_gb": [
+    {"shot": "phone/2.png", "preview": "2-pricing", "box": [63, 257, 265, 53], "img_size": [1079, 2339]}
+  ],
+  "purchase_title": [
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-loading", "box": [43, 47, 237, 74], "img_size": [1079, 2339]}
+  ],
+  "search": [
+    {"shot": "phone/2.png", "preview": "2-pricing", "box": [180, 53, 137, 63], "img_size": [1079, 2339]}
+  ],
+  "topup_amount_label": [
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [126, 579, 426, 63], "img_size": [1079, 2339]}
+  ]
+}

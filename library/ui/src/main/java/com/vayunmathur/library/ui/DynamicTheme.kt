@@ -29,6 +29,13 @@ fun DynamicTheme(darkTheme: Boolean? = null, content: @Composable () -> Unit) {
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
         typography = Typography(),
-        content = content
+        content = {
+            val captureDir = previewCaptureDir()
+            if (captureDir != null) {
+                PreviewStringCaptureHost(captureDir, content)
+            } else {
+                content()
+            }
+        }
     )
 }

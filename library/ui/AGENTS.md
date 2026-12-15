@@ -41,6 +41,7 @@
 - com/vayunmathur/library/ui/ListPage.kt
 ### Theme + tokens
 - com/vayunmathur/library/ui/DynamicTheme.kt
+- com/vayunmathur/library/ui/PreviewStringCapture.kt — screenshot-test-only semantics text/bounds capture (gated on `-Dmodernapps.stringCaptureDir`, inert in production APKs; hooks `DynamicTheme` plus popup wrappers `AlertDialog`/`DatePickerDialog`/`ModalBottomSheet` so `CollectPreviewScreenshots` emits `metadata_data/photos/<module>/strings.json` with exact pixel highlight boxes for `git.maproj.org/translate`)
 - com/vayunmathur/library/ui/Icons.kt — hand-written `AppIcon` + `IconNavigation` back buttons; ONLY place (with the generated wrappers) allowed `Icon()`/`painterResource()`
 - com/vayunmathur/library/ui/icons.tsv — icon manifest, the source of truth for every generated `IconXxx()` wrapper (name, kind, Material/drawable/vector source, content description, KDoc)
 - com/vayunmathur/library/ui/IconsCustom.kt — hand-authored `ImageVector`s (`Book2`, lane-guidance vectors, `HelpOutlineVector`) the manifest references as `vector:<name>`

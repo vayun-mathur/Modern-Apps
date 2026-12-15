@@ -1,0 +1,104 @@
+{
+  "accessibility": [
+    {"shot": "phone/1.png", "preview": "1-welcome", "box": [137, 919, 900, 63], "img_size": [1079, 2339]}
+  ],
+  "cancel": [
+    {"shot": "phone/7.png", "preview": "7-language-picker-dialog", "box": [871, 667, 113, 53], "img_size": [1079, 819]}
+  ],
+  "choose_your_language": [
+    {"shot": "phone/7.png", "preview": "7-language-picker-dialog", "box": [63, 63, 624, 84], "img_size": [1079, 819]}
+  ],
+  "continue_without_locking": [
+    {"shot": "phone/2.png", "preview": "2-oem-unlock", "box": [212, 2218, 304, 53], "img_size": [1079, 2339]}
+  ],
+  "data_restore_desc": [
+    {"shot": "phone/4.png", "preview": "4-migration", "box": [42, 464, 988, 63], "img_size": [1079, 2339]}
+  ],
+  "device_setup_done_desc": [
+    {"shot": "phone/6.png", "preview": "6-finish", "box": [42, 464, 542, 63], "img_size": [1079, 2339]}
+  ],
+  "disable_oem_unlocking": [
+    {"shot": "phone/6.png", "preview": "6-finish", "box": [126, 623, 457, 63], "img_size": [1079, 2339]}
+  ],
+  "disable_oem_unlocking_desc": [
+    {"shot": "phone/6.png", "preview": "6-finish", "box": [126, 697, 571, 53], "img_size": [1079, 2339]}
+  ],
+  "english_united_states": [
+    {"shot": "phone/1.png", "preview": "1-welcome", "box": [137, 760, 900, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "7-language-picker-dialog", "box": [74, 221, 931, 63], "img_size": [1079, 819]}
+  ],
+  "lets_setup_your_device": [
+    {"shot": "phone/1.png", "preview": "1-welcome", "box": [42, 580, 663, 63], "img_size": [1079, 2339]}
+  ],
+  "location_access_desc": [
+    {"shot": "phone/3.png", "preview": "3-location", "box": [42, 612, 676, 53], "img_size": [1079, 2339]}
+  ],
+  "location_access_title": [
+    {"shot": "phone/3.png", "preview": "3-location", "box": [42, 538, 241, 63], "img_size": [1079, 2339]}
+  ],
+  "location_services": [
+    {"shot": "phone/3.png", "preview": "3-location", "box": [42, 316, 737, 116], "img_size": [1079, 2339]}
+  ],
+  "lock_your_bootloader": [
+    {"shot": "phone/2.png", "preview": "2-oem-unlock", "box": [42, 316, 885, 116], "img_size": [1079, 2339]}
+  ],
+  "next": [
+    {"shot": "phone/1.png", "preview": "1-welcome", "box": [897, 2218, 77, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-location", "box": [897, 2218, 77, 53], "img_size": [1079, 2339]}
+  ],
+  "oem_lock_url": [
+    {"shot": "phone/2.png", "preview": "2-oem-unlock", "box": [42, 866, 337, 53], "img_size": [1079, 2339]}
+  ],
+  "oem_unlock_ack_risks": [
+    {"shot": "phone/2.png", "preview": "2-oem-unlock", "box": [126, 962, 911, 126], "img_size": [1079, 2339]}
+  ],
+  "oem_unlock_countdown_ready": [
+    {"shot": "phone/2.png", "preview": "2-oem-unlock", "box": [42, 1131, 752, 42], "img_size": [1079, 2339]}
+  ],
+  "oem_unlock_fullscreen_desc": [
+    {"shot": "phone/2.png", "preview": "2-oem-unlock", "box": [42, 675, 995, 106], "img_size": [1079, 2339]}
+  ],
+  "oem_unlocked_warning": [
+    {"shot": "phone/2.png", "preview": "2-oem-unlock", "box": [42, 464, 995, 126], "img_size": [1079, 2339]}
+  ],
+  "reboot_to_bootloader": [
+    {"shot": "phone/2.png", "preview": "2-oem-unlock", "box": [632, 2218, 342, 53], "img_size": [1079, 2339]}
+  ],
+  "restore": [
+    {"shot": "phone/4.png", "preview": "4-migration", "box": [847, 2218, 127, 53], "img_size": [1079, 2339]}
+  ],
+  "restore_apps_and_data": [
+    {"shot": "phone/4.png", "preview": "4-migration", "box": [42, 316, 842, 116], "img_size": [1079, 2339]}
+  ],
+  "skip": [
+    {"shot": "phone/4.png", "preview": "4-migration", "box": [651, 2218, 72, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-gestures", "box": [693, 2218, 72, 53], "img_size": [1079, 2339]}
+  ],
+  "start": [
+    {"shot": "phone/6.png", "preview": "6-finish", "box": [893, 2218, 81, 53], "img_size": [1079, 2339]}
+  ],
+  "swipe_gestures_desc": [
+    {"shot": "phone/5.png", "preview": "5-gestures", "box": [42, 464, 884, 63], "img_size": [1079, 2339]}
+  ],
+  "swipe_gestures_title": [
+    {"shot": "phone/5.png", "preview": "5-gestures", "box": [42, 316, 740, 116], "img_size": [1079, 2339]}
+  ],
+  "try_it": [
+    {"shot": "phone/5.png", "preview": "5-gestures", "box": [889, 2218, 85, 53], "img_size": [1079, 2339]}
+  ],
+  "visit_this_link_on_another_device": [
+    {"shot": "phone/2.png", "preview": "2-oem-unlock", "box": [42, 813, 441, 42], "img_size": [1079, 2339]}
+  ],
+  "welcome_to_modern_apps_os": [
+    {"shot": "phone/1.png", "preview": "1-welcome", "box": [42, 316, 995, 232], "img_size": [1079, 2339]}
+  ],
+  "wifi_scanning_always_available_enabled_desc": [
+    {"shot": "phone/3.png", "preview": "3-location", "box": [42, 813, 821, 53], "img_size": [1079, 2339]}
+  ],
+  "wifi_scanning_always_available_enabled_title": [
+    {"shot": "phone/3.png", "preview": "3-location", "box": [42, 739, 285, 63], "img_size": [1079, 2339]}
+  ],
+  "you_re_all_set_now": [
+    {"shot": "phone/6.png", "preview": "6-finish", "box": [42, 316, 554, 116], "img_size": [1079, 2339]}
+  ]
+}

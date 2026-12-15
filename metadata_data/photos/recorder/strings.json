@@ -1,0 +1,57 @@
+{
+  "cancel": [
+    {"shot": "phone/3.png", "preview": "3-rename-recording-dialog", "box": [698, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "phone/4.png", "preview": "4-delete-recording-dialog", "box": [631, 342, 113, 53], "img_size": [1029, 494]}
+  ],
+  "delete": [
+    {"shot": "phone/2.png", "preview": "2-recording-detail", "box": [783, 722, 105, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-delete-recording-dialog", "box": [829, 342, 105, 53], "img_size": [1029, 494]}
+  ],
+  "delete_recording": [
+    {"shot": "phone/4.png", "preview": "4-delete-recording-dialog", "box": [63, 63, 456, 84], "img_size": [1029, 494]}
+  ],
+  "delete_recording_message": [
+    {"shot": "phone/4.png", "preview": "4-delete-recording-dialog", "box": [63, 189, 903, 53], "img_size": [1029, 494]}
+  ],
+  "elapsed_time_description": [
+    {"shot": "phone/2.png", "preview": "2-recording-detail", "box": [42, 590, 87, 63], "img_size": [1079, 2339]}
+  ],
+  "play_recording": [
+    {"shot": "phone/2.png", "preview": "2-recording-detail", "box": [466, 253, 147, 147], "img_size": [1079, 2339]}
+  ],
+  "playback_position": [
+    {"shot": "phone/2.png", "preview": "2-recording-detail", "box": [42, 437, 995, 116], "img_size": [1079, 2339]}
+  ],
+  "recording_title": [
+    {"shot": "phone/3.png", "preview": "3-rename-recording-dialog", "box": [105, 189, 67, 42], "img_size": [1079, 609]}
+  ],
+  "rename": [
+    {"shot": "phone/2.png", "preview": "2-recording-detail", "box": [261, 722, 134, 53], "img_size": [1079, 2339]}
+  ],
+  "rename_recording": [
+    {"shot": "phone/3.png", "preview": "3-rename-recording-dialog", "box": [63, 63, 509, 84], "img_size": [1079, 609]}
+  ],
+  "retranscribe": [
+    {"shot": "phone/2.png", "preview": "2-recording-detail", "box": [429, 1269, 221, 53], "img_size": [1079, 2339]}
+  ],
+  "save": [
+    {"shot": "phone/3.png", "preview": "3-rename-recording-dialog", "box": [900, 457, 80, 53], "img_size": [1079, 609]}
+  ],
+  "search": [
+    {"shot": "phone/1.png", "preview": "1-recordings-list", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-loading", "box": [180, 53, 137, 63], "img_size": [1079, 2339]}
+  ],
+  "share_recording": [
+    {"shot": "phone/2.png", "preview": "2-recording-detail", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "start_recording": [
+    {"shot": "phone/1.png", "preview": "1-recordings-list", "box": [890, 2150, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-loading", "box": [890, 2150, 147, 147], "img_size": [1079, 2339]}
+  ],
+  "total_duration_description": [
+    {"shot": "phone/2.png", "preview": "2-recording-detail", "box": [950, 590, 87, 63], "img_size": [1079, 2339]}
+  ],
+  "transcript": [
+    {"shot": "phone/2.png", "preview": "2-recording-detail", "box": [42, 843, 168, 53], "img_size": [1079, 2339]}
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "alt_az": [
+    {"shot": "phone/4.png", "preview": "5-object-detail", "box": [158, 937, 399, 63], "img_size": [1079, 2339]}
+  ],
+  "camera": [
+    {"shot": "phone/1.png", "preview": "1-sky-map", "box": [796, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "close": [
+    {"shot": "phone/2.png", "preview": "2-search", "box": [953, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-object-detail", "box": [796, 1694, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-search-expanded", "box": [1848, 30, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "constellations": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 305, 287, 63], "img_size": [1079, 2339]}
+  ],
+  "coordinate_grid_whole_sphere": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 473, 306, 63], "img_size": [1079, 2339]}
+  ],
+  "display": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 210, 121, 53], "img_size": [1079, 2339]}
+  ],
+  "fov": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 1261, 995, 53], "img_size": [1079, 2339]}
+  ],
+  "latitude_deg": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [84, 1601, 167, 42], "img_size": [1079, 2339]}
+  ],
+  "lines_only": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 368, 151, 42], "img_size": [1079, 2339]}
+  ],
+  "location": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 1506, 141, 53], "img_size": [1079, 2339]}
+  ],
+  "longitude_deg": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [84, 1811, 193, 42], "img_size": [1079, 2339]}
+  ],
+  "mag": [
+    {"shot": "phone/4.png", "preview": "5-object-detail", "box": [158, 1011, 187, 63], "img_size": [1079, 2339]}
+  ],
+  "magnitude_limit": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 1040, 995, 53], "img_size": [1079, 2339]}
+  ],
+  "night_mode": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 914, 338, 63], "img_size": [1079, 2339]}
+  ],
+  "planet_jupiter": [
+    {"shot": "phone/4.png", "preview": "5-object-detail", "box": [126, 556, 195, 84], "img_size": [1079, 2339]}
+  ],
+  "planets_sun_moon": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 767, 409, 63], "img_size": [1079, 2339]}
+  ],
+  "ra_dec": [
+    {"shot": "phone/4.png", "preview": "5-object-detail", "box": [158, 789, 450, 63], "img_size": [1079, 2339]}
+  ],
+  "ra_h_h": [
+    {"shot": "phone/4.png", "preview": "5-object-detail", "box": [158, 863, 227, 63], "img_size": [1079, 2339]}
+  ],
+  "rise_1": [
+    {"shot": "phone/4.png", "preview": "5-object-detail", "box": [158, 1308, 461, 63], "img_size": [1079, 2339]}
+  ],
+  "rise_transit_set": [
+    {"shot": "phone/4.png", "preview": "5-object-detail", "box": [158, 1244, 305, 53], "img_size": [1079, 2339]}
+  ],
+  "save_location": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 2042, 267, 63], "img_size": [1079, 2339]}
+  ],
+  "search": [
+    {"shot": "phone/1.png", "preview": "1-sky-map", "box": [649, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-search", "box": [148, 5, 909, 158], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-search-expanded", "box": [84, 3, 1824, 90], "img_size": [1920, 1200]}
+  ],
+  "search_result_planet": [
+    {"shot": "phone/4.png", "preview": "5-object-detail", "box": [126, 672, 107, 53], "img_size": [1079, 2339]}
+  ],
+  "search_result_star_fallback": [
+    {"shot": "phone/2.png", "preview": "2-search", "box": [74, 252, 233, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-search-expanded", "box": [462, 144, 135, 30], "img_size": [1920, 1200]}
+  ],
+  "set_1": [
+    {"shot": "phone/4.png", "preview": "5-object-detail", "box": [158, 1456, 441, 63], "img_size": [1079, 2339]}
+  ],
+  "settings": [
+    {"shot": "phone/1.png", "preview": "1-sky-map", "box": [943, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]}
+  ],
+  "show_deep_sky": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 620, 381, 63], "img_size": [1079, 2339]}
+  ],
+  "sky_map_description": [
+    {"shot": "phone/1.png", "preview": "1-sky-map", "box": [0, 0, 1079, 2339], "img_size": [1079, 2339]}
+  ],
+  "trajectory_24h_15m_steps_yellow_line_on": [
+    {"shot": "phone/4.png", "preview": "5-object-detail", "box": [126, 1583, 459, 42], "img_size": [1079, 2339]}
+  ],
+  "transit_1": [
+    {"shot": "phone/4.png", "preview": "5-object-detail", "box": [158, 1382, 514, 63], "img_size": [1079, 2339]}
+  ],
+  "use_current_location": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 2189, 399, 63], "img_size": [1079, 2339]}
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "app_name": [
+    {"shot": "phone/4.png", "preview": "4-ar-measure", "box": [43, 47, 220, 74], "img_size": [1082, 2402]}
+  ],
+  "ar_close_shape": [
+    {"shot": "phone/4.png", "preview": "4-ar-measure", "box": [748, 2129, 201, 53], "img_size": [1082, 2402]}
+  ],
+  "ar_overlay_scanning": [
+    {"shot": "phone/4.png", "preview": "4-ar-measure", "box": [0, 168, 1082, 2234], "img_size": [1082, 2402]}
+  ],
+  "ar_place_point": [
+    {"shot": "phone/4.png", "preview": "4-ar-measure", "box": [208, 2129, 183, 53], "img_size": [1082, 2402]}
+  ],
+  "ar_remove_anchor_point": [
+    {"shot": "phone/4.png", "preview": "4-ar-measure", "box": [264, 1945, 270, 126], "img_size": [1082, 2402]}
+  ],
+  "ar_tracking_ready": [
+    {"shot": "phone/4.png", "preview": "4-ar-measure", "box": [312, 221, 459, 53], "img_size": [1082, 2402]}
+  ],
+  "clear": [
+    {"shot": "phone/4.png", "preview": "4-ar-measure", "box": [612, 2271, 87, 53], "img_size": [1082, 2402]}
+  ],
+  "compass_declination": [
+    {"shot": "phone/1.png", "preview": "1-compass", "box": [410, 2117, 262, 42], "img_size": [1082, 2402]}
+  ],
+  "compass_dial_description": [
+    {"shot": "phone/1.png", "preview": "1-compass", "box": [0, 464, 1082, 1600], "img_size": [1082, 2402]}
+  ],
+  "compass_hold_bearing": [
+    {"shot": "phone/1.png", "preview": "1-compass", "box": [637, 2271, 208, 53], "img_size": [1082, 2402]}
+  ],
+  "compass_show_magnetic": [
+    {"shot": "phone/1.png", "preview": "1-compass", "box": [238, 2271, 252, 53], "img_size": [1082, 2402]}
+  ],
+  "compass_true_north": [
+    {"shot": "phone/1.png", "preview": "1-compass", "box": [455, 358, 172, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_clock_skew": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 1208, 852, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_features_detected": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 709, 903, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_features_tracked": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 804, 903, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_focal_length": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 1422, 804, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_frame_rate": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 899, 838, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_imu_rate": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 1113, 849, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_landmarks": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 400, 924, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_loaded": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [927, 305, 113, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_native_engine": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 305, 853, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_principal_point": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 1517, 742, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_reset_tracking": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 1636, 285, 63], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_scale_confidence": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 495, 893, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_section_engine": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 210, 111, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_section_intrinsics": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 1327, 154, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_section_sensors": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 1018, 135, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_section_tracking": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [42, 614, 142, 53], "img_size": [1082, 2402]}
+  ],
+  "diagnostics_title": [
+    {"shot": "phone/7.png", "preview": "8-diagnostics", "box": [148, 47, 299, 74], "img_size": [1082, 2402]}
+  ],
+  "level_clear_calibration": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 984, 325, 63], "img_size": [1082, 2402]}
+  ],
+  "level_set_zero": [
+    {"shot": "phone/2.png", "preview": "2-level", "box": [433, 2271, 216, 53], "img_size": [1082, 2402]}
+  ],
+  "level_state_level": [
+    {"shot": "phone/2.png", "preview": "2-level", "box": [43, 47, 133, 74], "img_size": [1082, 2402]}
+  ],
+  "level_surface_bubble_description": [
+    {"shot": "phone/2.png", "preview": "2-level", "box": [0, 505, 1082, 1645], "img_size": [1082, 2402]}
+  ],
+  "level_surface_level": [
+    {"shot": "phone/2.png", "preview": "2-level", "box": [435, 368, 213, 53], "img_size": [1082, 2402]}
+  ],
+  "level_zeroed": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 1047, 410, 42], "img_size": [1082, 2402]}
+  ],
+  "ruler_hint": [
+    {"shot": "phone/3.png", "preview": "3-ruler", "box": [262, 295, 559, 42], "img_size": [1082, 2402]}
+  ],
+  "ruler_scale_description": [
+    {"shot": "phone/3.png", "preview": "3-ruler", "box": [0, 348, 1082, 2054], "img_size": [1082, 2402]}
+  ],
+  "save": [
+    {"shot": "phone/4.png", "preview": "4-ar-measure", "box": [385, 2271, 80, 53], "img_size": [1082, 2402]}
+  ],
+  "saved": [
+    {"shot": "phone/5.png", "preview": "5-saved", "box": [148, 47, 155, 74], "img_size": [1082, 2402]},
+    {"shot": "large-tablet/1.png", "preview": "7-saved-expanded", "box": [84, 27, 91, 42], "img_size": [1920, 1200]}
+  ],
+  "settings": [
+    {"shot": "phone/1.png", "preview": "1-compass", "box": [977, 53, 63, 63], "img_size": [1082, 2402]},
+    {"shot": "phone/2.png", "preview": "2-level", "box": [977, 53, 63, 63], "img_size": [1082, 2402]},
+    {"shot": "phone/3.png", "preview": "3-ruler", "box": [977, 53, 63, 63], "img_size": [1082, 2402]},
+    {"shot": "phone/4.png", "preview": "4-ar-measure", "box": [977, 53, 63, 63], "img_size": [1082, 2402]},
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [148, 47, 208, 74], "img_size": [1082, 2402]}
+  ],
+  "settings_fractional_inches": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 452, 339, 63], "img_size": [1082, 2402]}
+  ],
+  "settings_fractional_inches_summary": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 515, 409, 42], "img_size": [1082, 2402]}
+  ],
+  "settings_haptic_feedback": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 1271, 325, 63], "img_size": [1082, 2402]}
+  ],
+  "settings_imperial_units": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 305, 272, 63], "img_size": [1082, 2402]}
+  ],
+  "settings_imperial_units_summary": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 368, 232, 42], "img_size": [1082, 2402]}
+  ],
+  "settings_keep_screen_on": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 1397, 304, 63], "img_size": [1082, 2402]}
+  ],
+  "settings_keep_screen_on_summary": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 1460, 247, 42], "img_size": [1082, 2402]}
+  ],
+  "settings_saved_measurements": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 1565, 428, 63], "img_size": [1082, 2402]}
+  ],
+  "settings_section_advanced": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 1715, 162, 53], "img_size": [1082, 2402]}
+  ],
+  "settings_section_calibration": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 889, 177, 53], "img_size": [1082, 2402]}
+  ],
+  "settings_section_general": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 1155, 126, 53], "img_size": [1082, 2402]}
+  ],
+  "settings_section_units": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 210, 87, 53], "img_size": [1082, 2402]}
+  ],
+  "settings_tracking_diagnostics": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 1810, 414, 63], "img_size": [1082, 2402]}
+  ],
+  "settings_tracking_diagnostics_summary": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 1873, 596, 42], "img_size": [1082, 2402]}
+  ],
+  "settings_use_true_north": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 718, 282, 63], "img_size": [1082, 2402]}
+  ],
+  "settings_use_true_north_summary": [
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 781, 545, 42], "img_size": [1082, 2402]}
+  ],
+  "tool_compass": [
+    {"shot": "phone/1.png", "preview": "1-compass", "box": [43, 47, 241, 74], "img_size": [1082, 2402]},
+    {"shot": "phone/6.png", "preview": "6-settings", "box": [42, 623, 155, 53], "img_size": [1082, 2402]}
+  ],
+  "tool_level": [
+    {"shot": "phone/2.png", "preview": "2-level", "box": [43, 47, 133, 74], "img_size": [1082, 2402]}
+  ],
+  "tool_ruler": [
+    {"shot": "phone/3.png", "preview": "3-ruler", "box": [43, 47, 129, 74], "img_size": [1082, 2402]}
+  ]
+}

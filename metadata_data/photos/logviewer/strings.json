@@ -1,0 +1,34 @@
+{
+  "action_report": [
+    {"shot": "phone/1.png", "preview": "1-report", "box": [484, 2208, 111, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "2-expanded", "box": [928, 1125, 65, 30], "img_size": [1920, 1200]}
+  ],
+  "app_name": [
+    {"shot": "phone/5.png", "preview": "6-loading", "box": [43, 47, 282, 74], "img_size": [1079, 2339]}
+  ],
+  "apply": [
+    {"shot": "phone/4.png", "preview": "5-set-filter-dialog", "box": [891, 436, 93, 53], "img_size": [1079, 588]}
+  ],
+  "cancel": [
+    {"shot": "phone/4.png", "preview": "5-set-filter-dialog", "box": [693, 436, 113, 53], "img_size": [1079, 588]}
+  ],
+  "close": [
+    {"shot": "phone/4.png", "preview": "5-set-filter-dialog", "box": [922, 232, 63, 63], "img_size": [1079, 588]},
+    {"shot": "large-tablet/1.png", "preview": "2-expanded", "box": [1671, 855, 55, 30], "img_size": [1920, 1200]}
+  ],
+  "copy": [
+    {"shot": "large-tablet/1.png", "preview": "2-expanded", "box": [1792, 855, 50, 30], "img_size": [1920, 1200]}
+  ],
+  "set_filter": [
+    {"shot": "phone/4.png", "preview": "5-set-filter-dialog", "box": [63, 63, 232, 84], "img_size": [1079, 588]}
+  ],
+  "share": [
+    {"shot": "phone/1.png", "preview": "1-report", "box": [890, 1940, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "3-logcat", "box": [890, 2150, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "4-viewer", "box": [890, 2150, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "2-expanded", "box": [1812, 972, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "unable_to_save_file": [
+    {"shot": "large-tablet/1.png", "preview": "2-expanded", "box": [1482, 138, 203, 36], "img_size": [1920, 1200]}
+  ]
+}

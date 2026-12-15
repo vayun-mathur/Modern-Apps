@@ -1,0 +1,54 @@
+{
+  "add": [
+    {"shot": "phone/6.png", "preview": "6-cut-glue", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "app_name": [
+    {"shot": "phone/1.png", "preview": "1-home", "box": [43, 47, 105, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "8-loading", "box": [43, 47, 105, 74], "img_size": [1079, 2339]}
+  ],
+  "append_page_menu": [
+    {"shot": "phone/6.png", "preview": "6-cut-glue", "box": [890, 2150, 147, 147], "img_size": [1079, 2339]}
+  ],
+  "capture_pdf_title": [
+    {"shot": "phone/1.png", "preview": "1-home", "box": [436, 1228, 207, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-capture", "box": [148, 47, 318, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-capture-page", "box": [148, 47, 318, 74], "img_size": [1079, 2339]}
+  ],
+  "crop_corner_bottom_left": [
+    {"shot": "phone/5.png", "preview": "5-crop", "box": [76, 2049, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "crop_corner_bottom_right": [
+    {"shot": "phone/5.png", "preview": "5-crop", "box": [877, 2049, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "crop_corner_top_left": [
+    {"shot": "phone/5.png", "preview": "5-crop", "box": [76, 332, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "crop_corner_top_right": [
+    {"shot": "phone/5.png", "preview": "5-crop", "box": [877, 332, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "cut_glue": [
+    {"shot": "phone/6.png", "preview": "6-cut-glue", "box": [148, 47, 264, 74], "img_size": [1079, 2339]}
+  ],
+  "open_pdf": [
+    {"shot": "phone/1.png", "preview": "1-home", "box": [458, 1060, 163, 53], "img_size": [1079, 2339]}
+  ],
+  "outline": [
+    {"shot": "phone/2.png", "preview": "2-viewer", "box": [42, 42, 139, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "7-viewer-expanded", "box": [2327, 42, 139, 63], "img_size": [3360, 2100]}
+  ],
+  "pdf_cut_and_glue": [
+    {"shot": "phone/1.png", "preview": "1-home", "box": [401, 1396, 277, 53], "img_size": [1079, 2339]}
+  ],
+  "pdf_save": [
+    {"shot": "phone/6.png", "preview": "6-cut-glue", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "remove_page_number": [
+    {"shot": "phone/6.png", "preview": "6-cut-glue", "box": [241, 216, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "request_camera_permission": [
+    {"shot": "phone/3.png", "preview": "3-capture", "box": [429, 1149, 222, 53], "img_size": [1079, 2339]}
+  ],
+  "upload_image": [
+    {"shot": "phone/3.png", "preview": "3-capture", "box": [423, 1307, 233, 53], "img_size": [1079, 2339]}
+  ]
+}

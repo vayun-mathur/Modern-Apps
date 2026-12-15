@@ -1,0 +1,450 @@
+{
+  "account_number": [
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [84, 851, 327, 63], "img_size": [1079, 2339]}
+  ],
+  "add_a_number": [
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [42, 525, 228, 53], "img_size": [1079, 2339]}
+  ],
+  "add_a_profile": [
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [42, 1505, 207, 53], "img_size": [1079, 2339]}
+  ],
+  "add_extras": [
+    {"shot": "phone/22.png", "preview": "7-ancillaries", "box": [148, 47, 270, 74], "img_size": [1079, 2339]}
+  ],
+  "add_to_wallet": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [431, 1115, 218, 53], "img_size": [1079, 2339]}
+  ],
+  "airline": [
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [84, 662, 125, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [126, 2162, 125, 63], "img_size": [1079, 2339]}
+  ],
+  "amount_paid": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [84, 842, 213, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "18-stay-confirmation", "box": [84, 842, 213, 53], "img_size": [1079, 2339]}
+  ],
+  "any_stops": [
+    {"shot": "phone/18.png", "preview": "3-flight-results", "box": [84, 364, 164, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [60, 207, 96, 30], "img_size": [1920, 1200]}
+  ],
+  "app_name": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [43, 47, 153, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/16.png", "preview": "25-loading", "box": [43, 47, 153, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/17.png", "preview": "2-stays-home", "box": [43, 47, 153, 74], "img_size": [1079, 2339]}
+  ],
+  "bags": [
+    {"shot": "phone/19.png", "preview": "4-offer-review", "box": [84, 716, 416, 42], "img_size": [1079, 2339]}
+  ],
+  "booking_confirmed": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [43, 47, 479, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "18-stay-confirmation", "box": [43, 47, 479, 74], "img_size": [1079, 2339]}
+  ],
+  "booking_profiles": [
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [42, 1190, 317, 63], "img_size": [1079, 2339]}
+  ],
+  "booking_reference": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [84, 546, 301, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "12-order-detail", "box": [84, 210, 301, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "18-stay-confirmation", "box": [84, 546, 301, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [1260, 120, 176, 30], "img_size": [1920, 1200]}
+  ],
+  "cancel": [
+    {"shot": "phone/13.png", "preview": "21-date-picker-dialog", "box": [678, 1381, 113, 53], "img_size": [1079, 1491]},
+    {"shot": "phone/14.png", "preview": "22-date-range-dialog", "box": [678, 1381, 113, 53], "img_size": [1079, 1491]}
+  ],
+  "cancel_order": [
+    {"shot": "phone/4.png", "preview": "13-cancel", "box": [148, 47, 320, 74], "img_size": [1079, 2339]}
+  ],
+  "cancel_this_order": [
+    {"shot": "phone/4.png", "preview": "13-cancel", "box": [84, 210, 350, 63], "img_size": [1079, 2339]}
+  ],
+  "change_flights": [
+    {"shot": "phone/5.png", "preview": "14-change", "box": [148, 47, 363, 74], "img_size": [1079, 2339]}
+  ],
+  "check_in": [
+    {"shot": "phone/9.png", "preview": "18-stay-confirmation", "box": [84, 753, 143, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/17.png", "preview": "2-stays-home", "box": [84, 568, 128, 42], "img_size": [1079, 2339]}
+  ],
+  "check_out": [
+    {"shot": "phone/17.png", "preview": "2-stays-home", "box": [592, 568, 149, 42], "img_size": [1079, 2339]}
+  ],
+  "choose": [
+    {"shot": "phone/22.png", "preview": "7-ancillaries", "box": [807, 1133, 125, 53], "img_size": [1079, 2339]}
+  ],
+  "choose_fare": [
+    {"shot": "phone/21.png", "preview": "6-fare-select", "box": [148, 26, 307, 74], "img_size": [1079, 2339]}
+  ],
+  "choose_flights": [
+    {"shot": "phone/20.png", "preview": "5-outbound-select", "box": [148, 26, 364, 74], "img_size": [1079, 2339]}
+  ],
+  "choose_seats": [
+    {"shot": "phone/23.png", "preview": "8-seat-map", "box": [148, 47, 345, 74], "img_size": [1079, 2339]}
+  ],
+  "clear": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [939, 973, 87, 53], "img_size": [1079, 2339]}
+  ],
+  "confirm_cancellation": [
+    {"shot": "phone/4.png", "preview": "13-cancel", "box": [371, 669, 338, 53], "img_size": [1079, 2339]}
+  ],
+  "continue_action": [
+    {"shot": "phone/19.png", "preview": "4-offer-review", "box": [466, 1629, 147, 53], "img_size": [1079, 2339]}
+  ],
+  "continue_to_checkout": [
+    {"shot": "phone/22.png", "preview": "7-ancillaries", "box": [366, 1705, 348, 53], "img_size": [1079, 2339]}
+  ],
+  "continue_to_payment": [
+    {"shot": "phone/8.png", "preview": "17-stay-guests", "box": [371, 1711, 338, 53], "img_size": [1079, 2339]}
+  ],
+  "date_of_birth": [
+    {"shot": "phone/8.png", "preview": "17-stay-guests", "box": [179, 863, 249, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [126, 1179, 186, 42], "img_size": [1079, 2339]}
+  ],
+  "decrease_count": [
+    {"shot": "phone/22.png", "preview": "7-ancillaries", "box": [687, 390, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "depart": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [84, 568, 98, 42], "img_size": [1079, 2339]}
+  ],
+  "departs": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [84, 753, 131, 53], "img_size": [1079, 2339]}
+  ],
+  "destination_or_hotel": [
+    {"shot": "phone/17.png", "preview": "2-stays-home", "box": [84, 368, 292, 42], "img_size": [1079, 2339]}
+  ],
+  "done": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [497, 1283, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "18-stay-confirmation", "box": [497, 1115, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/23.png", "preview": "8-seat-map", "box": [497, 1785, 85, 53], "img_size": [1079, 2339]}
+  ],
+  "economy": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [559, 247, 151, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/23.png", "preview": "8-seat-map", "box": [42, 273, 151, 53], "img_size": [1079, 2339]}
+  ],
+  "email": [
+    {"shot": "phone/8.png", "preview": "17-stay-guests", "box": [84, 1063, 111, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [84, 1831, 111, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [126, 1590, 84, 42], "img_size": [1079, 2339]}
+  ],
+  "extra_baggage": [
+    {"shot": "phone/22.png", "preview": "7-ancillaries", "box": [84, 231, 232, 53], "img_size": [1079, 2339]}
+  ],
+  "extras": [
+    {"shot": "phone/22.png", "preview": "7-ancillaries", "box": [84, 600, 103, 53], "img_size": [1079, 2339]}
+  ],
+  "family_name": [
+    {"shot": "phone/8.png", "preview": "17-stay-guests", "box": [84, 663, 252, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [126, 979, 188, 42], "img_size": [1079, 2339]}
+  ],
+  "fare_policies": [
+    {"shot": "phone/19.png", "preview": "4-offer-review", "box": [84, 1201, 208, 53], "img_size": [1079, 2339]}
+  ],
+  "find_change_options": [
+    {"shot": "phone/5.png", "preview": "14-change", "box": [375, 984, 330, 53], "img_size": [1079, 2339]}
+  ],
+  "first_name": [
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [84, 1642, 211, 63], "img_size": [1079, 2339]}
+  ],
+  "flight": [
+    {"shot": "phone/10.png", "preview": "19-trips", "box": [84, 263, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [84, 1115, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/16.png", "preview": "25-loading", "box": [238, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/17.png", "preview": "2-stays-home", "box": [238, 2197, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "flight_n": [
+    {"shot": "phone/3.png", "preview": "12-order-detail", "box": [84, 685, 122, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [1260, 392, 73, 30], "img_size": [1920, 1200]}
+  ],
+  "flights": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [218, 2281, 103, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/16.png", "preview": "25-loading", "box": [218, 2281, 103, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/17.png", "preview": "2-stays-home", "box": [218, 2281, 103, 42], "img_size": [1079, 2339]}
+  ],
+  "frequent_flyer_numbers": [
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [42, 210, 450, 63], "img_size": [1079, 2339]}
+  ],
+  "frequent_flyer_optional": [
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [84, 2025, 359, 42], "img_size": [1079, 2339]}
+  ],
+  "from": [
+    {"shot": "phone/6.png", "preview": "15-stay-results", "box": [930, 221, 65, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/20.png", "preview": "5-outbound-select", "box": [930, 195, 65, 42], "img_size": [1079, 2339]}
+  ],
+  "from_origin": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [84, 368, 77, 42], "img_size": [1079, 2339]}
+  ],
+  "gender_female": [
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [311, 1469, 119, 53], "img_size": [1079, 2339]}
+  ],
+  "gender_male": [
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [126, 1469, 80, 53], "img_size": [1079, 2339]}
+  ],
+  "given_name": [
+    {"shot": "phone/8.png", "preview": "17-stay-guests", "box": [84, 463, 232, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [126, 779, 173, 42], "img_size": [1079, 2339]}
+  ],
+  "guest_details": [
+    {"shot": "phone/8.png", "preview": "17-stay-guests", "box": [148, 47, 331, 74], "img_size": [1079, 2339]}
+  ],
+  "guests_count": [
+    {"shot": "phone/17.png", "preview": "2-stays-home", "box": [299, 247, 141, 53], "img_size": [1079, 2339]}
+  ],
+  "hotel": [
+    {"shot": "phone/9.png", "preview": "18-stay-confirmation", "box": [84, 664, 91, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "19-trips", "box": [84, 474, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [777, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/16.png", "preview": "25-loading", "box": [777, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/17.png", "preview": "2-stays-home", "box": [777, 2197, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "hotel_loyalty_optional": [
+    {"shot": "phone/8.png", "preview": "17-stay-guests", "box": [42, 1400, 341, 42], "img_size": [1079, 2339]}
+  ],
+  "hotels_in": [
+    {"shot": "phone/6.png", "preview": "15-stay-results", "box": [148, 47, 368, 74], "img_size": [1079, 2339]}
+  ],
+  "increase_count": [
+    {"shot": "phone/22.png", "preview": "7-ancillaries", "box": [880, 390, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "last_name": [
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [592, 1642, 209, 63], "img_size": [1079, 2339]}
+  ],
+  "my_trips": [
+    {"shot": "phone/10.png", "preview": "19-trips", "box": [148, 47, 204, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [42, 1252, 135, 53], "img_size": [1079, 2339]}
+  ],
+  "n_1_stop": [
+    {"shot": "phone/18.png", "preview": "3-flight-results", "box": [598, 364, 130, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [359, 207, 77, 30], "img_size": [1920, 1200]}
+  ],
+  "new_date": [
+    {"shot": "phone/5.png", "preview": "14-change", "box": [179, 810, 188, 63], "img_size": [1079, 2339]}
+  ],
+  "next_month": [
+    {"shot": "phone/14.png", "preview": "22-date-range-dialog", "box": [865, 340, 105, 105], "img_size": [1079, 1491]}
+  ],
+  "nonstop": [
+    {"shot": "phone/18.png", "preview": "3-flight-results", "box": [353, 364, 140, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [216, 207, 83, 30], "img_size": [1920, 1200]}
+  ],
+  "number": [
+    {"shot": "phone/8.png", "preview": "17-stay-guests", "box": [592, 1537, 158, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [592, 2162, 158, 63], "img_size": [1079, 2339]}
+  ],
+  "ok": [
+    {"shot": "phone/13.png", "preview": "21-date-picker-dialog", "box": [895, 1381, 50, 53], "img_size": [1079, 1491]},
+    {"shot": "phone/14.png", "preview": "22-date-range-dialog", "box": [895, 1381, 50, 53], "img_size": [1079, 1491]}
+  ],
+  "order": [
+    {"shot": "phone/3.png", "preview": "12-order-detail", "box": [148, 47, 139, 74], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [1284, 27, 82, 42], "img_size": [1920, 1200]}
+  ],
+  "outbound": [
+    {"shot": "phone/19.png", "preview": "4-offer-review", "box": [84, 547, 628, 53], "img_size": [1079, 2339]}
+  ],
+  "passenger_gender": [
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [84, 1379, 105, 42], "img_size": [1079, 2339]}
+  ],
+  "passenger_title": [
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [84, 568, 67, 42], "img_size": [1079, 2339]}
+  ],
+  "passengers": [
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [148, 47, 296, 74], "img_size": [1079, 2339]}
+  ],
+  "passengers_field_desc": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [322, 210, 184, 126], "img_size": [1079, 2339]}
+  ],
+  "passengers_label": [
+    {"shot": "phone/3.png", "preview": "12-order-detail", "box": [84, 506, 196, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [1260, 290, 114, 30], "img_size": [1920, 1200]}
+  ],
+  "pay_securely": [
+    {"shot": "phone/1.png", "preview": "10-payment", "box": [435, 447, 209, 53], "img_size": [1079, 2339]}
+  ],
+  "payment": [
+    {"shot": "phone/1.png", "preview": "10-payment", "box": [148, 47, 224, 74], "img_size": [1079, 2339]}
+  ],
+  "penalty": [
+    {"shot": "phone/4.png", "preview": "13-cancel", "box": [84, 417, 776, 63], "img_size": [1079, 2339]}
+  ],
+  "phone_e_g_14155550123": [
+    {"shot": "phone/8.png", "preview": "17-stay-guests", "box": [84, 1263, 557, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [126, 1790, 406, 42], "img_size": [1079, 2339]}
+  ],
+  "phone_optional": [
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [84, 2020, 331, 63], "img_size": [1079, 2339]}
+  ],
+  "pick_a_flight_to_change": [
+    {"shot": "phone/5.png", "preview": "14-change", "box": [42, 210, 995, 63], "img_size": [1079, 2339]}
+  ],
+  "prefill_from_profile": [
+    {"shot": "phone/24.png", "preview": "9-passengers", "box": [42, 210, 396, 42], "img_size": [1079, 2339]}
+  ],
+  "previous_month": [
+    {"shot": "phone/14.png", "preview": "22-date-range-dialog", "box": [739, 340, 105, 105], "img_size": [1079, 1491]}
+  ],
+  "price_changed_summary": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [214, 664, 781, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "12-order-detail", "box": [84, 759, 498, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "14-change", "box": [84, 347, 223, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "19-trips", "box": [179, 242, 218, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [179, 1115, 816, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/18.png", "preview": "3-flight-results", "box": [200, 596, 551, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/19.png", "preview": "4-offer-review", "box": [84, 621, 498, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/20.png", "preview": "5-outbound-select", "box": [210, 252, 551, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/21.png", "preview": "6-fare-select", "box": [200, 415, 551, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/22.png", "preview": "7-ancillaries", "box": [84, 1128, 223, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [126, 339, 321, 30], "img_size": [1920, 1200]}
+  ],
+  "programme": [
+    {"shot": "phone/8.png", "preview": "17-stay-guests", "box": [84, 1537, 233, 63], "img_size": [1079, 2339]}
+  ],
+  "recent_searches": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [42, 973, 801, 53], "img_size": [1079, 2339]}
+  ],
+  "refresh_status": [
+    {"shot": "phone/3.png", "preview": "12-order-detail", "box": [419, 1292, 241, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [1491, 737, 139, 30], "img_size": [1920, 1200]}
+  ],
+  "refund": [
+    {"shot": "phone/4.png", "preview": "13-cancel", "box": [84, 328, 791, 63], "img_size": [1079, 2339]}
+  ],
+  "refunded_to_your": [
+    {"shot": "phone/4.png", "preview": "13-cancel", "box": [84, 506, 447, 42], "img_size": [1079, 2339]}
+  ],
+  "remove_item": [
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [911, 347, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "return_flight_options": [
+    {"shot": "phone/20.png", "preview": "5-outbound-select", "box": [210, 352, 222, 53], "img_size": [1079, 2339]}
+  ],
+  "return_label": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [592, 568, 97, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/19.png", "preview": "4-offer-review", "box": [84, 874, 628, 53], "img_size": [1079, 2339]}
+  ],
+  "review_flight": [
+    {"shot": "phone/19.png", "preview": "4-offer-review", "box": [148, 47, 322, 74], "img_size": [1079, 2339]}
+  ],
+  "room_only": [
+    {"shot": "phone/7.png", "preview": "16-stay-detail", "box": [84, 1163, 210, 63], "img_size": [1079, 2339]}
+  ],
+  "rooms": [
+    {"shot": "phone/7.png", "preview": "16-stay-detail", "box": [42, 750, 116, 53], "img_size": [1079, 2339]}
+  ],
+  "rooms_count": [
+    {"shot": "phone/17.png", "preview": "2-stays-home", "box": [74, 247, 115, 53], "img_size": [1079, 2339]}
+  ],
+  "round_trip": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [74, 247, 170, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/20.png", "preview": "5-outbound-select", "box": [851, 300, 144, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/21.png", "preview": "6-fare-select", "box": [851, 273, 144, 42], "img_size": [1079, 2339]}
+  ],
+  "route_label": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [84, 664, 98, 53], "img_size": [1079, 2339]}
+  ],
+  "save": [
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [500, 1014, 80, 53], "img_size": [1079, 2339]}
+  ],
+  "save_profile": [
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [444, 2183, 192, 53], "img_size": [1079, 2339]}
+  ],
+  "search_flights": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [427, 805, 226, 53], "img_size": [1079, 2339]}
+  ],
+  "search_hotels": [
+    {"shot": "phone/17.png", "preview": "2-stays-home", "box": [428, 805, 224, 53], "img_size": [1079, 2339]}
+  ],
+  "seat_available": [
+    {"shot": "phone/23.png", "preview": "8-seat-map", "box": [100, 189, 135, 42], "img_size": [1079, 2339]}
+  ],
+  "seat_available_desc": [
+    {"shot": "phone/23.png", "preview": "8-seat-map", "box": [248, 1306, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "seat_available_price_desc": [
+    {"shot": "phone/23.png", "preview": "8-seat-map", "box": [111, 347, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "seat_selected": [
+    {"shot": "phone/23.png", "preview": "8-seat-map", "box": [335, 189, 126, 42], "img_size": [1079, 2339]}
+  ],
+  "seat_selected_desc": [
+    {"shot": "phone/23.png", "preview": "8-seat-map", "box": [385, 895, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "seat_taken": [
+    {"shot": "phone/23.png", "preview": "8-seat-map", "box": [561, 189, 89, 42], "img_size": [1079, 2339]}
+  ],
+  "seat_taken_desc": [
+    {"shot": "phone/23.png", "preview": "8-seat-map", "box": [248, 347, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "seats_1": [
+    {"shot": "phone/22.png", "preview": "7-ancillaries", "box": [84, 948, 94, 53], "img_size": [1079, 2339]}
+  ],
+  "select_dates": [
+    {"shot": "phone/14.png", "preview": "22-date-range-dialog", "box": [130, 42, 202, 53], "img_size": [1079, 1491]}
+  ],
+  "settings": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "20-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/16.png", "preview": "25-loading", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/17.png", "preview": "2-stays-home", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "sort_best": [
+    {"shot": "phone/18.png", "preview": "3-flight-results", "box": [84, 216, 75, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [60, 123, 44, 30], "img_size": [1920, 1200]}
+  ],
+  "sort_cheapest": [
+    {"shot": "phone/18.png", "preview": "3-flight-results", "box": [264, 216, 155, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [164, 123, 92, 30], "img_size": [1920, 1200]}
+  ],
+  "sort_fastest": [
+    {"shot": "phone/18.png", "preview": "3-flight-results", "box": [524, 216, 122, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [316, 123, 72, 30], "img_size": [1920, 1200]}
+  ],
+  "status_confirmed": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [224, 931, 771, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "12-order-detail", "box": [224, 328, 771, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "18-stay-confirmation", "box": [224, 931, 771, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [1341, 188, 519, 36], "img_size": [1920, 1200]}
+  ],
+  "status_label": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [84, 931, 108, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "12-order-detail", "box": [84, 328, 108, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "18-stay-confirmation", "box": [84, 931, 108, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [1260, 188, 63, 30], "img_size": [1920, 1200]}
+  ],
+  "stays": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [767, 2281, 83, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/16.png", "preview": "25-loading", "box": [767, 2281, 83, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/17.png", "preview": "2-stays-home", "box": [767, 2281, 83, 42], "img_size": [1079, 2339]}
+  ],
+  "step_1_of_2": [
+    {"shot": "phone/20.png", "preview": "5-outbound-select", "box": [148, 100, 160, 42], "img_size": [1079, 2339]}
+  ],
+  "step_2_of_2": [
+    {"shot": "phone/21.png", "preview": "6-fare-select", "box": [148, 100, 160, 42], "img_size": [1079, 2339]}
+  ],
+  "stops_2_plus": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [820, 247, 142, 53], "img_size": [1079, 2339]}
+  ],
+  "swap_airports": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [487, 400, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "to_destination": [
+    {"shot": "phone/11.png", "preview": "1-flights-home", "box": [655, 368, 38, 42], "img_size": [1079, 2339]}
+  ],
+  "total": [
+    {"shot": "phone/3.png", "preview": "12-order-detail", "box": [84, 417, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "17-stay-guests", "box": [84, 258, 758, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/19.png", "preview": "4-offer-review", "box": [84, 1450, 676, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "24-flight-results-expanded", "box": [1260, 239, 50, 30], "img_size": [1920, 1200]}
+  ],
+  "total_due": [
+    {"shot": "phone/1.png", "preview": "10-payment", "box": [84, 258, 676, 63], "img_size": [1079, 2339]}
+  ],
+  "view_full_itinerary": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [397, 1451, 285, 53], "img_size": [1079, 2339]}
+  ],
+  "view_my_trips": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [428, 1619, 223, 53], "img_size": [1079, 2339]}
+  ],
+  "you_re_booked": [
+    {"shot": "phone/2.png", "preview": "11-confirmation", "box": [334, 378, 411, 84], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "18-stay-confirmation", "box": [334, 378, 411, 84], "img_size": [1079, 2339]}
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "achievements": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-newgame", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [1860, 30, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "color_black": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [593, 315, 486, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-newgame", "box": [593, 315, 486, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [1726, 465, 194, 36], "img_size": [1920, 1200]}
+  ],
+  "color_white": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [105, 315, 485, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-newgame", "box": [105, 315, 485, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [1530, 465, 194, 36], "img_size": [1920, 1200]}
+  ],
+  "easy": [
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [304, 64, 64, 42], "img_size": [1079, 2339]}
+  ],
+  "hard": [
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [745, 64, 66, 42], "img_size": [1079, 2339]}
+  ],
+  "medium": [
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [485, 64, 110, 42], "img_size": [1079, 2339]}
+  ],
+  "new_game": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [451, 2082, 178, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-newgame", "box": [451, 2082, 178, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [1643, 768, 104, 30], "img_size": [1920, 1200]}
+  ],
+  "piece_black_bishop": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [498, 1930, 84, 62], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [1671, 645, 48, 36], "img_size": [1920, 1200]}
+  ],
+  "piece_black_pawn": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [414, 1930, 84, 62], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [1623, 645, 48, 36], "img_size": [1920, 1200]}
+  ],
+  "piece_white_bishop": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [498, 200, 84, 62], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [1671, 399, 48, 36], "img_size": [1920, 1200]}
+  ],
+  "piece_white_pawn": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [414, 200, 84, 62], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [1623, 399, 48, 36], "img_size": [1920, 1200]}
+  ],
+  "puzzle_next": [
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [442, 2061, 195, 53], "img_size": [1079, 2339]}
+  ],
+  "puzzle_rating": [
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [431, 221, 217, 63], "img_size": [1079, 2339]}
+  ],
+  "puzzle_white_to_move": [
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [415, 305, 249, 53], "img_size": [1079, 2339]}
+  ],
+  "puzzle_your_move": [
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [190, 1688, 699, 63], "img_size": [1079, 2339]}
+  ],
+  "square_empty": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [134, 699, 135, 135], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [665, 547, 124, 124], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-newgame", "box": [0, 968, 134, 134], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [408, 180, 105, 105], "img_size": [1920, 1200]}
+  ],
+  "square_with_piece": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [0, 699, 134, 134], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [42, 547, 125, 125], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-newgame", "box": [0, 699, 134, 134], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [303, 180, 105, 105], "img_size": [1920, 1200]}
+  ],
+  "tab_learn": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [898, 2281, 86, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [898, 2281, 86, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-newgame", "box": [898, 2281, 86, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [1655, 1167, 50, 24], "img_size": [1920, 1200]}
+  ],
+  "tab_offline": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [46, 2281, 176, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [46, 2281, 176, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-newgame", "box": [46, 2281, 176, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [188, 1167, 103, 24], "img_size": [1920, 1200]}
+  ],
+  "tab_online": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [318, 2281, 170, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [318, 2281, 170, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-newgame", "box": [318, 2281, 170, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [670, 1167, 100, 24], "img_size": [1920, 1200]}
+  ],
+  "tab_puzzles": [
+    {"shot": "phone/1.png", "preview": "1-game", "box": [613, 2281, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [613, 2281, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-newgame", "box": [613, 2281, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-game-expanded", "box": [1165, 1167, 69, 24], "img_size": [1920, 1200]}
+  ]
+}

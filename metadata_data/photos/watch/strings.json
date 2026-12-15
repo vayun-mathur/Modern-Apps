@@ -1,0 +1,50 @@
+{
+  "app_name": [
+    {"shot": "phone/1.png", "preview": "1-status", "box": [43, 47, 162, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-loading", "box": [43, 47, 162, 74], "img_size": [1079, 2339]}
+  ],
+  "cached_items": [
+    {"shot": "phone/1.png", "preview": "1-status", "box": [84, 1062, 237, 42], "img_size": [1079, 2339]}
+  ],
+  "face_action_content_description": [
+    {"shot": "phone/3.png", "preview": "3-faces", "box": [84, 390, 386, 105], "img_size": [1079, 2339]}
+  ],
+  "face_current": [
+    {"shot": "phone/3.png", "preview": "3-faces", "box": [84, 326, 112, 42], "img_size": [1079, 2339]}
+  ],
+  "face_open_picker": [
+    {"shot": "phone/3.png", "preview": "3-faces", "box": [402, 952, 276, 53], "img_size": [1079, 2339]}
+  ],
+  "face_use": [
+    {"shot": "phone/3.png", "preview": "3-faces", "box": [147, 416, 260, 53], "img_size": [1079, 2339]}
+  ],
+  "link_state": [
+    {"shot": "phone/1.png", "preview": "1-status", "box": [84, 252, 312, 63], "img_size": [1079, 2339]}
+  ],
+  "media_controls": [
+    {"shot": "phone/1.png", "preview": "1-status", "box": [418, 510, 243, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-media", "box": [43, 47, 379, 74], "img_size": [1079, 2339]}
+  ],
+  "media_session_meta": [
+    {"shot": "phone/2.png", "preview": "2-media", "box": [84, 390, 226, 42], "img_size": [1079, 2339]}
+  ],
+  "media_volume": [
+    {"shot": "phone/2.png", "preview": "2-media", "box": [42, 516, 224, 42], "img_size": [1079, 2339]}
+  ],
+  "peer_label": [
+    {"shot": "phone/1.png", "preview": "1-status", "box": [84, 336, 320, 53], "img_size": [1079, 2339]}
+  ],
+  "registered_apps": [
+    {"shot": "phone/1.png", "preview": "1-status", "box": [84, 830, 316, 63], "img_size": [1079, 2339]}
+  ],
+  "traffic": [
+    {"shot": "phone/1.png", "preview": "1-status", "box": [84, 1294, 589, 42], "img_size": [1079, 2339]}
+  ],
+  "traffic_content_description": [
+    {"shot": "phone/1.png", "preview": "1-status", "box": [84, 1294, 589, 42], "img_size": [1079, 2339]}
+  ],
+  "watch_faces": [
+    {"shot": "phone/1.png", "preview": "1-status", "box": [438, 657, 203, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-faces", "box": [43, 47, 316, 74], "img_size": [1079, 2339]}
+  ]
+}

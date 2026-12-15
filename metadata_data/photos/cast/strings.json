@@ -1,0 +1,51 @@
+{
+  "app_name": [
+    {"shot": "phone/1.png", "preview": "1-devices", "box": [43, 47, 116, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-pair", "box": [43, 47, 116, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [43, 47, 116, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-mirroring", "box": [43, 47, 116, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-cast", "box": [43, 47, 116, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "6-loading", "box": [43, 47, 116, 74], "img_size": [1079, 2339]}
+  ],
+  "cast_connected_to": [
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [42, 577, 725, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-mirroring", "box": [42, 577, 725, 53], "img_size": [1079, 2339]}
+  ],
+  "cast_devices_heading": [
+    {"shot": "phone/1.png", "preview": "1-devices", "box": [42, 214, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-cast", "box": [42, 214, 185, 53], "img_size": [1079, 2339]}
+  ],
+  "cast_disconnect": [
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [820, 577, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-mirroring", "box": [820, 577, 185, 53], "img_size": [1079, 2339]}
+  ],
+  "cast_notification_channel_name": [
+    {"shot": "phone/2.png", "preview": "2-pair", "box": [84, 974, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [84, 751, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-mirroring", "box": [84, 751, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "cast_pair_code_label": [
+    {"shot": "phone/2.png", "preview": "2-pair", "box": [126, 485, 372, 63], "img_size": [1079, 2339]}
+  ],
+  "cast_pair_submit": [
+    {"shot": "phone/2.png", "preview": "2-pair", "box": [507, 659, 66, 53], "img_size": [1079, 2339]}
+  ],
+  "cast_pair_title": [
+    {"shot": "phone/2.png", "preview": "2-pair", "box": [84, 242, 486, 63], "img_size": [1079, 2339]}
+  ],
+  "cast_pairing_with": [
+    {"shot": "phone/2.png", "preview": "2-pair", "box": [42, 836, 459, 53], "img_size": [1079, 2339]}
+  ],
+  "cast_start_mirroring": [
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [442, 363, 280, 53], "img_size": [1079, 2339]}
+  ],
+  "cast_status_mirroring": [
+    {"shot": "phone/4.png", "preview": "4-mirroring", "box": [84, 242, 417, 63], "img_size": [1079, 2339]}
+  ],
+  "cast_status_ready": [
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [84, 242, 300, 63], "img_size": [1079, 2339]}
+  ],
+  "cast_stop_mirroring": [
+    {"shot": "phone/4.png", "preview": "4-mirroring", "box": [422, 363, 235, 53], "img_size": [1079, 2339]}
+  ]
+}

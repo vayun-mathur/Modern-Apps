@@ -1,0 +1,79 @@
+{
+  "app_name": [
+    {"shot": "phone/4.png", "preview": "13-loading", "box": [43, 47, 148, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "4-offline-home", "box": [43, 47, 148, 74], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-offline-home-expanded", "box": [253, 47, 148, 74], "img_size": [3360, 2100]}
+  ],
+  "cancel": [
+    {"shot": "phone/1.png", "preview": "10-delete-online-document-dialog", "box": [165, 342, 113, 53], "img_size": [735, 494]},
+    {"shot": "phone/2.png", "preview": "11-go-to-slide-dialog", "box": [480, 436, 113, 53], "img_size": [861, 588]}
+  ],
+  "delete_document": [
+    {"shot": "phone/1.png", "preview": "10-delete-online-document-dialog", "box": [63, 63, 476, 84], "img_size": [735, 494]}
+  ],
+  "delete_document_message": [
+    {"shot": "phone/1.png", "preview": "10-delete-online-document-dialog", "box": [63, 189, 540, 53], "img_size": [735, 494]}
+  ],
+  "enable_online_sharing_1": [
+    {"shot": "phone/10.png", "preview": "7-online-home-disabled", "box": [365, 289, 349, 53], "img_size": [1079, 2339]}
+  ],
+  "go": [
+    {"shot": "phone/2.png", "preview": "11-go-to-slide-dialog", "box": [699, 436, 47, 53], "img_size": [861, 588]}
+  ],
+  "go_to_slide": [
+    {"shot": "phone/2.png", "preview": "11-go-to-slide-dialog", "box": [63, 63, 304, 84], "img_size": [861, 588]}
+  ],
+  "meta_title": [
+    {"shot": "phone/7.png", "preview": "3-offline-editor-presentation", "box": [63, 53, 89, 63], "img_size": [1079, 2339]}
+  ],
+  "new_doc": [
+    {"shot": "phone/8.png", "preview": "4-offline-home", "box": [466, 689, 147, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-offline-home-expanded", "box": [1712, 689, 147, 53], "img_size": [3360, 2100]}
+  ],
+  "new_sheet": [
+    {"shot": "phone/8.png", "preview": "4-offline-home", "box": [451, 836, 177, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-offline-home-expanded", "box": [1697, 836, 177, 53], "img_size": [3360, 2100]}
+  ],
+  "new_slides": [
+    {"shot": "phone/8.png", "preview": "4-offline-home", "box": [448, 983, 183, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-offline-home-expanded", "box": [1694, 983, 183, 53], "img_size": [3360, 2100]}
+  ],
+  "next": [
+    {"shot": "phone/7.png", "preview": "3-offline-editor-presentation", "box": [903, 2229, 123, 53], "img_size": [1079, 2339]}
+  ],
+  "online": [
+    {"shot": "phone/4.png", "preview": "13-loading", "box": [760, 2281, 96, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "4-offline-home", "box": [760, 2281, 96, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-offline-home-expanded", "box": [57, 264, 96, 42], "img_size": [3360, 2100]}
+  ],
+  "online_sharing_is_off": [
+    {"shot": "phone/10.png", "preview": "7-online-home-disabled", "box": [345, 126, 390, 63], "img_size": [1079, 2339]}
+  ],
+  "open_document": [
+    {"shot": "phone/8.png", "preview": "4-offline-home", "box": [408, 468, 263, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-offline-home-expanded", "box": [1654, 468, 263, 53], "img_size": [3360, 2100]}
+  ],
+  "open_document_format_viewer_editor": [
+    {"shot": "phone/8.png", "preview": "4-offline-home", "box": [212, 294, 656, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-offline-home-expanded", "box": [1457, 294, 656, 53], "img_size": [3360, 2100]}
+  ],
+  "opens_odf_word_excel_powerpoint_csv_tsv": [
+    {"shot": "phone/8.png", "preview": "4-offline-home", "box": [198, 568, 683, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-offline-home-expanded", "box": [1444, 568, 683, 42], "img_size": [3360, 2100]}
+  ],
+  "outline": [
+    {"shot": "phone/9.png", "preview": "6-outline-drawer", "box": [42, 42, 139, 63], "img_size": [1079, 2339]}
+  ],
+  "play": [
+    {"shot": "phone/7.png", "preview": "3-offline-editor-presentation", "box": [335, 2229, 71, 53], "img_size": [1079, 2339]}
+  ],
+  "prev": [
+    {"shot": "phone/7.png", "preview": "3-offline-editor-presentation", "box": [53, 2229, 120, 53], "img_size": [1079, 2339]}
+  ],
+  "slide_number_1": [
+    {"shot": "phone/2.png", "preview": "11-go-to-slide-dialog", "box": [105, 231, 367, 63], "img_size": [861, 588]}
+  ],
+  "slide_of": [
+    {"shot": "phone/7.png", "preview": "3-offline-editor-presentation", "box": [567, 2229, 183, 53], "img_size": [1079, 2339]}
+  ]
+}

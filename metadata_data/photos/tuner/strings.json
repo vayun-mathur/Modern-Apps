@@ -1,0 +1,61 @@
+{
+  "cents_value": [
+    {"shot": "phone/2.png", "preview": "2-note-flat", "box": [402, 722, 275, 84], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-note-piano-reference", "box": [393, 722, 294, 84], "img_size": [1079, 2339]}
+  ],
+  "diagram_description": [
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [120, 747, 840, 473], "img_size": [1079, 2339]}
+  ],
+  "frequency_value": [
+    {"shot": "phone/1.png", "preview": "1-note-in-tune", "box": [463, 848, 153, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-note-flat", "box": [450, 848, 179, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-note-piano-reference", "box": [450, 848, 179, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-note-expanded", "box": [549, 316, 86, 36], "img_size": [1920, 1200]}
+  ],
+  "in_tune": [
+    {"shot": "phone/1.png", "preview": "1-note-in-tune", "box": [444, 722, 192, 84], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-note-expanded", "box": [537, 250, 110, 48], "img_size": [1920, 1200]}
+  ],
+  "instrument_guitar": [
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [872, 58, 101, 53], "img_size": [1079, 2339]}
+  ],
+  "instrument_selector_description": [
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [840, 21, 228, 126], "img_size": [1079, 2339]}
+  ],
+  "meter_description_flat": [
+    {"shot": "phone/2.png", "preview": "2-note-flat", "box": [42, 428, 995, 252], "img_size": [1079, 2339]}
+  ],
+  "meter_description_in_tune": [
+    {"shot": "phone/1.png", "preview": "1-note-in-tune", "box": [42, 428, 995, 252], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-note-expanded", "box": [967, 170, 773, 144], "img_size": [1920, 1200]}
+  ],
+  "meter_description_sharp": [
+    {"shot": "phone/3.png", "preview": "3-note-piano-reference", "box": [42, 428, 995, 252], "img_size": [1079, 2339]}
+  ],
+  "notes_detected": [
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [415, 410, 250, 53], "img_size": [1079, 2339]}
+  ],
+  "position_fret": [
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [492, 1220, 95, 53], "img_size": [1079, 2339]}
+  ],
+  "shape_recommended": [
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [438, 1273, 204, 42], "img_size": [1079, 2339]}
+  ],
+  "shapes_heading": [
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [376, 652, 327, 53], "img_size": [1079, 2339]}
+  ],
+  "tab_chord": [
+    {"shot": "phone/1.png", "preview": "1-note-in-tune", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-note-flat", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-note-piano-reference", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-note-expanded", "box": [34, 150, 52, 24], "img_size": [1920, 1200]}
+  ],
+  "tab_note": [
+    {"shot": "phone/1.png", "preview": "1-note-in-tune", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-note-flat", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-note-piano-reference", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-note-expanded", "box": [38, 60, 43, 24], "img_size": [1920, 1200]}
+  ]
+}

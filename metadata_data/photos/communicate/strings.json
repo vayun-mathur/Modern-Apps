@@ -1,0 +1,181 @@
+{
+  "account_sim": [
+    {"shot": "phone/3.png", "preview": "12-new-message-dialog", "box": [286, 352, 65, 53], "img_size": [1079, 882]},
+    {"shot": "phone/10.png", "preview": "4-car-threads", "box": [16, 68, 26, 20], "img_size": [1024, 600]}
+  ],
+  "accounts_title": [
+    {"shot": "phone/4.png", "preview": "13-loading", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "add_blocked_number": [
+    {"shot": "phone/5.png", "preview": "14-settings", "box": [42, 883, 408, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "15-add-blocked-number-dialog", "box": [63, 63, 579, 84], "img_size": [1079, 609]}
+  ],
+  "backspace": [
+    {"shot": "phone/8.png", "preview": "2-dialer", "box": [629, 2025, 408, 105], "img_size": [1079, 2339]}
+  ],
+  "block_hidden_numbers": [
+    {"shot": "phone/5.png", "preview": "14-settings", "box": [42, 305, 440, 63], "img_size": [1079, 2339]}
+  ],
+  "block_hidden_numbers_hint": [
+    {"shot": "phone/5.png", "preview": "14-settings", "box": [42, 368, 417, 42], "img_size": [1079, 2339]}
+  ],
+  "block_number": [
+    {"shot": "phone/6.png", "preview": "15-add-blocked-number-dialog", "box": [687, 457, 297, 53], "img_size": [1079, 609]}
+  ],
+  "block_unsaved_numbers": [
+    {"shot": "phone/5.png", "preview": "14-settings", "box": [42, 452, 472, 63], "img_size": [1079, 2339]}
+  ],
+  "block_unsaved_numbers_hint": [
+    {"shot": "phone/5.png", "preview": "14-settings", "box": [42, 515, 691, 42], "img_size": [1079, 2339]}
+  ],
+  "blocked_numbers_title": [
+    {"shot": "phone/5.png", "preview": "14-settings", "box": [42, 620, 285, 53], "img_size": [1079, 2339]}
+  ],
+  "call_action": [
+    {"shot": "phone/4.png", "preview": "13-loading", "box": [507, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "1-messages", "box": [372, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "2-dialer", "box": [471, 2008, 137, 137], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "3-call-logs", "box": [42, 95, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "4-voicemail", "box": [372, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/13.png", "preview": "6-car-keypad", "box": [499, 154, 27, 20], "img_size": [1024, 600]},
+    {"shot": "large-tablet/1.png", "preview": "8-messages-expanded", "box": [42, 102, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "call_back": [
+    {"shot": "phone/9.png", "preview": "3-call-logs", "box": [796, 74, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "4-car-threads", "box": [104, 208, 206, 20], "img_size": [1024, 600]}
+  ],
+  "call_blocking_title": [
+    {"shot": "phone/5.png", "preview": "14-settings", "box": [42, 210, 211, 53], "img_size": [1079, 2339]}
+  ],
+  "call_logs_title": [
+    {"shot": "phone/4.png", "preview": "13-loading", "box": [831, 2281, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "1-messages", "box": [606, 2281, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "2-dialer", "box": [606, 2281, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "3-call-logs", "box": [606, 2281, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "4-voicemail", "box": [606, 2281, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "8-messages-expanded", "box": [21, 240, 77, 24], "img_size": [1920, 1200]}
+  ],
+  "call_mute": [
+    {"shot": "phone/12.png", "preview": "5-car-incall", "box": [40, 400, 35, 20], "img_size": [1024, 600]}
+  ],
+  "call_speaker": [
+    {"shot": "phone/12.png", "preview": "5-car-incall", "box": [135, 400, 54, 20], "img_size": [1024, 600]}
+  ],
+  "cancel": [
+    {"shot": "phone/1.png", "preview": "10-delete-call-log-dialog", "box": [337, 342, 113, 53], "img_size": [735, 494]},
+    {"shot": "phone/2.png", "preview": "11-poll-composer-dialog", "box": [678, 993, 113, 53], "img_size": [1079, 1145]},
+    {"shot": "phone/3.png", "preview": "12-new-message-dialog", "box": [871, 730, 113, 53], "img_size": [1079, 882]},
+    {"shot": "phone/6.png", "preview": "15-add-blocked-number-dialog", "box": [489, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "phone/15.png", "preview": "9-delete-conversation-dialog", "box": [463, 342, 113, 53], "img_size": [861, 494]}
+  ],
+  "choose_line": [
+    {"shot": "phone/3.png", "preview": "12-new-message-dialog", "box": [63, 352, 170, 53], "img_size": [1079, 882]}
+  ],
+  "clear": [
+    {"shot": "phone/8.png", "preview": "2-dialer", "box": [203, 2051, 87, 53], "img_size": [1079, 2339]}
+  ],
+  "contacts": [
+    {"shot": "phone/8.png", "preview": "2-dialer", "box": [53, 32, 174, 63], "img_size": [1079, 2339]}
+  ],
+  "delete": [
+    {"shot": "phone/1.png", "preview": "10-delete-call-log-dialog", "box": [535, 342, 105, 53], "img_size": [735, 494]},
+    {"shot": "phone/15.png", "preview": "9-delete-conversation-dialog", "box": [661, 342, 105, 53], "img_size": [861, 494]}
+  ],
+  "delete_call_log_message": [
+    {"shot": "phone/1.png", "preview": "10-delete-call-log-dialog", "box": [63, 189, 607, 53], "img_size": [735, 494]}
+  ],
+  "delete_call_log_title": [
+    {"shot": "phone/1.png", "preview": "10-delete-call-log-dialog", "box": [63, 63, 319, 84], "img_size": [735, 494]}
+  ],
+  "delete_conversation_message": [
+    {"shot": "phone/15.png", "preview": "9-delete-conversation-dialog", "box": [63, 189, 735, 53], "img_size": [861, 494]}
+  ],
+  "delete_conversation_title": [
+    {"shot": "phone/15.png", "preview": "9-delete-conversation-dialog", "box": [63, 63, 585, 84], "img_size": [861, 494]}
+  ],
+  "dialer_title": [
+    {"shot": "phone/4.png", "preview": "13-loading", "box": [494, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "1-messages", "box": [359, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "2-dialer", "box": [359, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "3-call-logs", "box": [359, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "4-voicemail", "box": [359, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "8-messages-expanded", "box": [33, 150, 53, 24], "img_size": [1920, 1200]}
+  ],
+  "message_hint": [
+    {"shot": "phone/4.png", "preview": "13-loading", "box": [148, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "1-messages", "box": [103, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "2-dialer", "box": [103, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "3-call-logs", "box": [103, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "4-voicemail", "box": [103, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/14.png", "preview": "7-conversation", "box": [200, 2213, 181, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "8-messages-expanded", "box": [42, 12, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "messages_title": [
+    {"shot": "phone/4.png", "preview": "13-loading", "box": [102, 2281, 155, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "1-messages", "box": [57, 2281, 155, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "2-dialer", "box": [57, 2281, 155, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "3-call-logs", "box": [57, 2281, 155, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "4-car-threads", "box": [16, 16, 109, 32], "img_size": [1024, 600]},
+    {"shot": "phone/11.png", "preview": "4-voicemail", "box": [57, 2281, 155, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "8-messages-expanded", "box": [15, 60, 90, 24], "img_size": [1920, 1200]}
+  ],
+  "new_message": [
+    {"shot": "phone/3.png", "preview": "12-new-message-dialog", "box": [63, 63, 397, 84], "img_size": [1079, 882]},
+    {"shot": "phone/4.png", "preview": "13-loading", "box": [890, 1982, 147, 147], "img_size": [1079, 2339]}
+  ],
+  "paste_phone_number": [
+    {"shot": "phone/8.png", "preview": "2-dialer", "box": [922, 1265, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "phone_number": [
+    {"shot": "phone/6.png", "preview": "15-add-blocked-number-dialog", "box": [105, 252, 288, 63], "img_size": [1079, 609]},
+    {"shot": "phone/8.png", "preview": "2-dialer", "box": [42, 1275, 869, 84], "img_size": [1079, 2339]}
+  ],
+  "play_voicemail": [
+    {"shot": "phone/11.png", "preview": "4-voicemail", "box": [147, 478, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "poll_add_option": [
+    {"shot": "phone/2.png", "preview": "11-poll-composer-dialog", "box": [95, 804, 178, 53], "img_size": [1079, 1145]}
+  ],
+  "poll_create": [
+    {"shot": "phone/2.png", "preview": "11-poll-composer-dialog", "box": [876, 993, 108, 53], "img_size": [1079, 1145]}
+  ],
+  "poll_new": [
+    {"shot": "phone/2.png", "preview": "11-poll-composer-dialog", "box": [63, 63, 242, 84], "img_size": [1079, 1145]}
+  ],
+  "poll_option": [
+    {"shot": "phone/2.png", "preview": "11-poll-composer-dialog", "box": [105, 452, 169, 63], "img_size": [1079, 1145]}
+  ],
+  "poll_question": [
+    {"shot": "phone/2.png", "preview": "11-poll-composer-dialog", "box": [105, 252, 178, 63], "img_size": [1079, 1145]}
+  ],
+  "rcs_member_add": [
+    {"shot": "phone/4.png", "preview": "13-loading", "box": [932, 2024, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "send_message": [
+    {"shot": "phone/14.png", "preview": "7-conversation", "box": [943, 2193, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "settings_title": [
+    {"shot": "phone/5.png", "preview": "14-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]}
+  ],
+  "unknown_call": [
+    {"shot": "phone/11.png", "preview": "4-voicemail", "box": [147, 662, 182, 63], "img_size": [1079, 2339]}
+  ],
+  "unread_messages": [
+    {"shot": "phone/7.png", "preview": "1-messages", "box": [852, 50, 59, 79], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "8-messages-expanded", "box": [1790, 28, 34, 46], "img_size": [1920, 1200]}
+  ],
+  "voicemail_call": [
+    {"shot": "phone/7.png", "preview": "1-messages", "box": [866, 2281, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "2-dialer", "box": [866, 2281, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "3-call-logs", "box": [866, 2281, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "4-voicemail", "box": [866, 2281, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "8-messages-expanded", "box": [15, 330, 89, 24], "img_size": [1920, 1200]}
+  ],
+  "voicemail_title": [
+    {"shot": "phone/7.png", "preview": "1-messages", "box": [866, 2281, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "2-dialer", "box": [866, 2281, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "3-call-logs", "box": [866, 2281, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "4-voicemail", "box": [866, 2281, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "8-messages-expanded", "box": [15, 330, 89, 24], "img_size": [1920, 1200]}
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "accounts": [
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [42, 381, 183, 63], "img_size": [1079, 2339]}
+  ],
+  "action_delete": [
+    {"shot": "phone/1.png", "preview": "10-outbox", "box": [943, 75, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "11-drafts", "box": [943, 80, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "add_account": [
+    {"shot": "phone/11.png", "preview": "4-add-account", "box": [148, 47, 326, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [169, 822, 255, 63], "img_size": [1079, 2339]}
+  ],
+  "ai_summary": [
+    {"shot": "phone/10.png", "preview": "3-search", "box": [74, 373, 201, 53], "img_size": [1079, 2339]}
+  ],
+  "all": [
+    {"shot": "phone/7.png", "preview": "16-loading", "box": [74, 210, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "1-message-list", "box": [74, 210, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "3-search", "box": [74, 210, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [74, 210, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-message-list-expanded", "box": [42, 120, 26, 30], "img_size": [1920, 1200]}
+  ],
+  "all_accounts": [
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [169, 189, 250, 63], "img_size": [1079, 2339]}
+  ],
+  "allow_insecure_certificates": [
+    {"shot": "phone/3.png", "preview": "12-settings", "box": [42, 1237, 527, 63], "img_size": [1079, 1654]}
+  ],
+  "allow_insecure_certificates_summary": [
+    {"shot": "phone/3.png", "preview": "12-settings", "box": [42, 1300, 739, 42], "img_size": [1079, 1654]}
+  ],
+  "app_password": [
+    {"shot": "phone/3.png", "preview": "12-settings", "box": [42, 542, 286, 63], "img_size": [1079, 1654]},
+    {"shot": "phone/11.png", "preview": "4-add-account", "box": [84, 447, 237, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/13.png", "preview": "7-add-account-form", "box": [84, 473, 286, 63], "img_size": [1079, 2339]}
+  ],
+  "attachments": [
+    {"shot": "phone/7.png", "preview": "16-loading", "box": [445, 210, 211, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "1-message-list", "box": [445, 210, 211, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "3-search", "box": [445, 210, 211, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [445, 210, 211, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-message-list-expanded", "box": [257, 120, 124, 30], "img_size": [1920, 1200]}
+  ],
+  "attempts": [
+    {"shot": "phone/1.png", "preview": "10-outbox", "box": [42, 264, 142, 42], "img_size": [1079, 2339]}
+  ],
+  "block_sender": [
+    {"shot": "phone/9.png", "preview": "2-message-thread", "box": [74, 1207, 213, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-message-thread-expanded", "box": [462, 659, 124, 30], "img_size": [1920, 1200]}
+  ],
+  "blocked_senders": [
+    {"shot": "phone/3.png", "preview": "12-settings", "box": [0, 1388, 323, 63], "img_size": [1079, 1654]}
+  ],
+  "cancel": [
+    {"shot": "phone/5.png", "preview": "14-unsubscribe-dialog", "box": [478, 342, 113, 53], "img_size": [859, 494]}
+  ],
+  "cc_bcc": [
+    {"shot": "phone/14.png", "preview": "9-composer", "box": [884, 216, 121, 53], "img_size": [1079, 2339]}
+  ],
+  "choose_your_email_provider": [
+    {"shot": "phone/11.png", "preview": "4-add-account", "box": [42, 210, 690, 74], "img_size": [1079, 2339]}
+  ],
+  "drafts": [
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [74, 1455, 123, 63], "img_size": [1079, 2339]}
+  ],
+  "email_address": [
+    {"shot": "phone/13.png", "preview": "7-add-account-form", "box": [84, 273, 282, 63], "img_size": [1079, 2339]}
+  ],
+  "enter_imap_smtp_server_details_manually": [
+    {"shot": "phone/11.png", "preview": "4-add-account", "box": [84, 1839, 438, 53], "img_size": [1079, 2339]}
+  ],
+  "folders": [
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [42, 1014, 146, 63], "img_size": [1079, 2339]}
+  ],
+  "forward": [
+    {"shot": "phone/9.png", "preview": "2-message-thread", "box": [760, 1039, 135, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-message-thread-expanded", "box": [1201, 563, 79, 30], "img_size": [1920, 1200]}
+  ],
+  "from": [
+    {"shot": "phone/1.png", "preview": "10-outbox", "box": [42, 95, 501, 42], "img_size": [1079, 2339]}
+  ],
+  "load_remote_images": [
+    {"shot": "phone/3.png", "preview": "12-settings", "box": [42, 95, 408, 63], "img_size": [1079, 1654]}
+  ],
+  "load_remote_images_summary": [
+    {"shot": "phone/3.png", "preview": "12-settings", "box": [42, 158, 816, 84], "img_size": [1079, 1654]}
+  ],
+  "logout_current_account": [
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [74, 2234, 151, 63], "img_size": [1079, 2339]}
+  ],
+  "oauth_sign_in": [
+    {"shot": "phone/11.png", "preview": "4-add-account", "box": [84, 679, 223, 53], "img_size": [1079, 2339]}
+  ],
+  "open": [
+    {"shot": "phone/5.png", "preview": "14-unsubscribe-dialog", "box": [677, 342, 86, 53], "img_size": [859, 494]}
+  ],
+  "open_app_password_help": [
+    {"shot": "phone/13.png", "preview": "7-add-account-form", "box": [74, 647, 508, 53], "img_size": [1079, 2339]}
+  ],
+  "outbox_with_count": [
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [169, 1647, 211, 63], "img_size": [1079, 2339]}
+  ],
+  "password_needed_after_restore": [
+    {"shot": "phone/3.png", "preview": "12-settings", "box": [0, 426, 732, 42], "img_size": [1079, 1654]}
+  ],
+  "reading": [
+    {"shot": "phone/3.png", "preview": "12-settings", "box": [0, 0, 159, 63], "img_size": [1079, 1654]}
+  ],
+  "reply": [
+    {"shot": "phone/9.png", "preview": "2-message-thread", "box": [274, 1039, 92, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-message-thread-expanded", "box": [692, 563, 53, 30], "img_size": [1920, 1200]}
+  ],
+  "save": [
+    {"shot": "phone/3.png", "preview": "12-settings", "box": [936, 1116, 80, 53], "img_size": [1079, 1654]}
+  ],
+  "save_password": [
+    {"shot": "phone/3.png", "preview": "12-settings", "box": [768, 695, 248, 53], "img_size": [1079, 1654]}
+  ],
+  "search": [
+    {"shot": "phone/7.png", "preview": "16-loading", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "1-message-list", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "3-search", "box": [148, 5, 909, 158], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-message-list-expanded", "box": [1860, 30, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "settings": [
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [169, 1794, 165, 63], "img_size": [1079, 2339]}
+  ],
+  "show": [
+    {"shot": "phone/13.png", "preview": "7-add-account-form", "box": [914, 479, 91, 53], "img_size": [1079, 2339]}
+  ],
+  "show_quoted_text": [
+    {"shot": "phone/9.png", "preview": "2-message-thread", "box": [53, 871, 284, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-message-thread-expanded", "box": [450, 467, 169, 30], "img_size": [1920, 1200]}
+  ],
+  "signatures": [
+    {"shot": "phone/3.png", "preview": "12-settings", "box": [0, 288, 209, 63], "img_size": [1079, 1654]}
+  ],
+  "snooze": [
+    {"shot": "phone/9.png", "preview": "2-message-thread", "box": [506, 502, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-message-thread-expanded", "box": [1169, 287, 73, 30], "img_size": [1920, 1200]}
+  ],
+  "subject_label": [
+    {"shot": "phone/14.png", "preview": "9-composer", "box": [84, 337, 109, 42], "img_size": [1079, 2339]}
+  ],
+  "test_connection_and_save": [
+    {"shot": "phone/13.png", "preview": "7-add-account-form", "box": [350, 805, 380, 53], "img_size": [1079, 2339]}
+  ],
+  "to": [
+    {"shot": "phone/2.png", "preview": "11-drafts", "box": [42, 89, 827, 106], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "13-eml-viewer", "box": [179, 137, 471, 42], "img_size": [1079, 2339]}
+  ],
+  "to_1": [
+    {"shot": "phone/1.png", "preview": "10-outbox", "box": [42, 137, 484, 42], "img_size": [1079, 2339]}
+  ],
+  "to_label": [
+    {"shot": "phone/14.png", "preview": "9-composer", "box": [84, 158, 38, 42], "img_size": [1079, 2339]}
+  ],
+  "to_me": [
+    {"shot": "phone/9.png", "preview": "2-message-thread", "box": [179, 534, 84, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-message-thread-expanded", "box": [522, 305, 50, 24], "img_size": [1920, 1200]}
+  ],
+  "unblock": [
+    {"shot": "phone/3.png", "preview": "12-settings", "box": [871, 1525, 134, 53], "img_size": [1079, 1654]}
+  ],
+  "unified_inbox_label": [
+    {"shot": "phone/7.png", "preview": "16-loading", "box": [148, 47, 330, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "1-message-list", "box": [148, 47, 330, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [148, 47, 330, 74], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-message-list-expanded", "box": [84, 27, 191, 42], "img_size": [1920, 1200]}
+  ],
+  "unread": [
+    {"shot": "phone/7.png", "preview": "16-loading", "box": [223, 210, 117, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "1-message-list", "box": [223, 210, 117, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "3-search", "box": [223, 210, 117, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "6-drawer", "box": [223, 210, 117, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-message-list-expanded", "box": [128, 120, 69, 30], "img_size": [1920, 1200]}
+  ],
+  "unsubscribe": [
+    {"shot": "phone/5.png", "preview": "14-unsubscribe-dialog", "box": [63, 63, 349, 84], "img_size": [859, 494]}
+  ],
+  "unsubscribe_confirm_web": [
+    {"shot": "phone/5.png", "preview": "14-unsubscribe-dialog", "box": [63, 189, 733, 53], "img_size": [859, 494]}
+  ]
+}

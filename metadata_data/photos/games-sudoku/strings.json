@@ -1,0 +1,56 @@
+{
+  "cd_cell": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [32, 189, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-notes", "box": [32, 189, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-twelve", "box": [32, 189, 85, 85], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-six", "box": [32, 189, 169, 169], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [32, 189, 113, 113], "img_size": [1079, 2339]}
+  ],
+  "cd_digit_key": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [343, 1236, 131, 131], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-twelve", "box": [278, 1236, 131, 131], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-six", "box": [343, 1236, 131, 131], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [343, 1236, 131, 131], "img_size": [1079, 2339]}
+  ],
+  "cd_note_key": [
+    {"shot": "phone/2.png", "preview": "2-notes", "box": [343, 1236, 131, 131], "img_size": [1079, 2339]}
+  ],
+  "congratulations": [
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [309, 927, 462, 84], "img_size": [1079, 2339]}
+  ],
+  "erase": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [372, 1735, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-notes", "box": [372, 1735, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-twelve", "box": [372, 1735, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-six", "box": [372, 1604, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [372, 1735, 76, 42], "img_size": [1079, 2339]}
+  ],
+  "give_up": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [476, 1856, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-notes", "box": [476, 1856, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-twelve", "box": [476, 1856, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-six", "box": [476, 1725, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [476, 1856, 127, 53], "img_size": [1079, 2339]}
+  ],
+  "hint": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [900, 1735, 57, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-notes", "box": [900, 1735, 57, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-twelve", "box": [900, 1735, 57, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-six", "box": [900, 1604, 57, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [900, 1735, 57, 42], "img_size": [1079, 2339]}
+  ],
+  "notes": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [111, 1735, 81, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-notes", "box": [111, 1735, 81, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-twelve", "box": [111, 1735, 81, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-six", "box": [111, 1604, 81, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [111, 1735, 81, 42], "img_size": [1079, 2339]}
+  ],
+  "undo": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [634, 1735, 71, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-notes", "box": [634, 1735, 71, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-twelve", "box": [634, 1735, 71, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-six", "box": [634, 1604, 71, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [634, 1735, 71, 42], "img_size": [1079, 2339]}
+  ]
+}

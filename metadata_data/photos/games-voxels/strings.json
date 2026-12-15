@@ -1,0 +1,14 @@
+{
+  "app_name": [
+    {"shot": "phone/9.png", "preview": "9-loading", "box": [1030, 63, 280, 116], "img_size": [2339, 1079]}
+  ],
+  "create_new_world": [
+    {"shot": "phone/9.png", "preview": "9-loading", "box": [574, 927, 294, 53], "img_size": [2339, 1079]}
+  ],
+  "host_online_world": [
+    {"shot": "phone/9.png", "preview": "9-loading", "box": [1476, 927, 287, 53], "img_size": [2339, 1079]}
+  ],
+  "select_a_world": [
+    {"shot": "phone/9.png", "preview": "9-loading", "box": [1033, 179, 274, 63], "img_size": [2339, 1079]}
+  ]
+}

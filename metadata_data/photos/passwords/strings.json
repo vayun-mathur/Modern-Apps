@@ -1,0 +1,105 @@
+{
+  "cancel": [
+    {"shot": "phone/5.png", "preview": "5-vault-password-dialog", "box": [698, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "phone/6.png", "preview": "6-resolve-quarantine-dialog", "box": [432, 395, 113, 53], "img_size": [1079, 547]},
+    {"shot": "phone/7.png", "preview": "7-passkey-link-dialog", "box": [871, 793, 113, 53], "img_size": [1079, 945]}
+  ],
+  "edit_password": [
+    {"shot": "phone/3.png", "preview": "3-password-edit-page", "box": [148, 47, 362, 74], "img_size": [1079, 2339]}
+  ],
+  "email": [
+    {"shot": "phone/2.png", "preview": "2-password-page", "box": [74, 474, 85, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-password-edit-page", "box": [116, 557, 84, 42], "img_size": [1079, 2339]}
+  ],
+  "label_add_website": [
+    {"shot": "phone/3.png", "preview": "3-password-edit-page", "box": [116, 1727, 246, 63], "img_size": [1079, 2339]}
+  ],
+  "label_password": [
+    {"shot": "phone/2.png", "preview": "2-password-page", "box": [74, 685, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-password-edit-page", "box": [116, 821, 146, 42], "img_size": [1079, 2339]}
+  ],
+  "label_totp_secret": [
+    {"shot": "phone/3.png", "preview": "3-password-edit-page", "box": [116, 1010, 185, 42], "img_size": [1079, 2339]}
+  ],
+  "label_username": [
+    {"shot": "phone/3.png", "preview": "3-password-edit-page", "box": [116, 368, 149, 42], "img_size": [1079, 2339]}
+  ],
+  "name": [
+    {"shot": "phone/3.png", "preview": "3-password-edit-page", "box": [116, 179, 87, 42], "img_size": [1079, 2339]}
+  ],
+  "note": [
+    {"shot": "phone/3.png", "preview": "3-password-edit-page", "box": [116, 1274, 71, 42], "img_size": [1079, 2339]}
+  ],
+  "passkey_created": [
+    {"shot": "phone/4.png", "preview": "4-passkey-page", "box": [74, 1661, 118, 42], "img_size": [1079, 2339]}
+  ],
+  "passkey_credential_id": [
+    {"shot": "phone/4.png", "preview": "4-passkey-page", "box": [74, 1449, 196, 42], "img_size": [1079, 2339]}
+  ],
+  "passkey_disconnect": [
+    {"shot": "phone/4.png", "preview": "4-passkey-page", "box": [190, 416, 104, 53], "img_size": [1079, 2339]}
+  ],
+  "passkey_last_used": [
+    {"shot": "phone/4.png", "preview": "4-passkey-page", "box": [74, 1873, 150, 42], "img_size": [1079, 2339]}
+  ],
+  "passkey_link_dialog_title": [
+    {"shot": "phone/7.png", "preview": "7-passkey-link-dialog", "box": [63, 63, 345, 84], "img_size": [1079, 945]}
+  ],
+  "passkey_link_manual": [
+    {"shot": "phone/4.png", "preview": "4-passkey-page", "box": [74, 316, 202, 42], "img_size": [1079, 2339]}
+  ],
+  "passkey_link_section": [
+    {"shot": "phone/4.png", "preview": "4-passkey-page", "box": [74, 200, 187, 42], "img_size": [1079, 2339]}
+  ],
+  "passkey_rp_id": [
+    {"shot": "phone/4.png", "preview": "4-passkey-page", "box": [74, 813, 242, 42], "img_size": [1079, 2339]}
+  ],
+  "passkey_rp_name": [
+    {"shot": "phone/4.png", "preview": "4-passkey-page", "box": [74, 601, 202, 42], "img_size": [1079, 2339]}
+  ],
+  "passkey_user_display_name": [
+    {"shot": "phone/4.png", "preview": "4-passkey-page", "box": [74, 1237, 207, 42], "img_size": [1079, 2339]}
+  ],
+  "passkey_user_name": [
+    {"shot": "phone/4.png", "preview": "4-passkey-page", "box": [74, 1025, 167, 42], "img_size": [1079, 2339]}
+  ],
+  "save": [
+    {"shot": "phone/3.png", "preview": "3-password-edit-page", "box": [925, 58, 80, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-vault-password-dialog", "box": [900, 457, 80, 53], "img_size": [1079, 609]}
+  ],
+  "search": [
+    {"shot": "phone/1.png", "preview": "1-menu", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "8-loading", "box": [180, 53, 137, 63], "img_size": [1079, 2339]}
+  ],
+  "section_passkeys": [
+    {"shot": "phone/2.png", "preview": "2-password-page", "box": [74, 1363, 186, 63], "img_size": [1079, 2339]}
+  ],
+  "section_totp": [
+    {"shot": "phone/2.png", "preview": "2-password-page", "box": [74, 991, 110, 63], "img_size": [1079, 2339]}
+  ],
+  "section_websites": [
+    {"shot": "phone/2.png", "preview": "2-password-page", "box": [74, 1691, 181, 63], "img_size": [1079, 2339]}
+  ],
+  "settings": [
+    {"shot": "phone/1.png", "preview": "1-menu", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "8-loading", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "show": [
+    {"shot": "phone/3.png", "preview": "3-password-edit-page", "box": [882, 890, 91, 53], "img_size": [1079, 2339]}
+  ],
+  "sync_quarantine_dialog": [
+    {"shot": "phone/6.png", "preview": "6-resolve-quarantine-dialog", "box": [63, 189, 953, 106], "img_size": [1079, 547]}
+  ],
+  "sync_quarantine_resolve": [
+    {"shot": "phone/6.png", "preview": "6-resolve-quarantine-dialog", "box": [630, 395, 354, 53], "img_size": [1079, 547]}
+  ],
+  "sync_quarantine_title": [
+    {"shot": "phone/6.png", "preview": "6-resolve-quarantine-dialog", "box": [63, 63, 567, 84], "img_size": [1079, 547]}
+  ],
+  "sync_vault_password": [
+    {"shot": "phone/5.png", "preview": "5-vault-password-dialog", "box": [63, 63, 434, 84], "img_size": [1079, 609]}
+  ],
+  "totp_refreshes_in": [
+    {"shot": "phone/2.png", "preview": "2-password-page", "box": [74, 1225, 255, 42], "img_size": [1079, 2339]}
+  ]
+}

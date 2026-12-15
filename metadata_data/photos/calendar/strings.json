@@ -1,0 +1,140 @@
+{
+  "a11y_calendar_view_format": [
+    {"shot": "phone/1.png", "preview": "1-calendar", "box": [656, 32, 160, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "7-loading", "box": [656, 32, 160, 105], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [1679, 18, 91, 60], "img_size": [1920, 1200]}
+  ],
+  "a11y_day_today_format": [
+    {"shot": "phone/1.png", "preview": "1-calendar", "box": [202, 682, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [667, 362, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "a11y_go_to_date_format": [
+    {"shot": "phone/1.png", "preview": "1-calendar", "box": [43, 21, 311, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "7-loading", "box": [43, 21, 311, 126], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [24, 12, 179, 72], "img_size": [1920, 1200]}
+  ],
+  "a11y_toggle_calendar_visibility_format": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [922, 1102, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [258, 978, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "add": [
+    {"shot": "phone/1.png", "preview": "1-calendar", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "6-edit-event-custom-reminder-dialog", "box": [887, 762, 66, 53], "img_size": [1079, 914]},
+    {"shot": "phone/5.png", "preview": "7-loading", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [1836, 1116, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "add_public_holidays_for_countries": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [63, 573, 389, 42], "img_size": [1079, 2339]}
+  ],
+  "calendar_id_label": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [231, 1138, 76, 53], "img_size": [1079, 2339]}
+  ],
+  "calendars_section": [
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [18, 912, 97, 30], "img_size": [1920, 1200]}
+  ],
+  "cancel": [
+    {"shot": "phone/4.png", "preview": "6-edit-event-custom-reminder-dialog", "box": [627, 762, 113, 53], "img_size": [1079, 914]}
+  ],
+  "change_color": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [63, 1070, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "date_range_format": [
+    {"shot": "phone/1.png", "preview": "1-calendar", "box": [190, 825, 87, 28], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [590, 425, 123, 16], "img_size": [1920, 1200]}
+  ],
+  "date_time_range_format": [
+    {"shot": "phone/2.png", "preview": "2-event", "box": [189, 316, 638, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-event-expanded", "box": [540, 180, 374, 30], "img_size": [1920, 1200]}
+  ],
+  "default_layout": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [63, 210, 277, 63], "img_size": [1079, 2339]}
+  ],
+  "delete": [
+    {"shot": "phone/2.png", "preview": "2-event", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-event-expanded", "box": [1860, 30, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "export_ics_file": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [63, 831, 285, 63], "img_size": [1079, 2339]}
+  ],
+  "holiday_calendars": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [63, 510, 356, 63], "img_size": [1079, 2339]}
+  ],
+  "import_ics_file": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [63, 681, 288, 63], "img_size": [1079, 2339]}
+  ],
+  "layout_agenda": [
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [36, 183, 75, 30], "img_size": [1920, 1200]}
+  ],
+  "layout_day": [
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [36, 255, 37, 30], "img_size": [1920, 1200]}
+  ],
+  "layout_full_week": [
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [36, 399, 94, 30], "img_size": [1920, 1200]}
+  ],
+  "layout_full_week_compact": [
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [36, 831, 187, 30], "img_size": [1920, 1200]}
+  ],
+  "layout_full_week_summary": [
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [36, 687, 190, 30], "img_size": [1920, 1200]}
+  ],
+  "layout_month": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [63, 273, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [36, 471, 64, 30], "img_size": [1920, 1200]}
+  ],
+  "layout_month_agenda": [
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [36, 543, 160, 30], "img_size": [1920, 1200]}
+  ],
+  "layout_short_month": [
+    {"shot": "phone/1.png", "preview": "1-calendar", "box": [688, 58, 33, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "7-loading", "box": [688, 58, 33, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [1697, 33, 19, 30], "img_size": [1920, 1200]}
+  ],
+  "layout_work_week": [
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [36, 327, 109, 30], "img_size": [1920, 1200]}
+  ],
+  "layout_work_week_compact": [
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [36, 759, 202, 30], "img_size": [1920, 1200]}
+  ],
+  "layout_work_week_summary": [
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [36, 615, 205, 30], "img_size": [1920, 1200]}
+  ],
+  "reminder_custom_title": [
+    {"shot": "phone/4.png", "preview": "6-edit-event-custom-reminder-dialog", "box": [63, 63, 485, 84], "img_size": [1079, 914]}
+  ],
+  "reminder_minutes_before": [
+    {"shot": "phone/4.png", "preview": "6-edit-event-custom-reminder-dialog", "box": [389, 609, 302, 53], "img_size": [1079, 914]}
+  ],
+  "reminder_unit_hours": [
+    {"shot": "phone/4.png", "preview": "6-edit-event-custom-reminder-dialog", "box": [256, 189, 91, 42], "img_size": [1079, 914]}
+  ],
+  "reminder_unit_minutes": [
+    {"shot": "phone/4.png", "preview": "6-edit-event-custom-reminder-dialog", "box": [717, 189, 121, 42], "img_size": [1079, 914]}
+  ],
+  "settings": [
+    {"shot": "phone/1.png", "preview": "1-calendar", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "7-loading", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [1860, 30, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "theme": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [63, 360, 136, 63], "img_size": [1079, 2339]}
+  ],
+  "theme_dark": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [63, 423, 69, 42], "img_size": [1079, 2339]}
+  ],
+  "today": [
+    {"shot": "phone/1.png", "preview": "1-calendar", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "7-loading", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [1788, 30, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "views_section": [
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [18, 120, 59, 30], "img_size": [1920, 1200]}
+  ],
+  "widget_preview_event_1_title": [
+    {"shot": "phone/1.png", "preview": "1-calendar", "box": [190, 761, 87, 64], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-event", "box": [189, 189, 362, 74], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-event-expanded", "box": [540, 108, 212, 42], "img_size": [1920, 1200]},
+    {"shot": "large-tablet/2.png", "preview": "5-calendar-expanded", "box": [590, 407, 104, 18], "img_size": [1920, 1200]}
+  ]
+}

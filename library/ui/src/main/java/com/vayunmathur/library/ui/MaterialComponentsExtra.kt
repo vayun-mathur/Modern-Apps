@@ -136,7 +136,11 @@ fun ModalBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) = androidx.compose.material3.ModalBottomSheet(
     onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState,
-    containerColor = containerColor, content = content,
+    containerColor = containerColor,
+    content = {
+        PreviewStringCapturePopupEffect()
+        content()
+    },
 )
 
 @Composable

@@ -1,0 +1,49 @@
+{
+  "app_name": [
+    {"shot": "phone/1.png", "preview": "1-pass-list", "box": [43, 47, 159, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-loading", "box": [43, 47, 159, 74], "img_size": [1079, 2339]}
+  ],
+  "pass_back_fields": [
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [42, 1912, 181, 53], "img_size": [1079, 2339]}
+  ],
+  "pass_barcode_message": [
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [319, 1196, 442, 42], "img_size": [1079, 2339]}
+  ],
+  "pass_barcode_qr": [
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [307, 678, 465, 465], "img_size": [1079, 2339]}
+  ],
+  "pass_cancel": [
+    {"shot": "phone/3.png", "preview": "3-delete-pass", "box": [681, 395, 113, 53], "img_size": [1079, 547]}
+  ],
+  "pass_delete": [
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [942, 21, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "pass_delete_body": [
+    {"shot": "phone/3.png", "preview": "3-delete-pass", "box": [63, 189, 953, 106], "img_size": [1079, 547]}
+  ],
+  "pass_delete_confirm": [
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-delete-pass", "box": [879, 395, 105, 53], "img_size": [1079, 547]}
+  ],
+  "pass_delete_title": [
+    {"shot": "phone/3.png", "preview": "3-delete-pass", "box": [63, 63, 357, 84], "img_size": [1079, 547]}
+  ],
+  "pass_details": [
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [42, 1322, 114, 53], "img_size": [1079, 2339]}
+  ],
+  "pass_expires": [
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [227, 562, 625, 63], "img_size": [1079, 2339]}
+  ],
+  "pass_kind_boarding": [
+    {"shot": "phone/1.png", "preview": "1-pass-list", "box": [42, 210, 325, 63], "img_size": [1079, 2339]}
+  ],
+  "pass_relevant": [
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [215, 478, 649, 63], "img_size": [1079, 2339]}
+  ],
+  "pass_share": [
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [816, 21, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "trust_verified": [
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [190, 415, 699, 42], "img_size": [1079, 2339]}
+  ]
+}

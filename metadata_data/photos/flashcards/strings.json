@@ -1,0 +1,289 @@
+{
+  "add": [
+    {"shot": "phone/1.png", "preview": "10-card-list", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "11-add-deck-dialog", "box": [907, 457, 66, 53], "img_size": [1079, 609]},
+    {"shot": "phone/11.png", "preview": "1-decks", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "20-loading", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/17.png", "preview": "8-note-type-list", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [105, 1158, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-expanded", "box": [780, 1116, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "add_field": [
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [189, 1163, 145, 53], "img_size": [1079, 2339]}
+  ],
+  "add_tag": [
+    {"shot": "phone/6.png", "preview": "15-tag-dialog", "box": [63, 63, 219, 84], "img_size": [1079, 609]}
+  ],
+  "add_template": [
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [189, 2240, 218, 53], "img_size": [1079, 2339]}
+  ],
+  "all_decks": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [74, 205, 151, 53], "img_size": [1079, 2339]}
+  ],
+  "app_name": [
+    {"shot": "phone/11.png", "preview": "1-decks", "box": [43, 47, 278, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "20-loading", "box": [43, 47, 278, 74], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-expanded", "box": [24, 27, 161, 42], "img_size": [1920, 1200]}
+  ],
+  "bar_chart_description": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [42, 819, 900, 415], "img_size": [1079, 2339]}
+  ],
+  "cancel": [
+    {"shot": "phone/2.png", "preview": "11-add-deck-dialog", "box": [698, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "phone/3.png", "preview": "12-delete-deck-dialog", "box": [487, 342, 113, 53], "img_size": [885, 494]},
+    {"shot": "phone/4.png", "preview": "13-custom-study-dialog", "box": [698, 1171, 113, 53], "img_size": [1079, 1323]},
+    {"shot": "phone/5.png", "preview": "14-move-notes-dialog", "box": [871, 541, 113, 53], "img_size": [1079, 693]},
+    {"shot": "phone/6.png", "preview": "15-tag-dialog", "box": [698, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "phone/7.png", "preview": "16-reset-scheduling-dialog", "box": [171, 342, 113, 53], "img_size": [745, 494]},
+    {"shot": "phone/8.png", "preview": "17-delete-note-type-dialog", "box": [337, 342, 113, 53], "img_size": [735, 494]},
+    {"shot": "phone/9.png", "preview": "18-preset-name-dialog", "box": [698, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "phone/10.png", "preview": "19-reminder-time-dialog", "box": [417, 1329, 113, 53], "img_size": [798, 1481]}
+  ],
+  "card_count_badge": [
+    {"shot": "phone/1.png", "preview": "10-card-list", "box": [742, 557, 148, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-expanded", "box": [1727, 318, 85, 36], "img_size": [1920, 1200]}
+  ],
+  "custom_study": [
+    {"shot": "phone/4.png", "preview": "13-custom-study-dialog", "box": [63, 63, 392, 84], "img_size": [1079, 1323]}
+  ],
+  "custom_study_ahead": [
+    {"shot": "phone/4.png", "preview": "13-custom-study-dialog", "box": [147, 226, 869, 53], "img_size": [1079, 1323]}
+  ],
+  "custom_study_count": [
+    {"shot": "phone/4.png", "preview": "13-custom-study-dialog", "box": [105, 714, 162, 42], "img_size": [1079, 1323]}
+  ],
+  "custom_study_cram": [
+    {"shot": "phone/4.png", "preview": "13-custom-study-dialog", "box": [147, 604, 869, 53], "img_size": [1079, 1323]}
+  ],
+  "custom_study_days": [
+    {"shot": "phone/4.png", "preview": "13-custom-study-dialog", "box": [105, 903, 171, 42], "img_size": [1079, 1323]}
+  ],
+  "custom_study_lapses": [
+    {"shot": "phone/4.png", "preview": "13-custom-study-dialog", "box": [147, 352, 869, 53], "img_size": [1079, 1323]}
+  ],
+  "custom_study_new": [
+    {"shot": "phone/4.png", "preview": "13-custom-study-dialog", "box": [147, 478, 869, 53], "img_size": [1079, 1323]}
+  ],
+  "days_value": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [885, 410, 152, 63], "img_size": [1079, 2339]}
+  ],
+  "deck": [
+    {"shot": "phone/15.png", "preview": "5-note-edit", "box": [42, 378, 74, 42], "img_size": [1079, 2339]}
+  ],
+  "deck_name": [
+    {"shot": "phone/2.png", "preview": "11-add-deck-dialog", "box": [105, 252, 220, 63], "img_size": [1079, 609]}
+  ],
+  "deck_summary": [
+    {"shot": "phone/11.png", "preview": "1-decks", "box": [210, 257, 410, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-expanded", "box": [120, 147, 240, 30], "img_size": [1920, 1200]}
+  ],
+  "delete": [
+    {"shot": "phone/3.png", "preview": "12-delete-deck-dialog", "box": [63, 63, 176, 84], "img_size": [885, 494]},
+    {"shot": "phone/8.png", "preview": "17-delete-note-type-dialog", "box": [63, 63, 176, 84], "img_size": [735, 494]},
+    {"shot": "phone/15.png", "preview": "5-note-edit", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/17.png", "preview": "8-note-type-list", "box": [943, 695, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [943, 695, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "delete_deck_message": [
+    {"shot": "phone/3.png", "preview": "12-delete-deck-dialog", "box": [63, 189, 759, 53], "img_size": [885, 494]}
+  ],
+  "delete_note_type_message": [
+    {"shot": "phone/8.png", "preview": "17-delete-note-type-dialog", "box": [63, 189, 541, 53], "img_size": [735, 494]}
+  ],
+  "easy": [
+    {"shot": "phone/13.png", "preview": "2-review", "box": [897, 2181, 78, 53], "img_size": [1079, 2339]}
+  ],
+  "edit_card": [
+    {"shot": "phone/15.png", "preview": "5-note-edit", "box": [148, 47, 222, 74], "img_size": [1079, 2339]}
+  ],
+  "edit_note_type": [
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [148, 47, 346, 74], "img_size": [1079, 2339]}
+  ],
+  "export_collection": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 2072, 336, 63], "img_size": [1079, 2339]}
+  ],
+  "export_collection_hint": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 2135, 338, 42], "img_size": [1079, 2339]}
+  ],
+  "fields": [
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [42, 578, 118, 63], "img_size": [1079, 2339]}
+  ],
+  "grade_again": [
+    {"shot": "phone/13.png", "preview": "2-review", "box": [95, 2181, 95, 53], "img_size": [1079, 2339]}
+  ],
+  "grade_good": [
+    {"shot": "phone/13.png", "preview": "2-review", "box": [628, 2181, 87, 53], "img_size": [1079, 2339]}
+  ],
+  "hard": [
+    {"shot": "phone/13.png", "preview": "2-review", "box": [367, 2181, 80, 53], "img_size": [1079, 2339]}
+  ],
+  "heatmap_description": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [42, 1418, 995, 268], "img_size": [1079, 2339]}
+  ],
+  "manage_note_types": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 1946, 379, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/17.png", "preview": "8-note-type-list", "box": [148, 47, 483, 74], "img_size": [1079, 2339]}
+  ],
+  "move_to_deck": [
+    {"shot": "phone/5.png", "preview": "14-move-notes-dialog", "box": [63, 63, 377, 84], "img_size": [1079, 693]}
+  ],
+  "name": [
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [84, 210, 87, 42], "img_size": [1079, 2339]}
+  ],
+  "nav_settings": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]}
+  ],
+  "nav_stats": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [148, 47, 132, 74], "img_size": [1079, 2339]}
+  ],
+  "new_deck": [
+    {"shot": "phone/2.png", "preview": "11-add-deck-dialog", "box": [63, 63, 275, 84], "img_size": [1079, 609]}
+  ],
+  "note_type": [
+    {"shot": "phone/15.png", "preview": "5-note-edit", "box": [42, 210, 146, 42], "img_size": [1079, 2339]}
+  ],
+  "note_type_cloze": [
+    {"shot": "phone/17.png", "preview": "8-note-type-list", "box": [42, 505, 110, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [337, 447, 92, 53], "img_size": [1079, 2339]}
+  ],
+  "note_type_standard": [
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [84, 447, 148, 53], "img_size": [1079, 2339]}
+  ],
+  "note_type_summary": [
+    {"shot": "phone/17.png", "preview": "8-note-type-list", "box": [42, 252, 518, 53], "img_size": [1079, 2339]}
+  ],
+  "optimize_fsrs": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 2219, 532, 63], "img_size": [1079, 2339]}
+  ],
+  "optimize_fsrs_hint": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 2282, 704, 42], "img_size": [1079, 2339]}
+  ],
+  "period_month": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [486, 635, 106, 53], "img_size": [1079, 2339]}
+  ],
+  "period_week": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [134, 635, 91, 53], "img_size": [1079, 2339]}
+  ],
+  "period_year": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [861, 635, 74, 53], "img_size": [1079, 2339]}
+  ],
+  "preset_name": [
+    {"shot": "phone/9.png", "preview": "18-preset-name-dialog", "box": [105, 252, 250, 63], "img_size": [1079, 609]}
+  ],
+  "preview": [
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [74, 1977, 120, 42], "img_size": [1079, 2339]}
+  ],
+  "reset_scheduling": [
+    {"shot": "phone/7.png", "preview": "16-reset-scheduling-dialog", "box": [63, 63, 480, 84], "img_size": [745, 494]}
+  ],
+  "reset_scheduling_message": [
+    {"shot": "phone/7.png", "preview": "16-reset-scheduling-dialog", "box": [63, 189, 619, 53], "img_size": [745, 494]}
+  ],
+  "review_counts": [
+    {"shot": "phone/13.png", "preview": "2-review", "box": [148, 52, 536, 63], "img_size": [1079, 2339]}
+  ],
+  "review_progress_description": [
+    {"shot": "phone/13.png", "preview": "2-review", "box": [0, 142, 1079, 63], "img_size": [1079, 2339]}
+  ],
+  "save": [
+    {"shot": "phone/6.png", "preview": "15-tag-dialog", "box": [900, 457, 80, 53], "img_size": [1079, 609]},
+    {"shot": "phone/9.png", "preview": "18-preset-name-dialog", "box": [900, 457, 80, 53], "img_size": [1079, 609]},
+    {"shot": "phone/10.png", "preview": "19-reminder-time-dialog", "box": [619, 1329, 80, 53], "img_size": [798, 1481]},
+    {"shot": "phone/15.png", "preview": "5-note-edit", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "save_preset": [
+    {"shot": "phone/9.png", "preview": "18-preset-name-dialog", "box": [63, 63, 326, 84], "img_size": [1079, 609]}
+  ],
+  "search": [
+    {"shot": "phone/1.png", "preview": "10-card-list", "box": [285, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-expanded", "box": [1026, 30, 79, 36], "img_size": [1920, 1200]}
+  ],
+  "setting_auto_play": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 968, 310, 63], "img_size": [1079, 2339]}
+  ],
+  "setting_auto_play_hint": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 1031, 256, 42], "img_size": [1079, 2339]}
+  ],
+  "setting_max_reviews": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 747, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "setting_new_per_day": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 526, 932, 53], "img_size": [1079, 2339]}
+  ],
+  "setting_reminder_enabled": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 1252, 285, 63], "img_size": [1079, 2339]}
+  ],
+  "setting_reminder_time": [
+    {"shot": "phone/10.png", "preview": "19-reminder-time-dialog", "box": [63, 63, 407, 84], "img_size": [798, 1481]},
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 1378, 288, 63], "img_size": [1079, 2339]}
+  ],
+  "setting_retention": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 305, 905, 53], "img_size": [1079, 2339]}
+  ],
+  "settings_appearance": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 1546, 195, 53], "img_size": [1079, 2339]}
+  ],
+  "settings_data": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 1830, 76, 53], "img_size": [1079, 2339]}
+  ],
+  "settings_reminders": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 1136, 177, 53], "img_size": [1079, 2339]}
+  ],
+  "start": [
+    {"shot": "phone/4.png", "preview": "13-custom-study-dialog", "box": [900, 1171, 81, 53], "img_size": [1079, 1323]}
+  ],
+  "stat_forecast": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [42, 1707, 248, 63], "img_size": [1079, 2339]}
+  ],
+  "stat_heatmap": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [42, 1355, 291, 63], "img_size": [1079, 2339]}
+  ],
+  "stat_mature": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [295, 489, 584, 53], "img_size": [1079, 2339]}
+  ],
+  "stat_retention": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [86, 452, 133, 42], "img_size": [1079, 2339]}
+  ],
+  "stat_retention_by_interval": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [42, 2316, 399, 23], "img_size": [1079, 2339]}
+  ],
+  "stat_reviews": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [295, 341, 646, 53], "img_size": [1079, 2339]}
+  ],
+  "stat_streak": [
+    {"shot": "phone/14.png", "preview": "4-stats", "box": [295, 415, 569, 53], "img_size": [1079, 2339]}
+  ],
+  "study": [
+    {"shot": "phone/1.png", "preview": "10-card-list", "box": [492, 226, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [42, 210, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-expanded", "box": [1364, 129, 56, 30], "img_size": [1920, 1200]}
+  ],
+  "tag_name": [
+    {"shot": "phone/6.png", "preview": "15-tag-dialog", "box": [105, 252, 74, 63], "img_size": [1079, 609]}
+  ],
+  "tags": [
+    {"shot": "phone/15.png", "preview": "5-note-edit", "box": [84, 822, 72, 42], "img_size": [1079, 2339]}
+  ],
+  "template_back": [
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [116, 1788, 211, 42], "img_size": [1079, 2339]}
+  ],
+  "template_front": [
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [116, 1599, 216, 42], "img_size": [1079, 2339]}
+  ],
+  "template_name": [
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [116, 1410, 227, 42], "img_size": [1079, 2339]}
+  ],
+  "templates": [
+    {"shot": "phone/18.png", "preview": "9-note-type-edit", "box": [42, 1294, 207, 63], "img_size": [1079, 2339]}
+  ],
+  "theme_dark": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [501, 1678, 77, 53], "img_size": [1079, 2339]}
+  ],
+  "theme_light": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [313, 1678, 83, 53], "img_size": [1079, 2339]}
+  ],
+  "theme_system": [
+    {"shot": "phone/16.png", "preview": "7-settings", "box": [84, 1678, 124, 53], "img_size": [1079, 2339]}
+  ]
+}

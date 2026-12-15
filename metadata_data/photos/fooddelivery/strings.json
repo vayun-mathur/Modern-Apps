@@ -1,0 +1,174 @@
+{
+  "add_extra_tip": [
+    {"shot": "phone/8.png", "preview": "17-order-feedback-dialog", "box": [63, 536, 261, 53], "img_size": [1079, 978]}
+  ],
+  "addresses": [
+    {"shot": "phone/15.png", "preview": "8-account", "box": [42, 1414, 208, 63], "img_size": [1079, 2339]}
+  ],
+  "back": [
+    {"shot": "phone/10.png", "preview": "1-nearby", "box": [542, 180, 122, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "2-menu", "box": [622, 379, 122, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1234, 216, 70, 24], "img_size": [1920, 1200]}
+  ],
+  "cancel": [
+    {"shot": "phone/4.png", "preview": "13-edit-profile-dialog", "box": [497, 835, 113, 53], "img_size": [1079, 987]},
+    {"shot": "phone/5.png", "preview": "14-delete-account-dialog", "box": [389, 342, 113, 53], "img_size": [989, 494]},
+    {"shot": "phone/6.png", "preview": "15-modifier-picker-dialog", "box": [557, 1443, 113, 53], "img_size": [1079, 1595]},
+    {"shot": "phone/8.png", "preview": "17-order-feedback-dialog", "box": [607, 826, 113, 53], "img_size": [1079, 978]}
+  ],
+  "checkout": [
+    {"shot": "phone/12.png", "preview": "3-cart", "box": [462, 2166, 156, 53], "img_size": [1079, 2339]}
+  ],
+  "close": [
+    {"shot": "phone/3.png", "preview": "12-email-verification", "box": [43, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "customizable": [
+    {"shot": "phone/11.png", "preview": "2-menu", "box": [42, 1141, 186, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [900, 674, 107, 24], "img_size": [1920, 1200]}
+  ],
+  "deals": [
+    {"shot": "phone/9.png", "preview": "18-loading", "box": [495, 2281, 85, 42], "img_size": [1079, 2339]}
+  ],
+  "delete_account": [
+    {"shot": "phone/5.png", "preview": "14-delete-account-dialog", "box": [63, 63, 419, 84], "img_size": [989, 494]},
+    {"shot": "phone/15.png", "preview": "8-account", "box": [417, 1206, 245, 53], "img_size": [1079, 2339]}
+  ],
+  "delete_account_warning": [
+    {"shot": "phone/5.png", "preview": "14-delete-account-dialog", "box": [63, 189, 863, 53], "img_size": [989, 494]}
+  ],
+  "delivered_photo": [
+    {"shot": "phone/14.png", "preview": "7-orders", "box": [856, 101, 128, 42], "img_size": [1079, 2339]}
+  ],
+  "delivery": [
+    {"shot": "phone/1.png", "preview": "10-checkout", "box": [260, 526, 132, 53], "img_size": [1079, 1775]}
+  ],
+  "delivery_address": [
+    {"shot": "phone/1.png", "preview": "10-checkout", "box": [42, 658, 329, 63], "img_size": [1079, 1775]}
+  ],
+  "delivery_instructions_optional": [
+    {"shot": "phone/1.png", "preview": "10-checkout", "box": [84, 879, 610, 63], "img_size": [1079, 1775]}
+  ],
+  "done": [
+    {"shot": "phone/3.png", "preview": "12-email-verification", "box": [497, 1406, 85, 53], "img_size": [1079, 2339]}
+  ],
+  "edit": [
+    {"shot": "phone/12.png", "preview": "3-cart", "box": [817, 74, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/15.png", "preview": "8-account", "box": [888, 121, 63, 53], "img_size": [1079, 2339]}
+  ],
+  "edit_profile": [
+    {"shot": "phone/4.png", "preview": "13-edit-profile-dialog", "box": [63, 63, 298, 84], "img_size": [1079, 987]}
+  ],
+  "email": [
+    {"shot": "phone/4.png", "preview": "13-edit-profile-dialog", "box": [105, 567, 84, 42], "img_size": [1079, 987]}
+  ],
+  "email_verification": [
+    {"shot": "phone/3.png", "preview": "12-email-verification", "box": [148, 47, 436, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/15.png", "preview": "8-account", "box": [84, 672, 286, 53], "img_size": [1079, 2339]}
+  ],
+  "email_verified": [
+    {"shot": "phone/3.png", "preview": "12-email-verification", "box": [352, 1222, 375, 84], "img_size": [1079, 2339]}
+  ],
+  "estimated_tax": [
+    {"shot": "phone/12.png", "preview": "3-cart", "box": [84, 1957, 203, 42], "img_size": [1079, 2339]}
+  ],
+  "feedback_optional": [
+    {"shot": "phone/8.png", "preview": "17-order-feedback-dialog", "box": [105, 399, 397, 63], "img_size": [1079, 978]}
+  ],
+  "first_name": [
+    {"shot": "phone/4.png", "preview": "13-edit-profile-dialog", "box": [105, 189, 158, 42], "img_size": [1079, 987]}
+  ],
+  "invite_code": [
+    {"shot": "phone/11.png", "preview": "2-menu", "box": [116, 706, 217, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [942, 402, 128, 36], "img_size": [1920, 1200]}
+  ],
+  "join": [
+    {"shot": "phone/11.png", "preview": "2-menu", "box": [871, 701, 71, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1787, 399, 43, 30], "img_size": [1920, 1200]}
+  ],
+  "last_name": [
+    {"shot": "phone/4.png", "preview": "13-edit-profile-dialog", "box": [105, 378, 155, 42], "img_size": [1079, 987]}
+  ],
+  "mark_picked_up": [
+    {"shot": "phone/14.png", "preview": "7-orders", "box": [137, 755, 250, 53], "img_size": [1079, 2339]}
+  ],
+  "no_map_location": [
+    {"shot": "phone/2.png", "preview": "11-order-tracking", "box": [368, 1227, 344, 53], "img_size": [1079, 2339]}
+  ],
+  "no_rewards_here_yet": [
+    {"shot": "phone/11.png", "preview": "2-menu", "box": [74, 580, 222, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [918, 330, 130, 24], "img_size": [1920, 1200]}
+  ],
+  "no_saved_addresses_add_one_in_account_se": [
+    {"shot": "phone/1.png", "preview": "10-checkout", "box": [42, 742, 445, 53], "img_size": [1079, 1775]}
+  ],
+  "no_saved_addresses_tap_to_add_one": [
+    {"shot": "phone/15.png", "preview": "8-account", "box": [42, 1550, 336, 53], "img_size": [1079, 2339]}
+  ],
+  "order_summary": [
+    {"shot": "phone/1.png", "preview": "10-checkout", "box": [42, 42, 304, 63], "img_size": [1079, 1775]}
+  ],
+  "order_type": [
+    {"shot": "phone/1.png", "preview": "10-checkout", "box": [42, 405, 214, 63], "img_size": [1079, 1775]}
+  ],
+  "pickup": [
+    {"shot": "phone/1.png", "preview": "10-checkout", "box": [731, 526, 113, 53], "img_size": [1079, 1775]}
+  ],
+  "promo_code": [
+    {"shot": "phone/1.png", "preview": "10-checkout", "box": [42, 1350, 235, 63], "img_size": [1079, 1775]}
+  ],
+  "promo_code_optional": [
+    {"shot": "phone/1.png", "preview": "10-checkout", "box": [84, 1497, 446, 63], "img_size": [1079, 1775]}
+  ],
+  "rate_order": [
+    {"shot": "phone/14.png", "preview": "7-orders", "box": [137, 322, 170, 53], "img_size": [1079, 2339]}
+  ],
+  "rate_your_order": [
+    {"shot": "phone/8.png", "preview": "17-order-feedback-dialog", "box": [63, 63, 427, 84], "img_size": [1079, 978]}
+  ],
+  "required": [
+    {"shot": "phone/6.png", "preview": "15-modifier-picker-dialog", "box": [171, 367, 123, 42], "img_size": [1079, 1595]}
+  ],
+  "rewards": [
+    {"shot": "phone/11.png", "preview": "2-menu", "box": [74, 516, 142, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [918, 294, 83, 30], "img_size": [1920, 1200]}
+  ],
+  "save_changes": [
+    {"shot": "phone/4.png", "preview": "13-edit-profile-dialog", "box": [726, 835, 227, 53], "img_size": [1079, 987]}
+  ],
+  "saved_vs_delivery_apps": [
+    {"shot": "phone/15.png", "preview": "8-account", "box": [84, 504, 332, 42], "img_size": [1079, 2339]}
+  ],
+  "search": [
+    {"shot": "phone/11.png", "preview": "2-menu", "box": [285, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1026, 30, 79, 36], "img_size": [1920, 1200]}
+  ],
+  "select_up_to": [
+    {"shot": "phone/6.png", "preview": "15-modifier-picker-dialog", "box": [63, 912, 202, 42], "img_size": [1079, 1595]}
+  ],
+  "send_verification_email": [
+    {"shot": "phone/15.png", "preview": "8-account", "box": [354, 783, 372, 53], "img_size": [1079, 2339]}
+  ],
+  "sign_out": [
+    {"shot": "phone/15.png", "preview": "8-account", "box": [470, 1038, 140, 53], "img_size": [1079, 2339]}
+  ],
+  "submit": [
+    {"shot": "phone/8.png", "preview": "17-order-feedback-dialog", "box": [836, 826, 117, 53], "img_size": [1079, 978]}
+  ],
+  "subtotal": [
+    {"shot": "phone/1.png", "preview": "10-checkout", "box": [42, 1680, 860, 53], "img_size": [1079, 1775]},
+    {"shot": "phone/12.png", "preview": "3-cart", "box": [84, 1893, 140, 53], "img_size": [1079, 2339]}
+  ],
+  "tip": [
+    {"shot": "phone/1.png", "preview": "10-checkout", "box": [42, 1062, 64, 63], "img_size": [1079, 1775]}
+  ],
+  "total": [
+    {"shot": "phone/12.png", "preview": "3-cart", "box": [84, 2044, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/14.png", "preview": "7-orders", "box": [74, 211, 84, 53], "img_size": [1079, 2339]}
+  ],
+  "your_courier": [
+    {"shot": "phone/2.png", "preview": "11-order-tracking", "box": [222, 2160, 182, 42], "img_size": [1079, 2339]}
+  ],
+  "your_savings": [
+    {"shot": "phone/15.png", "preview": "8-account", "box": [168, 341, 216, 53], "img_size": [1079, 2339]}
+  ]
+}

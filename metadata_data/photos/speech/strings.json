@@ -1,0 +1,43 @@
+{
+  "broken_install_body": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [84, 168, 639, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-partway", "box": [84, 168, 639, 42], "img_size": [1079, 2339]}
+  ],
+  "broken_install_title": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [84, 84, 442, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-partway", "box": [84, 84, 442, 63], "img_size": [1079, 2339]}
+  ],
+  "grant_microphone": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [147, 457, 293, 53], "img_size": [1079, 2339]}
+  ],
+  "open_text_to_speech_settings": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [147, 1465, 473, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-partway", "box": [147, 1318, 473, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [147, 1066, 473, 53], "img_size": [1079, 2339]}
+  ],
+  "open_voice_input_settings": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [147, 793, 414, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-partway", "box": [147, 646, 414, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [147, 394, 414, 53], "img_size": [1079, 2339]}
+  ],
+  "speak_sample": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [147, 1801, 229, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-partway", "box": [147, 1654, 229, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [147, 1402, 229, 53], "img_size": [1079, 2339]}
+  ],
+  "test_microphone": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [147, 1129, 275, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-partway", "box": [147, 982, 275, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [147, 730, 275, 53], "img_size": [1079, 2339]}
+  ],
+  "try_it": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [84, 1008, 104, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-partway", "box": [84, 861, 104, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [84, 609, 104, 63], "img_size": [1079, 2339]}
+  ],
+  "try_the_voice": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [84, 1680, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-partway", "box": [84, 1533, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [84, 1281, 260, 63], "img_size": [1079, 2339]}
+  ]
+}

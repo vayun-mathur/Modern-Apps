@@ -1,0 +1,55 @@
+{
+  "app_name": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [43, 47, 450, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-status", "box": [43, 47, 450, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-loading", "box": [43, 47, 450, 74], "img_size": [1079, 2339]}
+  ],
+  "checking_databases": [
+    {"shot": "phone/3.png", "preview": "3-loading", "box": [0, 168, 1079, 2171], "img_size": [1079, 2339]}
+  ],
+  "db_cell_label": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [42, 749, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 1574, 995, 53], "img_size": [1079, 2339]}
+  ],
+  "db_geocoder_label": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [42, 379, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 813, 269, 53], "img_size": [1079, 2339]}
+  ],
+  "db_wifi_label": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [42, 564, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 1389, 995, 53], "img_size": [1079, 2339]}
+  ],
+  "download_databases": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [315, 971, 450, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-status", "box": [315, 1796, 450, 53], "img_size": [1079, 2339]}
+  ],
+  "geocoder_waiting": [
+    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 877, 274, 53], "img_size": [1079, 2339]}
+  ],
+  "live_check_title": [
+    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 210, 206, 63], "img_size": [1079, 2339]}
+  ],
+  "offline_databases_summary": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [42, 284, 937, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 1109, 937, 53], "img_size": [1079, 2339]}
+  ],
+  "offline_databases_title": [
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [42, 210, 341, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 1035, 341, 63], "img_size": [1079, 2339]}
+  ],
+  "provider_geocoder": [
+    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 813, 269, 53], "img_size": [1079, 2339]}
+  ],
+  "provider_gps": [
+    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 347, 72, 53], "img_size": [1079, 2339]}
+  ],
+  "provider_network": [
+    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 580, 278, 53], "img_size": [1079, 2339]}
+  ],
+  "waiting_for_gps": [
+    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 411, 336, 53], "img_size": [1079, 2339]}
+  ],
+  "waiting_for_network": [
+    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 644, 398, 53], "img_size": [1079, 2339]}
+  ]
+}

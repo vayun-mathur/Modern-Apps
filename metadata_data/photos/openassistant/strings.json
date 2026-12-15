@@ -1,0 +1,74 @@
+{
+  "cd_attach_image": [
+    {"shot": "phone/1.png", "preview": "1-conversation-page", "box": [74, 2182, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-answer", "box": [74, 2150, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-loading", "box": [74, 2182, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_copy_message": [
+    {"shot": "phone/1.png", "preview": "1-conversation-page", "box": [922, 507, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-answer", "box": [922, 444, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_delete_memory": [
+    {"shot": "phone/3.png", "preview": "3-settings-page", "box": [911, 1085, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1812, 618, 60, 60], "img_size": [1920, 1200]}
+  ],
+  "cd_new_conversation": [
+    {"shot": "phone/1.png", "preview": "1-conversation-page", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-answer", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_open_conversations": [
+    {"shot": "phone/1.png", "preview": "1-conversation-page", "box": [22, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-answer", "box": [22, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-loading", "box": [22, 32, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_open_settings": [
+    {"shot": "phone/1.png", "preview": "1-conversation-page", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-answer", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-settings-page", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-loading", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [84, 27, 122, 42], "img_size": [1920, 1200]}
+  ],
+  "cd_record_voice": [
+    {"shot": "phone/1.png", "preview": "1-conversation-page", "box": [200, 2182, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-answer", "box": [200, 2150, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-loading", "box": [200, 2182, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_send_message": [
+    {"shot": "phone/1.png", "preview": "1-conversation-page", "box": [901, 2182, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-answer", "box": [901, 2150, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-loading", "box": [901, 2182, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "memories": [
+    {"shot": "phone/3.png", "preview": "3-settings-page", "box": [42, 926, 258, 74], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [36, 528, 151, 42], "img_size": [1920, 1200]}
+  ],
+  "message_placeholder": [
+    {"shot": "phone/1.png", "preview": "1-conversation-page", "box": [357, 2202, 211, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-loading", "box": [357, 2202, 211, 63], "img_size": [1079, 2339]}
+  ],
+  "new_conversation": [
+    {"shot": "phone/4.png", "preview": "5-loading", "box": [308, 47, 463, 74], "img_size": [1079, 2339]}
+  ],
+  "reset_to_default": [
+    {"shot": "phone/3.png", "preview": "3-settings-page", "box": [746, 763, 259, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1715, 435, 151, 30], "img_size": [1920, 1200]}
+  ],
+  "settings_title": [
+    {"shot": "phone/1.png", "preview": "1-conversation-page", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-answer", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-settings-page", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-loading", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [84, 27, 122, 42], "img_size": [1920, 1200]}
+  ],
+  "system_prompt": [
+    {"shot": "phone/3.png", "preview": "3-settings-page", "box": [42, 168, 396, 74], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [36, 96, 231, 42], "img_size": [1920, 1200]}
+  ],
+  "wake_word_state_disabled": [
+    {"shot": "phone/3.png", "preview": "3-settings-page", "box": [42, 2266, 47, 42], "img_size": [1079, 2339]}
+  ],
+  "wake_word_title": [
+    {"shot": "phone/3.png", "preview": "3-settings-page", "box": [42, 1895, 281, 74], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [36, 1080, 164, 42], "img_size": [1920, 1200]}
+  ]
+}

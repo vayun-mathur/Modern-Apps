@@ -1,0 +1,236 @@
+{
+  "achievements_2": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [232, 1555, 258, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [232, 404, 258, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [132, 756, 148, 24], "img_size": [1920, 1200]}
+  ],
+  "achievements_for": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-loading", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [932, 357, 112, 24], "img_size": [1920, 1200]}
+  ],
+  "activity_type_achievement": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [74, 2146, 63, 25], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [627, 1152, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "activity_type_session": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [74, 1903, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [42, 1152, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "app_name": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [43, 47, 254, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-loading", "box": [43, 47, 254, 74], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [24, 27, 148, 42], "img_size": [1920, 1200]}
+  ],
+  "avatar_fire": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 583, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [728, 158, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "avatar_person": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [126, 294, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [72, 168, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "best_streak": [
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [716, 1460, 155, 42], "img_size": [1079, 2339]}
+  ],
+  "connect_to_tv": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 1002, 277, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [48, 441, 160, 36], "img_size": [1920, 1200]}
+  ],
+  "connect_to_tv_subtitle": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 1076, 550, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [48, 483, 319, 30], "img_size": [1920, 1200]}
+  ],
+  "continue_playing": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [42, 1235, 801, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [24, 573, 1041, 36], "img_size": [1920, 1200]}
+  ],
+  "day_streak": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [179, 559, 236, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [782, 144, 137, 36], "img_size": [1920, 1200]}
+  ],
+  "installed": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [232, 1461, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [232, 310, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [132, 702, 69, 24], "img_size": [1920, 1200]}
+  ],
+  "level_2": [
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [74, 1703, 846, 63], "img_size": [1079, 2339]}
+  ],
+  "level_3": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [263, 326, 535, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [105, 568, 672, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [150, 186, 400, 24], "img_size": [1920, 1200]}
+  ],
+  "level_table": [
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [42, 1576, 178, 53], "img_size": [1079, 2339]}
+  ],
+  "longest_days": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [179, 627, 251, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [782, 183, 145, 24], "img_size": [1920, 1200]}
+  ],
+  "name": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [190, 0, 87, 42], "img_size": [1079, 2339]}
+  ],
+  "next_xp": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [799, 401, 196, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [778, 643, 196, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [551, 228, 111, 24], "img_size": [1920, 1200]}
+  ],
+  "pad_connect": [
+    {"shot": "phone/7.png", "preview": "8-play-on-tv", "box": [847, 69, 137, 53], "img_size": [1079, 2339]}
+  ],
+  "pad_hosting": [
+    {"shot": "phone/7.png", "preview": "8-play-on-tv", "box": [32, 106, 187, 42], "img_size": [1079, 2339]}
+  ],
+  "pad_rescan": [
+    {"shot": "phone/7.png", "preview": "8-play-on-tv", "box": [479, 227, 122, 53], "img_size": [1079, 2339]}
+  ],
+  "play": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [74, 1903, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [911, 337, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [42, 1152, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "play_1": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [741, 1467, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [890, 316, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [507, 705, 60, 60], "img_size": [1920, 1200]}
+  ],
+  "playtime": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [141, 854, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [226, 1006, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [178, 357, 69, 24], "img_size": [1920, 1200]}
+  ],
+  "playtime_sessions": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [232, 1508, 429, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [232, 357, 429, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [132, 729, 246, 24], "img_size": [1920, 1200]}
+  ],
+  "profile_avatar": [
+    {"shot": "phone/4.png", "preview": "5-yuu", "box": [191, 755, 185, 42], "img_size": [1079, 2339]}
+  ],
+  "recent_activity": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [42, 1740, 801, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [24, 1059, 1041, 36], "img_size": [1920, 1200]}
+  ],
+  "save": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [974, 58, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "search": [
+    {"shot": "phone/2.png", "preview": "2-games", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1302, 30, 79, 36], "img_size": [1920, 1200]}
+  ],
+  "see_all": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [896, 1240, 109, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1095, 576, 63, 30], "img_size": [1920, 1200]}
+  ],
+  "sessions": [
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [732, 1006, 123, 42], "img_size": [1079, 2339]}
+  ],
+  "stats": [
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [42, 790, 102, 63], "img_size": [1079, 2339]}
+  ],
+  "streak": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 583, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [728, 158, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "tab_achievements": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-loading", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [932, 357, 112, 24], "img_size": [1920, 1200]}
+  ],
+  "tab_games": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [351, 2281, 105, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [351, 2281, 105, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [351, 2281, 105, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-loading", "box": [351, 2281, 105, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [573, 357, 55, 24], "img_size": [1920, 1200]}
+  ],
+  "tab_home": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-loading", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]}
+  ],
+  "tab_profile": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [890, 2281, 102, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [890, 2281, 102, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [890, 2281, 102, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-loading", "box": [890, 2281, 102, 42], "img_size": [1079, 2339]}
+  ],
+  "tab_yuu": [
+    {"shot": "phone/4.png", "preview": "5-yuu", "box": [43, 47, 98, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "6-yuu-empty", "box": [43, 47, 98, 74], "img_size": [1079, 2339]}
+  ],
+  "xp": [
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [941, 1714, 64, 42], "img_size": [1079, 2339]}
+  ],
+  "xp_2": [
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [266, 1460, 39, 42], "img_size": [1079, 2339]}
+  ],
+  "xp_to_l": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [819, 326, 176, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [798, 568, 176, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [562, 186, 100, 24], "img_size": [1920, 1200]}
+  ],
+  "xp_total": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [263, 401, 515, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [105, 643, 652, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [150, 228, 389, 24], "img_size": [1920, 1200]}
+  ],
+  "yuu_cat_body": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [253, 969, 83, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_cat_brows": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [783, 969, 104, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_cat_eyes": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [605, 969, 78, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_cat_face": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [74, 969, 79, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_cat_hair": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [436, 969, 69, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_cat_nose": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [987, 969, 60, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_color_option": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 1718, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "yuu_ear_size": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [59, 615, 189, 42], "img_size": [1079, 2339]}
+  ],
+  "yuu_edit": [
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "yuu_empty_body": [
+    {"shot": "phone/5.png", "preview": "6-yuu-empty", "box": [365, 1275, 350, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_empty_title": [
+    {"shot": "phone/5.png", "preview": "6-yuu-empty", "box": [424, 1180, 232, 63], "img_size": [1079, 2339]}
+  ],
+  "yuu_eye_style": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [605, 969, 78, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_face_shape": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 1074, 172, 42], "img_size": [1079, 2339]}
+  ],
+  "yuu_nose_style": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [987, 969, 60, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_pose": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [48, 716, 76, 42], "img_size": [1079, 2339]}
+  ],
+  "yuu_skin_tone": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 1655, 142, 42], "img_size": [1079, 2339]}
+  ],
+  "yuu_variant_option": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 1137, 238, 238], "img_size": [1079, 2339]}
+  ]
+}

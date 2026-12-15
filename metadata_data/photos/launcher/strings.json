@@ -1,0 +1,12 @@
+{
+  "search": [
+    {"shot": "phone/2.png", "preview": "2-drawer", "box": [168, 127, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-widgets", "box": [168, 179, 137, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_drawer_list_summary": [
+    {"shot": "phone/5.png", "preview": "5-settings", "box": [42, 2300, 538, 39], "img_size": [1079, 2339]}
+  ],
+  "settings_drawer_list_title": [
+    {"shot": "phone/5.png", "preview": "5-settings", "box": [42, 2237, 207, 63], "img_size": [1079, 2339]}
+  ]
+}

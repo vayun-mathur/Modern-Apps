@@ -1,0 +1,152 @@
+{
+  "action_pause": [
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [900, 2024, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "alarm_settings": [
+    {"shot": "phone/8.png", "preview": "6-alarm-settings", "box": [148, 47, 368, 74], "img_size": [1079, 2339]}
+  ],
+  "app_name": [
+    {"shot": "phone/2.png", "preview": "11-loading", "box": [65, 2281, 85, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "1-clock", "box": [65, 2281, 85, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "2-world-clock", "box": [65, 2281, 85, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [65, 2281, 85, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "4-timer", "box": [65, 2281, 85, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [65, 2281, 85, 42], "img_size": [1079, 2339]}
+  ],
+  "cancel": [
+    {"shot": "phone/10.png", "preview": "8-new-timer-dialog", "box": [644, 721, 113, 53], "img_size": [1079, 873]},
+    {"shot": "phone/11.png", "preview": "9-new-alarm-dialog", "box": [644, 1561, 113, 53], "img_size": [1079, 1713]}
+  ],
+  "cd_backspace": [
+    {"shot": "phone/6.png", "preview": "4-timer", "box": [719, 1528, 276, 276], "img_size": [1079, 2339]}
+  ],
+  "cd_collapse_alarm": [
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [869, 260, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_expand_alarm": [
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [869, 1506, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_lap_row": [
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [84, 1132, 911, 63], "img_size": [1079, 2339]}
+  ],
+  "cd_option_value": [
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [801, 803, 183, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_reorder_city": [
+    {"shot": "phone/4.png", "preview": "2-world-clock", "box": [911, 21, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "cd_start_timer": [
+    {"shot": "phone/6.png", "preview": "4-timer", "box": [435, 1846, 210, 210], "img_size": [1079, 2339]}
+  ],
+  "cd_stopwatch_time": [
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [120, 84, 840, 840], "img_size": [1079, 2339]}
+  ],
+  "cd_timer_keypad_display": [
+    {"shot": "phone/6.png", "preview": "4-timer", "box": [188, 115, 703, 198], "img_size": [1079, 2339]}
+  ],
+  "cd_toggle_alarm": [
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [574, 270, 137, 84], "img_size": [1079, 2339]}
+  ],
+  "channel_stopwatch_name": [
+    {"shot": "phone/2.png", "preview": "11-loading", "box": [888, 2281, 158, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "1-clock", "box": [888, 2281, 158, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "2-world-clock", "box": [888, 2281, 158, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [888, 2281, 158, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "4-timer", "box": [888, 2281, 158, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [888, 2281, 158, 42], "img_size": [1079, 2339]}
+  ],
+  "defaults_for_new_alarms": [
+    {"shot": "phone/8.png", "preview": "6-alarm-settings", "box": [42, 210, 391, 53], "img_size": [1079, 2339]}
+  ],
+  "duration_m_s_ms_format": [
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [387, 1132, 304, 63], "img_size": [1079, 2339]}
+  ],
+  "field_label": [
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [137, 592, 81, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "8-new-timer-dialog", "box": [63, 189, 75, 42], "img_size": [1079, 873]},
+    {"shot": "phone/11.png", "preview": "9-new-alarm-dialog", "box": [63, 189, 75, 42], "img_size": [1079, 1713]}
+  ],
+  "gradually_increase_volume": [
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [95, 1235, 716, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "6-alarm-settings", "box": [42, 746, 521, 63], "img_size": [1079, 2339]}
+  ],
+  "header_laps": [
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [84, 1029, 303, 53], "img_size": [1079, 2339]}
+  ],
+  "header_split": [
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [387, 1029, 304, 53], "img_size": [1079, 2339]}
+  ],
+  "header_total": [
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [691, 1029, 304, 53], "img_size": [1079, 2339]}
+  ],
+  "label_alarm": [
+    {"shot": "phone/2.png", "preview": "11-loading", "box": [492, 2281, 91, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "1-clock", "box": [492, 2281, 91, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "2-world-clock", "box": [492, 2281, 91, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [492, 2281, 91, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "4-timer", "box": [492, 2281, 91, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [492, 2281, 91, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "9-new-alarm-dialog", "box": [63, 63, 166, 84], "img_size": [1079, 1713]}
+  ],
+  "label_new_timer": [
+    {"shot": "phone/10.png", "preview": "8-new-timer-dialog", "box": [63, 63, 303, 84], "img_size": [1079, 873]}
+  ],
+  "label_timer": [
+    {"shot": "phone/2.png", "preview": "11-loading", "box": [708, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "1-clock", "box": [708, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "2-world-clock", "box": [708, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [708, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "4-timer", "box": [708, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [708, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "8-new-timer-dialog", "box": [63, 421, 80, 42], "img_size": [1079, 873]}
+  ],
+  "label_world_clock": [
+    {"shot": "phone/2.png", "preview": "11-loading", "box": [234, 2281, 177, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "1-clock", "box": [234, 2281, 177, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "2-world-clock", "box": [234, 2281, 177, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [234, 2281, 177, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "4-timer", "box": [234, 2281, 177, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [234, 2281, 177, 42], "img_size": [1079, 2339]}
+  ],
+  "lap_number_format": [
+    {"shot": "phone/7.png", "preview": "5-stopwatch", "box": [84, 1132, 303, 63], "img_size": [1079, 2339]}
+  ],
+  "off": [
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [882, 1240, 53, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "6-alarm-settings", "box": [42, 809, 47, 42], "img_size": [1079, 2339]}
+  ],
+  "save": [
+    {"shot": "phone/10.png", "preview": "8-new-timer-dialog", "box": [873, 721, 80, 53], "img_size": [1079, 873]},
+    {"shot": "phone/11.png", "preview": "9-new-alarm-dialog", "box": [873, 1561, 80, 53], "img_size": [1079, 1713]}
+  ],
+  "snooze_length": [
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [95, 1098, 712, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "6-alarm-settings", "box": [42, 599, 282, 63], "img_size": [1079, 2339]}
+  ],
+  "snooze_minutes_format": [
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [860, 1103, 92, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "6-alarm-settings", "box": [42, 662, 83, 42], "img_size": [1079, 2339]}
+  ],
+  "sound": [
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [95, 824, 685, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "6-alarm-settings", "box": [42, 305, 126, 63], "img_size": [1079, 2339]}
+  ],
+  "stopwatch_time_format_hms": [
+    {"shot": "phone/3.png", "preview": "1-clock", "box": [194, 0, 490, 176], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "8-new-timer-dialog", "box": [63, 474, 953, 147], "img_size": [1079, 873]}
+  ],
+  "time_am": [
+    {"shot": "phone/3.png", "preview": "1-clock", "box": [705, 37, 180, 139], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "9-new-alarm-dialog", "box": [676, 440, 67, 63], "img_size": [1079, 1713]}
+  ],
+  "time_pm": [
+    {"shot": "phone/11.png", "preview": "9-new-alarm-dialog", "box": [677, 550, 66, 63], "img_size": [1079, 1713]}
+  ],
+  "timer_name_optional": [
+    {"shot": "phone/6.png", "preview": "4-timer", "box": [126, 397, 442, 63], "img_size": [1079, 2339]}
+  ],
+  "vibrate": [
+    {"shot": "phone/5.png", "preview": "3-alarm", "box": [95, 961, 731, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "6-alarm-settings", "box": [42, 473, 143, 63], "img_size": [1079, 2339]}
+  ]
+}

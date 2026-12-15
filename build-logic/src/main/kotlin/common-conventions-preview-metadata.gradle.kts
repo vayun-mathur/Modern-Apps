@@ -63,13 +63,15 @@ val screenshotsOut = File(rootDir, "metadata_data/photos/$moduleKey")
  * (F-Droid's index calls the tablet buckets `sevenInch`/`tenInch` instead — that
  * translation lives in the server's `fdroid_repo`, matching official fdroidserver.)
  */
-val screenshotBuckets = listOf("phone", "tablet", "large-tablet", "tv", "wear")
+val screenshotBuckets = listOf("phone", "tablet", "large-tablet", "tv", "wear", "translate")
 
 // `src/screenshotTest/**/*.kt`, scanned at task-execution time to resolve each
-// preview function name to its `@Preview(group = ...)` bucket. The rendered PNG
-// names only carry function + preview name + hash, never the group, so the
-// source is the only place the bucket survives.
+// preview function name to its `@Preview(group = ...)` bucket and `name`. The
+// rendered PNG names only carry function + preview name + hash, never the
+// group, so the source is the only place the bucket survives.
 val previewSourcesDir = File(projectDir, "src/screenshotTest")
+val mainStringsXml = File(projectDir, "src/main/res/values/strings.xml")
+val mainSourcesDir = File(projectDir, "src/main")
 
 // Where the plugin puts its PNGs. Both paths are taken verbatim from the engine config it
 // generates at build/tmp/<task>/preview_screenshot_config.properties (referenceImageDir and
@@ -96,6 +98,35 @@ val referenceDir = File(projectDir, "src/screenshotTest$screenshotVariantCap/ref
 val renderedDir = layout.buildDirectory.map {
     it.asFile.resolve("outputs/screenshotTest-results/preview/$screenshotVariant/rendered")
 }
+val previewStringCaptureDir = layout.buildDirectory.map {
+    it.asFile.resolve("outputs/screenshotTest-results/preview/$screenshotVariant/string-captures")
+}
+
+// Pass `-Dmodernapps.stringCaptureDir=<dir>` to the Layoutlib screenshot test JVM
+// (configuration-cache safe via CommandLineArgumentProvider) so `DynamicTheme`'s
+// `PreviewStringCaptureHost` dumps rendered text nodes + pixel bounding boxes per
+// preview function; `CollectPreviewScreenshots` compiles them into `strings.json`.
+class StringCaptureArgProvider(
+    @get:Internal val captureDir: Provider<File>,
+) : CommandLineArgumentProvider {
+    override fun asArguments(): Iterable<String> {
+        val dir = captureDir.get()
+        dir.mkdirs()
+        return listOf("-Dmodernapps.stringCaptureDir=${dir.absolutePath}")
+    }
+}
+
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    if (name.contains("ScreenshotTest")) {
+        jvmArgumentProviders.add(StringCaptureArgProvider(previewStringCaptureDir))
+        val dirProvider = previewStringCaptureDir
+        doFirst {
+            val dir = dirProvider.get()
+            dir.deleteRecursively()
+            dir.mkdirs()
+        }
+    }
+}
 
 /**
  * Collects rendered previews into per-bucket `metadata_data/photos/<module-key>/<bucket>/`.
@@ -118,6 +149,12 @@ abstract class CollectPreviewScreenshots : DefaultTask() {
 
     /** Bucket for previews that declare no `group` (wear modules default to `wear/`). */
     @get:Internal abstract val defaultBucket: Property<String>
+
+    @get:Internal abstract val stringCaptureDir: Property<File>
+
+    @get:Internal abstract val stringsXml: Property<File>
+
+    @get:Internal abstract val mainSources: Property<File>
 
     @TaskAction
     fun run() {
@@ -149,11 +186,12 @@ abstract class CollectPreviewScreenshots : DefaultTask() {
             logger.lifecycle("Metadata screenshots: dropped $dropped byte-identical duplicate(s)")
         }
 
-        val groups = readPreviewGroups(previewSources.get(), label.get())
+        val meta = readPreviewMeta(previewSources.get(), label.get())
 
         val dest = destination.get()
         val valid = buckets.get().toSet()
-        images.groupBy { png -> groups[functionNameOf(png)] ?: defaultBucket.get() }.forEach { (bucket, bucketImages) ->
+        val renderedShots = mutableListOf<PreviewStringsManifest.RenderedShot>()
+        images.groupBy { png -> meta[functionNameOf(png)]?.first ?: defaultBucket.get() }.forEach { (bucket, bucketImages) ->
             require(bucket in valid) {
                 "Unknown screenshot bucket \"$bucket\" for ${label.get()} — expected one of ${valid.sorted().joinToString(", ")}"
             }
@@ -165,11 +203,30 @@ abstract class CollectPreviewScreenshots : DefaultTask() {
             bucketDir.deleteRecursively()
             bucketDir.mkdirs()
             bucketImages.sortedBy { it.name }.forEachIndexed { index, png ->
-                png.copyTo(File(bucketDir, "${index + 1}.png"), overwrite = true)
+                val outFile = File(bucketDir, "${index + 1}.png")
+                png.copyTo(outFile, overwrite = true)
+                val fn = functionNameOf(png)
+                val pname = meta[fn]?.second ?: fn
+                renderedShots.add(
+                    PreviewStringsManifest.RenderedShot(
+                        functionName = fn,
+                        previewName = pname,
+                        shotRelPath = "$bucket/${index + 1}.png",
+                        pngFile = outFile,
+                    )
+                )
             }
         }
-        logger.lifecycle("Metadata screenshots: ${images.size} image(s) -> $dest")
-        images.forEach { f -> logger.lifecycle("  ${groups[functionNameOf(f)] ?: defaultBucket.get()}/${f.name}") }
+        val mappedCount = PreviewStringsManifest.writeManifest(
+            stringsXml = stringsXml.get(),
+            mainSrcDir = mainSources.get(),
+            previewSrcDir = previewSources.get(),
+            captureDir = stringCaptureDir.get(),
+            renderedShots = renderedShots,
+            outputFile = File(dest, "strings.json"),
+        )
+        logger.lifecycle("Metadata screenshots: ${images.size} image(s), $mappedCount string(s) mapped -> $dest")
+        images.forEach { f -> logger.lifecycle("  ${meta[functionNameOf(f)]?.first ?: defaultBucket.get()}/${f.name}") }
     }
 
     /** Rendered filenames look like `Preview1Keypad_1-keypad_<hash>_0.png` — the leading segment is the function name. */
@@ -187,46 +244,55 @@ abstract class CollectPreviewScreenshots : DefaultTask() {
      * annotations carry a group; `@PreviewScreen`/`@PreviewTablet`-style wrappers
      * (none in the repo today) would need explicit handling here.
      */
-    private fun readPreviewGroups(dir: File, label: String): Map<String, String> {
-        val groupOf = mutableMapOf<String, String>()
+    private fun readPreviewMeta(dir: File, label: String): Map<String, Pair<String?, String?>> {
+        val metaOf = mutableMapOf<String, Pair<String?, String?>>()
         val groupArg = Regex("""group\s*=\s*"([^"]+)"""")
+        val nameArg = Regex("""name\s*=\s*"([^"]+)"""")
         // `fun Preview1Keypad(` — the listing-order contract.
         val previewFun = Regex("""fun\s+(Preview\d\w*)\s*\(""")
         if (dir.isDirectory) {
             dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { file ->
                 var pendingGroup: String? = null
+                var pendingName: String? = null
                 var previewParenDepth = 0
                 file.forEachLine { line ->
                     val previewStart = line.indexOf("@Preview(")
                     if (previewStart >= 0) {
                         pendingGroup = null
+                        pendingName = null
                         previewParenDepth = 0
                         val slice = line.substring(previewStart + "@Preview".length)
                         groupArg.find(slice)?.let { pendingGroup = it.groupValues[1] }
+                        nameArg.find(slice)?.let { pendingName = it.groupValues[1] }
                         previewParenDepth += countParenDelta(slice)
                     } else if (previewParenDepth > 0) {
                         if (pendingGroup == null) {
                             groupArg.find(line)?.let { pendingGroup = it.groupValues[1] }
+                        }
+                        if (pendingName == null) {
+                            nameArg.find(line)?.let { pendingName = it.groupValues[1] }
                         }
                         previewParenDepth += countParenDelta(line)
                     }
                     // NOTE: the group is deliberately NOT cleared on @Composable — it
                     // always sits between @Preview and fun. It clears on the fun line.
                     previewFun.find(line)?.let { match ->
-                        val group = pendingGroup
-                        if (group != null) groupOf[match.groupValues[1]] = group
+                        if (pendingGroup != null || pendingName != null) {
+                            metaOf[match.groupValues[1]] = pendingGroup to pendingName
+                        }
                         pendingGroup = null
+                        pendingName = null
                         previewParenDepth = 0
                     }
                 }
             }
         }
-        if (groupOf.isEmpty()) {
+        if (metaOf.values.none { it.first != null }) {
             logger.warn(
                 "No @Preview(group = ...) found under $dir for $label — routing everything to ${defaultBucket.get()}/. Add group to each preview."
             )
         }
-        return groupOf
+        return metaOf
     }
 
     private fun countParenDelta(line: String): Int {
@@ -261,6 +327,9 @@ tasks.register<CollectPreviewScreenshots>("metadata") {
     // Wear modules file their captures under their own module key's `wear/` bucket
     // (metadata_data/photos/<wear-module-key>/wear/), never the phone app's folder.
     defaultBucket.set(if (path.contains("wear")) "wear" else "phone")
+    stringCaptureDir.set(previewStringCaptureDir)
+    stringsXml.set(mainStringsXml)
+    mainSources.set(mainSourcesDir)
     label.set(path)
     // Cheap, and the whole point is to refresh the images on demand.
     outputs.upToDateWhen { false }

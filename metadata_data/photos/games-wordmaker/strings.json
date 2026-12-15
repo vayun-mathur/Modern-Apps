@@ -1,0 +1,46 @@
+{
+  "bonus_words": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [74, 2119, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-solved", "box": [74, 2119, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "cd_hint": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [943, 2119, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "cd_shuffle": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [895, 1663, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "competitive_difficulty": [
+    {"shot": "phone/3.png", "preview": "3-competitive", "box": [448, 1162, 184, 63], "img_size": [1079, 2339]}
+  ],
+  "competitive_score": [
+    {"shot": "phone/3.png", "preview": "3-competitive", "box": [407, 883, 266, 63], "img_size": [1079, 2339]}
+  ],
+  "competitive_solved": [
+    {"shot": "phone/3.png", "preview": "3-competitive", "box": [292, 1009, 496, 69], "img_size": [1079, 2339]}
+  ],
+  "competitive_time_limit": [
+    {"shot": "phone/3.png", "preview": "3-competitive", "box": [336, 1351, 407, 63], "img_size": [1079, 2339]}
+  ],
+  "hard": [
+    {"shot": "phone/3.png", "preview": "3-competitive", "box": [460, 1257, 96, 63], "img_size": [1079, 2339]}
+  ],
+  "letter_tile": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [453, 1633, 175, 175], "img_size": [1079, 2339]}
+  ],
+  "level_number": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [387, 47, 243, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-solved", "box": [387, 47, 243, 74], "img_size": [1079, 2339]}
+  ],
+  "mode_competitive": [
+    {"shot": "phone/3.png", "preview": "3-competitive", "box": [355, 47, 306, 74], "img_size": [1079, 2339]}
+  ],
+  "next_level": [
+    {"shot": "phone/2.png", "preview": "2-solved", "box": [454, 1809, 171, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-competitive", "box": [454, 1535, 171, 53], "img_size": [1079, 2339]}
+  ],
+  "settings": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-solved", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-competitive", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+  ]
+}

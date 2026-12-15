@@ -1,0 +1,48 @@
+{
+  "add_drawing": [
+    {"shot": "phone/2.png", "preview": "2-note", "box": [137, 2202, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "add_image": [
+    {"shot": "phone/2.png", "preview": "2-note", "box": [11, 2202, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "add_tag": [
+    {"shot": "phone/2.png", "preview": "2-note", "box": [627, 364, 129, 53], "img_size": [1079, 2339]}
+  ],
+  "all": [
+    {"shot": "phone/1.png", "preview": "1-notes-list", "box": [137, 216, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-notes-list-search", "box": [137, 216, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-notes-list-tags", "box": [74, 216, 44, 53], "img_size": [1079, 2339]}
+  ],
+  "cancel": [
+    {"shot": "phone/5.png", "preview": "5-rename-tag-dialog", "box": [652, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "phone/6.png", "preview": "6-delete-tag-dialog", "box": [431, 342, 113, 53], "img_size": [829, 494]}
+  ],
+  "delete": [
+    {"shot": "phone/2.png", "preview": "2-note", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "6-delete-tag-dialog", "box": [629, 342, 105, 53], "img_size": [829, 494]}
+  ],
+  "delete_tag_message": [
+    {"shot": "phone/6.png", "preview": "6-delete-tag-dialog", "box": [63, 189, 703, 53], "img_size": [829, 494]}
+  ],
+  "delete_tag_title": [
+    {"shot": "phone/6.png", "preview": "6-delete-tag-dialog", "box": [63, 63, 513, 84], "img_size": [829, 494]}
+  ],
+  "remove_tag": [
+    {"shot": "phone/2.png", "preview": "2-note", "box": [42, 348, 266, 84], "img_size": [1079, 2339]}
+  ],
+  "rename": [
+    {"shot": "phone/5.png", "preview": "5-rename-tag-dialog", "box": [850, 457, 134, 53], "img_size": [1079, 609]}
+  ],
+  "rename_tag_title": [
+    {"shot": "phone/5.png", "preview": "5-rename-tag-dialog", "box": [63, 63, 335, 84], "img_size": [1079, 609]}
+  ],
+  "search": [
+    {"shot": "phone/1.png", "preview": "1-notes-list", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-notes-list-search", "box": [43, 5, 1014, 158], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-notes-list-tags", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "7-loading", "box": [180, 53, 137, 63], "img_size": [1079, 2339]}
+  ],
+  "tag_name": [
+    {"shot": "phone/5.png", "preview": "5-rename-tag-dialog", "box": [105, 189, 145, 42], "img_size": [1079, 609]}
+  ]
+}

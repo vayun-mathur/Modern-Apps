@@ -1,0 +1,84 @@
+{
+  "app_name": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [43, 47, 189, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-loading", "box": [43, 47, 189, 74], "img_size": [1079, 2339]}
+  ],
+  "backend_choose_folder": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [425, 1615, 230, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [425, 542, 230, 53], "img_size": [1079, 2339]}
+  ],
+  "backend_or_webdav": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 1749, 388, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [84, 676, 388, 53], "img_size": [1079, 2339]}
+  ],
+  "backend_password": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [126, 2264, 198, 33], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [126, 1191, 198, 63], "img_size": [1079, 2339]}
+  ],
+  "backend_save_webdav": [
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [425, 1354, 230, 53], "img_size": [1079, 2339]}
+  ],
+  "backend_title": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 1420, 373, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [84, 347, 373, 63], "img_size": [1079, 2339]}
+  ],
+  "backend_username": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [126, 2075, 201, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [126, 1002, 201, 63], "img_size": [1079, 2339]}
+  ],
+  "backend_webdav_url": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [126, 1886, 261, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [126, 813, 261, 63], "img_size": [1079, 2339]}
+  ],
+  "dashboard_app_data": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 684, 180, 63], "img_size": [1079, 2339]}
+  ],
+  "dashboard_app_data_hint": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 747, 386, 53], "img_size": [1079, 2339]}
+  ],
+  "dashboard_backup_now": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [396, 1079, 287, 53], "img_size": [1079, 2339]}
+  ],
+  "dashboard_last_run": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 400, 434, 53], "img_size": [1079, 2339]}
+  ],
+  "dashboard_media": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 842, 453, 63], "img_size": [1079, 2339]}
+  ],
+  "dashboard_media_hint": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 905, 385, 53], "img_size": [1079, 2339]}
+  ],
+  "dashboard_restore_files": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [437, 1247, 206, 53], "img_size": [1079, 2339]}
+  ],
+  "dashboard_status": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 252, 125, 63], "img_size": [1079, 2339]}
+  ],
+  "dashboard_what_to_back_up": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 579, 311, 63], "img_size": [1079, 2339]}
+  ],
+  "destination_folder": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [84, 326, 317, 63], "img_size": [1079, 2339]}
+  ],
+  "destination_none": [
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [84, 431, 395, 53], "img_size": [1079, 2339]}
+  ],
+  "onboarding_recovery_explanation": [
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [42, 210, 872, 53], "img_size": [1079, 2339]}
+  ],
+  "onboarding_title": [
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [43, 47, 363, 74], "img_size": [1079, 2339]}
+  ],
+  "recovery_code_title": [
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [84, 1569, 286, 63], "img_size": [1079, 2339]}
+  ],
+  "recovery_new_backup": [
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [126, 1701, 202, 53], "img_size": [1079, 2339]}
+  ],
+  "recovery_restore_existing": [
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [433, 1701, 265, 53], "img_size": [1079, 2339]}
+  ],
+  "recovery_word_numbered": [
+    {"shot": "phone/2.png", "preview": "2-onboarding-recovery-code", "box": [84, 1822, 911, 475], "img_size": [1079, 2339]}
+  ]
+}

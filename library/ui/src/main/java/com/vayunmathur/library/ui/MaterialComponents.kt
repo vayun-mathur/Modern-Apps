@@ -1063,7 +1063,11 @@ fun AlertDialog(
     // Request once the dialog surface is placed instead, exactly once.
     var focusRequested by remember { mutableStateOf(false) }
     androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismissRequest, confirmButton = confirmButton,
+        onDismissRequest = onDismissRequest,
+        confirmButton = {
+            PreviewStringCapturePopupEffect()
+            confirmButton()
+        },
         modifier = modifier
             .focusRequester(focusRequester)
             .focusTarget()
@@ -1101,7 +1105,12 @@ fun DatePickerDialog(
     shape: Shape = DatePickerDefaults.shape,
     content: @Composable ColumnScope.() -> Unit,
 ) = androidx.compose.material3.DatePickerDialog(
-    onDismissRequest = onDismissRequest, confirmButton = confirmButton, modifier = modifier,
+    onDismissRequest = onDismissRequest,
+    confirmButton = {
+        PreviewStringCapturePopupEffect()
+        confirmButton()
+    },
+    modifier = modifier,
     dismissButton = dismissButton, shape = shape, content = content,
 )
 

@@ -1,0 +1,64 @@
+{
+  "back": [
+    {"shot": "phone/4.png", "preview": "4-win", "box": [499, 1439, 82, 53], "img_size": [1079, 2339]}
+  ],
+  "card_face_up": [
+    {"shot": "phone/1.png", "preview": "1-klondike", "box": [156, 315, 130, 195], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-spider", "box": [21, 567, 90, 125], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-freecell", "box": [21, 315, 114, 159], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-win", "box": [523, 315, 130, 195], "img_size": [1079, 2339]}
+  ],
+  "completed_8": [
+    {"shot": "phone/2.png", "preview": "2-spider", "box": [21, 352, 736, 53], "img_size": [1079, 2339]}
+  ],
+  "congratulations": [
+    {"shot": "phone/4.png", "preview": "4-win", "box": [309, 812, 462, 84], "img_size": [1079, 2339]}
+  ],
+  "foundation_empty_suit": [
+    {"shot": "phone/1.png", "preview": "1-klondike", "box": [793, 315, 130, 195], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-freecell", "box": [896, 315, 114, 159], "img_size": [1079, 2339]}
+  ],
+  "freecell": [
+    {"shot": "phone/3.png", "preview": "3-freecell", "box": [43, 47, 205, 74], "img_size": [1079, 2339]}
+  ],
+  "freecell_empty": [
+    {"shot": "phone/3.png", "preview": "3-freecell", "box": [146, 315, 114, 159], "img_size": [1079, 2339]}
+  ],
+  "give_up": [
+    {"shot": "phone/1.png", "preview": "1-klondike", "box": [677, 205, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-spider", "box": [677, 205, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-freecell", "box": [677, 205, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-win", "box": [677, 205, 127, 53], "img_size": [1079, 2339]}
+  ],
+  "klondike": [
+    {"shot": "phone/1.png", "preview": "1-klondike", "box": [43, 47, 219, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-win", "box": [43, 47, 219, 74], "img_size": [1079, 2339]}
+  ],
+  "new_game": [
+    {"shot": "phone/4.png", "preview": "4-win", "box": [451, 1123, 178, 53], "img_size": [1079, 2339]}
+  ],
+  "spider": [
+    {"shot": "phone/2.png", "preview": "2-spider", "box": [43, 47, 161, 74], "img_size": [1079, 2339]}
+  ],
+  "spider_stock_deals_left": [
+    {"shot": "phone/2.png", "preview": "2-spider", "box": [778, 315, 280, 126], "img_size": [1079, 2339]}
+  ],
+  "stock_cards_left": [
+    {"shot": "phone/1.png", "preview": "1-klondike", "box": [21, 315, 130, 195], "img_size": [1079, 2339]}
+  ],
+  "stock_empty": [
+    {"shot": "phone/4.png", "preview": "4-win", "box": [21, 315, 130, 195], "img_size": [1079, 2339]}
+  ],
+  "tableau_empty": [
+    {"shot": "phone/4.png", "preview": "4-win", "box": [21, 542, 130, 195], "img_size": [1079, 2339]}
+  ],
+  "undo": [
+    {"shot": "phone/1.png", "preview": "1-klondike", "box": [275, 205, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-spider", "box": [275, 205, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-freecell", "box": [275, 205, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-win", "box": [275, 205, 86, 53], "img_size": [1079, 2339]}
+  ],
+  "waste_empty": [
+    {"shot": "phone/4.png", "preview": "4-win", "box": [156, 315, 130, 195], "img_size": [1079, 2339]}
+  ]
+}

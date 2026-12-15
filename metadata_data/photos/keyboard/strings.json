@@ -1,0 +1,21 @@
+{
+  "abc": [
+    {"shot": "phone/2.png", "preview": "2-symbols", "box": [45, 2153, 72, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-emoji", "box": [35, 2153, 78, 63], "img_size": [1079, 2339]}
+  ],
+  "open_clipboard": [
+    {"shot": "phone/1.png", "preview": "1-letters", "box": [953, 1384, 126, 116], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-symbols", "box": [953, 1536, 126, 116], "img_size": [1079, 2339]}
+  ],
+  "paste_clip": [
+    {"shot": "phone/1.png", "preview": "1-letters", "box": [993, 1419, 47, 47], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-symbols", "box": [993, 1571, 47, 47], "img_size": [1079, 2339]}
+  ],
+  "search": [
+    {"shot": "phone/3.png", "preview": "3-emoji", "box": [172, 2153, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "subtype_en": [
+    {"shot": "phone/1.png", "preview": "1-letters", "box": [530, 2153, 126, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-symbols", "box": [530, 2153, 126, 63], "img_size": [1079, 2339]}
+  ]
+}
