@@ -77,6 +77,9 @@ interface SettingsActions {
     /** Toggle the DSP wake word. */
     fun setWakeWordEnabled(enabled: Boolean) {}
 
+    /** Open keyphrase enrollment (shown while the detector needs it). */
+    fun enrollWakeWord() {}
+
     /** Shared constants and helpers for SettingsActions. */
     companion object {
         val Noop: SettingsActions = object : SettingsActions {}

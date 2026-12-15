@@ -75,6 +75,36 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: AssistantViewModel) 
             override fun setWakeWordEnabled(enabled: Boolean) {
                 viewModel.setWakeWordEnabled(enabled)
             }
+
+            override fun enrollWakeWord() {
+                // Prefer the framework enroll intent (it carries the
+                // keyphrase/locale the detector was created with); when
+                // the platform has not picked this app up as the
+                // enrollment application it comes back null, and the
+                // enrollment screen is opened directly — its store
+                // attempt then surfaces the platform's answer honestly.
+                val enrollIntent =
+                    com.vayunmathur.openassistant.service.WakeWordController.createEnrollIntent()
+                if (enrollIntent != null) {
+                    runCatching {
+                        androidx.core.content.ContextCompat.startForegroundService(context, enrollIntent)
+                    }.onFailure {
+                        context.startActivity(
+                            android.content.Intent(
+                                context,
+                                KeyphraseEnrollmentActivity::class.java,
+                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                } else {
+                    context.startActivity(
+                        android.content.Intent(
+                            context,
+                            KeyphraseEnrollmentActivity::class.java,
+                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
         },
     )
 }

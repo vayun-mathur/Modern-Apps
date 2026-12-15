@@ -144,5 +144,12 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+        if (state.wakeWordState == WakeWordState.NEEDS_ENROLLMENT) {
+            item {
+                TextButton(onClick = { actions.enrollWakeWord() }) {
+                    Text(stringResource(R.string.wake_word_enroll))
+                }
+            }
+        }
     }
 }

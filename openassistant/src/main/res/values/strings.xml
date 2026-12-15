@@ -74,6 +74,28 @@
     <string name="wake_word_state_error">Wake word unavailable (detector error)</string>
     <!-- Settings: wake-word status when the hotword permission is not granted; it needs the MAOS system (priv-app) install, not a sideload. -->
     <string name="wake_word_state_permission_denied">Wake word needs the MAOS system install (hotword permission not granted to this install)</string>
+    <!-- Settings: button that opens keyphrase enrollment while the detector reports the keyphrase is not enrolled. -->
+    <string name="wake_word_enroll">Enroll &#8220;Hey Assistant&#8221;</string>
+    <!-- Enrollment screen: title. Enrollment means teaching the detector the user's voice saying the keyphrase. -->
+    <string name="enrollment_title">Enroll wake word</string>
+    <!-- Enrollment screen: instructions; %1$s is the keyphrase text. -->
+    <string name="enrollment_instructions">Say &#8220;%1$s&#8221; when asked. Each recording is kept only as the detector\'s voice model on this device.</string>
+    <!-- Enrollment screen: progress before a recording; %1$d is the take number, %2$d the total takes. -->
+    <string name="enrollment_progress">Recording %1$d of %2$d</string>
+    <!-- Enrollment screen: shown while a take is being recorded. -->
+    <string name="enrollment_listening">Listening&#8230; say the phrase now</string>
+    <!-- Enrollment screen: shown while the voice model is being stored. -->
+    <string name="enrollment_storing">Storing your voice model&#8230;</string>
+    <!-- Enrollment screen: success message. -->
+    <string name="enrollment_done">Enrolled. The wake word is now listening.</string>
+    <!-- Enrollment screen: failure message; enrollment did not complete. -->
+    <string name="enrollment_failed">Enrollment failed. The keyphrase was not stored.</string>
+    <!-- Enrollment screen: shown when microphone permission was refused. -->
+    <string name="enrollment_mic_denied">Microphone permission is needed to enroll your voice.</string>
+    <!-- Enrollment screen: button that records one take. -->
+    <string name="enrollment_record">Record</string>
+    <!-- Enrollment screen: button that closes the screen after enrollment. -->
+    <string name="enrollment_finish">Done</string>
     <!-- AndroidManifest: label for the inference service component in system listings. "Access" here means other apps may call the service. -->
     <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest permission label shown only in system Settings -->
     <string name="inference_service_label">Access Inference Service</string>

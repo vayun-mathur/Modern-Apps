@@ -181,6 +181,81 @@ object WakeWordController {
         ) as AlwaysOnHotwordDetector
     }
 
+    /**
+     * Builds the framework enrollment intent for the keyphrase, or null
+     * when the platform found no enrollment application for it. This
+     * app does not declare itself a framework enrollment application
+     * (see the MANAGE_VOICE_KEYPHRASES note in the manifest), so on
+     * this stack the result is null and Settings opens the enrollment
+     * screen directly; a non-null result (a device with a real
+     * enrollment application) is invoked with `startForegroundService`,
+     * per the detector API's contract for manage intents.
+     */
+    fun createEnrollIntent(): Intent? {
+        val current = detector ?: return null
+        return runCatching {
+            val method = current.javaClass.getMethod("createEnrollIntent")
+            method.invoke(current) as? Intent
+        }.onFailure { Log.error(TAG, "createEnrollIntent failed", it) }.getOrNull()
+    }
+
+    /**
+     * Stores a model built by [KeyphraseEnrollment] for [samples]
+     * through the voice-interaction service's KeyphraseModelManager (a
+     * `@SystemApi` gated on `MANAGE_VOICE_KEYPHRASES`, invoked
+     * reflectively like the detector factory). The caller must be the
+     * active voice-interaction service holding that permission — both
+     * true for this app on MAOS, where the permission still needs a
+     * priv-app allowlist entry (see the MAOS notes in this change). On
+     * success the framework notifies the detector, whose availability
+     * flips to LISTENING and arms.
+     */
+    fun enrollKeyphrase(samples: List<ByteArray>, onResult: (Boolean) -> Unit) {
+        val service = interactionService
+        if (service == null) {
+            Log.status(TAG, "enroll requested with no voice-interaction service bound")
+            onResult(false)
+            return
+        }
+        scope.launch {
+            val ok = runCatching {
+                val manager = VoiceInteractionService::class.java
+                    .getMethod("createKeyphraseModelManager")
+                    .invoke(service)
+                val model = KeyphraseEnrollment.buildModel(samples)
+                manager.javaClass
+                    .getMethod(
+                        "updateKeyphraseSoundModel",
+                        android.hardware.soundtrigger.SoundTrigger.KeyphraseSoundModel::class.java,
+                    ).invoke(manager, model)
+                Log.status(TAG, "keyphrase model enrolled (id=${KeyphraseEnrollment.KEYPHRASE_ID})")
+                true
+            }.onFailure { Log.error(TAG, "keyphrase enrollment failed", it) }.getOrDefault(false)
+            onResult(ok)
+        }
+    }
+
+    /** Deletes the enrolled keyphrase model, if any. */
+    fun unenrollKeyphrase(onResult: (Boolean) -> Unit) {
+        val service = interactionService
+        if (service == null) {
+            onResult(false)
+            return
+        }
+        scope.launch {
+            val ok = runCatching {
+                val manager = VoiceInteractionService::class.java
+                    .getMethod("createKeyphraseModelManager")
+                    .invoke(service)
+                manager.javaClass
+                    .getMethod("deleteKeyphraseSoundModel", Int::class.javaPrimitiveType, java.util.Locale::class.java)
+                    .invoke(manager, KeyphraseEnrollment.KEYPHRASE_ID, KeyphraseEnrollment.LOCALE)
+                true
+            }.onFailure { Log.error(TAG, "keyphrase un-enrollment failed", it) }.getOrDefault(false)
+            onResult(ok)
+        }
+    }
+
     /** Starts DSP recognition on an enrolled detector. */
     private fun arm() {
         val started = runCatching {

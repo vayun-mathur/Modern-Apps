@@ -40,6 +40,19 @@ public class AlwaysOnHotwordDetector {
         public abstract void onRecognitionResumed();
     }
 
+    /** Enrollment intents: built by the framework from KeyphraseEnrollmentInfo. */
+    public android.content.Intent createEnrollIntent() {
+        throw new RuntimeException("Stub!");
+    }
+
+    public android.content.Intent createReEnrollIntent() {
+        throw new RuntimeException("Stub!");
+    }
+
+    public android.content.Intent createUnEnrollIntent() {
+        throw new RuntimeException("Stub!");
+    }
+
     public boolean startRecognition(int recognitionFlags) {
         throw new RuntimeException("Stub!");
     }

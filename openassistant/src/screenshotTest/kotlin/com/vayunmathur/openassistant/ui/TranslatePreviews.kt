@@ -442,4 +442,27 @@ class TranslatePreviews {
             linkState = WearLinkState.Connected("Pixel"),
         )
     }
+
+    @PreviewTest
+    @Preview(name = "922-enrollment", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview922Enrollment() {
+        PreviewStringCapture {
+            DynamicTheme(darkTheme = true) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text(stringResource(R.string.wake_word_enroll))
+                    Text(stringResource(R.string.enrollment_title))
+                    Text(stringResource(R.string.enrollment_instructions, "Hey Assistant"))
+                    Text(stringResource(R.string.enrollment_progress, 1, 3))
+                    Text(stringResource(R.string.enrollment_listening))
+                    Text(stringResource(R.string.enrollment_storing))
+                    Text(stringResource(R.string.enrollment_done))
+                    Text(stringResource(R.string.enrollment_failed))
+                    Text(stringResource(R.string.enrollment_mic_denied))
+                    Text(stringResource(R.string.enrollment_record))
+                    Text(stringResource(R.string.enrollment_finish))
+                }
+            }
+        }
+    }
 }
