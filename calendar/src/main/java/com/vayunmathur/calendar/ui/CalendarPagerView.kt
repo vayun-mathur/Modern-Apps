@@ -21,9 +21,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,27 +102,28 @@ fun CalendarPagerView(
         return weekStartForLayout(raw, currentLayout, locale)
     }
 
-    val pagerState = rememberPagerState(initialPage = 5000) { 10000 }
-    // Track whether the pager is being programmatically scrolled to avoid feedback loops
-    var programmaticScroll by remember { mutableStateOf(false) }
+    // A page means a day in the day layout and a week in the week layouts, so pager state cannot
+    // be shared across layouts (a carried-over week page reinterprets as today while the stored
+    // date holds that week's Sunday, and the sync effects below chase each other forever).
+    val pagerState = key(currentLayout) {
+        rememberPagerState(initialPage = pageOf(dateViewing).coerceIn(0, 9999)) { 10000 }
+    }
+    // Read the latest date at execution time so a stale relaunched effect no-ops (see pager key).
+    val latestDateViewing by rememberUpdatedState(dateViewing)
 
     LaunchedEffect(pagerState.currentPage, currentLayout) {
-        if (programmaticScroll) return@LaunchedEffect
         // Report the visible week's start day, not the anchor-derived page start: the
         // anchor can sit mid-week, and the title/pager would then disagree on the week.
-        onDateViewingChanged(startOfPage(pagerState.currentPage))
+        val reported = startOfPage(pagerState.currentPage)
+        if (reported != latestDateViewing) onDateViewingChanged(reported)
     }
 
     LaunchedEffect(dateViewing, currentLayout) {
         if (!pagerState.isScrollInProgress) {
-            val targetPage = pageOf(dateViewing).coerceIn(0, 9999)
-            if (pagerState.currentPage != targetPage) {
-                programmaticScroll = true
-                try {
-                    pagerState.scrollToPage(targetPage)
-                } finally {
-                    programmaticScroll = false
-                }
+            val target = latestDateViewing
+            val targetPage = pageOf(target).coerceIn(0, 9999)
+            if (pagerState.currentPage != targetPage && startOfPage(pagerState.currentPage) != target) {
+                pagerState.scrollToPage(targetPage)
             }
         }
     }
