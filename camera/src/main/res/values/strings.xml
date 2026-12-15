@@ -91,8 +91,8 @@
     <string name="settings_motion_photo_off">Off</string>
     <!-- Motion-Photo duration: clip length in seconds. %1$d = seconds -->
     <plurals name="motion_duration">
-        <item quantity="one">%1$d second</item>
-        <item quantity="other">%1$d seconds</item>
+        <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> second</item>
+        <item quantity="other"><xliff:g id="seconds" example="3">%1$d</xliff:g> seconds</item>
     </plurals>
 
     <!-- SettingsPage: section header for audio input device selection -->
@@ -145,7 +145,7 @@
     <!-- Generic auto option for ISO / exposure / flash etc. Noun/adjective. "Auto" here means automatic, not a car -->
     <string name="auto">Auto</string>
     <!-- CameraPreviewOverlays: live night-extension strength in preview. "Night %1$s%%" means night processing strength, not time -->
-    <string name="night_2">Night %1$s%%</string>
+    <string name="night_2">Night <xliff:g id="percent" example="50">%1$s</xliff:g>%%</string>
 
     <!-- CameraPreviewBox: session bind failed after retries, shown over the black preview -->
     <string name="camera_bind_failed_title">Camera couldn\'t start</string>
@@ -224,7 +224,7 @@
     <!-- Accessibility: button to reset ISO back to automatic -->
     <string name="a11y_reset_iso">Reset ISO to auto</string>
     <!-- Accessibility: zoom control label showing current zoom level. %1$s = zoom factor, e.g. 2x -->
-    <string name="a11y_zoom_level">Zoom %1$s</string>
+    <string name="a11y_zoom_level">Zoom <xliff:g id="zoom_factor" example="2x">%1$s</xliff:g></string>
     <!-- Accessibility/error: label when the capture output destination is invalid. Capture means the photo/video being taken -->
     <string name="a11y_invalid_capture_output">Invalid capture output destination</string>
 

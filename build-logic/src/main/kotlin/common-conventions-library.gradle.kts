@@ -160,6 +160,7 @@ configure<com.android.build.api.dsl.LibraryExtension> {
             "FixtureDeterminism",
             "NoDeadClick",
             "LibraryUiString",
+            "XliffPlaceholder",
         )
     }
 }

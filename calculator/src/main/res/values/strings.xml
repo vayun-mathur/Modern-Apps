@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App/launcher name; also bottom-navigation label for the keypad tab. "Calculator" here means the keypad calculator tab, not the whole app. -->
     <string name="app_name">Calculator</string>
     <!-- Bottom navigation label for the graph tab. "Graph" here means the plotted-function chart/tab, not the verb to graph. -->
@@ -51,7 +51,7 @@
     <!-- Currency picker: placeholder in the search field at the top of the currency dropdown. -->
     <string name="currency_search_placeholder">Search currency, country, or code…</string>
     <!-- Currency picker: timestamp line showing when exchange rates were last updated. %1$s = formatted date/time. -->
-    <string name="currency_rates_updated">Rates updated: %1$s</string>
+    <string name="currency_rates_updated">Rates updated: <xliff:g id="updated_time" example="Today, 10:30 AM">%1$s</xliff:g></string>
     <!-- Currency picker: relative day label when rates were updated yesterday. -->
     <!-- STRING SCREENSHOT EXCEPTION: Relative day substring interpolated into currency_rates_updated ("Rates updated: Yesterday, …") and cannot match as a standalone semantics node -->
     <string name="currency_yesterday">Yesterday</string>
@@ -78,7 +78,7 @@
     <!-- STRING SCREENSHOT EXCEPTION: Glance RemoteViews home-screen widget accessibility description, outside Compose UI -->
     <string name="units_widget_choose_category">Choose a unit category</string>
     <!-- History row: accessibility label for a past calculation. %1$s = expression, %2$s = result -->
-    <string name="history_entry_content_description">%1$s equals %2$s</string>
+    <string name="history_entry_content_description"><xliff:g id="expression" example="2 + 2">%1$s</xliff:g> equals <xliff:g id="result" example="4">%2$s</xliff:g></string>
     <!-- Keypad: accessibility label for the "2nd" key, which toggles the secondary-function layer. "Second" here means second function set, not time or 2nd item. -->
     <string name="key_desc_second">Second functions</string>
     <!-- Keypad: accessibility label for the π key, which inserts the pi constant. -->

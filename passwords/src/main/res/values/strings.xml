@@ -76,7 +76,7 @@
     <string name="passkey_unlinked_message">Passkey unlinked</string>
     <!-- Badge on a list row with more than one passkey. %1$d = how many, e.g. 2 -->
     <!-- STRING SCREENSHOT EXCEPTION: Bare numeric format placeholder (%1$d) with no literal characters; cannot be matched unambiguously in screenshot text manifest -->
-    <string name="passkey_count">%1$d</string>
+    <string name="passkey_count"><xliff:g id="count" example="2">%1$d</xliff:g></string>
     <!-- Biometric/auth prompt action label shown when database needs unlocking (PasskeyCredentialService pending intent). Verb phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: Android Credential Provider AuthenticationAction label rendered by system Credential Manager UI -->
     <string name="unlock_database">Unlock Passwords</string>

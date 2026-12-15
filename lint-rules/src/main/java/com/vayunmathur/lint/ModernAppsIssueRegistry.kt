@@ -30,6 +30,7 @@ class ModernAppsIssueRegistry : IssueRegistry() {
         NoDeadClickDetector.ISSUE,
         LibraryUiStringDetector.ISSUE,
         StringScreenshotCoverageDetector.ISSUE,
+        XliffPlaceholderDetector.ISSUE,
     )
 
     override val api: Int = CURRENT_API

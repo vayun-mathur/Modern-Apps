@@ -28,17 +28,17 @@
     <!-- NotePage tag row: placeholder of the field that adds a tag to the note. Verb phrase. "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_tag">Add tag</string>
     <!-- NotePage tag row: accessibility label of the x on a tag chip. %1$s is the tag. "remove" here means remove/delete an item, not move to another place. -->
-    <string name="remove_tag">Remove tag %1$s</string>
+    <string name="remove_tag">Remove tag <xliff:g id="tag_name" example="work">%1$s</xliff:g></string>
     <!-- NotePage tag row: shown instead of the add field once a note has the maximum number of tags. "tag" here means a label/tag on an item, not the game of tag. -->
     <plurals name="tag_limit_reached">
-        <item quantity="one">Up to %1$d tag</item>
-        <item quantity="other">Up to %1$d tags</item>
+        <item quantity="one">Up to <xliff:g id="max_tags" example="1">%1$d</xliff:g> tag</item>
+        <item quantity="other">Up to <xliff:g id="max_tags" example="10">%1$d</xliff:g> tags</item>
     </plurals>
     <!-- NotesList filter row: accessibility action for long-pressing a tag chip (opens Rename / Delete). "tag" here means a label/tag on an item, not the game of tag. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onLongClickLabel semantics action on tag filter chips -->
     <string name="tag_options">Tag options</string>
     <!-- NotesList: empty state when a search matches nothing. %1$s is the query. -->
-    <string name="no_results_for">No results for \"%1$s\"</string>
+    <string name="no_results_for">No results for \"<xliff:g id="query" example="groceries">%1$s</xliff:g>\"</string>
     <!-- NotesList: clears the current search from the no-results empty state. "clear" here means erase/remove what is shown or entered, not cloudless sky. -->
     <string name="clear_search">Clear search</string>
     <!-- Rename tag dialog: title. "tag" here means a label/tag on an item, not the game of tag. -->
@@ -46,13 +46,13 @@
     <!-- Rename tag dialog: text field label. Noun. "tag" here means a label/tag on an item, not the game of tag. -->
     <string name="tag_name">Tag name</string>
     <!-- Rename tag dialog: shown when the new name is an existing tag. %1$s is that tag. "tag" here means a label/tag on an item, not the game of tag. -->
-    <string name="rename_tag_merges">Merges into \"%1$s\"</string>
+    <string name="rename_tag_merges">Merges into \"<xliff:g id="tag_name" example="work">%1$s</xliff:g>\"</string>
     <!-- Delete tag dialog: title. %1$s is the tag. "delete" here means permanently delete. -->
-    <string name="delete_tag_title">Delete tag \"%1$s\"?</string>
+    <string name="delete_tag_title">Delete tag \"<xliff:g id="tag_name" example="work">%1$s</xliff:g>\"?</string>
     <!-- Delete tag dialog: body. %1$d is how many notes carry the tag. "tag" here means a label/tag on an item, not the game of tag. -->
     <plurals name="delete_tag_message">
-        <item quantity="one">Removes tag from %1$d note; note is kept.</item>
-        <item quantity="other">Removes tag from %1$d notes; notes are kept.</item>
+        <item quantity="one">Removes tag from <xliff:g id="note_count" example="1">%1$d</xliff:g> note; note is kept.</item>
+        <item quantity="other">Removes tag from <xliff:g id="note_count" example="5">%1$d</xliff:g> notes; notes are kept.</item>
     </plurals>
     <!-- Wide-screen detail placeholder when no note is open. "note" here means a written note in this app, not a musical note. -->
     <string name="select_note_prompt">Select a note or create a new one</string>
@@ -71,8 +71,8 @@
     <string name="select_note">Select note</string>
     <!-- NotesListScreen: Accessibility announcement for how many notes are selected. "note" here means a written note in this app, not a musical note. -->
     <plurals name="selected_notes_count">
-        <item quantity="one">%1$d note selected</item>
-        <item quantity="other">%1$d notes selected</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> note selected</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> notes selected</item>
     </plurals>
     <!-- NoteScreen: Accessibility label for tapping whitespace below blocks to focus editor. "edit" here means change/modify content, not an edited edition. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onClickLabel semantics action on note body block -->

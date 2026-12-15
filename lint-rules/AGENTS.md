@@ -38,6 +38,7 @@
 - com/vayunmathur/lint/NoDeadClickDetector.kt — empty click handlers on clickable widgets in `src/main`
 - com/vayunmathur/lint/LibraryUiStringDetector.kt — app use of `:library:ui` strings (disk scan against `library/ui` strings vs. the module's own default `values/` strings)
 - com/vayunmathur/lint/StringScreenshotCoverageDetector.kt — every translatable string in an app with `src/screenshotTest` must have a red-box entry in `metadata_data/photos/<module>/strings.json` (escape `<!-- STRING SCREENSHOT EXCEPTION: <reason> -->` for non-UI strings)
+- com/vayunmathur/lint/XliffPlaceholderDetector.kt — every format placeholder (`%1$s`, `%1$d`, …) in translatable `values/strings.xml` entries must be wrapped in `<xliff:g id="..." example="...">` with non-blank unique `id` and `example`
 - com/vayunmathur/lint/LintPackageExclusions.kt — detector scoping
 
 ## Verify (this module only)

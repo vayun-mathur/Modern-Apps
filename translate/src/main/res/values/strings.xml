@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App title in the main screen toolbar; "Translate" here is the verb/app name, not the translated result. -->
     <string name="app_name">Translate</string>
     <!-- Placeholder in the source-text input field on the main translation screen. -->
@@ -22,7 +22,7 @@
     <!-- STRING SCREENSHOT EXCEPTION: passed to AppPermissionsSpec.title which AppPermissionsGate ignores -->
     <string name="grant_camera_access">Grant camera access to translate what you see</string>
     <!-- Message when no TTS voice for %1$s is installed, shown with an install action. -->
-    <string name="no_voice_installed">No %1$s voice installed</string>
+    <string name="no_voice_installed">No <xliff:g id="language" example="Spanish">%1$s</xliff:g> voice installed</string>
     <!-- Install button when a TTS voice is missing; "Install" here means download a voice, not install the app. -->
     <string name="install_voice">Install</string>
     <!-- Language picker screen title when choosing the source language. -->
@@ -36,7 +36,7 @@
     <!-- Section header above the full language list. -->
     <string name="all_languages">All languages</string>
     <!-- Empty state when the search query matches no language; %1$s is the query. -->
-    <string name="no_languages_match">No languages match “%1$s”</string>
+    <string name="no_languages_match">No languages match “<xliff:g id="query" example="xyz">%1$s</xliff:g>”</string>
     <!-- History screen title (saved translations). -->
     <string name="history">History</string>
     <!-- Empty state when no translations have been saved yet. -->
@@ -44,7 +44,7 @@
     <!-- Clear-history action: removes every non-favorite entry. -->
     <string name="clear_history">Clear</string>
     <!-- History row subtitle: the language pair; %1$s source, %2$s target. -->
-    <string name="history_language_pair">%1$s → %2$s</string>
+    <string name="history_language_pair"><xliff:g id="source_language" example="English">%1$s</xliff:g> → <xliff:g id="target_language" example="Spanish">%2$s</xliff:g></string>
     <!-- Save-to-favorites action on the translation output card. -->
     <string name="save">Save</string>
     <!-- Saved-state label on the translation output card (already a favorite). -->

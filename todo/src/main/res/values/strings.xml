@@ -40,7 +40,7 @@
     <!-- Smart view title: recurring tasks with streaks. Noun. -->
     <string name="view_habits">Habits</string>
     <!-- TodoRow habit meta, args are count and unit, e.g. 7 day streak; noun: consecutive completed days/weeks. -->
-    <string name="habit_streak">%1$d %2$s streak</string>
+    <string name="habit_streak"><xliff:g id="count" example="7">%1$d</xliff:g> <xliff:g id="unit" example="day">%2$s</xliff:g> streak</string>
     <!-- Habit streak unit in TodoRow meta; singular noun: one calendar day in a streak. -->
     <!-- STRING SCREENSHOT EXCEPTION: interpolated unit fragment inside habit_streak (never standalone text) -->
     <string name="habit_unit_day">day</string>

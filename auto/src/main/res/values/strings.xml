@@ -180,13 +180,13 @@
     <!-- PairingScreen: USB status when no cable is connected. "Detached" here means the cable is unplugged. -->
     <string name="pairing_usb_detached">No cable connected</string>
     <!-- PairingScreen: USB status waiting for accessory permission. %1$s is the accessory label. -->
-    <string name="pairing_usb_permission">Waiting for permission %1$s</string>
+    <string name="pairing_usb_permission">Waiting for permission <xliff:g id="accessory" example="Pioneer">%1$s</xliff:g></string>
     <!-- PairingScreen: USB status when USB permission was denied. -->
     <string name="pairing_usb_denied">USB permission denied</string>
     <!-- PairingScreen: button to ask again for USB permission. "Ask again" means re-request permission. -->
     <string name="pairing_usb_retry">Ask again</string>
     <!-- PairingScreen: USB status when the accessory is connected. %1$s is the accessory label. -->
-    <string name="pairing_usb_connected">Connected %1$s</string>
+    <string name="pairing_usb_connected">Connected <xliff:g id="accessory" example="Pioneer">%1$s</xliff:g></string>
     <!-- PairingScreen: USB status when the cable connection is lost/disconnected. -->
     <string name="pairing_usb_lost">Cable disconnected</string>
     <!-- PairingScreen: wireless status when not scanning for cars. -->
@@ -299,15 +299,15 @@
     <string name="pinned_apps_title">Car dock</string>
     <!-- PinnedAppsScreen: instruction text for pinning apps to the car dock. %1$d is the maximum number of pinned apps. "Pin" means attach to the dock, not a PIN code. -->
     <plurals name="pinned_apps_body">
-        <item quantity="one">Pin up to %1$d app to the car dock</item>
-        <item quantity="other">Pin up to %1$d apps to the car dock</item>
+        <item quantity="one">Pin up to <xliff:g id="max_apps" example="1">%1$d</xliff:g> app to the car dock</item>
+        <item quantity="other">Pin up to <xliff:g id="max_apps" example="4">%1$d</xliff:g> apps to the car dock</item>
     </plurals>
     <!-- PinnedAppsScreen: label showing a pinned app position. %1$d is the 1-based pinned position. -->
-    <string name="pinned_apps_rank">Pinned %1$d</string>
+    <string name="pinned_apps_rank">Pinned <xliff:g id="position" example="1">%1$d</xliff:g></string>
     <!-- PinnedAppsScreen: text when the car dock is full. %1$d is the maximum number of apps the dock holds. -->
     <plurals name="pinned_apps_full">
-        <item quantity="one">Dock holds up to %1$d app</item>
-        <item quantity="other">Dock holds up to %1$d apps</item>
+        <item quantity="one">Dock holds up to <xliff:g id="max_apps" example="1">%1$d</xliff:g> app</item>
+        <item quantity="other">Dock holds up to <xliff:g id="max_apps" example="4">%1$d</xliff:g> apps</item>
     </plurals>
     <!-- PinnedAppsScreen: accessibility action to move an app up in the dock. %1$s is the car app label. -->
     <string name="pinned_apps_move_up">Move <xliff:g example="Maps" id="app">%1$s</xliff:g> up</string>

@@ -1,8 +1,8 @@
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App label in manifest, loading and status headers. Watch: wrist timepiece noun, not the verb meaning observe. -->
     <string name="app_name">Watch</string>
     <!-- Status screen line 'Link: %1$s' with a link_state_* value. Link: phone-watch connection, not a web hyperlink. -->
-    <string name="link_state">Link: %1$s</string>
+    <string name="link_state">Link: <xliff:g id="state" example="Connected">%1$s</xliff:g></string>
     <!-- Status screen value for link_state. Connected: phone-watch link is up, not socially connected. -->
     <string name="link_state_connected">Connected</string>
     <!-- Status screen value for link_state. Connecting: link setup in progress. -->
@@ -28,9 +28,9 @@
     <!-- Empty state under Registered apps. No apps: no conduit-registered apps found. -->
     <string name="no_apps">No apps</string>
     <!-- Status row per registered app: name, message count, data count. msg is abbreviated; keep compact visual form. -->
-    <string name="app_traffic">%1$s · %2$d msg, %3$d data</string>
+    <string name="app_traffic"><xliff:g id="app_name" example="Contacts">%1$s</xliff:g> · <xliff:g id="message_count" example="12">%2$d</xliff:g> msg, <xliff:g id="data_count" example="4">%3$d</xliff:g> data</string>
     <!-- Spoken content description for app_traffic. Full words for accessibility; same counts as app_traffic. -->
-    <string name="app_traffic_cd">%1$s, %2$d messages, %3$d data items</string>
+    <string name="app_traffic_cd"><xliff:g id="app_name" example="Contacts">%1$s</xliff:g>, <xliff:g id="message_count" example="12">%2$d</xliff:g> messages, <xliff:g id="data_count" example="4">%3$d</xliff:g> data items</string>
     <!-- Loading screen label under the app title. Loading: data/service loading in progress, noun/gerund state. -->
     <string name="loading">Loading</string>
     <!-- Title of foreground-service notification for the phone link in ConduitService. Link: connection, not hyperlink. -->
@@ -65,13 +65,13 @@
     <!-- Volume button in media screen. Volume down: lower phone playback volume. -->
     <string name="media_vol_down">Volume down</string>
     <!-- Visible volume readout in media screen: current/max level numbers. -->
-    <string name="media_volume">Volume %1$d/%2$d</string>
+    <string name="media_volume">Volume <xliff:g id="current_volume" example="8">%1$d</xliff:g>/<xliff:g id="max_volume" example="15">%2$d</xliff:g></string>
     <!-- Spoken content description for media_volume. Volume: loudness level, not book/storage volume. -->
-    <string name="media_volume_cd">Volume %1$d of %2$d</string>
+    <string name="media_volume_cd">Volume <xliff:g id="current_volume" example="8">%1$d</xliff:g> of <xliff:g id="max_volume" example="15">%2$d</xliff:g></string>
     <!-- Visible playback progress in media screen: elapsed/total time texts. -->
-    <string name="media_progress">%1$s / %2$s</string>
+    <string name="media_progress"><xliff:g id="elapsed" example="01:15">%1$s</xliff:g> / <xliff:g id="duration" example="03:40">%2$s</xliff:g></string>
     <!-- Spoken content description for media_progress. Position: elapsed playback position, not location. -->
-    <string name="media_progress_cd">Position %1$s of %2$s</string>
+    <string name="media_progress_cd">Position <xliff:g id="elapsed" example="01:15">%1$s</xliff:g> of <xliff:g id="duration" example="03:40">%2$s</xliff:g></string>
     <!-- Section/button label in media screen for other media sessions. Players: media player apps/sessions, not people. -->
     <string name="media_other_players">Other players</string>
     <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Analog: hands dial, not an analog signal. -->
@@ -166,5 +166,5 @@
     <string name="face_picker_notification_text">Tap to choose a face</string>
     <!-- Body of face-picker notification naming the requested face %1$s. Picker: system chooser. -->
     <!-- STRING SCREENSHOT EXCEPTION: Notification body for named face-picker requests in FacePickerRequest (non-Compose OS notification). -->
-    <string name="face_picker_notification_text_named">Open picker for %1$s</string>
+    <string name="face_picker_notification_text_named">Open picker for <xliff:g id="face_name" example="Watch Analog">%1$s</xliff:g></string>
 </resources>

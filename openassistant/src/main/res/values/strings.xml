@@ -79,9 +79,9 @@
     <!-- Enrollment screen: title. Enrollment means teaching the detector the user's voice saying the keyphrase. -->
     <string name="enrollment_title">Enroll wake word</string>
     <!-- Enrollment screen: instructions; %1$s is the keyphrase text. -->
-    <string name="enrollment_instructions">Say &#8220;%1$s&#8221; when asked. Each recording is kept only as the detector\'s voice model on this device.</string>
+    <string name="enrollment_instructions">Say &#8220;<xliff:g id="keyphrase" example="Hey Assistant">%1$s</xliff:g>&#8221; when asked. Each recording is kept only as the detector\'s voice model on this device.</string>
     <!-- Enrollment screen: progress before a recording; %1$d is the take number, %2$d the total takes. -->
-    <string name="enrollment_progress">Recording %1$d of %2$d</string>
+    <string name="enrollment_progress">Recording <xliff:g id="current" example="1">%1$d</xliff:g> of <xliff:g id="total" example="5">%2$d</xliff:g></string>
     <!-- Enrollment screen: shown while a take is being recorded. -->
     <string name="enrollment_listening">Listening&#8230; say the phrase now</string>
     <!-- Enrollment screen: shown while the voice model is being stored. -->

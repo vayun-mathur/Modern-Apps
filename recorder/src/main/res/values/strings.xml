@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Used as: Android launcher label and top-app-bar title on list/detail/loading screens; app name, not a recording title. -->
     <string name="app_name">Recorder</string>
     <!-- Used as: empty-state title on the recordings list when no recordings exist yet and no search is active. -->
@@ -54,11 +54,11 @@
     <string name="playback_position">Playback position</string>
     <!-- Used as: seek-slider value text on the detail player; %1$s = current playback position, %2$s = total duration (both formatted). -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (Slider valueFormatter) on the seek slider, never rendered visually -->
-    <string name="playback_position_state">%1$s of %2$s</string>
+    <string name="playback_position_state"><xliff:g id="position" example="01:15">%1$s</xliff:g> of <xliff:g id="duration" example="03:40">%2$s</xliff:g></string>
     <!-- Used as: accessibility text for elapsed time in capture card and player; %1$s = formatted elapsed duration; sense varies by caller (capture/playback). -->
-    <string name="elapsed_time_description">Elapsed %1$s</string>
+    <string name="elapsed_time_description">Elapsed <xliff:g id="elapsed" example="01:15">%1$s</xliff:g></string>
     <!-- Used as: accessibility text for the total length on the detail player; %1$s = formatted total duration of the saved recording. -->
-    <string name="total_duration_description">Total duration %1$s</string>
+    <string name="total_duration_description">Total duration <xliff:g id="duration" example="03:40">%1$s</xliff:g></string>
     <!-- Used as: title of the rename dialog; sense: rename recording = change the recording's title (dialog header). -->
     <string name="rename_recording">Rename recording</string>
     <!-- Used as: text-field label in the rename dialog; sense: title = the recording's display name, not a job title. -->
@@ -70,7 +70,7 @@
     <!-- Used as: title of the delete confirmation dialog; sense: delete recording = permanently remove that recording (dialog header). -->
     <string name="delete_recording">Delete recording</string>
     <!-- Used as: body of the delete confirmation dialog; %1$s = recording title; confirms deleting that recording and its audio file. -->
-    <string name="delete_recording_message">Delete \"%1$s\" and its audio file?</string>
+    <string name="delete_recording_message">Delete \"<xliff:g id="recording_title" example="Meeting notes">%1$s</xliff:g>\" and its audio file?</string>
     <!-- Used as: button on the detail screen when no transcript exists yet; sense: transcribe = run on-device speech recognition on the recording. -->
     <string name="transcribe">Transcribe</string>
     <!-- Used as: button on the detail screen when a transcript already exists; sense: re-transcribe = replace it by recognising the audio again. -->

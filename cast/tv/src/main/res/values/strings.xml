@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name in TV launcher, banner and notification titles; cast = sending phone screen/media to a TV, not actors, a mould or throwing. -->
     <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label and ReceiverService notification title, never rendered in Compose UI -->
     <string name="app_name">MA Cast</string>
@@ -15,19 +15,19 @@
     <!-- PairingScreen heading above the pairing code; enter = type on the phone, code = numeric pairing code, not source code. -->
     <string name="tv_pair_title">Enter this code on your phone</string>
     <!-- PairingScreen line naming the phone asking to pair; %1$s = sender phone name, wants to connect = requests a cast pairing. -->
-    <string name="tv_pair_from">%1$s wants to connect</string>
+    <string name="tv_pair_from"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> wants to connect</string>
     <!-- PairingScreen countdown of remaining pairing-code tries; %1$d = attempts left before a new code is required. -->
     <plurals name="tv_pair_attempts">
-        <item quantity="one">%1$d attempt left</item>
-        <item quantity="other">%1$d attempts left</item>
+        <item quantity="one"><xliff:g id="attempts_left" example="1">%1$d</xliff:g> attempt left</item>
+        <item quantity="other"><xliff:g id="attempts_left" example="3">%1$d</xliff:g> attempts left</item>
     </plurals>
     <!-- PairingScreen notice after the code rotates on failed attempts; new code = fresh pairing code to type on the phone. -->
     <string name="tv_pair_new_code">New code — try again</string>
     <!-- ConnectedScreen title and notification text after pairing succeeds; %1$s = sender phone name, connected = paired cast session. -->
-    <string name="tv_paired">Connected to %1$s</string>
+    <string name="tv_paired">Connected to <xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g></string>
     <!-- ReceiverService notification text during screen mirroring; %1$s = source phone name, receiving = showing its mirrored screen. -->
     <!-- STRING SCREENSHOT EXCEPTION: ReceiverService foreground notification text during mirroring, never rendered in Compose UI -->
-    <string name="tv_mirroring">Receiving from %1$s</string>
+    <string name="tv_mirroring">Receiving from <xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g></string>
     <!-- FailedScreen error when no suitable video codec exists; decoder = H.265/AV1 hardware video decoder, not a cipher decoder. -->
     <string name="tv_no_decoder">No H.265 or AV1 video decoder</string>
     <!-- FailedScreen error when no Opus audio codec exists; decoder = Opus audio decoder for the mirrored/cast audio stream. -->
@@ -38,7 +38,7 @@
     <string name="tv_stream_failed">Stream stopped</string>
     <!-- TransportOverlay playback-speed label; %1$s = speed multiplier such as 1.5, shown with the multiplication sign. -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-character format literal "%1$s×" (litLen=1) is below PreviewStringsManifest's 2-char floor; rendered at 1.5× in Preview97TransportPausedSpeed -->
-    <string name="tv_transport_speed">%1$s×</string>
+    <string name="tv_transport_speed"><xliff:g id="speed" example="1.5">%1$s</xliff:g>×</string>
     <!-- TransportOverlay remote-key hint; OK/Play/Pause/Seek/Volume are TV-remote actions, seek = move within media, not search. -->
     <string name="tv_transport_hint">OK Play/Pause · ◀ ▶ Seek · ▲ ▼ Volume</string>
     <!-- TransportOverlay previous-button accessibility label; previous track = preceding song/episode in playback, track = media item. -->
@@ -50,11 +50,11 @@
     <!-- TransportOverlay next-button accessibility label; next track = following song/episode in playback, track = media item. -->
     <string name="tv_transport_next">Next track</string>
     <!-- NowPlaying/TransportOverlay seek-bar description; %1$s = elapsed time, %2$s = total duration, of = progress within media. -->
-    <string name="tv_transport_seek_progress">%1$s of %2$s</string>
+    <string name="tv_transport_seek_progress"><xliff:g id="elapsed_time" example="1:24">%1$s</xliff:g> of <xliff:g id="total_duration" example="4:30">%2$s</xliff:g></string>
     <!-- PairingScreen accessibility description for the spoken code; %1$s = pairing code digits read aloud by TalkBack. -->
-    <string name="tv_pairing_code_description">Pairing code %1$s</string>
+    <string name="tv_pairing_code_description">Pairing code <xliff:g id="pairing_code" example="482 915">%1$s</xliff:g></string>
     <!-- ReadyScreen accessibility description merging a how-to step; %1$s = step number, %2$s = that step's title text. -->
-    <string name="tv_howto_step_description">Step %1$s: %2$s</string>
+    <string name="tv_howto_step_description">Step <xliff:g id="step_number" example="1">%1$s</xliff:g>: <xliff:g id="step_title" example="Open Cast on the same Wi-Fi">%2$s</xliff:g></string>
     <!-- Toast-style message in ReceiverContent when no TV settings screen can open; could not open = settings intent failed. -->
     <string name="tv_settings_unavailable">Could not open TV settings</string>
     <!-- NowPlaying placeholder when audio plays with no image; no cover art = no album artwork image, art = album cover image. -->
@@ -87,13 +87,13 @@
     <!-- ReadyScreen how-to step 1; open Cast = launch the sender app on the phone, same Wi-Fi = same local network as the TV. -->
     <string name="tv_howto_step1_title">Open Cast on the same Wi-Fi</string>
     <!-- ReadyScreen how-to step 2; pick = select in the phone app, %1$s = this TV's name in the device list. -->
-    <string name="tv_howto_step2_title">Pick %1$s</string>
+    <string name="tv_howto_step2_title">Pick <xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g></string>
     <!-- ReadyScreen how-to step 3; enter the pairing code = type the code shown on the TV into the phone. -->
     <string name="tv_howto_step3_title">Enter the pairing code</string>
     <!-- ReadyScreen footer privacy summary; end-to-end encrypted/local Wi-Fi/no account describe the cast connection, not storage. -->
     <string name="tv_privacy_facts">End-to-end encrypted · Local Wi-Fi · No account</string>
     <!-- ReadyScreen DeviceCard network line; on = connected to, %1$s = Wi-Fi/network name the receiver read. -->
-    <string name="tv_network_line">On %1$s</string>
+    <string name="tv_network_line">On <xliff:g id="network_name" example="Home Wi-Fi">%1$s</xliff:g></string>
     <!-- NetworkBlockedScreen button opening this app's system settings page; open Settings = launch Android TV settings. -->
     <string name="tv_local_network_open_settings">Open Settings</string>
 </resources>

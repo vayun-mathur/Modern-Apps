@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name in launcher and settings. Cast (verb sense) = send phone screen/media to a TV, not plaster, actors or a mould. -->
     <string name="app_name">Cast</string>
 
@@ -12,7 +12,7 @@
     <string name="cast_no_devices_hint">Open MA Cast on a TV on the same Wi‑Fi network.</string>
     <!-- STRING SCREENSHOT EXCEPTION: bare %1$s IP/host placeholder has no literal characters for screenshot text matching -->
     <!-- Subtitle under a TV name in the device row; %1$s = the TV host/address reported by discovery. -->
-    <string name="cast_device_subtitle">%1$s</string>
+    <string name="cast_device_subtitle"><xliff:g id="host" example="192.168.1.42">%1$s</xliff:g></string>
     <!-- Heading on main and picker screens when local-network access is off and TVs cannot be found. -->
     <string name="cast_local_network_blocked">Local network access is off</string>
     <!-- Hint under cast_local_network_blocked telling the user to allow local-network access in system settings. -->
@@ -22,18 +22,18 @@
     <!-- Button on the main screen ending the current connection to the selected TV. -->
     <string name="cast_disconnect">Disconnect</string>
     <!-- Status on main and picker screens while connecting; %1$s = television name. -->
-    <string name="cast_connecting_to">Connecting to %1$s.</string>
+    <string name="cast_connecting_to">Connecting to <xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g>.</string>
     <!-- Status on the main screen confirming connection; %1$s = television name. -->
-    <string name="cast_connected_to">Connected to %1$s</string>
+    <string name="cast_connected_to">Connected to <xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g></string>
     <!-- Error when a television cannot be reached while connecting; %1$s = television name. -->
-    <string name="cast_connect_failed">Could not reach %1$s</string>
+    <string name="cast_connect_failed">Could not reach <xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g></string>
     <!-- Button on the main screen retrying the failed connection to the same television. Try again = retry. -->
     <string name="cast_retry">Try again</string>
 
     <!-- Status on main and picker screens during pairing; %1$s = TV name. Pair (verb) = link devices, not a set of two. -->
-    <string name="cast_pairing_with">Pairing with %1$s</string>
+    <string name="cast_pairing_with">Pairing with <xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g></string>
     <!-- Title of the pairing card; %1$s = TV name. Pair (verb) = link this phone to that television. -->
-    <string name="cast_pair_title">Pair with %1$s</string>
+    <string name="cast_pair_title">Pair with <xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g></string>
     <!-- Instruction in the pairing card: type the 6-digit code shown on the TV. Code = pairing digits, not source code. -->
     <string name="cast_pair_hint">Enter the 6‑digit code shown on your TV.</string>
     <!-- Label of the text field in the pairing card. Code = the 6-digit pairing code shown on the television. -->
@@ -42,8 +42,8 @@
     <string name="cast_pair_submit">Pair</string>
     <!-- Error under the pairing field after a wrong code; %1$d = attempts left. Code = TV pairing digits, not source code. -->
     <plurals name="cast_pair_attempts">
-        <item quantity="one">Wrong code. %1$d attempt left.</item>
-        <item quantity="other">Wrong code. %1$d attempts left.</item>
+        <item quantity="one">Wrong code. <xliff:g id="attempts" example="1">%1$d</xliff:g> attempt left.</item>
+        <item quantity="other">Wrong code. <xliff:g id="attempts" example="2">%1$d</xliff:g> attempts left.</item>
     </plurals>
     <!-- Error in the pairing card when the TV issued a new code after a wrong entry; enter the fresh code on the TV. -->
     <string name="cast_pair_new_code">Wrong code. Enter the new code on your TV.</string>
@@ -86,13 +86,13 @@
     <!-- Error when the television stops accepting the mirror stream mid-session. Receiver = the TV app. -->
     <string name="cast_mirror_receiver_gone">The TV stopped accepting the stream</string>
     <!-- Error naming the missing phone encoder; %1$s = codec name such as H.265 or AV1, kept literal. -->
-    <string name="cast_mirror_phone_no_codec">No hardware %1$s encoder on this device</string>
+    <string name="cast_mirror_phone_no_codec">No hardware <xliff:g id="codec" example="H.265">%1$s</xliff:g> encoder on this device</string>
     <!-- Error naming the missing TV decoder; %1$s = codec name such as H.265 or AV1, kept literal. -->
-    <string name="cast_mirror_tv_no_codec">This TV has no hardware %1$s decoder</string>
+    <string name="cast_mirror_tv_no_codec">This TV has no hardware <xliff:g id="codec" example="AV1">%1$s</xliff:g> decoder</string>
     <!-- Error when phone and TV share no video codec; %1$s = phone codecs, %2$s = TV codecs, kept literal. -->
-    <string name="cast_mirror_no_common_codec">No shared video codec (device: %1$s, TV: %2$s)</string>
+    <string name="cast_mirror_no_common_codec">No shared video codec (device: <xliff:g id="device_codecs" example="H.264, H.265">%1$s</xliff:g>, TV: <xliff:g id="tv_codecs" example="AV1">%2$s</xliff:g>)</string>
     <!-- Error after a codec failed on this TV; %1$s = codec name. Re-pair = pair with the TV again to retry it. -->
-    <string name="cast_mirror_codec_demoted">%1$s failed on this TV. Re‑pair to try again.</string>
+    <string name="cast_mirror_codec_demoted"><xliff:g id="codec" example="H.265">%1$s</xliff:g> failed on this TV. Re‑pair to try again.</string>
     <!-- Error when video encoder setup fails; retrying may select another codec. -->
     <string name="cast_mirror_codec_config_failed">Video setup failed. Try again to use another codec.</string>
     <!-- Error when no video reaches the TV after mirroring starts; deliberately does not blame a specific codec. -->
@@ -118,7 +118,7 @@
     <string name="cast_notification_channel_desc">Shown while a cast session is open</string>
     <!-- STRING SCREENSHOT EXCEPTION: foreground service notification title rendered by SystemUI -->
     <!-- Foreground notification title; %1$s = TV name. Casting to = sending the phone screen/media to that TV. -->
-    <string name="cast_notification_title">Casting to %1$s</string>
+    <string name="cast_notification_title">Casting to <xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g></string>
     <!-- STRING SCREENSHOT EXCEPTION: foreground service notification body rendered by SystemUI -->
     <!-- Foreground notification body while connecting to the television. -->
     <string name="cast_notification_text_connecting">Connecting</string>
@@ -139,7 +139,7 @@
     <!-- System permission description in the manifest: send video and audio to a TV paired with MA Cast. -->
     <string name="cast_stream_content_permission_desc">Send video and audio to a TV paired with MA Cast.</string>
     <!-- Picker title when another app sends named content; %1$s = content label. Cast (verb) = send it to a TV. -->
-    <string name="cast_picker_title">Cast %1$s to</string>
+    <string name="cast_picker_title">Cast <xliff:g id="content_label" example="Vacation Video">%1$s</xliff:g> to</string>
     <!-- Picker title with no content name: choose a television to receive the cast. -->
     <string name="cast_picker_title_generic">Choose a television</string>
 

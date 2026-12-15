@@ -279,7 +279,7 @@
     <!-- Used in DeparturesSheet: cached-board notice when live fetch fails. -->
     <string name="transit_departures_stale">Live departures unavailable — showing cached</string>
     <!-- Used in DeparturesSheet: cached-board notice with last update time; %1$s=time. -->
-    <string name="transit_departures_stale_at">Live unavailable — updated %1$s</string>
+    <string name="transit_departures_stale_at">Live unavailable — updated <xliff:g id="time" example="2:15 PM">%1$s</xliff:g></string>
     <!-- Used in DeparturesSheet: title when departures cannot be loaded at all. -->
     <string name="transit_departures_unavailable_title">Departures unavailable</string>
     <!-- Used in DeparturesSheet: explanation for unavailable departures, check connection. -->
@@ -287,32 +287,32 @@
     <!-- Used in DeparturesSheet: retry button for unavailable departures; 'Retry' (verb). -->
     <string name="transit_departures_retry">Retry</string>
     <!-- Used in DepartureList: platform/track label; %1$s=platform number/name (station platform, not OS). -->
-    <string name="transit_platform">Platform %1$s</string>
+    <string name="transit_platform">Platform <xliff:g id="platform" example="4B">%1$s</xliff:g></string>
     <!-- Used in DepartureList/TripSheet: label for a cancelled departure/trip (adj.). -->
     <string name="transit_cancelled">Cancelled</string>
     <!-- Used in DepartureList/TripSheet: departure due now; 'Now'=departing now (adverb). -->
     <string name="transit_now">Now</string>
     <!-- Used in DepartureList: minutes until departure; %1$d=whole minutes. -->
-    <string name="transit_minutes">%1$d min</string>
+    <string name="transit_minutes"><xliff:g id="minutes" example="5">%1$d</xliff:g> min</string>
     <!-- Used in DepartureList/TripSheet: departure left minutes ago; %1$d=minutes since departure. -->
-    <string name="transit_minutes_ago">%1$d min ago</string>
+    <string name="transit_minutes_ago"><xliff:g id="minutes" example="2">%1$d</xliff:g> min ago</string>
     <!-- Used in DepartureList: delay shown as minutes late; %1$d=positive minutes late. -->
-    <string name="transit_late_minutes">%1$d min late</string>
+    <string name="transit_late_minutes"><xliff:g id="minutes" example="4">%1$d</xliff:g> min late</string>
     <!-- Used in DepartureList: early departure as minutes early; %1$d=positive minutes early. -->
-    <string name="transit_early_minutes">%1$d min early</string>
+    <string name="transit_early_minutes"><xliff:g id="minutes" example="2">%1$d</xliff:g> min early</string>
     <!-- Used in RouteAlternatives: line direction toward headsign; %1$s=headsign/destination. -->
-    <string name="transit_towards">Towards %1$s</string>
+    <string name="transit_towards">Towards <xliff:g id="destination" example="Downtown">%1$s</xliff:g></string>
     <!-- Used in RouteAlternatives (plurals): number of stops ridden; %1$d=stop count. -->
     <plurals name="transit_stop_count">
-        <item quantity="one">%1$d stop</item>
-        <item quantity="other">%1$d stops</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> stop</item>
+        <item quantity="other"><xliff:g id="count" example="6">%1$d</xliff:g> stops</item>
     </plurals>
     <!-- Used in RouteAlternatives: joins headsign and stop count; %1$s=headsign, %2$s=stops text. -->
-    <string name="transit_detail_separator">%1$s · %2$s</string>
+    <string name="transit_detail_separator"><xliff:g id="headsign" example="Towards Downtown">%1$s</xliff:g> · <xliff:g id="stops" example="6 stops">%2$s</xliff:g></string>
     <!-- Used in OfflineRouterRouteBuilder (plurals): walk leg duration; %1$d=whole minutes. -->
     <plurals name="maneuver_walk_minutes">
-        <item quantity="one">Walk %1$d min</item>
-        <item quantity="other">Walk %1$d min</item>
+        <item quantity="one">Walk <xliff:g id="minutes" example="1">%1$d</xliff:g> min</item>
+        <item quantity="other">Walk <xliff:g id="minutes" example="5">%1$d</xliff:g> min</item>
     </plurals>
     <!-- Used in RegionalUnits: duration wording for a journey under one minute. -->
     <string name="duration_under_a_minute">less than a minute</string>

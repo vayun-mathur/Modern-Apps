@@ -111,7 +111,7 @@
     <!-- SleepDetailsPage: Label for Deep sleep stage. Adjective -->
     <string name="label_deep">Deep</string>
     <!-- SleepStageGraph: screen-reader summary of the stage graph. %1$s/%2$s = start/end time labels, %3$s = Awake duration, %4$s = REM duration, %5$s = Core duration, %6$s = Deep duration -->
-    <string name="sleep_stage_graph_summary">Sleep stage graph, %1$s to %2$s. Awake %3$s, REM %4$s, Core %5$s, Deep %6$s</string>
+    <string name="sleep_stage_graph_summary">Sleep stage graph, <xliff:g id="start_time" example="11:00 PM">%1$s</xliff:g> to <xliff:g id="end_time" example="7:00 AM">%2$s</xliff:g>. Awake <xliff:g id="awake_duration" example="25m">%3$s</xliff:g>, REM <xliff:g id="rem_duration" example="1h 45m">%4$s</xliff:g>, Core <xliff:g id="core_duration" example="4h 20m">%5$s</xliff:g>, Deep <xliff:g id="deep_duration" example="1h 30m">%6$s</xliff:g></string>
 
     <!-- BodyPage: Section header for body composition metrics. Noun phrase -->
     <string name="section_body_composition">Body Composition</string>
@@ -304,7 +304,7 @@
     <!-- AddVaccinationPage: Title when changing an existing record. Verb phrase -->
     <string name="edit_vaccination">Edit vaccination</string>
     <!-- MedicalPage: Confirm deleting one medical entry. %1$s = entry name; "record" here means a health record/entry, not to record (capture). -->
-    <string name="delete_record_confirm">Delete %1$s?</string>
+    <string name="delete_record_confirm">Delete <xliff:g id="record_name" example="Influenza vaccine">%1$s</xliff:g>?</string>
     <!-- MedicalPage: accessibility action mirroring the swipe-to-delete gesture. Verb phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (not visually rendered or captured) -->
     <string name="a11y_delete_vaccination">Delete vaccination</string>
@@ -390,7 +390,7 @@
     <!-- CatalogPickerPage: Shown when the reference catalogue is not bundled in this build. Sentence -->
     <string name="medication_catalog_absent">Catalog unavailable; type a name.</string>
     <!-- CatalogPickerPage: Action accepting the typed text rather than a catalogue entry, %1$s is what was typed -->
-    <string name="use_typed_name">Use “%1$s”</string>
+    <string name="use_typed_name">Use “<xliff:g id="typed_name" example="Ibuprofen">%1$s</xliff:g>”</string>
     <!-- CatalogPickerPage: Marks a vaccine code the CDC has retired. Adjective -->
     <string name="cvx_retired">Retired code</string>
     <!-- BarChartDetails / MedicalPage: Range header for a chart or health-record group. %1$s = start date, %2$s = end date; "record" here means a health entry, not to capture. -->
@@ -533,7 +533,7 @@
     <!-- LabImportReviewPage: Badge for a lab test not yet in the catalogue. Noun phrase; "test" here means a laboratory test, not an exam or trial. -->
     <string name="lab_import_new_test">New test</string>
     <!-- LabImportReviewPage / AddLabResultPage: Source line for an extracted result. %1$d = PDF page; "import" here means brought in from a file, not important. -->
-    <string name="lab_import_from_pdf">PDF import · page %1$d</string>
+    <string name="lab_import_from_pdf">PDF import · page <xliff:g id="page_number" example="2">%1$d</xliff:g></string>
     <!-- AddLabResultPage: Section heading for the PDF a lab result came from. Noun phrase; "source" here means the originating file, not a sauce or spring. -->
     <string name="lab_import_source_pdf">Source PDF</string>
     <!-- AddLabResultPage: Button to open the source PDF. Verb phrase; "view" here means open/display the file, not an opinion. -->

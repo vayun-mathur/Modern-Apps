@@ -209,7 +209,7 @@
     <!-- UserPage: Auto-toggle dropdown option for never / disabled -->
     <string name="auto_toggle_never">Never</string>
     <!-- UserPage: Auto-toggle dropdown option that flips sharing when you arrive at a saved place. %1$s = place name, e.g. Home -->
-    <string name="arrival_at">Arrival at %1$s</string>
+    <string name="arrival_at">Arrival at <xliff:g id="place_name" example="Home">%1$s</xliff:g></string>
     <!-- MainPage map overlay: Title when in history mode. %1$s = selected user name, e.g. Alice "title" here means a heading/title text, not a job title or title deed. -->
     <string name="history_title">History: <xliff:g id="person_name" example="Alice">%1$s</xliff:g></string>
     <!-- HistoryScrubber: Button label to step back 5 minutes. Verb with duration -->
@@ -355,9 +355,9 @@
     <!-- SecurityCode: user sees or taps "Security Code"; "title" here means a heading/title text, not a job title or title deed. -->
     <string name="security_code_title">Security Code</string>
     <!-- SecurityCode: user sees or taps "Compare this code with the one on %1$s\'s device: %2$s". -->
-    <string name="security_code_body">Compare this code with the one on %1$s\'s device: %2$s</string>
+    <string name="security_code_body">Compare this code with the one on <xliff:g id="person_name" example="Alice">%1$s</xliff:g>\'s device: <xliff:g id="security_code" example="123456">%2$s</xliff:g></string>
     <!-- SecurityCode: user sees or taps "%1$s\'s key isn\'t available yet. Try again once they\'ve sh". -->
-    <string name="security_code_unavailable">%1$s\'s key isn\'t available yet. Try again once they\'ve shared their location.</string>
+    <string name="security_code_unavailable"><xliff:g id="person_name" example="Alice">%1$s</xliff:g>\'s key isn\'t available yet. Try again once they\'ve shared their location.</string>
     <!-- PersonDetailSheet: user sees or taps "Delete person"; "delete" here means permanently delete. -->
     <string name="delete_person">Delete person</string>
     <!-- OutdatedPeer: user sees or taps "Update needed"; "title" here means a heading/title text, not a job title or title deed. -->
@@ -411,11 +411,11 @@
     <!-- MapView: user sees or taps "Your watch"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="your_watch">Your watch</string>
     <!-- WatchDeviceCard: user sees or taps "Watch location %1$s"; "watch" here means a wristwatch / watch face, not to watch video. -->
-    <string name="watch_device_location">Watch location %1$s</string>
+    <string name="watch_device_location">Watch location <xliff:g id="location" example="Home">%1$s</xliff:g></string>
     <!-- WatchDeviceCard: user sees or taps "No location yet"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="watch_device_no_location">No location yet</string>
     <!-- WatchDeviceCard: user sees or taps "Watch battery %1$d%%"; "watch" here means a wristwatch / watch face, not to watch video. -->
-    <string name="watch_device_battery">Watch battery %1$d%%</string>
+    <string name="watch_device_battery">Watch battery <xliff:g id="battery_level" example="85">%1$d</xliff:g>%%</string>
     <!-- WatchDeviceCard: user sees or taps "Ring watch"; "ring" here means make a phone/watch ring (sound), not a finger ring. -->
     <string name="ring_watch">Ring watch</string>
     <!-- WearPeople: user sees or taps "Ring phone"; "ring" here means make a phone/watch ring (sound), not a finger ring. -->

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name / top-bar title on HubPicker, Hub and Loading screens. "Home" here means smart-home control, not a phone home screen. -->
     <string name="app_name">Home</string>
 
@@ -22,7 +22,7 @@
     <!-- HubPicker section label for the remembered most-recent hub from HomePrefs. -->
     <string name="picker_last_hub">Last hub</string>
     <!-- HubPicker/TvHubPicker hub row warning. %1$d=found protocol version, %2$d=required version. -->
-    <string name="picker_incompatible">Protocol v%1$d (needs v%2$d)</string>
+    <string name="picker_incompatible">Protocol v<xliff:g id="found_version" example="1">%1$d</xliff:g> (needs v<xliff:g id="required_version" example="2">%2$d</xliff:g>)</string>
 
     <!-- HubSetupScreen title for BLE provisioning of a new hub. "Set up hub" here means first-time Wi-Fi provisioning, not settings. -->
     <string name="setup_title">Set up hub</string>
@@ -45,7 +45,7 @@
     <!-- HubSetupScreen label on the already-chosen hub row. "Selected" here means the chosen hub, not selected text. -->
     <string name="setup_selected_label">Selected</string>
     <!-- HubWifiFormSection header for the chosen hub. %1$s=hub name. -->
-    <string name="setup_selected">Selected: %1$s</string>
+    <string name="setup_selected">Selected: <xliff:g id="hub_name" example="MA-Hub-1a2b">%1$s</xliff:g></string>
     <!-- HubWifiForm/Commission Wi-Fi form label. "Wi-Fi name (SSID)" here means the router network name, not a hub/device name. -->
     <string name="setup_ssid_label">Wi-Fi name (SSID)</string>
     <!-- HubWifiForm/Commission password label; empty means open network. "password" here means Wi-Fi password, not an account password. -->
@@ -82,11 +82,11 @@
     <!-- HubScreen device-group header for devices with no room. "Other devices" here means unassigned devices, not other hubs. -->
     <string name="hub_unassigned_room">Other devices</string>
     <!-- HubScreen hub-health line. %1$d=Thread channel, %2$s=Thread state. "Thread" here means the Thread mesh protocol, not a message thread. -->
-    <string name="hub_thread_active">Thread ch %1$d · %2$s</string>
+    <string name="hub_thread_active">Thread ch <xliff:g id="channel" example="15">%1$d</xliff:g> · <xliff:g id="state" example="leader">%2$s</xliff:g></string>
     <!-- HubScreen hub-health line when Thread mesh is inactive. "Thread" here means the Thread mesh protocol, not a message thread. -->
     <string name="hub_thread_inactive">Thread inactive</string>
     <!-- HubScreen hub-health line. %1$s=hub firmware version string. -->
-    <string name="hub_firmware">Firmware %1$s</string>
+    <string name="hub_firmware">Firmware <xliff:g id="firmware_version" example="1.2.0">%1$s</xliff:g></string>
 
     <!-- DeviceScreen/TvDeviceScreen fallback title when the device name is missing. "Device" here means a Matter device, not this phone/TV. -->
     <string name="device_title">Device</string>
@@ -101,13 +101,13 @@
     <!-- DeviceControls/AutomationEditor slider label for LevelControl. "Level" here means brightness/output 0-254, not a floor or difficulty. -->
     <string name="device_level">Level</string>
     <!-- HomeDeviceIcon device-card summary. %1$d=Matter level 0-254. "Level" here means brightness/output, not a floor. -->
-    <string name="device_level_short">Level %1$d</string>
+    <string name="device_level_short">Level <xliff:g id="level" example="128">%1$d</xliff:g></string>
     <!-- DeviceControls/TvDevice slider value. %1$d=Matter level 0-254. "Level" here means brightness/output, not a floor. -->
-    <string name="device_level_value">Level %1$d of 254</string>
+    <string name="device_level_value">Level <xliff:g id="level" example="128">%1$d</xliff:g> of 254</string>
     <!-- DeviceControls label for ColorControl temperature slider. "Color temperature" here means white warmth in kelvin, not weather. -->
     <string name="device_color_temp">Color temperature</string>
     <!-- DeviceControls color-temperature value. %1$d=kelvin. "K" here means kelvin, not potassium or 1,000. -->
-    <string name="device_color_temp_value">%1$d K</string>
+    <string name="device_color_temp_value"><xliff:g id="kelvin" example="3000">%1$d</xliff:g> K</string>
     <!-- DeviceControls/TvDevice label for DoorLock cluster. "Lock" here means a door lock, not a screen lock or lock icon. -->
     <string name="device_lock">Lock</string>
     <!-- DeviceControls/HomeDeviceIcon/TvDevice lock state. "Locked" here means the door lock is engaged, not a locked phone/account. -->
@@ -135,7 +135,7 @@
     <!-- DeviceManagement button opening a multi-admin sharing window. "Share" here means grant another controller access, not a share sheet. -->
     <string name="device_share">Share device</string>
     <!-- DeviceManagement sharing-code text. %1$s=manual pairing code. "Sharing code" here means a Matter commissioning code, not source code. -->
-    <string name="device_share_manual">Sharing code: %1$s</string>
+    <string name="device_share_manual">Sharing code: <xliff:g id="pairing_code" example="3497-011-2332">%1$s</xliff:g></string>
     <!-- DeviceManagement destructive button decommissioning the device. "Remove" here means unpair from the hub, not just hide from the list. -->
     <string name="device_remove">Remove device</string>
     <!-- DeviceDetailPlaceholder (two-pane) title before selection. "Select a device" here means tap/choose one, not select text. -->
@@ -154,7 +154,7 @@
     <!-- DeviceScreen button starting Matter commissioning. "Commission" here means pair/provision a Matter device, not order or pay. -->
     <string name="matter_commission">Commission device</string>
     <!-- DeviceScreen device-info line. %1$d=Matter vendor ID, %2$d=product ID. -->
-    <string name="matter_vendor_product">Vendor %1$d · Product %2$d</string>
+    <string name="matter_vendor_product">Vendor <xliff:g id="vendor_id" example="65521">%1$d</xliff:g> · Product <xliff:g id="product_id" example="32769">%2$d</xliff:g></string>
     <!-- CommissionScreen title. "Add device" here means commission a new Matter device, not arithmetic addition. -->
     <string name="matter_code_title">Add device</string>
     <!-- CommissionScreen instructions for entering a Matter QR/manual pairing code. -->
@@ -208,7 +208,7 @@
     <!-- AutomationsScreen fallback label when only the BSSID is known. "Home access point" here means the Wi-Fi AP, not a doorway. -->
     <string name="auto_network_bssid_only">Home access point</string>
     <!-- AutomationsScreen current-network line. %1$s=current SSID/BSSID label. -->
-    <string name="auto_current_network">Current Wi-Fi: %1$s</string>
+    <string name="auto_current_network">Current Wi-Fi: <xliff:g id="network_name" example="HomeWiFi">%1$s</xliff:g></string>
     <!-- AutomationsScreen current-network value when off Wi-Fi. "not on Wi-Fi" here means not connected, not physically on top. -->
     <string name="auto_current_none">not on Wi-Fi</string>
     <!-- AutomationsScreen button marking current Wi-Fi as home. "home" here means the dwelling network, not the app home screen. -->
@@ -224,15 +224,15 @@
     <!-- AutomationsScreen button adding a home network. "Add" here means register the network, not arithmetic addition. -->
     <string name="auto_add_network">Add network</string>
     <!-- AutomationsScreen remove-network content description. %1$s=network label. "Remove" here means un-designate as home, not delete Wi-Fi. -->
-    <string name="auto_delete_network">Remove %1$s</string>
+    <string name="auto_delete_network">Remove <xliff:g id="network_name" example="HomeWiFi">%1$s</xliff:g></string>
     <!-- AutomationsScreen rules section header. "Rules" here means user automation rules, not laws/regulations. -->
     <string name="auto_rules_title">Rules</string>
     <!-- AutomationsScreen button opening the rule editor. "Add rule" here means create an automation, not add a regulation. -->
     <string name="auto_add_rule">Add rule</string>
     <!-- AutomationsScreen delete-rule content description. %1$s=rule name. "Delete" here means remove the automation rule permanently. -->
-    <string name="auto_delete_rule">Delete %1$s</string>
+    <string name="auto_delete_rule">Delete <xliff:g id="rule_name" example="Lights on">%1$s</xliff:g></string>
     <!-- AutomationsScreen enable/disable switch description. %1$s=rule name. "Enable" here means turn the rule on, not grant permission. -->
-    <string name="auto_toggle_rule">Enable %1$s</string>
+    <string name="auto_toggle_rule">Enable <xliff:g id="rule_name" example="Lights on">%1$s</xliff:g></string>
     <!-- AutomationsScreen empty state when no automation rules exist yet. -->
     <string name="auto_rules_empty">No rules yet.</string>
     <!-- AutomationEditor trigger option. "arrive home" here means the phone joins home Wi-Fi at the dwelling, not opening the app. -->

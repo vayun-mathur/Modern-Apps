@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Used in app launcher / CodeLoadingScreen title. "Code" here means source-code editor app, not a secret code. -->
     <string name="app_name">Code</string>
     <!-- Used in EditorBody/FileTreePane open-folder action. -->
@@ -23,7 +23,7 @@
     <!-- Used in FileTreePane/CodeDialogEntries create folder. -->
     <string name="new_folder">New folder</string>
     <!-- Used in DeleteNodeDialog title. -->
-    <string name="delete_title">Delete \"%1$s\"?</string>
+    <string name="delete_title">Delete \"<xliff:g id="name" example="Main.kt">%1$s</xliff:g>\"?</string>
     <!-- Used in DeleteNodeDialog body. -->
     <string name="delete_message">This cannot be undone.</string>
     <!-- Used in SettingsContent appearance section. -->
@@ -157,7 +157,7 @@
     <!-- Used in PreviewPage empty state. "Preview" here means file render preview, not a film preview. -->
     <string name="preview_no_file">Open a file to preview.</string>
     <!-- Used in PreviewPage unsupported-type message. -->
-    <string name="preview_unsupported">No preview for %1$s files.</string>
+    <string name="preview_unsupported">No preview for <xliff:g id="language" example="Kotlin">%1$s</xliff:g> files.</string>
     <!-- Used in EditorToolbar editor command. -->
     <string name="format_document">Format document</string>
     <!-- Used in EditorToolbar/CodeDialogEntries quick-open. -->
@@ -239,17 +239,17 @@
     <!-- Used in EditorFileTreeOps error message. -->
     <string name="error_open_folder">Could not open folder</string>
     <!-- Used in EditorFileTreeOps/SaveOps error message. -->
-    <string name="error_open_file">Could not open \"%1$s\"</string>
+    <string name="error_open_file">Could not open \"<xliff:g id="file_name" example="Main.kt">%1$s</xliff:g>\"</string>
     <!-- Used in EditorSaveOps error message. -->
-    <string name="error_save_file">Could not save \"%1$s\"</string>
+    <string name="error_save_file">Could not save \"<xliff:g id="file_name" example="Main.kt">%1$s</xliff:g>\"</string>
     <!-- Used in EditorFileTreeOps error message. -->
-    <string name="error_create_file">Could not create file \"%1$s\"</string>
+    <string name="error_create_file">Could not create file \"<xliff:g id="file_name" example="Main.kt">%1$s</xliff:g>\"</string>
     <!-- Used in EditorFileTreeOps error message. -->
-    <string name="error_create_folder">Could not create folder \"%1$s\"</string>
+    <string name="error_create_folder">Could not create folder \"<xliff:g id="folder_name" example="src">%1$s</xliff:g>\"</string>
     <!-- Used in EditorFileTreeOps error message. -->
-    <string name="error_rename">Could not rename to \"%1$s\"</string>
+    <string name="error_rename">Could not rename to \"<xliff:g id="new_name" example="App.kt">%1$s</xliff:g>\"</string>
     <!-- Used in EditorFileTreeOps error message. -->
-    <string name="error_delete">Could not delete \"%1$s\"</string>
+    <string name="error_delete">Could not delete \"<xliff:g id="name" example="Main.kt">%1$s</xliff:g>\"</string>
     <!-- Used in EditorFileTreeOps unsafe-location error. -->
     <string name="error_unsafe_uri">Cannot open this file location</string>
     <!-- Used in EditorPage no-picker error. -->
@@ -265,11 +265,11 @@
     <!-- Used in FindBar close button. -->
     <string name="close_find_bar">Close find bar</string>
     <!-- Used in EditorToolbar tab close CD. -->
-    <string name="close_tab_cd">Close %1$s</string>
+    <string name="close_tab_cd">Close <xliff:g id="tab_name" example="Main.kt">%1$s</xliff:g></string>
     <!-- Used in SplitEditors close CD. -->
     <string name="close_split_view">Close split view</string>
     <!-- Used in EditorToolbar diagnostics CD. -->
-    <string name="problems_summary_cd">%1$d errors, %2$d warnings</string>
+    <string name="problems_summary_cd"><xliff:g id="error_count" example="2">%1$d</xliff:g> errors, <xliff:g id="warning_count" example="5">%2$d</xliff:g> warnings</string>
     <!-- Used in EditorToolbar unsaved-tab CD/state. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription (not visually rendered) -->
     <string name="unsaved_changes">Unsaved changes</string>
@@ -288,9 +288,9 @@
     <!-- Used in GitContent dismiss-error CD. -->
     <string name="dismiss_error">Dismiss error</string>
     <!-- Used in GitContent stage-file CD. -->
-    <string name="git_stage_file_cd">Stage %1$s</string>
+    <string name="git_stage_file_cd">Stage <xliff:g id="file_name" example="Main.kt">%1$s</xliff:g></string>
     <!-- Used in GitContent unstage-file CD. -->
-    <string name="git_unstage_file_cd">Unstage %1$s</string>
+    <string name="git_unstage_file_cd">Unstage <xliff:g id="file_name" example="Main.kt">%1$s</xliff:g></string>
     <!-- Used in TerminalPage/EditorPage CD. -->
     <string name="terminal_restart_cd">Restart terminal</string>
     <!-- Used in TerminalPage/EditorPage CD. "Clear" here means erase terminal output, not transparent or make clear (explain). -->
@@ -300,9 +300,9 @@
     <!-- Used in EditorPage hide-terminal CD. -->
     <string name="terminal_close_cd">Hide terminal</string>
     <!-- Used in SnippetsContent edit CD. -->
-    <string name="edit_snippet_cd">Edit %1$s</string>
+    <string name="edit_snippet_cd">Edit <xliff:g id="snippet_name" example="fori">%1$s</xliff:g></string>
     <!-- Used in SnippetsContent delete CD. -->
-    <string name="delete_snippet_cd">Delete %1$s</string>
+    <string name="delete_snippet_cd">Delete <xliff:g id="snippet_name" example="fori">%1$s</xliff:g></string>
     <!-- Used in FolderBrowserContent parent CD. -->
     <string name="parent_folder">Parent folder</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->

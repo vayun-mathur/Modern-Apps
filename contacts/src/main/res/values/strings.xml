@@ -321,7 +321,7 @@
     <string name="sim_name_or_phone_required">Enter a name or phone number</string>
 
     <!-- Contact rows and account picker in SimContacts: storage label naming the SIM card slot. %1$d is the 1-based slot number. -->
-    <string name="sim_slot_label">SIM %1$d</string>
+    <string name="sim_slot_label">SIM <xliff:g id="slot" example="1">%1$d</xliff:g></string>
 
     <!-- EditContactPage: error toast when saving the contact (person entry) fails. Save means store the changes. -->
     <string name="save_failed">Save failed</string>

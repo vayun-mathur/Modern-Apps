@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App/launcher name. "Speech" here means speech services (recognition + synthesis), not a formal address or speech as in a talk. -->
     <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label only, never rendered in Compose UI -->
     <string name="app_name">Speech</string>
@@ -24,7 +24,7 @@
     <!-- Button that plays a sample utterance in the chosen voice. "Speak sample" here means synthesise an example sentence aloud. -->
     <string name="speak_sample">Speak sample</string>
     <!-- Recognition test result line; %1$s = transcribed text. "Heard" here means what the recogniser picked up, past sense of hear. -->
-    <string name="heard">Heard: %1$s</string>
+    <string name="heard">Heard: <xliff:g id="transcript" example="Hello world">%1$s</xliff:g></string>
     <!-- Warning card title when speech models appear missing. "Install" here is the app installation (noun), not the install action. -->
     <string name="broken_install_title">Install looks damaged</string>
     <!-- Warning card body advising reinstall to restore models. "Speech models" here means on-device recognition/synthesis model files. -->
@@ -53,7 +53,7 @@
     <!-- Recognition test error when RECORD_AUDIO is missing. "Permission needed" here means the microphone permission must be granted. -->
     <string name="status_mic_permission_needed">Microphone permission needed.</string>
     <!-- Generic recognition error status; %1$d = error code. "Error" here means a recogniser failure code, shown in parentheses. -->
-    <string name="status_error">Error (%1$d)</string>
+    <string name="status_error">Error (<xliff:g id="error_code" example="7">%1$d</xliff:g>)</string>
     <!-- TTS test error when no voices are available. "Voices" here means synthetic TTS voices, not human voices or votes. -->
     <string name="status_voices_unavailable">Voices unavailable.</string>
     <!-- TTS test status while the engine/voices load. "Loading" here means waiting for the TTS engine to initialise. -->

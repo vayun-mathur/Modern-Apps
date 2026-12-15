@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name: launcher label (AndroidManifest), top bars in ShareSendPage/ShareLoadingScreen, Share action in done notification. 'Share' = send files nearby. -->
     <string name="app_name">Share</string>
     <!-- Direct Share shortcut label in ShareShortcuts.publish; shown in the system share-sheet direct-share row. -->
@@ -44,8 +44,8 @@
     <!-- Incoming-request notification body in ShareReceiveNotifier; %1$d = file count from the sender. 'Send' = transfer to this device. -->
     <!-- STRING SCREENSHOT EXCEPTION: incoming-transfer notification body rendered by Android system shade -->
     <plurals name="share_wants_to_send">
-        <item quantity="one">Wants to send %1$d file</item>
-        <item quantity="other">Wants to send %1$d files</item>
+        <item quantity="one">Wants to send <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
+        <item quantity="other">Wants to send <xliff:g id="count" example="3">%1$d</xliff:g> files</item>
     </plurals>
     <!-- Incoming-request notification body in ShareReceiveNotifier when the file count is unknown (text/link announcement). -->
     <!-- STRING SCREENSHOT EXCEPTION: incoming-transfer notification body rendered by Android system shade -->
@@ -61,12 +61,12 @@
     <string name="share_receiving">Receiving…</string>
     <!-- Receiving progress subtext in ShareReceiveNotifier; %1$d KB received of %2$d KB total. -->
     <!-- STRING SCREENSHOT EXCEPTION: receiving-progress notification subtext rendered by Android system shade -->
-    <string name="share_progress_kb">%1$d KB / %2$d KB</string>
+    <string name="share_progress_kb"><xliff:g id="received_kb" example="128">%1$d</xliff:g> KB / <xliff:g id="total_kb" example="512">%2$d</xliff:g> KB</string>
     <!-- Done notification body in ShareReceiveNotifier; %1$d = number of files received. -->
     <!-- STRING SCREENSHOT EXCEPTION: completed-transfer notification body rendered by Android system shade -->
     <plurals name="share_received_count">
-        <item quantity="one">Received %1$d file</item>
-        <item quantity="other">Received %1$d files</item>
+        <item quantity="one">Received <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
+        <item quantity="other">Received <xliff:g id="count" example="3">%1$d</xliff:g> files</item>
     </plurals>
     <!-- Failure notification title/body in ShareReceiveNotifier when an incoming transfer fails. -->
     <!-- STRING SCREENSHOT EXCEPTION: failed-transfer notification title/body rendered by Android system shade -->
@@ -77,14 +77,14 @@
     <!-- Toast in ShareSaveActivity after saving copies; %1$d = files saved. 'Save' = write a copy to user-chosen storage. -->
     <!-- STRING SCREENSHOT EXCEPTION: system Toast in headless ShareSaveActivity trampoline with no Compose UI -->
     <plurals name="share_save_succeeded">
-        <item quantity="one">Saved %1$d file</item>
-        <item quantity="other">Saved %1$d files</item>
+        <item quantity="one">Saved <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
+        <item quantity="other">Saved <xliff:g id="count" example="3">%1$d</xliff:g> files</item>
     </plurals>
     <!-- Toast in ShareSaveActivity when saving copies fails; %1$d = files not saved. 'Save' = write a copy to storage. -->
     <!-- STRING SCREENSHOT EXCEPTION: system Toast in headless ShareSaveActivity trampoline with no Compose UI -->
     <plurals name="share_save_failed">
-        <item quantity="one">Could not save %1$d file</item>
-        <item quantity="other">Could not save %1$d files</item>
+        <item quantity="one">Could not save <xliff:g id="count" example="1">%1$d</xliff:g> file</item>
+        <item quantity="other">Could not save <xliff:g id="count" example="3">%1$d</xliff:g> files</item>
     </plurals>
 
     <!-- Quick Settings tile -->
@@ -111,11 +111,11 @@
     <string name="share_no_files_selected">No files selected</string>
     <!-- Outgoing-files heading in OutgoingFilesCard and SharePopupSheet; %1$d = chosen file count. -->
     <plurals name="share_files_selected">
-        <item quantity="one">%1$d file selected</item>
-        <item quantity="other">%1$d files selected</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file selected</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files selected</item>
     </plurals>
     <!-- Overflow line in OutgoingFilesCard and SharePopupSheet; %1$d = files beyond the preview list. -->
-    <string name="share_more_files">+%1$d more</string>
+    <string name="share_more_files">+<xliff:g id="count" example="2">%1$d</xliff:g> more</string>
     <!-- Button in OutgoingFilesCard when the list is empty; opens the picker to choose files to send. -->
     <string name="share_pick_files">Pick files</string>
     <!-- Button in OutgoingFilesCard when files are already chosen; opens the picker to add more files. -->
@@ -129,13 +129,13 @@
     <!-- Device-row subtitle in DeviceRow while a discovered device has no network address yet. -->
     <string name="share_waiting_for_address">Waiting for network…</string>
     <!-- TransferCard heading; %1$s = destination device name. 'Sending to' = transferring files to that device. -->
-    <string name="share_sending_to">Sending to %1$s</string>
+    <string name="share_sending_to">Sending to <xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g></string>
     <!-- TransferCard live status while handshaking with the destination device. -->
     <string name="share_connecting">Connecting…</string>
     <!-- TransferCard live status while the recipient has not yet accepted the transfer. -->
     <string name="share_waiting_for_accept">Waiting for recipient to accept…</string>
     <!-- TransferCard live status while sending; %1$d = kilobytes sent so far. -->
-    <string name="share_sending_kb">Sending… %1$d KB</string>
+    <string name="share_sending_kb">Sending… <xliff:g id="sent_kb" example="256">%1$d</xliff:g> KB</string>
     <!-- TransferCard success status after files are sent. 'Sent' = delivered to the nearby device. -->
     <string name="share_sent">Sent</string>
     <!-- Failure message in TransferCard and ShareViewModel when sending fails; fallback when there is no native reason. -->
@@ -159,13 +159,13 @@
     <!-- Device-row transport label in DeviceRow for Apple AirDrop discovery. -->
     <string name="share_source_airdrop">AirDrop</string>
     <!-- AppMessages status in ShareViewModel; %1$s = AirDrop recipient name awaiting accept. -->
-    <string name="share_airdrop_waiting">Waiting for %1$s to accept…</string>
+    <string name="share_airdrop_waiting">Waiting for <xliff:g id="recipient_name" example="Alice's iPhone">%1$s</xliff:g> to accept…</string>
     <!-- AppMessages success in ShareViewModel; %1$s = AirDrop recipient name. 'Sent' = delivered via AirDrop. -->
-    <string name="share_airdrop_sent">Sent to %1$s</string>
+    <string name="share_airdrop_sent">Sent to <xliff:g id="recipient_name" example="Alice's iPhone">%1$s</xliff:g></string>
     <!-- AppMessages status in ShareViewModel; %1$s = device that refused the AirDrop transfer. -->
-    <string name="share_airdrop_declined">%1$s declined</string>
+    <string name="share_airdrop_declined"><xliff:g id="device_name" example="Alice's iPhone">%1$s</xliff:g> declined</string>
     <!-- AppMessages error in ShareViewModel; %1$s = AirDrop failure reason. -->
-    <string name="share_airdrop_failed">AirDrop failed: %1$s</string>
+    <string name="share_airdrop_failed">AirDrop failed: <xliff:g id="reason" example="Connection lost">%1$s</xliff:g></string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <!-- Button/notification action in TransferCard and ShareReceiveNotifier. 'Cancel' = abort the in-progress transfer, not merely close the card. -->
     <string name="cancel">Cancel</string>

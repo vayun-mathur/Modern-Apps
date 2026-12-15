@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- AndroidManifest: user sees or taps "Shop"; "shop" here means a shop/store, not to shop (verb). -->
     <string name="app_name">Shop</string>
     <!-- Navigation: user sees or taps "Search"; "search" here means look up by typing a query (verb/noun for the search action), not a physical search of a place. -->
@@ -11,7 +11,7 @@
     <!-- SearchScreen: initial state before any search has run "search" here means look up by typing a query (verb/noun for the search action), not a physical search of a place. -->
     <string name="search_initial_title">Find products</string>
     <!-- SearchScreen: no-results message echoing the submitted query. %1$s is the query -->
-    <string name="no_products_for_query">No matches for \"%1$s\"</string>
+    <string name="no_products_for_query">No matches for \"<xliff:g id="query" example="running shoes">%1$s</xliff:g>\"</string>
     <!-- SearchScreen: error state title; the stored error string is shown verbatim below it "search" here means look up by typing a query (verb/noun for the search action), not a -->
     <string name="search_failed">Search failed</string>
     <!-- Navigation: user sees or taps "Cart"; "cart" here means a shopping cart, not a horse cart. -->
@@ -55,13 +55,13 @@
     <!-- OrderTrackingWorker: user sees or taps "Canceled". -->
     <string name="tracking_canceled">Canceled</string>
     <!-- Orders: user sees or taps "Refunded %1$s". -->
-    <string name="tracking_refunded">Refunded %1$s</string>
+    <string name="tracking_refunded">Refunded <xliff:g id="amount" example="$12.50">%1$s</xliff:g></string>
     <!-- OrderTrackingWorker: user sees or taps "Delivery updates". -->
     <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name, never rendered in app Compose UI -->
     <string name="delivery_updates_channel">Delivery updates</string>
     <!-- OrderTrackingWorker: user sees or taps "%1$s order%2$s"; "order" here means a purchase order, not command or sequence order. -->
     <!-- STRING SCREENSHOT EXCEPTION: Android system notification title posted by OrderTrackingWorker, never rendered in app Compose UI -->
-    <string name="order_update_title">%1$s order%2$s</string>
+    <string name="order_update_title"><xliff:g id="store_name" example="Acme Store">%1$s</xliff:g> order<xliff:g id="order_label" example=" #1042">%2$s</xliff:g></string>
     <!-- ProductDetail: user sees or taps "Buy now". -->
     <string name="buy_now">Buy now</string>
     <!-- ProductDetail: user sees or taps "Add to cart"; "add" here means add/create an item, not add numbers (arithmetic). -->
@@ -71,18 +71,18 @@
     <!-- Product quantity stepper: accessibility label to increase quantity -->
     <string name="increase_quantity">Increase quantity</string>
     <!-- Product quantity stepper: accessibility label for the current quantity. %1$d = quantity -->
-    <string name="quantity_value">Quantity: %1$d</string>
+    <string name="quantity_value">Quantity: <xliff:g id="quantity" example="2">%1$d</xliff:g></string>
     <!-- Order row: item count. %1$d = number of items in the order "order" here means a purchase order, not command or sequence order. -->
     <plurals name="order_items">
-        <item quantity="one">%1$d item</item>
-        <item quantity="other">%1$d items</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> items</item>
     </plurals>
     <!-- CartScreen: section header fallback when a cart line has no store name "store" here means a shop/store, not to store/save data. -->
     <string name="unknown_store">Unknown store</string>
     <!-- CartScreen: checkout button when the cart spans multiple stores. %1$s is the store name "store" here means a shop/store, not to store/save data. -->
-    <string name="checkout_with_store">Checkout with %1$s</string>
+    <string name="checkout_with_store">Checkout with <xliff:g id="store_name" example="Acme Store">%1$s</xliff:g></string>
     <!-- CartScreen: cart line price summary. %1$s is the formatted unit price, %2$d is the quantity -->
-    <string name="price_times_quantity">%1$s × %2$d</string>
+    <string name="price_times_quantity"><xliff:g id="unit_price" example="$19.99">%1$s</xliff:g> × <xliff:g id="quantity" example="2">%2$d</xliff:g></string>
     <!-- CartScreen: message when a checkout continue URL is missing or not HTTPS -->
     <string name="payment_link_missing">Payment link unavailable</string>
     <!-- CartScreen: message when no installed app can open the payment page "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
@@ -92,7 +92,7 @@
     <!-- EmbeddedCheckoutScreen: button opening the merchant checkout in a browser instead "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="open_in_browser">Open in browser</string>
     <!-- EmbeddedCheckoutScreen: confirmation after the merchant reports checkout completion. %1$s is the store name "order" here means a purchase order, not command or sequence -->
-    <string name="order_placed_with_store">Order placed with %1$s</string>
+    <string name="order_placed_with_store">Order placed with <xliff:g id="store_name" example="Acme Store">%1$s</xliff:g></string>
     <!-- ProductScreen: refresh failure when the publishing store domain is missing; cart actions stay disabled "store" here means a shop/store, not to store/save data. -->
     <string name="product_domain_missing">Store domain missing</string>
     <!-- ProductScreen: refresh failure when the store no longer lists the exact variant; cart actions stay disabled -->
@@ -148,7 +148,7 @@
     <!-- ProfileScreen: confirmation after the profile is saved from the Profile tab -->
     <string name="profile_saved">Profile saved</string>
     <!-- SearchScreen: scope chip label for merchant-scoped results. %1$s is the store name "store" here means a shop/store, not to store/save data. -->
-    <string name="results_from_store">Results from %1$s</string>
+    <string name="results_from_store">Results from <xliff:g id="store_name" example="Acme Store">%1$s</xliff:g></string>
     <!-- SearchScreen: link-defaults prompt card title "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="open_store_links_title">Open store links in Shop</string>
     <!-- SearchScreen: link-defaults prompt card body. Keep the quoted button label in double quotes "tap" here means tap on screen, not a water tap/faucet. -->
@@ -166,23 +166,23 @@
     <!-- VariantPicker: button label to select a variant -->
     <string name="select_label">Select</string>
     <!-- OrdersScreen: order row summary. %1$s is the item-count text, %2$s is the formatted order total "order" here means a purchase order, not command or sequence order. -->
-    <string name="order_summary_format">%1$s · %2$s</string>
+    <string name="order_summary_format"><xliff:g id="item_count" example="2 items">%1$s</xliff:g> · <xliff:g id="total" example="$39.98">%2$s</xliff:g></string>
     <!-- LinkDefaults: message when no system settings activity can handle the link-defaults intent "open" here means open a file, link, screen or item, not in an open (not closed) -->
     <string name="settings_no_app">No app can open settings.</string>
     <!-- ProfileScreen: message when saving the encrypted profile fails "save" here means write/save to storage, not rescue someone. -->
     <string name="profile_save_failed">Couldn\'t save profile. Try again.</string>
     <!-- SearchScreen: TalkBack label for the dismissible store-scope chip. %1$s is the store name "clear" here means erase/remove what is shown or entered, not cloudless sky. -->
-    <string name="clear_store_filter">Clear store filter for %1$s</string>
+    <string name="clear_store_filter">Clear store filter for <xliff:g id="store_name" example="Acme Store">%1$s</xliff:g></string>
     <!-- ProductScreen: TalkBack label for a product gallery photo without alt text. %1$s = title, %2$d = index, %3$d = total -->
-    <string name="product_image_description">%1$s, photo %2$d of %3$d</string>
+    <string name="product_image_description"><xliff:g id="product_title" example="Canvas Tote">%1$s</xliff:g>, photo <xliff:g id="index" example="1">%2$d</xliff:g> of <xliff:g id="total" example="4">%3$d</xliff:g></string>
     <!-- CartScreen: TalkBack label for removing one product line. %1$s is the product title "remove" here means remove/delete an item, not move to another place. -->
-    <string name="remove_item_from_cart">Remove %1$s</string>
+    <string name="remove_item_from_cart">Remove <xliff:g id="product_title" example="Canvas Tote">%1$s</xliff:g></string>
     <!-- CartScreen: heading for the checkout summary card on wide screens "cart" here means a shopping cart, not a horse cart. -->
     <string name="cart_summary_title">Summary</string>
     <!-- VariantPicker: TalkBack label for selecting an available variant. %1$s = variant title, %2$s = formatted price -->
-    <string name="select_variant_description">Select %1$s, %2$s</string>
+    <string name="select_variant_description">Select <xliff:g id="variant_title" example="Medium / Blue">%1$s</xliff:g>, <xliff:g id="price" example="$24.00">%2$s</xliff:g></string>
     <!-- VariantPicker: TalkBack label for the currently selected variant. %1$s = variant title, %2$s = formatted price -->
-    <string name="selected_variant_description">%1$s, %2$s, selected</string>
+    <string name="selected_variant_description"><xliff:g id="variant_title" example="Medium / Blue">%1$s</xliff:g>, <xliff:g id="price" example="$24.00">%2$s</xliff:g>, selected</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="continue_label">Continue</string>
     <!-- Profile: user sees or taps "Email". -->

@@ -76,7 +76,7 @@
     <!-- Status suffix on dashboard and Limits app rows; adjective: the app is currently suspended/blocked by pause or timer. -->
     <string name="dashboard_app_paused">Paused</string>
     <!-- Status on a dashboard app row, where %1$s is the formatted limit duration; a daily usage allowance is set for that app. -->
-    <string name="dashboard_app_timer">Timer: %1$s</string>
+    <string name="dashboard_app_timer">Timer: <xliff:g id="limit_duration" example="30m">%1$s</xliff:g></string>
     <!-- AppDetails/Limits rows and the timer-picker option; no daily usage allowance is set, and choosing it removes an existing timer. -->
     <string name="timer_none">No timer</string>
 
@@ -87,9 +87,9 @@
     <!-- LimitsScreen introductory text under the title; tapping an app sets or changes its limit, and apps suspend when the limit is reached. -->
     <string name="limits_hint">Apps pause automatically when they reach their daily limit. Tap an app to set or change its limit.</string>
     <!-- LimitsScreen per-app row, %1$s is usage duration and %2$s is the daily limit, both today; usage means foreground time in that app. -->
-    <string name="limits_used_of">Used %1$s of %2$s today</string>
+    <string name="limits_used_of">Used <xliff:g id="used_duration" example="20m">%1$s</xliff:g> of <xliff:g id="limit_duration" example="1h">%2$s</xliff:g> today</string>
     <!-- LimitsScreen per-app row when no limit is set, %1$s is today's foreground usage duration for that app. -->
-    <string name="limits_used_today">Used %1$s today</string>
+    <string name="limits_used_today">Used <xliff:g id="used_duration" example="45m">%1$s</xliff:g> today</string>
 
     <!-- WindDownScreen weekday selector, split on commas; seven single-letter initials for Monday to Sunday in order, localised per letter. -->
     <!-- STRING SCREENSHOT EXCEPTION: Comma-delimited weekday initials split into seven individual FilterChip labels on WindDownScreen (rendered in 3-wind-down) -->
@@ -118,9 +118,9 @@
     <!-- WindDownScreen section heading for the one-off manual wind-down controls, as opposed to the recurring nightly schedule. Noun phrase. -->
     <string name="winddown_custom">Custom wind down</string>
     <!-- WindDownScreen manual wind-down button/row, %1$s is a duration such as 30 minutes; start wind-down now for that length of time. -->
-    <string name="winddown_for_duration">Wind down for %1$s</string>
+    <string name="winddown_for_duration">Wind down for <xliff:g id="duration" example="30 minutes">%1$s</xliff:g></string>
     <!-- WindDownScreen manual wind-down status, %1$s is the clock time it ends; wind-down is currently on until that time. -->
-    <string name="winddown_active_until">Wind down is on until %1$s</string>
+    <string name="winddown_active_until">Wind down is on until <xliff:g id="end_time" example="7:00 AM">%1$s</xliff:g></string>
     <!-- WindDownScreen button for a manual wind-down; verb phrase: end the current wind-down immediately, before its scheduled end. -->
     <string name="winddown_end_now">End now</string>
 
@@ -137,7 +137,7 @@
     <!-- UsageBarChart spoken accessibility description when there are no bars; 'usage' means foreground app-usage time, with no data to describe. -->
     <string name="a11y_chart_empty">Usage chart: no usage data.</string>
     <!-- UsageBarChart spoken summary, %1$s is the peak bar label, %2$s its duration, %3$s the average duration, all app-usage times. -->
-    <string name="a11y_chart_summary">Usage chart. Peak %1$s: %2$s. Average: %3$s.</string>
+    <string name="a11y_chart_summary">Usage chart. Peak <xliff:g id="peak_label" example="Tue">%1$s</xliff:g>: <xliff:g id="peak_duration" example="3h 20m">%2$s</xliff:g>. Average: <xliff:g id="average_duration" example="2h 10m">%3$s</xliff:g>.</string>
     <!-- UsageBarChart spoken description when bars exist but are all zero; no foreground app usage was recorded in this period. -->
     <string name="a11y_chart_zero">Usage chart: no recorded usage in this period.</string>
     <!-- DashboardSections app-row spoken click-action label for accessibility services; lower-case verb phrase meaning open that app's details. -->

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- AndroidManifest app label, also Settings > Apps; "Setup" is a noun, first-time device configuration, not the verb to set up. -->
     <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest app label shown only in system Settings, never in app Compose UI -->
     <string name="app_name">Setup</string>
@@ -89,7 +89,7 @@
     <!-- OemUnlockScreen secondary footer button after countdown and consent; continue setup keeping the bootloader unlocked. -->
     <string name="continue_without_locking">Continue unlocked</string>
     <!-- OemUnlockScreen secondary footer button during countdown; %d is seconds remaining. Same action as Continue unlocked. -->
-    <string name="continue_without_locking_timer">Continue unlocked (%d)</string>
+    <string name="continue_without_locking_timer">Continue unlocked (<xliff:g id="seconds" example="10">%d</xliff:g>)</string>
     <!-- OemUnlockScreen consent checkbox label; must be ticked, after the countdown, before continuing unlocked. -->
     <string name="oem_unlock_ack_risks">I accept the security risks of an unlocked bootloader.</string>
     <!-- OemUnlockScreen polite live-region announcement when the countdown ends and consent can unlock Continue. -->

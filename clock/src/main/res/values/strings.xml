@@ -135,7 +135,7 @@
     <!-- TimerCard state badge. “Paused”: this timer is suspended and can resume. -->
     <string name="timer_state_paused">Paused</string>
     <!-- Accessibility: AlarmCard switch description; %1$s is the alarm time/label it toggles on/off. -->
-    <string name="cd_toggle_alarm">Toggle alarm %1$s</string>
+    <string name="cd_toggle_alarm">Toggle alarm <xliff:g id="alarm_label" example="7:00 AM">%1$s</xliff:g></string>
     <!-- Accessibility: AlarmCard button description when alarm options are collapsed; expands them. -->
     <string name="cd_expand_alarm">Expand alarm options</string>
     <!-- Accessibility: AlarmCard button description when alarm options are expanded; collapses them. -->
@@ -153,13 +153,13 @@
     <!-- Accessibility: SelectTimeZonesDialog button; clears the city search query. -->
     <string name="cd_clear_search">Clear search</string>
     <!-- Accessibility: world-clock drag handle; %1$s is the city being reordered in the list. -->
-    <string name="cd_reorder_city">Reorder %1$s</string>
+    <string name="cd_reorder_city">Reorder <xliff:g id="city_name" example="Tokyo">%1$s</xliff:g></string>
     <!-- Accessibility: TimerCard; %1$s timer name, %2$s time remaining, %3$s state. -->
-    <string name="cd_timer_countdown">%1$s, %2$s remaining, %3$s</string>
+    <string name="cd_timer_countdown"><xliff:g id="timer_name" example="Tea">%1$s</xliff:g>, <xliff:g id="time_remaining" example="2:30">%2$s</xliff:g> remaining, <xliff:g id="timer_state" example="Running">%3$s</xliff:g></string>
     <!-- Accessibility: StopwatchScreen dial; %1$s is the spoken elapsed stopwatch time. -->
-    <string name="cd_stopwatch_time">Stopwatch %1$s</string>
+    <string name="cd_stopwatch_time">Stopwatch <xliff:g id="elapsed_time" example="1:05">%1$s</xliff:g></string>
     <!-- Accessibility: LapRow; %1$d lap number, %2$s split time, %3$s total time. -->
-    <string name="cd_lap_row">Lap %1$d, split %2$s, total %3$s</string>
+    <string name="cd_lap_row">Lap <xliff:g id="lap_number" example="1">%1$d</xliff:g>, split <xliff:g id="split_time" example="0:32.15">%2$s</xliff:g>, total <xliff:g id="total_time" example="1:04.30">%3$s</xliff:g></string>
     <!-- Accessibility: StopwatchScreen lap button; records a lap at the current time. -->
     <string name="cd_record_lap">Record lap</string>
     <!-- Accessibility: StopwatchScreen reset button; returns elapsed time and laps to zero. -->
@@ -169,11 +169,11 @@
     <!-- Accessibility: StopwatchScreen button while running; pauses without resetting. -->
     <string name="cd_pause_stopwatch">Pause stopwatch</string>
     <!-- Accessibility: timer-keypad readout; %1$s hours, %2$s minutes, %3$s seconds entered. -->
-    <string name="cd_timer_keypad_display">%1$s hours, %2$s minutes, %3$s seconds</string>
+    <string name="cd_timer_keypad_display"><xliff:g id="hours" example="01">%1$s</xliff:g> hours, <xliff:g id="minutes" example="30">%2$s</xliff:g> minutes, <xliff:g id="seconds" example="00">%3$s</xliff:g> seconds</string>
     <!-- Accessibility: AlarmOptionControls row; “%1$s: %2$s” is option label plus current value. -->
-    <string name="cd_option_value">%1$s: %2$s</string>
+    <string name="cd_option_value"><xliff:g id="option_label" example="Snooze length">%1$s</xliff:g>: <xliff:g id="option_value" example="5 min">%2$s</xliff:g></string>
     <!-- Accessibility: WearStopwatchScreen lap row; %1$d lap number, %2$s that lap's time. -->
-    <string name="cd_wear_lap_row">Lap %1$d, %2$s</string>
+    <string name="cd_wear_lap_row">Lap <xliff:g id="lap_number" example="1">%1$d</xliff:g>, <xliff:g id="lap_time" example="0:32.15">%2$s</xliff:g></string>
     <!-- AppMessages error in AlarmPage/AlarmSettingsPage when no ringtone picker exists on device. -->
     <string name="no_ringtone_picker_found">No ringtone picker available on this device</string>
     <!-- WearAlarmDetailScreen message when the exact-alarm Settings page cannot be opened. -->

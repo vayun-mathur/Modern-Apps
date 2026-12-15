@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Notifications and call services. -->
     <string name="app_name">Communicate</string>
     <!-- MessagesScreen tab title. -->
@@ -50,8 +50,8 @@
     <string name="empty_voicemails_setup">Carrier visual voicemails will appear here.</string>
     <!-- Voicemail row duration in seconds, e.g. "42 sec". -->
     <plurals name="voicemail_duration">
-        <item quantity="one">%1$d sec</item>
-        <item quantity="other">%1$d sec</item>
+        <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> sec</item>
+        <item quantity="other"><xliff:g id="seconds" example="42">%1$d</xliff:g> sec</item>
     </plurals>
     <!-- VoicemailContent row state. -->
     <string name="voicemail_no_audio">No audio available</string>
@@ -87,22 +87,22 @@
     <string name="message_hint">Message</string>
     <!-- Call log row: the seconds part of a call's duration, abbreviated. %1$d = whole seconds -->
     <plurals name="duration_seconds">
-        <item quantity="one">%1$d sec</item>
-        <item quantity="other">%1$d sec</item>
+        <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> sec</item>
+        <item quantity="other"><xliff:g id="seconds" example="12">%1$d</xliff:g> sec</item>
     </plurals>
     <!-- Call log row: the minutes part of a call's duration, abbreviated. %1$d = whole minutes -->
     <plurals name="duration_minutes">
-        <item quantity="one">%1$d min</item>
-        <item quantity="other">%1$d min</item>
+        <item quantity="one"><xliff:g id="minutes" example="1">%1$d</xliff:g> min</item>
+        <item quantity="other"><xliff:g id="minutes" example="5">%1$d</xliff:g> min</item>
     </plurals>
     <!-- Call log row: the hours part of a call's duration, abbreviated. %1$d = whole hours -->
     <plurals name="duration_hours">
-        <item quantity="one">%1$d hr</item>
-        <item quantity="other">%1$d hr</item>
+        <item quantity="one"><xliff:g id="hours" example="1">%1$d</xliff:g> hr</item>
+        <item quantity="other"><xliff:g id="hours" example="2">%1$d</xliff:g> hr</item>
     </plurals>
     <!-- CallLogsContent: joins two duration units, e.g. "5 min 12 sec". %1$s = coarser unit, %2$s = finer unit. -->
     <!-- STRING SCREENSHOT EXCEPTION: format-only joiner (%1$s %2$s) with 1 literal char, unmatchable by PreviewStringsManifest -->
-    <string name="duration_two_units">%1$s %2$s</string>
+    <string name="duration_two_units"><xliff:g id="coarser_unit" example="5 min">%1$s</xliff:g> <xliff:g id="finer_unit" example="12 sec">%2$s</xliff:g></string>
     <!-- CallLogsContent call-type label. "missed" here means the call was not answered, not felt absent. -->
     <string name="missed_call">Missed</string>
     <!-- CallLogsContent call-type label. "incoming" here means received, not arriving in person. -->
@@ -148,7 +148,7 @@
     <!-- SettingsScreen/AddBlockedNumberDialog action. "blocked" here means barred number, not obstructed. -->
     <string name="add_blocked_number">Add blocked number</string>
     <!-- CallLogsContent/CommunicateDialogEntries notice. "blocked" here means barred the number, not obstructed it. -->
-    <string name="block_number_added">Blocked %1$s</string>
+    <string name="block_number_added">Blocked <xliff:g id="phone_number" example="+1 555-0199">%1$s</xliff:g></string>
     <!-- SettingsScreen action. "unblock" here means allow calls again, not clear a drain. -->
     <string name="unblock">Unblock</string>
     <!-- SettingsScreen confirmation. "blocking" here means barring calls, not obstructing. -->
@@ -306,7 +306,7 @@
     <!-- PollComposerDialog field. "poll" here means a vote/question poll; this is its question text. -->
     <string name="poll_question">Question</string>
     <!-- PollComposerDialog field. "poll" here means a vote/question poll; this is one choice. -->
-    <string name="poll_option">Option %1$d</string>
+    <string name="poll_option">Option <xliff:g id="number" example="1">%1$d</xliff:g></string>
     <!-- PollComposerDialog action. "poll" here means a vote/question poll; add another choice. -->
     <string name="poll_add_option">Add option</string>
     <!-- PollComposerDialog action. "create" here means make the poll, not invent falsely. -->
@@ -408,7 +408,7 @@
     <!-- DialPad key action. "backspace" here means delete the previous dial digit, not move a vehicle back. -->
     <string name="backspace">Backspace</string>
     <!-- CallLogsContent action. "call" here means phone the person (verb), not shout. -->
-    <string name="call_back">Call %1$s</string>
+    <string name="call_back">Call <xliff:g id="contact" example="Alice">%1$s</xliff:g></string>
     <!-- MessageStatusTicks status. "sent" here means the message was transmitted, not dispatched a person. -->
     <string name="message_status_sent">Sent</string>
     <!-- MessageStatusTicks status. "delivered" here means arrived on the recipient device, not handed over in person. -->
@@ -429,8 +429,8 @@
     <string name="picker_unavailable">No app available to open picker</string>
     <!-- UnreadBadge description (R.plurals.unread_messages). -->
     <plurals name="unread_messages">
-        <item quantity="one">%1$d unread message</item>
-        <item quantity="other">%1$d unread messages</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> unread message</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> unread messages</item>
     </plurals>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <!-- Dialogs dismiss action. "cancel" here means dismiss without applying, not cancel a subscription. -->

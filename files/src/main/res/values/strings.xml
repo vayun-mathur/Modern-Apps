@@ -190,7 +190,7 @@
     <string name="no_files">Nothing here</string>
 
     <!-- Search empty state in a folder tree. No matches for the query. %1$s=search query text. -->
-    <string name="no_search_results">No results for “%1$s”</string>
+    <string name="no_search_results">No results for “<xliff:g id="query" example="invoice">%1$s</xliff:g>”</string>
 
     <!-- Search progress state. Searching files by name in the folder tree, in progress. -->
     <string name="searching_files">Searching…</string>
@@ -315,20 +315,20 @@
 
     <!-- Optimize confirmation for photos, count-dependent plural. Convert to AVIF and delete originals. %1$d=count, %2$s=size. -->
     <plurals name="optimize_images_message">
-        <item quantity="one">Convert %1$d photo (%2$s) to AVIF and delete the original? The AVIF copy keeps the same metadata and dates. This cannot be undone.</item>
-        <item quantity="other">Convert %1$d photos (%2$s) to AVIF and delete the originals? Each AVIF copy keeps the same metadata and dates. This cannot be undone.</item>
+        <item quantity="one">Convert <xliff:g id="count" example="1">%1$d</xliff:g> photo (<xliff:g id="size" example="4.2 MB">%2$s</xliff:g>) to AVIF and delete the original? The AVIF copy keeps the same metadata and dates. This cannot be undone.</item>
+        <item quantity="other">Convert <xliff:g id="count" example="5">%1$d</xliff:g> photos (<xliff:g id="size" example="18.4 MB">%2$s</xliff:g>) to AVIF and delete the originals? Each AVIF copy keeps the same metadata and dates. This cannot be undone.</item>
     </plurals>
 
     <!-- Optimize confirmation for videos, count-dependent plural. Convert to AV1/Opus and delete originals. %1$d=count, %2$s=size. -->
     <plurals name="optimize_videos_message">
-        <item quantity="one">Convert %1$d video (%2$s) to AV1 with Opus audio and delete the original? The copy keeps the same metadata and dates. This cannot be undone.</item>
-        <item quantity="other">Convert %1$d videos (%2$s) to AV1 with Opus audio and delete the originals? Each copy keeps the same metadata and dates. This cannot be undone.</item>
+        <item quantity="one">Convert <xliff:g id="count" example="1">%1$d</xliff:g> video (<xliff:g id="size" example="42 MB">%2$s</xliff:g>) to AV1 with Opus audio and delete the original? The copy keeps the same metadata and dates. This cannot be undone.</item>
+        <item quantity="other">Convert <xliff:g id="count" example="3">%1$d</xliff:g> videos (<xliff:g id="size" example="128 MB">%2$s</xliff:g>) to AV1 with Opus audio and delete the originals? Each copy keeps the same metadata and dates. This cannot be undone.</item>
     </plurals>
 
     <!-- Optimize confirmation for audio, count-dependent plural. Convert to Opus and delete originals. %1$d=count, %2$s=size. -->
     <plurals name="optimize_audio_message">
-        <item quantity="one">Convert %1$d audio file (%2$s) to Opus and delete the original? The Opus copy keeps the same metadata and dates. This cannot be undone.</item>
-        <item quantity="other">Convert %1$d audio files (%2$s) to Opus and delete the originals? Each Opus copy keeps the same metadata and dates. This cannot be undone.</item>
+        <item quantity="one">Convert <xliff:g id="count" example="1">%1$d</xliff:g> audio file (<xliff:g id="size" example="8.5 MB">%2$s</xliff:g>) to Opus and delete the original? The Opus copy keeps the same metadata and dates. This cannot be undone.</item>
+        <item quantity="other">Convert <xliff:g id="count" example="4">%1$d</xliff:g> audio files (<xliff:g id="size" example="32 MB">%2$s</xliff:g>) to Opus and delete the originals? Each Opus copy keeps the same metadata and dates. This cannot be undone.</item>
     </plurals>
 
     <!-- Snackbar when media optimization starts. Optimizing=re-encoding files smaller, in progress. -->
@@ -344,8 +344,8 @@
 
     <!-- Snackbar after optimization, count-dependent plural. Optimized=re-encoded smaller. %1$d=file count, %2$s=saved size. -->
     <plurals name="optimized_saved_n">
-        <item quantity="one">Optimized %1$d file, saved %2$s</item>
-        <item quantity="other">Optimized %1$d files, saved %2$s</item>
+        <item quantity="one">Optimized <xliff:g id="count" example="1">%1$d</xliff:g> file, saved <xliff:g id="saved_size" example="2.1 MB">%2$s</xliff:g></item>
+        <item quantity="other">Optimized <xliff:g id="count" example="5">%1$d</xliff:g> files, saved <xliff:g id="saved_size" example="12.4 MB">%2$s</xliff:g></item>
     </plurals>
 
     <!-- Snackbar when selected media are already small/optimized and re-encoding would save no space. -->

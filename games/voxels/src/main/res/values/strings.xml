@@ -26,7 +26,7 @@
     <!-- VoxelsLoading: user sees or taps "Create New World"; "new" here means create or newly made, not brand-new in condition only. -->
     <string name="create_new_world">Create New World</string>
     <!-- Delete-world confirmation title; %1$s = world name. Question "delete" here means permanently delete. -->
-    <string name="delete_world_title">Delete \"%1$s\"?</string>
+    <string name="delete_world_title">Delete \"<xliff:g id="world_name" example="My World">%1$s</xliff:g>\"?</string>
     <!-- Delete-world confirmation body. Sentence "delete" here means permanently delete. -->
     <string name="delete_world_message">Permanently delete this world and its progress.</string>
     <!-- MenuScreens: user sees or taps "Create World". -->
@@ -60,18 +60,18 @@
     <!-- Trade: user sees or taps "Tap a trade to exchange."; "tap" here means tap on screen, not a water tap/faucet. -->
     <string name="tap_a_trade_to_exchange_need_the_cost_it">Tap a trade to exchange.</string>
     <!-- Trade: user sees or taps "Level %1$d of %2$d". -->
-    <string name="villager_level">Level %1$d of %2$d</string>
+    <string name="villager_level">Level <xliff:g id="current_level" example="2">%1$d</xliff:g> of <xliff:g id="max_level" example="5">%2$d</xliff:g></string>
     <!-- No code reference: label "%1$d more trade for next tier" (from name/context). -->
     <plurals name="villager_next_tier">
-        <item quantity="one">%1$d more trade for next tier</item>
-        <item quantity="other">%1$d more trades for next tier</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> more trade for next tier</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> more trades for next tier</item>
     </plurals>
     <!-- Trade: user sees or taps "Tier %1$d". -->
-    <string name="villager_tier">Tier %1$d</string>
+    <string name="villager_tier">Tier <xliff:g id="tier" example="2">%1$d</xliff:g></string>
     <!-- InventoryCrafting: user sees or taps "Show locked". -->
     <string name="recipes_show_locked">Show locked</string>
     <!-- InventoryCrafting: user sees or taps "Craft %1$s first". -->
-    <string name="recipe_requires">Craft %1$s first</string>
+    <string name="recipe_requires">Craft <xliff:g id="item_name" example="Workbench">%1$s</xliff:g> first</string>
     <!-- InventoryCrafting: user sees or taps "Blocks". -->
     <string name="recipe_cat_blocks">Blocks</string>
     <!-- InventoryCrafting: user sees or taps "Tools". -->
@@ -86,15 +86,15 @@
     <string name="achievements">Awards</string>
     <!-- No code reference: label "%1$d of %2$d earned" (from name/context). -->
     <plurals name="achievements_earned">
-        <item quantity="one">%1$d of %2$d earned</item>
-        <item quantity="other">%1$d of %2$d earned</item>
+        <item quantity="one"><xliff:g id="earned" example="1">%1$d</xliff:g> of <xliff:g id="total" example="20">%2$d</xliff:g> earned</item>
+        <item quantity="other"><xliff:g id="earned" example="8">%1$d</xliff:g> of <xliff:g id="total" example="20">%2$d</xliff:g> earned</item>
     </plurals>
     <!-- Inventory: user sees or taps "Loading awards…". -->
     <string name="achievements_unavailable">Loading awards…</string>
     <!-- MenuScreens: user sees or taps "Seed: %1$s  •  %2$s". -->
-    <string name="seed_2">Seed: %1$s  •  %2$s</string>
+    <string name="seed_2">Seed: <xliff:g id="seed" example="48151623">%1$s</xliff:g>  •  <xliff:g id="last_played" example="2 hours ago">%2$s</xliff:g></string>
     <!-- HealthOverlay: user sees or taps "Estus ×%1$s". -->
-    <string name="estus">Estus ×%1$s</string>
+    <string name="estus">Estus ×<xliff:g id="count" example="3">%1$s</xliff:g></string>
     <!-- Main: user sees or taps "Down". -->
     <string name="down">Down</string>
     <!-- HUD button: use the held item or attack what is under the crosshair. Verb, keep short -->
@@ -185,7 +185,7 @@
     <!-- MenuScreen: Button to deny a join request. Verb -->
     <string name="deny">Deny</string>
     <!-- MenuScreen: A join request line: %1$s = requester, %2$s = world name. Sentence -->
-    <string name="request_wants_to_join">%1$s wants to join \"%2$s\"</string>
+    <string name="request_wants_to_join"><xliff:g id="requester" example="Alex">%1$s</xliff:g> wants to join \"<xliff:g id="world_name" example="My World">%2$s</xliff:g>\"</string>
     <!-- MenuActivity: Toast while a join request is being sent. Sentence -->
     <string name="requesting_access">Requesting access…</string>
     <!-- MenuActivity: Toast when a join request was sent. Sentence -->
@@ -194,8 +194,8 @@
     <string name="connection_lost">Reconnecting…</string>
     <!-- No code reference: label "%1$d player online" (from name/context). -->
     <plurals name="players_online">
-        <item quantity="one">%1$d player online</item>
-        <item quantity="other">%1$d players online</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> player online</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> players online</item>
     </plurals>
     <!-- Online HUD while the first connection to a shared world is being made. Sentence fragment -->
     <string name="online_connecting">Connecting…</string>
@@ -203,18 +203,18 @@
     <string name="host_here">Host is here</string>
     <!-- Online HUD: world changes persisted locally but not yet sent to the relay. -->
     <plurals name="unsent_changes">
-        <item quantity="one">%1$d unsent change</item>
-        <item quantity="other">%1$d unsent changes</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> unsent change</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> unsent changes</item>
     </plurals>
     <!-- OnlineHud: user sees or taps "Host offline". -->
     <string name="host_away">Host offline</string>
     <!-- Online HUD notices; %1$s = player name. Sentence fragment -->
     <!-- In-game host prompt; %1$s = requesting player. Sentence -->
-    <string name="player_wants_to_join">%1$s wants to join</string>
+    <string name="player_wants_to_join"><xliff:g id="player_name" example="Alex">%1$s</xliff:g> wants to join</string>
     <!-- OnlineHud: user sees or taps "%1$s joined". -->
-    <string name="player_joined">%1$s joined</string>
+    <string name="player_joined"><xliff:g id="player_name" example="Alex">%1$s</xliff:g> joined</string>
     <!-- OnlineHud: user sees or taps "%1$s left". -->
-    <string name="player_left">%1$s left</string>
+    <string name="player_left"><xliff:g id="player_name" example="Alex">%1$s</xliff:g> left</string>
     <!-- Online HUD: why multiplayer could not start. Sentences -->
     <string name="online_failed_server">Server unreachable — playing offline.</string>
     <!-- OnlineHud: user sees or taps "Invalid invite — ask for a new one."; "new" here means create or newly made, not brand-new in condition only. -->
@@ -252,9 +252,9 @@
     <!-- Main: user sees or taps "Sneaking". -->
     <string name="sneaking">Sneaking</string>
     <!-- Elytra chip while gliding; %1$s = the Jump button's label. Fragment "tap" here means tap on screen, not a water tap/faucet. -->
-    <string name="glide_active">Gliding — tap %1$s to fold wings</string>
+    <string name="glide_active">Gliding — tap <xliff:g id="jump_button" example="Jump">%1$s</xliff:g> to fold wings</string>
     <!-- Elytra chip: how to start gliding; %1$s = the Jump button's label. Instruction "tap" here means tap on screen, not a water tap/faucet. -->
-    <string name="glide_hint">Tap %1$s in mid-air to glide</string>
+    <string name="glide_hint">Tap <xliff:g id="jump_button" example="Jump">%1$s</xliff:g> in mid-air to glide</string>
     <!-- Boss bar names. Nouns -->
     <string name="boss_dragon">Ender Dragon</string>
     <!-- BossBar: user sees or taps "The Wither". -->
@@ -263,11 +263,11 @@
     <string name="boss_generic">Boss</string>
     <!-- Accessibility read-out of the hearts row; %1$s = hearts left (e.g. 7.5), %2$d = max hearts. -->
     <plurals name="health_hearts">
-        <item quantity="one">Health: %1$s of %2$d heart</item>
-        <item quantity="other">Health: %1$s of %2$d hearts</item>
+        <item quantity="one">Health: <xliff:g id="current_hearts" example="1">%1$s</xliff:g> of <xliff:g id="max_hearts" example="1">%2$d</xliff:g> heart</item>
+        <item quantity="other">Health: <xliff:g id="current_hearts" example="7.5">%1$s</xliff:g> of <xliff:g id="max_hearts" example="10">%2$d</xliff:g> hearts</item>
     </plurals>
     <!-- Status-effect chips: %1$s = effect name (with level), %2$d = seconds left. -->
-    <string name="effect_chip">%1$s %2$ds</string>
+    <string name="effect_chip"><xliff:g id="effect" example="Speed II">%1$s</xliff:g> <xliff:g id="seconds" example="45">%2$d</xliff:g>s</string>
     <!-- HealthOverlay: user sees or taps "Regen". -->
     <string name="effect_regen">Regen</string>
     <!-- HealthOverlay: user sees or taps "Poison". -->
@@ -313,9 +313,9 @@
     <!-- Inventory: user sees or taps "Boots". -->
     <string name="armor_boots">Boots</string>
     <!-- Inventory: user sees or taps "%1$s: empty". -->
-    <string name="armor_slot_empty">%1$s: empty</string>
+    <string name="armor_slot_empty"><xliff:g id="slot_name" example="Helmet">%1$s</xliff:g>: empty</string>
     <!-- A player's display name; %1$s = short device id. -->
-    <string name="player_name">Player %1$s</string>
+    <string name="player_name">Player <xliff:g id="device_id" example="A1B2">%1$s</xliff:g></string>
     <!-- Block and item names (catalog, hotbar, crafting, trades). Nouns "block" here means a block of content or to block someone, not a city block. -->
     <string name="block_1">Stone</string>
     <!-- VoxelCatalog: user sees or taps "Dirt"; "block" here means a block of content or to block someone, not a city block. -->
@@ -813,17 +813,17 @@
     <!-- Accessibility content descriptions -->
     <string name="cd_pause_menu">Pause menu</string>
     <!-- MenuScreens: user sees or taps "Play %1$s"; "play" here means start playing media or a game, not a stage drama. -->
-    <string name="cd_play_world">Play %1$s</string>
+    <string name="cd_play_world">Play <xliff:g id="world_name" example="My World">%1$s</xliff:g></string>
     <!-- MenuScreens: user sees or taps "Delete %1$s"; "delete" here means permanently delete. -->
-    <string name="cd_delete_world">Delete %1$s</string>
+    <string name="cd_delete_world">Delete <xliff:g id="world_name" example="My World">%1$s</xliff:g></string>
     <!-- MenuScreens: user sees or taps "Share %1$s"; "share" here means send/share with another app or person, not a portion/part. -->
-    <string name="cd_share_world">Share %1$s</string>
+    <string name="cd_share_world">Share <xliff:g id="world_name" example="My World">%1$s</xliff:g></string>
     <!-- Hotbar: user sees or taps "Hotbar slot %1$d, empty". -->
-    <string name="cd_hotbar_slot_empty">Hotbar slot %1$d, empty</string>
+    <string name="cd_hotbar_slot_empty">Hotbar slot <xliff:g id="slot_number" example="1">%1$d</xliff:g>, empty</string>
     <!-- Hotbar: user sees or taps "Hotbar slot %1$d, %2$s". -->
-    <string name="cd_hotbar_slot_item">Hotbar slot %1$d, %2$s</string>
+    <string name="cd_hotbar_slot_item">Hotbar slot <xliff:g id="slot_number" example="1">%1$d</xliff:g>, <xliff:g id="item_name" example="Stone">%2$s</xliff:g></string>
     <!-- Hotbar: user sees or taps "Hotbar slot %1$d, %2$s, %3$d". -->
-    <string name="cd_hotbar_slot_item_count">Hotbar slot %1$d, %2$s, %3$d</string>
+    <string name="cd_hotbar_slot_item_count">Hotbar slot <xliff:g id="slot_number" example="1">%1$d</xliff:g>, <xliff:g id="item_name" example="Stone">%2$s</xliff:g>, <xliff:g id="count" example="64">%3$d</xliff:g></string>
     <!-- Hotbar: user sees or taps "Open inventory"; "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="cd_open_inventory">Open inventory</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->

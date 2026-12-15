@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name in launcher and screen titles; 'Watch' here means the wristwatch conduit app, not the verb to watch/look. -->
     <string name="app_name">Watch</string>
     <!-- Foreground-service notification title; 'Watch link' here means the phone-to-wristwatch connection, not a web hyperlink. -->
@@ -8,7 +8,7 @@
     <!-- STRING SCREENSHOT EXCEPTION: Foreground conduit service notification body in ConduitService (non-Compose OS notification). -->
     <string name="conduit_notification_text">Watch link active</string>
     <!-- Status screen line 'Link: X' where %1$s is a link-state label; link is the phone-to-wristwatch Bluetooth connection. -->
-    <string name="link_state">Link: %1$s</string>
+    <string name="link_state">Link: <xliff:g id="state" example="Connected">%1$s</xliff:g></string>
     <!-- Status screen link-state label: the phone is connected to the paired wristwatch; value fills link_state. -->
     <string name="link_state_connected">Connected</string>
     <!-- Status screen link-state label: Bluetooth connection to the wristwatch is in progress; value fills link_state. -->
@@ -28,7 +28,7 @@
     <!-- Status screen link-state label: the wristwatch link attempt failed; value fills link_state. -->
     <string name="link_state_failed">Failed</string>
     <!-- Status screen line 'Watch: X' where %1$s is the paired device name; 'Watch' is the wristwatch, not the verb. -->
-    <string name="peer_label">Watch: %1$s</string>
+    <string name="peer_label">Watch: <xliff:g id="device_name" example="Pixel Watch">%1$s</xliff:g></string>
     <!-- Button on status screen granting Bluetooth permission to connect to the wristwatch. -->
     <string name="grant_permission">Allow Bluetooth</string>
     <!-- Snackbar after Bluetooth permission is denied; 'your watch' is the user's wristwatch, not viewing. -->
@@ -40,11 +40,11 @@
     <!-- Empty-state text under Registered apps when no phone app has registered with the conduit. -->
     <string name="no_apps">No registered apps</string>
     <!-- Status screen count 'Cached items: N' where %1$d is conduit cached-data count; cached means stored locally. -->
-    <string name="cached_items">Cached items: %1$d</string>
+    <string name="cached_items">Cached items: <xliff:g id="count" example="12">%1$d</xliff:g></string>
     <!-- Compact per-app traffic card: Msgs/Data/Streams counts with up/down arrows; arrows are sent/received, not scrolling. -->
-    <string name="traffic">Msgs %1$d↑ %2$d↓ · Data %3$d↑ %4$d↓ · Streams %5$d↑ %6$d↓</string>
+    <string name="traffic">Msgs <xliff:g id="messages_sent" example="12">%1$d</xliff:g>↑ <xliff:g id="messages_received" example="8">%2$d</xliff:g>↓ · Data <xliff:g id="data_sent" example="4">%3$d</xliff:g>↑ <xliff:g id="data_received" example="6">%4$d</xliff:g>↓ · Streams <xliff:g id="streams_sent" example="1">%5$d</xliff:g>↑ <xliff:g id="streams_received" example="2">%6$d</xliff:g>↓</string>
     <!-- Spoken/accessibility version of traffic card; %1-6$d are messages/data/streams sent then received counts. -->
-    <string name="traffic_content_description">Messages: %1$d sent, %2$d received. Data: %3$d sent, %4$d received. Streams: %5$d sent, %6$d received.</string>
+    <string name="traffic_content_description">Messages: <xliff:g id="messages_sent" example="12">%1$d</xliff:g> sent, <xliff:g id="messages_received" example="8">%2$d</xliff:g> received. Data: <xliff:g id="data_sent" example="4">%3$d</xliff:g> sent, <xliff:g id="data_received" example="6">%4$d</xliff:g> received. Streams: <xliff:g id="streams_sent" example="1">%5$d</xliff:g> sent, <xliff:g id="streams_received" example="2">%6$d</xliff:g> received.</string>
     <!-- Screen title and status-screen button for remotely controlling phone media from the wristwatch. -->
     <string name="media_controls">Media controls</string>
     <!-- Media screen explanation: notification access lets this app control phone media for the wristwatch. -->
@@ -60,9 +60,9 @@
     <!-- Media session status label: audio/video is paused, not playing; fills media_session_meta as %2$s. -->
     <string name="media_paused">Paused</string>
     <!-- Media session subtitle '%1$s · %2$s' where %1$s is the playing app label and %2$s is Playing/Paused. -->
-    <string name="media_session_meta">%1$s · %2$s</string>
+    <string name="media_session_meta"><xliff:g id="app_name" example="Music">%1$s</xliff:g> · <xliff:g id="playback_state" example="Playing">%2$s</xliff:g></string>
     <!-- Media screen line 'Volume N of M' where %1$d is current phone volume and %2$d is maximum volume. -->
-    <string name="media_volume">Volume %1$d of %2$d</string>
+    <string name="media_volume">Volume <xliff:g id="current_volume" example="7">%1$d</xliff:g> of <xliff:g id="max_volume" example="15">%2$d</xliff:g></string>
     <!-- Screen title and status button; 'watch faces' are wristwatch dial designs, not human faces or watching. -->
     <string name="watch_faces">Watch faces</string>
     <!-- Empty-state on Faces screen: open the Watch app on the wristwatch itself to sync/publish its face catalogue. -->
@@ -84,9 +84,9 @@
     <!-- Snackbar from WatchFacesBridge when a face request could not be sent to the wristwatch. -->
     <string name="face_send_failed">Could not send request to watch</string>
     <!-- Accessibility label '%1$s watch face preview' where %1$s is the dial name; preview image of a wristwatch face. -->
-    <string name="face_preview_content_description">%1$s watch face preview</string>
+    <string name="face_preview_content_description"><xliff:g id="face_name" example="Classic">%1$s</xliff:g> watch face preview</string>
     <!-- Accessibility label '%1$s: %2$s' for a face-card action where %1$s is action text and %2$s is dial name. -->
-    <string name="face_action_content_description">%1$s: %2$s</string>
+    <string name="face_action_content_description"><xliff:g id="action" example="Apply">%1$s</xliff:g>: <xliff:g id="face_name" example="Classic">%2$s</xliff:g></string>
     <!-- Banner/snackbar when the wristwatch is not connected, so faces cannot sync or change; watch is the device. -->
     <string name="faces_watch_disconnected">Watch not connected</string>
 </resources>

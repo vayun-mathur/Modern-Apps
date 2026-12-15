@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name displayed in launcher -->
     <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label -->
     <string name="app_name">Global eSIM</string>
@@ -31,11 +31,11 @@
     <!-- HomeScreen SetupTerms: Detail under setup_fee_title. $5 is the minimum top-up in USD. "top" here means top up / at the top, not a spinning top toy. -->
     <string name="setup_fee_detail">Deducted from your first top-up ($5 min).</string>
     <!-- HomeScreen BalanceSummary: Balance caption. %1$s is the status label, e.g. Active. -->
-    <string name="balance_with_status">Balance · %1$s</string>
+    <string name="balance_with_status">Balance · <xliff:g id="status" example="Active">%1$s</xliff:g></string>
     <!-- HomeScreen BalanceSummary: Balance caption for a stale (last known) balance. %1$s is the status label. -->
-    <string name="balance_with_status_last_known">Balance · %1$s · last known</string>
+    <string name="balance_with_status_last_known">Balance · <xliff:g id="status" example="Active">%1$s</xliff:g> · last known</string>
     <!-- HomeScreen BalanceSummary: Pending credit note. %1$s is the formatted amount, e.g. $5.00. -->
-    <string name="pending_credit_on_its_way">%1$s on its way</string>
+    <string name="pending_credit_on_its_way"><xliff:g id="amount" example="$5.00">%1$s</xliff:g> on its way</string>
     <!-- HomeScreen statusLabel: Display label for the pending profile status. -->
     <string name="status_activating">Activating</string>
     <!-- HomeScreen statusLabel: Display label for the active profile status. -->
@@ -56,20 +56,20 @@
     <!-- PricingScreen: Empty-state hint under no_matches. -->
     <string name="no_matches_hint">Try another country or code.</string>
     <!-- PricingScreen: Collapsed country price line. %1$s is the formatted price, e.g. $1.00. GB is gigabyte, do not translate the unit abbreviation. -->
-    <string name="price_from_per_gb">from %1$s / GB</string>
+    <string name="price_from_per_gb">from <xliff:g id="price" example="$1.00">%1$s</xliff:g> / GB</string>
     <!-- PricingScreen: Per-carrier price line. %1$s is the formatted price, e.g. $1.00. -->
-    <string name="price_per_gb">%1$s / GB</string>
+    <string name="price_per_gb"><xliff:g id="price" example="$1.00">%1$s</xliff:g> / GB</string>
     <!-- PricingScreen: Fallback line when no carrier breakdown is available. %1$s is the formatted price, e.g. $1.00. -->
-    <string name="carrier_breakdown_unavailable">Charged at %1$s / GB</string>
+    <string name="carrier_breakdown_unavailable">Charged at <xliff:g id="price" example="$1.00">%1$s</xliff:g> / GB</string>
 
     <!-- TopUpCard: Label of the custom top-up amount field. USD is the currency code. "top" here means top up / at the top, not a spinning top toy. -->
     <string name="topup_amount_label">Top up amount (USD)</string>
     <!-- TopUpCard: Error when the amount cannot be parsed. -->
     <string name="topup_invalid_amount">Enter a valid amount.</string>
     <!-- TopUpCard: Error when the amount is below the minimum. %1$s is the formatted minimum, e.g. $5.00. -->
-    <string name="topup_minimum_payment">Minimum %1$s.</string>
+    <string name="topup_minimum_payment">Minimum <xliff:g id="min_amount" example="$5.00">%1$s</xliff:g>.</string>
     <!-- TopUpCard: Error when the amount is above the maximum. %1$s is the formatted maximum, e.g. $20.00. -->
-    <string name="topup_max_payment">Maximum %1$s.</string>
+    <string name="topup_max_payment">Maximum <xliff:g id="max_amount" example="$20.00">%1$s</xliff:g>.</string>
     <!-- TopUpCard: Button that starts a card top-up. Noun. -->
     <string name="card_topup">Card</string>
     <!-- TopUpCard: Button that starts a crypto top-up. Noun. -->
@@ -83,7 +83,7 @@
     <string name="claim_action">Claim eSIM</string>
 
     <!-- CardPaymentSheet: Pay heading/button. %1$s is the formatted amount, e.g. $10.00. -->
-    <string name="pay_amount">Pay %1$s</string>
+    <string name="pay_amount">Pay <xliff:g id="amount" example="$10.00">%1$s</xliff:g></string>
     <!-- CardPaymentSheet: Label of the card number field. Noun phrase. -->
     <string name="card_number_label">Card number</string>
     <!-- CardPaymentSheet: Label of the expiry field. Noun. -->

@@ -49,9 +49,9 @@
     <!-- MetricGraphSheet when fewer than 2 points. Message: chart cannot be drawn yet. -->
     <string name="not_enough_data_to_plot">Not enough data to plot.</string>
     <!-- MetricGraphSheet screen-reader chart summary. %1$s=metric, %2$s/%3$s=start/end, %4$s=min, %5$s=max. -->
-    <string name="metric_graph_summary">%1$s chart, %2$s to %3$s, minimum %4$s, maximum %5$s</string>
+    <string name="metric_graph_summary"><xliff:g id="metric" example="Temperature">%1$s</xliff:g> chart, <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> to <xliff:g id="end_time" example="9:00 PM">%3$s</xliff:g>, minimum <xliff:g id="min_value" example="14°C">%4$s</xliff:g>, maximum <xliff:g id="max_value" example="26°C">%5$s</xliff:g></string>
     <!-- MetricGraphSheet screen-reader summary with selection. %1$s=metric, %2$s/%3$s=range, %4$s=min, %5$s=max, %6$s=selected, %7$s=time. -->
-    <string name="metric_graph_summary_selected">%1$s chart, %2$s to %3$s, minimum %4$s, maximum %5$s, selected %6$s at %7$s</string>
+    <string name="metric_graph_summary_selected"><xliff:g id="metric" example="Temperature">%1$s</xliff:g> chart, <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> to <xliff:g id="end_time" example="9:00 PM">%3$s</xliff:g>, minimum <xliff:g id="min_value" example="14°C">%4$s</xliff:g>, maximum <xliff:g id="max_value" example="26°C">%5$s</xliff:g>, selected <xliff:g id="selected_value" example="22°C">%6$s</xliff:g> at <xliff:g id="selected_time" example="2:00 PM">%7$s</xliff:g></string>
     <!-- WmoCode/CloudCoverBlock weather condition. Mostly cloudless sky, not mostly erased. -->
     <string name="condition_mostly_clear">Mostly clear</string>
     <!-- WmoCode/CloudCoverBlock weather condition. Partly cloudy sky. -->

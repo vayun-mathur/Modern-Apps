@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name in AndroidManifest launcher label: a musical instrument tuner (device for tuning pitch), not a TV/radio tuner. -->
     <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label, never rendered in Compose UI -->
     <string name="app_name">Tuner</string>
@@ -24,27 +24,27 @@
     <!-- TalkBack description in TuningMeter: pitch is in tune, i.e. matches the target pitch within tolerance. -->
     <string name="meter_description_in_tune">Tuning meter, in tune</string>
     <!-- TalkBack in TuningMeter: pitch is sharp (%1$s cents too high; sharp = above target pitch, not pointed). -->
-    <string name="meter_description_sharp">Tuning meter, %1$s cents sharp</string>
+    <string name="meter_description_sharp">Tuning meter, <xliff:g id="cents" example="5.2">%1$s</xliff:g> cents sharp</string>
     <!-- TalkBack in TuningMeter: pitch is flat (%1$s cents too low; flat = below target pitch, not level/smooth). -->
-    <string name="meter_description_flat">Tuning meter, %1$s cents flat</string>
+    <string name="meter_description_flat">Tuning meter, <xliff:g id="cents" example="4.8">%1$s</xliff:g> cents flat</string>
     <!-- TalkBack in TuningMeter: stale meter reading held/retained at %1$s cents after detection stopped, not live. -->
-    <string name="meter_description_held">Tuning meter, held at %1$s cents</string>
+    <string name="meter_description_held">Tuning meter, held at <xliff:g id="cents" example="+3.2">%1$s</xliff:g> cents</string>
     <!-- TalkBack label in InstrumentMenu for the top-bar instrument selector button; %1$s is the active instrument name. -->
-    <string name="instrument_selector_description">Instrument: %1$s</string>
+    <string name="instrument_selector_description">Instrument: <xliff:g id="instrument" example="Guitar">%1$s</xliff:g></string>
     <!-- TalkBack page label in ChordShapesPager: chord shape (fingering diagram) %1$d of %2$d; shape = fingering, not geometry. -->
-    <string name="shape_page_description">Shape %1$d of %2$d</string>
+    <string name="shape_page_description">Shape <xliff:g id="current_page" example="1">%1$d</xliff:g> of <xliff:g id="total_pages" example="4">%2$d</xliff:g></string>
     <!-- TalkBack in FretDiagram: string %1$s is muted (deliberately not sounded/silenced), not a muted microphone. -->
-    <string name="fret_muted">%1$s muted</string>
+    <string name="fret_muted"><xliff:g id="string_name" example="Low E">%1$s</xliff:g> muted</string>
     <!-- TalkBack in FretDiagram: string %1$s is open (played unfretted, vibrating full length), not 'open' as in opened. -->
-    <string name="fret_open">%1$s open</string>
+    <string name="fret_open"><xliff:g id="string_name" example="G">%1$s</xliff:g> open</string>
     <!-- TalkBack in FretDiagram: string %1$s is pressed at fret %2$d (fret = neck bar/position number). -->
-    <string name="fret_number">%1$s fret %2$d</string>
+    <string name="fret_number"><xliff:g id="string_name" example="B">%1$s</xliff:g> fret <xliff:g id="fret" example="3">%2$d</xliff:g></string>
     <!-- TalkBack/state in PianoKeyboard: no musical notes are highlighted on the keyboard. -->
     <string name="piano_notes_none">No notes highlighted</string>
     <!-- Readout in NoteScreen: measured frequency; %1$s is a number such as 329.6, unit Hz. -->
-    <string name="frequency_value">%1$s Hz</string>
+    <string name="frequency_value"><xliff:g id="frequency" example="329.6">%1$s</xliff:g> Hz</string>
     <!-- Readout in NoteScreen: pitch deviation in cents (a cent is 1/100 of a semitone); %1$s is a signed number such as +3.2. -->
-    <string name="cents_value">%1$s cents</string>
+    <string name="cents_value"><xliff:g id="cents" example="+3.2">%1$s</xliff:g> cents</string>
     <!-- Verdict in NoteScreen: the measured musical note is within a cent of its target pitch (in tune = correctly pitched). -->
     <string name="in_tune">In tune</string>
     <!-- Status in NoteScreen replacing the live verdict: the last measured reading is held (retained, stale), not sounding now. -->
@@ -56,11 +56,11 @@
     <!-- Instrument name in InstrumentMenu: piano (keyboard instrument family/profile). -->
     <string name="instrument_piano">Piano</string>
     <!-- Button in ChordScreen switching diagrams to the other chord reading/name; %1$s is a chord name such as C6 (reading = interpretation). -->
-    <string name="chord_show_other">Show shapes for %1$s</string>
+    <string name="chord_show_other">Show shapes for <xliff:g id="chord_name" example="C6">%1$s</xliff:g></string>
     <!-- Badge in ChordShapesPager marking the recommended chord shape/fingering among the pager alternatives. -->
     <string name="shape_recommended">Recommended</string>
     <!-- Visible page indicator in ChordShapesPager: %1$d / %2$d for chord-shape pages (1-based current of total). -->
-    <string name="shape_page">%1$d / %2$d</string>
+    <string name="shape_page"><xliff:g id="current_page" example="1">%1$d</xliff:g> / <xliff:g id="total_pages" example="4">%2$d</xliff:g></string>
     <!-- Prompt on the Chord tab in ChordScreen before anything is played: invite to play a chord (notes together). -->
     <string name="chord_prompt">Play a chord</string>
     <!-- Heading in ChordScreen over the list of musical notes the app actually heard (a measurement, not a claim). -->
@@ -72,11 +72,11 @@
     <!-- Label in ChordShapesPager/FretDiagram: open position (chord shape at the nut using open strings). -->
     <string name="position_open">Open position</string>
     <!-- Label in ChordShapesPager/FretDiagram: chord shape higher up the neck; %1$d is the fret number. -->
-    <string name="position_fret">Fret %1$d</string>
+    <string name="position_fret">Fret <xliff:g id="fret" example="5">%1$d</xliff:g></string>
     <!-- Message in ChordScreen instead of a chord name when no chord scored well enough to name (uncertain result). -->
     <string name="chord_unsure">Not sure of the chord</string>
     <!-- Label in ChordScreen offering an equally valid alternative chord reading; %1$s is a chord name such as Am7. -->
-    <string name="chord_alternate">or %1$s</string>
+    <string name="chord_alternate">or <xliff:g id="chord_name" example="Am7">%1$s</xliff:g></string>
     <!-- Warning in ChordScreen: the chord reading/name is mid-to-low confidence rather than solid/certain. -->
     <string name="confidence_low">Low confidence</string>
     <!-- Warning in ChordScreen: the chord reading is still settling/stabilising, so the bass note is not yet trustworthy. -->

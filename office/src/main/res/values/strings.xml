@@ -214,7 +214,7 @@
     <!-- OfficeOnlineScreens: deny a join request button. Verb; refuse access. -->
     <string name="deny">Deny</string>
     <!-- OfficeOnlineScreens: join-request line. %1$s is requester, %2$s is document title. -->
-    <string name="request_wants_to_join">%1$s wants to join \"%2$s\"</string>
+    <string name="request_wants_to_join"><xliff:g id="requester" example="Alex">%1$s</xliff:g> wants to join \"<xliff:g id="document_title" example="Q4 Plan">%2$s</xliff:g>\"</string>
     <!-- MainActivity: toast while sending a join request. In-progress status. -->
     <string name="join_request_sending">Requesting access…</string>
     <!-- MainActivity: toast that a join request was sent and awaits owner approval. -->
@@ -386,9 +386,9 @@
     <!-- DeleteOnlineDocumentDialog: delete online document action in confirmation dialog title/button. Verb phrase; deletes for everyone. -->
     <string name="delete_document">Delete document</string>
     <!-- DeleteOnlineDocumentDialog: confirmation body for deleting for everyone. %1$s is document title. -->
-    <string name="delete_document_message">Delete “%1$s” for everyone?</string>
+    <string name="delete_document_message">Delete “<xliff:g id="document_title" example="Q4 Plan">%1$s</xliff:g>” for everyone?</string>
     <!-- DeleteOnlineDocumentDialog: confirmation body for removing a shared document from your list only. %1$s is document title. -->
-    <string name="remove_document_message">Remove “%1$s” from your list?</string>
+    <string name="remove_document_message">Remove “<xliff:g id="document_title" example="Q4 Plan">%1$s</xliff:g>” from your list?</string>
     <!-- OfficeCellFormat number format: General format option. Default cell number format, adjective/noun; not general in other senses. -->
     <string name="general">General</string>
     <!-- OfficeCellFormat number format: integer format option. Whole-number cell format, noun; not a person. -->

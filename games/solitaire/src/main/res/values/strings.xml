@@ -62,7 +62,7 @@
     <string name="card_colors_four">Four colours (colourblind friendly)</string>
 
     <!-- DraggableCard: TalkBack description of a face-up card: rank name, suit name. -->
-    <string name="card_face_up">%1$s of %2$s, face up</string>
+    <string name="card_face_up"><xliff:g id="rank" example="Ace">%1$s</xliff:g> of <xliff:g id="suit" example="Hearts">%2$s</xliff:g>, face up</string>
     <!-- DraggableCard: TalkBack state of the accessibility-selected card. Adjective -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription only, never rendered as visible UI text -->
     <string name="card_selected">Selected</string>

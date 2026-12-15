@@ -2,7 +2,7 @@
 <!--
   Concise eSIM LPA strings for profile management, carrier downloads, and device info.
 -->
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Manifest label and EuiccHomeScreen/EuiccLoadingScreen title; proper app name, not an action. -->
     <string name="app_name" translatable="false">EUICC</string>
 
@@ -50,17 +50,17 @@
     <!-- EnableProfileDialog title asking whether to switch carrier; %1$s pattern not used here, question form. -->
     <string name="enable_carrier_dialog_title">Switch carrier?</string>
     <!-- EnableProfileDialog body: connect to new carrier %1$s instead of current carrier %2$s. -->
-    <string name="enable_carrier_dialog_text">Connect to %1$s instead of %2$s.</string>
+    <string name="enable_carrier_dialog_text">Connect to <xliff:g id="new_carrier" example="Carrier B">%1$s</xliff:g> instead of <xliff:g id="current_carrier" example="Carrier A">%2$s</xliff:g>.</string>
     <!-- EnableProfileDialog body when no carrier is current: connect to carrier %1$s. -->
-    <string name="enable_carrier_dialog_text_no_current">Connect to %1$s.</string>
+    <string name="enable_carrier_dialog_text_no_current">Connect to <xliff:g id="carrier_name" example="Carrier A">%1$s</xliff:g>.</string>
     <!-- DisableProfileDialog title asking whether to disable the carrier/profile. -->
     <string name="disable_carrier_dialog_title">Disable carrier?</string>
     <!-- DisableProfileDialog body: disconnect this device from carrier %1$s. -->
-    <string name="disable_carrier_dialog_text">Disconnect this device from %1$s.</string>
+    <string name="disable_carrier_dialog_text">Disconnect this device from <xliff:g id="carrier_name" example="Carrier A">%1$s</xliff:g>.</string>
     <!-- EraseProfileDialog title asking whether to erase profile/carrier %1$s; destructive confirmation. -->
-    <string name="erase_sim_dialog_title">Erase %1$s?</string>
+    <string name="erase_sim_dialog_title">Erase <xliff:g id="profile_name" example="Carrier A">%1$s</xliff:g>?</string>
     <!-- EraseProfileDialog body: removes %1$s from device without cancelling the mobile plan/subscription. -->
-    <string name="erase_sim_dialog_text">Removes %1$s from this device without canceling your plan.</string>
+    <string name="erase_sim_dialog_text">Removes <xliff:g id="profile_name" example="Carrier A">%1$s</xliff:g> from this device without canceling your plan.</string>
 
     <!-- Device info -->
     <!-- Navigation row/screen title opening DeviceInfoScreen with EID, eUICC and notification details. -->
@@ -82,9 +82,9 @@
     <!-- DeviceInfoScreen section heading for pending eUICC notifications awaiting handling. -->
     <string name="notifications_title">Pending notifications</string>
     <!-- DeviceInfoScreen notification row: sequence number %1$d, separator, then operation %2$s. -->
-    <string name="notification_title">%1$d · %2$s</string>
+    <string name="notification_title"><xliff:g id="sequence_number" example="42">%1$d</xliff:g> · <xliff:g id="operation" example="Install">%2$s</xliff:g></string>
     <!-- Accessibility description for removing notification %1$d (%2$s) in DeviceInfoScreen; not visible text. -->
-    <string name="remove_notification_description">Remove notification %1$d, %2$s</string>
+    <string name="remove_notification_description">Remove notification <xliff:g id="sequence_number" example="42">%1$d</xliff:g>, <xliff:g id="operation" example="Install">%2$s</xliff:g></string>
     <!-- Transient confirmation in EuiccViewModel after a pending notification is removed. -->
     <string name="notification_removed">Notification removed</string>
     <!-- DeviceInfoScreen disabled row shown when there are no pending notifications. -->
@@ -146,7 +146,7 @@
     <!-- ConfirmationCodeContent title and ActivationCodeScreen supporting text: enter the confirmation code. -->
     <string name="confirmation_code_title">Enter confirmation code</string>
     <!-- ConfirmationCodeContent subtitle: carrier %1$s requires a confirmation code to proceed. -->
-    <string name="confirmation_code_text">%1$s requires a confirmation code.</string>
+    <string name="confirmation_code_text"><xliff:g id="carrier_name" example="Carrier A">%1$s</xliff:g> requires a confirmation code.</string>
     <!-- ConfirmationCodeContent subtitle when carrier is unnamed: your carrier requires a confirmation code. -->
     <string name="confirmation_code_text_no_carrier">Your carrier requires a confirmation code.</string>
     <!-- ConfirmationCodeContent text-field label for the confirmation code being entered. -->
@@ -160,7 +160,7 @@
     <!-- InstallingContent subtitle and DownloadService notification body: stay online, setup may take minutes. -->
     <string name="installing_text">Stay online; this may take a few minutes.</string>
     <!-- Accessibility progress description in InstallingContent: setting up eSIM, %1$d percent complete. -->
-    <string name="installing_progress_description">Setting up eSIM, %1$d%%</string>
+    <string name="installing_progress_description">Setting up eSIM, <xliff:g id="percent" example="45">%1$d</xliff:g>%%</string>
 
     <!-- Complete -->
     <!-- CompleteContent title confirming the eSIM was successfully set up/installed. -->
@@ -176,7 +176,7 @@
     <!-- EuiccViewModel fallback error when the eUICC hardware/service is unavailable. -->
     <string name="euicc_unavailable">eUICC unavailable</string>
     <!-- EuiccViewModel error message for a failed operation with numeric error code %1$d in parentheses. -->
-    <string name="operation_failed_code">Operation failed (code %1$d)</string>
+    <string name="operation_failed_code">Operation failed (code <xliff:g id="error_code" example="404">%1$d</xliff:g>)</string>
     <!-- EuiccViewModel generic fallback error when an eUICC operation fails without a specific message. -->
     <string name="operation_failed">Operation failed</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->

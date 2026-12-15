@@ -355,6 +355,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             "NoDeadClick",
             "LibraryUiString",
             "StringScreenshotCoverage",
+            "XliffPlaceholder",
         )
     }
 

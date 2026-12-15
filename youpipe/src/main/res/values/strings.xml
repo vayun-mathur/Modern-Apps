@@ -311,8 +311,8 @@
     <string name="settings_data">Data &amp; Backup</string>
     <!-- Settings hub summary: how many segment categories are active out of the total. %1$d = active count, %2$d = total -->
     <plurals name="settings_sponsorblock_summary">
-        <item quantity="one">%1$d of %2$d active</item>
-        <item quantity="other">%1$d of %2$d active</item>
+        <item quantity="one"><xliff:g id="active_count" example="1">%1$d</xliff:g> of <xliff:g id="total_count" example="6">%2$d</xliff:g> active</item>
+        <item quantity="other"><xliff:g id="active_count" example="4">%1$d</xliff:g> of <xliff:g id="total_count" example="6">%2$d</xliff:g> active</item>
     </plurals>
     <!-- Recommendation preset name when the user has manually adjusted the dials. Adjective -->
     <string name="preset_custom">Custom</string>
@@ -351,7 +351,7 @@
     <!-- Casting the video to a TV through the MA Cast app. -->
     <!-- Content description for the cast button in the player controls -->
     <!-- Shown where the video was, once it is playing on the TV instead. %1$s is the TV's name -->
-    <string name="cast_playing_on">Playing on %1$s</string>
+    <string name="cast_playing_on">Playing on <xliff:g id="device_name" example="Living Room TV">%1$s</xliff:g></string>
     <!-- Button under the "playing on TV" panel -->
     <string name="cast_stop">Stop casting</string>
     <!-- Shown when the Cast app is not installed and the store listing is being opened "store" here means a shop/store, not to store/save data. -->
@@ -387,8 +387,8 @@
     <string name="tv_added_to_watch_later">Added to Watch later</string>
     <!-- No code reference: label "%1$s like" (from name/context). -->
     <plurals name="tv_comment_likes">
-        <item quantity="one">%1$s like</item>
-        <item quantity="other">%1$s likes</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$s</xliff:g> like</item>
+        <item quantity="other"><xliff:g id="count" example="1.2K">%1$s</xliff:g> likes</item>
     </plurals>
     <!-- TvSubscriptions: user sees or taps "Channels". -->
     <string name="tv_section_channels">Channels</string>

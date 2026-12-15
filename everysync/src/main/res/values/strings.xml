@@ -179,8 +179,8 @@
 
     <!-- SnapshotSection: snapshot row; %1$s=vault type, %2$d=record count. Snapshot=encrypted recovery backup. -->
     <plurals name="snapshot_row">
-        <item quantity="one">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> record</item>
-        <item quantity="other">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> records</item>
+        <item quantity="one"><xliff:g id="vault_type" example="Notes">%1$s</xliff:g> · <xliff:g id="count" example="42">%2$d</xliff:g> record</item>
+        <item quantity="other"><xliff:g id="vault_type" example="Notes">%1$s</xliff:g> · <xliff:g id="count" example="42">%2$d</xliff:g> records</item>
     </plurals>
 
     <!-- SnapshotSection: button restoring a snapshot. Restore=bring backed-up records back, not factory reset. -->

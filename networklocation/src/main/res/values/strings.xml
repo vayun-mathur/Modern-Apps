@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App title: top app bar on Loading/Setup/Status screens and launcher label (AndroidManifest); product name. -->
     <string name="app_name">Network Location</string>
     <!-- NetworkLocationLoadingScreen: TalkBack live-region label while offline-database presence is checked at startup. -->
@@ -45,15 +45,15 @@
     <!-- LiveLocationSection network card empty state: no fix yet; 'fix' is a position fix (noun), not 'repair'. -->
     <string name="waiting_for_network">Waiting for network fix…</string>
     <!-- LiveLocationSection fix-card detail: horizontal accuracy radius of the fix; %1$.0f is metres. -->
-    <string name="fix_accuracy">±%1$.0f m</string>
+    <string name="fix_accuracy">±<xliff:g id="meters" example="15">%1$.0f</xliff:g> m</string>
     <!-- LiveLocationSection fix-card detail: age of the fix; %1$d is elapsed seconds. -->
-    <string name="fix_age_seconds">%1$d s ago</string>
+    <string name="fix_age_seconds"><xliff:g id="seconds" example="12">%1$d</xliff:g> s ago</string>
     <!-- LiveLocationSection fix-card detail: age of the fix; %1$d is elapsed whole minutes. -->
-    <string name="fix_age_minutes">%1$d m ago</string>
+    <string name="fix_age_minutes"><xliff:g id="minutes" example="3">%1$d</xliff:g> m ago</string>
     <!-- LiveLocationSection fix-card detail: age of the fix; %1$d is elapsed whole hours. -->
-    <string name="fix_age_hours">%1$d h ago</string>
+    <string name="fix_age_hours"><xliff:g id="hours" example="2">%1$d</xliff:g> h ago</string>
     <!-- LiveLocationSection network card detail: %1$.0f is metres between the network fix and the GPS fix. -->
-    <string name="distance_from_gps">%1$.0f m from GPS</string>
+    <string name="distance_from_gps"><xliff:g id="meters" example="45">%1$.0f</xliff:g> m from GPS</string>
     <!-- LiveLocationSection geocoder card state: waiting for the first GPS fix before lookup. -->
     <string name="geocoder_waiting">Waiting for GPS.</string>
     <!-- LiveLocationSection geocoder card state: offline address lookup in progress. -->
@@ -61,9 +61,9 @@
     <!-- LiveLocationSection geocoder card state: lookup finished with no nearby address. -->
     <string name="geocoder_no_match">No nearby address.</string>
     <!-- LiveLocationSection geocoder card error text; %1$s is the failure reason. -->
-    <string name="geocoder_failed">Lookup failed: %1$s</string>
+    <string name="geocoder_failed">Lookup failed: <xliff:g id="reason" example="Database unavailable">%1$s</xliff:g></string>
     <!-- LiveLocationSection geocoder result detail: %1$s is the result coordinates, %2$.0f is metres from the GPS fix. -->
-    <string name="geocoder_record_detail">%1$s · %2$.0f m from GPS</string>
+    <string name="geocoder_record_detail"><xliff:g id="coordinates" example="37.7749, -122.4194">%1$s</xliff:g> · <xliff:g id="meters" example="120">%2$.0f</xliff:g> m from GPS</string>
     <!-- LiveLocationSection fallback place name when a geocoded address has no address line or feature name. -->
     <string name="unnamed_place">Unnamed</string>
 </resources>
