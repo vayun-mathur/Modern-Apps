@@ -4,7 +4,7 @@
 
 - Gradle: :library:xr-stub / dir: library/xr-stub/
 - Package roots present: platform, ui, domain
-- Entry files: ui/SpatialAppHost.kt, platform/XrCapabilities.kt, platform/XrPerception.kt
+- Entry files: ui/SpatialAppHost.kt, ui/SpatialSphereHost.kt, platform/XrCapabilities.kt, platform/XrPerception.kt
 
 ## Overview
 **Purpose:** Non-spatial stand-in for `:library:xr` with the identical public API, substituted by `common-conventions-app` for the phone, watch and TV form-factor builds (`-PformFactor=phone|watch|tv`) so those APKs carry no Jetpack XR native libraries. Capabilities always report no spatial support, `SpatialAppHost` renders content directly, and perception creation returns null.

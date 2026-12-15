@@ -10,11 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
-import androidx.xr.compose.spatial.Subspace
-import androidx.xr.compose.subspace.SpatialExternalSurfaceSphere
-import androidx.xr.compose.subspace.StereoMode
 import com.vayunmathur.astronomy.platform.VisibleSky
 import com.vayunmathur.library.xr.platform.XrCapabilities
+import com.vayunmathur.library.xr.ui.SpatialSphereHost
 import kotlin.math.PI
 import com.vayunmathur.library.log.Log as MaLog
 
@@ -27,8 +25,8 @@ import com.vayunmathur.library.log.Log as MaLog
  * stereographic projection in `domain/projection/` consumes — so the
  * sphere and the panel can never disagree about where an object sits.
  * A GltfModel sphere was rejected: it needs a binary glTF asset plus a
- * material/texture binding path, while [SpatialExternalSurfaceSphere]
- * gives a native sphere shape whose [Surface] takes the canvas directly.
+ * material/texture binding path, while [SpatialSphereHost] wraps XR's
+ * native sphere shape whose [Surface] takes the canvas directly.
  *
  * Rendered only while `isContent3dEnabled` (Full Space on a headset);
  * off XR the capability is false and this composes nothing, so phones,
@@ -46,17 +44,13 @@ fun SkySphere(visibleSky: VisibleSky) {
         surface?.let { drawSkyTexture(it, visibleSky) }
     }
 
-    Subspace {
-        SpatialExternalSurfaceSphere(
-            stereoMode = StereoMode.Mono,
-            radius = SPHERE_RADIUS_DP.dp,
-        ) {
-            onSurfaceCreated { surface = it }
-            onSurfaceDestroyed { destroyed ->
-                if (surface == destroyed) surface = null
-            }
-        }
-    }
+    SpatialSphereHost(
+        radius = SPHERE_RADIUS_DP.dp,
+        onSurfaceCreated = { surface = it },
+        onSurfaceDestroyed = { destroyed ->
+            if (surface == destroyed) surface = null
+        },
+    )
 }
 
 /** Sphere radius in metres (the subspace Dp-to-metre scale): far enough to read as sky, inside clip range. */

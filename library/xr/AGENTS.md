@@ -18,6 +18,7 @@
 - com/vayunmathur/library/xr/platform/XrPerception.kt — ARCore planes/device pose/centre-ray raycast/anchors to pure snapshots; `create` returns null off XR
 ### ui/ — spatial host
 - com/vayunmathur/library/xr/ui/SpatialAppHost.kt — `Subspace { SpatialPanel { content } }` when spatial, content directly otherwise
+- com/vayunmathur/library/xr/ui/SpatialSphereHost.kt — mono `SpatialExternalSurfaceSphere` inside `Subspace` when `isContent3dEnabled` (delivers `Surface` lifecycle callbacks; composes nothing off XR)
 ### domain/ — pure decisions (no Android/Compose)
 - com/vayunmathur/library/xr/domain/XrLayout.kt — `XrCapabilitiesSnapshot`, `decideLayout`, main-panel size constants
 - com/vayunmathur/library/xr/domain/XrPerception.kt — `XrVec3`, `XrPlaneSnapshot`, `XrHitSnapshot`, `XrPerceptionSnapshot` (metres, +Y up)
