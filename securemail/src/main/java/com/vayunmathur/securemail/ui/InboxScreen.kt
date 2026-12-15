@@ -99,13 +99,14 @@ fun InboxScreen(
     actions: FolderActions,
     messages: List<StoredMessagePreview> = emptyList(),
     activeMessageId: String? = null,
+    initialSelected: Set<String> = emptySet(),
 ) {
     val messenger = rememberMessenger()
     val context = LocalContext.current
     val undoLabel = stringResource(R.string.undo)
     val composeLabel = stringResource(R.string.a11y_compose_message)
     ConsumeMessage(state.message, messenger, actions.onConsumeMessage)
-    var selected by rememberSaveable(folder, stateSaver = stringSetSaver) { mutableStateOf(emptySet()) }
+    var selected by rememberSaveable(folder, stateSaver = stringSetSaver) { mutableStateOf(initialSelected) }
     // Bumped when a delete is cancelled so the swiped-away row snaps back.
     // Cancelling now happens in the DeleteForeverDialog route, so the reset
     // runs when this destination resumes (the dialog pops back to it); a

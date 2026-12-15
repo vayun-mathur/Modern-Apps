@@ -14,6 +14,7 @@
     <!-- Used as: mic FAB content description and placeholder button while capturing; sense: stop recording = end and save the audio capture. -->
     <string name="stop_recording">Stop recording</string>
     <!-- Used as: click-action label for a recording row in the list; sense: open = navigate to that recording's detail/player, not open a file dialog. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onClickLabel on RecordingRow, never rendered visually -->
     <string name="open_recording">Open recording</string>
     <!-- Used as: two-pane detail placeholder text when no recording is selected; prompt to pick one to play or start a new audio recording. -->
     <string name="select_recording_prompt">Select a recording to play or start a new one</string>
@@ -44,12 +45,15 @@
     <!-- Used as: play/pause button content description on the detail player when playing; sense: pause playback of the saved audio. -->
     <string name="pause_recording">Pause recording</string>
     <!-- Used as: play/pause button state description on the detail player while audio is playing; sense: playback state, not capturing. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on the detail play/pause button, never rendered visually -->
     <string name="playback_state_playing">Playing</string>
     <!-- Used as: play/pause button state description on the detail player while audio is paused; sense: playback state, not capturing. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on the detail play/pause button, never rendered visually -->
     <string name="playback_state_paused">Paused</string>
     <!-- Used as: content description for the seek slider on the detail player; sense: playback position within the saved audio. -->
     <string name="playback_position">Playback position</string>
     <!-- Used as: seek-slider value text on the detail player; %1$s = current playback position, %2$s = total duration (both formatted). -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (Slider valueFormatter) on the seek slider, never rendered visually -->
     <string name="playback_position_state">%1$s of %2$s</string>
     <!-- Used as: accessibility text for elapsed time in capture card and player; %1$s = formatted elapsed duration; sense varies by caller (capture/playback). -->
     <string name="elapsed_time_description">Elapsed %1$s</string>

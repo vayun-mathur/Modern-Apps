@@ -64,10 +64,13 @@ fun ListsContent(
     onRenameList: (UserList, String) -> Unit = { _, _ -> },
     onDeleteItem: (UserListItem) -> Unit = {},
     onOpenDetail: (MediaItem) -> Unit = {},
+    initialRenamingId: Long? = null,
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
-    var renamingId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var renameDraft by rememberSaveable { mutableStateOf("") }
+    var renamingId by rememberSaveable(initialRenamingId) { mutableStateOf(initialRenamingId) }
+    var renameDraft by rememberSaveable(initialRenamingId) {
+        mutableStateOf(lists.firstOrNull { it.first.id == initialRenamingId }?.first?.name.orEmpty())
+    }
     val expanded = isExpandedWidth()
     AppScaffold(
         title = "Lists",

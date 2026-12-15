@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -215,7 +216,10 @@ fun PasswordScreen(
                                 )
                                 IconButton(
                                     onClick = { actions.copyToClipboard("note", password.note) },
-                                    modifier = Modifier.semantics { onClick(label = copyNoteLabel, action = null) },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = copyNoteLabel
+                                        onClick(label = copyNoteLabel, action = null)
+                                    },
                                 ) {
                                     IconCopy()
                                 }

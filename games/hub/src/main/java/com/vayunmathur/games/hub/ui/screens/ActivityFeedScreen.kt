@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.games.hub.MainRoute
 import com.vayunmathur.games.hub.R
+import com.vayunmathur.games.hub.data.entities.ActivityEventEntity
+import com.vayunmathur.games.hub.data.entities.HubGameEntity
 import com.vayunmathur.games.hub.ui.components.ActivityItemCard
 import com.vayunmathur.games.hub.viewmodel.GameHubViewModel
 import com.vayunmathur.library.ui.AppScaffold
@@ -34,6 +36,23 @@ fun ActivityFeedScreen(
 ) {
     val activity by viewModel.allActivityFlow.collectAsStateWithLifecycle()
     val games by viewModel.gamesFlow.collectAsStateWithLifecycle()
+    ActivityFeedScreen(
+        activity = activity,
+        games = games,
+        modifier = modifier,
+        backStack = backStack,
+        onGameClick = onGameClick,
+    )
+}
+
+@Composable
+fun ActivityFeedScreen(
+    activity: List<ActivityEventEntity>,
+    games: List<HubGameEntity>,
+    modifier: Modifier = Modifier,
+    backStack: NavBackStack<MainRoute>? = null,
+    onGameClick: ((String) -> Unit)? = null,
+) {
     val gameNames = remember(games) { games.associate { it.gameId to it.displayName } }
 
     AppScaffold(

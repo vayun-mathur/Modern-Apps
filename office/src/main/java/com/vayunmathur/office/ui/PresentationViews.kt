@@ -238,7 +238,8 @@ internal fun SlideCard(
     onElementTextChange: (Int, String) -> Unit = { _, _ -> },
     onBoundsChange: (Int, Float, Float, Float, Float) -> Unit = { _, _, _, _, _ -> },
     onDelete: (Int) -> Unit = {},
-    onCropImage: (Int) -> Unit = {}
+    onCropImage: (Int) -> Unit = {},
+    initialNotesExpanded: Boolean = false,
 ) {
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
         Text(
@@ -288,7 +289,7 @@ internal fun SlideCard(
             }
         }
         if (slide.notes.isNotEmpty()) {
-            var expanded by rememberSaveable(slide.name) { mutableStateOf(false) }
+            var expanded by rememberSaveable(slide.name, initialNotesExpanded) { mutableStateOf(initialNotesExpanded) }
             TextButton(
                 onClick = { expanded = !expanded },
                 modifier = Modifier.padding(start = 8.dp))

@@ -43,6 +43,7 @@ fun ComposerAttachmentSection(
     bodyController: EmailHtmlEditorController,
     attachments: List<Uri>,
     onRemoveAttachment: (Uri) -> Unit,
+    overrideTotalBytes: Long? = null,
 ) {
     val inlineUris = bodyController.inlineImages.map { it.localUri }
     val inlineTotal = remember(inlineUris) { inlineUris.sumOf { uriSize(context, it) } }
@@ -80,7 +81,7 @@ fun ComposerAttachmentSection(
     }
 
     if (attachments.isNotEmpty() || bodyController.inlineImages.isNotEmpty()) {
-        val totalBytes = attachmentsTotal + inlineTotal
+        val totalBytes = overrideTotalBytes ?: (attachmentsTotal + inlineTotal)
         Text(stringResource(R.string.attachments_1, android.text.format.Formatter.formatShortFileSize(context, totalBytes)), style = MaterialTheme.typography.labelLarge)
         if (totalBytes > 25L * 1024 * 1024) {
             Text(

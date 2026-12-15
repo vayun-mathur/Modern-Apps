@@ -76,7 +76,12 @@ private fun requestAutoOpenSafely(context: Context) {
  * an overlay above a decoder surface that must stay transparent.
  */
 @Composable
-fun ReadyScreen(deviceName: String, networkLabel: String, modifier: Modifier = Modifier) {
+fun ReadyScreen(
+    deviceName: String,
+    networkLabel: String,
+    modifier: Modifier = Modifier,
+    showAutoOpenHint: Boolean? = null,
+) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier
@@ -96,7 +101,7 @@ fun ReadyScreen(deviceName: String, networkLabel: String, modifier: Modifier = M
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             DeviceCard(deviceName = deviceName, networkLabel = networkLabel)
-            AutoOpenHintCard()
+            AutoOpenHintCard(showOverride = showAutoOpenHint)
             Text(
                 text = stringResource(R.string.tv_privacy_facts),
                 style = MaterialTheme.typography.bodyMedium,
@@ -235,20 +240,24 @@ private fun Step(number: String, title: String, modifier: Modifier = Modifier) {
  * Nothing here is focusable until the grant button appears, so initial focus goes there.
  */
 @Composable
-private fun AutoOpenHintCard() {
+private fun AutoOpenHintCard(showOverride: Boolean? = null) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var canAutoOpen by remember { mutableStateOf(SpecialAccess.hasFullScreenIntent(context)) }
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                canAutoOpen = SpecialAccess.hasFullScreenIntent(context)
+    if (showOverride == null) {
+        val lifecycleOwner = LocalLifecycleOwner.current
+        var canAutoOpen by remember { mutableStateOf(SpecialAccess.hasFullScreenIntent(context)) }
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    canAutoOpen = SpecialAccess.hasFullScreenIntent(context)
+                }
             }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        if (canAutoOpen) return
+    } else if (!showOverride) {
+        return
     }
-    if (canAutoOpen) return
     val focusRequester = remember { FocusRequester() }
     Column(
         modifier = Modifier

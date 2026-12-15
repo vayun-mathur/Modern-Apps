@@ -23,7 +23,7 @@
     <!-- Used in FileTreePane/CodeDialogEntries create folder. -->
     <string name="new_folder">New folder</string>
     <!-- Used in DeleteNodeDialog title. -->
-    <string name="delete_title">Delete "%1$s"?</string>
+    <string name="delete_title">Delete \"%1$s\"?</string>
     <!-- Used in DeleteNodeDialog body. -->
     <string name="delete_message">This cannot be undone.</string>
     <!-- Used in SettingsContent appearance section. -->
@@ -271,14 +271,19 @@
     <!-- Used in EditorToolbar diagnostics CD. -->
     <string name="problems_summary_cd">%1$d errors, %2$d warnings</string>
     <!-- Used in EditorToolbar unsaved-tab CD/state. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription (not visually rendered) -->
     <string name="unsaved_changes">Unsaved changes</string>
     <!-- Used in FileTreePane expanded CD. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription (not visually rendered) -->
     <string name="state_expanded">Expanded</string>
     <!-- Used in FileTreePane collapsed CD. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription (not visually rendered) -->
     <string name="state_collapsed">Collapsed</string>
     <!-- Used in EditorToolbar toggle state CD. "On" here means toggle enabled, not on top of. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription (not visually rendered) -->
     <string name="state_on">On</string>
     <!-- Used in EditorToolbar toggle state CD. "Off" here means toggle disabled, not away or spoiled. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription (not visually rendered) -->
     <string name="state_off">Off</string>
     <!-- Used in GitContent dismiss-error CD. -->
     <string name="dismiss_error">Dismiss error</string>

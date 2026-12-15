@@ -3,12 +3,17 @@ import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.platform.UpdateCheckStatus
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.SettingsRow
+import com.vayunmathur.library.ui.ListItem
+import com.vayunmathur.library.ui.ListItemDefaults
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Text
 
 /**
  * Background update-check health on the settings screen.
@@ -48,9 +53,20 @@ fun UpdateCheckStatusCard(status: UpdateCheckStatus) {
         }
     }
     Card(Modifier.fillMaxWidth()) {
-        SettingsRow(
-            title = stringResource(R.string.setting_update_check_title),
-            supportingText = lines.joinToString("\n"),
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.setting_update_check_title)) },
+            supportingContent = {
+                Column {
+                    lines.forEach { line ->
+                        Text(
+                            line,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
     }
 }

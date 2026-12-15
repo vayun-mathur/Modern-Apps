@@ -23,6 +23,7 @@ import com.vayunmathur.code.Route
 import com.vayunmathur.code.domain.markdownToHtml
 import com.vayunmathur.code.domain.syntax.Language
 import com.vayunmathur.code.platform.EditorViewModel
+import com.vayunmathur.code.platform.TabUiState
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.MaterialTheme
@@ -44,34 +45,45 @@ fun PreviewPage(
 ) {
     AppScaffold(title = stringResource(R.string.preview), backStack = backStack) { padding ->
         val tab = viewModel.currentTab
-        if (tab == null) {
-            Box(Modifier.padding(padding).fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    stringResource(R.string.preview_no_file),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            return@AppScaffold
-        }
-        val text = tab.value.text
-        val html = remember(text, tab.name) { buildPreviewHtml(text, tab.language, tab.name) }
-        val needsJs = remember(tab.language, tab.name) { previewNeedsJavaScript(tab.language, tab.name) }
-        if (html == null) {
-            Box(Modifier.padding(padding).fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    stringResource(R.string.preview_unsupported, tab.language.label),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        } else {
-            PreviewWebView(
-                html = html,
-                javaScriptEnabled = needsJs,
-                modifier = Modifier.padding(padding).fillMaxSize(),
+        PreviewContent(
+            tab = tab?.let { TabUiState(name = it.name, value = it.value, language = it.language) },
+            modifier = Modifier.padding(padding).fillMaxSize(),
+        )
+    }
+}
+
+@Composable
+internal fun PreviewContent(
+    tab: TabUiState?,
+    modifier: Modifier = Modifier,
+) {
+    if (tab == null) {
+        Box(modifier.padding(24.dp), contentAlignment = Alignment.Center) {
+            Text(
+                stringResource(R.string.preview_no_file),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
+        return
+    }
+    val text = tab.value.text
+    val html = remember(text, tab.name) { buildPreviewHtml(text, tab.language, tab.name) }
+    val needsJs = remember(tab.language, tab.name) { previewNeedsJavaScript(tab.language, tab.name) }
+    if (html == null) {
+        Box(modifier.padding(24.dp), contentAlignment = Alignment.Center) {
+            Text(
+                stringResource(R.string.preview_unsupported, tab.language.label),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    } else {
+        PreviewWebView(
+            html = html,
+            javaScriptEnabled = needsJs,
+            modifier = modifier,
+        )
     }
 }
 

@@ -2,6 +2,7 @@ package com.vayunmathur.maps.ui
 import com.vayunmathur.maps.data.PoiIndex
 import com.vayunmathur.maps.data.string
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -77,10 +78,11 @@ fun CategoryChips(
     modifier: Modifier = Modifier,
     selected: MapCategory? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     val haptics = rememberHaptics()
     Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()).padding(contentPadding),
+        modifier = modifier.horizontalScroll(scrollState).padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         // Material's unselected filter chip has a *transparent* container. On the

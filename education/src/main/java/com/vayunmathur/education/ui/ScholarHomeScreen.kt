@@ -87,6 +87,7 @@ fun ScholarHomeScreen(
                             row.forEach { d ->
                                 HomeDeadlineCard(
                                     deadline = d,
+                                    todayEpochDay = state.todayEpochDay,
                                     onClick = { actions.openDeadline(d) },
                                     modifier = Modifier.weight(1f),
                                 )
@@ -98,6 +99,7 @@ fun ScholarHomeScreen(
                     items(state.deadlines, key = { it.id }) { d ->
                         HomeDeadlineCard(
                             deadline = d,
+                            todayEpochDay = state.todayEpochDay,
                             onClick = { actions.openDeadline(d) },
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -151,6 +153,7 @@ fun ScholarHomeScreen(
 @Composable
 private fun HomeDeadlineCard(
     deadline: HomeDeadline,
+    todayEpochDay: Long?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -171,7 +174,7 @@ private fun HomeDeadlineCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            DeadlineChip(deadline.dueEpochDay)
+            DeadlineChip(deadline.dueEpochDay, todayEpochDay = todayEpochDay)
         }
     }
 }

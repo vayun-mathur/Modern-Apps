@@ -67,12 +67,6 @@
     <string name="expiry_time_label">过期时间</string>
     <string name="create_temporary_link">创建临时链接</string>
     <string name="add_person_title">添加人员</string>
-    <string name="your_findfamily_id">您的 FindFamily ID</string>
-    <string name="contact_findfamily_id">联系人的 FindFamily ID</string>
-    <string name="status_awaiting_request">此人已请求您的位置</string>
-    <string name="status_cannot_share_self">无法与自己分享您的位置</string>
-    <string name="status_already_sharing">已与此人共享位置</string>
-    <string name="status_already_requested">已请求与此人分享</string>
     <string name="contact_name_label">联系人的名称</string>
     <string name="accept_location_request">接受位置请求</string>
     <string name="request_location">请求位置</string>
@@ -110,8 +104,6 @@
     <string name="enable_after">在此之后启用</string>
     <string name="auto_toggle_never">从不</string>
     <string name="link_pqc_unavailable">无法在此设备上创建链接。</string>
-    <string name="share_invite_link">分享邀请链接</string>
-    <string name="share_invite_link_chooser">分享 FindFamily 邀请</string>
     <string name="gps_fallback_warning_content_description">网络位置信息不可用</string>
     <string name="gps_fallback_warning_title">仅使用 GPS</string>
     <string name="gps_fallback_warning_body">此设备未开启网络位置信息功能，因此 FindFamily 仅使用 GPS 来持续追踪您的位置信息。GPS 定位更准确，但可能会显著消耗电池电量。如需降低耗电量，请在设备设置中开启网络（WLAN 和移动网络）位置信息功能。</string>

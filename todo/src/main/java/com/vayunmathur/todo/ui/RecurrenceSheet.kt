@@ -57,8 +57,13 @@ private val DayOfWeekSetSaver = Saver<Set<DayOfWeek>, IntArray>(
 /** Preset repeats plus a custom editor (interval, unit, weekdays, last day, from completion). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun RecurrenceSheet(current: Recurrence?, onSet: (Recurrence) -> Unit, onDismiss: () -> Unit) {
-    var custom by rememberSaveable { mutableStateOf(false) }
+fun RecurrenceSheet(
+    current: Recurrence?,
+    onSet: (Recurrence) -> Unit,
+    onDismiss: () -> Unit,
+    initialCustom: Boolean = false,
+) {
+    var custom by rememberSaveable { mutableStateOf(initialCustom) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         if (!custom) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {

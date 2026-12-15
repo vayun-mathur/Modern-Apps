@@ -63,6 +63,7 @@ internal fun OrderTrackingContent(
     onBack: () -> Unit = {},
     onCallCourier: (String) -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
+    nowMs: Long? = null,
 ) {
     val sideBySide = isExpandedWidth() || isCompactHeight()
     AppScaffold(
@@ -104,6 +105,7 @@ internal fun OrderTrackingContent(
                             bottomPadding = padding.calculateBottomPadding(),
                             onCallCourier = onCallCourier,
                             onOpenUrl = onOpenUrl,
+                            nowMs = nowMs,
                         )
                     }
                 }
@@ -125,6 +127,7 @@ internal fun OrderTrackingContent(
                             bottomPadding = padding.calculateBottomPadding(),
                             onCallCourier = onCallCourier,
                             onOpenUrl = onOpenUrl,
+                            nowMs = nowMs,
                         )
                     }
                 }
@@ -138,6 +141,7 @@ private fun TrackingDetailsColumn(
     bottomPadding: Dp,
     onCallCourier: (String) -> Unit,
     onOpenUrl: (String) -> Unit,
+    nowMs: Long? = null,
 ) {
     Column(
         Modifier
@@ -147,7 +151,7 @@ private fun TrackingDetailsColumn(
             .padding(bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        StageHeader(order)
+        StageHeader(order, nowMs = nowMs)
         CourierCard(order, onCall = onCallCourier)
         order.deliveryTrackingUrl?.takeIf { it.isNotBlank() }?.let { url ->
             Button(
@@ -177,7 +181,10 @@ private fun TrackingDetailsColumn(
 }
 
 @Composable
-private fun StageHeader(order: Order) {
+private fun StageHeader(
+    order: Order,
+    nowMs: Long? = null,
+) {
     val stage = order.stage
     val locale = LocalConfiguration.current.locales[0]
     val is24 = rememberIs24Hour()
@@ -191,7 +198,7 @@ private fun StageHeader(order: Order) {
 
         val eta = order.etaMillis
         if (stage != OrderStage.DELIVERED && eta != null) {
-            val minutes = ((eta - System.currentTimeMillis()) / 60_000L).toInt()
+            val minutes = ((eta - (nowMs ?: System.currentTimeMillis())) / 60_000L).toInt()
             Spacer(Modifier.height(4.dp))
             Text(
                 if (minutes > 0) {

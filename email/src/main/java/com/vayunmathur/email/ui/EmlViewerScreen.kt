@@ -123,31 +123,26 @@ fun EmlViewerScreen(
             val parsedEml = parsed
             when {
                 error != null -> {
-                    Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(stringResource(R.string.couldn_t_open_this_eml_file), style = MaterialTheme.typography.titleMedium)
-                            Spacer(Modifier.height(8.dp))
-                            Text(error ?: stringResource(R.string.unknown_error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                            Spacer(Modifier.height(16.dp))
-                            OutlinedButton(onClick = {
-                                scope.launch {
-                                    loading = true
-                                    error = null
-                                    parsed = null
-                                    // Same publication rule as the initial load: parse on
-                                    // IO, publish all state together on Main.
-                                    val result = withContext(Dispatchers.IO) {
-                                        runCatching { EmlUtils.parseEml(context, uriString.toUri()) }
-                                    }
-                                    withContext(Dispatchers.Main) {
-                                        result.onSuccess { parsed = it }
-                                        result.onFailure { error = it.message ?: it.javaClass.simpleName }
-                                        loading = false
-                                    }
+                    EmlViewerErrorState(
+                        error = error,
+                        onRetry = {
+                            scope.launch {
+                                loading = true
+                                error = null
+                                parsed = null
+                                // Same publication rule as the initial load: parse on
+                                // IO, publish all state together on Main.
+                                val result = withContext(Dispatchers.IO) {
+                                    runCatching { EmlUtils.parseEml(context, uriString.toUri()) }
                                 }
-                            }) { Text(stringResource(R.string.retry)) }
-                        }
-                    }
+                                withContext(Dispatchers.Main) {
+                                    result.onSuccess { parsed = it }
+                                    result.onFailure { error = it.message ?: it.javaClass.simpleName }
+                                    loading = false
+                                }
+                            }
+                        },
+                    )
                 }
                 loading || parsedEml == null -> {
                     // Content stays composed under the scaffold's top indicator:
@@ -166,6 +161,19 @@ fun EmlViewerScreen(
 
 /** Share of the pane the attachment list under an HTML body may take before it scrolls. */
 internal const val EML_ATTACHMENTS_MAX_FRACTION = 0.3f
+
+@Composable
+internal fun EmlViewerErrorState(error: String?, onRetry: () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.couldn_t_open_this_eml_file), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            Text(error ?: stringResource(R.string.unknown_error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Spacer(Modifier.height(16.dp))
+            OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        }
+    }
+}
 
 @Composable
 internal fun EmlHeader(from: String, date: String, to: String?, cc: String?, subject: String) {

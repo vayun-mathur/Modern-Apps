@@ -139,6 +139,41 @@ fun LyftSignInScreen(onBack: () -> Unit) {
         }
     }
 
+    LyftSignInContent(
+        phone = phone,
+        onPhoneChange = { phone = it },
+        code = code,
+        onCodeChange = { code = it },
+        email = email,
+        onEmailChange = { email = it },
+        codeSent = codeSent,
+        challenge = challenge,
+        busy = busy,
+        error = error,
+        done = done,
+        canSubmit = canSubmit,
+        onSubmit = ::submit,
+        onBack = onBack,
+    )
+}
+
+@Composable
+internal fun LyftSignInContent(
+    phone: String,
+    onPhoneChange: (String) -> Unit,
+    code: String,
+    onCodeChange: (String) -> Unit,
+    email: String,
+    onEmailChange: (String) -> Unit,
+    codeSent: Boolean,
+    challenge: LyftAuthResult.NeedsChallenge?,
+    busy: Boolean,
+    error: String?,
+    done: Boolean,
+    canSubmit: Boolean,
+    onSubmit: () -> Unit,
+    onBack: () -> Unit,
+) {
     AppScaffold(title = stringResource(R.string.provider_lyft), onNavigateBack = onBack) { padding ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
             // The scaffold padding already includes the keyboard; scrolling is
@@ -161,7 +196,7 @@ fun LyftSignInScreen(onBack: () -> Unit) {
 
                 OutlinedTextField(
                     value = phone,
-                    onValueChange = { phone = it },
+                    onValueChange = onPhoneChange,
                     label = { Text(stringResource(R.string.phone_number)) },
                     placeholder = { Text("+15551234567") },
                     singleLine = true,
@@ -170,14 +205,14 @@ fun LyftSignInScreen(onBack: () -> Unit) {
                         keyboardType = KeyboardType.Phone,
                         imeAction = ImeAction.Done,
                     ),
-                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    keyboardActions = KeyboardActions(onDone = { onSubmit() }),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 if (codeSent) {
                     OutlinedTextField(
                         value = code,
-                        onValueChange = { code = it },
+                        onValueChange = onCodeChange,
                         label = { Text(stringResource(R.string.verification_code)) },
                         singleLine = true,
                         enabled = !busy,
@@ -185,7 +220,7 @@ fun LyftSignInScreen(onBack: () -> Unit) {
                             keyboardType = KeyboardType.NumberPassword,
                             imeAction = if (challenge != null) ImeAction.Next else ImeAction.Done,
                         ),
-                        keyboardActions = KeyboardActions(onDone = { submit() }),
+                        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -193,7 +228,7 @@ fun LyftSignInScreen(onBack: () -> Unit) {
                 challenge?.let { pending ->
                     OutlinedTextField(
                         value = email,
-                        onValueChange = { email = it },
+                        onValueChange = onEmailChange,
                         label = { Text(stringResource(R.string.account_email)) },
                         placeholder = { pending.hint?.let { Text(it) } },
                         singleLine = true,
@@ -202,13 +237,13 @@ fun LyftSignInScreen(onBack: () -> Unit) {
                             keyboardType = KeyboardType.Email,
                             imeAction = ImeAction.Done,
                         ),
-                        keyboardActions = KeyboardActions(onDone = { submit() }),
+                        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
 
                 Button(
-                    onClick = ::submit,
+                    onClick = onSubmit,
                     enabled = canSubmit,
                     modifier = Modifier.fillMaxWidth(),
                 ) {

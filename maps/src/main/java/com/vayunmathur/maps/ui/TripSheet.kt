@@ -70,14 +70,18 @@ fun TripSheet(
     state: TripItineraryState,
     onDismiss: () -> Unit,
     onStopTap: (TripStop) -> Unit,
+    fixedNowMillis: Long? = null,
+    initialSheetValue: SheetValue = SheetValue.Hidden,
 ) {
     val itinerary: TripItinerary? = (state as? TripItineraryState.Loaded)?.itinerary
 
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    DeparturesTicker { now = it }
+    var now by remember { mutableLongStateOf(fixedNowMillis ?: System.currentTimeMillis()) }
+    if (fixedNowMillis == null) {
+        DeparturesTicker { now = it }
+    }
 
     val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
+        initialValue = initialSheetValue,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
 

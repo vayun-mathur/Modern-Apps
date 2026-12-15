@@ -79,46 +79,76 @@ fun ExternalNoteScreen(
         content = result.content
     }
 
+    ExternalNoteContent(
+        title = title,
+        content = content,
+        isSaving = isSaving,
+        isAdding = isAdding,
+        onNavigateBack = { backStack.pop() },
+        onSave = {
+            val body = content ?: return@ExternalNoteContent
+            isSaving = true
+            notesViewModel.saveExternal(uri, body) { ok ->
+                isSaving = false
+                messenger.show(if (ok) savedMsg else saveFailedMsg)
+            }
+        },
+        onAddToApp = {
+            val body = content ?: return@ExternalNoteContent
+            isAdding = true
+            notesViewModel.addExternalToApp(title, body) { id ->
+                isAdding = false
+                if (backStack.backStack.lastOrNull() == Route.ExternalNote(uri)) {
+                    backStack.pop()
+                    backStack.pushOrReplace(Route.Note(id))
+                }
+            }
+        },
+        onContentChange = { content = it },
+    )
+}
+
+/**
+ * Stateless body behind [ExternalNoteScreen] so Compose previews can render an
+ * external markdown file without a ViewModel or content URI.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ExternalNoteContent(
+    title: String,
+    content: String?,
+    isSaving: Boolean,
+    isAdding: Boolean,
+    onNavigateBack: () -> Unit,
+    onSave: () -> Unit,
+    onAddToApp: () -> Unit,
+    onContentChange: (String) -> Unit,
+    snackbarHost: (@Composable () -> Unit)? = null,
+) {
+    val loaded = content != null
     AppScaffold(
         isRefreshing = !loaded,
         title = title.ifBlank { stringResource(R.string.title) },
-        onNavigateBack = { backStack.pop() },
+        onNavigateBack = onNavigateBack,
+        snackbarHost = snackbarHost,
         actions = {
             // Disabled until loaded so tapping Save mid-load never truncates
             // the external file to an empty string.
             IconButton(
-                onClick = {
-                    val body = content ?: return@IconButton
-                    isSaving = true
-                    notesViewModel.saveExternal(uri, body) { ok ->
-                        isSaving = false
-                        messenger.show(if (ok) savedMsg else saveFailedMsg)
-                    }
-                },
+                onClick = onSave,
                 enabled = loaded && !isSaving,
             ) { IconSave() }
             IconButton(
-                onClick = {
-                    val body = content ?: return@IconButton
-                    isAdding = true
-                    notesViewModel.addExternalToApp(title, body) { id ->
-                        isAdding = false
-                        if (backStack.backStack.lastOrNull() == Route.ExternalNote(uri)) {
-                            backStack.pop()
-                            backStack.pushOrReplace(Route.Note(id))
-                        }
-                    }
-                },
+                onClick = onAddToApp,
                 enabled = loaded && !isAdding,
             ) { IconAdd() }
         },
     ) { paddingValues ->
-        val loadedContent = content
-        if (loadedContent != null) {
+        if (content != null) {
             DesktopMaxWidthContainer(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
                 OdfMarkdownEditor(
-                    initialMarkdown = loadedContent,
-                    onMarkdownChanged = { content = it },
+                    initialMarkdown = content,
+                    onMarkdownChanged = onContentChange,
                     modifier = Modifier.fillMaxSize(),
                 )
             }

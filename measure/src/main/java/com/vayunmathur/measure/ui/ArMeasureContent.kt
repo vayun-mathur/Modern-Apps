@@ -142,7 +142,8 @@ fun ArMeasureContent(
                                         .heightIn(min = MIN_TOUCH_TARGET)
                                         .semantics { contentDescription = removeDescription },
                             ) {
-                                ButtonLabel(stringResource(R.string.ar_anchor_point, index + 1) + " ×")
+                                ButtonLabel(stringResource(R.string.ar_anchor_point, index + 1))
+                                ButtonLabel(" ×")
                             }
                         }
                     }

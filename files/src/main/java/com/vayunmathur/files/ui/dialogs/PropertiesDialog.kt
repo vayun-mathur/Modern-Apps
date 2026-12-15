@@ -39,10 +39,15 @@ import java.util.Date
 fun PropertiesDialog(
     item: FileBrowserItem,
     onDismiss: () -> Unit,
+    initialContentsCount: Int? = null,
 ) {
     val context = LocalContext.current
     val baseDetails = remember(item) { buildBaseDetails(context, item) }
-    val contentsCount by produceState<Int?>(initialValue = null, key1 = item.key) {
+    val contentsCount by produceState<Int?>(initialValue = initialContentsCount, key1 = item.key) {
+        if (initialContentsCount != null) {
+            value = initialContentsCount
+            return@produceState
+        }
         val dir = item.realFile
         value =
             if (dir != null && item.isDirectory) {

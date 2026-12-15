@@ -9,7 +9,7 @@
     <!-- ConfigList/VpnLoadingScreen/VpnDetailPlaceholder: button and content description to import a config file. -->
     <string name="open_conf_file">Import config</string>
     <!-- ConfigListContent: status text on the active tunnel row; the dot is a status indicator. -->
-    <string name="connected_status">\u25CF Connected</string>
+    <string name="connected_status">● Connected</string>
     <!-- ConfigDetailPage: button that reveals the tunnel config in WireGuard .conf text form. -->
     <string name="export_as_conf">Export as .conf</string>
     <!-- SettingsPage: row opening system settings for Always-On VPN, the OS keep-connected mode. -->
@@ -60,6 +60,7 @@
     <!-- ConfigDetailPage Keys section: remote peer's WireGuard public key label. %1$s is the key. -->
     <string name="peer_publickey">Peer PublicKey: %1$s</string>
     <!-- VpnTunnelService: Android notification channel name for the foreground VPN service. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name in VpnTunnelService, never rendered in Compose UI -->
     <string name="vpn_channel_name">VPN Tunnel</string>
     <!-- ConfigListContent: button opening the geo picker for .mavpn-imported servers by place. -->
     <string name="browse_by_location">Browse by location</string>
@@ -91,6 +92,7 @@
     <!-- ConfigListContent: accessibility action to delete a named tunnel config. %1$s is the tunnel name. -->
     <string name="delete_tunnel_a11y">Delete %1$s</string>
     <!-- ConfigList/GeoServerRow: accessibility action opening a tunnel's detail screen. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel action label; non-visual SemanticsActions.OnClick -->
     <string name="open_tunnel_details">Open tunnel details</string>
     <!-- VpnTabs: accessibility description for the delete-all-logs action. Delete is permanent removal. -->
     <string name="delete_all_logs_a11y">Delete all logs</string>
@@ -129,8 +131,10 @@
     <!-- VpnTunnelService: tunnel-start error for an invalid WireGuard configuration. -->
     <string name="tunnel_error_invalid_config">Failed to start tunnel: invalid configuration</string>
     <!-- GeoPickerPage: accessibility action to open a country. %1$s is the country name. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel action label; non-visual SemanticsActions.OnClick -->
     <string name="open_country_a11y">Open %1$s</string>
     <!-- GeoCountryPage: accessibility action to open a city. %1$s is the city name. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel action label; non-visual SemanticsActions.OnClick -->
     <string name="open_city_a11y">Open %1$s</string>
     <!-- LoggingContent: accessibility label for a leaderboard rank. Rank is position; %1$d is its number. -->
     <string name="rank_a11y">Rank %1$d</string>

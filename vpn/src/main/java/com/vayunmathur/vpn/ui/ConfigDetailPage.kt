@@ -57,10 +57,11 @@ fun ConfigDetailPage(
 internal fun ConfigDetailContent(
     cfg: VpnConfig,
     onNavigateBack: () -> Unit,
+    initialShowExport: Boolean = false,
 ) {
     // Only persist the visibility toggle in saved state; derive the exported
     // wg-quick text in memory so private keys and PSKs never enter SavedState.
-    var showExport by rememberSaveable(cfg.id) { mutableStateOf(false) }
+    var showExport by rememberSaveable(cfg.id) { mutableStateOf(initialShowExport) }
     val exportText = remember(cfg, showExport) { if (showExport) WgConfigParser.toWgQuick(cfg) else null }
     val id = cfg.id
     val displayName = cfg.name.ifBlank { "Unnamed" }

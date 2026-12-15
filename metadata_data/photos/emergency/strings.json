@@ -1,45 +1,109 @@
 {
   "add_emergency_contact": [
-    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 1293, 242, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 1293, 242, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [42, 1293, 242, 63], "img_size": [1079, 2339]}
+  ],
+  "allergy_high": [
+    {"shot": "translate/2.png", "preview": "91-view-donor-no-severe-meds", "box": [473, 744, 133, 63], "img_size": [1079, 2339]}
   ],
   "allergy_low": [
     {"shot": "phone/1.png", "preview": "1-view", "box": [497, 2080, 86, 63], "img_size": [1079, 2339]}
   ],
   "app_name": [
-    {"shot": "phone/2.png", "preview": "2-edit", "box": [43, 47, 281, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-edit", "box": [43, 47, 281, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [43, 47, 281, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-edit-contacts-loading", "box": [43, 47, 281, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [43, 47, 281, 74], "img_size": [1079, 2339]}
   ],
   "choose_owner_contact": [
-    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 473, 410, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 473, 410, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 305, 410, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-edit-contacts-loading", "box": [42, 473, 410, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [42, 473, 410, 63], "img_size": [1079, 2339]}
+  ],
+  "contacts_loading": [
+    {"shot": "translate/4.png", "preview": "93-edit-contacts-loading", "box": [42, 1293, 375, 63], "img_size": [1079, 2339]}
+  ],
+  "contacts_permission_hint": [
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 1335, 526, 42], "img_size": [1079, 2339]}
+  ],
+  "contacts_permission_title": [
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 1272, 448, 63], "img_size": [1079, 2339]}
+  ],
+  "fail_add_contact": [
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 1440, 409, 63], "img_size": [1079, 2339]}
+  ],
+  "fail_open_contact_picker": [
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [84, 1808, 491, 53], "img_size": [1079, 2339]}
+  ],
+  "fail_open_health_connect": [
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [84, 1955, 492, 53], "img_size": [1079, 2339]}
+  ],
+  "fail_pick_owner": [
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 473, 422, 63], "img_size": [1079, 2339]}
+  ],
+  "fail_request_permission": [
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [84, 2102, 618, 53], "img_size": [1079, 2339]}
   ],
   "field_address": [
     {"shot": "phone/1.png", "preview": "1-view", "box": [459, 400, 162, 63], "img_size": [1079, 2339]}
   ],
   "field_blood_type": [
     {"shot": "phone/1.png", "preview": "1-view", "box": [436, 628, 208, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 715, 211, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 715, 211, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 715, 211, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-edit-contacts-loading", "box": [42, 715, 211, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [42, 715, 211, 63], "img_size": [1079, 2339]}
   ],
   "field_organ_donor": [
     {"shot": "phone/1.png", "preview": "1-view", "box": [420, 856, 240, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 862, 246, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 862, 246, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-view-donor-no-severe-meds", "box": [420, 400, 240, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 862, 246, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-edit-contacts-loading", "box": [42, 862, 246, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [42, 862, 246, 63], "img_size": [1079, 2339]}
   ],
   "group_emergency_contact": [
     {"shot": "phone/1.png", "preview": "1-view", "box": [53, 996, 973, 63], "img_size": [1079, 2339]}
   ],
   "group_owner": [
-    {"shot": "phone/1.png", "preview": "1-view", "box": [53, 42, 973, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-view", "box": [53, 42, 973, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-view-donor-no-severe-meds", "box": [53, 42, 973, 63], "img_size": [1079, 2339]}
+  ],
+  "health_connect_connect": [
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 1009, 556, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [42, 1009, 556, 63], "img_size": [1079, 2339]}
   ],
   "health_connect_connected": [
-    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 1009, 581, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 1009, 581, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-edit-contacts-loading", "box": [42, 1009, 581, 63], "img_size": [1079, 2339]}
   ],
   "health_connect_hint": [
-    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 1072, 561, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 1072, 561, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 1072, 561, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-edit-contacts-loading", "box": [42, 1072, 561, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [42, 1072, 561, 42], "img_size": [1079, 2339]}
+  ],
+  "no_info": [
+    {"shot": "translate/1.png", "preview": "90-view-empty", "box": [356, 1138, 368, 63], "img_size": [1079, 2339]}
+  ],
+  "organ_donor_no": [
+    {"shot": "translate/2.png", "preview": "91-view-donor-no-severe-meds", "box": [499, 305, 81, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-edit-contacts-loading", "box": [42, 925, 43, 42], "img_size": [1079, 2339]}
+  ],
+  "organ_donor_unknown": [
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 778, 136, 42], "img_size": [1079, 2339]}
   ],
   "organ_donor_yes": [
     {"shot": "phone/1.png", "preview": "1-view", "box": [489, 761, 102, 84], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 925, 54, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 925, 54, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [42, 925, 54, 42], "img_size": [1079, 2339]}
   ],
   "owner_address_chooser_title": [
     {"shot": "phone/4.png", "preview": "4-address", "box": [63, 63, 657, 84], "img_size": [1079, 735]}
+  ],
+  "owner_identity_empty": [
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 368, 416, 42], "img_size": [1079, 2339]}
   ],
   "remove_contact": [
     {"shot": "phone/2.png", "preview": "2-edit", "box": [873, 1456, 132, 53], "img_size": [1079, 2339]}
@@ -48,19 +112,32 @@
     {"shot": "phone/2.png", "preview": "2-edit", "box": [841, 1419, 196, 126], "img_size": [1079, 2339]}
   ],
   "section_allergies": [
-    {"shot": "phone/1.png", "preview": "1-view", "box": [53, 1420, 973, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-view", "box": [53, 1420, 973, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-view-donor-no-severe-meds", "box": [53, 540, 973, 63], "img_size": [1079, 2339]}
   ],
   "section_conditions": [
     {"shot": "phone/1.png", "preview": "1-view", "box": [53, 2220, 973, 63], "img_size": [1079, 2339]}
   ],
+  "section_current_medications": [
+    {"shot": "translate/2.png", "preview": "91-view-donor-no-severe-meds", "box": [53, 884, 973, 63], "img_size": [1079, 2339]}
+  ],
   "section_emergency_contacts": [
-    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 1177, 334, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 1177, 334, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 1177, 334, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-edit-contacts-loading", "box": [42, 1177, 334, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [42, 1177, 334, 53], "img_size": [1079, 2339]}
   ],
   "section_medical_info": [
-    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 620, 201, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 620, 201, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 620, 201, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-edit-contacts-loading", "box": [42, 620, 201, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [42, 620, 201, 53], "img_size": [1079, 2339]}
   ],
   "section_owner_identity": [
-    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 210, 206, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-edit", "box": [42, 210, 206, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-edit-empty-errors", "box": [42, 210, 206, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-edit-contacts-loading", "box": [42, 210, 206, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-edit-snackbars", "box": [42, 210, 206, 53], "img_size": [1079, 2339]}
   ],
   "sos_cancel": [
     {"shot": "phone/3.png", "preview": "3-sos", "box": [484, 1291, 113, 53], "img_size": [1079, 2339]},
@@ -71,6 +148,9 @@
   ],
   "sos_channel_name": [
     {"shot": "phone/3.png", "preview": "3-sos", "box": [282, 949, 516, 95], "img_size": [1079, 2339]}
+  ],
+  "sos_not_enabled": [
+    {"shot": "translate/5.png", "preview": "94-sos-disabled", "box": [330, 1138, 419, 63], "img_size": [1079, 2339]}
   ],
   "sos_subtitle": [
     {"shot": "phone/3.png", "preview": "3-sos", "box": [346, 1086, 388, 74], "img_size": [1079, 2339]}

@@ -57,8 +57,10 @@
     <!-- Orders: user sees or taps "Refunded %1$s". -->
     <string name="tracking_refunded">Refunded %1$s</string>
     <!-- OrderTrackingWorker: user sees or taps "Delivery updates". -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name, never rendered in app Compose UI -->
     <string name="delivery_updates_channel">Delivery updates</string>
     <!-- OrderTrackingWorker: user sees or taps "%1$s order%2$s"; "order" here means a purchase order, not command or sequence order. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android system notification title posted by OrderTrackingWorker, never rendered in app Compose UI -->
     <string name="order_update_title">%1$s order%2$s</string>
     <!-- ProductDetail: user sees or taps "Buy now". -->
     <string name="buy_now">Buy now</string>

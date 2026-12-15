@@ -214,7 +214,20 @@ private fun EmptyHome(
     onAddLocation: () -> Unit,
 ) {
     val (onUseCurrent, requesting) = rememberRequestDeviceLocation(viewModel)
+    EmptyHomeContent(
+        requesting = requesting,
+        onAddLocation = onAddLocation,
+        onUseCurrentLocation = onUseCurrent,
+    )
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun EmptyHomeContent(
+    requesting: Boolean,
+    onAddLocation: () -> Unit,
+    onUseCurrentLocation: () -> Unit,
+) {
     AppScaffold(title = stringResource(R.string.app_name)) { padding ->
         DesktopMaxWidthContainer(
             modifier = Modifier.padding(padding),
@@ -238,7 +251,7 @@ private fun EmptyHome(
                     Button(onClick = onAddLocation) { Text(stringResource(R.string.add_location)) }
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(
-                        onClick = { onUseCurrent() },
+                        onClick = onUseCurrentLocation,
                         enabled = !requesting,
                     ) {
                         Text(

@@ -148,7 +148,7 @@ fun EditorPage(
 }
 
 @Composable
-private fun DockedTerminalPanel(
+internal fun DockedTerminalPanel(
     lines: List<String>,
     hasFolder: Boolean,
     onRun: (String) -> Unit,

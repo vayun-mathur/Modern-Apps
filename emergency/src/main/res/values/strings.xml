@@ -4,12 +4,15 @@
     <string name="app_name">Emergency</string>
 
     <!-- Settings > Safety & emergency row summary when nothing is set. Imperative verb phrase telling the user what to add. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest IA_SETTINGS summary rendered by OS Settings, never in app Compose UI -->
     <string name="injection_summary_empty">Add contacts and medical info</string>
 
     <!-- Settings suggestion card title for first-run users. Imperative verb phrase: add the user's own emergency details. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest Settings suggestion title rendered by OS Settings, never in app Compose UI -->
     <string name="settings_suggestion_title">Add emergency info</string>
 
     <!-- Settings suggestion card body. Statement: the saved info can be seen on the lock screen during an emergency. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest Settings suggestion summary rendered by OS Settings, never in app Compose UI -->
     <string name="settings_suggestion_body">Visible on the lock screen in an emergency</string>
 
     <!-- View (lock-screen) screen heading over the owner's name/address. 'Owner' noun: the phone's owner, a person. -->
@@ -88,12 +91,14 @@
     <string name="sos_cancel">Cancel</string>
 
     <!-- SOS countdown notification text; %1$s is the number. Present-progressive statement: the call is about to be placed. -->
+    <!-- STRING SCREENSHOT EXCEPTION: SOS countdown system notification body (SosNotifications), never in app Compose UI -->
     <string name="sos_notification_text">Calling <xliff:g id="number" example="911">%1$s</xliff:g></string>
 
     <!-- Android notification-channel name in system settings for SOS. Noun phrase naming the Emergency SOS feature. -->
     <string name="sos_channel_name">Emergency SOS</string>
 
     <!-- Android notification-channel description in system settings. Noun phrase describing the SOS call-countdown alerts. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description shown only in Android system Settings -->
     <string name="sos_channel_description">Emergency SOS call countdown</string>
 
     <!-- SOS screen text when opened while the gesture is disabled. 'Off' means switched off/disabled, not away. -->
@@ -130,6 +135,7 @@
     <string name="fail_request_permission">Couldn\'t request contacts permission</string>
 
     <!-- Accessibility action label on a tappable inline error row in Edit. 'Dismiss' verb: hide/close the error. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel semantics action; not rendered as visible text or contentDescription -->
     <string name="dismiss_error">Dismiss</string>
 
     <!-- Accessibility description for removing a contact; %1$s is the person's name. 'Remove X' verb phrase spoken by screen readers. -->
@@ -139,6 +145,7 @@
     <string name="sos_cancel_description">Cancel emergency call to <xliff:g id="number" example="911">%1$s</xliff:g></string>
 
     <!-- Accessibility click label on an address row in the owner-address dialog. 'Select' verb: choose this postal address. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel semantics action; not rendered as visible text or contentDescription -->
     <string name="select_address_action">Select address</string>
 
 </resources>

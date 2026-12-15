@@ -48,6 +48,7 @@ fun ReminderToggleSection(
     draft: MedicalViewModel.MedicationDraft,
     onEdit: ((MedicalViewModel.MedicationDraft) -> MedicalViewModel.MedicationDraft) -> Unit,
     modifier: Modifier = Modifier,
+    canUseFullScreenOverride: Boolean? = null,
 ) {
     val context = LocalContext.current
     var resumeEpoch by remember { mutableIntStateOf(0) }
@@ -87,8 +88,8 @@ fun ReminderToggleSection(
 
     // On Android 14+ this is auto-granted only to calling and alarm apps, so a health app starts
     // without it and the reminder would quietly be a heads-up notification instead of a takeover.
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        val canUseFullScreen = remember(resumeEpoch) {
+    if (canUseFullScreenOverride == false || Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        val canUseFullScreen = canUseFullScreenOverride ?: remember(resumeEpoch) {
             context.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: true
         }
         if (!canUseFullScreen) {

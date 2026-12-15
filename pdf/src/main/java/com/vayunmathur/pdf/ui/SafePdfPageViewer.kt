@@ -69,7 +69,7 @@ internal fun SafePdfPageViewer(
 ) {
     val scope = rememberCoroutineScope()
     val document = bundle.document
-    val ocr: OcrEngine = bundle.ocrEngine
+    val ocr: OcrEngine? = bundle.ocrEngine
 
     // Double-tap to zoom in/out with animation centered on the tap.
     val latestZoom by rememberUpdatedState(zoom.zoom)

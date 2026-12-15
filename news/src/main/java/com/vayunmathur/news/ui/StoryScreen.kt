@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -132,15 +133,26 @@ internal fun StoryContent(
                             } else {
                                 null
                             }
-                        val range = listOfNotNull(sourcesLabel, fromPart, updatedPart).joinToString(" · ")
-                        Text(
-                            range,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
+                        val parts = listOfNotNull(sourcesLabel, fromPart, updatedPart)
+                        FlowRow(modifier = Modifier.padding(top = 6.dp)) {
+                            parts.forEachIndexed { index, part ->
+                                if (index > 0) {
+                                    Text(
+                                        " · ",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                    )
+                                }
+                                Text(
+                                    part,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                         story.oneLiner?.let { summary ->
                             Text(
                                 stringResource(R.string.story_summary_label),
@@ -182,14 +194,30 @@ internal fun StoryContent(
                         Column(modifier = Modifier.weight(1f)) {
                             val sourceName = SourceCatalog.byId(article.sourceId)?.name ?: article.sourceId
                             val whenText = relativeTime(article.publishedAtMillis)
-                            val meta = if (whenText.isNotEmpty()) "$sourceName · $whenText" else sourceName
-                            Text(
-                                meta,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Row {
+                                Text(
+                                    sourceName,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (whenText.isNotEmpty()) {
+                                    Text(
+                                        " · ",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                    )
+                                    Text(
+                                        whenText,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
                             Text(
                                 article.title,
                                 style = MaterialTheme.typography.titleMedium,

@@ -2,8 +2,6 @@ package com.vayunmathur.travel.ui.dialogs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,9 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.travel.R
@@ -41,10 +38,29 @@ fun PassengerPickerDialogContent(
     var infantsInSeat by rememberSaveable(mix) { mutableIntStateOf(mix.infantsInSeat) }
     var infantsOnLap by rememberSaveable(mix) { mutableIntStateOf(mix.infantsOnLap) }
 
-    Dialog(onDismissRequest = onCancel) {
-        Surface(shape = MaterialTheme.shapes.medium) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        confirmButton = {
+            TextButton(onClick = {
+                // Preserve existing child ages where possible; new
+                // children default to age 8.
+                val ages = (0 until children).map { mix.childAges.getOrElse(it) { 8 } }
+                onDone(
+                    PassengerMix(
+                        adults = adults,
+                        childAges = ages,
+                        infantsInSeat = infantsInSeat,
+                        infantsOnLap = infantsOnLap,
+                    ),
+                )
+            }) { Text(stringResource(R.string.done)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+        },
+        text = {
             Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 CountStepper(
@@ -105,26 +121,7 @@ fun PassengerPickerDialogContent(
                         modifier = Modifier.padding(start = 16.dp),
                     )
                 }
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-                    TextButton(onClick = {
-                        // Preserve existing child ages where possible; new
-                        // children default to age 8.
-                        val ages = (0 until children).map { mix.childAges.getOrElse(it) { 8 } }
-                        onDone(
-                            PassengerMix(
-                                adults = adults,
-                                childAges = ages,
-                                infantsInSeat = infantsInSeat,
-                                infantsOnLap = infantsOnLap,
-                            ),
-                        )
-                    }) { Text(stringResource(R.string.done)) }
-                }
             }
-        }
-    }
+        },
+    )
 }

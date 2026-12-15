@@ -29,19 +29,26 @@ internal val LocalPreviewCaptureTarget = staticCompositionLocalOf<PreviewCapture
  * Screenshot-test-only capture of rendered Compose text nodes and their pixel
  * bounding boxes. Inert unless the `modernapps.stringCaptureDir` JVM property
  * is set by `common-conventions-preview-metadata` during `:metadata` runs —
- * in production APKs [previewCaptureDir] is null and [DynamicTheme] skips this
- * wrapper completely.
+ * in production APKs [previewCaptureDir] is null and this composable invokes
+ * [content] directly with zero wrapper overhead.
+ *
+ * [DynamicTheme] calls this automatically; previews that use a custom theme
+ * (Wear, TV, or game-specific themes) can wrap their root in
+ * `PreviewStringCapture { ... }` directly.
  */
+@Composable
+fun PreviewStringCapture(content: @Composable () -> Unit) {
+    val captureDir = previewCaptureDir()
+    if (captureDir == null) {
+        content()
+        return
+    }
+    PreviewStringCaptureHost(captureDir, content)
+}
+
 internal fun previewCaptureDir(): String? =
     System.getProperty("modernapps.stringCaptureDir")?.takeIf { it.isNotBlank() }
 
-/**
- * Wraps [content] during Compose screenshot tests to dump every visible
- * semantics text / contentDescription node and its pixel rect on the rendered
- * PNG to `<captureDir>/<PreviewFnName>.tsv` (`kind\tx\ty\tw\th\ttext`).
- * `CollectPreviewScreenshots` matches those texts against the module's
- * `values/strings.xml` + preview call graph to build `strings.json`.
- */
 @Composable
 internal fun PreviewStringCaptureHost(
     captureDir: String,
@@ -57,7 +64,7 @@ internal fun PreviewStringCaptureHost(
         remember(target, view) {
             {
                 if (target != null) {
-                    dumpSemantics(target.dir, target.previewName, view)
+                    dumpSemantics(target.dir, target.previewName, view, isPopup = false)
                 }
             }
         }
@@ -82,16 +89,17 @@ internal fun PreviewStringCapturePopupEffect() {
     DisposableEffect(target, view) {
         val listener =
             View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                dumpSemantics(target.dir, target.previewName, view)
+                dumpSemantics(target.dir, target.previewName, view, isPopup = true)
             }
         view.addOnLayoutChangeListener(listener)
-        dumpSemantics(target.dir, target.previewName, view)
+        dumpSemantics(target.dir, target.previewName, view, isPopup = true)
         onDispose { view.removeOnLayoutChangeListener(listener) }
     }
-    SideEffect { dumpSemantics(target.dir, target.previewName, view) }
+    SideEffect { dumpSemantics(target.dir, target.previewName, view, isPopup = true) }
 }
 
 private val PREVIEW_METHOD_REGEX = Regex("^Preview\\d\\w*$")
+private val WHITESPACE_RUN = Regex("\\s+")
 
 private fun findPreviewMethodName(): String? {
     val frames = Thread.currentThread().stackTrace
@@ -99,9 +107,8 @@ private fun findPreviewMethodName(): String? {
         val m = frame.methodName
         if (PREVIEW_METHOD_REGEX.matches(m)) return m
     }
-    // Fallback: any frame inside a *Previews* class (for non-numbered previews).
     for (frame in frames) {
-        if (frame.className.contains("Preview") && !frame.methodName.startsWith("PreviewStringCapture")) {
+        if (frame.className.contains("Preview") && !frame.className.contains("PreviewStringCapture")) {
             val clean = frame.methodName.substringBefore('$')
             if (clean.isNotBlank() && clean != "invoke" && clean != "<init>") return clean
         }
@@ -113,6 +120,7 @@ private fun dumpSemantics(
     dir: File,
     previewName: String,
     view: View,
+    isPopup: Boolean,
 ) {
     val root = (view as? RootForTest)?.semanticsOwner?.unmergedRootSemanticsNode ?: return
     val loc = IntArray(2)
@@ -145,8 +153,8 @@ private fun dumpSemantics(
     }
     if (lines.isEmpty()) return
     dir.mkdirs()
-    // Keep the richest dump if onGloballyPositioned fires before final layout.
-    val out = File(dir, "$previewName.tsv")
+    val suffix = if (isPopup) ".popup.tsv" else ".tsv"
+    val out = File(dir, "$previewName$suffix")
     val payload = lines.joinToString("\n", postfix = "\n")
     if (!out.exists() || payload.length >= out.length()) {
         out.writeText(payload)
@@ -162,12 +170,7 @@ private fun appendLine(
     h: Int,
     raw: String,
 ) {
-    val clean =
-        raw
-            .replace('\t', ' ')
-            .replace('\n', ' ')
-            .replace('\r', ' ')
-            .trim()
+    val clean = WHITESPACE_RUN.replace(raw, " ").trim()
     if (clean.isNotEmpty()) {
         lines.add("$kind\t$x\t$y\t$w\t$h\t$clean")
     }

@@ -1,6 +1,8 @@
 package com.vayunmathur.home.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +40,7 @@ import com.vayunmathur.library.ui.adaptiveGridCells
  * Phone view of one connected hardware Matter hub: hub health, rooms, and
  * paired devices with live attribute readouts.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HubScreen(
     snapshot: HubSnapshotDto?,
@@ -91,7 +94,7 @@ fun HubScreen(
                 snapshot.hubInfo?.let { info ->
                     item(key = "hub-info", span = { GridItemSpan(maxLineSpan) }) {
                         val threadChannel = info.threadChannel
-                        val summary =
+                        val parts =
                             listOfNotNull(
                                 info.wifiSsid.takeIf { it.isNotBlank() },
                                 if (info.threadActive && threadChannel != null) {
@@ -106,15 +109,29 @@ fun HubScreen(
                                 info.firmwareVersion.takeIf { it.isNotBlank() }?.let {
                                     stringResource(R.string.hub_firmware, it)
                                 },
-                            ).joinToString(" · ")
-                        if (summary.isNotBlank()) {
-                            Text(
-                                text = summary,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
                             )
+                        if (parts.isNotEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                parts.forEachIndexed { index, part ->
+                                    if (index > 0) {
+                                        Text(
+                                            text = "·",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Text(
+                                        text = part,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
                         }
                     }
                 }

@@ -1,0 +1,157 @@
+{
+  "back_to_packs": [
+    {"shot": "translate/4.png", "preview": "93-last-level-solved", "box": [425, 2208, 230, 53], "img_size": [1079, 2339]}
+  ],
+  "board_cell_dot": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [166, 851, 124, 124], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-solved", "box": [184, 869, 142, 142], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bridges", "box": [42, 851, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-wrap", "box": [241, 851, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "6-portals", "box": [42, 851, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "7-hexes", "box": [82, 991, 262, 262], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "8-triplets", "box": [42, 851, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-restart-dialog", "box": [42, 851, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-last-level-solved", "box": [42, 798, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-fill-hint", "box": [42, 803, 199, 199], "img_size": [1079, 2339]}
+  ],
+  "board_cell_empty": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [42, 851, 124, 124], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bridges", "box": [42, 1050, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-wrap", "box": [42, 851, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "6-portals", "box": [241, 851, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "7-hexes", "box": [343, 991, 262, 262], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "8-triplets", "box": [440, 851, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-restart-dialog", "box": [42, 1050, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-last-level-solved", "box": [42, 997, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-fill-hint", "box": [42, 1002, 199, 199], "img_size": [1079, 2339]}
+  ],
+  "board_cell_pipe": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [291, 851, 124, 124], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-solved", "box": [42, 869, 142, 142], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bridges", "box": [440, 1050, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-wrap", "box": [241, 1050, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "6-portals", "box": [639, 851, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "7-hexes", "box": [213, 1218, 262, 262], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "8-triplets", "box": [241, 1249, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-restart-dialog", "box": [241, 851, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-last-level-solved", "box": [241, 798, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-fill-hint", "box": [241, 803, 199, 199], "img_size": [1079, 2339]}
+  ],
+  "board_cell_with_feature": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [636, 423, 304, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-solved", "box": [638, 423, 301, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bridges", "box": [636, 423, 304, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-wrap", "box": [636, 423, 304, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "6-portals", "box": [636, 423, 304, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "7-hexes", "box": [636, 423, 304, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "8-triplets", "box": [636, 423, 304, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-restart-dialog", "box": [636, 423, 304, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-last-level-solved", "box": [638, 423, 301, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-fill-hint", "box": [440, 1201, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-packs-daily", "box": [84, 305, 195, 53], "img_size": [1079, 2339]}
+  ],
+  "board_summary": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [42, 851, 995, 995], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-solved", "box": [42, 798, 995, 995], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bridges", "box": [42, 851, 995, 995], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-wrap", "box": [42, 851, 995, 995], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "6-portals", "box": [42, 851, 995, 995], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "7-hexes", "box": [42, 851, 995, 995], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "8-triplets", "box": [42, 851, 995, 995], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-restart-dialog", "box": [42, 851, 995, 995], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-last-level-solved", "box": [42, 798, 995, 995], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-fill-hint", "box": [42, 803, 995, 995], "img_size": [1079, 2339]}
+  ],
+  "cancel": [
+    {"shot": "translate/3.png", "preview": "92-restart-dialog", "box": [493, 1264, 113, 53], "img_size": [1079, 2339]}
+  ],
+  "colorblind_mode": [
+    {"shot": "translate/2.png", "preview": "91-settings", "box": [84, 189, 327, 63], "img_size": [1079, 2339]}
+  ],
+  "colorblind_mode_desc": [
+    {"shot": "translate/2.png", "preview": "91-settings", "box": [84, 252, 513, 42], "img_size": [1079, 2339]}
+  ],
+  "daily_challenge": [
+    {"shot": "translate/6.png", "preview": "95-daily-levels", "box": [148, 47, 387, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-packs-daily", "box": [84, 210, 500, 95], "img_size": [1079, 2339]}
+  ],
+  "daily_level_card_completed": [
+    {"shot": "translate/6.png", "preview": "95-daily-levels", "box": [470, 242, 140, 63], "img_size": [1079, 2339]}
+  ],
+  "daily_level_card_optimal": [
+    {"shot": "translate/6.png", "preview": "95-daily-levels", "box": [127, 242, 141, 63], "img_size": [1079, 2339]}
+  ],
+  "daily_level_card_unsolved": [
+    {"shot": "translate/6.png", "preview": "95-daily-levels", "box": [812, 242, 140, 63], "img_size": [1079, 2339]}
+  ],
+  "fill_every_cell_hint": [
+    {"shot": "translate/5.png", "preview": "94-fill-hint", "box": [356, 2076, 367, 53], "img_size": [1079, 2339]}
+  ],
+  "game_daily_challenge": [
+    {"shot": "translate/7.png", "preview": "96-packs-daily", "box": [84, 210, 500, 95], "img_size": [1079, 2339]}
+  ],
+  "level_card_completed": [
+    {"shot": "translate/1.png", "preview": "90-level-select", "box": [470, 242, 140, 63], "img_size": [1079, 2339]}
+  ],
+  "level_card_optimal": [
+    {"shot": "translate/1.png", "preview": "90-level-select", "box": [127, 242, 141, 63], "img_size": [1079, 2339]}
+  ],
+  "level_card_unsolved": [
+    {"shot": "translate/1.png", "preview": "90-level-select", "box": [812, 242, 140, 63], "img_size": [1079, 2339]}
+  ],
+  "level_selector": [
+    {"shot": "translate/1.png", "preview": "90-level-select", "box": [148, 47, 304, 74], "img_size": [1079, 2339]}
+  ],
+  "level_solved_moves": [
+    {"shot": "phone/2.png", "preview": "2-solved", "box": [357, 2066, 365, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-last-level-solved", "box": [357, 2066, 365, 63], "img_size": [1079, 2339]}
+  ],
+  "next_level": [
+    {"shot": "phone/2.png", "preview": "2-solved", "box": [454, 2208, 171, 53], "img_size": [1079, 2339]}
+  ],
+  "pack_progress_description": [
+    {"shot": "phone/3.png", "preview": "3-packs", "box": [879, 253, 116, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-packs-daily", "box": [879, 517, 116, 63], "img_size": [1079, 2339]}
+  ],
+  "pack_selector": [
+    {"shot": "phone/3.png", "preview": "3-packs", "box": [43, 47, 297, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-packs-daily", "box": [43, 47, 297, 74], "img_size": [1079, 2339]}
+  ],
+  "restart": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [674, 2208, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bridges", "box": [674, 2208, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-wrap", "box": [674, 2208, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "6-portals", "box": [674, 2208, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "7-hexes", "box": [674, 2208, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "8-triplets", "box": [674, 2208, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-restart-dialog", "box": [691, 1264, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-fill-hint", "box": [674, 2208, 121, 53], "img_size": [1079, 2339]}
+  ],
+  "restart_confirm_message": [
+    {"shot": "translate/3.png", "preview": "92-restart-dialog", "box": [235, 1111, 541, 53], "img_size": [1079, 2339]}
+  ],
+  "restart_confirm_title": [
+    {"shot": "translate/3.png", "preview": "92-restart-dialog", "box": [235, 985, 376, 84], "img_size": [1079, 2339]}
+  ],
+  "setting_daily_reminder": [
+    {"shot": "translate/2.png", "preview": "91-settings", "box": [84, 484, 425, 63], "img_size": [1079, 2339]}
+  ],
+  "setting_daily_reminder_time": [
+    {"shot": "translate/2.png", "preview": "91-settings", "box": [84, 631, 288, 63], "img_size": [1079, 2339]}
+  ],
+  "settings": [
+    {"shot": "phone/3.png", "preview": "3-packs", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-packs-daily", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "undo": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [284, 2208, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bridges", "box": [284, 2208, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-wrap", "box": [284, 2208, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "6-portals", "box": [284, 2208, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "7-hexes", "box": [284, 2208, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "8-triplets", "box": [284, 2208, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-restart-dialog", "box": [284, 2208, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-fill-hint", "box": [284, 2208, 86, 53], "img_size": [1079, 2339]}
+  ]
+}

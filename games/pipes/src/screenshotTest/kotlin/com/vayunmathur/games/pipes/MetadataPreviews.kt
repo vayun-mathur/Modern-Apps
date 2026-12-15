@@ -14,6 +14,7 @@ import com.vayunmathur.games.pipes.platform.PipesGameState
 import com.vayunmathur.games.pipes.ui.GameBoardScreen
 import com.vayunmathur.games.pipes.ui.PackListScreen
 import com.vayunmathur.games.pipes.ui.PipesTheme
+import com.vayunmathur.library.ui.PreviewStringCapture
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -60,7 +61,7 @@ class MetadataPreviews {
                     ),
                 optimalMoves = 8,
             )
-        PipesTheme {
+        pipesPreview {
             GameBoardScreen(
                 state =
                     GameBoardUiState(
@@ -121,7 +122,7 @@ class MetadataPreviews {
                     ),
                 optimalMoves = 5,
             )
-        PipesTheme {
+        pipesPreview {
             GameBoardScreen(
                 state =
                     GameBoardUiState(
@@ -174,7 +175,7 @@ class MetadataPreviews {
     @Preview(name = "3-packs", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview3Packs() {
-        PipesTheme {
+        pipesPreview {
             PackListScreen(
                 packs =
                     listOf(
@@ -217,7 +218,7 @@ class MetadataPreviews {
                 optimalMoves = 6,
                 bridges = setOf(CellPos(2, 2)),
             )
-        PipesTheme {
+        pipesPreview {
             GameBoardScreen(
                 state =
                     GameBoardUiState(
@@ -259,7 +260,7 @@ class MetadataPreviews {
                 optimalMoves = 3,
                 extraEdges = listOf(CellPos(2, 0) to CellPos(2, 4)),
             )
-        PipesTheme {
+        pipesPreview {
             GameBoardScreen(
                 state =
                     GameBoardUiState(
@@ -310,7 +311,7 @@ class MetadataPreviews {
                 optimalMoves = 3,
                 portals = portalEnds,
             )
-        PipesTheme {
+        pipesPreview {
             GameBoardScreen(
                 state =
                     GameBoardUiState(
@@ -348,7 +349,7 @@ class MetadataPreviews {
                     ),
                 optimalMoves = 2,
             )
-        PipesTheme {
+        pipesPreview {
             GameBoardScreen(
                 state =
                     GameBoardUiState(
@@ -390,7 +391,7 @@ class MetadataPreviews {
                     ),
                 optimalMoves = 5,
             )
-        PipesTheme {
+        pipesPreview {
             GameBoardScreen(
                 state =
                     GameBoardUiState(
@@ -512,7 +513,22 @@ class MetadataPreviews {
         )
     }
 
-    /** Committed pipes. Only [PipesGameState.paths] is drawn; cell ownership is engine state. */
-    private fun paths(vararg entries: Pair<Int, List<CellPos>>): PipesGameState =
-        PipesGameState(paths = entries.toMap())
+    @Composable
+    private fun pipesPreview(content: @Composable () -> Unit) {
+        PreviewStringCapture {
+            PipesTheme(content = content)
+        }
+    }
+
+    /** Committed pipes with cell ownership derived so board semantics match live gameplay. */
+    private fun paths(vararg entries: Pair<Int, List<CellPos>>): PipesGameState {
+        val map = entries.toMap()
+        val owners =
+            buildMap {
+                for ((color, path) in map) {
+                    for (cell in path) putIfAbsent(cell, color)
+                }
+            }
+        return PipesGameState(paths = map, cellOwner = owners)
+    }
 }

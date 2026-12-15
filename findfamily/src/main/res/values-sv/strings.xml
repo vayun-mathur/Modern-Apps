@@ -101,17 +101,9 @@
     <string name="expiry_2_days">2 dagar</string>
     <string name="expiry_1_week">1 vecka</string>
     <string name="add_person_title">Lägg till person</string>
-    <string name="your_findfamily_id">Ditt Find Family-ID</string>
-    <string name="contact_findfamily_id">Kontaktens Find Family-ID</string>
-    <string name="status_awaiting_request">Den här personen har begärt din plats</string>
-    <string name="status_cannot_share_self">Du kan inte dela din plats med dig själv</string>
-    <string name="status_already_sharing">Delar redan plats med den här personen</string>
-    <string name="status_already_requested">Har redan begärt plats från den här personen</string>
     <string name="contact_name_label">Kontaktens namn</string>
     <string name="accept_location_request">Godkänn platsförfrågan</string>
     <string name="request_location">Begär plats</string>
-    <string name="share_invite_link">Dela inbjudningslänk</string>
-    <string name="share_invite_link_chooser">Dela Find Family-inbjudan</string>
     <string name="clipboard_label">text</string>
     <string name="me_label">Jag</string>
     <string name="missing_features_title">Obligatoriska funktioner är inaktiverade</string>

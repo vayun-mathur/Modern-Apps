@@ -59,8 +59,9 @@ fun GameBoardScreen(
     onBack: () -> Unit,
     onLevelChange: (Int) -> Unit,
     onBackToPacks: () -> Unit = onBack,
+    initialShowRestartConfirm: Boolean = false,
 ) {
-    var showRestartConfirm by rememberSaveable(state.levelData.id) { mutableStateOf(false) }
+    var showRestartConfirm by rememberSaveable(state.levelData.id) { mutableStateOf(initialShowRestartConfirm) }
     if (showRestartConfirm && state.canUndo && !state.isLevelWon) {
         RestartConfirmDialog(
             onConfirm = { actions.onRestart() },

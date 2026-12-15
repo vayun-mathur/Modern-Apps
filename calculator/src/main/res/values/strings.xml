@@ -53,6 +53,7 @@
     <!-- Currency picker: timestamp line showing when exchange rates were last updated. %1$s = formatted date/time. -->
     <string name="currency_rates_updated">Rates updated: %1$s</string>
     <!-- Currency picker: relative day label when rates were updated yesterday. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Relative day substring interpolated into currency_rates_updated ("Rates updated: Yesterday, …") and cannot match as a standalone semantics node -->
     <string name="currency_yesterday">Yesterday</string>
     <!-- Currency picker: shown inside the currency dropdown when no currencies match the search query. -->
     <string name="currency_no_matches">No matching currencies</string>
@@ -61,16 +62,20 @@
     <!-- Home-screen widget name shown in the widget picker for the keypad widget. Noun phrase. -->
     <string name="calculator_widget_label">Calculator</string>
     <!-- Widget picker description for the keypad widget. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description shown by the system launcher widget picker -->
     <string name="calculator_widget_description">Quick keypad on your home screen</string>
     <!-- Keypad widget setting: switch that removes the widget's own background so the wallpaper shows through. -->
     <string name="calculator_widget_transparent">Transparent background</string>
     <!-- Supporting line under the transparent background switch. -->
     <string name="calculator_widget_transparent_summary">Show wallpaper behind keys</string>
     <!-- Home-screen widget name shown in the widget picker for the unit converter widget. Noun phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest AppWidget receiver label shown by the system launcher widget picker -->
     <string name="units_widget_label">Unit Converter</string>
     <!-- Widget picker description for the unit converter widget. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description shown by the system launcher widget picker -->
     <string name="units_widget_description">Quick unit conversions</string>
     <!-- Unit converter widget: accessibility label for the chevron that expands a unit category. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Glance RemoteViews home-screen widget accessibility description, outside Compose UI -->
     <string name="units_widget_choose_category">Choose a unit category</string>
     <!-- History row: accessibility label for a past calculation. %1$s = expression, %2$s = result -->
     <string name="history_entry_content_description">%1$s equals %2$s</string>
@@ -153,8 +158,10 @@
     <!-- Keypad: accessibility label for the + key (addition). -->
     <string name="key_desc_plus">Plus</string>
     <!-- Keypad: state announced for the 2nd toggle when the secondary-function layer is on. "Active" here means the 2nd layer is on, not an active calculation. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription on the 2nd toggle key (not rendered as visible text and not captured by PreviewStringCapture) -->
     <string name="key_state_active">Active</string>
     <!-- Keypad: state announced for the 2nd toggle when the secondary-function layer is off. "Inactive" here means the 2nd layer is off. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription on the 2nd toggle key (not rendered as visible text and not captured by PreviewStringCapture) -->
     <string name="key_state_inactive">Inactive</string>
     <!-- Graph: accessibility description of the plotted-function canvas/plot area. -->
     <string name="graph_canvas_description">Function graph</string>
@@ -169,17 +176,21 @@
     <!-- Graph function row: mode label "Cartesian coordinates, y equals" (y as a function of x). -->
     <string name="graph_cartesian_mode">Cartesian coordinates, y equals</string>
     <!-- Graph function row: visibility state of a curve that is currently shown/plotted. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription on the curve visibility swatch (not rendered as visible text and not captured by PreviewStringCapture) -->
     <string name="graph_curve_shown">Shown</string>
     <!-- Graph function row: visibility state of a curve that is currently hidden/not plotted. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription on the curve visibility swatch (not rendered as visible text and not captured by PreviewStringCapture) -->
     <string name="graph_curve_hidden">Hidden</string>
     <!-- Unit converter: button/accessibility label that swaps the From and To units. "Swap" here means exchange the two units, not replace one unit. -->
     <string name="swap_units">Swap units</string>
     <!-- Unit converter: label for the category selector (e.g. length, mass). "Category" here means a unit category, not an app category. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only contentDescription prefix interpolated as "Category: <name>" (not standalone visible text) -->
     <string name="converter_category">Category</string>
     <!-- Dialogs (date/time/unit pickers): button that dismisses without applying. "Cancel" here means abort without applying, not close a finished view. -->
     <string name="cancel">Cancel</string>
     <!-- Currency picker: accessibility label for the X control when the search is empty, which closes/dismisses the picker. "Close" here means dismiss, not cancel. -->
     <string name="close">Close</string>
     <!-- Currency rates header: relative label in "Rates updated: Today, …" when rates were updated today. "Today" here means the current day, not a Today button. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Relative day substring interpolated into currency_rates_updated ("Rates updated: Today, …") and cannot match as a standalone semantics node -->
     <string name="today">Today</string>
 </resources>

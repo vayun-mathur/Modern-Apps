@@ -63,6 +63,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/share/ui/SharePopupActivity.kt — share-sheet entry
 - com/vayunmathur/share/ui/SharePopupSheet.kt
 - com/vayunmathur/share/ui/SharePopupContent.kt
+- com/vayunmathur/share/ui/SharePopupBody.kt
 - com/vayunmathur/share/ui/ShareSendPage.kt
 - com/vayunmathur/share/ui/ShareSendScreen.kt
 - com/vayunmathur/share/ui/ShareSendContent.kt

@@ -15,6 +15,7 @@ import com.vayunmathur.cast.tv.Route
 import com.vayunmathur.cast.tv.platform.PlaybackSnapshot
 import com.vayunmathur.cast.tv.platform.ReceiverFailure
 import com.vayunmathur.cast.tv.platform.ReceiverUiState
+import com.vayunmathur.library.ui.PreviewStringCapture
 
 /** 1920x1080-class TV: 960x540dp at 320dpi (the panel size Android TVs report). */
 private const val TV = "spec:width=960dp,height=540dp,dpi=320"
@@ -57,22 +58,31 @@ class MetadataPreviews {
     @Preview(name = "1-starting", device = TV, group = "tv")
     @Composable
     fun Preview1Starting() {
-        CastTvTheme { ReceiverContent(route = Route.Starting, state = fixtureState) }
+        PreviewStringCapture {
+            CastTvTheme { ReceiverContent(route = Route.Starting, state = fixtureState) }
+        }
     }
 
     @PreviewTest
     @Preview(name = "2-ready", device = TV, group = "tv")
     @Composable
     fun Preview2Ready() {
-        CastTvTheme { ReceiverContent(route = Route.Ready, state = fixtureState) }
+        PreviewStringCapture {
+            CastTvTheme { ReceiverContent(route = Route.Ready, state = fixtureState) }
+        }
     }
 
     @PreviewTest
     @Preview(name = "3-pairing", device = TV, group = "tv")
     @Composable
     fun Preview3Pairing() {
-        CastTvTheme {
-            ReceiverContent(route = Route.Pairing(senderName = "Pixel 9", code = "123456", attemptsLeft = 3), state = fixtureState)
+        PreviewStringCapture {
+            CastTvTheme {
+                ReceiverContent(
+                    route = Route.Pairing(senderName = "Pixel 9", code = "123456", attemptsLeft = 3),
+                    state = fixtureState,
+                )
+            }
         }
     }
 
@@ -80,22 +90,28 @@ class MetadataPreviews {
     @Preview(name = "4-connected", device = TV, group = "tv")
     @Composable
     fun Preview4Connected() {
-        CastTvTheme { ReceiverContent(route = Route.Connected(senderName = "Pixel 9"), state = fixtureState) }
+        PreviewStringCapture {
+            CastTvTheme { ReceiverContent(route = Route.Connected(senderName = "Pixel 9"), state = fixtureState) }
+        }
     }
 
     @PreviewTest
     @Preview(name = "5-failed", device = TV, group = "tv")
     @Composable
     fun Preview5Failed() {
-        CastTvTheme { ReceiverContent(route = Route.Failed(reason = ReceiverFailure.StreamEnded), state = fixtureState) }
+        PreviewStringCapture {
+            CastTvTheme { ReceiverContent(route = Route.Failed(reason = ReceiverFailure.StreamEnded), state = fixtureState) }
+        }
     }
 
     @PreviewTest
     @Preview(name = "6-network-blocked", device = TV, group = "tv")
     @Composable
     fun Preview6NetworkBlocked() {
-        CastTvTheme {
-            ReceiverContent(route = Route.Ready, state = fixtureState.copy(localNetworkBlocked = true))
+        PreviewStringCapture {
+            CastTvTheme {
+                ReceiverContent(route = Route.Ready, state = fixtureState.copy(localNetworkBlocked = true))
+            }
         }
     }
 
@@ -103,9 +119,17 @@ class MetadataPreviews {
     @Preview(name = "7-now-playing", device = TV, group = "tv")
     @Composable
     fun Preview7NowPlaying() {
-        CastTvTheme {
-            Box(Modifier.fillMaxSize().background(Color(0xFF101418))) {
-                NowPlayingScreen(nowPlaying = fixtureNowPlaying, snapshot = fixturePlayback, sourceName = "Music", positionMs = { 62_000L }, artwork = null)
+        PreviewStringCapture {
+            CastTvTheme {
+                Box(Modifier.fillMaxSize().background(Color(0xFF101418))) {
+                    NowPlayingScreen(
+                        nowPlaying = fixtureNowPlaying,
+                        snapshot = fixturePlayback,
+                        sourceName = "Music",
+                        positionMs = { 62_000L },
+                        artwork = null,
+                    )
+                }
             }
         }
     }
@@ -114,9 +138,17 @@ class MetadataPreviews {
     @Preview(name = "8-transport-overlay", device = TV, group = "tv")
     @Composable
     fun Preview8TransportOverlay() {
-        CastTvTheme {
-            Box(Modifier.fillMaxSize().background(Color(0xFF202830))) {
-                TransportOverlay(snapshot = fixturePlayback, sourceName = "Music", nowPlaying = fixtureNowPlaying, positionMs = { 62_000L }, scrubbing = false)
+        PreviewStringCapture {
+            CastTvTheme {
+                Box(Modifier.fillMaxSize().background(Color(0xFF202830))) {
+                    TransportOverlay(
+                        snapshot = fixturePlayback,
+                        sourceName = "Music",
+                        nowPlaying = fixtureNowPlaying,
+                        positionMs = { 62_000L },
+                        scrubbing = false,
+                    )
+                }
             }
         }
     }

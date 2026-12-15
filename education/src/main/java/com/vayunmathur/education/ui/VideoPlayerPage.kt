@@ -79,46 +79,45 @@ fun VideoPlayerPage(
     var retryCount by remember(videoUrl) { mutableIntStateOf(0) }
     var savedPositionMs by rememberSaveable(videoUrl) { mutableLongStateOf(0L) }
 
-    AppScaffold(
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        onNavigateBack = { backStack.pop() },
-    ) { padding ->
-        DesktopMaxWidthContainer(
-            modifier = Modifier.padding(padding),
-            maxWidth = VIDEO_MAX_WIDTH,
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (failed || !urlValid) {
-                    VideoError {
-                        if (urlValid) {
-                            failed = false
-                            retryCount++
-                        }
-                    }
-                } else {
-                    VideoSurface(
-                        videoUrl = videoUrl,
-                        retryCount = retryCount,
-                        initialPositionMs = savedPositionMs,
-                        onPositionChange = { savedPositionMs = it },
-                        onError = { failed = true },
-                    )
+    if (failed || !urlValid) {
+        VideoPlayerContent(
+            title = title,
+            failed = true,
+            buffering = false,
+            positionMs = 0L,
+            durationMs = 0L,
+            onNavigateBack = { backStack.pop() },
+            onRetry = {
+                if (urlValid) {
+                    failed = false
+                    retryCount++
                 }
-            }
-        }
+            },
+            onSeek = {},
+            onSeekFinished = {},
+            surface = {},
+        )
+    } else {
+        VideoSurface(
+            title = title,
+            videoUrl = videoUrl,
+            retryCount = retryCount,
+            initialPositionMs = savedPositionMs,
+            onNavigateBack = { backStack.pop() },
+            onPositionChange = { savedPositionMs = it },
+            onError = { failed = true },
+        )
     }
 }
 
 @OptIn(UnstableApi::class)
 @Composable
 private fun VideoSurface(
+    title: String,
     videoUrl: String,
     retryCount: Int,
     initialPositionMs: Long,
+    onNavigateBack: () -> Unit,
     onPositionChange: (Long) -> Unit,
     onError: () -> Unit,
 ) {
@@ -178,65 +177,123 @@ private fun VideoSurface(
         }
     }
 
-    val seekBarDesc = stringResource(R.string.video_seek_bar)
-    Column(
-        Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            Modifier
-                .weight(1f, fill = false)
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f),
-        ) {
+    VideoPlayerContent(
+        title = title,
+        failed = false,
+        buffering = buffering,
+        positionMs = position,
+        durationMs = duration,
+        onNavigateBack = onNavigateBack,
+        onRetry = {},
+        onSeek = {
+            dragging = true
+            position = it
+        },
+        onSeekFinished = {
+            player.seekTo(position)
+            onPositionChange(position)
+            dragging = false
+        },
+        surface = {
             PlayerSurface(
                 player = player,
                 modifier = Modifier.fillMaxSize(),
                 surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
             )
-            if (buffering) {
-                Text(
-                    stringResource(R.string.loading),
-                    modifier =
-                        Modifier
-                            .align(Alignment.Center)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            } else {
+            if (!buffering) {
                 PlayPauseButton(
                     player = player,
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        },
+    )
+}
+
+/** Stateless video player chrome: error state, loading label, and seek bar over a caller-provided surface. */
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun VideoPlayerContent(
+    title: String,
+    failed: Boolean,
+    buffering: Boolean,
+    positionMs: Long,
+    durationMs: Long,
+    onNavigateBack: () -> Unit,
+    onRetry: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onSeekFinished: () -> Unit,
+    surface: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+) {
+    val seekBarDesc = stringResource(R.string.video_seek_bar)
+    AppScaffold(
+        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        onNavigateBack = onNavigateBack,
+    ) { padding ->
+        DesktopMaxWidthContainer(
+            modifier = Modifier.padding(padding),
+            maxWidth = VIDEO_MAX_WIDTH,
+            contentAlignment = Alignment.Center,
         ) {
-            Text(DateUtils.formatElapsedTime(position / 1000), style = MaterialTheme.typography.labelSmall)
-            val maxPos = duration.toFloat().coerceAtLeast(1f)
-            Slider(
-                value = position.toFloat().coerceIn(0f, maxPos),
-                onValueChange = {
-                    dragging = true
-                    position = it.toLong()
-                },
-                onValueChangeFinished = {
-                    player.seekTo(position)
-                    onPositionChange(position)
-                    dragging = false
-                },
-                enabled = duration > 0L,
-                valueRange = 0f..maxPos,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp)
-                        .semantics { contentDescription = seekBarDesc },
-            )
-            Text(DateUtils.formatElapsedTime(duration / 1000), style = MaterialTheme.typography.labelSmall)
+            Box(
+                Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (failed) {
+                    VideoError(onRetry = onRetry)
+                } else {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier
+                                .weight(1f, fill = false)
+                                .fillMaxWidth()
+                                .aspectRatio(16f / 9f),
+                        ) {
+                            surface()
+                            if (buffering) {
+                                Text(
+                                    stringResource(R.string.loading),
+                                    modifier =
+                                        Modifier
+                                            .align(Alignment.Center)
+                                            .semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                            }
+                        }
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                DateUtils.formatElapsedTime(positionMs / 1000),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                            val maxPos = durationMs.toFloat().coerceAtLeast(1f)
+                            Slider(
+                                value = positionMs.toFloat().coerceIn(0f, maxPos),
+                                onValueChange = { onSeek(it.toLong()) },
+                                onValueChangeFinished = onSeekFinished,
+                                enabled = durationMs > 0L,
+                                valueRange = 0f..maxPos,
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .padding(horizontal = 8.dp)
+                                        .semantics { contentDescription = seekBarDesc },
+                            )
+                            Text(
+                                DateUtils.formatElapsedTime(durationMs / 1000),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

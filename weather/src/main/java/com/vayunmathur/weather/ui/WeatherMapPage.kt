@@ -45,9 +45,11 @@ import com.vayunmathur.library.util.ConnectivityMonitor
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.Route
+import com.vayunmathur.weather.domain.WeatherMetric
 import com.vayunmathur.weather.domain.colorRamp
 import com.vayunmathur.weather.domain.formatInstantInZone
 import com.vayunmathur.weather.domain.metricValueFormatter
+import com.vayunmathur.weather.network.RegionTimezone
 import com.vayunmathur.weather.platform.rememberPressureUnit
 import com.vayunmathur.weather.platform.rememberTempUnit
 import com.vayunmathur.weather.platform.rememberUse24Hour
@@ -123,6 +125,45 @@ fun WeatherMapPage(
             online = ConnectivityMonitor.isOnline,
         )
 
+        WeatherMapControlsOverlay(
+            selectedMetric = selectedMetric,
+            supportedMetrics = state.supportedMetrics,
+            loading = state.loading,
+            times = times,
+            timeIndex = state.timeIndex,
+            regionTz = state.regionTz,
+            userZone = userZone,
+            use24Hour = use24Hour,
+            minLabel = valueFormatter(ramp.first().value),
+            maxLabel = valueFormatter(ramp.last().value),
+            onBack = { backStack.pop() },
+            onSelectMetric = { state.selectedMetric = it },
+            onTimeIndexChange = { idx ->
+                state.userScrubbed = true
+                state.timeIndex = idx
+            },
+        )
+    }
+}
+
+@Composable
+internal fun WeatherMapControlsOverlay(
+    selectedMetric: WeatherMetric,
+    supportedMetrics: List<WeatherMetric>,
+    loading: Boolean,
+    times: List<String>,
+    timeIndex: Int,
+    regionTz: RegionTimezone?,
+    userZone: TimeZone,
+    use24Hour: Boolean,
+    minLabel: String,
+    maxLabel: String,
+    onBack: () -> Unit,
+    onSelectMetric: (WeatherMetric) -> Unit,
+    onTimeIndexChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.fillMaxSize()) {
         // Top bar: back + title + measure selector.
         Column(
             modifier =
@@ -138,16 +179,16 @@ fun WeatherMapPage(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilledTonalIconButton(onClick = { backStack.pop() }) {
+                FilledTonalIconButton(onClick = onBack) {
                     IconBack()
                 }
                 MeasureSelector(
                     selected = selectedMetric,
-                    options = state.supportedMetrics,
-                    onSelect = { state.selectedMetric = it },
+                    options = supportedMetrics,
+                    onSelect = onSelectMetric,
                 )
             }
-            if (state.loading) {
+            if (loading) {
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
@@ -178,7 +219,7 @@ fun WeatherMapPage(
             tonalElevation = 3.dp,
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                val currentIso = times.getOrNull(state.timeIndex)
+                val currentIso = times.getOrNull(timeIndex)
                 val currentTimeLabel = currentIso?.let { formatInstantInZone(it, userZone, use24Hour) }
                 val timeSliderDesc = stringResource(R.string.map_time_slider)
                 if (currentIso != null && currentTimeLabel != null) {
@@ -189,13 +230,12 @@ fun WeatherMapPage(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val region = state.regionTz
                     val regionZone =
-                        region?.timezone?.let {
+                        regionTz?.timezone?.let {
                             runCatching { TimeZone.of(it) }.getOrNull()
                         }
                     if (regionZone != null && regionZone.id != userZone.id) {
-                        val abbrev = region.abbreviation?.let { " · $it" }.orEmpty()
+                        val abbrev = regionTz.abbreviation?.let { " · $it" }.orEmpty()
                         Text(
                             text = formatInstantInZone(currentIso, regionZone, use24Hour) + abbrev,
                             style = MaterialTheme.typography.labelSmall,
@@ -215,10 +255,9 @@ fun WeatherMapPage(
                 }
                 if (times.size > 1) {
                     Slider(
-                        value = state.timeIndex.coerceIn(0, times.size - 1).toFloat(),
+                        value = timeIndex.coerceIn(0, times.size - 1).toFloat(),
                         onValueChange = {
-                            state.userScrubbed = true
-                            state.timeIndex = it.roundToInt().coerceIn(0, times.size - 1)
+                            onTimeIndexChange(it.roundToInt().coerceIn(0, times.size - 1))
                         },
                         valueRange = 0f..(times.size - 1).toFloat(),
                         steps = (times.size - 2).coerceAtLeast(0),
@@ -232,8 +271,8 @@ fun WeatherMapPage(
                 Spacer(Modifier.height(8.dp))
                 Legend(
                     metric = selectedMetric,
-                    minLabel = valueFormatter(ramp.first().value),
-                    maxLabel = valueFormatter(ramp.last().value),
+                    minLabel = minLabel,
+                    maxLabel = maxLabel,
                 )
             }
         }

@@ -38,78 +38,97 @@ fun LinkContextMenu(
     onOpenLink: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(bottom = 16.dp),
-        ) {
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-                val pretty = BrowserUtils.prettyUrl(url).ifBlank { url }
+        LinkContextMenuSheetContent(
+            url = url,
+            onDismiss = onDismiss,
+            onCopyLink = onCopyLink,
+            onShareLink = onShareLink,
+            onOpenInNewTab = onOpenInNewTab,
+            onOpenLink = onOpenLink,
+        )
+    }
+}
+
+@Composable
+internal fun LinkContextMenuSheetContent(
+    url: String,
+    onDismiss: () -> Unit,
+    onCopyLink: () -> Unit,
+    onShareLink: () -> Unit,
+    onOpenInNewTab: (() -> Unit)? = null,
+    onOpenLink: (() -> Unit)? = null,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(bottom = 16.dp),
+    ) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
+            val pretty = BrowserUtils.prettyUrl(url).ifBlank { url }
+            Text(
+                text = pretty,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (pretty != url) {
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    text = pretty,
+                    text = url,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (pretty != url) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = url,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+        }
+        HorizontalDivider(Modifier.padding(vertical = 4.dp))
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.copy_link)) },
+            leadingContent = { IconCopy() },
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    onCopyLink()
+                    onDismiss()
+                },
+        )
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.share_link)) },
+            leadingContent = { IconShare() },
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    onShareLink()
+                    onDismiss()
+                },
+        )
+        onOpenLink?.let { open ->
             ListItem(
-                headlineContent = { Text(stringResource(R.string.copy_link)) },
-                leadingContent = { IconCopy() },
+                headlineContent = { Text(stringResource(R.string.open_link)) },
+                leadingContent = { IconGlobe() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
-                        onCopyLink()
+                        open()
                         onDismiss()
                     },
             )
+        }
+        onOpenInNewTab?.let { openInNewTab ->
             ListItem(
-                headlineContent = { Text(stringResource(R.string.share_link)) },
-                leadingContent = { IconShare() },
+                headlineContent = { Text(stringResource(R.string.open_in_new_tab)) },
+                leadingContent = { IconAdd() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
-                        onShareLink()
+                        openInNewTab()
                         onDismiss()
                     },
             )
-            onOpenLink?.let { open ->
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.open_link)) },
-                    leadingContent = { IconGlobe() },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            open()
-                            onDismiss()
-                        },
-                )
-            }
-            onOpenInNewTab?.let { openInNewTab ->
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.open_in_new_tab)) },
-                    leadingContent = { IconAdd() },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            openInNewTab()
-                            onDismiss()
-                        },
-                )
-            }
         }
     }
 }

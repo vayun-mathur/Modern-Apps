@@ -63,6 +63,42 @@ fun WearAlarmDetailScreen(
             )
         }
     val cannotOpenExactSettings = stringResource(R.string.cannot_open_exact_alarm_settings)
+    WearAlarmDetailContent(
+        alarm = alarm,
+        state = state,
+        is24Hour = is24Hour,
+        canScheduleExact = WatchAlarmScheduler.canScheduleExact(context),
+        onRearm = { WearLinkBridge.rearmFromStore(context) },
+        onOpenExactSettings = {
+            ExternalIntents.launch(
+                context,
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                    data = "package:${context.packageName}".toUri()
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                },
+                cannotOpenExactSettings,
+            )
+        },
+        onOpenOnPhone = {
+            scope.launch {
+                WearLinkBridge
+                    .get(context)
+                    .sendMessage("/clock/open-on-phone", ByteArray(0))
+            }
+        },
+    )
+}
+
+@Composable
+internal fun WearAlarmDetailContent(
+    alarm: com.vayunmathur.library.wearlink.clock.WearClockAlarm?,
+    state: WearAlarmDisplayState?,
+    is24Hour: Boolean,
+    canScheduleExact: Boolean,
+    onRearm: () -> Unit,
+    onOpenExactSettings: () -> Unit,
+    onOpenOnPhone: () -> Unit,
+) {
     ScalingLazyColumn(contentPadding = WEAR_DETAIL_LIST_CONTENT_PADDING) {
         item {
             Text(
@@ -139,7 +175,7 @@ fun WearAlarmDetailScreen(
             if (alarm.enabled && state is WearAlarmDisplayState.DisplayOnly) {
                 item {
                     Chip(
-                        onClick = { WearLinkBridge.rearmFromStore(context) },
+                        onClick = onRearm,
                         label = {
                             Text(
                                 stringResource(R.string.wear_rearm),
@@ -151,19 +187,10 @@ fun WearAlarmDetailScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     )
                 }
-                if (!WatchAlarmScheduler.canScheduleExact(context)) {
+                if (!canScheduleExact) {
                     item {
                         Chip(
-                            onClick = {
-                                ExternalIntents.launch(
-                                    context,
-                                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                                        data = "package:${context.packageName}".toUri()
-                                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                    },
-                                    cannotOpenExactSettings,
-                                )
-                            },
+                            onClick = onOpenExactSettings,
                             label = {
                                 Text(
                                     stringResource(R.string.wear_exact_settings),
@@ -179,13 +206,7 @@ fun WearAlarmDetailScreen(
             }
         }
         wearOpenOnPhoneItem(
-            onClick = {
-                scope.launch {
-                    WearLinkBridge
-                        .get(context)
-                        .sendMessage("/clock/open-on-phone", ByteArray(0))
-                }
-            },
+            onClick = onOpenOnPhone,
             icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
         )
     }

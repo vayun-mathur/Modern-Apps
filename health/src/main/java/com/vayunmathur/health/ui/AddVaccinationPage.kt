@@ -93,18 +93,50 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
     val pickerUnavailable = stringResource(R.string.picker_unavailable)
     val messenger = rememberMessenger()
 
+    AddVaccinationContent(
+        draft = draft,
+        onBack = { backStack.pop() },
+        onSave = {
+            viewModel.saveVaccinationDraft(fallbackName)
+            backStack.pop()
+        },
+        onPickVaccine = { backStack.add(Route.CatalogPicker(CatalogKind.Vaccine)) },
+        onPickDate = { backStack.add(Route.MedicalDatePicker(DATE_KEY, draft.occurredOn)) },
+        onEdit = { viewModel.editVaccinationDraft(it) },
+        onAttachFile = {
+            try {
+                pickFile.launch(ATTACHMENT_MIME_TYPES)
+            } catch (e: ActivityNotFoundException) {
+                Log.status("AddVaccinationPage", "No document picker available", e)
+                messenger.show(pickerUnavailable)
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun AddVaccinationContent(
+    draft: MedicalViewModel.VaccinationDraft,
+    onBack: () -> Unit,
+    onSave: () -> Unit,
+    onPickVaccine: () -> Unit,
+    onPickDate: () -> Unit,
+    onEdit: ((MedicalViewModel.VaccinationDraft) -> MedicalViewModel.VaccinationDraft) -> Unit,
+    onAttachFile: () -> Unit,
+) {
+    val context = LocalContext.current
+    val fallbackName = stringResource(R.string.attachment_untitled)
+
     DetailScaffold(
         title = stringResource(
             if (draft.editingId == null) R.string.add_vaccination else R.string.edit_vaccination
         ),
-        backStack = backStack,
+        onNavigateBack = onBack,
         actions = {
             TextButton(
                 enabled = draft.displayName.isNotBlank(),
-                onClick = {
-                    viewModel.saveVaccinationDraft(fallbackName)
-                    backStack.pop()
-                },
+                onClick = onSave,
             ) { Text(stringResource(R.string.save)) }
         },
     ) {
@@ -113,7 +145,7 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
                 label = stringResource(R.string.field_vaccine),
                 value = draft.displayName,
                 placeholder = stringResource(R.string.choose_a_vaccine),
-                onClick = { backStack.add(Route.CatalogPicker(CatalogKind.Vaccine)) },
+                onClick = onPickVaccine,
             )
         }
 
@@ -122,39 +154,39 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
                 label = stringResource(R.string.field_date_given),
                 value = medicalDateString(draft.occurredOn.toInstant()),
                 placeholder = "",
-                onClick = { backStack.add(Route.MedicalDatePicker(DATE_KEY, draft.occurredOn)) },
+                onClick = onPickDate,
             )
         }
 
         FormSection(title = stringResource(R.string.section_details)) {
             LabeledTextField(
                 draft.lotNumber,
-                { value -> viewModel.editVaccinationDraft { it.copy(lotNumber = value) } },
+                { value -> onEdit { it.copy(lotNumber = value) } },
                 stringResource(R.string.field_lot_number),
             )
             LabeledTextField(
                 draft.site,
-                { value -> viewModel.editVaccinationDraft { it.copy(site = value) } },
+                { value -> onEdit { it.copy(site = value) } },
                 stringResource(R.string.field_site),
             )
             LabeledTextField(
                 draft.route,
-                { value -> viewModel.editVaccinationDraft { it.copy(route = value) } },
+                { value -> onEdit { it.copy(route = value) } },
                 stringResource(R.string.field_route),
             )
             LabeledTextField(
                 draft.dose,
-                { value -> viewModel.editVaccinationDraft { it.copy(dose = value) } },
+                { value -> onEdit { it.copy(dose = value) } },
                 stringResource(R.string.field_dose),
             )
             LabeledTextField(
                 draft.performer,
-                { value -> viewModel.editVaccinationDraft { it.copy(performer = value) } },
+                { value -> onEdit { it.copy(performer = value) } },
                 stringResource(R.string.field_performer),
             )
             LabeledTextField(
                 draft.note,
-                { value -> viewModel.editVaccinationDraft { it.copy(note = value) } },
+                { value -> onEdit { it.copy(note = value) } },
                 stringResource(R.string.field_note),
                 singleLine = false,
             )
@@ -183,7 +215,7 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
                             )
                             IconButton(
                                 onClick = {
-                                    viewModel.editVaccinationDraft {
+                                    onEdit {
                                         it.copy(
                                             removedAttachmentIds =
                                                 it.removedAttachmentIds + attachment.id,
@@ -215,7 +247,7 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
                             )
                             IconButton(
                                 onClick = {
-                                    viewModel.editVaccinationDraft {
+                                    onEdit {
                                         it.copy(attachmentUris = it.attachmentUris - uri)
                                     }
                                 },
@@ -225,16 +257,7 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
                     }
                 }
             }
-            Button(
-                onClick = {
-                    try {
-                        pickFile.launch(ATTACHMENT_MIME_TYPES)
-                    } catch (e: ActivityNotFoundException) {
-                        Log.status("AddVaccinationPage", "No document picker available", e)
-                        messenger.show(pickerUnavailable)
-                    }
-                },
-            ) {
+            Button(onClick = onAttachFile) {
                 IconAttachment()
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.attach_file))

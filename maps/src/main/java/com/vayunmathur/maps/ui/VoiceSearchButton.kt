@@ -33,12 +33,28 @@ import com.vayunmathur.maps.R
  * itself entirely (renders nothing).
  */
 @Composable
-fun VoiceSearchButton(onResult: (String) -> Unit, modifier: Modifier = Modifier) {
+fun VoiceSearchButton(
+    onResult: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    showInPreview: Boolean = false,
+) {
     val context = LocalContext.current
+    if (LocalInspectionMode.current) {
+        if (!showInPreview) return
+        val voiceLabel = stringResource(R.string.voice_search)
+        IconButton(
+            onClick = {},
+            enabled = false,
+            modifier = modifier.semantics { contentDescription = voiceLabel },
+        ) {
+            IconMic()
+        }
+        return
+    }
     // Hide the mic when the device has no recognition service to bind. Layoutlib has none
     // and `isRecognitionAvailable` throws there rather than returning false, so the
     // short-circuit has to come first for previews to render.
-    if (LocalInspectionMode.current || !SpeechRecognizer.isRecognitionAvailable(context)) return
+    if (!SpeechRecognizer.isRecognitionAvailable(context)) return
 
     val recognizer = remember { SpeechRecognizer.createSpeechRecognizer(context) }
     DisposableEffect(recognizer) {

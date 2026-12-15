@@ -134,7 +134,7 @@ fun OfficeDocumentPane(
 
 /** Remote-presence banner. */
 @Composable
-private fun PresenceBanner(
+internal fun PresenceBanner(
     presence: List<com.vayunmathur.office.platform.OfficePresence>,
 ) {
     if (presence.isEmpty()) return

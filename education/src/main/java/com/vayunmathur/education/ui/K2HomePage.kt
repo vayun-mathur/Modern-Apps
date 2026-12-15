@@ -76,17 +76,45 @@ fun K2HomePage(
         narrator?.speak("$greeting ${nextLesson?.title.orEmpty()}".trim())
     }
 
+    K2HomeContent(
+        avatar = l.avatar,
+        streakCount = viewModel.currentStreak(l),
+        totalStars = l.totalStars,
+        nextLessonTitle = nextLesson?.title,
+        onBadgesClick = { backStack.add(Route.Badges) },
+        onSettingsClick = { openParentArea(backStack, viewModel) },
+        onLessonClick = {
+            nextLesson?.let { lesson ->
+                narrator?.speak(lesson.title)
+                backStack.add(Route.K2Lesson(lesson.id))
+            }
+        },
+    )
+}
+
+/** Stateless K-2 home content: renders streak, mascot, single next-lesson tile, and star jar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun K2HomeContent(
+    avatar: String,
+    streakCount: Int,
+    totalStars: Int,
+    nextLessonTitle: String?,
+    onBadgesClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onLessonClick: () -> Unit,
+) {
     val stickersDesc = stringResource(R.string.my_stickers)
     AppScaffold(
-        title = { SunStreak(viewModel.currentStreak(l)) },
+        title = { SunStreak(streakCount) },
         actions = {
             IconButton(
-                onClick = { backStack.add(Route.Badges) },
+                onClick = onBadgesClick,
                 modifier = Modifier.semantics { contentDescription = stickersDesc },
             ) {
                 Text("\uD83C\uDF1F", fontSize = 24.sp, modifier = Modifier.clearAndSetSemantics {})
             }
-            IconButton(onClick = { openParentArea(backStack, viewModel) }) { IconSettings() }
+            IconButton(onClick = onSettingsClick) { IconSettings() }
         },
     ) { padding ->
         DesktopMaxWidthContainer(
@@ -101,9 +129,9 @@ fun K2HomePage(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
             ) {
-                Text(l.avatar, fontSize = 96.sp, modifier = Modifier.clearAndSetSemantics {})
+                Text(avatar, fontSize = 96.sp, modifier = Modifier.clearAndSetSemantics {})
 
-                if (nextLesson == null) {
+                if (nextLessonTitle == null) {
                     Text(
                         stringResource(R.string.all_done_great_job),
                         style = MaterialTheme.typography.headlineSmall,
@@ -118,10 +146,7 @@ fun K2HomePage(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    narrator?.speak(nextLesson.title)
-                                    backStack.add(Route.K2Lesson(nextLesson.id))
-                                },
+                                .clickable(onClick = onLessonClick),
                     ) {
                         Column(
                             Modifier
@@ -132,7 +157,7 @@ fun K2HomePage(
                         ) {
                             Text("▶", fontSize = 64.sp, modifier = Modifier.clearAndSetSemantics {})
                             Text(
-                                nextLesson.title,
+                                nextLessonTitle,
                                 style = MaterialTheme.typography.headlineSmall,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
@@ -143,7 +168,7 @@ fun K2HomePage(
                     }
                 }
 
-                StarJar(l.totalStars)
+                StarJar(totalStars)
             }
         }
     }

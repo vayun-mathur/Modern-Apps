@@ -61,6 +61,7 @@ fun ScreenshotViewerScreen(
     urls: List<String>,
     initialIndex: Int,
     onClose: () -> Unit,
+    initialLoadFailed: Boolean = false,
 ) {
     if (urls.isEmpty()) {
         LaunchedEffect(Unit) { onClose() }
@@ -92,6 +93,7 @@ fun ScreenshotViewerScreen(
                     isSettledPage = pagerState.settledPage == page,
                     padding = padding,
                     onTap = { chromeVisible = !chromeVisible },
+                    initialLoadFailed = initialLoadFailed,
                 )
             }
             FadeVisibility(
@@ -129,10 +131,19 @@ private fun ZoomableScreenshot(
     isSettledPage: Boolean,
     padding: PaddingValues,
     onTap: () -> Unit,
+    initialLoadFailed: Boolean = false,
 ) {
     val zoom = remember { mutableStateOf(ZoomState()) }
     var size by remember { mutableStateOf(IntSize.Zero) }
-    var state by remember(url) { mutableStateOf<AsyncImageState>(AsyncImageState.Loading) }
+    var state by remember(url, initialLoadFailed) {
+        mutableStateOf<AsyncImageState>(
+            if (initialLoadFailed) {
+                AsyncImageState.Error(IllegalStateException("Screenshot load failed"))
+            } else {
+                AsyncImageState.Loading
+            },
+        )
+    }
     // A page swiped away comes back at fit, not where it was left zoomed in.
     LaunchedEffect(isSettledPage) {
         if (!isSettledPage) zoom.value = ZoomState()
@@ -166,7 +177,7 @@ private fun ZoomableScreenshot(
                     translationY = z.offset.y
                 },
             contentScale = ContentScale.Fit,
-            onState = { state = it },
+            onState = { if (!initialLoadFailed) state = it },
         )
         when (state) {
             // Image-loading placeholder: empty box, no spinner icon.

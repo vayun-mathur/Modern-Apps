@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name in app info/Settings supervision list; no launcher entry. "Controls" here means parental restrictions, not device buttons. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest application and ManageAlias label; never rendered in Compose UI -->
     <string name="app_name">Parental Controls</string>
 
     <!-- Dashboard: title of top-level parental-controls screen. "Controls" here means parental restrictions, not device buttons. -->
@@ -32,6 +33,7 @@
     <!-- Bedtime screen title; also Settings row label. "Bedtime" here means overnight blocked-apps schedule, not sleep advice. -->
     <string name="bedtime_title">Child bedtime</string>
     <!-- Summary under Child bedtime row in Settings. "Block" here means prevent apps opening, not block a contact. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest Settings summary meta-data rendered by system Settings, not in app UI -->
     <string name="bedtime_summary">Block chosen apps overnight</string>
     <!-- Bedtime screen: the main on/off switch. Verb phrase. -->
     <string name="bedtime_enable">Use a bedtime schedule</string>
@@ -46,13 +48,16 @@
     <!-- Bedtime screen: heading above the list of apps the schedule covers. Noun. -->
     <string name="bedtime_apps">Apps</string>
     <!-- Bedtime screen: single-letter labels for the seven day chips, Monday first, comma separated. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Comma-separated lookup string split into individual single-letter day chips at runtime; unsplit string is never rendered -->
     <string name="bedtime_day_initials">M,T,W,T,F,S,S</string>
     <!-- Spoken full day names for TalkBack on the seven day chips, Monday first, comma separated. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Comma-separated TalkBack contentDescription list split per day chip at runtime; never rendered as visible text -->
     <string name="bedtime_day_names">Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday</string>
 
     <!-- App limits screen title; also Settings row label. "Limits" here means daily time caps per app, not app-count limits. -->
     <string name="limits_title">App limits</string>
     <!-- Summary under App limits row in Settings. "Limits" here means daily time caps per app, not app-count limits. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest Settings summary meta-data rendered by system Settings, not in app UI -->
     <string name="limits_summary">Daily time limits per app</string>
     <!-- App limits: app with no limit, and option that removes one. "No limit" here means no daily time cap. -->
     <string name="limits_none">No limit</string>
@@ -111,13 +116,16 @@
     <!-- Lock screens: button that dismisses the notice. Verb. -->
     <string name="lock_close">OK</string>
     <!-- Notifications: channel for restriction notices. Noun phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name rendered by system notification settings, not in app UI -->
     <string name="lock_channel_name">Restrictions</string>
     <!-- Notifications: channel description. "Blocked" here means an app prevented from opening, not a blocked contact. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description rendered by system notification settings, not in app UI -->
     <string name="lock_channel_description">Alerts when an app is blocked</string>
 
     <!-- Downtime screen title; also Settings row label. "Downtime" here means only-approved-apps period, not service outage. -->
     <string name="downtime_title">Downtime</string>
     <!-- Summary under Downtime row in Settings. "Downtime" here means only-approved-apps period, not service outage. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest Settings summary meta-data rendered by system Settings, not in app UI -->
     <string name="downtime_summary">Only approved apps during set hours</string>
     <!-- Downtime screen: main on/off switch. "Downtime" here means only-approved-apps period, not service outage. -->
     <string name="downtime_enable">Use a downtime schedule</string>
@@ -129,6 +137,7 @@
     <!-- School time screen: title, also the label of its row in Settings > Parental controls. Noun phrase. -->
     <string name="school_title">School time</string>
     <!-- One-line summary under the School time row in Settings. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest Settings summary meta-data rendered by system Settings, not in app UI -->
     <string name="school_summary">Only learning apps during school hours</string>
     <!-- School time screen: the main on/off switch. Verb phrase. -->
     <string name="school_enable">Use a school time schedule</string>
@@ -140,6 +149,7 @@
     <!-- Daily limit screen title; also Settings row label. "Daily limit" here means total daily screen-time cap, not per-app cap. -->
     <string name="daily_title">Daily limit</string>
     <!-- Summary under Daily limit row in Settings. "Limit" here means total daily screen-time cap, not per-app cap. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest Settings summary meta-data rendered by system Settings, not in app UI -->
     <string name="daily_summary">Total daily screen time limit</string>
     <!-- Daily limit screen: row showing current budget. "Budget" here means daily time allowance, not money. -->
     <string name="daily_budget">Daily budget</string>

@@ -77,6 +77,7 @@ fun LetterChooser(
     onLetterPositioned: (id: Int, offset: Offset) -> Unit,
     /** Current shake offset of a rejected word, read in the draw layer (no recomposition). */
     wordShakeTranslation: () -> Float = { 0f },
+    initialSelectedIndices: List<Int> = emptyList(),
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -87,7 +88,7 @@ fun LetterChooser(
     val submitWord by rememberUpdatedState(onWordSubmitted)
 
     val lettersKey = remember(letters) { letters.joinToString(",") { "${it.id}:${it.char}" } }
-    var selectedIndicesArray by rememberSaveable(lettersKey) { mutableStateOf(IntArray(0)) }
+    var selectedIndicesArray by rememberSaveable(lettersKey) { mutableStateOf(initialSelectedIndices.toIntArray()) }
     val selectedLettersIndices = selectedIndicesArray.filter { it in letters.indices }
     val formedWord = selectedLettersIndices.map { letters[it].char }.joinToString("")
     var currentDragPosition by remember(letters) { mutableStateOf<Offset?>(null) }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,25 +49,37 @@ internal fun PlayerSeekSection(
     actions: MusicActions,
 ) {
     val resources = LocalResources.current
+    val inspectMode = LocalInspectionMode.current
     val seekBarDesc = stringResource(R.string.a11y_seek_bar)
     val durationFormatted = formatDuration(state.durationMs)
+    val currentSeekPosDesc =
+        resources.getString(R.string.a11y_seek_position, formatDuration(state.positionMs), durationFormatted)
     Column {
-        Slider(
-            value =
-                if (state.durationMs > 0) {
-                    (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+        Box(
+            modifier =
+                if (inspectMode) {
+                    Modifier.semantics { contentDescription = currentSeekPosDesc }
                 } else {
-                    0f
+                    Modifier
                 },
-            onValueChange = {
-                if (state.durationMs > 0) actions.seekTo((it * state.durationMs).toLong())
-            },
-            valueFormatter = { fraction ->
-                val currentMs = if (state.durationMs > 0) (fraction * state.durationMs).toLong() else 0L
-                resources.getString(R.string.a11y_seek_position, formatDuration(currentMs), durationFormatted)
-            },
-            modifier = Modifier.semantics { contentDescription = seekBarDesc },
-        )
+        ) {
+            Slider(
+                value =
+                    if (state.durationMs > 0) {
+                        (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    },
+                onValueChange = {
+                    if (state.durationMs > 0) actions.seekTo((it * state.durationMs).toLong())
+                },
+                valueFormatter = { fraction ->
+                    val currentMs = if (state.durationMs > 0) (fraction * state.durationMs).toLong() else 0L
+                    resources.getString(R.string.a11y_seek_position, formatDuration(currentMs), durationFormatted)
+                },
+                modifier = Modifier.semantics { contentDescription = seekBarDesc },
+            )
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 formatDuration(state.positionMs),
@@ -88,6 +101,7 @@ internal fun PlayerTransportRow(
     state: NowPlayingUiState,
     actions: MusicActions,
 ) {
+    val inspectMode = LocalInspectionMode.current
     val repeatStateDesc =
         when (state.repeatMode) {
             Player.REPEAT_MODE_ONE -> stringResource(R.string.a11y_repeat_one)
@@ -104,7 +118,11 @@ internal fun PlayerTransportRow(
     ) {
         IconButton(
             onClick = { actions.toggleRepeat() },
-            modifier = Modifier.semantics { stateDescription = repeatStateDesc },
+            modifier =
+                Modifier.semantics {
+                    stateDescription = repeatStateDesc
+                    if (inspectMode) contentDescription = repeatStateDesc
+                },
         ) {
             val repeatTint =
                 if (state.repeatMode != Player.REPEAT_MODE_OFF) {
@@ -146,6 +164,7 @@ internal fun PlayerTransportRow(
                 Modifier.semantics {
                     toggleableState = ToggleableState(state.shuffle)
                     stateDescription = shuffleStateDesc
+                    if (inspectMode) contentDescription = shuffleStateDesc
                 },
         ) {
             IconShuffle(

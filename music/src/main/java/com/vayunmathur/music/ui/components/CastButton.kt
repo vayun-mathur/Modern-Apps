@@ -62,19 +62,46 @@ fun CastButton(state: NowPlayingUiState) {
             }
         }
 
+    CastButtonContent(
+        castState = castState,
+        preparing = growing != null,
+        canStartCast = song != null,
+        onStartCast = {
+            try {
+                picker.launch(Unit)
+            } catch (e: ActivityNotFoundException) {
+                Log.error(CAST_TAG, "Cast picker activity unavailable", e)
+                messenger.show(castPickerUnavailableMsg)
+            } catch (e: SecurityException) {
+                Log.error(CAST_TAG, "Cast picker launch refused", e)
+                messenger.show(castFailedMsg)
+            }
+        },
+        onStopCast = { CastPlayback.close() },
+    )
+}
+
+@Composable
+internal fun CastButtonContent(
+    castState: CastPlayback.State,
+    preparing: Boolean,
+    canStartCast: Boolean,
+    onStartCast: () -> Unit,
+    onStopCast: () -> Unit,
+) {
     when (val active = castState) {
         is CastPlayback.State.Casting -> {
             val desc =
-                if (growing != null) {
+                if (preparing) {
                     stringResource(R.string.a11y_cast_preparing, active.receiverName)
                 } else {
                     stringResource(R.string.a11y_cast_connected_to, active.receiverName)
                 }
             IconButton(
-                onClick = { CastPlayback.close() },
+                onClick = onStopCast,
                 modifier = Modifier.semantics { contentDescription = desc },
             ) {
-                if (growing != null) {
+                if (preparing) {
                     Text("\u2026")
                 } else {
                     IconCastConnected(tint = MaterialTheme.colorScheme.primary)
@@ -97,18 +124,8 @@ fun CastButton(state: NowPlayingUiState) {
         }
         CastPlayback.State.Idle -> {
             IconButton(
-                onClick = {
-                    try {
-                        picker.launch(Unit)
-                    } catch (e: ActivityNotFoundException) {
-                        Log.error(CAST_TAG, "Cast picker activity unavailable", e)
-                        messenger.show(castPickerUnavailableMsg)
-                    } catch (e: SecurityException) {
-                        Log.error(CAST_TAG, "Cast picker launch refused", e)
-                        messenger.show(castFailedMsg)
-                    }
-                },
-                enabled = song != null,
+                onClick = onStartCast,
+                enabled = canStartCast,
             ) {
                 IconCast()
             }

@@ -123,6 +123,44 @@ fun VoicemailPlayer(
     }
 
     val shownPosition = (scrubTo.takeIf { it >= 0f }?.toLong() ?: positionMs).coerceIn(0L, durationMs)
+    VoicemailPlayerControls(
+        playing = playing,
+        failed = failed,
+        shownPosition = shownPosition,
+        durationMs = durationMs,
+        onPlayPause = {
+            if (failed) return@VoicemailPlayerControls
+            if (player.isPlaying) {
+                player.pause()
+            } else {
+                if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
+                player.play()
+            }
+        },
+        onScrub = { scrubTo = it * durationMs },
+        onScrubFinished = {
+            val target = scrubTo
+            scrubTo = -1f
+            if (target >= 0f) {
+                player.seekTo(target.toLong().coerceIn(0L, durationMs))
+                positionMs = player.currentPosition
+            }
+        },
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun VoicemailPlayerControls(
+    playing: Boolean,
+    failed: Boolean,
+    shownPosition: Long,
+    durationMs: Long,
+    onPlayPause: () -> Unit,
+    onScrub: (Float) -> Unit,
+    onScrubFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val playPauseLabel = stringResource(if (playing) R.string.pause_voicemail else R.string.play_voicemail)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -131,15 +169,7 @@ fun VoicemailPlayer(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FilledIconButton(
-                onClick = {
-                    if (failed) return@FilledIconButton
-                    if (player.isPlaying) {
-                        player.pause()
-                    } else {
-                        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
-                        player.play()
-                    }
-                },
+                onClick = onPlayPause,
                 enabled = !failed,
                 modifier = Modifier
                     .size(48.dp)
@@ -154,15 +184,8 @@ fun VoicemailPlayer(
             )
             Slider(
                 value = if (durationMs > 0) shownPosition.toFloat() / durationMs else 0f,
-                onValueChange = { scrubTo = it * durationMs },
-                onValueChangeFinished = {
-                    val target = scrubTo
-                    scrubTo = -1f
-                    if (target >= 0f) {
-                        player.seekTo(target.toLong().coerceIn(0L, durationMs))
-                        positionMs = player.currentPosition
-                    }
-                },
+                onValueChange = onScrub,
+                onValueChangeFinished = onScrubFinished,
                 enabled = !failed && durationMs > 0,
                 modifier = Modifier.weight(1f),
             )

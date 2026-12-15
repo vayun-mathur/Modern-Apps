@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App name on launcher/home screen. 'Taxi' = hired car service, not a verb. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label shown by the OS -->
     <string name="app_name">Taxi</string>
 
     <!-- Navigation -->
@@ -160,6 +161,7 @@
     <!-- RideTrackingMap placeholder while the map/ride data loads. Generic progress, no object implied. -->
     <string name="loading">Loading…</string>
     <!-- RideLiveUpdate notification/status: the taxi trip has started and is underway. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android foreground notification fallback title shown by the OS notification shade -->
     <string name="ride_in_progress">Ride in progress</string>
     <!-- RideTrackingCards status: the driver is arriving at the pickup point now. -->
     <string name="driver_arriving_now">Driver arriving</string>
@@ -208,10 +210,13 @@
 
     <!-- Live Update notification -->
     <!-- RideLiveUpdate Android notification-channel name for live trip updates. System settings surface. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown in system notification settings -->
     <string name="ride_tracking_channel">Ride tracking</string>
     <!-- RideLiveUpdate notification-channel description shown in system settings: live updates during the trip. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown in system notification settings -->
     <string name="ride_tracking_channel_desc">Live updates during your ride</string>
     <!-- RideLiveUpdate notification body. %1$s = status label (e.g. Driver on the way), %2$d = minutes remaining. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android Live Update notification body shown by the OS notification shade -->
     <string name="notif_status_eta">%1$s · %2$d min</string>
 
     <!-- Account -->

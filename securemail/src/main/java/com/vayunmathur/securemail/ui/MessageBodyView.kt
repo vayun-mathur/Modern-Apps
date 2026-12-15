@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -40,15 +41,15 @@ import com.vayunmathur.securemail.data.StoredMessage
  * opening a message can't run sender code or ping a tracker.
  */
 @Composable
-fun MessageBodyView(msg: StoredMessage) {
+fun MessageBodyView(msg: StoredMessage, initialShowQuotes: Boolean = false) {
     val html = msg.decryptedHtml
-    if (html != null) HtmlBody(msg.id, html) else PlainBody(msg)
+    if (html != null) HtmlBody(msg.id, html, initialShowQuotes) else PlainBody(msg, initialShowQuotes)
 }
 
 @Composable
-private fun HtmlBody(id: String, html: String) {
+private fun HtmlBody(id: String, html: String, initialShowQuotes: Boolean = false) {
     var loadRemote by rememberSaveable(id) { mutableStateOf(false) }
-    var showQuotes by rememberSaveable(id) { mutableStateOf(false) }
+    var showQuotes by rememberSaveable(id) { mutableStateOf(initialShowQuotes) }
     val hasRemote = remember(html) { REMOTE_REF.containsMatchIn(html) }
     val hasQuotes = remember(html) { QUOTE_MARKERS.any { html.contains(it, ignoreCase = true) } }
     Column {
@@ -69,14 +70,25 @@ private fun HtmlBody(id: String, html: String) {
                 TextButton(onClick = { loadRemote = true }) { Text(stringResource(R.string.body_load)) }
             }
         }
-        HtmlText(
-            html = html,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            blockRemoteImages = !loadRemote,
-            blockRemoteContent = !loadRemote,
-            javaScriptEnabled = false,
-            hideQuotes = hasQuotes && !showQuotes,
-        )
+        if (LocalInspectionMode.current) {
+            val previewText = remember(html) {
+                html.replace(HTML_TAG, " ").replace(WHITESPACE_RUN, " ").trim()
+            }
+            Text(
+                previewText,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        } else {
+            HtmlText(
+                html = html,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                blockRemoteImages = !loadRemote,
+                blockRemoteContent = !loadRemote,
+                javaScriptEnabled = false,
+                hideQuotes = hasQuotes && !showQuotes,
+            )
+        }
         if (hasQuotes) {
             TextButton(onClick = { showQuotes = !showQuotes }, modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text(
@@ -92,10 +104,10 @@ private fun HtmlBody(id: String, html: String) {
 }
 
 @Composable
-private fun PlainBody(msg: StoredMessage) {
+private fun PlainBody(msg: StoredMessage, initialShowQuotes: Boolean = false) {
     val context = LocalContext.current
     val body = msg.decryptedBody ?: stringResource(R.string.body_decrypting)
-    var showQuotes by rememberSaveable(msg.id) { mutableStateOf(false) }
+    var showQuotes by rememberSaveable(msg.id) { mutableStateOf(initialShowQuotes) }
     val (main, quoted) = remember(body) { splitQuotedText(body) }
     val linkColor = MaterialTheme.colorScheme.primary
     val shown = if (showQuotes || quoted.isEmpty()) body else main
@@ -157,4 +169,6 @@ private val REMOTE_REF = Regex(
         """|url\(\s*["']?\s*(https?:)?//""" +
         """|@import\s+(?:url\()?\s*["']?\s*(https?:)?//""",
 )
+private val HTML_TAG = Regex("<[^>]+>")
+private val WHITESPACE_RUN = Regex("\\s+")
 private val QUOTE_MARKERS = listOf("protonmail_quote", "gmail_quote", "yahoo_quoted", "moz-cite-prefix", "<blockquote")

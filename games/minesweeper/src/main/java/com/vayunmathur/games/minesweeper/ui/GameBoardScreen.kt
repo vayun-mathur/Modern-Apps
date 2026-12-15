@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -87,6 +88,8 @@ fun GameBoardScreen(
     onExit: () -> Unit,
     elapsedSeconds: () -> Int = { 0 },
     onDialogShownChange: (Boolean) -> Unit = {},
+    initialConfirmRestart: Boolean = false,
+    initialConfirmGiveUp: Boolean = false,
 ) {
     val game = state.game
     val mineCount = state.config.difficulty.mineCount(state.config.size)
@@ -94,17 +97,32 @@ fun GameBoardScreen(
     // mines: a fresh field restarts into an identical blank one, and giving up
     // on it records no loss.
     val hasProgress = game?.let { it.started && !it.isOver } == true
-    var confirmRestart by rememberSaveable { mutableStateOf(false) }
-    var confirmGiveUp by rememberSaveable { mutableStateOf(false) }
+    var confirmRestart by rememberSaveable { mutableStateOf(initialConfirmRestart) }
+    var confirmGiveUp by rememberSaveable { mutableStateOf(initialConfirmGiveUp) }
     val dialogShownChange by rememberUpdatedState(onDialogShownChange)
     val dialogShown = confirmRestart || confirmGiveUp
     LaunchedEffect(dialogShown) { dialogShownChange(dialogShown) }
     AppScaffold(
         // Size name plus the mine count rather than size plus density name: the two enums share
         // labels ("Medium" and "Medium"), and the raw count is what a player actually wants to know.
-        title =
-            "${state.config.size.displayName()} · " +
-                pluralStringResource(R.plurals.mine_count, mineCount, mineCount),
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.semantics(mergeDescendants = true) { heading() },
+            ) {
+                Text(
+                    state.config.size.displayName(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(" · ", maxLines = 1)
+                Text(
+                    pluralStringResource(R.plurals.mine_count, mineCount, mineCount),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
         onNavigateBack = onExit,
         alignment = AppBarAlignment.Center,
         actions = {
@@ -247,11 +265,15 @@ fun GameBoardScreen(
                 ) {
                     // A losing time is not an achievement, so it is only shown on a win.
                     if (won) {
-                        Text(
-                            "${stringResource(R.string.game_time)}: " +
-                                formatDuration(elapsedSeconds()),
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        )
+                        Row(
+                            modifier =
+                                Modifier.semantics(mergeDescendants = true) {
+                                    liveRegion = LiveRegionMode.Polite
+                                },
+                        ) {
+                            Text(stringResource(R.string.game_time))
+                            Text(": ${formatDuration(elapsedSeconds())}")
+                        }
                     }
                 }
             }

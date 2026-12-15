@@ -39,8 +39,9 @@ fun BriefSheet(
     level: LevelDef,
     number: Int,
     onDismiss: () -> Unit,
+    initialHintShown: Boolean = false,
 ) {
-    var hintShown by rememberSaveable(level.id) { mutableStateOf(false) }
+    var hintShown by rememberSaveable(level.id) { mutableStateOf(initialHintShown) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier

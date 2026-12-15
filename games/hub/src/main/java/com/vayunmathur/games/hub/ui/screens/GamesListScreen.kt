@@ -61,11 +61,12 @@ fun GamesListScreen(
     modifier: Modifier = Modifier,
     iconFor: (HubGameEntity) -> Drawable? = { null },
     ownsGameMorphKeys: Boolean = true,
+    initialSearch: String = "",
 ) {
     // rememberSaveable, not remember: the tab pager disposes this page when the user swipes
     // two tabs away, and plain remember would come back with an empty search and default sort.
     // The pager's saveable-state holder keeps these across that, and across process death.
-    var search by rememberSaveable { mutableStateOf("") }
+    var search by rememberSaveable { mutableStateOf(initialSearch) }
     var sort by rememberSaveable { mutableStateOf(GameSort.LAST_PLAYED) }
     var showSortMenu by remember { mutableStateOf(false) }
     val expanded = isExpandedWidth()

@@ -2,10 +2,11 @@ package com.vayunmathur.pdf.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +36,7 @@ import com.vayunmathur.pdf.R
 
 /** Style picker: color palette + custom RGB, opacity, and line-width sliders.
  * Affects newly drawn annotations. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StyleDialog(
     color: Color,
@@ -82,7 +84,7 @@ internal fun StyleDialog(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
+                FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     for ((c, labelRes) in palette) {
                         val isSelected = c.copy(alpha = 1f) == color.copy(alpha = 1f)
                         val colorName = stringResource(labelRes)

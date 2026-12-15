@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
@@ -169,7 +168,7 @@ internal fun SafePdfViewerChrome(
                                     .padding(end = 8.dp)
                                     .semantics {
                                         liveRegion = LiveRegionMode.Polite
-                                        stateDescription = matchSummary
+                                        contentDescription = matchSummary
                                     },
                         )
                         IconButton(

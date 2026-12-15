@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App name in AndroidManifest launcher label: a musical instrument tuner (device for tuning pitch), not a TV/radio tuner. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label, never rendered in Compose UI -->
     <string name="app_name">Tuner</string>
     <!-- Tab label in TunerTabs/NoteScreen: single musical note/pitch shown with tuning meter, not a written note or memo. -->
     <string name="tab_note">Note</string>

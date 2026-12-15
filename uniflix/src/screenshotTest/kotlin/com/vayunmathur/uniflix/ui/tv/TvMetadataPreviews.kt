@@ -22,6 +22,7 @@ import com.vayunmathur.library.ui.IconMovie
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconTv
 import com.vayunmathur.library.ui.IconWidgets
+import com.vayunmathur.library.ui.PreviewStringCapture
 import com.vayunmathur.uniflix.data.AddonEntity
 import com.vayunmathur.uniflix.platform.AddonRow
 
@@ -99,14 +100,16 @@ class TvMetadataPreviews {
     @Preview(name = "1-tv-addons-signed-in", device = TV, group = "tv")
     @Composable
     fun Preview1TvAddonsSignedIn() {
-        MaTvTheme(TvAccent.Amber) {
-            Box(Modifier.fillMaxSize().background(Color(0xFF17191F))) {
-                Column(
-                    Modifier.padding(48.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    TvAddonCard(row = netflixSignedInRow, onOpenDetail = {})
-                    TvAddonCard(row = disneyErrorRow, onOpenDetail = {})
+        PreviewStringCapture {
+            MaTvTheme(TvAccent.Amber) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF17191F))) {
+                    Column(
+                        Modifier.padding(48.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        TvAddonCard(row = netflixSignedInRow, onOpenDetail = {})
+                        TvAddonCard(row = disneyErrorRow, onOpenDetail = {})
+                    }
                 }
             }
         }
@@ -116,21 +119,23 @@ class TvMetadataPreviews {
     @Preview(name = "2-tv-addon-detail-signed-in", device = TV, group = "tv")
     @Composable
     fun Preview2TvAddonDetailSignedIn() {
-        MaTvTheme(TvAccent.Amber) {
-            TvAddonDetailContent(
-                row = netflixSignedInRow,
-                signingIn = false,
-                onToggleEnabled = {},
-                onToggleDefault = {},
-                onTest = {},
-                onRefresh = {},
-                onRemove = {},
-                onSignIn = { _, _, _ -> },
-                onSignOut = {},
-                onImportJs = {},
-                onSaveConfig = { _, _ -> },
-                initialPassword = "fixture-password",
-            )
+        PreviewStringCapture {
+            MaTvTheme(TvAccent.Amber) {
+                TvAddonDetailContent(
+                    row = netflixSignedInRow,
+                    signingIn = false,
+                    onToggleEnabled = {},
+                    onToggleDefault = {},
+                    onTest = {},
+                    onRefresh = {},
+                    onRemove = {},
+                    onSignIn = { _, _, _ -> },
+                    onSignOut = {},
+                    onImportJs = {},
+                    onSaveConfig = { _, _ -> },
+                    initialPassword = "fixture-password",
+                )
+            }
         }
     }
 
@@ -138,14 +143,16 @@ class TvMetadataPreviews {
     @Preview(name = "3-tv-watch-playback-error", device = TV, group = "tv")
     @Composable
     fun Preview3TvWatchPlaybackError() {
-        MaTvTheme(TvAccent.Amber) {
-            Box(Modifier.fillMaxSize().background(Color.Black)) {
-                TvPlaybackErrorPanel(
-                    error = "Playback failed: the provider replied 403 with a long " +
-                        "explanation that this title is not available in the current " +
-                        "region for the signed-in account, so no stream could be started.",
-                    onRetry = {},
-                )
+        PreviewStringCapture {
+            MaTvTheme(TvAccent.Amber) {
+                Box(Modifier.fillMaxSize().background(Color.Black)) {
+                    TvPlaybackErrorPanel(
+                        error = "Playback failed: the provider replied 403 with a long " +
+                            "explanation that this title is not available in the current " +
+                            "region for the signed-in account, so no stream could be started.",
+                        onRetry = {},
+                    )
+                }
             }
         }
     }
@@ -154,21 +161,23 @@ class TvMetadataPreviews {
     @Preview(name = "4-tv-addon-detail-arkose-guidance", device = TV, group = "tv")
     @Composable
     fun Preview4TvAddonDetailArkoseGuidance() {
-        MaTvTheme(TvAccent.Amber) {
-            TvAddonDetailContent(
-                row = maxArkoseGuidanceRow,
-                signingIn = false,
-                onToggleEnabled = {},
-                onToggleDefault = {},
-                onTest = {},
-                onRefresh = {},
-                onRemove = {},
-                onSignIn = { _, _, _ -> },
-                onSignOut = {},
-                onImportJs = {},
-                onSaveConfig = { _, _ -> },
-                initialPassword = "fixture-password",
-            )
+        PreviewStringCapture {
+            MaTvTheme(TvAccent.Amber) {
+                TvAddonDetailContent(
+                    row = maxArkoseGuidanceRow,
+                    signingIn = false,
+                    onToggleEnabled = {},
+                    onToggleDefault = {},
+                    onTest = {},
+                    onRefresh = {},
+                    onRemove = {},
+                    onSignIn = { _, _, _ -> },
+                    onSignOut = {},
+                    onImportJs = {},
+                    onSaveConfig = { _, _ -> },
+                    initialPassword = "fixture-password",
+                )
+            }
         }
     }
 
@@ -176,23 +185,25 @@ class TvMetadataPreviews {
     @Preview(name = "5-tv-addon-detail-signing-in", device = TV, group = "tv")
     @Composable
     fun Preview5TvAddonDetailSigningIn() {
-        MaTvTheme(TvAccent.Amber) {
-            TvAddonDetailContent(
-                row = maxArkoseGuidanceRow.copy(
-                    entity = maxArkoseGuidanceRow.entity.copy(lastError = null),
-                ),
-                signingIn = true,
-                onToggleEnabled = {},
-                onToggleDefault = {},
-                onTest = {},
-                onRefresh = {},
-                onRemove = {},
-                onSignIn = { _, _, _ -> },
-                onSignOut = {},
-                onImportJs = {},
-                onSaveConfig = { _, _ -> },
-                initialPassword = "fixture-password",
-            )
+        PreviewStringCapture {
+            MaTvTheme(TvAccent.Amber) {
+                TvAddonDetailContent(
+                    row = maxArkoseGuidanceRow.copy(
+                        entity = maxArkoseGuidanceRow.entity.copy(lastError = null),
+                    ),
+                    signingIn = true,
+                    onToggleEnabled = {},
+                    onToggleDefault = {},
+                    onTest = {},
+                    onRefresh = {},
+                    onRemove = {},
+                    onSignIn = { _, _, _ -> },
+                    onSignOut = {},
+                    onImportJs = {},
+                    onSaveConfig = { _, _ -> },
+                    initialPassword = "fixture-password",
+                )
+            }
         }
     }
 
@@ -200,21 +211,23 @@ class TvMetadataPreviews {
     @Preview(name = "6-tv-loading", device = TV, group = "tv")
     @Composable
     fun Preview6TvLoading() {
-        MaTvTheme(TvAccent.Amber) {
-            TvAppFrame(
-                destinations = listOf(
-                    TvDestination("Search") { IconSearch() },
-                    TvDestination("Home") { IconHome() },
-                    TvDestination("Movies") { IconMovie() },
-                    TvDestination("Shows") { IconTv() },
-                    TvDestination("My List") { IconList() },
-                    TvDestination("Stream addons") { IconWidgets() },
-                ),
-                selected = TV_TAB_HOME,
-                onSelect = {},
-                isRefreshing = true,
-            ) {
-                UniflixTvLoadingScreen()
+        PreviewStringCapture {
+            MaTvTheme(TvAccent.Amber) {
+                TvAppFrame(
+                    destinations = listOf(
+                        TvDestination("Search") { IconSearch() },
+                        TvDestination("Home") { IconHome() },
+                        TvDestination("Movies") { IconMovie() },
+                        TvDestination("Shows") { IconTv() },
+                        TvDestination("My List") { IconList() },
+                        TvDestination("Stream addons") { IconWidgets() },
+                    ),
+                    selected = TV_TAB_HOME,
+                    onSelect = {},
+                    isRefreshing = true,
+                ) {
+                    UniflixTvLoadingScreen()
+                }
             }
         }
     }

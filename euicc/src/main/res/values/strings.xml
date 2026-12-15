@@ -82,7 +82,7 @@
     <!-- DeviceInfoScreen section heading for pending eUICC notifications awaiting handling. -->
     <string name="notifications_title">Pending notifications</string>
     <!-- DeviceInfoScreen notification row: sequence number %1$d, separator, then operation %2$s. -->
-    <string name="notification_title">%1$d \u00b7 %2$s</string>
+    <string name="notification_title">%1$d · %2$s</string>
     <!-- Accessibility description for removing notification %1$d (%2$s) in DeviceInfoScreen; not visible text. -->
     <string name="remove_notification_description">Remove notification %1$d, %2$s</string>
     <!-- Transient confirmation in EuiccViewModel after a pending notification is removed. -->

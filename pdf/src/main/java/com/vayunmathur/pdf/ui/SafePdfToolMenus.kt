@@ -154,25 +154,55 @@ internal fun LinesMenuButton(
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            for ((t, icon, labelRes) in lineTools) {
-                DropdownMenuItem(
-                    leadingIcon = {
-                        icon(
-                            if (tool == t) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                    },
-                    text = { Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    onClick = {
-                        expanded = false
-                        onTool(t)
+            LineToolsMenuItems(
+                tool = tool,
+                onSelect = {
+                    expanded = false
+                    onTool(it)
+                },
+            )
+        }
+    }
+}
+
+/** Menu items for the line-tools dropdown (straight line, polyline, Bézier). */
+@Composable
+internal fun LineToolsMenuItems(
+    tool: EditTool,
+    onSelect: (EditTool) -> Unit,
+) {
+    val lineTools =
+        listOf(
+            Triple<EditTool, @Composable (Color) -> Unit, Int>(
+                EditTool.LINE,
+                { t -> IconLine(tint = t) },
+                R.string.tool_line,
+            ),
+            Triple<EditTool, @Composable (Color) -> Unit, Int>(
+                EditTool.POLYLINE,
+                { t -> IconPolyline(tint = t) },
+                R.string.tool_polyline,
+            ),
+            Triple<EditTool, @Composable (Color) -> Unit, Int>(
+                EditTool.BEZIER,
+                { t -> IconBezier(tint = t) },
+                R.string.tool_bezier,
+            ),
+        )
+    for ((t, icon, labelRes) in lineTools) {
+        DropdownMenuItem(
+            leadingIcon = {
+                icon(
+                    if (tool == t) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )
-            }
-        }
+            },
+            text = { Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            onClick = { onSelect(t) },
+        )
     }
 }
 

@@ -23,7 +23,7 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.maps.ui.ContactAddressButton
 import com.vayunmathur.maps.ui.VoiceSearchButton
-import com.vayunmathur.maps.R as MapsR
+import com.vayunmathur.maps.R
 
 /**
  * The map's search entry point: a pill resting at the bottom of the screen.
@@ -54,7 +54,7 @@ fun MapSearchBar(
         ) {
             IconSearch(Modifier.size(20.dp))
             Text(
-                stringResource(MapsR.string.search_placeholder),
+                stringResource(R.string.search_placeholder),
                 modifier = Modifier.weight(1f).padding(horizontal = Spacing.sm),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

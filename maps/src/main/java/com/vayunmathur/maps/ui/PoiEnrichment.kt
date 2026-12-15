@@ -18,6 +18,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.Card
@@ -113,16 +117,21 @@ private fun DetailsSection(info: GooglePoiInfo, showHours: Boolean) {
  */
 @Composable
 private fun PhotosSection(photoUrls: List<String>) {
+    val photoDescription = stringResource(R.string.poi_photo_description)
     photoUrls.chunked(2).forEach { pair ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             pair.forEach { url ->
                 AsyncImage(
                     model = url,
-                    contentDescription = stringResource(R.string.poi_photo_description),
+                    contentDescription = null,
                     modifier = Modifier
                         .weight(1f)
                         .height(120.dp)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(RoundedCornerShape(12.dp))
+                        .semantics {
+                            contentDescription = photoDescription
+                            role = Role.Image
+                        },
                     contentScale = ContentScale.Crop,
                 )
             }

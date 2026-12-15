@@ -56,11 +56,13 @@ fun NoteEditScreen(
     state: NoteEditUiState,
     actions: NoteEditActions,
     onPickImage: (insert: (String) -> Unit) -> Unit = {},
+    /** Seeds the focused field index so screenshot previews can capture the formatting toolbar. */
+    initialActiveField: Int = -1,
 ) {
     var typeId by rememberSaveable { mutableLongStateOf(state.initialNoteTypeId) }
     var deckId by rememberSaveable { mutableLongStateOf(state.initialDeckId) }
     var tags by rememberSaveable { mutableStateOf(state.initialTags) }
-    var activeField by rememberSaveable { mutableIntStateOf(-1) }
+    var activeField by rememberSaveable { mutableIntStateOf(initialActiveField) }
     var hasEdited by rememberSaveable { mutableStateOf(false) }
     // Field values keyed by field name so they survive note-type switches and process death.
     var values by rememberSaveable(stateSaver = StringMapSaver) {

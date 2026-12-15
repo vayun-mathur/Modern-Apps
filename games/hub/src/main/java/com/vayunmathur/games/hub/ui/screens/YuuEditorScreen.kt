@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -90,6 +91,9 @@ fun YuuEditorScreen(
     state: YuuEditorUiState,
     actions: YuuEditorActions,
     modifier: Modifier = Modifier,
+    initialCategory: YuuCategory = YuuCategory.Face,
+    initialNameError: Boolean = false,
+    initialOptionsScrollPx: Int = 0,
 ) {
     val draft = rememberSaveable(state.editingId, state.initialConfig, saver = YuuDraft.Saver) {
         YuuDraft.from(state.initialConfig)
@@ -97,8 +101,9 @@ fun YuuEditorScreen(
     var name by rememberSaveable(state.editingId, state.initialName) {
         mutableStateOf(state.initialName)
     }
-    var category by rememberSaveable { mutableStateOf(YuuCategory.Face) }
-    var nameError by rememberSaveable { mutableStateOf(false) }
+    var category by rememberSaveable { mutableStateOf(initialCategory) }
+    var nameError by rememberSaveable { mutableStateOf(initialNameError) }
+    val railInitialIndex = if (initialCategory.ordinal >= 5) initialCategory.ordinal - 2 else 0
 
     val expanded = isExpandedWidth()
     val twoPane = expanded || (isMediumWidth() && isCompactHeight())
@@ -152,11 +157,16 @@ fun YuuEditorScreen(
                     modifier = Modifier.weight(0.55f).fillMaxHeight(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    YuuCategoryRail(category = category, onSelect = { category = it })
+                    YuuCategoryRail(
+                        category = category,
+                        onSelect = { category = it },
+                        initialFirstVisibleIndex = railInitialIndex,
+                    )
                     YuuOptionsZone(
                         category = category,
                         draft = draft,
                         columns = variantColumns,
+                        initialScrollPx = initialOptionsScrollPx,
                         modifier = Modifier.fillMaxWidth().weight(1f),
                     )
                 }
@@ -173,11 +183,16 @@ fun YuuEditorScreen(
                     constrainedHeight = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                YuuCategoryRail(category = category, onSelect = { category = it })
+                YuuCategoryRail(
+                    category = category,
+                    onSelect = { category = it },
+                    initialFirstVisibleIndex = railInitialIndex,
+                )
                 YuuOptionsZone(
                     category = category,
                     draft = draft,
                     columns = variantColumns,
+                    initialScrollPx = initialOptionsScrollPx,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 )
             }
@@ -240,8 +255,10 @@ private fun YuuPreviewCard(
 private fun YuuCategoryRail(
     category: YuuCategory,
     onSelect: (YuuCategory) -> Unit,
+    initialFirstVisibleIndex: Int = 0,
 ) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialFirstVisibleIndex)
+    LazyRow(state = listState, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(YuuCategory.entries) { cat ->
             FilterChip(
                 selected = category == cat,
@@ -257,10 +274,11 @@ private fun YuuOptionsZone(
     category: YuuCategory,
     draft: YuuDraft,
     columns: Int,
+    initialScrollPx: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState()),
+        modifier = modifier.verticalScroll(rememberScrollState(initialScrollPx)),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         when (category) {

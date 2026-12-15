@@ -74,6 +74,8 @@ fun NotesListScreen(
     actions: NotesListActions,
     /** Top-bar backup/restore buttons; empty in a preview, which has no database. */
     backupButtons: @Composable RowScope.() -> Unit = {},
+    /** Pre-selected note ids for screenshot previews; empty in normal app use. */
+    initialSelectedIds: List<Long> = emptyList(),
 ) {
     // Search + tag filtering live in the ViewModel (debounced, off the main
     // thread, over precomputed haystacks); this screen only draws the
@@ -86,7 +88,7 @@ fun NotesListScreen(
     val isTwoPane = isMediumWidth()
 
     val hapticFeedback = LocalHapticFeedback.current
-    val selectedIds = rememberSaveable(saver = selectedIdsSaver) { mutableListOf<Long>().toMutableStateList() }
+    val selectedIds = rememberSaveable(saver = selectedIdsSaver) { initialSelectedIds.toMutableStateList() }
     val isSelectionMode by remember { derivedStateOf { selectedIds.isNotEmpty() } }
 
     BackHandler(enabled = isSelectionMode) {

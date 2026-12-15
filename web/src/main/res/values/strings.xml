@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App name in launcher/settings; the browser app, not a website name. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label only, never rendered in Compose UI -->
     <string name="app_name">Web</string>
     <!-- Omnibox hint on new tab: search the web or type a URL/address, not a street address. -->
     <string name="search_or_enter_address">Search or enter address</string>
@@ -228,8 +229,10 @@
     <!-- Confirmation message: link URL copied to clipboard. -->
     <string name="link_copied">Link copied</string>
     <!-- Error title: insecure HTTP (cleartext) connection blocked; cleartext = unencrypted HTTP, not clear text styling. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Injected into synthetic HTML WebResourceResponse in WebView, never rendered in Compose UI -->
     <string name="cleartext_blocked_title">Insecure connection blocked</string>
     <!-- Error body: %1$s uses insecure HTTP, allowed on local networks only. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Injected into synthetic HTML WebResourceResponse in WebView, never rendered in Compose UI -->
     <string name="cleartext_blocked_message">%1$s uses insecure HTTP, allowed on local networks only.</string>
     <!-- Permission prompt title: allow access to a site on the local network? -->
     <string name="local_network_title">Allow local network access?</string>
@@ -290,6 +293,7 @@
     <!-- Accessibility label: close browser tab named %1$s; tab = browser tab. -->
     <string name="close_tab_named">Close tab %1$s</string>
     <!-- Accessibility/state label for the currently active browser tab. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.StateDescription on TabTile, not visible text or ContentDescription -->
     <string name="active_tab">Active tab</string>
     <!-- Button in omnibox editor: clear/erase the typed address text; clear = delete text, not browsing data. -->
     <string name="clear_address">Clear address</string>

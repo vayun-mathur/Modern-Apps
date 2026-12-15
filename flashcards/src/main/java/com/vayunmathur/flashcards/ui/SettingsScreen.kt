@@ -36,7 +36,12 @@ import kotlin.math.roundToInt
 /** The settings screen. ViewModel-free so previews can render it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
+fun SettingsScreen(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    /** Seeds vertical scroll offset so screenshot previews can capture lower sections. */
+    initialScrollPx: Int = 0,
+) {
     AppScaffold(
         title = stringResource(R.string.nav_settings),
         onNavigateBack = { actions.back() },
@@ -45,7 +50,7 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState(initial = initialScrollPx)),
             ) {
             SettingsSection(title = stringResource(R.string.study)) {
                 SettingsSliderRow(

@@ -207,7 +207,7 @@ private fun PurchaseActionsSection(
 }
 
 @Composable
-private fun ProfileActionButtons(
+internal fun ProfileActionButtons(
     profile: ProfileDto,
     simId: String?,
     onInstall: (String) -> Unit,

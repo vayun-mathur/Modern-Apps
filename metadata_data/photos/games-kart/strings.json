@@ -1,7 +1,22 @@
 {
+  "app_name": [
+    {"shot": "translate/1.png", "preview": "90-loading", "box": [486, 47, 107, 74], "img_size": [1079, 2339]}
+  ],
+  "back_to_lobby": [
+    {"shot": "translate/4.png", "preview": "93-results", "box": [424, 565, 231, 53], "img_size": [1079, 2339]}
+  ],
+  "countdown_announcement": [
+    {"shot": "translate/2.png", "preview": "91-countdown", "box": [449, 1129, 181, 250], "img_size": [1079, 2339]}
+  ],
+  "countdown_hint": [
+    {"shot": "translate/2.png", "preview": "91-countdown", "box": [449, 1326, 181, 53], "img_size": [1079, 2339]}
+  ],
   "cup_tracks": [
     {"shot": "phone/1.png", "preview": "1-garage", "box": [439, 200, 202, 74], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-late-cup", "box": [439, 200, 202, 74], "img_size": [1079, 2339]}
+  ],
+  "garage_loading": [
+    {"shot": "translate/1.png", "preview": "90-loading", "box": [461, 284, 158, 53], "img_size": [1079, 2339]}
   ],
   "lan_open_lobby": [
     {"shot": "phone/1.png", "preview": "1-garage", "box": [223, 380, 633, 53], "img_size": [1079, 2339]},
@@ -13,54 +28,78 @@
   "lobby_seats": [
     {"shot": "phone/3.png", "preview": "3-late-cup", "box": [478, 380, 123, 53], "img_size": [1079, 2339]}
   ],
+  "race_best_lap": [
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [560, 1779, 288, 53], "img_size": [1079, 2339]}
+  ],
   "race_lap": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [413, 1758, 253, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [413, 1758, 253, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [413, 1684, 253, 74], "img_size": [1079, 2339]}
+  ],
+  "race_last_lap": [
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [232, 1779, 286, 53], "img_size": [1079, 2339]}
   ],
   "race_place": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 1853, 337, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 1853, 337, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [42, 1853, 337, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-results", "box": [487, 295, 105, 53], "img_size": [1079, 2339]}
   ],
   "races_won": [
     {"shot": "phone/1.png", "preview": "1-garage", "box": [446, 295, 189, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-late-cup", "box": [435, 295, 209, 53], "img_size": [1079, 2339]}
+  ],
+  "results_title": [
+    {"shot": "translate/4.png", "preview": "93-results", "box": [345, 200, 389, 74], "img_size": [1079, 2339]}
   ],
   "start_race": [
     {"shot": "phone/1.png", "preview": "1-garage", "box": [454, 502, 172, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-late-cup", "box": [454, 672, 172, 53], "img_size": [1079, 2339]}
   ],
   "touch_brake": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]}
   ],
   "touch_brake_desc": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]}
   ],
   "touch_drift": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]}
   ],
   "touch_drift_desc": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]}
   ],
   "touch_gas": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]}
   ],
   "touch_gas_desc": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]}
   ],
   "touch_item": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]}
   ],
   "touch_item_desc": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]}
   ],
   "touch_left": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]}
   ],
   "touch_left_desc": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]}
   ],
   "touch_right": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]}
   ],
   "touch_right_desc": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]}
   ]
 }

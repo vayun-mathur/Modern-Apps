@@ -79,23 +79,15 @@ class CalculatorWidgetSettingsActivity : ComponentActivity() {
             loaded = true
         }
 
-        SettingsPage(
-            title = stringResource(R.string.calculator_widget_label),
+        CalculatorWidgetSettingsContent(
+            transparent = transparent,
+            enabled = loaded,
+            onCheckedChange = { value ->
+                transparent = value
+                scope.launch { writeTransparent(value) }
+            },
             onNavigateBack = { finish() },
-        ) {
-            Section {
-                Toggle(
-                    title = stringResource(R.string.calculator_widget_transparent),
-                    description = stringResource(R.string.calculator_widget_transparent_summary),
-                    checked = transparent,
-                    enabled = loaded,
-                    onCheckedChange = { value ->
-                        transparent = value
-                        scope.launch { writeTransparent(value) }
-                    },
-                )
-            }
-        }
+        )
     }
 
     /**
@@ -158,5 +150,28 @@ class CalculatorWidgetSettingsActivity : ComponentActivity() {
     /** Logging tag for [CalculatorWidgetSettingsActivity]. */
     companion object {
         private const val TAG = "CalcWidgetSettings"
+    }
+}
+
+@Composable
+internal fun CalculatorWidgetSettingsContent(
+    transparent: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onNavigateBack: () -> Unit,
+) {
+    SettingsPage(
+        title = stringResource(R.string.calculator_widget_label),
+        onNavigateBack = onNavigateBack,
+    ) {
+        Section {
+            Toggle(
+                title = stringResource(R.string.calculator_widget_transparent),
+                description = stringResource(R.string.calculator_widget_transparent_summary),
+                checked = transparent,
+                enabled = enabled,
+                onCheckedChange = onCheckedChange,
+            )
+        }
     }
 }

@@ -74,6 +74,7 @@ fun GameBoardScreen(
     mode: GameMode,
     actions: SolitaireActions,
     onExit: () -> Unit,
+    initialConfirmGiveUp: Boolean = false,
 ) {
     val activeGame =
         when (mode) {
@@ -113,7 +114,7 @@ fun GameBoardScreen(
             )
         },
     ) { innerPadding ->
-        var confirmGiveUp by rememberSaveable(mode) { mutableStateOf(false) }
+        var confirmGiveUp by rememberSaveable(mode) { mutableStateOf(initialConfirmGiveUp) }
         val giveUp = {
             // Giving up records a loss, so confirm while the game is still
             // winnable; a finished board has nothing left to lose.

@@ -38,18 +38,31 @@ fun PermissionGate(
     if (granted) {
         content(grantRevision)
     } else {
-        EmptyState(
-            title = stringResource(R.string.permission_title),
+        PermissionGatePrompt(
             message = message,
-            icon = { IconCall() },
-            action = {
-                Button(onClick = requestPermission) {
-                    Text(stringResource(R.string.grant_permission))
-                }
-            },
-            modifier = modifier.fillMaxSize(),
+            onRequest = requestPermission,
+            modifier = modifier,
         )
     }
+}
+
+@Composable
+internal fun PermissionGatePrompt(
+    message: String,
+    onRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EmptyState(
+        title = stringResource(R.string.permission_title),
+        message = message,
+        icon = { IconCall() },
+        action = {
+            Button(onClick = onRequest) {
+                Text(stringResource(R.string.grant_permission))
+            }
+        },
+        modifier = modifier.fillMaxSize(),
+    )
 }
 
 fun Context.hasCommunicatePermission(permission: String): Boolean =

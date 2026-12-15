@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App name displayed in launcher -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label -->
     <string name="app_name">Global eSIM</string>
 
     <!-- Navigation/HomeScreen: Purchase tab label and screen title. Noun. "title" here means a heading/title text, not a job title or title deed. -->

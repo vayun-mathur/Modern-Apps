@@ -32,7 +32,7 @@ import com.vayunmathur.library.ui.animatedDp
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.maps.data.SpecificFeature
 import com.vayunmathur.maps.ui.theme.MapChromeMetrics
-import com.vayunmathur.maps.R as MapsR
+import com.vayunmathur.maps.R
 
 /**
  * The reorderable list of route stops, floating at the top of the map.
@@ -79,7 +79,7 @@ fun WaypointList(
                     ListItem(
                         {
                             Text(
-                                waypoint?.name ?: stringResource(MapsR.string.your_location),
+                                waypoint?.name ?: stringResource(R.string.your_location),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

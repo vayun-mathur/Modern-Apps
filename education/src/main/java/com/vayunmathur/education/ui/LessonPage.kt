@@ -45,10 +45,15 @@ fun LessonPage(
     val lesson = content.lesson(lessonId)
 
     if (lesson == null) {
-        AppScaffold(
+        LessonScreenContent(
             title = stringResource(R.string.lesson),
+            available = false,
+            videos = emptyList(),
+            exerciseTitle = null,
             onNavigateBack = { backStack.pop() },
-        ) { padding -> MissingContent(padding, stringResource(R.string.this_lesson_is_unavailable)) }
+            onVideoClick = {},
+            onExerciseClick = {},
+        )
         return
     }
     LessonScreenContent(
@@ -68,12 +73,20 @@ fun LessonPage(
 internal fun LessonScreenContent(
     title: String,
     titleModifier: Modifier = Modifier,
+    available: Boolean = true,
     videos: List<VideoRef>,
     exerciseTitle: String?,
     onNavigateBack: () -> Unit,
     onVideoClick: (VideoRef) -> Unit,
     onExerciseClick: () -> Unit,
 ) {
+    if (!available) {
+        AppScaffold(
+            title = title,
+            onNavigateBack = onNavigateBack,
+        ) { padding -> MissingContent(padding, stringResource(R.string.this_lesson_is_unavailable)) }
+        return
+    }
     AppScaffold(
         title = {
             Text(

@@ -1,77 +1,305 @@
 {
+  "app_name": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [43, 47, 338, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [43, 47, 338, 74], "img_size": [1079, 2339]}
+  ],
   "back": [
     {"shot": "phone/1.png", "preview": "1-midgame", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-large", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-fresh", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-cleared", "box": [499, 1491, 82, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [499, 1491, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [574, 1507, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [499, 1444, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-game-center", "box": [43, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "boom": [
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [449, 975, 182, 84], "img_size": [1079, 2339]}
+  ],
+  "cancel": [
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [452, 1264, 113, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [487, 1264, 113, 53], "img_size": [1079, 2339]}
+  ],
+  "cd_action_chord": [
+    {"shot": "phone/1.png", "preview": "1-midgame", "box": [341, 893, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-large", "box": [291, 623, 78, 78], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [341, 893, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [341, 893, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [543, 287, 120, 120], "img_size": [1079, 2339]}
   ],
   "cd_action_dig": [
     {"shot": "phone/1.png", "preview": "1-midgame", "box": [447, 1767, 55, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-large", "box": [447, 1865, 55, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-fresh", "box": [447, 1687, 55, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-cleared", "box": [447, 1613, 55, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [447, 1613, 55, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [413, 1687, 55, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [447, 1767, 55, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [447, 1767, 55, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [447, 1767, 55, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [413, 1613, 55, 53], "img_size": [1079, 2339]}
   ],
   "cd_action_flag": [
     {"shot": "phone/1.png", "preview": "1-midgame", "box": [604, 1767, 70, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-large", "box": [604, 1865, 70, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-fresh", "box": [604, 1687, 70, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-cleared", "box": [604, 1613, 70, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [604, 1613, 70, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [638, 1687, 70, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [604, 1767, 70, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [604, 1767, 70, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [604, 1767, 70, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [638, 1613, 70, 53], "img_size": [1079, 2339]}
+  ],
+  "cd_count": [
+    {"shot": "phone/1.png", "preview": "1-midgame", "box": [341, 893, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-large", "box": [291, 623, 78, 78], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [165, 287, 120, 120], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [341, 893, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [341, 893, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [341, 893, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [543, 287, 120, 120], "img_size": [1079, 2339]}
+  ],
+  "cd_covered": [
+    {"shot": "phone/1.png", "preview": "1-midgame", "box": [139, 287, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-large", "box": [39, 287, 78, 78], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-fresh", "box": [39, 287, 120, 120], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [39, 287, 120, 120], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [240, 287, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [38, 287, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [38, 287, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [921, 665, 120, 120], "img_size": [1079, 2339]}
   ],
   "cd_elapsed_time": [
     {"shot": "phone/1.png", "preview": "1-midgame", "box": [915, 52, 111, 63], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-large", "box": [915, 52, 111, 63], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-fresh", "box": [915, 52, 111, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-cleared", "box": [915, 52, 111, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [915, 52, 111, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [915, 52, 111, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [915, 52, 111, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [915, 52, 111, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [915, 52, 111, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [915, 52, 111, 63], "img_size": [1079, 2339]}
+  ],
+  "cd_empty": [
+    {"shot": "phone/1.png", "preview": "1-midgame", "box": [442, 994, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-large", "box": [375, 707, 78, 78], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [39, 287, 120, 120], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [442, 994, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [442, 994, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [442, 994, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [669, 287, 120, 120], "img_size": [1079, 2339]}
+  ],
+  "cd_exploded_mine": [
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [38, 287, 95, 95], "img_size": [1079, 2339]}
+  ],
+  "cd_flagged": [
+    {"shot": "phone/1.png", "preview": "1-midgame", "box": [38, 287, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [291, 413, 120, 120], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [39, 287, 120, 120], "img_size": [1079, 2339]}
+  ],
+  "cd_mine": [
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [52, 301, 67, 67], "img_size": [1079, 2339]}
+  ],
+  "cd_mine_summary": [
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [471, 1354, 138, 53], "img_size": [1079, 2339]}
   ],
   "cd_mines_remaining": [
     {"shot": "phone/1.png", "preview": "1-midgame", "box": [478, 189, 124, 63], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-large", "box": [478, 189, 124, 63], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-fresh", "box": [490, 189, 99, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-cleared", "box": [490, 189, 99, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [490, 189, 99, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [490, 189, 99, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [478, 189, 124, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [478, 189, 124, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [478, 189, 124, 63], "img_size": [1079, 2339]}
+  ],
+  "cd_overflagged": [
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [483, 189, 114, 63], "img_size": [1079, 2339]}
+  ],
+  "cd_position": [
+    {"shot": "phone/1.png", "preview": "1-midgame", "box": [38, 287, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-large", "box": [39, 287, 78, 78], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-fresh", "box": [39, 287, 120, 120], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [39, 287, 120, 120], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [39, 287, 120, 120], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [38, 287, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [38, 287, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [38, 287, 95, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [39, 287, 120, 120], "img_size": [1079, 2339]}
+  ],
+  "cd_size_stats": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [719, 600, 318, 297], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [719, 600, 318, 297], "img_size": [1079, 2339]}
+  ],
+  "cd_size_stats_with_best": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [42, 600, 317, 297], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [42, 600, 317, 297], "img_size": [1079, 2339]}
   ],
   "cd_tap_mode_option": [
     {"shot": "phone/1.png", "preview": "1-midgame", "box": [538, 1730, 201, 126], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-large", "box": [538, 1828, 201, 126], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-fresh", "box": [538, 1650, 201, 126], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-cleared", "box": [538, 1576, 201, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [538, 1576, 201, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [340, 1650, 201, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [538, 1730, 201, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [538, 1730, 201, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [538, 1730, 201, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [340, 1576, 201, 126], "img_size": [1079, 2339]}
+  ],
+  "cd_wrong_flag": [
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [139, 287, 95, 95], "img_size": [1079, 2339]}
   ],
   "cleared": [
     {"shot": "phone/4.png", "preview": "4-cleared", "box": [350, 927, 379, 84], "img_size": [1079, 2339]}
+  ],
+  "cleared_count": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [147, 770, 108, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [147, 770, 108, 42], "img_size": [1079, 2339]}
+  ],
+  "confirm_give_up_message": [
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [235, 1111, 365, 53], "img_size": [1079, 2339]}
+  ],
+  "confirm_give_up_title": [
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [235, 985, 493, 84], "img_size": [1079, 2339]}
+  ],
+  "confirm_new_field_message": [
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [235, 1111, 581, 53], "img_size": [1079, 2339]}
+  ],
+  "confirm_new_field_title": [
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [235, 985, 482, 84], "img_size": [1079, 2339]}
+  ],
+  "continue_label": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [466, 247, 147, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [466, 247, 147, 53], "img_size": [1079, 2339]}
+  ],
+  "difficulty": [
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [489, 1111, 101, 53], "img_size": [1079, 2339]}
+  ],
+  "difficulty_expert": [
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [843, 1233, 106, 53], "img_size": [1079, 2339]}
+  ],
+  "easy": [
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [144, 1233, 78, 53], "img_size": [1079, 2339]}
+  ],
+  "field_size": [
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [462, 868, 155, 53], "img_size": [1079, 2339]}
   ],
   "game_back": [
     {"shot": "phone/1.png", "preview": "1-midgame", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-large", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-fresh", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-cleared", "box": [499, 1491, 82, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [499, 1491, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [499, 1444, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-game-center", "box": [43, 53, 63, 63], "img_size": [1079, 2339]}
   ],
   "game_play_again": [
-    {"shot": "phone/4.png", "preview": "4-cleared", "box": [453, 1175, 174, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [453, 1175, 174, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [453, 1128, 174, 53], "img_size": [1079, 2339]}
+  ],
+  "game_time": [
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [423, 1043, 99, 63], "img_size": [1079, 2339]}
   ],
   "give_up": [
     {"shot": "phone/1.png", "preview": "1-midgame", "box": [735, 1925, 127, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-large", "box": [735, 2023, 127, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-fresh", "box": [735, 1845, 127, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-cleared", "box": [735, 1771, 127, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [735, 1771, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [735, 1845, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [735, 1925, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [735, 1925, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [685, 1264, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [735, 1771, 127, 53], "img_size": [1079, 2339]}
+  ],
+  "hard": [
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [618, 1233, 80, 53], "img_size": [1079, 2339]}
   ],
   "how_to_play": [
     {"shot": "phone/3.png", "preview": "3-fresh", "box": [315, 1576, 450, 42], "img_size": [1079, 2339]}
+  ],
+  "how_to_play_flag": [
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [199, 1576, 681, 42], "img_size": [1079, 2339]}
+  ],
+  "medium": [
+    {"shot": "phone/1.png", "preview": "1-midgame", "box": [299, 47, 207, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-home", "box": [473, 632, 133, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [507, 990, 133, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [299, 47, 207, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [299, 47, 207, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [299, 47, 207, 74], "img_size": [1079, 2339]}
+  ],
+  "mine_count": [
+    {"shot": "phone/1.png", "preview": "1-midgame", "box": [549, 47, 232, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-large", "box": [517, 47, 232, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-fresh", "box": [533, 47, 200, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [533, 47, 200, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [533, 47, 200, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [549, 47, 232, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [549, 47, 232, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [549, 47, 232, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [533, 47, 200, 74], "img_size": [1079, 2339]}
   ],
   "mode_dig": [
     {"shot": "phone/1.png", "preview": "1-midgame", "box": [447, 1767, 55, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-large", "box": [447, 1865, 55, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-fresh", "box": [447, 1687, 55, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-cleared", "box": [447, 1613, 55, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [447, 1613, 55, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [413, 1687, 55, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [447, 1767, 55, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [447, 1767, 55, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [447, 1767, 55, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [413, 1613, 55, 53], "img_size": [1079, 2339]}
   ],
   "mode_flag": [
     {"shot": "phone/1.png", "preview": "1-midgame", "box": [604, 1767, 70, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-large", "box": [604, 1865, 70, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-fresh", "box": [604, 1687, 70, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-cleared", "box": [604, 1613, 70, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [604, 1613, 70, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [638, 1687, 70, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [604, 1767, 70, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [604, 1767, 70, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [604, 1767, 70, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [638, 1613, 70, 53], "img_size": [1079, 2339]}
   ],
   "new_field": [
     {"shot": "phone/1.png", "preview": "1-midgame", "box": [200, 1925, 162, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-large", "box": [200, 2023, 162, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-fresh", "box": [200, 1845, 162, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-cleared", "box": [200, 1771, 162, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [200, 1771, 162, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [63, 742, 275, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [200, 1845, 162, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-lost", "box": [200, 1925, 162, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-confirm-new-field", "box": [650, 1264, 162, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-confirm-give-up", "box": [200, 1925, 162, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [200, 1771, 162, 53], "img_size": [1079, 2339]}
+  ],
+  "new_game": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [451, 405, 178, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [775, 1507, 178, 53], "img_size": [1079, 2339]}
+  ],
+  "size_large": [
+    {"shot": "phone/2.png", "preview": "2-large", "box": [331, 47, 143, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-home", "box": [832, 632, 92, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [810, 990, 92, 53], "img_size": [1079, 2339]}
+  ],
+  "size_small": [
+    {"shot": "phone/3.png", "preview": "3-fresh", "box": [347, 47, 143, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-cleared", "box": [347, 47, 143, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-home", "box": [154, 632, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [176, 990, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-flag-mode-hint", "box": [347, 47, 143, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-overflagged", "box": [347, 47, 143, 74], "img_size": [1079, 2339]}
+  ],
+  "stats_heading": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [42, 526, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-config-dialog", "box": [42, 526, 156, 53], "img_size": [1079, 2339]}
+  ],
+  "title_game_center": [
+    {"shot": "translate/8.png", "preview": "97-game-center", "box": [148, 47, 330, 74], "img_size": [1079, 2339]}
   ]
 }

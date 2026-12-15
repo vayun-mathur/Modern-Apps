@@ -1,14 +1,1339 @@
 {
+  "a_number_or_any_text_hashed_to_a_seed": [
+    {"shot": "phone/2.png", "preview": "2-create-world", "box": [1228, 347, 221, 42], "img_size": [2339, 1079]},
+    {"shot": "translate/4.png", "preview": "93-create-world-survival", "box": [84, 547, 221, 42], "img_size": [1079, 2339]}
+  ],
+  "achievements": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [164, 434, 129, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [127, 440, 129, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [157, 1850, 129, 47], "img_size": [1079, 2339]}
+  ],
+  "achievements_earned": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [58, 2016, 235, 63], "img_size": [1079, 2339]}
+  ],
+  "achievements_unavailable": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [549, 1524, 260, 63], "img_size": [1079, 2339]}
+  ],
   "app_name": [
-    {"shot": "phone/9.png", "preview": "9-loading", "box": [1030, 63, 280, 116], "img_size": [2339, 1079]}
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [1030, 63, 280, 116], "img_size": [2339, 1079]},
+    {"shot": "phone/9.png", "preview": "9-loading", "box": [1030, 63, 280, 116], "img_size": [2339, 1079]},
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [400, 63, 280, 116], "img_size": [1079, 2339]}
+  ],
+  "approve": [
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [775, 1765, 136, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [822, 1275, 136, 53], "img_size": [1079, 2339]}
+  ],
+  "armor_boots": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [622, 2207, 79, 63], "img_size": [1079, 2339]}
+  ],
+  "armor_chestplate": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [236, 2207, 146, 63], "img_size": [1079, 2339]}
+  ],
+  "armor_helmet": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [79, 2207, 99, 63], "img_size": [1079, 2339]}
+  ],
+  "armor_leggings": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [440, 2207, 124, 63], "img_size": [1079, 2339]}
+  ],
+  "armor_slot_empty": [
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [611, 356, 289, 63], "img_size": [1079, 2339]}
+  ],
+  "attuned": [
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [343, 1283, 116, 63], "img_size": [1079, 2339]}
+  ],
+  "blast_furnace": [
+    {"shot": "translate/7.png", "preview": "96-furnace-blast-busy", "box": [91, 163, 684, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 1210, 184, 63], "img_size": [1079, 2339]}
+  ],
+  "blessing_tap_hint": [
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [343, 1519, 313, 63], "img_size": [1079, 2339]}
+  ],
+  "blessings": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [144, 287, 169, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [107, 293, 169, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [137, 1703, 169, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [52, 37, 159, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1659, 529, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "phone/5.png", "preview": "5-chest", "box": [582, 289, 121, 121], "img_size": [2339, 1079]},
+    {"shot": "phone/6.png", "preview": "6-stonecutter", "box": [409, 382, 558, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 490, 78, 63], "img_size": [1079, 2339]}
+  ],
+  "block_10": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 130, 91, 63], "img_size": [1079, 2339]}
+  ],
+  "block_100": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 1300, 147, 63], "img_size": [1079, 2339]}
+  ],
+  "block_101": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 1390, 177, 63], "img_size": [1079, 2339]}
+  ],
+  "block_102": [
+    {"shot": "phone/6.png", "preview": "6-stonecutter", "box": [1141, 382, 811, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 1390, 147, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1024": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 130, 154, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1025": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 130, 214, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1026": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 220, 79, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1027": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 220, 78, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1028": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 310, 167, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1029": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 310, 182, 63], "img_size": [1079, 2339]}
+  ],
+  "block_103": [
+    {"shot": "phone/6.png", "preview": "6-stonecutter", "box": [1141, 519, 811, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 1390, 165, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1030": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 400, 109, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1031": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 400, 84, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1032": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 490, 159, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1033": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 490, 102, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1034": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 580, 154, 63], "img_size": [1079, 2339]}
+  ],
+  "block_104": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 1480, 164, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1042": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 580, 182, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1043": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 670, 94, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1044": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 670, 213, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1045": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 760, 128, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1046": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 760, 198, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1047": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 850, 230, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1048": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 850, 268, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1049": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 940, 242, 63], "img_size": [1079, 2339]}
+  ],
+  "block_105": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 1480, 183, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1050": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 940, 132, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1051": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 1030, 121, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 1030, 121, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1052": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 1120, 112, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 1030, 112, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1053": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 1120, 61, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1054": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 670, 127, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 1120, 127, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1055": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 1210, 69, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1056": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 130, 273, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1057": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 130, 221, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1058": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 220, 247, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1059": [
+    {"shot": "phone/5.png", "preview": "5-chest", "box": [714, 289, 121, 121], "img_size": [2339, 1079]},
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 130, 193, 63], "img_size": [1079, 2339]}
+  ],
+  "block_106": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 1570, 144, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1060": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 130, 171, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1061": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 220, 193, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1062": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 220, 172, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1063": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 310, 168, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1064": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 310, 146, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1065": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 400, 236, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1066": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 400, 215, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1067": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 490, 160, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1068": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 490, 207, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1069": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 580, 185, 63], "img_size": [1079, 2339]}
+  ],
+  "block_107": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 1570, 162, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1070": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 580, 140, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1071": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 670, 228, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1072": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 670, 275, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1073": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 760, 254, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1074": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 760, 208, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1075": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 940, 171, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1076": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 1030, 172, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1077": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 1030, 161, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1078": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 1120, 245, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1079": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 1120, 163, 63], "img_size": [1079, 2339]}
+  ],
+  "block_108": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 1660, 137, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1080": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 1210, 153, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1081": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 1210, 126, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1082": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 850, 164, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1083": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 1210, 154, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1084": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 850, 76, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1085": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 1300, 218, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1086": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 1300, 124, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1087": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 1390, 156, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1088": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 1390, 81, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1089": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 1480, 155, 63], "img_size": [1079, 2339]}
+  ],
+  "block_109": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 1660, 155, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1090": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 1480, 150, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1091": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 1570, 148, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1092": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 1570, 201, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1093": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 1210, 237, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1094": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 1210, 216, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1095": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 1300, 229, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1096": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 1300, 276, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1097": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 1390, 255, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1098": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 1390, 209, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1099": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 220, 286, 63], "img_size": [1079, 2339]}
+  ],
+  "block_11": [
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 1570, 74, 63], "img_size": [1079, 2339]}
+  ],
+  "block_110": [
+    {"shot": "translate/21.png", "preview": "99k-catalog-building-2", "box": [105, 130, 212, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1100": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 310, 244, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1101": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 310, 237, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1102": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 400, 234, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1103": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 400, 336, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1104": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 490, 287, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1105": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 490, 324, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1106": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 580, 252, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1107": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 580, 220, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1108": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 670, 212, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1109": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 670, 311, 63], "img_size": [1079, 2339]}
+  ],
+  "block_111": [
+    {"shot": "translate/21.png", "preview": "99k-catalog-building-2", "box": [626, 130, 230, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1110": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 760, 253, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1111": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 760, 255, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1112": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 850, 275, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1113": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 850, 269, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1114": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 940, 248, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1115": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 940, 267, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1116": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 1030, 272, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1117": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 1030, 230, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1118": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 1660, 133, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1119": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 1660, 179, 63], "img_size": [1079, 2339]}
+  ],
+  "block_112": [
+    {"shot": "translate/21.png", "preview": "99k-catalog-building-2", "box": [105, 220, 281, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1120": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 130, 94, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1121": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 130, 209, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1122": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 220, 158, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1123": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 220, 111, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1124": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 310, 70, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1125": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 310, 101, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1126": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 400, 74, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1127": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 400, 146, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1128": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 490, 176, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1129": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 490, 261, 63], "img_size": [1079, 2339]}
+  ],
+  "block_113": [
+    {"shot": "translate/21.png", "preview": "99k-catalog-building-2", "box": [626, 220, 299, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1130": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 580, 181, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1131": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 580, 146, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1132": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 670, 176, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1133": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 670, 142, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1134": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 760, 172, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1135": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 940, 208, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1136": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 940, 187, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1137": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 1030, 200, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1138": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 1030, 247, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1139": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 1120, 226, 63], "img_size": [1079, 2339]}
+  ],
+  "block_114": [
+    {"shot": "translate/21.png", "preview": "99k-catalog-building-2", "box": [105, 310, 236, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1140": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 1120, 180, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1141": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 1120, 255, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1142": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 1120, 279, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1143": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 1210, 296, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1144": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [626, 1210, 287, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1145": [
+    {"shot": "translate/18.png", "preview": "99h-catalog-blessings", "box": [105, 1300, 253, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1146": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 850, 177, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1147": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 850, 86, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1148": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 1480, 93, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1149": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [626, 1480, 159, 63], "img_size": [1079, 2339]}
+  ],
+  "block_115": [
+    {"shot": "translate/21.png", "preview": "99k-catalog-building-2", "box": [626, 310, 254, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1150": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [626, 760, 121, 63], "img_size": [1079, 2339]}
+  ],
+  "block_1151": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [105, 1570, 77, 63], "img_size": [1079, 2339]}
+  ],
+  "block_116": [
+    {"shot": "translate/21.png", "preview": "99k-catalog-building-2", "box": [105, 400, 158, 63], "img_size": [1079, 2339]}
+  ],
+  "block_117": [
+    {"shot": "translate/21.png", "preview": "99k-catalog-building-2", "box": [626, 400, 177, 63], "img_size": [1079, 2339]}
+  ],
+  "block_118": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 1210, 158, 63], "img_size": [1079, 2339]}
+  ],
+  "block_119": [
+    {"shot": "translate/21.png", "preview": "99k-catalog-building-2", "box": [105, 490, 69, 63], "img_size": [1079, 2339]}
+  ],
+  "block_12": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 490, 79, 63], "img_size": [1079, 2339]}
+  ],
+  "block_120": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 310, 225, 63], "img_size": [1079, 2339]}
+  ],
+  "block_121": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 310, 158, 63], "img_size": [1079, 2339]}
+  ],
+  "block_122": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 400, 156, 63], "img_size": [1079, 2339]}
+  ],
+  "block_123": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 400, 156, 63], "img_size": [1079, 2339]}
+  ],
+  "block_13": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 220, 111, 63], "img_size": [1079, 2339]}
+  ],
+  "block_14": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1796, 666, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 670, 86, 63], "img_size": [1079, 2339]}
+  ],
+  "block_15": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1659, 803, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 850, 88, 63], "img_size": [1079, 2339]}
+  ],
+  "block_16": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1933, 666, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 760, 90, 63], "img_size": [1079, 2339]}
+  ],
+  "block_17": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [2070, 666, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 760, 151, 63], "img_size": [1079, 2339]}
+  ],
+  "block_18": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 580, 116, 63], "img_size": [1079, 2339]}
+  ],
+  "block_19": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 580, 108, 63], "img_size": [1079, 2339]}
+  ],
+  "block_2": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1796, 255, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 130, 49, 63], "img_size": [1079, 2339]}
+  ],
+  "block_20": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 670, 176, 63], "img_size": [1079, 2339]}
+  ],
+  "block_21": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 670, 127, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 1120, 127, 63], "img_size": [1079, 2339]}
+  ],
+  "block_22": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 760, 166, 63], "img_size": [1079, 2339]}
+  ],
+  "block_23": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 1030, 53, 63], "img_size": [1079, 2339]}
+  ],
+  "block_24": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 1030, 121, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [105, 1030, 121, 63], "img_size": [1079, 2339]}
+  ],
+  "block_25": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 1120, 112, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [626, 1030, 112, 63], "img_size": [1079, 2339]}
+  ],
+  "block_26": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [2070, 940, 126, 32], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 1120, 128, 63], "img_size": [1079, 2339]}
+  ],
+  "block_27": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 130, 153, 63], "img_size": [1079, 2339]}
+  ],
+  "block_28": [
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 1210, 138, 63], "img_size": [1079, 2339]}
+  ],
+  "block_29": [
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 1210, 154, 63], "img_size": [1079, 2339]}
+  ],
+  "block_3": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1659, 255, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "phone/4.png", "preview": "4-furnace", "box": [409, 308, 383, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/7.png", "preview": "96-furnace-blast-busy", "box": [191, 315, 383, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 130, 77, 63], "img_size": [1079, 2339]}
+  ],
+  "block_30": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 220, 178, 63], "img_size": [1079, 2339]}
+  ],
+  "block_31": [
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 1300, 163, 63], "img_size": [1079, 2339]}
+  ],
+  "block_32": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 130, 148, 63], "img_size": [1079, 2339]}
+  ],
+  "block_33": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 1030, 136, 63], "img_size": [1079, 2339]}
+  ],
+  "block_34": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 1120, 192, 63], "img_size": [1079, 2339]}
+  ],
+  "block_35": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 1120, 108, 63], "img_size": [1079, 2339]}
+  ],
+  "block_36": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [2070, 529, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 580, 128, 63], "img_size": [1079, 2339]}
+  ],
+  "block_37": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1659, 666, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 670, 203, 63], "img_size": [1079, 2339]}
+  ],
+  "block_38": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1933, 529, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 580, 143, 63], "img_size": [1079, 2339]}
+  ],
+  "block_39": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1796, 392, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 310, 94, 63], "img_size": [1079, 2339]}
+  ],
+  "block_4": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1796, 940, 126, 32], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 1030, 78, 63], "img_size": [1079, 2339]}
+  ],
+  "block_40": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1933, 255, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 220, 152, 63], "img_size": [1079, 2339]}
+  ],
+  "block_41": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1933, 392, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 400, 131, 63], "img_size": [1079, 2339]}
+  ],
+  "block_42": [
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 1570, 151, 63], "img_size": [1079, 2339]}
+  ],
+  "block_43": [
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 1660, 42, 63], "img_size": [1079, 2339]}
+  ],
+  "block_44": [
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 1660, 109, 63], "img_size": [1079, 2339]}
+  ],
+  "block_45": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1796, 803, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 850, 59, 63], "img_size": [1079, 2339]}
+  ],
+  "block_46": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [2070, 255, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 220, 154, 63], "img_size": [1079, 2339]}
+  ],
+  "block_47": [
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 1300, 180, 63], "img_size": [1079, 2339]}
+  ],
+  "block_48": [
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 1390, 190, 63], "img_size": [1079, 2339]}
+  ],
+  "block_49": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 220, 205, 63], "img_size": [1079, 2339]}
+  ],
+  "block_5": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1933, 940, 126, 32], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 1120, 95, 63], "img_size": [1079, 2339]}
+  ],
+  "block_50": [
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 1390, 152, 63], "img_size": [1079, 2339]}
+  ],
+  "block_51": [
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 1480, 150, 63], "img_size": [1079, 2339]}
+  ],
+  "block_52": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 310, 174, 63], "img_size": [1079, 2339]}
+  ],
+  "block_53": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 490, 189, 63], "img_size": [1079, 2339]}
+  ],
+  "block_54": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 490, 228, 63], "img_size": [1079, 2339]}
+  ],
+  "block_55": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 580, 183, 63], "img_size": [1079, 2339]}
+  ],
+  "block_56": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 580, 229, 63], "img_size": [1079, 2339]}
+  ],
+  "block_57": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 400, 257, 63], "img_size": [1079, 2339]}
+  ],
+  "block_58": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 670, 119, 63], "img_size": [1079, 2339]}
+  ],
+  "block_59": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 670, 127, 63], "img_size": [1079, 2339]}
+  ],
+  "block_6": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1796, 529, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/7.png", "preview": "96-furnace-blast-busy", "box": [191, 452, 383, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 490, 68, 63], "img_size": [1079, 2339]}
+  ],
+  "block_60": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1659, 392, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 310, 157, 63], "img_size": [1079, 2339]}
+  ],
+  "block_61": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 1480, 146, 63], "img_size": [1079, 2339]}
+  ],
+  "block_62": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 1480, 148, 63], "img_size": [1079, 2339]}
+  ],
+  "block_63": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 1570, 173, 63], "img_size": [1079, 2339]}
+  ],
+  "block_64": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 1570, 130, 63], "img_size": [1079, 2339]}
+  ],
+  "block_65": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 1660, 144, 63], "img_size": [1079, 2339]}
+  ],
+  "block_66": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 1660, 61, 63], "img_size": [1079, 2339]}
+  ],
+  "block_67": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 1750, 161, 63], "img_size": [1079, 2339]}
+  ],
+  "block_68": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 1750, 147, 63], "img_size": [1079, 2339]}
+  ],
+  "block_69": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 1840, 216, 63], "img_size": [1079, 2339]}
+  ],
+  "block_7": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 1030, 76, 63], "img_size": [1079, 2339]}
+  ],
+  "block_70": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1659, 940, 126, 32], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 1030, 130, 63], "img_size": [1079, 2339]}
+  ],
+  "block_71": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [2070, 392, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 400, 157, 63], "img_size": [1079, 2339]}
+  ],
+  "block_72": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 760, 75, 63], "img_size": [1079, 2339]}
+  ],
+  "block_73": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 1390, 128, 63], "img_size": [1079, 2339]}
+  ],
+  "block_74": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 760, 95, 63], "img_size": [1079, 2339]}
+  ],
+  "block_75": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [2070, 803, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 940, 56, 63], "img_size": [1079, 2339]}
+  ],
+  "block_76": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 850, 102, 63], "img_size": [1079, 2339]}
+  ],
+  "block_77": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 850, 143, 63], "img_size": [1079, 2339]}
+  ],
+  "block_78": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 940, 119, 63], "img_size": [1079, 2339]}
+  ],
+  "block_79": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1933, 803, 126, 126], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [105, 940, 58, 63], "img_size": [1079, 2339]}
+  ],
+  "block_8": [
+    {"shot": "phone/6.png", "preview": "6-stonecutter", "box": [409, 519, 558, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 310, 96, 63], "img_size": [1079, 2339]}
+  ],
+  "block_80": [
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [626, 1480, 196, 63], "img_size": [1079, 2339]}
+  ],
+  "block_81": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 940, 198, 63], "img_size": [1079, 2339]}
+  ],
+  "block_82": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [105, 940, 114, 63], "img_size": [1079, 2339]}
+  ],
+  "block_83": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 490, 78, 63], "img_size": [1079, 2339]}
+  ],
+  "block_84": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 130, 64, 63], "img_size": [1079, 2339]}
+  ],
+  "block_85": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 220, 137, 63], "img_size": [1079, 2339]}
+  ],
+  "block_88": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 1300, 101, 63], "img_size": [1079, 2339]}
+  ],
+  "block_89": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 1300, 90, 63], "img_size": [1079, 2339]}
+  ],
+  "block_9": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 400, 69, 63], "img_size": [1079, 2339]}
+  ],
+  "block_90": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 760, 132, 63], "img_size": [1079, 2339]}
+  ],
+  "block_91": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 850, 136, 63], "img_size": [1079, 2339]}
+  ],
+  "block_92": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 850, 175, 63], "img_size": [1079, 2339]}
+  ],
+  "block_93": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 1120, 160, 63], "img_size": [1079, 2339]}
+  ],
+  "block_94": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 1210, 153, 63], "img_size": [1079, 2339]}
+  ],
+  "block_95": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 1210, 206, 63], "img_size": [1079, 2339]}
+  ],
+  "block_96": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 1210, 184, 63], "img_size": [1079, 2339]}
+  ],
+  "block_97": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 940, 153, 63], "img_size": [1079, 2339]}
+  ],
+  "block_98": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 940, 118, 63], "img_size": [1079, 2339]}
+  ],
+  "block_99": [
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [105, 1300, 181, 63], "img_size": [1079, 2339]}
+  ],
+  "boss_dragon": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [438, 42, 204, 42], "img_size": [1079, 2339]}
+  ],
+  "boss_generic": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [503, 226, 75, 42], "img_size": [1079, 2339]}
+  ],
+  "boss_wither": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [458, 134, 164, 42], "img_size": [1079, 2339]}
+  ],
+  "busy": [
+    {"shot": "translate/7.png", "preview": "96-furnace-blast-busy", "box": [762, 2063, 91, 63], "img_size": [1079, 2339]}
+  ],
+  "cancel": [
+    {"shot": "phone/2.png", "preview": "2-create-world", "box": [665, 839, 113, 53], "img_size": [2339, 1079]},
+    {"shot": "translate/2.png", "preview": "91-delete-world-dialog", "box": [508, 342, 113, 53], "img_size": [906, 494]},
+    {"shot": "translate/3.png", "preview": "92-share-online-dialog", "box": [263, 1455, 113, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-create-world-survival", "box": [226, 1039, 113, 53], "img_size": [1079, 2339]}
+  ],
+  "catalog_build": [
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [52, 37, 85, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-catalog-building-2", "box": [52, 37, 85, 63], "img_size": [1079, 2339]}
+  ],
+  "catalog_gear": [
+    {"shot": "translate/19.png", "preview": "99i-catalog-gear", "box": [52, 37, 76, 63], "img_size": [1079, 2339]}
+  ],
+  "catalog_items": [
+    {"shot": "translate/16.png", "preview": "99f-catalog-items-1", "box": [52, 37, 93, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [52, 37, 93, 63], "img_size": [1079, 2339]}
+  ],
+  "catalog_music": [
+    {"shot": "translate/17.png", "preview": "99g-catalog-items-2-music", "box": [218, 37, 100, 63], "img_size": [1079, 2339]}
+  ],
+  "catalog_natural": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1680, 140, 126, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/14.png", "preview": "99d-catalog-natural", "box": [52, 37, 120, 63], "img_size": [1079, 2339]}
+  ],
+  "catalog_ocean": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [2215, 140, 22, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [200, 37, 103, 63], "img_size": [1079, 2339]}
+  ],
+  "catalog_ores": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [1966, 140, 81, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [52, 37, 75, 63], "img_size": [1079, 2339]}
+  ],
+  "cd_delete_world": [
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [855, 348, 105, 105], "img_size": [2339, 1079]},
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [733, 1004, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_hotbar_slot_empty": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [249, 1005, 137, 137], "img_size": [1079, 2339]}
+  ],
+  "cd_hotbar_slot_item": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [397, 1005, 137, 137], "img_size": [1079, 2339]}
+  ],
+  "cd_hotbar_slot_item_count": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [545, 1005, 137, 137], "img_size": [1079, 2339]}
+  ],
+  "cd_open_inventory": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [693, 1005, 137, 137], "img_size": [1079, 2339]}
+  ],
+  "cd_pause_menu": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [194, 43, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_play_world": [
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [981, 348, 105, 105], "img_size": [2339, 1079]},
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [859, 1004, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_share_world": [
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [607, 1004, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "charms_held": [
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [695, 1283, 230, 63], "img_size": [1079, 2339]}
+  ],
+  "chest": [
+    {"shot": "phone/5.png", "preview": "5-chest", "box": [468, 90, 1191, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/15.png", "preview": "99e-catalog-ores-ocean", "box": [626, 490, 78, 63], "img_size": [1079, 2339]}
+  ],
+  "chest_tap_hint": [
+    {"shot": "phone/5.png", "preview": "5-chest", "box": [1040, 205, 262, 63], "img_size": [2339, 1079]}
+  ],
+  "close": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [179, 917, 98, 55], "img_size": [2339, 1079]},
+    {"shot": "phone/4.png", "preview": "4-furnace", "box": [1886, 156, 98, 63], "img_size": [2339, 1079]},
+    {"shot": "phone/5.png", "preview": "5-chest", "box": [1727, 90, 98, 63], "img_size": [2339, 1079]},
+    {"shot": "phone/6.png", "preview": "6-stonecutter", "box": [1886, 156, 98, 63], "img_size": [2339, 1079]},
+    {"shot": "phone/7.png", "preview": "7-trade", "box": [1114, 857, 112, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [142, 923, 98, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-furnace-blast-busy", "box": [843, 163, 98, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-stonecutter-empty-trade", "box": [843, 148, 98, 63], "img_size": [1079, 2339]}
+  ],
+  "connection_lost": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [104, 432, 300, 63], "img_size": [1079, 2339]}
+  ],
+  "copy": [
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [2129, 521, 84, 53], "img_size": [2339, 1079]},
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [869, 778, 84, 53], "img_size": [1079, 2339]}
+  ],
+  "craft": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [763, 591, 94, 63], "img_size": [1079, 2339]}
+  ],
+  "crafting": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [158, 140, 140, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [121, 146, 140, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [151, 1556, 140, 63], "img_size": [1079, 2339]}
+  ],
+  "crafting_table": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [704, 64, 212, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [105, 1120, 192, 63], "img_size": [1079, 2339]}
   ],
   "create_new_world": [
-    {"shot": "phone/9.png", "preview": "9-loading", "box": [574, 927, 294, 53], "img_size": [2339, 1079]}
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [461, 927, 294, 53], "img_size": [2339, 1079]},
+    {"shot": "phone/9.png", "preview": "9-loading", "box": [574, 927, 294, 53], "img_size": [2339, 1079]},
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [146, 1975, 294, 53], "img_size": [1079, 2339]}
+  ],
+  "create_play": [
+    {"shot": "phone/2.png", "preview": "2-create-world", "box": [1509, 839, 220, 53], "img_size": [2339, 1079]},
+    {"shot": "translate/4.png", "preview": "93-create-world-survival", "box": [686, 1039, 220, 53], "img_size": [1079, 2339]}
+  ],
+  "create_world": [
+    {"shot": "phone/2.png", "preview": "2-create-world", "box": [148, 47, 328, 74], "img_size": [2339, 1079]},
+    {"shot": "translate/4.png", "preview": "93-create-world-survival", "box": [148, 47, 328, 74], "img_size": [1079, 2339]}
+  ],
+  "cut_into": [
+    {"shot": "phone/6.png", "preview": "6-stonecutter", "box": [1020, 276, 118, 63], "img_size": [2339, 1079]}
+  ],
+  "delete": [
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [876, 369, 63, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [754, 1025, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-delete-world-dialog", "box": [706, 342, 105, 53], "img_size": [906, 494]}
+  ],
+  "delete_world_message": [
+    {"shot": "translate/2.png", "preview": "91-delete-world-dialog", "box": [63, 189, 780, 53], "img_size": [906, 494]}
+  ],
+  "delete_world_title": [
+    {"shot": "translate/2.png", "preview": "91-delete-world-dialog", "box": [63, 63, 572, 84], "img_size": [906, 494]}
+  ],
+  "deny": [
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [545, 1765, 83, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [592, 1275, 83, 53], "img_size": [1079, 2339]}
+  ],
+  "down": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [761, 707, 105, 49], "img_size": [1079, 2339]}
+  ],
+  "effect_absorb": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [130, 758, 152, 42], "img_size": [1079, 2339]}
+  ],
+  "effect_chip": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [277, 513, 145, 42], "img_size": [1079, 2339]}
+  ],
+  "effect_fireres": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [330, 758, 111, 42], "img_size": [1079, 2339]}
+  ],
+  "effect_haste": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [841, 690, 80, 42], "img_size": [1079, 2339]}
+  ],
+  "effect_jump": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [663, 758, 109, 42], "img_size": [1079, 2339]}
+  ],
+  "effect_night": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [489, 758, 126, 42], "img_size": [1079, 2339]}
+  ],
+  "effect_poison": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [265, 690, 95, 42], "img_size": [1079, 2339]}
+  ],
+  "effect_regen": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [130, 690, 87, 42], "img_size": [1079, 2339]}
+  ],
+  "effect_resist": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [408, 690, 85, 42], "img_size": [1079, 2339]}
+  ],
+  "effect_slow": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [820, 758, 130, 42], "img_size": [1079, 2339]}
+  ],
+  "effect_speed": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [707, 690, 86, 42], "img_size": [1079, 2339]}
+  ],
+  "effect_strength": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [541, 690, 118, 42], "img_size": [1079, 2339]}
+  ],
+  "empty_slot": [
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [474, 1401, 160, 63], "img_size": [1079, 2339]}
+  ],
+  "equipped_armor": [
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [518, 146, 323, 63], "img_size": [1079, 2339]}
+  ],
+  "estus": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [264, 611, 117, 42], "img_size": [1079, 2339]}
+  ],
+  "fly": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [240, 549, 55, 49], "img_size": [1079, 2339]}
+  ],
+  "fuel": [
+    {"shot": "phone/4.png", "preview": "4-furnace", "box": [1410, 626, 57, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/7.png", "preview": "96-furnace-blast-busy", "box": [779, 633, 57, 63], "img_size": [1079, 2339]}
+  ],
+  "furnace": [
+    {"shot": "phone/4.png", "preview": "4-furnace", "box": [309, 156, 1509, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/7.png", "preview": "96-furnace-blast-busy", "box": [91, 1332, 684, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 1120, 108, 63], "img_size": [1079, 2339]}
+  ],
+  "furnace_busy": [
+    {"shot": "translate/7.png", "preview": "96-furnace-blast-busy", "box": [627, 1931, 361, 63], "img_size": [1079, 2339]}
+  ],
+  "furnace_fuel_hint": [
+    {"shot": "phone/4.png", "preview": "4-furnace", "box": [1216, 755, 445, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/7.png", "preview": "96-furnace-blast-busy", "box": [627, 762, 361, 126], "img_size": [1079, 2339]}
+  ],
+  "game_mode": [
+    {"shot": "phone/2.png", "preview": "2-create-world", "box": [288, 421, 197, 53], "img_size": [2339, 1079]},
+    {"shot": "translate/4.png", "preview": "93-create-world-survival", "box": [42, 621, 197, 53], "img_size": [1079, 2339]}
+  ],
+  "glide_active": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [292, 329, 496, 42], "img_size": [1079, 2339]}
+  ],
+  "glide_hint": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [327, 425, 425, 42], "img_size": [1079, 2339]}
+  ],
+  "health_hearts": [
+    {"shot": "translate/10.png", "preview": "99-boss-health-effects", "box": [264, 558, 552, 53], "img_size": [1079, 2339]}
+  ],
+  "hold_an_armor_piece_in_hand_to_equip_it": [
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [524, 235, 311, 63], "img_size": [1079, 2339]}
+  ],
+  "host_away": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [624, 336, 235, 63], "img_size": [1079, 2339]}
+  ],
+  "host_here": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [644, 139, 239, 63], "img_size": [1079, 2339]}
   ],
   "host_online_world": [
-    {"shot": "phone/9.png", "preview": "9-loading", "box": [1476, 927, 287, 53], "img_size": [2339, 1079]}
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [1587, 927, 287, 53], "img_size": [2339, 1079]},
+    {"shot": "phone/9.png", "preview": "9-loading", "box": [1476, 927, 287, 53], "img_size": [2339, 1079]},
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [642, 1975, 287, 53], "img_size": [1079, 2339]}
+  ],
+  "hosted_by_you": [
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [105, 1072, 215, 42], "img_size": [1079, 2339]}
+  ],
+  "inventory": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [148, 728, 161, 63], "img_size": [2339, 1079]},
+    {"shot": "phone/5.png", "preview": "5-chest", "box": [1101, 757, 139, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [111, 734, 161, 63], "img_size": [1079, 2339]}
+  ],
+  "inventory_drag_to_rearrange": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [855, 108, 262, 63], "img_size": [2339, 1079]}
+  ],
+  "invite_failed": [
+    {"shot": "translate/12.png", "preview": "99b-status-snackbars", "box": [84, 232, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "invite_sent": [
+    {"shot": "translate/12.png", "preview": "99b-status-snackbars", "box": [84, 79, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "join_request_sent": [
+    {"shot": "translate/12.png", "preview": "99b-status-snackbars", "box": [84, 538, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "jump": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [214, 707, 106, 49], "img_size": [1079, 2339]}
+  ],
+  "land": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [494, 549, 93, 49], "img_size": [1079, 2339]}
+  ],
+  "launch_game_failed": [
+    {"shot": "translate/12.png", "preview": "99b-status-snackbars", "box": [84, 1303, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "leave_blank_for_random": [
+    {"shot": "translate/4.png", "preview": "93-create-world-survival", "box": [74, 2244, 931, 42], "img_size": [1079, 2339]}
+  ],
+  "loading_building": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [377, 1516, 327, 63], "img_size": [1079, 2339]}
+  ],
+  "loading_generating": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [359, 1254, 362, 63], "img_size": [1079, 2339]}
+  ],
+  "material": [
+    {"shot": "phone/6.png", "preview": "6-stonecutter", "box": [309, 276, 125, 63], "img_size": [2339, 1079]}
+  ],
+  "mode_creative": [
+    {"shot": "phone/2.png", "preview": "2-create-world", "box": [653, 543, 136, 53], "img_size": [2339, 1079]},
+    {"shot": "translate/4.png", "preview": "93-create-world-survival", "box": [215, 743, 136, 53], "img_size": [1079, 2339]}
+  ],
+  "mode_creative_hint": [
+    {"shot": "phone/2.png", "preview": "2-create-world", "box": [288, 664, 327, 42], "img_size": [2339, 1079]}
+  ],
+  "mode_survival": [
+    {"shot": "phone/2.png", "preview": "2-create-world", "box": [1554, 543, 131, 53], "img_size": [2339, 1079]},
+    {"shot": "translate/4.png", "preview": "93-create-world-survival", "box": [731, 743, 131, 53], "img_size": [1079, 2339]}
+  ],
+  "mode_survival_hint": [
+    {"shot": "translate/4.png", "preview": "93-create-world-survival", "box": [42, 864, 473, 42], "img_size": [1079, 2339]}
+  ],
+  "no_charms": [
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [695, 1357, 320, 126], "img_size": [1079, 2339]}
+  ],
+  "no_online_worlds": [
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [1201, 657, 350, 53], "img_size": [2339, 1079]}
+  ],
+  "no_worlds_yet_create_one_to_start": [
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [406, 358, 267, 63], "img_size": [1079, 2339]}
+  ],
+  "online_connecting": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [86, 139, 255, 63], "img_size": [1079, 2339]}
+  ],
+  "online_failed_host": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [634, 1038, 392, 63], "img_size": [1079, 2339]}
+  ],
+  "online_failed_invite": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [358, 836, 668, 63], "img_size": [1079, 2339]}
+  ],
+  "online_failed_server": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [295, 634, 731, 63], "img_size": [1079, 2339]}
+  ],
+  "online_worlds": [
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [1201, 327, 799, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [63, 584, 395, 63], "img_size": [1079, 2339]}
+  ],
+  "or_add_by_device_id": [
+    {"shot": "translate/3.png", "preview": "92-share-online-dialog", "box": [116, 1144, 290, 42], "img_size": [1079, 2339]}
+  ],
+  "outfit": [
+    {"shot": "phone/3.png", "preview": "3-inventory", "box": [179, 581, 99, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/5.png", "preview": "94-inventory-outfit-blessings", "box": [142, 587, 99, 63], "img_size": [1079, 2339]}
+  ],
+  "paused": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [434, 216, 211, 84], "img_size": [1079, 2339]}
+  ],
+  "player_joined": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [808, 1528, 218, 63], "img_size": [1079, 2339]}
+  ],
+  "player_left": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [863, 1634, 163, 63], "img_size": [1079, 2339]}
+  ],
+  "player_name": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [791, 1422, 235, 63], "img_size": [1079, 2339]}
+  ],
+  "player_wants_to_join": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [529, 1159, 352, 63], "img_size": [1079, 2339]}
+  ],
+  "players_online": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [53, 43, 288, 63], "img_size": [1079, 2339]}
+  ],
+  "recipe_cat_armor": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [361, 2106, 84, 63], "img_size": [1079, 2339]}
+  ],
+  "recipe_cat_blocks": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [79, 2106, 91, 63], "img_size": [1079, 2339]}
+  ],
+  "recipe_cat_food": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [688, 2106, 68, 63], "img_size": [1079, 2339]}
+  ],
+  "recipe_cat_materials": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [503, 2106, 127, 63], "img_size": [1079, 2339]}
+  ],
+  "recipe_cat_tools": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [228, 2106, 75, 63], "img_size": [1079, 2339]}
+  ],
+  "recipe_requires": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [681, 464, 258, 63], "img_size": [1079, 2339]}
+  ],
+  "recipes_show_locked": [
+    {"shot": "translate/6.png", "preview": "95-inventory-crafting-awards", "box": [814, 2106, 173, 63], "img_size": [1079, 2339]}
+  ],
+  "recipient_device_id": [
+    {"shot": "translate/3.png", "preview": "92-share-online-dialog", "box": [158, 1281, 377, 63], "img_size": [1079, 2339]}
+  ],
+  "refresh": [
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [2084, 332, 129, 53], "img_size": [2339, 1079]},
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [824, 589, 129, 53], "img_size": [1079, 2339]}
+  ],
+  "request_wants_to_join": [
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [105, 1738, 356, 106], "img_size": [1079, 2339]}
+  ],
+  "requesting_access": [
+    {"shot": "translate/12.png", "preview": "99b-status-snackbars", "box": [84, 385, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "requests_header": [
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [63, 1576, 182, 63], "img_size": [1079, 2339]}
+  ],
+  "requires_internet": [
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [479, 594, 261, 42], "img_size": [1079, 2339]}
+  ],
+  "resume": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [234, 358, 134, 53], "img_size": [1079, 2339]}
+  ],
+  "rust_lib_missing_vulkan_unavailable": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [330, 64, 567, 63], "img_size": [1079, 2339]}
+  ],
+  "save_quit_to_menu": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [515, 358, 330, 53], "img_size": [1079, 2339]}
+  ],
+  "seed": [
+    {"shot": "phone/2.png", "preview": "2-create-world", "box": [1228, 231, 98, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/4.png", "preview": "93-create-world-survival", "box": [84, 431, 98, 63], "img_size": [1079, 2339]}
+  ],
+  "seed_2": [
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [105, 416, 346, 42], "img_size": [2339, 1079]},
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [105, 1030, 364, 42], "img_size": [1079, 2339]}
   ],
   "select_a_world": [
-    {"shot": "phone/9.png", "preview": "9-loading", "box": [1033, 179, 274, 63], "img_size": [2339, 1079]}
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [1033, 179, 274, 63], "img_size": [2339, 1079]},
+    {"shot": "phone/9.png", "preview": "9-loading", "box": [1033, 179, 274, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [403, 179, 274, 63], "img_size": [1079, 2339]}
+  ],
+  "send_invite": [
+    {"shot": "translate/3.png", "preview": "92-share-online-dialog", "box": [669, 1455, 181, 53], "img_size": [1079, 2339]}
+  ],
+  "settings": [
+    {"shot": "phone/8.png", "preview": "8-settings", "box": [621, 63, 208, 74], "img_size": [2339, 1079]},
+    {"shot": "translate/13.png", "preview": "99c-settings-portrait", "box": [96, 439, 208, 74], "img_size": [1079, 2339]}
+  ],
+  "settings_done": [
+    {"shot": "translate/13.png", "preview": "99c-settings-portrait", "box": [835, 1812, 85, 53], "img_size": [1079, 2339]}
+  ],
+  "settings_hud_scale": [
+    {"shot": "phone/8.png", "preview": "8-settings", "box": [621, 1052, 969, 6], "img_size": [2339, 1079]},
+    {"shot": "translate/13.png", "preview": "99c-settings-portrait", "box": [96, 1428, 758, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_invert_y": [
+    {"shot": "phone/8.png", "preview": "8-settings", "box": [632, 390, 918, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/13.png", "preview": "99c-settings-portrait", "box": [107, 766, 707, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_look_sensitivity": [
+    {"shot": "phone/8.png", "preview": "8-settings", "box": [621, 153, 969, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/13.png", "preview": "99c-settings-portrait", "box": [96, 529, 758, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_music_volume": [
+    {"shot": "phone/8.png", "preview": "8-settings", "box": [621, 642, 969, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/13.png", "preview": "99c-settings-portrait", "box": [96, 1018, 758, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_sfx_volume": [
+    {"shot": "phone/8.png", "preview": "8-settings", "box": [621, 847, 969, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/13.png", "preview": "99c-settings-portrait", "box": [96, 1223, 758, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_show_debug": [
+    {"shot": "translate/13.png", "preview": "99c-settings-portrait", "box": [107, 1665, 707, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_stick_look": [
+    {"shot": "phone/8.png", "preview": "8-settings", "box": [632, 532, 918, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/13.png", "preview": "99c-settings-portrait", "box": [107, 908, 707, 63], "img_size": [1079, 2339]}
+  ],
+  "share_link": [
+    {"shot": "translate/3.png", "preview": "92-share-online-dialog", "box": [501, 1023, 162, 53], "img_size": [1079, 2339]}
+  ],
+  "share_world": [
+    {"shot": "translate/3.png", "preview": "92-share-online-dialog", "box": [116, 795, 300, 74], "img_size": [1079, 2339]}
+  ],
+  "shared_with_you": [
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [105, 1382, 241, 42], "img_size": [1079, 2339]}
+  ],
+  "smelt": [
+    {"shot": "translate/7.png", "preview": "96-furnace-blast-busy", "box": [753, 957, 109, 63], "img_size": [1079, 2339]}
+  ],
+  "smelting_progress": [
+    {"shot": "phone/4.png", "preview": "4-furnace", "box": [1378, 497, 121, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/7.png", "preview": "96-furnace-blast-busy", "box": [747, 504, 121, 63], "img_size": [1079, 2339]}
+  ],
+  "sneak": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [209, 865, 117, 49], "img_size": [1079, 2339]}
+  ],
+  "sneaking": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [453, 865, 175, 49], "img_size": [1079, 2339]}
+  ],
+  "stonecutter": [
+    {"shot": "phone/6.png", "preview": "6-stonecutter", "box": [309, 156, 1509, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/8.png", "preview": "97-stonecutter-empty-trade", "box": [91, 148, 684, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-catalog-building-1", "box": [626, 1210, 158, 63], "img_size": [1079, 2339]}
+  ],
+  "stonecutter_empty": [
+    {"shot": "translate/8.png", "preview": "97-stonecutter-empty-trade", "box": [319, 536, 442, 63], "img_size": [1079, 2339]}
+  ],
+  "stop": [
+    {"shot": "phone/4.png", "preview": "4-furnace", "box": [1395, 887, 86, 63], "img_size": [2339, 1079]}
+  ],
+  "tap_a_trade_to_exchange_need_the_cost_it": [
+    {"shot": "phone/7.png", "preview": "7-trade", "box": [986, 255, 368, 63], "img_size": [2339, 1079]}
+  ],
+  "unsent_changes": [
+    {"shot": "translate/11.png", "preview": "99a-online-hud-requests", "box": [53, 336, 351, 63], "img_size": [1079, 2339]}
+  ],
+  "up": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [514, 707, 52, 49], "img_size": [1079, 2339]}
+  ],
+  "use": [
+    {"shot": "translate/9.png", "preview": "98-hud-controls-loading", "box": [777, 549, 73, 49], "img_size": [1079, 2339]}
+  ],
+  "villager_level": [
+    {"shot": "phone/7.png", "preview": "7-trade", "box": [1083, 192, 174, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/8.png", "preview": "97-stonecutter-empty-trade", "box": [453, 1196, 174, 63], "img_size": [1079, 2339]}
+  ],
+  "villager_next_tier": [
+    {"shot": "translate/8.png", "preview": "97-stonecutter-empty-trade", "box": [343, 1259, 393, 63], "img_size": [1079, 2339]}
+  ],
+  "villager_tier": [
+    {"shot": "phone/7.png", "preview": "7-trade", "box": [550, 344, 79, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/8.png", "preview": "97-stonecutter-empty-trade", "box": [96, 1348, 79, 63], "img_size": [1079, 2339]}
+  ],
+  "villager_trades": [
+    {"shot": "translate/8.png", "preview": "97-stonecutter-empty-trade", "box": [374, 1133, 331, 63], "img_size": [1079, 2339]}
+  ],
+  "world_create_failed": [
+    {"shot": "translate/12.png", "preview": "99b-status-snackbars", "box": [84, 691, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "world_delete_failed": [
+    {"shot": "translate/12.png", "preview": "99b-status-snackbars", "box": [84, 844, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "world_load_failed": [
+    {"shot": "translate/12.png", "preview": "99b-status-snackbars", "box": [84, 1150, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "world_name": [
+    {"shot": "phone/2.png", "preview": "2-create-world", "box": [330, 231, 237, 63], "img_size": [2339, 1079]},
+    {"shot": "translate/4.png", "preview": "93-create-world-survival", "box": [84, 231, 237, 63], "img_size": [1079, 2339]}
+  ],
+  "world_save_failed": [
+    {"shot": "translate/12.png", "preview": "99b-status-snackbars", "box": [84, 997, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "your_device_id": [
+    {"shot": "phone/1.png", "preview": "1-worlds", "box": [1201, 442, 137, 42], "img_size": [2339, 1079]},
+    {"shot": "translate/1.png", "preview": "90-menu-empty-offline", "box": [63, 699, 137, 42], "img_size": [1079, 2339]}
   ]
 }

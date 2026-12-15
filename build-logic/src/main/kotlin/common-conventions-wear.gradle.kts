@@ -181,6 +181,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             "FixtureDeterminism",
             "NoDeadClick",
             "LibraryUiString",
+            "StringScreenshotCoverage",
         )
     }
 

@@ -623,9 +623,11 @@ private fun ChessOnlineGame(
     onResignConfirm: () -> Unit,
     onAbortConfirm: () -> Unit,
     onBackToLobby: () -> Unit,
+    initialConfirmResign: Boolean = false,
+    initialConfirmAbort: Boolean = false,
 ) {
-    var confirmResign by rememberSaveable(playing.gameId) { mutableStateOf(false) }
-    var confirmAbort by rememberSaveable(playing.gameId) { mutableStateOf(false) }
+    var confirmResign by rememberSaveable(playing.gameId) { mutableStateOf(initialConfirmResign) }
+    var confirmAbort by rememberSaveable(playing.gameId) { mutableStateOf(initialConfirmAbort) }
 
     LaunchedEffect(playing.canAbort, playing.resultText) {
         if (!playing.canAbort || playing.resultText != null) confirmAbort = false
@@ -800,7 +802,11 @@ private fun GameEndBar(canAbort: Boolean, onResign: () -> Unit, onAbort: () -> U
  * (same shape the ViewModel exposes) with no-op actions. No ViewModel, no network.
  */
 @Composable
-fun ChessOnlineScreen(state: OnlineChessUiState) {
+fun ChessOnlineScreen(
+    state: OnlineChessUiState,
+    initialConfirmResign: Boolean = false,
+    initialConfirmAbort: Boolean = false,
+) {
     val online = true
     OfflineAware {
         when (val connection = state.connection) {
@@ -814,6 +820,8 @@ fun ChessOnlineScreen(state: OnlineChessUiState) {
                 onResignConfirm = {},
                 onAbortConfirm = {},
                 onBackToLobby = {},
+                initialConfirmResign = initialConfirmResign,
+                initialConfirmAbort = initialConfirmAbort,
             )
             else -> ChessOnlineLobbyScreen(
                 state = state,

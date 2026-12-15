@@ -522,24 +522,30 @@
     <!-- Editor: TalkBack description of the circuit board. %1$s = gate count e.g. 3 gates, %2$s = wire count e.g. 4 wires. Sense: gate=logic gate chip; wire=electrical link -->
     <string name="lg_cd_board">Circuit board, <xliff:g id="gates" example="3 gates">%1$s</xliff:g> and <xliff:g id="wires" example="4 wires">%2$s</xliff:g>.</string>
     <!-- Editor: TalkBack, number of gates on the board. %d = count. Sense: gate=a logic gate chip on the circuit board, not an entrance gate -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only fragment interpolated into lg_cd_board contentDescription -->
     <plurals name="lg_cd_board_gates">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> gate</item>
         <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> gates</item>
     </plurals>
     <!-- Editor: TalkBack, number of wires on the board. %d = count. Sense: wire=an electrical connection between chip pins, drawn as a line -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only fragment interpolated into lg_cd_board contentDescription -->
     <plurals name="lg_cd_board_wires">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> wire</item>
         <item quantity="other"><xliff:g id="count" example="4">%d</xliff:g> wires</item>
     </plurals>
     <!-- Editor: TalkBack list of the board inputs and their values. %1$s = list e.g. "a = 0, b = 1" -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clause appended into lg_cd_board contentDescription -->
     <string name="lg_cd_board_inputs">Inputs: <xliff:g id="list" example="a = 0, b = 1">%1$s</xliff:g>.</string>
     <!-- Editor: TalkBack list of the board outputs and their values. %1$s = list e.g. "out = 1" -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clause appended into lg_cd_board contentDescription -->
     <string name="lg_cd_board_outputs">Outputs: <xliff:g id="list" example="out = 1">%1$s</xliff:g>.</string>
     <!-- Editor: TalkBack, one pin and its value. %1$s = pin name e.g. a, %2$s = value e.g. 1 or 0x3F -->
     <string name="lg_cd_pin_value"><xliff:g id="name" example="a">%1$s</xliff:g> = <xliff:g id="value" example="1">%2$s</xliff:g></string>
     <!-- Editor: TalkBack action flipping a 1-bit input. %1$s = pin name e.g. a, %2$s = current value e.g. 0 -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (no visual node) -->
     <string name="lg_action_toggle_input">Flip input <xliff:g id="name" example="a">%1$s</xliff:g> (now <xliff:g id="value" example="0">%2$s</xliff:g>)</string>
     <!-- Editor: TalkBack action opening the value dialog of a bus input. %1$s = pin name e.g. a, %2$s = current value e.g. 0x3F. Sense: bus=multi-bit signal, not a vehicle -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (no visual node) -->
     <string name="lg_action_set_input">Set input <xliff:g id="name" example="a">%1$s</xliff:g> (now <xliff:g id="value" example="0x3F">%2$s</xliff:g>)</string>
     <!-- Test panel: TalkBack description of a passing test row. %1$s = row title e.g. "1 OR 1 = 1", %2$s = outputs the circuit gave e.g. 1 -->
     <string name="lg_cd_case_pass"><xliff:g id="title" example="1 OR 1 = 1">%1$s</xliff:g>: passed, got <xliff:g id="actual" example="1">%2$s</xliff:g></string>
@@ -558,10 +564,13 @@
     <!-- Test panel: TalkBack description for stepping to the next test case. Noun phrase -->
     <string name="lg_cd_next_test">Next test case</string>
     <!-- Test panel: TalkBack state when the test case list is open. Adjective -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription semantics property (no visual node) -->
     <string name="lg_cd_tests_expanded">Expanded</string>
     <!-- Test panel: TalkBack state when the test case list is closed. Adjective -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription semantics property (no visual node) -->
     <string name="lg_cd_tests_collapsed">Collapsed</string>
     <!-- Test panel: TalkBack action label for expanding or collapsing the test cases. Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel semantics property (no visual node) -->
     <string name="lg_cd_toggle_tests">Toggle test cases</string>
     <!-- Bus input dialog: TalkBack description for decrementing the bus value by one. Verb phrase. Sense: bus=a multi-bit input signal, not a vehicle; value=its binary number -->
     <string name="lg_cd_decrease_value">Decrease value</string>

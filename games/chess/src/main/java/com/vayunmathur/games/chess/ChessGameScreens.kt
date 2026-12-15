@@ -86,8 +86,13 @@ private const val FAST_WIN_MAX_MOVES = 40
  * disabled when the model cannot run: a mode that can never move is not worth explaining.
  */
 @Composable
-fun NewGameDialog(onNewGame: (GameMode) -> Unit, onDismiss: () -> Unit = {}, aiAvailable: Boolean = true) {
-    var showAiSettings by rememberSaveable { mutableStateOf(false) }
+fun NewGameDialog(
+    onNewGame: (GameMode) -> Unit,
+    onDismiss: () -> Unit = {},
+    aiAvailable: Boolean = true,
+    initialShowAiSettings: Boolean = false,
+) {
+    var showAiSettings by rememberSaveable { mutableStateOf(initialShowAiSettings) }
 
     if (showAiSettings) {
         AiSettingsDialog(

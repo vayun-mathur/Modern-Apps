@@ -8,36 +8,142 @@
     {"shot": "phone/2.png", "preview": "2-partway", "box": [84, 84, 442, 63], "img_size": [1079, 2339]}
   ],
   "grant_microphone": [
-    {"shot": "phone/1.png", "preview": "1-setup", "box": [147, 457, 293, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-setup", "box": [147, 457, 293, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-mic-permission-needed", "box": [147, 205, 293, 53], "img_size": [1079, 2339]}
+  ],
+  "heard": [
+    {"shot": "translate/3.png", "preview": "92-heard-and-speak-failed", "box": [84, 840, 911, 126], "img_size": [1079, 2339]}
   ],
   "open_text_to_speech_settings": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [147, 1465, 473, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-partway", "box": [147, 1318, 473, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-ready", "box": [147, 1066, 473, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [147, 1066, 473, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-listening-and-loading", "box": [147, 1150, 473, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-transcribing-and-engine-failed", "box": [147, 1150, 473, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-heard-and-speak-failed", "box": [147, 1213, 473, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-no-recognizer-and-voices-unavailable", "box": [147, 1150, 473, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-no-speech", "box": [147, 1150, 473, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-audio-error", "box": [147, 1150, 473, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-recognizer-busy", "box": [147, 1150, 473, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-mic-permission-needed", "box": [147, 1297, 473, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-recognizer-error-code", "box": [147, 1150, 473, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-recognizer-failed-and-settings-snackbar", "box": [147, 1150, 473, 53], "img_size": [1079, 2339]}
   ],
   "open_voice_input_settings": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [147, 793, 414, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-partway", "box": [147, 646, 414, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-ready", "box": [147, 394, 414, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [147, 394, 414, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-listening-and-loading", "box": [147, 394, 414, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-transcribing-and-engine-failed", "box": [147, 394, 414, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-heard-and-speak-failed", "box": [147, 394, 414, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-no-recognizer-and-voices-unavailable", "box": [147, 394, 414, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-no-speech", "box": [147, 394, 414, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-audio-error", "box": [147, 394, 414, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-recognizer-busy", "box": [147, 394, 414, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-mic-permission-needed", "box": [147, 541, 414, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-recognizer-error-code", "box": [147, 394, 414, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-recognizer-failed-and-settings-snackbar", "box": [147, 394, 414, 53], "img_size": [1079, 2339]}
   ],
   "speak_sample": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [147, 1801, 229, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-partway", "box": [147, 1654, 229, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-ready", "box": [147, 1402, 229, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [147, 1402, 229, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-listening-and-loading", "box": [147, 1633, 229, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-transcribing-and-engine-failed", "box": [147, 1633, 229, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-heard-and-speak-failed", "box": [147, 1696, 229, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-no-recognizer-and-voices-unavailable", "box": [147, 1486, 229, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-no-speech", "box": [147, 1633, 229, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-audio-error", "box": [147, 1633, 229, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-recognizer-busy", "box": [147, 1633, 229, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-mic-permission-needed", "box": [147, 1780, 229, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-recognizer-error-code", "box": [147, 1633, 229, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-recognizer-failed-and-settings-snackbar", "box": [147, 1633, 229, 53], "img_size": [1079, 2339]}
+  ],
+  "status_audio_error": [
+    {"shot": "translate/6.png", "preview": "95-audio-error", "box": [84, 840, 230, 63], "img_size": [1079, 2339]}
+  ],
+  "status_engine_failed": [
+    {"shot": "translate/2.png", "preview": "91-transcribing-and-engine-failed", "box": [84, 1743, 427, 63], "img_size": [1079, 2339]}
+  ],
+  "status_error": [
+    {"shot": "translate/9.png", "preview": "98-recognizer-error-code", "box": [84, 840, 165, 63], "img_size": [1079, 2339]}
+  ],
+  "status_listening": [
+    {"shot": "translate/1.png", "preview": "90-listening-and-loading", "box": [84, 840, 212, 63], "img_size": [1079, 2339]}
+  ],
+  "status_loading": [
+    {"shot": "translate/1.png", "preview": "90-listening-and-loading", "box": [84, 1743, 190, 63], "img_size": [1079, 2339]}
+  ],
+  "status_mic_permission_needed": [
+    {"shot": "translate/8.png", "preview": "97-mic-permission-needed", "box": [84, 987, 637, 63], "img_size": [1079, 2339]}
+  ],
+  "status_no_recognizer": [
+    {"shot": "translate/4.png", "preview": "93-no-recognizer-and-voices-unavailable", "box": [84, 840, 573, 63], "img_size": [1079, 2339]}
+  ],
+  "status_no_speech": [
+    {"shot": "translate/5.png", "preview": "94-no-speech", "box": [84, 840, 347, 63], "img_size": [1079, 2339]}
+  ],
+  "status_recognizer_busy": [
+    {"shot": "translate/7.png", "preview": "96-recognizer-busy", "box": [84, 840, 337, 63], "img_size": [1079, 2339]}
+  ],
+  "status_recognizer_failed": [
+    {"shot": "translate/10.png", "preview": "99-recognizer-failed-and-settings-snackbar", "box": [84, 840, 659, 63], "img_size": [1079, 2339]}
+  ],
+  "status_settings_unavailable": [
+    {"shot": "translate/10.png", "preview": "99-recognizer-failed-and-settings-snackbar", "box": [84, 2207, 535, 53], "img_size": [1079, 2339]}
+  ],
+  "status_transcribing": [
+    {"shot": "translate/2.png", "preview": "91-transcribing-and-engine-failed", "box": [84, 840, 277, 63], "img_size": [1079, 2339]}
+  ],
+  "status_tts_speak_failed": [
+    {"shot": "translate/3.png", "preview": "92-heard-and-speak-failed", "box": [84, 1806, 488, 63], "img_size": [1079, 2339]}
+  ],
+  "status_voices_unavailable": [
+    {"shot": "translate/4.png", "preview": "93-no-recognizer-and-voices-unavailable", "box": [84, 1596, 383, 63], "img_size": [1079, 2339]}
   ],
   "test_microphone": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [147, 1129, 275, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-partway", "box": [147, 982, 275, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-ready", "box": [147, 730, 275, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [147, 730, 275, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-listening-and-loading", "box": [147, 730, 275, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-transcribing-and-engine-failed", "box": [147, 730, 275, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-heard-and-speak-failed", "box": [147, 730, 275, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-no-recognizer-and-voices-unavailable", "box": [147, 730, 275, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-no-speech", "box": [147, 730, 275, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-audio-error", "box": [147, 730, 275, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-recognizer-busy", "box": [147, 730, 275, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-mic-permission-needed", "box": [147, 877, 275, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-recognizer-error-code", "box": [147, 730, 275, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-recognizer-failed-and-settings-snackbar", "box": [147, 730, 275, 53], "img_size": [1079, 2339]}
   ],
   "try_it": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [84, 1008, 104, 63], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-partway", "box": [84, 861, 104, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-ready", "box": [84, 609, 104, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [84, 609, 104, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-listening-and-loading", "box": [84, 609, 104, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-transcribing-and-engine-failed", "box": [84, 609, 104, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-heard-and-speak-failed", "box": [84, 609, 104, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-no-recognizer-and-voices-unavailable", "box": [84, 609, 104, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-no-speech", "box": [84, 609, 104, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-audio-error", "box": [84, 609, 104, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-recognizer-busy", "box": [84, 609, 104, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-mic-permission-needed", "box": [84, 756, 104, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-recognizer-error-code", "box": [84, 609, 104, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-recognizer-failed-and-settings-snackbar", "box": [84, 609, 104, 63], "img_size": [1079, 2339]}
   ],
   "try_the_voice": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [84, 1680, 260, 63], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-partway", "box": [84, 1533, 260, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-ready", "box": [84, 1281, 260, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-ready", "box": [84, 1281, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-listening-and-loading", "box": [84, 1365, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-transcribing-and-engine-failed", "box": [84, 1365, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-heard-and-speak-failed", "box": [84, 1428, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-no-recognizer-and-voices-unavailable", "box": [84, 1365, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-no-speech", "box": [84, 1365, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-audio-error", "box": [84, 1365, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-recognizer-busy", "box": [84, 1365, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-mic-permission-needed", "box": [84, 1512, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-recognizer-error-code", "box": [84, 1365, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-recognizer-failed-and-settings-snackbar", "box": [84, 1365, 260, 63], "img_size": [1079, 2339]}
   ]
 }

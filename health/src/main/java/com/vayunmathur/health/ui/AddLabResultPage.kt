@@ -57,18 +57,50 @@ fun AddLabResultPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
         viewModel.editLabDraft { it.copy(takenOn = picked) }
     }
 
+    AddLabResultContent(
+        draft = draft,
+        documents = documents,
+        onBack = { backStack.pop() },
+        onSave = {
+            viewModel.saveLabDraft()
+            backStack.pop()
+        },
+        onEdit = { viewModel.editLabDraft(it) },
+        onPickLabTest = { backStack.add(Route.CatalogPicker(CatalogKind.LabTest)) },
+        onPickTakenDate = { backStack.add(Route.MedicalDatePicker(TAKEN_KEY, draft.takenOn)) },
+        onViewPdf = { document, pdfGoneMessage ->
+            if (!LabDocumentStore.exists(context, document.fileName)) {
+                messenger.show(pdfGoneMessage)
+            } else {
+                openLabDocument(context, document.fileName)
+            }
+        },
+        onDeletePdf = { document -> viewModel.deleteLabDocument(document) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AddLabResultContent(
+    draft: MedicalViewModel.LabResultDraft,
+    documents: List<com.vayunmathur.health.data.LabDocument>,
+    onBack: () -> Unit,
+    onSave: () -> Unit,
+    onEdit: ((MedicalViewModel.LabResultDraft) -> MedicalViewModel.LabResultDraft) -> Unit,
+    onPickLabTest: () -> Unit,
+    onPickTakenDate: () -> Unit,
+    onViewPdf: (com.vayunmathur.health.data.LabDocument, String) -> Unit,
+    onDeletePdf: (com.vayunmathur.health.data.LabDocument) -> Unit,
+) {
     DetailScaffold(
         title = stringResource(
             if (draft.editingId == null) R.string.add_lab_result else R.string.edit_lab_result
         ),
-        backStack = backStack,
+        onNavigateBack = onBack,
         actions = {
             TextButton(
                 enabled = draft.displayName.isNotBlank(),
-                onClick = {
-                    viewModel.saveLabDraft()
-                    backStack.pop()
-                },
+                onClick = onSave,
             ) { Text(stringResource(R.string.save)) }
         },
     ) {
@@ -77,7 +109,7 @@ fun AddLabResultPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
                 label = stringResource(R.string.field_lab_test),
                 value = draft.displayName,
                 placeholder = stringResource(R.string.choose_a_lab_test),
-                onClick = { backStack.add(Route.CatalogPicker(CatalogKind.LabTest)) },
+                onClick = onPickLabTest,
             )
         }
 
@@ -88,13 +120,13 @@ fun AddLabResultPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
             ) {
                 LabeledTextField(
                     draft.value,
-                    { value -> viewModel.editLabDraft { it.copy(value = value) } },
+                    { value -> onEdit { it.copy(value = value) } },
                     stringResource(R.string.field_result),
                     modifier = Modifier.weight(2f),
                 )
                 LabeledTextField(
                     draft.unit,
-                    { value -> viewModel.editLabDraft { it.copy(unit = value) } },
+                    { value -> onEdit { it.copy(unit = value) } },
                     stringResource(R.string.field_unit),
                     modifier = Modifier.weight(1f),
                 )
@@ -105,14 +137,14 @@ fun AddLabResultPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
             ) {
                 LabeledTextField(
                     draft.referenceLow,
-                    { value -> viewModel.editLabDraft { it.copy(referenceLow = value) } },
+                    { value -> onEdit { it.copy(referenceLow = value) } },
                     stringResource(R.string.field_reference_low),
                     keyboardType = KeyboardType.Decimal,
                     modifier = Modifier.weight(1f),
                 )
                 LabeledTextField(
                     draft.referenceHigh,
-                    { value -> viewModel.editLabDraft { it.copy(referenceHigh = value) } },
+                    { value -> onEdit { it.copy(referenceHigh = value) } },
                     stringResource(R.string.field_reference_high),
                     keyboardType = KeyboardType.Decimal,
                     modifier = Modifier.weight(1f),
@@ -125,11 +157,11 @@ fun AddLabResultPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
                 label = stringResource(R.string.field_taken_on),
                 value = medicalDateString(draft.takenOn.toInstant()),
                 placeholder = "",
-                onClick = { backStack.add(Route.MedicalDatePicker(TAKEN_KEY, draft.takenOn)) },
+                onClick = onPickTakenDate,
             )
             LabeledTextField(
                 draft.note,
-                { value -> viewModel.editLabDraft { it.copy(note = value) } },
+                { value -> onEdit { it.copy(note = value) } },
                 stringResource(R.string.field_note),
                 singleLine = false,
             )
@@ -151,14 +183,10 @@ fun AddLabResultPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
                             draft.panel,
                         ).joinToString(" · "),
                     )
-                    Button(onClick = {
-                        if (!LabDocumentStore.exists(context, document.fileName)) {
-                            messenger.show(pdfGoneMessage)
-                        } else {
-                            openLabDocument(context, document.fileName)
-                        }
-                    }) { Text(stringResource(R.string.lab_import_view_pdf)) }
-                    TextButton(onClick = { viewModel.deleteLabDocument(document) }) {
+                    Button(onClick = { onViewPdf(document, pdfGoneMessage) }) {
+                        Text(stringResource(R.string.lab_import_view_pdf))
+                    }
+                    TextButton(onClick = { onDeletePdf(document) }) {
                         Text(stringResource(R.string.lab_import_delete_pdf))
                     }
                 }

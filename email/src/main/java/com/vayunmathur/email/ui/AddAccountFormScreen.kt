@@ -62,6 +62,9 @@ fun AddAccountFormScreen(
     providerId: String,
     onBack: (() -> Unit)?,
     onAccountAdded: () -> Unit,
+    initialUseDifferentUsername: Boolean = false,
+    initialPasswordVisible: Boolean = false,
+    initialWorking: Boolean = false,
 ) {
     val selectedProvider = PROVIDER_PRESETS.firstOrNull { it.id == providerId }
     if (selectedProvider == null) {
@@ -84,6 +87,9 @@ fun AddAccountFormScreen(
                 PasswordForm(
                     preset = selectedProvider,
                     onAccountAdded = onAccountAdded,
+                    initialUseDifferentUsername = initialUseDifferentUsername,
+                    initialPasswordVisible = initialPasswordVisible,
+                    initialWorking = initialWorking,
                 )
             }
         }
@@ -208,16 +214,19 @@ private fun OutlookOAuthForm(
 private fun PasswordForm(
     preset: ProviderPreset,
     onAccountAdded: () -> Unit,
+    initialUseDifferentUsername: Boolean = false,
+    initialPasswordVisible: Boolean = false,
+    initialWorking: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val accountAddedMsg = stringResource(R.string.account_added)
 
     var email by rememberSaveable { mutableStateOf("") }
-    var useDifferentUsername by rememberSaveable { mutableStateOf(false) }
+    var useDifferentUsername by rememberSaveable { mutableStateOf(initialUseDifferentUsername) }
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
-    var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    var passwordVisible by rememberSaveable { mutableStateOf(initialPasswordVisible) }
 
     var imapHost by rememberSaveable { mutableStateOf(preset.imap?.host ?: "") }
     var imapPort by rememberSaveable { mutableStateOf((preset.imap?.port ?: 993).toString()) }
@@ -227,7 +236,7 @@ private fun PasswordForm(
     var smtpUseSsl by rememberSaveable { mutableStateOf(preset.smtp?.useSsl ?: true) }
     var allowInsecureCerts by rememberSaveable { mutableStateOf(false) }
 
-    var working by remember { mutableStateOf(false) }
+    var working by remember { mutableStateOf(initialWorking) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(

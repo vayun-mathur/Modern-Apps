@@ -1,90 +1,167 @@
 {
   "app_name": [
     {"shot": "phone/1.png", "preview": "1-hubs", "box": [43, 47, 154, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/8.png", "preview": "8-loading", "box": [43, 47, 154, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/8.png", "preview": "8-loading", "box": [43, 47, 154, 74], "img_size": [1079, 2339]},
+    {"shot": "tv/1.png", "preview": "1-tv-hubs", "box": [164, 208, 48, 48], "img_size": [1920, 1080]},
+    {"shot": "tv/2.png", "preview": "2-tv-hub", "box": [751, 208, 48, 48], "img_size": [1920, 1080]},
+    {"shot": "translate/1.png", "preview": "90-hub-picker-empty", "box": [43, 47, 154, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-hub-picker-blocked", "box": [43, 47, 154, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-hub-waiting", "box": [148, 47, 154, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99f-device-placeholder", "box": [43, 47, 154, 74], "img_size": [1079, 2339]}
   ],
   "auto_action_device": [
-    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [105, 922, 235, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [105, 922, 235, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [105, 922, 235, 53], "img_size": [1079, 2339]}
+  ],
+  "auto_action_level": [
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [499, 1207, 139, 53], "img_size": [1079, 2339]}
   ],
   "auto_action_notify": [
-    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [105, 775, 161, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [105, 775, 161, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [105, 775, 161, 53], "img_size": [1079, 2339]}
   ],
   "auto_action_text": [
     {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [84, 1106, 85, 63], "img_size": [1079, 2339]}
   ],
   "auto_action_todo": [
-    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [413, 775, 235, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [413, 775, 235, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [413, 775, 235, 53], "img_size": [1079, 2339]}
   ],
   "auto_add_network": [
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [436, 1438, 207, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [436, 1438, 207, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [436, 1396, 207, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [436, 1438, 207, 53], "img_size": [1079, 2339]}
   ],
   "auto_add_rule": [
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [837, 1596, 137, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [837, 1596, 137, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [837, 1554, 137, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [837, 1596, 137, 53], "img_size": [1079, 2339]}
   ],
   "auto_current_network": [
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [42, 886, 405, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [42, 886, 405, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [42, 886, 405, 53], "img_size": [1079, 2339]}
+  ],
+  "auto_current_none": [
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [277, 844, 199, 53], "img_size": [1079, 2339]}
+  ],
+  "auto_current_wifi_unavailable": [
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}
   ],
   "auto_delete_network": [
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [880, 718, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [880, 718, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [880, 718, 105, 105], "img_size": [1079, 2339]}
   ],
   "auto_delete_rule": [
     {"shot": "phone/6.png", "preview": "6-automations", "box": [880, 1749, 105, 105], "img_size": [1079, 2339]}
   ],
+  "auto_device_honest": [
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [42, 1581, 946, 42], "img_size": [1079, 2339]}
+  ],
   "auto_editor_action": [
-    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [42, 653, 107, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [42, 653, 107, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [42, 653, 107, 53], "img_size": [1079, 2339]}
+  ],
+  "auto_editor_edit": [
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [148, 47, 205, 74], "img_size": [1079, 2339]}
   ],
   "auto_editor_new": [
     {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [148, 47, 222, 74], "img_size": [1079, 2339]}
   ],
   "auto_editor_trigger": [
-    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [42, 410, 118, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [42, 410, 118, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [42, 410, 118, 53], "img_size": [1079, 2339]}
   ],
   "auto_enabled": [
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [84, 369, 498, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [84, 369, 498, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [84, 369, 498, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [84, 369, 498, 63], "img_size": [1079, 2339]}
   ],
   "auto_enabled_body": [
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [84, 432, 732, 106], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [84, 432, 732, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [84, 432, 732, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [84, 432, 732, 106], "img_size": [1079, 2339]}
   ],
   "auto_identity_note": [
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [42, 1107, 995, 84], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [42, 1107, 995, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [42, 1065, 995, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [42, 1107, 995, 84], "img_size": [1079, 2339]}
   ],
   "auto_manual_ssid": [
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [84, 1275, 357, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [84, 1275, 357, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [84, 1233, 357, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [84, 1275, 357, 63], "img_size": [1079, 2339]}
+  ],
+  "auto_network_bssid_only": [
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [84, 712, 383, 63], "img_size": [1079, 2339]}
+  ],
+  "auto_networks_empty": [
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [42, 686, 995, 126], "img_size": [1079, 2339]}
   ],
   "auto_networks_title": [
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [42, 591, 226, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [42, 591, 226, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [42, 591, 226, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [42, 591, 226, 63], "img_size": [1079, 2339]}
+  ],
+  "auto_no_devices": [
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [42, 1043, 824, 63], "img_size": [1079, 2339]}
   ],
   "auto_open": [
-    {"shot": "phone/1.png", "preview": "1-hubs", "box": [189, 431, 255, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-hubs", "box": [189, 431, 255, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-hub-picker-empty", "box": [189, 631, 255, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-hub-picker-blocked", "box": [189, 831, 255, 63], "img_size": [1079, 2339]}
   ],
   "auto_privacy": [
     {"shot": "phone/1.png", "preview": "1-hubs", "box": [189, 494, 701, 106], "img_size": [1079, 2339]},
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [42, 210, 995, 106], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [42, 210, 995, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-hub-picker-empty", "box": [189, 694, 701, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-hub-picker-blocked", "box": [189, 894, 701, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [42, 210, 995, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [42, 210, 995, 106], "img_size": [1079, 2339]}
   ],
   "auto_rule_name": [
-    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [84, 273, 208, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [84, 273, 208, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [84, 210, 155, 42], "img_size": [1079, 2339]}
+  ],
+  "auto_rules_empty": [
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [42, 1675, 249, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [42, 1717, 249, 63], "img_size": [1079, 2339]}
   ],
   "auto_rules_title": [
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [42, 1591, 109, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [42, 1591, 109, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [42, 1549, 109, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [42, 1591, 109, 63], "img_size": [1079, 2339]}
   ],
   "auto_save": [
-    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [464, 1280, 151, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [464, 1280, 151, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [464, 1692, 151, 53], "img_size": [1079, 2339]}
+  ],
+  "auto_save_failed": [
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}
   ],
   "auto_title": [
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [148, 47, 327, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [148, 47, 327, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [148, 47, 327, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [148, 47, 327, 74], "img_size": [1079, 2339]}
   ],
   "auto_toggle_rule": [
     {"shot": "phone/6.png", "preview": "6-automations", "box": [732, 1759, 137, 84], "img_size": [1079, 2339]}
   ],
   "auto_trigger_arrive": [
     {"shot": "phone/6.png", "preview": "6-automations", "box": [84, 1806, 319, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [105, 532, 315, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [105, 532, 315, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [105, 532, 315, 53], "img_size": [1079, 2339]}
   ],
   "auto_trigger_leave": [
-    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [567, 532, 307, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [567, 532, 307, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [567, 532, 307, 53], "img_size": [1079, 2339]}
   ],
   "auto_use_current": [
-    {"shot": "phone/6.png", "preview": "6-automations", "box": [324, 997, 431, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-automations", "box": [324, 997, 431, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [324, 955, 431, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [324, 997, 431, 53], "img_size": [1079, 2339]}
+  ],
+  "device_clear": [
+    {"shot": "translate/14.png", "preview": "99d-device-unlocked-share", "box": [892, 442, 103, 63], "img_size": [1079, 2339]}
   ],
   "device_color_temp": [
     {"shot": "phone/4.png", "preview": "4-device", "box": [42, 643, 858, 53], "img_size": [1079, 2339]}
@@ -92,97 +169,336 @@
   "device_color_temp_value": [
     {"shot": "phone/4.png", "preview": "4-device", "box": [921, 643, 116, 53], "img_size": [1079, 2339]}
   ],
+  "device_humidity": [
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [84, 1138, 179, 63], "img_size": [1079, 2339]}
+  ],
   "device_level": [
-    {"shot": "phone/4.png", "preview": "4-device", "box": [42, 400, 701, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-device", "box": [42, 400, 701, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [16, 1428, 1047, 116], "img_size": [1079, 2339]}
+  ],
+  "device_level_short": [
+    {"shot": "translate/11.png", "preview": "99a-hub-device-cards", "box": [189, 537, 157, 53], "img_size": [1079, 2339]}
   ],
   "device_level_value": [
-    {"shot": "phone/4.png", "preview": "4-device", "box": [764, 400, 273, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-device", "box": [764, 400, 273, 53], "img_size": [1079, 2339]},
+    {"shot": "tv/3.png", "preview": "3-tv-device", "box": [96, 282, 243, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [42, 1328, 331, 63], "img_size": [1079, 2339]}
+  ],
+  "device_lock": [
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [84, 748, 95, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99d-device-unlocked-share", "box": [84, 231, 95, 63], "img_size": [1079, 2339]}
+  ],
+  "device_locked": [
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [84, 811, 120, 53], "img_size": [1079, 2339]}
+  ],
+  "device_missing": [
+    {"shot": "translate/12.png", "preview": "99b-device-missing", "box": [42, 210, 347, 63], "img_size": [1079, 2339]}
+  ],
+  "device_no_controls": [
+    {"shot": "translate/15.png", "preview": "99e-device-failed-empty", "box": [42, 463, 362, 53], "img_size": [1079, 2339]}
+  ],
+  "device_occupancy": [
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [84, 1317, 220, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99d-device-unlocked-share", "box": [84, 442, 220, 63], "img_size": [1079, 2339]}
+  ],
+  "device_occupied": [
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [808, 1317, 187, 63], "img_size": [1079, 2339]}
+  ],
+  "device_off": [
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [84, 621, 54, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [299, 1207, 53, 53], "img_size": [1079, 2339]}
   ],
   "device_on": [
-    {"shot": "phone/4.png", "preview": "4-device", "box": [84, 294, 47, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-device", "box": [84, 294, 47, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [105, 1207, 47, 53], "img_size": [1079, 2339]}
+  ],
+  "device_placeholder_body": [
+    {"shot": "translate/16.png", "preview": "99f-device-placeholder", "box": [144, 1264, 791, 53], "img_size": [1079, 2339]}
+  ],
+  "device_placeholder_title": [
+    {"shot": "translate/16.png", "preview": "99f-device-placeholder", "box": [393, 1169, 294, 63], "img_size": [1079, 2339]}
   ],
   "device_power": [
-    {"shot": "phone/4.png", "preview": "4-device", "box": [84, 231, 125, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-device", "box": [84, 231, 125, 63], "img_size": [1079, 2339]},
+    {"shot": "tv/3.png", "preview": "3-tv-device", "box": [128, 183, 93, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [84, 558, 125, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "99p-tv-device-unlock", "box": [128, 183, 93, 38], "img_size": [1920, 1080]}
   ],
   "device_remove": [
-    {"shot": "phone/4.png", "preview": "4-device", "box": [456, 1439, 247, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-device", "box": [456, 1439, 247, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [456, 1849, 247, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99d-device-unlocked-share", "box": [456, 1364, 247, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99e-device-failed-empty", "box": [456, 943, 247, 53], "img_size": [1079, 2339]}
   ],
   "device_rename_label": [
-    {"shot": "phone/4.png", "preview": "4-device", "box": [84, 886, 188, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-device", "box": [84, 886, 188, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [84, 1454, 188, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99d-device-unlocked-share", "box": [84, 579, 188, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99e-device-failed-empty", "box": [84, 548, 188, 42], "img_size": [1079, 2339]}
   ],
   "device_rename_save": [
-    {"shot": "phone/4.png", "preview": "4-device", "box": [450, 1123, 179, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-device", "box": [450, 1123, 179, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [450, 1691, 179, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99d-device-unlocked-share", "box": [450, 816, 179, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99e-device-failed-empty", "box": [450, 785, 179, 53], "img_size": [1079, 2339]}
   ],
   "device_share": [
-    {"shot": "phone/4.png", "preview": "4-device", "box": [435, 1281, 210, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-device", "box": [435, 1281, 210, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99d-device-unlocked-share", "box": [435, 974, 210, 53], "img_size": [1079, 2339]}
+  ],
+  "device_share_manual": [
+    {"shot": "translate/14.png", "preview": "99d-device-unlocked-share", "box": [84, 1137, 588, 63], "img_size": [1079, 2339]}
+  ],
+  "device_temperature": [
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [84, 959, 251, 63], "img_size": [1079, 2339]}
+  ],
+  "device_title": [
+    {"shot": "translate/12.png", "preview": "99b-device-missing", "box": [148, 47, 169, 74], "img_size": [1079, 2339]}
+  ],
+  "device_unlocked": [
+    {"shot": "translate/14.png", "preview": "99d-device-unlocked-share", "box": [84, 294, 154, 53], "img_size": [1079, 2339]}
+  ],
+  "device_unreachable": [
+    {"shot": "translate/11.png", "preview": "99a-hub-device-cards", "box": [189, 812, 207, 53], "img_size": [1079, 2339]}
   ],
   "hub_add_device": [
-    {"shot": "phone/3.png", "preview": "3-hub", "box": [489, 321, 181, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-hub", "box": [489, 321, 181, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-hub-empty", "box": [489, 321, 181, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99a-hub-device-cards", "box": [489, 247, 181, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99f-device-placeholder", "box": [489, 1386, 181, 53], "img_size": [1079, 2339]}
   ],
   "hub_disconnect": [
-    {"shot": "phone/3.png", "preview": "3-hub", "box": [820, 58, 185, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-hub", "box": [820, 58, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-hub-waiting", "box": [820, 58, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-hub-empty", "box": [820, 58, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99a-hub-device-cards", "box": [820, 58, 185, 53], "img_size": [1079, 2339]}
+  ],
+  "hub_firmware": [
+    {"shot": "phone/3.png", "preview": "3-hub", "box": [659, 210, 220, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-hub-empty", "box": [504, 210, 220, 42], "img_size": [1079, 2339]}
+  ],
+  "hub_no_devices": [
+    {"shot": "translate/10.png", "preview": "99-hub-empty", "box": [42, 442, 995, 53], "img_size": [1079, 2339]}
+  ],
+  "hub_thread_active": [
+    {"shot": "phone/3.png", "preview": "3-hub", "box": [236, 210, 382, 42], "img_size": [1079, 2339]}
+  ],
+  "hub_thread_inactive": [
+    {"shot": "translate/10.png", "preview": "99-hub-empty", "box": [236, 210, 227, 42], "img_size": [1079, 2339]}
+  ],
+  "hub_unassigned_room": [
+    {"shot": "translate/11.png", "preview": "99a-hub-device-cards", "box": [42, 643, 995, 53], "img_size": [1079, 2339]}
+  ],
+  "hub_waiting": [
+    {"shot": "translate/9.png", "preview": "98-hub-waiting", "box": [42, 210, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "99n-tv-hub-waiting", "box": [96, 140, 1728, 38], "img_size": [1920, 1080]}
   ],
   "matter_code_body": [
-    {"shot": "phone/5.png", "preview": "5-commission", "box": [42, 210, 726, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-commission", "box": [42, 210, 726, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99g-commission-invalid", "box": [42, 210, 726, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "99i-commission-progress", "box": [42, 400, 726, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "99q-commission-code-hint", "box": [42, 210, 726, 53], "img_size": [1079, 2339]}
+  ],
+  "matter_code_hint": [
+    {"shot": "translate/27.png", "preview": "99q-commission-code-hint", "box": [84, 337, 411, 63], "img_size": [1079, 2339]}
+  ],
+  "matter_code_invalid": [
+    {"shot": "translate/17.png", "preview": "99g-commission-invalid", "box": [84, 474, 641, 42], "img_size": [1079, 2339]}
   ],
   "matter_code_label": [
-    {"shot": "phone/5.png", "preview": "5-commission", "box": [84, 358, 249, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-commission", "box": [84, 358, 249, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99g-commission-invalid", "box": [84, 358, 249, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "99i-commission-progress", "box": [84, 548, 249, 63], "img_size": [1079, 2339]}
   ],
   "matter_code_start": [
-    {"shot": "phone/5.png", "preview": "5-commission", "box": [437, 1217, 206, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-commission", "box": [437, 1217, 206, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99g-commission-invalid", "box": [437, 1270, 206, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "99i-commission-progress", "box": [437, 722, 206, 53], "img_size": [1079, 2339]}
   ],
   "matter_code_title": [
-    {"shot": "phone/5.png", "preview": "5-commission", "box": [148, 47, 279, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-commission", "box": [148, 47, 279, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99g-commission-invalid", "box": [148, 47, 279, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "99h-commission-operational", "box": [148, 47, 279, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "99i-commission-progress", "box": [148, 47, 279, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "99q-commission-code-hint", "box": [148, 47, 279, 74], "img_size": [1079, 2339]}
+  ],
+  "matter_commission": [
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [380, 342, 320, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99e-device-failed-empty", "box": [380, 342, 320, 53], "img_size": [1079, 2339]}
   ],
   "matter_device_name_label": [
-    {"shot": "phone/5.png", "preview": "5-commission", "box": [84, 558, 459, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-commission", "box": [84, 558, 459, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99g-commission-invalid", "box": [84, 611, 459, 63], "img_size": [1079, 2339]}
+  ],
+  "matter_state_commissioning": [
+    {"shot": "translate/19.png", "preview": "99i-commission-progress", "box": [42, 305, 340, 63], "img_size": [1079, 2339]}
+  ],
+  "matter_state_discovered": [
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [42, 210, 376, 63], "img_size": [1079, 2339]}
+  ],
+  "matter_state_failed": [
+    {"shot": "translate/15.png", "preview": "99e-device-failed-empty", "box": [42, 210, 433, 63], "img_size": [1079, 2339]}
+  ],
+  "matter_state_operational": [
+    {"shot": "translate/18.png", "preview": "99h-commission-operational", "box": [42, 305, 298, 63], "img_size": [1079, 2339]}
+  ],
+  "matter_vendor_product": [
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [42, 463, 446, 42], "img_size": [1079, 2339]}
   ],
   "matter_wifi_hint": [
-    {"shot": "phone/5.png", "preview": "5-commission", "box": [42, 695, 392, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-commission", "box": [42, 695, 392, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99g-commission-invalid", "box": [42, 748, 392, 53], "img_size": [1079, 2339]}
+  ],
+  "picker_blocked_allow": [
+    {"shot": "translate/2.png", "preview": "91-hub-picker-blocked", "box": [147, 447, 216, 53], "img_size": [1079, 2339]}
+  ],
+  "picker_blocked_body": [
+    {"shot": "translate/2.png", "preview": "91-hub-picker-blocked", "box": [84, 336, 893, 53], "img_size": [1079, 2339]}
+  ],
+  "picker_blocked_title": [
+    {"shot": "translate/2.png", "preview": "91-hub-picker-blocked", "box": [84, 252, 531, 63], "img_size": [1079, 2339]}
   ],
   "picker_connect": [
-    {"shot": "phone/1.png", "preview": "1-hubs", "box": [795, 268, 137, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-hubs", "box": [795, 268, 137, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-hub-picker-empty", "box": [795, 985, 137, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-hub-picker-blocked", "box": [795, 668, 137, 53], "img_size": [1079, 2339]}
+  ],
+  "picker_incompatible": [
+    {"shot": "translate/2.png", "preview": "91-hub-picker-blocked", "box": [189, 699, 373, 53], "img_size": [1079, 2339]}
+  ],
+  "picker_last_hub": [
+    {"shot": "translate/1.png", "preview": "90-hub-picker-empty", "box": [42, 853, 141, 53], "img_size": [1079, 2339]}
+  ],
+  "picker_none_body": [
+    {"shot": "translate/1.png", "preview": "90-hub-picker-empty", "box": [84, 336, 673, 53], "img_size": [1079, 2339]}
+  ],
+  "picker_none_title": [
+    {"shot": "translate/1.png", "preview": "90-hub-picker-empty", "box": [84, 252, 400, 63], "img_size": [1079, 2339]}
+  ],
+  "picker_retry": [
+    {"shot": "tv/1.png", "preview": "1-tv-hubs", "box": [128, 380, 167, 33], "img_size": [1920, 1080]},
+    {"shot": "translate/1.png", "preview": "90-hub-picker-empty", "box": [147, 447, 212, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-hub-picker-blocked", "box": [510, 447, 212, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-hub-setup-bt-off", "box": [147, 458, 212, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "99m-tv-hubs-empty", "box": [128, 234, 167, 33], "img_size": [1920, 1080]}
   ],
   "picker_setup_hub": [
     {"shot": "phone/1.png", "preview": "1-hubs", "box": [830, 58, 175, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/8.png", "preview": "8-loading", "box": [830, 58, 175, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/8.png", "preview": "8-loading", "box": [830, 58, 175, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-hub-picker-empty", "box": [506, 447, 175, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-hub-picker-blocked", "box": [830, 58, 175, 53], "img_size": [1079, 2339]}
+  ],
+  "setup_ble_permission_allow": [
+    {"shot": "translate/3.png", "preview": "92-hub-setup-ble-permission", "box": [147, 605, 258, 53], "img_size": [1079, 2339]}
+  ],
+  "setup_ble_permission_body": [
+    {"shot": "translate/3.png", "preview": "92-hub-setup-ble-permission", "box": [84, 421, 911, 126], "img_size": [1079, 2339]}
+  ],
+  "setup_ble_permission_title": [
+    {"shot": "translate/3.png", "preview": "92-hub-setup-ble-permission", "box": [84, 337, 490, 63], "img_size": [1079, 2339]}
+  ],
+  "setup_bt_off": [
+    {"shot": "translate/4.png", "preview": "93-hub-setup-bt-off", "box": [84, 337, 758, 63], "img_size": [1079, 2339]}
+  ],
+  "setup_connected_open": [
+    {"shot": "translate/4.png", "preview": "93-hub-setup-bt-off", "box": [462, 784, 156, 53], "img_size": [1079, 2339]}
+  ],
+  "setup_err_empty_ssid": [
+    {"shot": "translate/7.png", "preview": "96-wifi-form-ssid-errors", "box": [84, 474, 288, 42], "img_size": [1079, 2339]}
+  ],
+  "setup_err_psk_long": [
+    {"shot": "translate/8.png", "preview": "97-wifi-form-psk-errors", "box": [84, 1570, 360, 42], "img_size": [1079, 2339]}
+  ],
+  "setup_err_psk_short": [
+    {"shot": "translate/8.png", "preview": "97-wifi-form-psk-errors", "box": [84, 674, 595, 42], "img_size": [1079, 2339]}
+  ],
+  "setup_err_ssid_long": [
+    {"shot": "translate/7.png", "preview": "96-wifi-form-ssid-errors", "box": [84, 1370, 379, 42], "img_size": [1079, 2339]}
+  ],
+  "setup_hide_password": [
+    {"shot": "translate/7.png", "preview": "96-wifi-form-ssid-errors", "box": [922, 591, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-wifi-form-psk-errors", "box": [922, 538, 105, 105], "img_size": [1079, 2339]}
   ],
   "setup_hint": [
-    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [42, 210, 718, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [42, 210, 718, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-hub-setup-ble-permission", "box": [42, 210, 718, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-hub-setup-bt-off", "box": [42, 210, 718, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hub-setup-empty", "box": [42, 210, 718, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hub-setup-multi", "box": [42, 210, 718, 53], "img_size": [1079, 2339]}
   ],
   "setup_hub_name_hint": [
     {"shot": "phone/1.png", "preview": "1-hubs", "box": [189, 236, 224, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-hub", "box": [148, 47, 286, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-hub", "box": [148, 47, 286, 74], "img_size": [1079, 2339]},
+    {"shot": "tv/1.png", "preview": "1-tv-hubs", "box": [280, 168, 167, 38], "img_size": [1920, 1080]},
+    {"shot": "tv/2.png", "preview": "2-tv-hub", "box": [96, 56, 219, 52], "img_size": [1920, 1080]},
+    {"shot": "translate/8.png", "preview": "97-wifi-form-psk-errors", "box": [42, 748, 995, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-hub-empty", "box": [148, 47, 286, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99a-hub-device-cards", "box": [148, 47, 286, 74], "img_size": [1079, 2339]}
   ],
   "setup_hub_name_label": [
-    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [84, 1201, 203, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [84, 1201, 203, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hub-setup-multi", "box": [84, 1401, 203, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-wifi-form-ssid-errors", "box": [84, 748, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-wifi-form-psk-errors", "box": [84, 748, 150, 42], "img_size": [1079, 2339]}
+  ],
+  "setup_none": [
+    {"shot": "translate/5.png", "preview": "94-hub-setup-empty", "box": [42, 453, 377, 53], "img_size": [1079, 2339]}
   ],
   "setup_psk_label": [
     {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [84, 1001, 511, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-commission", "box": [84, 1043, 511, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-commission", "box": [84, 1043, 511, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hub-setup-multi", "box": [84, 1201, 511, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-wifi-form-ssid-errors", "box": [84, 548, 382, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-wifi-form-psk-errors", "box": [84, 495, 382, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99g-commission-invalid", "box": [84, 1096, 511, 63], "img_size": [1079, 2339]}
   ],
   "setup_scan": [
-    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [426, 332, 228, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [426, 332, 228, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hub-setup-empty", "box": [426, 332, 228, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hub-setup-multi", "box": [426, 332, 228, 53], "img_size": [1079, 2339]}
+  ],
+  "setup_select": [
+    {"shot": "translate/6.png", "preview": "95-hub-setup-multi", "box": [829, 711, 103, 53], "img_size": [1079, 2339]}
   ],
   "setup_selected": [
-    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [42, 653, 390, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [42, 653, 390, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hub-setup-multi", "box": [42, 853, 390, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-wifi-form-ssid-errors", "box": [42, 210, 390, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-wifi-form-psk-errors", "box": [42, 210, 390, 53], "img_size": [1079, 2339]}
   ],
   "setup_selected_label": [
-    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [790, 511, 142, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [790, 511, 142, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hub-setup-multi", "box": [790, 511, 142, 53], "img_size": [1079, 2339]}
   ],
   "setup_send": [
-    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [369, 1375, 341, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [369, 1375, 341, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hub-setup-multi", "box": [369, 1575, 341, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-wifi-form-ssid-errors", "box": [369, 985, 341, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-wifi-form-psk-errors", "box": [369, 985, 341, 53], "img_size": [1079, 2339]}
   ],
   "setup_show_password": [
     {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [922, 981, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-commission", "box": [922, 1023, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-commission", "box": [922, 1023, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hub-setup-multi", "box": [922, 1181, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-wifi-form-ssid-errors", "box": [922, 1487, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99g-commission-invalid", "box": [922, 1076, 105, 105], "img_size": [1079, 2339]}
   ],
   "setup_ssid_label": [
     {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [84, 801, 357, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-commission", "box": [84, 843, 357, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-commission", "box": [84, 843, 357, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hub-setup-multi", "box": [84, 1001, 357, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-wifi-form-ssid-errors", "box": [84, 358, 357, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-wifi-form-psk-errors", "box": [84, 295, 267, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99g-commission-invalid", "box": [84, 896, 357, 63], "img_size": [1079, 2339]}
   ],
   "setup_title": [
-    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [148, 47, 268, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [148, 47, 268, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-hub-setup-ble-permission", "box": [148, 47, 268, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-hub-setup-bt-off", "box": [148, 47, 268, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hub-setup-empty", "box": [148, 47, 268, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hub-setup-multi", "box": [148, 47, 268, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-wifi-form-ssid-errors", "box": [148, 47, 268, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-wifi-form-psk-errors", "box": [148, 47, 268, 74], "img_size": [1079, 2339]}
   ],
   "tv_back": [
     {"shot": "phone/2.png", "preview": "2-hub-setup", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
@@ -190,6 +506,56 @@
     {"shot": "phone/4.png", "preview": "4-device", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/5.png", "preview": "5-commission", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/6.png", "preview": "6-automations", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [43, 53, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-automation-editor", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "tv/3.png", "preview": "3-tv-device", "box": [128, 600, 65, 33], "img_size": [1920, 1080]},
+    {"shot": "translate/3.png", "preview": "92-hub-setup-ble-permission", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-hub-setup-bt-off", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hub-setup-empty", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hub-setup-multi", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-wifi-form-ssid-errors", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-wifi-form-psk-errors", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-hub-waiting", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-hub-empty", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99a-hub-device-cards", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "99b-device-missing", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99c-device-sensors-lock", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99d-device-unlocked-share", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99e-device-failed-empty", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99g-commission-invalid", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "99h-commission-operational", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "99i-commission-progress", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99j-automations-empty", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99k-automations-bssid", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "99l-automation-editor-device", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99o-tv-device-lock", "box": [128, 360, 65, 33], "img_size": [1920, 1080]},
+    {"shot": "translate/26.png", "preview": "99p-tv-device-unlock", "box": [128, 628, 65, 33], "img_size": [1920, 1080]},
+    {"shot": "translate/27.png", "preview": "99q-commission-code-hint", "box": [43, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "tv_devices": [
+    {"shot": "translate/24.png", "preview": "99n-tv-hub-waiting", "box": [96, 56, 153, 52], "img_size": [1920, 1080]}
+  ],
+  "tv_disconnect": [
+    {"shot": "tv/2.png", "preview": "2-tv-hub", "box": [128, 380, 143, 33], "img_size": [1920, 1080]},
+    {"shot": "translate/24.png", "preview": "99n-tv-hub-waiting", "box": [128, 234, 143, 33], "img_size": [1920, 1080]}
+  ],
+  "tv_hubs_none": [
+    {"shot": "translate/23.png", "preview": "99m-tv-hubs-empty", "box": [96, 140, 1728, 38], "img_size": [1920, 1080]}
+  ],
+  "tv_hubs_title": [
+    {"shot": "tv/1.png", "preview": "1-tv-hubs", "box": [96, 56, 235, 52], "img_size": [1920, 1080]},
+    {"shot": "translate/23.png", "preview": "99m-tv-hubs-empty", "box": [96, 56, 235, 52], "img_size": [1920, 1080]}
+  ],
+  "tv_level_down": [
+    {"shot": "tv/3.png", "preview": "3-tv-device", "box": [184, 376, 145, 33], "img_size": [1920, 1080]}
+  ],
+  "tv_level_up": [
+    {"shot": "tv/3.png", "preview": "3-tv-device", "box": [184, 488, 108, 33], "img_size": [1920, 1080]}
+  ],
+  "tv_lock": [
+    {"shot": "translate/25.png", "preview": "99o-tv-device-lock", "box": [184, 178, 63, 33], "img_size": [1920, 1080]},
+    {"shot": "translate/26.png", "preview": "99p-tv-device-unlock", "box": [128, 302, 40, 40], "img_size": [1920, 1080]}
+  ],
+  "tv_unlock": [
+    {"shot": "translate/26.png", "preview": "99p-tv-device-unlock", "box": [184, 306, 90, 33], "img_size": [1920, 1080]}
   ]
 }

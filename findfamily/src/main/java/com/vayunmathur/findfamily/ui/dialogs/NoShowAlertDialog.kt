@@ -80,6 +80,7 @@ internal fun NoShowAlertContent(
     waypoints: List<Waypoint>,
     actions: PersonActions,
     onDismiss: () -> Unit,
+    initialGraceMinutes: Int = 30,
 ) {
     val namedWaypoints = remember(waypoints) { waypoints.filter { it.name.isNotBlank() } }
     var waypointId: Long? by rememberSaveable { mutableStateOf(null) }
@@ -90,7 +91,7 @@ internal fun NoShowAlertContent(
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
     var graceExpanded by rememberSaveable { mutableStateOf(false) }
-    var graceMinutes by rememberSaveable { mutableIntStateOf(30) }
+    var graceMinutes by rememberSaveable { mutableIntStateOf(initialGraceMinutes) }
     val messenger = rememberMessenger()
 
     val anyPlaceLabel = stringResource(R.string.noshow_place_any)

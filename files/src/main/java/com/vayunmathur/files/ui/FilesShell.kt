@@ -200,7 +200,7 @@ fun FilesShell(
 }
 
 @Composable
-private fun AllFilesPermissionGate(onRequestAccess: () -> Unit) {
+internal fun AllFilesPermissionGate(onRequestAccess: () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

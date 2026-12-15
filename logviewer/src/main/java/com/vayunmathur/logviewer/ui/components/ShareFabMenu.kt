@@ -26,8 +26,9 @@ internal fun ShareFabMenu(
     onCopy: () -> Unit,
     onShare: () -> Unit,
     onSave: () -> Unit,
+    initiallyOpen: Boolean = false,
 ) {
-    var open by rememberSaveable { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(initiallyOpen) }
     val menuState =
         stringResource(
             if (open) R.string.share_menu_expanded else R.string.share_menu_collapsed,

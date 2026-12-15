@@ -32,6 +32,7 @@
     <!-- BottleStatusCard: user sees or taps "Purity". -->
     <string name="label_purity">Purity</string>
     <!-- Generic percentage value. %1$d = 0-100 -->
+    <!-- STRING SCREENSHOT EXCEPTION: single-character format literal ("%1$d%%", litLen < 2 in PreviewStringsManifest); rendered in 1-home -->
     <string name="percent"><xliff:g id="pct" example="60">%1$d</xliff:g>%%</string>
     <!-- Shown in the bottle card before the first sensor reading arrives -->
     <string name="waiting_for_data">Waiting for data…</string>
@@ -120,12 +121,16 @@
 
     <!-- Foreground service -->
     <!-- Notification channel name for the ongoing "keeping devices connected" notification -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in system Settings -->
     <string name="device_channel_name">Device connection</string>
     <!-- Notification channel description shown in system notification settings -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown only in system Settings -->
     <string name="device_channel_desc">Keeps bottle and scale connected</string>
     <!-- Ongoing foreground-service notification title "title" here means a heading/title text, not a job title or title deed. -->
+    <!-- STRING SCREENSHOT EXCEPTION: ongoing foreground-service notification title shown in system shade -->
     <string name="device_notification_title">Devices connected</string>
     <!-- Ongoing foreground-service notification body text -->
+    <!-- STRING SCREENSHOT EXCEPTION: ongoing foreground-service notification body shown in system shade -->
     <string name="device_notification_text">Keeping your devices connected</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Cancel</string>

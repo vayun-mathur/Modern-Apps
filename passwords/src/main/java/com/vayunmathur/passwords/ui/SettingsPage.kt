@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -52,16 +53,63 @@ fun SettingsPage(
         selectedSource = null
     }
 
-    DetailScaffold(
-        title = stringResource(R.string.settings),
+    SettingsPage(
         backStack = backStack,
-        isRefreshing = importing,
-        refreshEnabled = false,
+        importing = importing,
+        importMessage = message,
+        onSelectImportSource = { source ->
+            selectedSource = source
+            try {
+                pickLauncher.launch(
+                    arrayOf(
+                        "text/csv",
+                        "text/plain",
+                        "application/octet-stream",
+                        "text/comma-separated-values",
+                    ),
+                )
+            } catch (expected: ActivityNotFoundException) {
+                selectedSource = null
+                Log.error(SETTINGS_TAG, "No file picker available for CSV import", expected)
+                messenger.show(filePickerUnavailable)
+            }
+        },
         actions = {
             BackupButtons(
                 format = passwordsViewModel.buildBackupFormat(),
             )
         },
+        syncContent = {
+            KdbxSyncSection(
+                onOpenVaultPassword = {
+                    backStack.add(com.vayunmathur.passwords.Route.VaultPasswordDialog)
+                },
+                onOpenResolveQuarantine = { reason ->
+                    backStack.add(
+                        com.vayunmathur.passwords.Route.ResolveQuarantineDialog(reason),
+                    )
+                },
+            )
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsPage(
+    backStack: com.vayunmathur.library.util.NavBackStack<com.vayunmathur.passwords.Route>,
+    importing: Boolean,
+    importMessage: String?,
+    onSelectImportSource: (ImportSource) -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    syncContent: @Composable () -> Unit,
+) {
+    DetailScaffold(
+        title = stringResource(R.string.settings),
+        backStack = backStack,
+        isRefreshing = importing,
+        refreshEnabled = false,
+        actions = actions,
     ) {
         SettingsSection {
             val sourceLabels = ImportSource.entries.associateWith { stringResource(it.label) }
@@ -69,23 +117,7 @@ fun SettingsPage(
                 title = stringResource(R.string.import_passwords),
                 items = ImportSource.entries,
                 itemLabel = { sourceLabels.getValue(it) },
-                onItemClick = { source ->
-                    selectedSource = source
-                    try {
-                        pickLauncher.launch(
-                            arrayOf(
-                                "text/csv",
-                                "text/plain",
-                                "application/octet-stream",
-                                "text/comma-separated-values",
-                            ),
-                        )
-                    } catch (expected: ActivityNotFoundException) {
-                        selectedSource = null
-                        Log.error(SETTINGS_TAG, "No file picker available for CSV import", expected)
-                        messenger.show(filePickerUnavailable)
-                    }
-                },
+                onItemClick = onSelectImportSource,
                 supportingText = stringResource(R.string.import_csv_warning),
                 enabled = !importing,
             )
@@ -95,7 +127,7 @@ fun SettingsPage(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-            message?.let {
+            importMessage?.let {
                 SettingsFooter(
                     text = it,
                     modifier = Modifier.padding(horizontal = 16.dp),
@@ -103,15 +135,6 @@ fun SettingsPage(
             }
         }
         SettingsDivider()
-        KdbxSyncSection(
-            onOpenVaultPassword = {
-                backStack.add(com.vayunmathur.passwords.Route.VaultPasswordDialog)
-            },
-            onOpenResolveQuarantine = { reason ->
-                backStack.add(
-                    com.vayunmathur.passwords.Route.ResolveQuarantineDialog(reason),
-                )
-            },
-        )
+        syncContent()
     }
 }

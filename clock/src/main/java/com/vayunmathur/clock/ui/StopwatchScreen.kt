@@ -91,7 +91,11 @@ fun StopwatchScreen(
             val playPauseButton: @Composable () -> Unit = {
                 FloatingActionButton(
                     onClick = { actions.toggleStopwatch() },
-                    modifier = Modifier.semantics { onClick(label = playPauseActionLabel, action = null) },
+                    modifier =
+                        Modifier.semantics {
+                            contentDescription = playPauseActionLabel
+                            onClick(label = playPauseActionLabel, action = null)
+                        },
                 ) {
                     if (isRunning) IconPause() else IconPlay()
                 }
@@ -104,13 +108,21 @@ fun StopwatchScreen(
                     if (isRunning) {
                         IconButton(
                             onClick = { actions.addLap() },
-                            modifier = Modifier.semantics { onClick(label = lapActionLabel, action = null) },
+                            modifier =
+                                Modifier.semantics {
+                                    contentDescription = lapActionLabel
+                                    onClick(label = lapActionLabel, action = null)
+                                },
                         ) { IconTimer() }
                     }
                     if (countingTime > 0.seconds) {
                         IconButton(
                             onClick = { actions.resetStopwatch() },
-                            modifier = Modifier.semantics { onClick(label = resetActionLabel, action = null) },
+                            modifier =
+                                Modifier.semantics {
+                                    contentDescription = resetActionLabel
+                                    onClick(label = resetActionLabel, action = null)
+                                },
                         ) { IconRestartAlt() }
                     }
                 }

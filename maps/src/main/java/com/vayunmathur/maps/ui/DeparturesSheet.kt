@@ -65,6 +65,8 @@ fun DeparturesSheet(
     onDismiss: () -> Unit,
     onRefresh: () -> Unit,
     onTrainTap: (Departure) -> Unit = {},
+    fixedNowMillis: Long? = null,
+    initialSheetValue: SheetValue = SheetValue.Hidden,
 ) {
     val stop: TransitStop? = when (state) {
         is DeparturesState.Loading -> state.stop
@@ -73,8 +75,10 @@ fun DeparturesSheet(
     }
 
     // Live countdown clock: recomputed every 15 s (minute-granularity display).
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffectTicker { now = it }
+    var now by remember { mutableLongStateOf(fixedNowMillis ?: System.currentTimeMillis()) }
+    if (fixedNowMillis == null) {
+        LaunchedEffectTicker { now = it }
+    }
 
     // PartiallyExpanded is deliberately not an enabled value. Material3's sheet back handler
     // collapses an Expanded sheet to PartiallyExpanded instead of dismissing whenever that anchor
@@ -84,7 +88,7 @@ fun DeparturesSheet(
     // the full-height loading state re-anchors the sheet, and growing back out of a collapsed
     // (Expanded == PartiallyExpanded) anchor pair is what Material3 treats as a promotion.
     val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
+        initialValue = initialSheetValue,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
 

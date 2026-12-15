@@ -51,6 +51,7 @@
     <string name="import_failed">Import failed</string>
 
     <!-- NoteList/Settings share sheet: title for sharing/exporting a flashcard deck to another app or person. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android OS share-sheet chooser title passed to Intent.createChooser; never rendered in Compose UI. -->
     <string name="share_deck">Share deck</string>
 
     <!-- NoteEditScreen title: create a new flashcard; card = flashcard, not a payment or ID card. -->
@@ -222,15 +223,19 @@
     <string name="theme_dark">Dark</string>
 
     <!-- ReviewReminderWorker notification channel: name for review-reminder notifications. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in system notification settings; never rendered in Compose UI. -->
     <string name="reminder_channel_name">Review reminders</string>
 
     <!-- ReviewReminderWorker notification channel: daily reminder when flashcards are due. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown only in system notification settings; never rendered in Compose UI. -->
     <string name="reminder_channel_description">Daily reminder when cards are due</string>
 
     <!-- ReviewReminderWorker notification title: prompts the user to study due flashcards. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android system notification title posted by ReviewReminderWorker; never rendered in Compose UI. -->
     <string name="reminder_title">Time to study</string>
 
     <!-- ReviewReminderWorker notification body: %d flashcards are due for review; card = flashcard. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android system notification body posted by ReviewReminderWorker; never rendered in Compose UI. -->
     <plurals name="reminder_text">
         <item quantity="one">%d card is due for review</item>
         <item quantity="other">%d cards are due for review</item>

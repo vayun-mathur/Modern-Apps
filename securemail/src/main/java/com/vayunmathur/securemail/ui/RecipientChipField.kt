@@ -8,9 +8,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,8 +47,11 @@ fun RecipientChipField(
     onRemove: (String) -> Unit,
     onPickContact: () -> Unit,
     onInvalid: () -> Unit,
+    focusOnStart: Boolean = false,
 ) {
     var text by rememberSaveable(label) { mutableStateOf("") }
+    val focusRequester = remember { FocusRequester() }
+    var focusRequested by remember { mutableStateOf(false) }
     val pickContactDesc = stringResource(R.string.a11y_pick_contact_for, label)
     fun submit() {
         val clean = text.trim()
@@ -76,11 +83,26 @@ fun RecipientChipField(
     OutlinedTextField(
         value = text,
         onValueChange = { text = it },
-        label = { Text(label) },
+        label = label.takeUnless { focusOnStart }?.let { { Text(it) } },
         placeholder = {
             Text(stringResource(R.string.recipient_type_address), maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (focusOnStart) {
+                    Modifier
+                        .focusRequester(focusRequester)
+                        .onGloballyPositioned {
+                            if (!focusRequested) {
+                                focusRequested = true
+                                runCatching { focusRequester.requestFocus() }
+                            }
+                        }
+                } else {
+                    Modifier
+                },
+            ),
         singleLine = true,
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Email,

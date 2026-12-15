@@ -64,50 +64,73 @@
     <!-- DraggableCard: TalkBack description of a face-up card: rank name, suit name. -->
     <string name="card_face_up">%1$s of %2$s, face up</string>
     <!-- DraggableCard: TalkBack state of the accessibility-selected card. Adjective -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription only, never rendered as visible UI text -->
     <string name="card_selected">Selected</string>
     <!-- DraggableCard: TalkBack action doing what a tap does — best legal move, foundation first. Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack semantics onClick action label only, never rendered as visible UI text -->
     <string name="card_action_auto_move">Auto-move</string>
     <!-- DraggableCard: TalkBack action moving the card to a foundation where legal. Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack CustomAccessibilityAction label only, never rendered as visible UI text -->
     <string name="card_action_move_to_foundation">Move to foundation</string>
     <!-- DraggableCard: TalkBack action selecting this card so another card can take it as a target. Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack CustomAccessibilityAction label only, never rendered as visible UI text -->
     <string name="card_action_select">Select card</string>
     <!-- DraggableCard: TalkBack action clearing the accessibility selection. Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack CustomAccessibilityAction label only, never rendered as visible UI text -->
     <string name="card_action_deselect">Deselect card</string>
     <!-- DraggableCard: TalkBack action dropping the selected card (or run) onto this card's pile. Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack CustomAccessibilityAction label only, never rendered as visible UI text -->
     <string name="card_action_move_selected_here">Move selected card here</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Ace (value 1). Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_ace">Ace</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Two (value 2). Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_two">Two</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Three (value 3). Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_three">Three</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Four (value 4). Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_four">Four</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Five (value 5). Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_five">Five</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Six (value 6). Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_six">Six</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Seven (value 7). Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_seven">Seven</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Eight (value 8). Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_eight">Eight</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Nine (value 9). Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_nine">Nine</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: rank Ten (value 10). Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_ten">Ten</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: face-card rank Jack, not a person. Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_jack">Jack</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: face-card rank Queen, not a monarch. Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_queen">Queen</string>
     <!-- DraggableCard rankStringRes, in card_face_up TalkBack: face-card rank King, not a monarch. Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only rank fragment interpolated into card_face_up contentDescription, never rendered as visible UI text -->
     <string name="rank_king">King</string>
     <!-- DraggableCard suitStringRes, in card_face_up TalkBack: suit Hearts (red), not organs. Noun, plural -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only suit fragment interpolated into card_face_up and foundation_empty_suit contentDescriptions, never rendered as visible UI text -->
     <string name="suit_hearts">Hearts</string>
     <!-- DraggableCard suitStringRes, in card_face_up TalkBack: suit Diamonds (red), not gems. Noun, plural -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only suit fragment interpolated into card_face_up and foundation_empty_suit contentDescriptions, never rendered as visible UI text -->
     <string name="suit_diamonds">Diamonds</string>
     <!-- DraggableCard suitStringRes, in card_face_up TalkBack: suit Spades (black), not tools. Noun, plural -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only suit fragment interpolated into card_face_up and foundation_empty_suit contentDescriptions, never rendered as visible UI text -->
     <string name="suit_spades">Spades</string>
     <!-- DraggableCard suitStringRes, in card_face_up TalkBack: suit Clubs (black), not groups/weapons. Noun, plural -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only suit fragment interpolated into card_face_up and foundation_empty_suit contentDescriptions, never rendered as visible UI text -->
     <string name="suit_clubs">Clubs</string>
 
     <!-- KlondikeBoard / PyramidBoard: Spoken label of the face-down stock pile showing cards remaining. Noun phrase -->

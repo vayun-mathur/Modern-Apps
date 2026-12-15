@@ -43,6 +43,14 @@ data class SpeechSetupUiState(
     val ttsVoices: List<TtsVoiceUiState> = emptyList(),
     /** The language the "speak a sample" button reads in. */
     val currentTestLang: String = "en",
+    /** Initial speech-recognition test status shown on first composition (used by previews). */
+    val initialSttStatus: String = "",
+    val initialSttIsError: Boolean = false,
+    /** Initial speech-recognition test transcript shown on first composition (used by previews). */
+    val initialSttResult: String = "",
+    /** Initial text-to-speech test status shown on first composition (used by previews). */
+    val initialTtsStatus: String = "",
+    val initialTtsIsError: Boolean = false,
 )
 
 /**

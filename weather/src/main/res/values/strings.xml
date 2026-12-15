@@ -2,6 +2,7 @@
     <!-- Home/Wear/Car title and launcher label. Noun: the weather app name, not a forecast. -->
     <string name="app_name">Weather</string>
     <!-- Widget picker description for glance widget. Noun phrase: time/date/weather shown. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description shown by OS launcher widget picker, not Compose UI -->
     <string name="weather_widget_description">Current time, date, and weather</string>
     <!-- HomePage empty state when no cities saved. Headline, noun phrase: absence of locations. -->
     <string name="no_locations_yet">No locations yet</string>
@@ -192,8 +193,10 @@
     <!-- Widgets/Search/Moon empty placeholder. Em dash symbol meaning no value, do not translate as words. -->
     <string name="weather_no_data">—</string>
     <!-- Glance widgets temperature display. %1$d=temperature degrees; degree symbol only, unit in code. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Glance RemoteViews home-screen widget temperature format; not Compose UI and single-char literal -->
     <string name="weather_temp_format"><xliff:g id="temp" example="22">%1$d</xliff:g>°</string>
     <!-- Widget picker description for blob widget. Compact widget showing temperature and condition. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description shown by OS launcher widget picker, not Compose UI -->
     <string name="weather_blob_widget_description">Compact temperature and condition</string>
     <!-- SettingsPage refresh section heading. Noun: data refresh section, not a refresh button. -->
     <string name="settings_refresh">Refresh</string>
@@ -210,8 +213,10 @@
     <!-- WindBlock screen-reader wind direction. %1$s=compass point; wind blowing from that direction. -->
     <string name="wind_from">From <xliff:g id="direction" example="NW">%1$s</xliff:g></string>
     <!-- WeatherBlocks screen-reader action on metric blocks. Verb phrase: open the chart. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel semantics action; not rendered as visible text or contentDescription -->
     <string name="view_chart">View chart</string>
     <!-- LocationItem long-press screen-reader action. Noun phrase: options for a saved location. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only combinedClickable onLongClickLabel semantics action; not rendered as visible text or contentDescription -->
     <string name="location_options">Location options</string>
     <!-- SunBlock time-row label. Noun: sunrise time, morning sun rising. -->
     <string name="sunrise">Sunrise</string>

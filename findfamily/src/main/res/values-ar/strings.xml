@@ -132,17 +132,9 @@
     <string name="expiry_2_days">٢ يومان</string>
     <string name="expiry_1_week">١ أسبوع</string>
     <string name="add_person_title">إضافة شخص</string>
-    <string name="your_findfamily_id">معرّف FindFamily الخاص بك</string>
-    <string name="contact_findfamily_id">معرّف FindFamily خاصة جهة الاتصال</string>
-    <string name="status_awaiting_request">طلب هذا الشخص موقعك</string>
-    <string name="status_cannot_share_self">لا يمكن مشاركة موقعك مع نفسك</string>
-    <string name="status_already_sharing">يتم بالفعل مشاركة الموقع مع هذا الشخص</string>
-    <string name="status_already_requested">تم طلب المشاركة مع هذا الشخص بالفعل</string>
     <string name="contact_name_label">اسم جهة الاتصال</string>
     <string name="accept_location_request">قبول طلب الموقع</string>
     <string name="request_location">طلب الموقع</string>
-    <string name="share_invite_link">مشاركة رابط الدعوة</string>
-    <string name="share_invite_link_chooser">مشاركة دعوة FindFamily</string>
     <string name="clipboard_label">النص</string>
     <string name="me_label">أنا</string>
     <string name="missing_features_title">الميزات المطلوبة معطلة</string>

@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.library.ui.PreviewStringCapture
 import com.vayunmathur.library.wearlink.notes.WearNote
 
 /** Round watch, 454x454px class (227dp at 320dpi). */
@@ -57,7 +58,9 @@ class WearMetadataPreviews {
 /** Round-watch framing: clip Layoutlib's rectangular canvas to the watch shape. */
 @Composable
 private fun RoundPreview(content: @Composable () -> Unit) {
-    MaterialTheme {
-        Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colors.background)) { content() }
+    PreviewStringCapture {
+        MaterialTheme {
+            Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colors.background)) { content() }
+        }
     }
 }

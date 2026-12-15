@@ -40,36 +40,55 @@ fun MessageDetailsDialogContent(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState()
-    val avatarColor = Color(accountColor(accountEmail))
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp).fillMaxWidth()) {
+        MessageDetailsSheetBody(
+            accountEmail = accountEmail,
+            senderName = senderName,
+            senderEmail = senderEmail,
+            date = date,
+            folderName = folderName,
+            toEmail = toEmail,
+        )
+    }
+}
+
+@Composable
+internal fun MessageDetailsSheetBody(
+    accountEmail: String,
+    senderName: String,
+    senderEmail: String,
+    date: String,
+    folderName: String,
+    toEmail: String,
+) {
+    val avatarColor = Color(accountColor(accountEmail))
+    Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp).fillMaxWidth()) {
+        Text(
+            text = date,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.End),
+        )
+        DetailItem(label = stringResource(R.string.from_label), name = senderName, email = senderEmail, avatarColor = avatarColor)
+        DetailItem(
+            label = stringResource(R.string.to_label),
+            name = stringResource(R.string.me_label),
+            email = toEmail,
+            avatarColor = MaterialTheme.colorScheme.surfaceVariant,
+        )
+        Spacer(Modifier.height(16.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconInbox(modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(12.dp))
             Text(
-                text = date,
-                style = MaterialTheme.typography.labelSmall,
+                text = folderName,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.End),
+                modifier = Modifier.weight(1f),
             )
-            DetailItem(label = stringResource(R.string.from_label), name = senderName, email = senderEmail, avatarColor = avatarColor)
-            DetailItem(
-                label = stringResource(R.string.to_label),
-                name = stringResource(R.string.me_label),
-                email = toEmail,
-                avatarColor = MaterialTheme.colorScheme.surfaceVariant,
-            )
-            Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconInbox(modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = folderName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Spacer(Modifier.height(32.dp))
         }
+        Spacer(Modifier.height(32.dp))
     }
 }

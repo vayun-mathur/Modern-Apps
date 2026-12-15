@@ -66,6 +66,7 @@ import kotlinx.coroutines.delay
 fun K2QuizScreen(
     state: QuizUiState,
     actions: QuizActions,
+    initialCelebrating: Boolean = false,
 ) {
     val narrator = LocalNarrator.current
     val questions = state.questions
@@ -73,7 +74,7 @@ fun K2QuizScreen(
 
     val answers = rememberSaveable(questionKeys, saver = answerMapSaver()) { mutableStateMapOfAnswers() }
     var index by rememberSaveable(questionKeys) { mutableIntStateOf(0) }
-    var celebrating by remember(questionKeys) { mutableStateOf(false) }
+    var celebrating by remember(questionKeys) { mutableStateOf(initialCelebrating) }
     var wrongIndex by remember(questionKeys) { mutableIntStateOf(-1) }
 
     AppScaffold(

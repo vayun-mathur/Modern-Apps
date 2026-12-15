@@ -14,34 +14,45 @@
     <!-- AlarmRingingScreen button, all caps. “Snooze”: delay the alarm; %1$d is minutes. -->
     <string name="button_snooze">SNOOZE (<xliff:g id="snooze_minutes" example="5">%1$d</xliff:g> MIN)</string>
     <!-- AlarmSoundService foreground-notification title while an alarm is ringing; state, not an action. -->
+    <!-- STRING SCREENSHOT EXCEPTION: foreground notification title while alarm is ringing (AlarmSoundService) -->
     <string name="alarm_ringing_notification_title">Alarm is Ringing</string>
     <!-- AlarmReceiver fallback notification text when full-screen alerts are off; tap opens the alarm. -->
+    <!-- STRING SCREENSHOT EXCEPTION: system notification body when full-screen alerts are off (AlarmReceiver) -->
     <string name="alarm_missing_fullscreen_text">Tap to open \u2014 full-screen alerts off</string>
     <!-- NotificationUtils: system Settings name for the ongoing-countdown timer channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name shown only in Android system Settings -->
     <string name="channel_ongoing_timers_name">Ongoing Timers</string>
     <!-- NotificationUtils: system Settings description for ongoing timer countdowns. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description shown only in Android system Settings -->
     <string name="channel_ongoing_timers_description">Ongoing countdowns</string>
     <!-- NotificationUtils: system Settings name for the finished-timer alert channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name shown only in Android system Settings -->
     <string name="channel_completed_timers_name">Completed Timers</string>
     <!-- NotificationUtils: system Settings description; alert when a timer finishes (reaches zero). -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description shown only in Android system Settings -->
     <string name="channel_completed_timers_description">Alerts when timers finish</string>
     <!-- NotificationUtils: system Settings name for the scheduled-alarm notification channel. -->
     <string name="channel_alarms_name">Alarms</string>
     <!-- NotificationUtils: system Settings description for scheduled alarm notifications. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description shown only in Android system Settings -->
     <string name="channel_alarms_description">Scheduled alarms</string>
     <!-- NotificationUtils: silent channel name used while an alarm is already ringing/sounding. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name shown only in Android system Settings -->
     <string name="channel_alarm_playing_name">Alarm in progress</string>
     <!-- NotificationUtils: silent channel description for the currently ringing alarm. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description shown only in Android system Settings -->
     <string name="channel_alarm_playing_description">Active ringing alarm</string>
     <!-- Stopwatch tab label and stopwatch-notification title/channel name. “Stopwatch”: elapsed-time timer. -->
     <string name="channel_stopwatch_name">Stopwatch</string>
     <!-- NotificationUtils: system Settings description for the stopwatch-controls notification. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description shown only in Android system Settings -->
     <string name="channel_stopwatch_description">Stopwatch controls</string>
     <!-- StopwatchScreen lap-table header. “Laps” plural noun: recorded lap rows. -->
     <string name="header_laps">Laps</string>
     <!-- LapRow label; %1$d is the lap number, preceded by the # number sign. -->
     <string name="lap_number_format"># <xliff:g id="lap_number" example="1">%1$d</xliff:g></string>
     <!-- LapRow time under 1 minute: seconds.centiseconds; %1$d seconds, %2$02d centiseconds. -->
+    <!-- STRING SCREENSHOT EXCEPTION: numeric format with single literal '.' (litLen < 2 in PreviewStringsManifest); rendered in 5-stopwatch -->
     <string name="duration_ms_format"><xliff:g id="seconds" example="12">%1$d</xliff:g>.<xliff:g id="centiseconds" example="34">%2$02d</xliff:g></string>
     <!-- LapRow time of 1–59 minutes: minutes:seconds.centiseconds; %1$d/%2$02d/%3$02d in that order. -->
     <string name="duration_m_s_ms_format"><xliff:g id="minutes" example="1">%1$d</xliff:g>:<xliff:g id="seconds" example="23">%2$02d</xliff:g>.<xliff:g id="centiseconds" example="45">%3$02d</xliff:g></string>
@@ -52,20 +63,25 @@
     <!-- Stopwatch lap-table column. “Total”: cumulative elapsed time since the stopwatch started. -->
     <string name="header_total">Total</string>
     <!-- StopwatchScreen main display under 1 hour, M:SS; %1$d minutes, %2$02d seconds. -->
+    <!-- STRING SCREENSHOT EXCEPTION: numeric format with single literal ':' (litLen < 2 in PreviewStringsManifest); rendered in 5-stopwatch -->
     <string name="stopwatch_time_format"><xliff:g id="minutes" example="1">%1$d</xliff:g>:<xliff:g id="seconds" example="05">%2$02d</xliff:g></string>
     <!-- StopwatchScreen main display at 1+ hours, H:MM:SS; %1$d hours, %2$02d minutes/seconds. -->
     <string name="stopwatch_time_format_hms"><xliff:g id="hours" example="2">%1$d</xliff:g>:<xliff:g id="minutes" example="05">%2$02d</xliff:g>:<xliff:g id="seconds" example="09">%3$02d</xliff:g></string>
     <!-- TimerCard button on a running timer. Adds 60 seconds; keep the “+ 1:00” format. -->
     <string name="button_add_minute">+ 1:00</string>
     <!-- TimerReciever finished-timer notification title. “Finished”: the countdown reached zero. -->
+    <!-- STRING SCREENSHOT EXCEPTION: system notification title when a timer finishes (TimerReciever) -->
     <string name="timer_finished_title">Timer Finished</string>
     <!-- TimerReciever notification body; %1$s is the timer name and “has ended” means it reached zero. -->
+    <!-- STRING SCREENSHOT EXCEPTION: system notification body when a timer finishes (TimerReciever) -->
     <string name="timer_finished_text"><xliff:g id="timer_name" example="Tea">%1$s</xliff:g> has ended!</string>
     <!-- Timer/stopwatch notification action. “Pause” verb: suspend counting without resetting. -->
     <string name="action_pause">Pause</string>
     <!-- Paused timer/stopwatch notification action. “Resume” verb: continue counting. -->
+    <!-- STRING SCREENSHOT EXCEPTION: notification action button label (TimerNotification, StopwatchNotificationHelper) -->
     <string name="action_resume">Resume</string>
     <!-- Stopwatch notification action. “Lap”: record the current lap split now. -->
+    <!-- STRING SCREENSHOT EXCEPTION: notification action button label (StopwatchNotificationHelper) -->
     <string name="action_lap">Lap</string>
     <!-- NewTimerDialog title. “New Timer”: create a new countdown timer. -->
     <string name="label_new_timer">New Timer</string>
@@ -82,14 +98,17 @@
     <!-- 12-hour clock suffix on clock/world-clock for 12:00–23:59. Keep the PM abbreviation. -->
     <string name="time_pm">PM</string>
     <!-- MainActivity permission prompt button: grant the notification permission. -->
+    <!-- STRING SCREENSHOT EXCEPTION: passed to AppPermissionsSpec.title which AppPermissionsGate ignores (never rendered in UI) -->
     <string name="grant_notifications_permission">Grant Notifications Permission</string>
     <!-- FullscreenRevokedBanner: full-screen alarms are turned off (Android 14+ permission). -->
     <string name="alarm_fullscreen_revoked">Full-screen alarms are off</string>
     <!-- FullscreenRevokedBanner button: open the full-screen-intent Settings page. -->
     <string name="action_open_settings">Open settings</string>
     <!-- Widget picker/manifest label. “Analog clock”: dial-face widget, not a digital one. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest widget receiver label for the system widget picker -->
     <string name="analog_clock_widget_label">Analog Clock</string>
     <!-- Widget picker description in analog_clock_widget_info.xml; tapping opens the Clock app. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description in analog_clock_widget_info.xml -->
     <string name="analog_clock_widget_description">Analog clock \u2014 tap to open</string>
     <!-- Alarm screens' top-bar/settings title: settings that apply to alarms. -->
     <string name="alarm_settings">Alarm settings</string>
@@ -174,5 +193,6 @@
     <!-- SelectTimeZonesDialog search-field label. “Search”: the city search box (label/noun). -->
     <string name="search">Search</string>
     <!-- StopwatchNotificationHelper notification action. “Stop” verb: stop the stopwatch counting. -->
+    <!-- STRING SCREENSHOT EXCEPTION: notification action button label (StopwatchNotificationHelper) -->
     <string name="stop">Stop</string>
 </resources>

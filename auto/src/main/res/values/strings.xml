@@ -59,6 +59,7 @@
     <!-- SessionCard: frames/acks value. %1$d frames sent, %2$d acks seen. -->
     <string name="session_frames_value"><xliff:g example="120" id="frames">%1$d</xliff:g> / <xliff:g example="118" id="acks">%2$d</xliff:g></string>
     <!-- SessionCard/AudioRow: shared numeric count value for session statistics. %1$d is the count. -->
+    <!-- STRING SCREENSHOT EXCEPTION: bare integer format placeholder (%1$d) has no literal characters for red-box matching -->
     <string name="session_stat_value"><xliff:g example="3" id="count">%1$d</xliff:g></string>
     <!-- SessionCard: row label counting frame/ack sequence mismatches. -->
     <string name="session_ack_mismatch">Ack mismatches</string>
@@ -222,8 +223,10 @@
     <string name="pairing_role_missing">No projection role (mirroring only)</string>
 
     <!-- ProjectionNotification/MusicCaptureService: notification channel name for projection. "Projection" here means screen projection to the car, not a forecast. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in system notification settings -->
     <string name="projection_channel">Projection</string>
     <!-- ProjectionNotification: foreground notification text while projecting to a car. -->
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification title shown in Android system notification shade -->
     <string name="projection_running">Connected to a car</string>
 
     <!-- PinnedAppsScreen/LauncherHomeGrid: empty-state text when no car apps are installed. -->
@@ -278,6 +281,7 @@
     <!-- MusicCaptureCard: error/status when the music-capture permission was denied. -->
     <string name="music_capture_denied">Permission denied</string>
     <!-- MusicCaptureService: foreground notification text while sending music to the car. -->
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification title shown in Android system notification shade -->
     <string name="music_capture_notification">Sending music to the car</string>
 
     <!-- MicPermissionCard: heading for the car microphone section. -->

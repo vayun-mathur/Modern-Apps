@@ -51,19 +51,30 @@ fun WatchDeviceCard(
                     )
                 },
                 supportingContent = {
-                    Text(
-                        if (watchLocation == null) {
-                            stringResource(R.string.watch_device_no_location)
-                        } else {
-                            val age = watchLocationAgeLabel(watchLocation.updatedAtMillis, System.currentTimeMillis())
-                            val battery = if (watchLocation.batteryPercent >= 0) {
-                                " · " + stringResource(R.string.watch_device_battery, watchLocation.batteryPercent)
-                            } else ""
-                            stringResource(R.string.watch_device_location, age) + battery
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (watchLocation == null) {
+                        Text(
+                            stringResource(R.string.watch_device_no_location),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    } else {
+                        val age = watchLocationAgeLabel(watchLocation.updatedAtMillis, System.currentTimeMillis())
+                        Row {
+                            Text(
+                                stringResource(R.string.watch_device_location, age),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (watchLocation.batteryPercent >= 0) {
+                                Text(" · ", maxLines = 1)
+                                Text(
+                                    stringResource(R.string.watch_device_battery, watchLocation.batteryPercent),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
                 },
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

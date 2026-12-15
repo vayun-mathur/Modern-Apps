@@ -1,6 +1,7 @@
 package com.vayunmathur.games.solitaire.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,18 +36,34 @@ fun WinOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         ) {
-            Text(
-                "${stringResource(R.string.time)}: ${formatDuration(elapsedSeconds)}",
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                "${stringResource(R.string.moves)}: $moveCount",
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row {
+                Text(
+                    stringResource(R.string.time),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    ": ${formatDuration(elapsedSeconds)}",
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row {
+                Text(
+                    stringResource(R.string.moves),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    ": $moveCount",
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

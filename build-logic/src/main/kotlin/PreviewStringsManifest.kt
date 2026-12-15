@@ -58,15 +58,20 @@ object PreviewStringsManifest {
         if (patterns.isEmpty()) return 0
 
         val exactIndex = patterns.filter { it.exact != null }.groupBy { it.exact!! }
+        val lowerIndex = patterns.filter { it.exact != null && it.exact.length >= 3 }
+            .groupBy { it.exact!!.lowercase() }
         val regexPatterns = patterns.filter { it.regex != null }.sortedByDescending { it.literalLen }
         val previewReachable = computePreviewReachable(mainSrcDir, previewSrcDir)
 
         val byKey = sortedMapOf<String, MutableList<ShotHit>>()
         for (rs in renderedShots) {
-            val tsv = File(captureDir, "${rs.functionName}.tsv")
-            if (!tsv.isFile) continue
+            val mainTsv = File(captureDir, "${rs.functionName}.tsv")
+            val popupTsv = File(captureDir, "${rs.functionName}.popup.tsv")
+            if (!mainTsv.isFile && !popupTsv.isFile) continue
             val dims = pngDimensions(rs.pngFile) ?: continue
-            val nodes = readTsv(tsv, dims[0], dims[1])
+            val nodes = ArrayList<CaptureNode>()
+            if (popupTsv.isFile) nodes.addAll(readTsv(popupTsv, dims[0], dims[1]))
+            if (mainTsv.isFile) nodes.addAll(readTsv(mainTsv, dims[0], dims[1]))
             if (nodes.isEmpty()) continue
             val reachable = previewReachable[rs.functionName].orEmpty()
 
@@ -76,6 +81,7 @@ object PreviewStringsManifest {
 
             for (node in orderedNodes) {
                 val exactCandidates = exactIndex[node.text]
+                    ?: if (node.text.length >= 3) lowerIndex[node.text.lowercase()] else null
                 if (!exactCandidates.isNullOrEmpty()) {
                     val chosen = pickCandidates(exactCandidates, reachable)
                     for (pat in chosen) {
@@ -191,8 +197,10 @@ object PreviewStringsManifest {
         return out
     }
 
+    private val WHITESPACE_RUN = Regex("\\s+")
+
     private fun addPattern(out: MutableList<StringPattern>, name: String, display: String) {
-        val clean = display.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim()
+        val clean = WHITESPACE_RUN.replace(display, " ").trim()
         if (clean.isEmpty()) return
         val specs = FORMAT_SPEC.findAll(clean).filter { it.value != "%%" }.toList()
         if (specs.isEmpty()) {

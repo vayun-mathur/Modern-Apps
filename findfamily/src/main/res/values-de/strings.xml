@@ -74,12 +74,6 @@
     <string name="expiry_2_days">2 Tage</string>
     <string name="expiry_1_week">1 Woche</string>
     <string name="add_person_title">Person hinzufügen</string>
-    <string name="your_findfamily_id">Deine FindFamily ID</string>
-    <string name="contact_findfamily_id">Kontakt\'s FindFamily ID</string>
-    <string name="status_awaiting_request">Diese Person hat deinen Standort angefragt</string>
-    <string name="status_cannot_share_self">Sie können Standorte nicht mit sich selbst teilen</string>
-    <string name="status_already_sharing">Teile Standort schon mit dieser Person</string>
-    <string name="status_already_requested">Schon angefragt mit dieser Person zu teilen</string>
     <string name="contact_name_label">Kontakt\'s Name</string>
     <string name="accept_location_request">Standortanfrage annehmen</string>
     <string name="request_location">Standort anfragen</string>

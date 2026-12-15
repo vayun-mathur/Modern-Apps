@@ -67,6 +67,84 @@ fun RcsRegistrationScreen(
     var probeRuns by remember { mutableIntStateOf(0) }
     var probing by remember { androidx.compose.runtime.mutableStateOf(false) }
 
+    val lastUrl = RcsProvisioning.lastConfigServerUrl
+    val mediaState by produceState<String?>(initialValue = null, transportState, probeRuns) {
+        value = withContext(Dispatchers.IO) {
+            if (!RcsFeature.enabled) return@withContext null
+            val listen = if (RcsMsrpListen.isListening()) {
+                "listening ${RcsMsrpListen.listenIp()}:${RcsMsrpListen.listenPort()}"
+            } else {
+                "not listening (active-only)"
+            }
+            val tls = runCatching {
+                RcsMsrpTls.ensureIdentity(context)?.fingerprint
+            }.getOrNull()
+            "MSRP: $listen\nTLS identity: ${tls ?: "unavailable (plaintext only)"}"
+        }
+    }
+
+    RcsRegistrationContent(
+        transportState = transportState,
+        provisioningState = provisioningState,
+        activeLeg = RcsSipTransport.activeLeg,
+        probing = probing,
+        lastUrl = lastUrl,
+        probeRuns = probeRuns,
+        mediaState = mediaState,
+        onBack = onBack,
+        onRetry = {
+            scope.launch {
+                probing = true
+                try {
+                    withContext(Dispatchers.IO) {
+                        RcsProvisioning.probe(context)
+                        RcsSipTransport.ensureRegistered(context)
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (error: Throwable) {
+                    Log.status("RcsRegistrationScreen", "RCS retry failed", error)
+                    AppMessages.show(rcsNotAvailableMessage)
+                } finally {
+                    probing = false
+                }
+            }
+        },
+        onProbe = {
+            scope.launch {
+                probing = true
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val url = RcsProvisioning.lastConfigServerUrl
+                        val httpOk = url != null &&
+                            RcsProvisioning.entitlementCheck(url)
+                        httpOk || RcsCapabilityExchange.uceAvailable
+                    }.getOrDefault(false)
+                }
+                probing = false
+                probeRuns++
+                AppMessages.show(
+                    if (ok) rcsAvailableMessage
+                    else rcsNotAvailableMessage,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+internal fun RcsRegistrationContent(
+    transportState: RcsRegistrationState,
+    provisioningState: RcsRegistrationState,
+    activeLeg: String,
+    probing: Boolean,
+    lastUrl: String?,
+    probeRuns: Int,
+    mediaState: String?,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    onProbe: () -> Unit,
+) {
     DetailScaffold(
         title = stringResource(R.string.rcs_status_title),
         onNavigateBack = onBack,
@@ -88,7 +166,7 @@ fun RcsRegistrationScreen(
                             Text("Transport", fontWeight = FontWeight.SemiBold)
                         },
                         supportingContent = {
-                            Text(RcsSipTransport.activeLeg)
+                            Text(activeLeg)
                         },
                     )
                 }
@@ -100,49 +178,14 @@ fun RcsRegistrationScreen(
                 ) {
                     Button(
                         enabled = !probing,
-                        onClick = {
-                            scope.launch {
-                                probing = true
-                                try {
-                                    withContext(Dispatchers.IO) {
-                                        RcsProvisioning.probe(context)
-                                        RcsSipTransport.ensureRegistered(context)
-                                    }
-                                } catch (ce: CancellationException) {
-                                    throw ce
-                                } catch (error: Throwable) {
-                                    Log.status("RcsRegistrationScreen", "RCS retry failed", error)
-                                    AppMessages.show(rcsNotAvailableMessage)
-                                } finally {
-                                    probing = false
-                                }
-                            }
-                        },
+                        onClick = onRetry,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(stringResource(R.string.rcs_retry))
                     }
                     OutlinedButton(
                         enabled = !probing,
-                        onClick = {
-                            scope.launch {
-                                probing = true
-                                val ok = withContext(Dispatchers.IO) {
-                                    runCatching {
-                                        val url = RcsProvisioning.lastConfigServerUrl
-                                        val httpOk = url != null &&
-                                            RcsProvisioning.entitlementCheck(url)
-                                        httpOk || RcsCapabilityExchange.uceAvailable
-                                    }.getOrDefault(false)
-                                }
-                                probing = false
-                                probeRuns++
-                                AppMessages.show(
-                                    if (ok) rcsAvailableMessage
-                                    else rcsNotAvailableMessage,
-                                )
-                            }
-                        },
+                        onClick = onProbe,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(stringResource(R.string.rcs_probe))
@@ -155,8 +198,6 @@ fun RcsRegistrationScreen(
             Text(stringResource(R.string.rcs_provisioning))
         }
 
-        // Last-known carrier config URL (null = never probed).
-        val lastUrl = RcsProvisioning.lastConfigServerUrl
         if (lastUrl != null || probeRuns > 0) {
             Spacer(Modifier.height(8.dp))
             Text(
@@ -170,22 +211,6 @@ fun RcsRegistrationScreen(
             )
         }
 
-        // Media transport diagnostics (§6.2): IMS-PDN listen state + TLS
-        // identity fingerprint for manual verification.
-        val mediaState by produceState<String?>(initialValue = null, transportState, probeRuns) {
-            value = withContext(Dispatchers.IO) {
-                if (!RcsFeature.enabled) return@withContext null
-                val listen = if (RcsMsrpListen.isListening()) {
-                    "listening ${RcsMsrpListen.listenIp()}:${RcsMsrpListen.listenPort()}"
-                } else {
-                    "not listening (active-only)"
-                }
-                val tls = runCatching {
-                    RcsMsrpTls.ensureIdentity(context)?.fingerprint
-                }.getOrNull()
-                "MSRP: $listen\nTLS identity: ${tls ?: "unavailable (plaintext only)"}"
-            }
-        }
         mediaState?.let { diagnostics ->
             Spacer(Modifier.height(8.dp))
             Text(
@@ -196,7 +221,6 @@ fun RcsRegistrationScreen(
         }
 
         Spacer(Modifier.height(8.dp))
-        // Back navigation is the scaffold's navigate-back affordance (onNavigateBack above).
     }
 }
 

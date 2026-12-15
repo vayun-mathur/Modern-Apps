@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -80,7 +81,10 @@ fun PasswordTotpCard(password: Password, now: () -> Long, onCopy: (String) -> Un
                     Box(contentAlignment = Alignment.Center) {
                         IconButton(
                             onClick = { onCopy(currentCode) },
-                            modifier = Modifier.semantics { onClick(label = copyTotpLabel, action = null) },
+                            modifier = Modifier.semantics {
+                                contentDescription = copyTotpLabel
+                                onClick(label = copyTotpLabel, action = null)
+                            },
                         ) {
                             IconCopy()
                         }

@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -115,6 +117,7 @@ internal fun FeedContent(
     onOpenSaved: () -> Unit,
     onOpenStory: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    chipListState: LazyListState = rememberLazyListState(),
 ) {
     val searching = searchQuery.isNotBlank()
     val shownStories = if (searching) searchStories else stories
@@ -140,6 +143,7 @@ internal fun FeedContent(
             ExpandVisibility(visible = !searching) {
                 // Category chips (single-select, "All" = no category filter).
                 LazyRow(
+                    state = chipListState,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {

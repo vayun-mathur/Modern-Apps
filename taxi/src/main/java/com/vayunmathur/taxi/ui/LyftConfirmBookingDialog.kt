@@ -28,6 +28,7 @@ fun LyftConfirmBookingDialog(
     account: ChargeAccount?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    dryRun: Boolean = !LyftProvider.BOOKING_LIVE,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -52,7 +53,7 @@ fun LyftConfirmBookingDialog(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (!LyftProvider.BOOKING_LIVE) {
+                if (dryRun) {
                     Spacer(Modifier.size(4.dp))
                     Text(
                         stringResource(R.string.booking_dry_run_notice),
@@ -66,7 +67,7 @@ fun LyftConfirmBookingDialog(
             TextButton(onClick = onConfirm) {
                 Text(
                     stringResource(R.string.book),
-                    color = if (LyftProvider.BOOKING_LIVE) {
+                    color = if (!dryRun) {
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.primary

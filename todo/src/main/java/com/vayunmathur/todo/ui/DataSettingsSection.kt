@@ -48,11 +48,8 @@ fun DataSettingsSection(viewModel: TodoViewModel, onOpenImportConfirm: () -> Uni
         }
     }
 
-    Row(Modifier.padding(horizontal = 16.dp)) { TodoBackupButtons() }
-    SettingsRow(
-        title = stringResource(R.string.import_tasks),
-        supportingText = stringResource(R.string.import_summary),
-        onClick = {
+    DataSettingsContent(
+        onImport = {
             try {
                 importLauncher.launch(arrayOf("text/*", "application/octet-stream"))
             } catch (e: ActivityNotFoundException) {
@@ -60,18 +57,34 @@ fun DataSettingsSection(viewModel: TodoViewModel, onOpenImportConfirm: () -> Uni
                 messenger.show(noFilePicker)
             }
         },
+        onExport = { format ->
+            try {
+                launchers.getValue(format).launch("tasks.${format.extension}")
+            } catch (e: ActivityNotFoundException) {
+                Log.error(TAG, "document picker not found for export", e)
+                messenger.show(noFilePicker)
+            }
+        },
+        backupButtons = { Row(Modifier.padding(horizontal = 16.dp)) { TodoBackupButtons() } },
+    )
+}
+
+@Composable
+internal fun DataSettingsContent(
+    onImport: () -> Unit,
+    onExport: (ExportFormat) -> Unit,
+    backupButtons: @Composable () -> Unit = {},
+) {
+    backupButtons()
+    SettingsRow(
+        title = stringResource(R.string.import_tasks),
+        supportingText = stringResource(R.string.import_summary),
+        onClick = onImport,
     )
     ExportFormat.entries.forEach { format ->
         SettingsRow(
             title = stringResource(exportLabel(format)),
-            onClick = {
-                try {
-                    launchers.getValue(format).launch("tasks.${format.extension}")
-                } catch (e: ActivityNotFoundException) {
-                    Log.error(TAG, "document picker not found for export", e)
-                    messenger.show(noFilePicker)
-                }
-            },
+            onClick = { onExport(format) },
         )
     }
 }

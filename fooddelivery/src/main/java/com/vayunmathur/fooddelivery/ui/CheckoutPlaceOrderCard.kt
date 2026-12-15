@@ -37,7 +37,7 @@ fun CheckoutPlaceOrderCard(
     fetchingPrices: Boolean,
     payTotal: Double?,
     onPayingChange: (Boolean) -> Unit,
-    paymentSheet: PaymentSheet,
+    paymentSheet: PaymentSheet? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -46,6 +46,7 @@ fun CheckoutPlaceOrderCard(
         Column(Modifier.padding(16.dp)) {
             Button(
                 onClick = {
+                    val sheet = paymentSheet ?: return@Button
                     val response = checkoutResponse ?: return@Button
                     val secret = response.clientSecret.takeIf { it.isNotBlank() } ?: return@Button
                     onPayingChange(true)
@@ -70,7 +71,7 @@ fun CheckoutPlaceOrderCard(
                                 savedAtMs = System.currentTimeMillis(),
                             ),
                         )
-                        paymentSheet.presentWithPaymentIntent(
+                        sheet.presentWithPaymentIntent(
                             secret,
                             PaymentSheet.Configuration(
                                 merchantDisplayName = merchantName ?: "Food Delivery",

@@ -6,21 +6,26 @@ import android.net.Uri
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.SettingsDivider
+import com.vayunmathur.library.ui.SettingsFooter
 import com.vayunmathur.library.ui.SettingsMenuRow
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.passwords.R
+import com.vayunmathur.passwords.platform.KdbxSyncUiState
 import com.vayunmathur.passwords.sync.KdbxPasswordHelper
 import com.vayunmathur.passwords.sync.KdbxSyncScheduler
 import com.vayunmathur.passwords.sync.KdbxSyncSettings
@@ -51,8 +56,6 @@ fun KdbxSyncSection(
     // Re-read on every recomposition: the vault-password route writes it, and the
     // settings page must show the saved state when that destination pops.
     val passwordSaved = KdbxPasswordHelper(context).isKeyGenerated()
-    val chooseFileLabel = stringResource(R.string.sync_choose_file)
-    val createFileLabel = stringResource(R.string.sync_create_file)
 
     fun persistPermission(uri: Uri) {
         runCatching {
@@ -71,28 +74,79 @@ fun KdbxSyncSection(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri -> uri?.let(::persistPermission) }
 
+    val lastSyncText = if (lastSync == 0L) null else formatSyncTimestamp(context, lastSync)
+    val quarantineAtText = if (quarantineAt == 0L) null else formatSyncTimestamp(context, quarantineAt)
+
+    KdbxSyncSection(
+        state = KdbxSyncUiState(
+            enabled = enabled,
+            documentUri = documentUri,
+            lastSyncText = lastSyncText,
+            status = status,
+            error = error,
+            quarantine = quarantine,
+            quarantineAtText = quarantineAtText,
+            passwordSaved = passwordSaved,
+        ),
+        onToggleEnabled = { checked ->
+            scope.launch {
+                KdbxSyncSettings.setEnabled(context, checked)
+                if (checked) {
+                    KdbxSyncScheduler.schedulePeriodic(context)
+                    KdbxSyncScheduler.syncNow(context)
+                } else {
+                    KdbxSyncScheduler.cancel(context)
+                }
+            }
+        },
+        onChooseFile = {
+            try {
+                openLauncher.launch(arrayOf("application/octet-stream", "application/x-keepass", "*/*"))
+            } catch (expected: ActivityNotFoundException) {
+                Log.error(KDBX_SYNC_SECTION_TAG, "No file picker available for KDBX sync", expected)
+                messenger.show(filePickerUnavailable)
+            }
+        },
+        onCreateFile = {
+            try {
+                createLauncher.launch("passwords.kdbx")
+            } catch (expected: ActivityNotFoundException) {
+                Log.error(KDBX_SYNC_SECTION_TAG, "No file picker available for KDBX sync", expected)
+                messenger.show(filePickerUnavailable)
+            }
+        },
+        onOpenVaultPassword = onOpenVaultPassword,
+        onOpenResolveQuarantine = onOpenResolveQuarantine,
+        onSyncNow = { KdbxSyncScheduler.syncNow(context) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun KdbxSyncSection(
+    state: KdbxSyncUiState,
+    onToggleEnabled: (Boolean) -> Unit = {},
+    onChooseFile: () -> Unit = {},
+    onCreateFile: () -> Unit = {},
+    onOpenVaultPassword: () -> Unit = {},
+    onOpenResolveQuarantine: (String) -> Unit = {},
+    onSyncNow: () -> Unit = {},
+) {
+    val chooseFileLabel = stringResource(R.string.sync_choose_file)
+    val createFileLabel = stringResource(R.string.sync_create_file)
+
     SettingsSection(title = stringResource(R.string.sync_section)) {
         SettingsSwitchRow(
             title = stringResource(R.string.sync_enable),
             supportingText = stringResource(R.string.sync_enable_description),
-            checked = enabled,
-            onCheckedChange = { checked ->
-                scope.launch {
-                    KdbxSyncSettings.setEnabled(context, checked)
-                    if (checked) {
-                        KdbxSyncScheduler.schedulePeriodic(context)
-                        KdbxSyncScheduler.syncNow(context)
-                    } else {
-                        KdbxSyncScheduler.cancel(context)
-                    }
-                }
-            },
+            checked = state.enabled,
+            onCheckedChange = onToggleEnabled,
         )
         SettingsDivider()
 
         SettingsMenuRow(
             title = stringResource(R.string.sync_file),
-            supportingText = documentUri.ifBlank { stringResource(R.string.sync_file_none) },
+            supportingText = state.documentUri.ifBlank { stringResource(R.string.sync_file_none) },
             items = listOf(FileAction.CHOOSE, FileAction.CREATE),
             itemLabel = { action ->
                 when (action) {
@@ -101,15 +155,9 @@ fun KdbxSyncSection(
                 }
             },
             onItemClick = { action ->
-                try {
-                    when (action) {
-                        FileAction.CHOOSE ->
-                            openLauncher.launch(arrayOf("application/octet-stream", "application/x-keepass", "*/*"))
-                        FileAction.CREATE -> createLauncher.launch("passwords.kdbx")
-                    }
-                } catch (expected: ActivityNotFoundException) {
-                    Log.error(KDBX_SYNC_SECTION_TAG, "No file picker available for KDBX sync", expected)
-                    messenger.show(filePickerUnavailable)
+                when (action) {
+                    FileAction.CHOOSE -> onChooseFile()
+                    FileAction.CREATE -> onCreateFile()
                 }
             },
         )
@@ -118,7 +166,7 @@ fun KdbxSyncSection(
         SettingsRow(
             title = stringResource(R.string.sync_vault_password),
             supportingText = stringResource(
-                if (passwordSaved) R.string.saved else R.string.sync_vault_password_unset,
+                if (state.passwordSaved) R.string.saved else R.string.sync_vault_password_unset,
             ),
             onClick = onOpenVaultPassword,
         )
@@ -126,63 +174,59 @@ fun KdbxSyncSection(
 
         SettingsRow(
             title = stringResource(R.string.sync_last),
-            supportingText = syncStatusText(lastSync, status, error),
+            supportingText = state.lastSyncText ?: stringResource(R.string.sync_never),
         )
+        syncErrorText(state.status, state.error)?.let { message ->
+            SettingsFooter(
+                text = message,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            )
+        }
         SettingsDivider()
 
-        if (status == KdbxSyncSettings.STATUS_QUARANTINED) {
+        if (state.status == KdbxSyncSettings.STATUS_QUARANTINED) {
             QuarantineSection(
-                quarantinedAt = quarantineAt,
-                onResolveKeepFile = { onOpenResolveQuarantine(quarantine) },
+                quarantinedAtText = state.quarantineAtText,
+                onResolveKeepFile = { onOpenResolveQuarantine(state.quarantine) },
             )
             SettingsDivider()
         }
 
         SettingsRow(
             title = stringResource(R.string.sync_now),
-            enabled = enabled,
-            onClick = { KdbxSyncScheduler.syncNow(context) },
+            enabled = state.enabled,
+            onClick = onSyncNow,
         )
     }
-
 }
 
 private enum class FileAction { CHOOSE, CREATE }
 
+private fun formatSyncTimestamp(context: android.content.Context, epochMs: Long): String =
+    DateFormat.getMediumDateFormat(context).format(Date(epochMs)) + " " +
+        DateFormat.getTimeFormat(context).format(Date(epochMs))
+
 @Composable
-private fun syncStatusText(lastSync: Long, status: String, error: String): String {
-    val context = LocalContext.current
-    val whenText = if (lastSync == 0L) {
-        stringResource(R.string.sync_never)
-    } else {
-        DateFormat.getMediumDateFormat(context).format(Date(lastSync)) + " " +
-            DateFormat.getTimeFormat(context).format(Date(lastSync))
-    }
-    if (status != KdbxSyncSettings.STATUS_ERROR && status != KdbxSyncSettings.STATUS_QUARANTINED) return whenText
+private fun syncErrorText(status: String, error: String): String? {
     if (status == KdbxSyncSettings.STATUS_QUARANTINED) {
-        return "$whenText\n${stringResource(R.string.sync_error_quarantined)}"
+        return stringResource(R.string.sync_error_quarantined)
     }
-    val reason = when (error) {
+    if (status != KdbxSyncSettings.STATUS_ERROR) return null
+    return when (error) {
         "file_missing" -> stringResource(R.string.sync_error_file_missing)
         "wrong_password" -> stringResource(R.string.sync_error_wrong_password)
         "verify_failed" -> stringResource(R.string.sync_error_verify_failed)
         else -> stringResource(R.string.sync_error_generic, error)
     }
-    return "$whenText\n$reason"
 }
 
 @Composable
 private fun QuarantineSection(
-    quarantinedAt: Long,
+    quarantinedAtText: String?,
     onResolveKeepFile: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val supporting = if (quarantinedAt == 0L) {
-        null
-    } else {
-        val whenText = DateFormat.getMediumDateFormat(context).format(Date(quarantinedAt)) + " " +
-            DateFormat.getTimeFormat(context).format(Date(quarantinedAt))
-        stringResource(R.string.sync_quarantine_description, whenText)
+    val supporting = quarantinedAtText?.let {
+        stringResource(R.string.sync_quarantine_description, it)
     }
 
     SettingsRow(

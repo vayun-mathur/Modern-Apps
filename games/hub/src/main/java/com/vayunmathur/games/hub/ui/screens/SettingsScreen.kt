@@ -13,19 +13,32 @@ import com.vayunmathur.library.util.NavBackStack
 fun SettingsScreen(
     viewModel: GameHubViewModel,
     backStack: NavBackStack<MainRoute>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+) {
+    SettingsScreen(
+        onNavigateBack = { backStack.pop() },
+        onClearAllData = { viewModel.clearAllData() },
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun SettingsScreen(
+    onNavigateBack: () -> Unit,
+    onClearAllData: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     SettingsPage(
         title = stringResource(R.string.settings),
         modifier = modifier,
-        onNavigateBack = { backStack.pop() },
+        onNavigateBack = onNavigateBack,
     ) {
         Section(stringResource(R.string.data)) {
             DestructiveAction(
                 title = stringResource(R.string.clear_cache),
                 confirmMessage = stringResource(R.string.this_will_delete_all_cached_games_achiev),
                 confirmLabel = stringResource(R.string.clear),
-                onConfirm = { viewModel.clearAllData() },
+                onConfirm = onClearAllData,
             )
         }
     }

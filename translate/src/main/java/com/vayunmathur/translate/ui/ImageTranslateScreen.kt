@@ -211,56 +211,65 @@ fun ImageTranslateScreen(
                     )
                 }
             }
-            failed -> {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = stringResource(R.string.could_not_read_image),
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                    TextButton(onClick = onPickAnother) {
-                        Text(
-                            text = stringResource(R.string.pick_another_image),
-                            color = Color.White,
-                        )
-                    }
-                }
-                IconButton(
-                    onClick = onBack,
-                    modifier =
-                        Modifier
-                            .statusBarsPadding()
-                            .padding(8.dp)
-                            .background(Color(0x99000000), RoundedCornerShape(24.dp)),
-                ) {
-                    IconBack(tint = Color.White)
-                }
-            }
-            else -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.loading),
-                        color = Color.White,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
-                IconButton(
-                    onClick = onBack,
-                    modifier =
-                        Modifier
-                            .statusBarsPadding()
-                            .padding(8.dp)
-                            .background(Color(0x99000000), RoundedCornerShape(24.dp)),
-                ) {
-                    IconBack(tint = Color.White)
-                }
+            failed -> ImageTranslateFailedStage(onBack = onBack, onPickAnother = onPickAnother)
+            else -> ImageTranslateLoadingStage(onBack = onBack)
+        }
+    }
+}
+
+@Composable
+internal fun ImageTranslateFailedStage(
+    onBack: () -> Unit,
+    onPickAnother: () -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.could_not_read_image),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            TextButton(onClick = onPickAnother) {
+                Text(
+                    text = stringResource(R.string.pick_another_image),
+                    color = Color.White,
+                )
             }
         }
+        ImageTranslateBackButton(onBack)
+    }
+}
+
+@Composable
+internal fun ImageTranslateLoadingStage(onBack: () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(R.string.loading),
+                color = Color.White,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        ImageTranslateBackButton(onBack)
+    }
+}
+
+@Composable
+private fun ImageTranslateBackButton(onBack: () -> Unit) {
+    IconButton(
+        onClick = onBack,
+        modifier =
+            Modifier
+                .statusBarsPadding()
+                .padding(8.dp)
+                .background(Color(0x99000000), RoundedCornerShape(24.dp)),
+    ) {
+        IconBack(tint = Color.White)
     }
 }
 

@@ -1,5 +1,6 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Manifest android:label / launcher + top bar: app name; chess = the board game, not a chest. Proper noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label; never rendered inside app Compose UI -->
     <string name="app_name">Chess</string>
     <!-- NewGameDialog (ChessGameScreens): dialog title to start a fresh Human-vs-AI chess game. Verb phrase -->
     <string name="start_new_game">Start New Game</string>
@@ -67,16 +68,22 @@
     <!-- BoardGrid TalkBack: empty board square; board = 64-square chessboard, square = one cell such as e4, not shape/plaza. %1$s=square -->
     <string name="square_empty"><xliff:g id="square" example="e4">%1$s</xliff:g>, empty</string>
     <!-- BoardGrid TalkBack: square state the selected piece may legally move to; move = chess move, not relocation. Lowercase phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on board squares; never rendered visually -->
     <string name="square_state_legal_move">legal move</string>
     <!-- BoardGrid TalkBack: square state that can capture = take an opponent chess piece, not record/photo. Lowercase phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on board squares; never rendered visually -->
     <string name="square_state_capture">can capture</string>
     <!-- BoardGrid TalkBack: square was part of previous chess move; last = most recent, not final ever. Lowercase phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on board squares; never rendered visually -->
     <string name="square_state_last_move">last move</string>
     <!-- BoardGrid TalkBack: king square in check = king under attack, not verified/ticked. Chess sense, lowercase phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on board squares; never rendered visually -->
     <string name="square_state_check">in check</string>
     <!-- BoardGrid TalkBack: double-tap action selecting the piece on a square; select = choose piece to move. Verb -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel on board squares; never rendered visually -->
     <string name="square_action_select">Select</string>
     <!-- BoardGrid TalkBack: double-tap action moving selected piece to this square; move = chess move to a board cell. Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel on board squares; never rendered visually -->
     <string name="square_action_move_here">Move here</string>
 
     <!-- MainActivity bottom bar: tab for local/AI play without internet; offline = on-device play, not app being down. Noun phrase -->
@@ -105,6 +112,7 @@
     <!-- ChessLearnScreens stage-complete dialog: button returning to Learn/main menu. Menu = app menu, not food menu. Verb phrase -->
     <string name="learn_back_to_menu">Back to menu</string>
     <!-- ChessLearnScreens stage card: completed/total Learn levels with stars. Progress = levels done. %1$d=done, %2$d=total -->
+    <!-- STRING SCREENSHOT EXCEPTION: format string "%1$d/%2$d" has only 1 literal char, below PreviewStringsManifest's 2-char regex threshold -->
     <string name="learn_progress"><xliff:g id="done" example="3">%1$d</xliff:g>/<xliff:g id="total" example="5">%2$d</xliff:g></string>
     <!-- ChessLearnScreens TalkBack: incomplete Learn level button; level = lesson step, not difficulty or floor. %1$d=1-based level -->
     <string name="learn_level_description">Level <xliff:g id="level" example="2">%1$d</xliff:g></string>
@@ -190,6 +198,7 @@
     <!-- OnlineChessViewModel error: Lichess login failed; sign-in = account authentication, failed = did not complete. Sentence -->
     <string name="online_sign_in_failed">Sign-in failed. Try again.</string>
     <!-- ChessOnlineScreens game title: opponent = the other Lichess chess player (bare username shown as title), not a personal enemy. %1$s=username -->
+    <!-- STRING SCREENSHOT EXCEPTION: bare "%1$s" placeholder has 0 literal chars, below PreviewStringsManifest's 2-char regex threshold -->
     <string name="online_opponent"><xliff:g id="username" example="alice">%1$s</xliff:g></string>
     <!-- Dialogs/online confirms (ChessGameScreens, PawnPromotionDialog, ChessOnlineScreens): dismiss without applying; cancel = close dialog, not cancel a subscription. Verb -->
     <string name="cancel">Cancel</string>

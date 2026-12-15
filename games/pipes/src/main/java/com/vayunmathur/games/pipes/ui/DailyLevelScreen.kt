@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.pipes.R
 import com.vayunmathur.games.pipes.Route
+import com.vayunmathur.games.pipes.data.LevelData
 import com.vayunmathur.games.pipes.platform.PipesViewModel
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
@@ -45,6 +46,7 @@ import com.vayunmathur.library.ui.WindowWidthClass
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.currentWindowWidthClass
 import com.vayunmathur.library.ui.paneContentMargin
+import com.vayunmathur.library.util.LevelStats
 import com.vayunmathur.library.util.NavBackStack
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +57,23 @@ fun DailyLevelScreen(
 ) {
     val dailyPack by viewModel.dailyPack.collectAsState()
     val dailyStats by viewModel.dailyStats.collectAsState()
+    LaunchedEffect(Unit) { viewModel.refreshDaily() }
+    DailyLevelScreen(
+        levels = dailyPack?.levels,
+        dailyStats = dailyStats,
+        onBack = { backStack.pop() },
+        onOpenLevel = { index -> backStack.add(Route.DailyGame(index)) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DailyLevelScreen(
+    levels: List<LevelData>?,
+    dailyStats: Map<String, LevelStats>,
+    onBack: () -> Unit,
+    onOpenLevel: (Int) -> Unit,
+) {
     val widthClass = currentWindowWidthClass()
     val cellMinWidth =
         when (widthClass) {
@@ -68,14 +87,13 @@ fun DailyLevelScreen(
             WindowWidthClass.Medium -> DAILY_GRID_SPACING_MEDIUM_DP.dp
             WindowWidthClass.Expanded -> DAILY_GRID_SPACING_EXPANDED_DP.dp
         }
-    LaunchedEffect(Unit) { viewModel.refreshDaily() }
     AppScaffold(
         title = stringResource(R.string.daily_challenge),
-        backStack = backStack,
-        isRefreshing = dailyPack?.levels == null,
+        onNavigateBack = onBack,
+        isRefreshing = levels == null,
         refreshEnabled = false,
     ) { paddingValues ->
-        val levels = dailyPack?.levels ?: return@AppScaffold
+        if (levels == null) return@AppScaffold
         val direction = LocalLayoutDirection.current
         val horizontalMargin = paneContentMargin()
         DesktopMaxWidthContainer(maxWidth = DesktopContentMaxWidth) {
@@ -103,7 +121,7 @@ fun DailyLevelScreen(
                             else -> stringResource(R.string.daily_level_card_completed, levelNumber)
                         }
                     Card(
-                        onClick = { backStack.add(Route.DailyGame(index)) },
+                        onClick = { onOpenLevel(index) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface),
                     ) {

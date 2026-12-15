@@ -63,15 +63,49 @@ fun HomeScreen(
     val answerMode by viewModel.answerMode.collectAsState()
     val highlightMistakes by viewModel.highlightMistakes.collectAsState()
     val sizeStats by viewModel.sizeStats.collectAsState()
+    val active = uiState.game?.takeIf { !it.isWon && !it.isGameOver }
+
+    HomeScreen(
+        active = active,
+        answerMode = answerMode,
+        highlightMistakes = highlightMistakes,
+        sizeStats = sizeStats,
+        onAnswerModeChange = viewModel::setAnswerMode,
+        onHighlightMistakesChange = viewModel::setHighlightMistakes,
+        onContinue = { game ->
+            backStack.add(
+                Route.Game(GameConfig(game.size, game.difficulty, game.answerMode)),
+            )
+        },
+        onNewGame = { config ->
+            viewModel.newGame(config)
+            backStack.add(Route.Game(config))
+        },
+        onOpenGameCenter = { backStack.add(Route.GameCenter) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    active: SudokuGameState?,
+    answerMode: Boolean,
+    highlightMistakes: Boolean,
+    sizeStats: Map<BoardSize, GameStats>,
+    onAnswerModeChange: (Boolean) -> Unit,
+    onHighlightMistakesChange: (Boolean) -> Unit,
+    onContinue: (SudokuGameState) -> Unit,
+    onNewGame: (GameConfig) -> Unit,
+    onOpenGameCenter: () -> Unit,
+) {
     var size by rememberSaveable { mutableStateOf(GameConfig().size) }
     var difficulty by rememberSaveable { mutableStateOf(GameConfig().difficulty) }
-    val active = uiState.game?.takeIf { !it.isWon && !it.isGameOver }
     val expanded = isExpandedWidth()
 
     AppScaffold(
         title = stringResource(R.string.app_name),
         actions = {
-            GameTopBarActions(onOpenGameCenter = { backStack.add(Route.GameCenter) })
+            GameTopBarActions(onOpenGameCenter = onOpenGameCenter)
         },
     ) { padding ->
         if (expanded) {
@@ -99,19 +133,11 @@ fun HomeScreen(
                             difficulty = difficulty,
                             onDifficultyChange = { difficulty = it },
                             answerMode = answerMode,
-                            onAnswerModeChange = { viewModel.setAnswerMode(it) },
+                            onAnswerModeChange = onAnswerModeChange,
                             highlightMistakes = highlightMistakes,
-                            onHighlightMistakesChange = { viewModel.setHighlightMistakes(it) },
-                            onContinue = { game ->
-                                backStack.add(
-                                    Route.Game(GameConfig(game.size, game.difficulty, game.answerMode)),
-                                )
-                            },
-                            onNewGame = {
-                                val config = GameConfig(size, difficulty, answerMode)
-                                viewModel.newGame(config)
-                                backStack.add(Route.Game(config))
-                            },
+                            onHighlightMistakesChange = onHighlightMistakesChange,
+                            onContinue = onContinue,
+                            onNewGame = { onNewGame(GameConfig(size, difficulty, answerMode)) },
                         )
                     }
                     Column(
@@ -154,19 +180,11 @@ fun HomeScreen(
                         difficulty = difficulty,
                         onDifficultyChange = { difficulty = it },
                         answerMode = answerMode,
-                        onAnswerModeChange = { viewModel.setAnswerMode(it) },
+                        onAnswerModeChange = onAnswerModeChange,
                         highlightMistakes = highlightMistakes,
-                        onHighlightMistakesChange = { viewModel.setHighlightMistakes(it) },
-                        onContinue = { game ->
-                            backStack.add(
-                                Route.Game(GameConfig(game.size, game.difficulty, game.answerMode)),
-                            )
-                        },
-                        onNewGame = {
-                            val config = GameConfig(size, difficulty, answerMode)
-                            viewModel.newGame(config)
-                            backStack.add(Route.Game(config))
-                        },
+                        onHighlightMistakesChange = onHighlightMistakesChange,
+                        onContinue = onContinue,
+                        onNewGame = { onNewGame(GameConfig(size, difficulty, answerMode)) },
                     )
                     Text(
                         stringResource(R.string.statistics),

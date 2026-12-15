@@ -1,0 +1,6 @@
+{
+  "app_name": [
+    {"shot": "phone/1.png", "preview": "1-home", "box": [43, 47, 253, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "11-loading", "box": [43, 47, 253, 74], "img_size": [1079, 2339]}
+  ]
+}

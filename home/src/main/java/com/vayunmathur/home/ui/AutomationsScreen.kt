@@ -70,6 +70,7 @@ fun AutomationsScreen(
     onEditRule: (String) -> Unit,
     onToggleRule: (AutomationRule, Boolean) -> Unit,
     onDeleteRule: (String) -> Unit,
+    snackbarHost: (@Composable () -> Unit)? = null,
 ) {
     val resultByRule = results.associateBy { it.ruleId }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -83,6 +84,7 @@ fun AutomationsScreen(
     AppScaffold(
         title = stringResource(R.string.auto_title),
         onNavigateBack = onNavigateBack,
+        snackbarHost = snackbarHost,
         actions = {
             IconButton(
                 onClick = onAddRule,
@@ -158,13 +160,24 @@ fun AutomationsScreen(
                 }
                 item(key = "network-add") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            stringResource(
-                                R.string.auto_current_network,
-                                currentNetworkLabel ?: stringResource(R.string.auto_current_none),
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                        if (currentNetworkLabel != null) {
+                            Text(
+                                stringResource(R.string.auto_current_network, currentNetworkLabel),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    stringResource(R.string.auto_current_network, "").trimEnd(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Text(
+                                    stringResource(R.string.auto_current_none),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                         Button(onClick = onUseCurrentWifi, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.auto_use_current))
                         }

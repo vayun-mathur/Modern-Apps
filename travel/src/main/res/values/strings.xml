@@ -441,6 +441,7 @@
     <string name="refunded_to_your">Refunded to your <xliff:g id="destination" example="original payment">%1$s</xliff:g>.</string>
 
     <!-- CancellationScreen.kt fallback refund destination: first payment method; lowercase noun phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Format-argument phrase interpolated into refunded_to_your and refund_of_issued_to_your; never a standalone text node. -->
     <string name="original_payment">original payment</string>
 
     <!-- CancellationScreen.kt success headline: booking voided; noun phrase (order=booking record). -->
@@ -642,9 +643,11 @@
     </plurals>
 
     <!-- PassengerPickerDialogContent.kt stepper description: babies with own seat; infants=babies under 2. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack accessibilityLabel fragment interpolated into decrease_count and increase_count; never a standalone semantics node. -->
     <string name="infants_in_seat_desc">Infants in seat</string>
 
     <!-- PassengerPickerDialogContent.kt stepper description: babies on adult lap; infants=babies under 2. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack accessibilityLabel fragment interpolated into decrease_count and increase_count; never a standalone semantics node. -->
     <string name="infants_on_lap_desc">Infants on lap</string>
 
     <!-- SeatMapScreen.kt seat content description: free seat. %1$s=designator e.g. 14A (available=free). -->
@@ -669,9 +672,11 @@
     <string name="next_month">Next month</string>
 
     <!-- OutboundFlightCard.kt card state description: details shown; Expanded=open card (a11y state). -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription metadata only; non-visual and not captured by PreviewStringCapture. -->
     <string name="state_expanded">Expanded</string>
 
     <!-- OutboundFlightCard.kt card state description: details hidden; Collapsed=closed card (a11y state). -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription metadata only; non-visual and not captured by PreviewStringCapture. -->
     <string name="state_collapsed">Collapsed</string>
 
     <!-- TripsScreen.kt refresh button description. %1$s=route (refresh=re-check journey status). -->

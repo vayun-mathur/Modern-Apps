@@ -172,6 +172,7 @@
     <!-- Addon detail text (AddonDetailContent); %1$s is the version string. -->
     <string name="version_value">Version: %1$s</string>
     <!-- Addon card version text (AddonCard); v%1$s, %1$s is the version, v abbreviates version. -->
+    <!-- STRING SCREENSHOT EXCEPTION: single-character format prefix ("v%1$s") below PreviewStringsManifest 2-literal-char regex floor; rendered on AddonCard -->
     <string name="version_prefix">v%1$s</string>
     <!-- Addon detail button (AddonDetailContent) to reload the addon manifest. -->
     <string name="refresh_manifest">Refresh manifest</string>
@@ -192,6 +193,7 @@
     <!-- Addon card action (AddonCard) to make this the default streaming addon. -->
     <string name="set_as_default_addon">Set as default addon</string>
     <!-- Addon card state (AddonCard): this addon is not the default. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on AddonCard default-star IconButton (never drawn as visible text and not captured by PreviewStringCapture) -->
     <string name="not_default_addon">Not default addon</string>
     <!-- Addon card accessibility/action (AddonCard); %1$s addon name, move it up in priority order. -->
     <string name="move_addon_up">Move %1$s up</string>

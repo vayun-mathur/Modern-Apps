@@ -41,12 +41,16 @@
     <!-- Error in LogcatActivity/LogViewerPage when the filter text is not a compilable regex; previous log/filter stay. -->
     <string name="error_invalid_filter_regex">Invalid regular expression</string>
     <!-- Accessibility state description on the top-bar filter button in LogcatTopBarControls when a regex filter is active. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually rendered -->
     <string name="filter_active_state">Filter active</string>
     <!-- Accessibility state description on the top-bar filter button in LogcatTopBarControls when no regex filter is set. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually rendered -->
     <string name="filter_inactive_state">No filter</string>
     <!-- Accessibility state description for the expandable Copy/Share/Save menu in ShareFabMenu when it is open. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually rendered -->
     <string name="share_menu_expanded">Expanded</string>
     <!-- Accessibility state description for the expandable Copy/Share/Save menu in ShareFabMenu when it is closed. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually rendered -->
     <string name="share_menu_collapsed">Collapsed</string>
     <!-- Heading of the wide-screen logcat filter side panel in LogcatFilterSidePanel. -->
     <string name="filters_heading">Filters</string>
@@ -77,12 +81,16 @@
     <!-- Log severity option, highest: assertion failures only. 'Assert' = assertion-failure severity in logcat. -->
     <string name="log_level_assert">Assert</string>
     <!-- Permission label in AndroidManifest: a system app may open the device log. 'show' = display/open. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest permission label rendered by OS Settings -->
     <string name="permission_show_logcat_label">show the device log</string>
     <!-- Permission description in AndroidManifest: a system app may open the device log in Log Viewer. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest permission description rendered by OS Settings -->
     <string name="permission_show_logcat_desc">Allows a system app to open the device log in Log Viewer.</string>
     <!-- Permission label in AndroidManifest: a preinstalled app may show an error report (crash report, noun). -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest permission label rendered by OS Settings -->
     <string name="permission_show_error_report_label">show an error report</string>
     <!-- Permission description in AndroidManifest: a preinstalled app may show an error report in Log Viewer. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest permission description rendered by OS Settings -->
     <string name="permission_show_error_report_desc">Allows a preinstalled app to show an error report in Log Viewer.</string>
     <!-- Confirm button in TextInputDialog (Set-filter dialog): applies the typed filter. 'Apply' = use it, not apply for a job. -->
     <string name="apply">Apply</string>

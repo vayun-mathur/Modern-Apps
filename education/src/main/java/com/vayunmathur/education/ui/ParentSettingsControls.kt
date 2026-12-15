@@ -177,10 +177,13 @@ internal fun DailyGoalRow(
 }
 
 @Composable
-internal fun ChangePinRow(onSetPin: (String) -> Unit) {
+internal fun ChangePinRow(
+    onSetPin: (String) -> Unit,
+    initialSaved: Boolean = false,
+) {
     // Keep PIN in ephemeral memory only — never persist to SavedState.
     var pin by remember { mutableStateOf("") }
-    var saved by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(initialSaved) }
     val savePin = {
         if (pin.length >= 4) {
             onSetPin(pin)

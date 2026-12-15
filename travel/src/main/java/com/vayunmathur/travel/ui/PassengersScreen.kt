@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -76,6 +77,8 @@ fun PassengersScreen(
     booking: BookingState,
     backStack: NavBackStack<Route>,
     actions: PassengersActions,
+    canImportContacts: Boolean = android.os.Build.VERSION.SDK_INT >= 37,
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     // Infants that must be linked to an accompanying adult.
     val infantOptions = passengers.mapIndexedNotNull { index, p ->
@@ -92,7 +95,7 @@ fun PassengersScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -118,6 +121,7 @@ fun PassengersScreen(
                     infantOptions = infantOptions,
                     airlines = airlines,
                     backStack = backStack,
+                    canImportContacts = canImportContacts,
                     onChange = { actions.updatePassenger(index, it) },
                 )
             }
@@ -155,6 +159,7 @@ private fun PassengerForm(
     infantOptions: List<Pair<String, String>>,
     airlines: List<AirlineDto>,
     backStack: NavBackStack<Route>,
+    canImportContacts: Boolean,
     onChange: (PassengerInputDto) -> Unit,
 ) {
     val context = LocalContext.current
@@ -165,7 +170,6 @@ private fun PassengerForm(
     val type = passengerRef?.type ?: "adult"
     val isAdult = type == "adult"
 
-    val canImportContacts = android.os.Build.VERSION.SDK_INT >= 37
     val sessionPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->

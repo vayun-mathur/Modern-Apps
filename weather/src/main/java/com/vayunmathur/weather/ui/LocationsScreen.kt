@@ -78,11 +78,12 @@ fun LocationsScreen(
     onUseDeviceLocation: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     showCloseButton: Boolean = true,
+    initialDeleteLocationId: Long? = null,
 ) {
-    var longPressedLocationId: Long? by rememberSaveable { mutableStateOf(null) }
+    var longPressedLocationId: Long? by rememberSaveable { mutableStateOf(initialDeleteLocationId) }
     val sheetState =
         rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
+            initialValue = if (initialDeleteLocationId != null) SheetValue.Expanded else SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
     val renderCloseButton = showCloseButton && !LocalLocationsPanelPermanent.current

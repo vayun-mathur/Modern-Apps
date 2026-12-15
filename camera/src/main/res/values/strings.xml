@@ -25,6 +25,7 @@
     <string name="open_gallery">Gallery</string>
 
     <!-- Full-screen permission gate when CAMERA and RECORD_AUDIO not granted -->
+    <!-- STRING SCREENSHOT EXCEPTION: passed to AppPermissionsSpec.title which AppPermissionsGate ignores (shared gate renders its own title) -->
     <string name="grant_camera_permission">Grant Camera Permission</string>
 
     <!-- Setting category and TopBar contentDescription for aspect ratio picker -->
@@ -139,7 +140,7 @@
     <string name="ae_af_lock">AE/AF LOCK</string>
 
     <!-- PanoramaOverlay: full-screen status while stitching panorama images. \u2026 is ellipsis -->
-    <string name="processing_panorama_u2026">Processing panorama\u2026</string>
+    <string name="processing_panorama_u2026">Processing panorama…</string>
 
     <!-- Generic auto option for ISO / exposure / flash etc. Noun/adjective. "Auto" here means automatic, not a car -->
     <string name="auto">Auto</string>
@@ -190,14 +191,17 @@
     <!-- Accessibility: timer control label. "Timer" here means the self-timer delay before the shutter fires, not a stopwatch -->
     <string name="a11y_timer">Timer</string>
     <!-- Accessibility: timer control label when the self-timer is off -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.stateDescription on CameraTopBar timer control (never rendered visually and not emitted by PreviewStringCapture) -->
     <string name="a11y_timer_off">Off</string>
     <!-- Accessibility: microphone toggle label while filming, microphone is muted -->
     <string name="a11y_mic_muted">Microphone muted</string>
     <!-- Accessibility: microphone toggle label while filming, microphone is on -->
     <string name="a11y_mic_on">Microphone on</string>
     <!-- Accessibility: generic toggle state label meaning a control is on/enabled -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.stateDescription on CameraTopBar toggle controls (never rendered visually and not emitted by PreviewStringCapture) -->
     <string name="a11y_on">On</string>
     <!-- Accessibility: generic toggle state label meaning a control is off/disabled -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.stateDescription on CameraTopBar toggle controls (never rendered visually and not emitted by PreviewStringCapture) -->
     <string name="a11y_off">Off</string>
     <!-- Accessibility: label for the group of still-photo capture modes -->
     <string name="a11y_photo_modes">Photo modes</string>

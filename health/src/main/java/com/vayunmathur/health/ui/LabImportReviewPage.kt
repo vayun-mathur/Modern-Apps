@@ -41,13 +41,29 @@ import com.vayunmathur.library.util.NavBackStack
 fun LabImportReviewPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
     val state by viewModel.labImportState.collectAsState()
     androidx.activity.compose.BackHandler { viewModel.cancelLabImport(); backStack.pop() }
+    LabImportReviewContent(
+        state = state,
+        onBack = { viewModel.cancelLabImport(); backStack.pop() },
+        onConfirm = { viewModel.confirmLabImport(); backStack.pop() },
+        onRemove = { index -> viewModel.removeExtractedResult(index) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LabImportReviewContent(
+    state: MedicalViewModel.LabImportState,
+    onBack: () -> Unit,
+    onConfirm: () -> Unit,
+    onRemove: (Int) -> Unit,
+) {
     DetailScaffold(
         title = stringResource(R.string.lab_import_review_title),
-        onNavigateBack = { viewModel.cancelLabImport(); backStack.pop() },
+        onNavigateBack = onBack,
         actions = {
             TextButton(
                 enabled = state.results.isNotEmpty(),
-                onClick = { viewModel.confirmLabImport(); backStack.pop() },
+                onClick = onConfirm,
             ) { Text(stringResource(R.string.lab_import_confirm)) }
         },
     ) {
@@ -78,7 +94,6 @@ fun LabImportReviewPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMo
                 val details = listOfNotNull(
                     result.date?.toString(),
                     stringResource(R.string.lab_import_from_pdf, result.page),
-                    if (isNew) stringResource(R.string.lab_import_new_test) else null,
                     result.panel,
                 ).joinToString(" · ")
                 Row(
@@ -102,8 +117,15 @@ fun LabImportReviewPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMo
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        if (isNew) {
+                            Text(
+                                stringResource(R.string.lab_import_new_test),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
-                    TextButton(onClick = { viewModel.removeExtractedResult(index) }) {
+                    TextButton(onClick = { onRemove(index) }) {
                         Text(stringResource(R.string.lab_import_remove))
                     }
                 }

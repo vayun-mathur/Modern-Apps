@@ -69,6 +69,8 @@ internal fun LogViewerScreen(
     state: LogViewerUiState,
     actions: LogViewerActions,
     onShowFilter: () -> Unit,
+    snackbarHost: (@Composable () -> Unit)? = null,
+    shareMenuInitiallyOpen: Boolean = false,
 ) {
     val scrollBehavior = appBarScrollBehavior()
     val listState = rememberLazyListState()
@@ -121,9 +123,11 @@ internal fun LogViewerScreen(
                             messenger.show(unableToOpenFile)
                         }
                     },
+                    initiallyOpen = shareMenuInitiallyOpen,
                 )
             }
         },
+        snackbarHost = snackbarHost,
         bottomBar = {
             if (!state.loading &&
                 !state.unavailable &&
@@ -312,20 +316,12 @@ private fun BottomActions(
         ) {
             if (state.showReportButton) {
                 Button(onClick = actions::report) {
-                    Text(
-                        stringResource(R.string.action_report),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Text(stringResource(R.string.action_report), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             for (extra in state.extraActions) {
                 Button(onClick = { actions.perform(extra) }) {
-                    Text(
-                        stringResource(extra.labelRes),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Text(stringResource(extra.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

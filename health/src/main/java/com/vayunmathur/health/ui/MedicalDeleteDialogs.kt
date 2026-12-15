@@ -80,10 +80,8 @@ fun MedicalDeleteDialogs(
         )
     }
     pendingMedicationDelete?.let { entry ->
-        ConfirmDialog(
-            title = stringResource(R.string.delete_record_confirm, entry.displayName),
-            confirmLabel = stringResource(R.string.delete),
-            destructive = true,
+        MedicalDeleteConfirmDialog(
+            displayName = entry.displayName,
             onConfirm = {
                 viewModel.deleteMedication(entry)
                 onMedicationDeleteChange(null)
@@ -91,4 +89,19 @@ fun MedicalDeleteDialogs(
             onDismiss = { onMedicationDeleteChange(null) },
         )
     }
+}
+
+@Composable
+internal fun MedicalDeleteConfirmDialog(
+    displayName: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ConfirmDialog(
+        title = stringResource(R.string.delete_record_confirm, displayName),
+        confirmLabel = stringResource(R.string.delete),
+        destructive = true,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    )
 }

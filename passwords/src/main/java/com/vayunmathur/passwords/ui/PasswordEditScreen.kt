@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +56,9 @@ fun PasswordEditScreen(
     onBack: () -> Unit = {},
     /** Called with the assigned id after a brand-new entry is saved. */
     onCreated: (Long) -> Unit = {},
+    initialShowPassword: Boolean = false,
+    initialSaveError: String? = null,
+    initialWebsiteInput: String = "",
 ) {
     val draft = state.draft
     val current = draft ?: state.saved
@@ -62,10 +66,10 @@ fun PasswordEditScreen(
 
     // Non-secret form chrome survives configuration/process recreation; showPassword
     // deliberately resets to masked.
-    var websiteInput by rememberSaveable(current.id) { mutableStateOf("") }
-    var showPassword by remember(current.id) { mutableStateOf(false) }
+    var websiteInput by rememberSaveable(current.id) { mutableStateOf(initialWebsiteInput) }
+    var showPassword by remember(current.id) { mutableStateOf(initialShowPassword) }
 
-    var saveError by rememberSaveable(current.id) { mutableStateOf<String?>(null) }
+    var saveError by rememberSaveable(current.id) { mutableStateOf(initialSaveError) }
     val nameRequired = stringResource(R.string.name_required)
     val websiteInvalid = stringResource(R.string.website_invalid)
     val focusManager = LocalFocusManager.current
@@ -290,7 +294,10 @@ fun PasswordEditScreen(
                                     label = { Text(w, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     modifier = Modifier
                                         .padding(vertical = 4.dp)
-                                        .semantics { onClick(label = removeLabel, action = null) },
+                                        .semantics {
+                                            contentDescription = removeLabel
+                                            onClick(label = removeLabel, action = null)
+                                        },
                                     trailingIcon = { IconClose() },
                                 )
                             }

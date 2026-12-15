@@ -156,12 +156,16 @@
     <!-- Updates page status. %1$s is the date/time the last update check ran. -->
     <string name="updates_last_checked">Last checked %1$s</string>
     <!-- Update notification body (no confirmation needed). Tapping reviews and installs updates. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Background update notification body, not rendered in app UI -->
     <string name="updates_notification_body">Tap to review and install.</string>
     <!-- Update notification body when installs need user confirmation first. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Background update confirmation notification body, not rendered in app UI -->
     <string name="updates_confirm_notification_body">Tap to confirm and install updates.</string>
     <!-- Android notification channel name for app-update notifications. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name in system Settings, not rendered in app UI -->
     <string name="updates_channel_name">App updates</string>
     <!-- Android notification channel description for app-update notifications. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description in system Settings, not rendered in app UI -->
     <string name="updates_channel_description">Notifications for available app updates.</string>
     <!-- Sources/settings row title for the automatic-update-install setting. -->
     <string name="setting_auto_install_updates_title">Automatically install updates</string>
@@ -185,16 +189,19 @@
         <item quantity="other">%1$d updates available</item>
     </plurals>
     <!-- Notification count (plurals). %1$d is updates that need the user's confirmation. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Background update confirmation notification title, not rendered in app UI -->
     <plurals name="updates_confirm_count">
         <item quantity="one">%1$d update needs your confirmation</item>
         <item quantity="other">%1$d updates need your confirmation</item>
     </plurals>
     <!-- Notification progress (plurals). %1$d is updates currently being installed. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Background update foreground notification progress text, not rendered in app UI -->
     <plurals name="updates_installing">
         <item quantity="one">Installing %1$d update…</item>
         <item quantity="other">Installing %1$d updates…</item>
     </plurals>
     <!-- Notification result (plurals). %1$d is updates that finished installing. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Background update completion notification text, not rendered in app UI -->
     <plurals name="updates_installed">
         <item quantity="one">Installed %1$d update</item>
         <item quantity="other">Installed %1$d updates</item>
@@ -277,12 +284,16 @@
     <!-- Install failure reason fragment: the system rejected it for an unknown reason. -->
     <string name="install_failure_unknown">the system rejected it</string>
     <!-- Install-confirmation notification when a background install needs the user; %1$s is the package name. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Background install-confirmation notification title, not rendered in app UI -->
     <string name="install_confirm_title">Update ready for %1$s</string>
     <!-- Install-confirmation notification body: tap to confirm the update. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Background install-confirmation notification body, not rendered in app UI -->
     <string name="install_confirm_body">Tap to confirm the update.</string>
     <!-- Android notification channel name for install-confirmation prompts. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name in system Settings, not rendered in app UI -->
     <string name="install_confirm_channel_name">Install confirmations</string>
     <!-- Android notification channel description for background-update confirmation prompts. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description in system Settings, not rendered in app UI -->
     <string name="install_confirm_channel_description">Prompts to confirm background app updates.</string>
     <!-- Error when the system uninstaller could not be opened. -->
     <string name="uninstaller_unavailable">Couldn\'t open the uninstaller</string>
@@ -333,6 +344,7 @@
     <!-- Screenshot strip on the app page and the full-screen viewer it opens (#918). -->
     <string name="screenshot_description">%1$s screenshot %2$d of %3$d</string>
     <!-- Screenshot action/accessibility label: open the screenshot full screen. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel for screenshot thumbnails, not rendered visually -->
     <string name="screenshot_open_full_screen">View full screen</string>
     <!-- Full-screen screenshot viewer counter: %1$d of %2$d screenshots. -->
     <string name="screenshot_counter">%1$d / %2$d</string>

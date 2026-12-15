@@ -12,6 +12,7 @@ import com.vayunmathur.games.unblockjam.data.PackColorScheme
 import com.vayunmathur.games.unblockjam.platform.GameActions
 import com.vayunmathur.games.unblockjam.platform.GameUiState
 import com.vayunmathur.games.unblockjam.ui.UnblockJamTheme
+import com.vayunmathur.library.ui.PreviewStringCapture
 import com.vayunmathur.library.util.LevelStats
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
@@ -100,21 +101,23 @@ class MetadataPreviews {
     @Preview(name = "1-board", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Board() {
-        UnblockJamTheme(pack = PACK) {
-            GameScreen(
-                state =
-                    GameUiState(
-                        levelData = BOARD,
-                        levelIndex = 11,
-                        maxLevelIndex = PACK.levels.lastIndex,
-                        moves = 7,
-                        bestScore = 12,
-                        isCompleted = true,
-                        canUndo = true,
-                    ),
-                actions = GameActions.Noop,
-                onBack = {},
-            )
+        PreviewStringCapture {
+            UnblockJamTheme(pack = PACK) {
+                GameScreen(
+                    state =
+                        GameUiState(
+                            levelData = BOARD,
+                            levelIndex = 11,
+                            maxLevelIndex = PACK.levels.lastIndex,
+                            moves = 7,
+                            bestScore = 12,
+                            isCompleted = true,
+                            canUndo = true,
+                        ),
+                    actions = GameActions.Noop,
+                    onBack = {},
+                )
+            }
         }
     }
 
@@ -122,12 +125,14 @@ class MetadataPreviews {
     @Preview(name = "2-puzzles", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Puzzles() {
-        UnblockJamTheme(pack = PACK) {
-            LevelScreen(
-                pack = PACK,
-                levelStats = LEVEL_STATS,
-                onOpenLevel = {},
-            )
+        PreviewStringCapture {
+            UnblockJamTheme(pack = PACK) {
+                LevelScreen(
+                    pack = PACK,
+                    levelStats = LEVEL_STATS,
+                    onOpenLevel = {},
+                )
+            }
         }
     }
 }

@@ -77,8 +77,9 @@ internal fun LocalLocationContent(
     onBack: () -> Unit,
     groupedRegions: List<Pair<String, List<String>>> = SourceCatalog.groupedLocalRegions,
     isLoadingRegions: Boolean = false,
+    initialQuery: String = "",
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
     val trimmed = query.trim()
     val grouped =
         remember(groupedRegions, trimmed) {

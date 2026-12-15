@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -189,7 +190,16 @@ private fun SudokuCell(
         contentAlignment = Alignment.Center,
     ) {
         when {
-            value != 0 ->
+            value != 0 -> {
+                val cellRoleDescription =
+                    stringResource(
+                        when {
+                            isConflict -> R.string.cd_conflict
+                            shownWrong -> R.string.cd_wrong
+                            given -> R.string.cd_given
+                            else -> R.string.cd_entered
+                        },
+                    )
                 Text(
                     text = sudokuSymbol(value),
                     color = digitColor,
@@ -202,9 +212,13 @@ private fun SudokuCell(
                     // visible to colour-blind players and in greyscale, not by hue alone.
                     textDecoration = if (flagged) TextDecoration.Underline else null,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { contentDescription = cellRoleDescription },
                 )
+            }
 
-            game.notes[index] != 0 -> NoteMarks(game.size, game.notes[index], cell)
+            game.notes[index] != 0 -> NoteMarks(game.size, game.notes[index], cell, state)
+
+            else -> Box(Modifier.fillMaxSize().semantics { contentDescription = spoken })
         }
     }
 }
@@ -253,6 +267,7 @@ private fun NoteMarks(
     size: BoardSize,
     mask: Int,
     cell: Dp,
+    notesDescription: String = "",
 ) {
     // Each mark's slot is a fixed fraction of the cell, so the cap is too: the narrower of
     // the slot's height (one line) and its width (one glyph, 12x12 slots are tall and thin).
@@ -269,7 +284,11 @@ private fun NoteMarks(
     val markLine = with(density) { slotHeight.toSp() }
     // Weighted rows and columns rather than laid-out text: a space is narrower than a digit, so
     // padding absent marks with " " would let the columns drift out of line.
-    Column(Modifier.fillMaxSize()) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .semantics { if (notesDescription.isNotEmpty()) contentDescription = notesDescription },
+    ) {
         for (row in 0 until size.boxRows) {
             Row(
                 Modifier

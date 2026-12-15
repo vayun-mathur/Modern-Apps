@@ -3,8 +3,10 @@
     <!-- App name in launcher, Settings and top bars. Proper noun (the Backup app), not a verb command. -->
     <string name="app_name">Backup</string>
     <!-- ConfigurableBackupTransport: label Settings shows for the manage-data action opening this app. Noun phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android BackupTransport dataManagementIntentLabel shown by OS Settings, never in app Compose UI -->
     <string name="data_management_label">Backup settings</string>
     <!-- ConfigurableBackupTransport: current-destination text Settings shows when no destination is set. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android BackupTransport currentDestinationString shown by OS Settings, never in app Compose UI -->
     <string name="destination_not_configured">Not configured</string>
     <!-- DashboardScreen: progress label while a backup or restore is running. Present participle; backup here is a noun understood from context. -->
     <string name="dashboard_working">Working…</string>
@@ -53,6 +55,7 @@
     <!-- BackendSection: destination summary for a picked folder. %1$s is the folder name. -->
     <string name="destination_folder">Folder: %1$s</string>
     <!-- BackendSection: fallback folder name in the summary when the folder name cannot be read. -->
+    <!-- STRING SCREENSHOT EXCEPTION: fallback %1$s argument interpolated into destination_folder ("Folder: %1$s"), never a standalone text node -->
     <string name="destination_selected">selected</string>
     <!-- BackendSection: destination summary for a WebDAV remote. %1$s is the WebDAV URL. -->
     <string name="destination_webdav">WebDAV: %1$s</string>

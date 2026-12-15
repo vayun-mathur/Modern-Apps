@@ -27,6 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -40,7 +43,6 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.Locale
-import androidx.compose.ui.res.stringResource
 
 // Process-scope LRU for album thumbnails. Bounded so we don't retain decoded
 // bitmaps for the entire library; 64 entries covers a typical visible list.
@@ -290,9 +292,20 @@ suspend fun getArtists(context: Context): List<Artist> = withContext(Dispatchers
  * tile with a record glyph reads as "no cover".
  */
 @Composable
-private fun AlbumArtPlaceholder(modifier: Modifier) {
+private fun AlbumArtPlaceholder(
+    modifier: Modifier,
+    contentDescription: String? = null,
+) {
     Box(
-        modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        modifier
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .then(
+                if (contentDescription != null) {
+                    Modifier.semantics { this.contentDescription = contentDescription }
+                } else {
+                    Modifier
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         IconAlbum(
@@ -304,11 +317,12 @@ private fun AlbumArtPlaceholder(modifier: Modifier) {
 
 @Composable
 fun AlbumArt(artUri: Uri?, modifier: Modifier) {
+    val albumArtDesc = stringResource(R.string.content_desc_album_art)
     // Previews — including the ones the store listing images are rendered from — have no
     // MediaStore behind them, so skip the load entirely rather than churning through a
     // guaranteed-failing thumbnail read.
     if (artUri == null || LocalInspectionMode.current) {
-        AlbumArtPlaceholder(modifier)
+        AlbumArtPlaceholder(modifier, albumArtDesc)
         return
     }
     val context = LocalContext.current
@@ -326,19 +340,20 @@ fun AlbumArt(artUri: Uri?, modifier: Modifier) {
     }
     val loaded = bitmap
     if (loaded == null) {
-        AlbumArtPlaceholder(modifier)
+        AlbumArtPlaceholder(modifier, albumArtDesc)
         return
     }
     AsyncImage(
         model = loaded,
-        contentDescription = stringResource(R.string.content_desc_album_art),
+        contentDescription = albumArtDesc,
         modifier = modifier
     )
 }
 @Composable
 fun AlbumArt(artUris: List<Uri>, modifier: Modifier) {
+    val albumArtGridDesc = stringResource(R.string.content_desc_album_art_grid)
     if (artUris.isEmpty() || LocalInspectionMode.current) {
-        AlbumArtPlaceholder(modifier)
+        AlbumArtPlaceholder(modifier, albumArtGridDesc)
         return
     }
     val context = LocalContext.current
@@ -358,12 +373,12 @@ fun AlbumArt(artUris: List<Uri>, modifier: Modifier) {
 
     val loaded = bitmap
     if (loaded == null) {
-        AlbumArtPlaceholder(modifier)
+        AlbumArtPlaceholder(modifier, albumArtGridDesc)
         return
     }
     AsyncImage(
         model = loaded,
-        contentDescription = stringResource(R.string.content_desc_album_art_grid),
+        contentDescription = albumArtGridDesc,
         modifier = modifier
     )
 }

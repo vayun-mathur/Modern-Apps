@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -56,7 +57,10 @@ fun PasswordSecretCard(
 
                 IconButton(
                     onClick = onToggleShow,
-                    modifier = Modifier.semantics { stateDescription = visibilityState },
+                    modifier = Modifier.semantics {
+                        contentDescription = visibilityState
+                        stateDescription = visibilityState
+                    },
                 ) {
                     if (showPassword) IconVisibilityOff()
                     else IconVisible()
@@ -64,7 +68,10 @@ fun PasswordSecretCard(
 
                 IconButton(
                     onClick = onCopy,
-                    modifier = Modifier.semantics { onClick(label = copyLabel, action = null) },
+                    modifier = Modifier.semantics {
+                        contentDescription = copyLabel
+                        onClick(label = copyLabel, action = null)
+                    },
                 ) {
                     IconCopy()
                 }

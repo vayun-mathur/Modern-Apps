@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App launcher name in AndroidManifest; Food Delivery is the food-ordering app brand. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest application label; rendered by the OS launcher and Settings, never inside Compose UI -->
     <string name="app_name">Food Delivery</string>
     <!-- CheckoutSuccess title after placing an order; order = food order, confirmed = accepted by restaurant. -->
     <string name="order_confirmed">Order Confirmed</string>
@@ -196,10 +197,13 @@
     <!-- ModifierDialog instruction; %1$s (from group.maxSelections) = maximum number of food-item options selectable. -->
     <string name="select_up_to">Select up to %1$s</string>
     <!-- OrderLiveUpdate Android notification channel name for live food-order status notifications. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name; rendered in system notification settings, never inside Compose UI -->
     <string name="order_tracking_channel">Order tracking</string>
     <!-- OrderLiveUpdate notification channel description shown in system settings; live status updates for orders. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description; rendered in system notification settings, never inside Compose UI -->
     <string name="order_tracking_channel_desc">Live order status updates</string>
     <!-- OrderLiveUpdate notification text; %1$s = order status label e.g. Driving to you, %2$d = minutes remaining. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android system notification content text for live order tracking; rendered by SystemUI, never inside Compose UI -->
     <string name="notif_status_eta">%1$s · %2$d min</string>
     <!-- EmailVerificationScreen success headline confirming the account email address is verified. -->
     <string name="email_verified">Email verified</string>

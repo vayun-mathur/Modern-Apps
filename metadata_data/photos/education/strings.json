@@ -1,147 +1,415 @@
 {
   "active_band": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [42, 977, 313, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [42, 977, 313, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [42, 977, 238, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [42, 977, 313, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [42, 977, 313, 42], "img_size": [1079, 2339]}
+  ],
+  "all_done_great_job": [
+    {"shot": "translate/11.png", "preview": "919-k2-home-all-done", "box": [275, 1299, 529, 84], "img_size": [1079, 2339]}
+  ],
+  "answer": [
+    {"shot": "translate/4.png", "preview": "912-quiz-wrong-finish", "box": [84, 485, 110, 42], "img_size": [1079, 2339]}
+  ],
+  "answer_1": [
+    {"shot": "translate/3.png", "preview": "911-quiz-hint-numeric", "box": [84, 548, 253, 63], "img_size": [1079, 2339]}
+  ],
+  "assignment": [
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [84, 1253, 576, 63], "img_size": [1079, 2339]}
   ],
   "automatic_by_grade": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [42, 767, 995, 168], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [42, 767, 995, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [42, 767, 995, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [42, 767, 995, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [42, 767, 995, 168], "img_size": [1079, 2339]}
+  ],
+  "badge_locked": [
+    {"shot": "phone/4.png", "preview": "13-badges", "box": [84, 508, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "920-badges-stickers", "box": [84, 508, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "badge_unlocked": [
+    {"shot": "phone/4.png", "preview": "13-badges", "box": [84, 242, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "920-badges-stickers", "box": [84, 242, 126, 126], "img_size": [1079, 2339]}
   ],
   "badges": [
     {"shot": "phone/4.png", "preview": "13-badges", "box": [148, 47, 190, 74], "img_size": [1079, 2339]},
     {"shot": "phone/6.png", "preview": "15-loading", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/7.png", "preview": "1-home", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [732, 30, 36, 36], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [732, 30, 36, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "91-scholar-empty-error", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "92-explorer-home", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "93-explorer-home-empty", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "94-explorer-home-no-matches", "box": [848, 53, 63, 63], "img_size": [1079, 2339]}
   ],
   "band_override": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [84, 767, 203, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [84, 767, 203, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [84, 767, 203, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [84, 767, 203, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [84, 767, 203, 42], "img_size": [1079, 2339]}
+  ],
+  "big_challenge": [
+    {"shot": "translate/26.png", "preview": "95-explorer-course", "box": [425, 827, 230, 53], "img_size": [1079, 2339]}
   ],
   "cancel": [
     {"shot": "phone/2.png", "preview": "11-parent-gate", "box": [637, 521, 113, 53], "img_size": [1079, 673]},
-    {"shot": "phone/5.png", "preview": "14-deadline-date-picker-dialog", "box": [678, 1381, 113, 53], "img_size": [1079, 1491]}
+    {"shot": "phone/5.png", "preview": "14-deadline-date-picker-dialog", "box": [678, 1381, 113, 53], "img_size": [1079, 1491]},
+    {"shot": "translate/17.png", "preview": "924-parent-gate-error", "box": [637, 605, 113, 53], "img_size": [1079, 757]}
   ],
   "change": [
     {"shot": "phone/3.png", "preview": "12-parent", "box": [849, 2009, 125, 53], "img_size": [1079, 2339]}
   ],
+  "check": [
+    {"shot": "translate/3.png", "preview": "911-quiz-hint-numeric", "box": [488, 880, 104, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "913-quiz-ordering", "box": [488, 954, 104, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "914-quiz-matching", "box": [488, 743, 104, 53], "img_size": [1079, 2339]}
+  ],
+  "check_your_connection_and_try_again": [
+    {"shot": "translate/20.png", "preview": "927-video-error", "box": [297, 1201, 485, 42], "img_size": [1079, 2339]}
+  ],
+  "choose": [
+    {"shot": "translate/6.png", "preview": "914-quiz-matching", "box": [719, 438, 150, 53], "img_size": [1079, 2339]}
+  ],
   "correct": [
-    {"shot": "phone/1.png", "preview": "10-results", "box": [341, 938, 397, 95], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "10-results", "box": [341, 938, 397, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "921-results-perfect", "box": [341, 938, 397, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "922-results-good", "box": [341, 938, 397, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "923-results-keep-practicing", "box": [341, 938, 397, 95], "img_size": [1079, 2339]}
   ],
   "correct_1": [
     {"shot": "phone/9.png", "preview": "3-quiz", "box": [84, 1063, 156, 63], "img_size": [1079, 2339]}
+  ],
+  "couldn_t_load_this_video": [
+    {"shot": "translate/20.png", "preview": "927-video-error", "box": [352, 1106, 376, 63], "img_size": [1079, 2339]}
+  ],
+  "course": [
+    {"shot": "translate/28.png", "preview": "97-course-unavailable", "box": [148, 47, 179, 74], "img_size": [1079, 2339]}
   ],
   "course_challenge": [
     {"shot": "phone/8.png", "preview": "2-course", "box": [398, 1669, 283, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [1309, 417, 166, 30], "img_size": [1920, 1200]}
   ],
   "daily_goal_activities": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [42, 1093, 603, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [42, 1093, 603, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [42, 1093, 603, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [42, 1093, 603, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [42, 1093, 603, 63], "img_size": [1079, 2339]}
   ],
   "day_count": [
     {"shot": "phone/1.png", "preview": "10-results", "box": [507, 1218, 128, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "12-parent", "box": [147, 1448, 128, 53], "img_size": [1079, 2339]},
     {"shot": "phone/7.png", "preview": "1-home", "box": [147, 205, 128, 53], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [96, 117, 75, 30], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [96, 117, 75, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [147, 205, 128, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "919-k2-home-all-done", "box": [43, 47, 195, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "91-scholar-empty-error", "box": [147, 205, 108, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "921-results-perfect", "box": [507, 1218, 128, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "922-results-good", "box": [507, 1218, 128, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "923-results-keep-practicing", "box": [507, 1218, 128, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [147, 1448, 108, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [147, 1448, 128, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [147, 1448, 128, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "92-explorer-home", "box": [147, 321, 108, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "93-explorer-home-empty", "box": [147, 321, 108, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "94-explorer-home-no-matches", "box": [147, 321, 108, 53], "img_size": [1079, 2339]}
   ],
   "decrease_daily_goal": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [666, 1072, 152, 105], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [666, 1072, 152, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [666, 1072, 152, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [666, 1072, 152, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [666, 1072, 152, 105], "img_size": [1079, 2339]}
   ],
   "due": [
     {"shot": "phone/3.png", "preview": "12-parent", "box": [42, 2046, 252, 42], "img_size": [1079, 2339]}
   ],
+  "due_in_days": [
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [734, 1258, 219, 53], "img_size": [1079, 2339]}
+  ],
+  "due_soon": [
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [84, 347, 153, 53], "img_size": [1079, 2339]}
+  ],
+  "due_today": [
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [789, 774, 164, 53], "img_size": [1079, 2339]}
+  ],
+  "due_tomorrow": [
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [722, 1016, 231, 53], "img_size": [1079, 2339]}
+  ],
   "enter": [
-    {"shot": "phone/2.png", "preview": "11-parent-gate", "box": [866, 521, 87, 53], "img_size": [1079, 673]}
+    {"shot": "phone/2.png", "preview": "11-parent-gate", "box": [866, 521, 87, 53], "img_size": [1079, 673]},
+    {"shot": "translate/17.png", "preview": "924-parent-gate-error", "box": [866, 605, 87, 53], "img_size": [1079, 757]}
   ],
   "enter_the_parent_pin_to_manage_settings": [
-    {"shot": "phone/2.png", "preview": "11-parent-gate", "box": [63, 179, 282, 53], "img_size": [1079, 673]}
+    {"shot": "phone/2.png", "preview": "11-parent-gate", "box": [63, 179, 282, 53], "img_size": [1079, 673]},
+    {"shot": "translate/17.png", "preview": "924-parent-gate-error", "box": [63, 179, 282, 53], "img_size": [1079, 757]}
+  ],
+  "exercise": [
+    {"shot": "phone/11.png", "preview": "6-unit-screen", "box": [208, 305, 140, 42], "img_size": [1079, 2339]}
+  ],
+  "explore": [
+    {"shot": "translate/24.png", "preview": "93-explorer-home-empty", "box": [42, 168, 207, 84], "img_size": [1079, 2339]}
+  ],
+  "failed_to_load_data": [
+    {"shot": "translate/12.png", "preview": "91-scholar-empty-error", "box": [84, 2207, 397, 53], "img_size": [1079, 2339]}
+  ],
+  "failed_to_save_changes": [
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [84, 2207, 397, 53], "img_size": [1079, 2339]}
+  ],
+  "finish": [
+    {"shot": "translate/4.png", "preview": "912-quiz-wrong-finish", "box": [490, 1018, 100, 53], "img_size": [1079, 2339]}
   ],
   "grade": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [84, 557, 87, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [84, 557, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [84, 557, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [84, 557, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [84, 557, 87, 42], "img_size": [1079, 2339]}
+  ],
+  "grade_kindergarten": [
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [42, 557, 995, 168], "img_size": [1079, 2339]}
   ],
   "grade_number": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [42, 557, 995, 168], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [42, 557, 995, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [42, 557, 995, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [42, 557, 995, 168], "img_size": [1079, 2339]}
+  ],
+  "great_job": [
+    {"shot": "translate/9.png", "preview": "917-k2-quiz-celebrating", "box": [382, 1355, 315, 95], "img_size": [1079, 2339]}
   ],
   "grown_ups_only": [
-    {"shot": "phone/2.png", "preview": "11-parent-gate", "box": [63, 63, 392, 74], "img_size": [1079, 673]}
+    {"shot": "phone/2.png", "preview": "11-parent-gate", "box": [63, 63, 392, 74], "img_size": [1079, 673]},
+    {"shot": "translate/17.png", "preview": "924-parent-gate-error", "box": [63, 63, 392, 74], "img_size": [1079, 757]}
+  ],
+  "hi": [
+    {"shot": "translate/23.png", "preview": "92-explorer-home", "box": [42, 168, 303, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "94-explorer-home-no-matches", "box": [42, 168, 303, 84], "img_size": [1079, 2339]}
   ],
   "hi_1": [
     {"shot": "phone/7.png", "preview": "1-home", "box": [43, 47, 175, 74], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [24, 27, 102, 42], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [24, 27, 102, 42], "img_size": [1920, 1200]},
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [43, 47, 175, 74], "img_size": [1079, 2339]}
   ],
   "home": [
-    {"shot": "phone/1.png", "preview": "10-results", "box": [491, 1576, 98, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "10-results", "box": [491, 1576, 98, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "921-results-perfect", "box": [491, 1576, 98, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "922-results-good", "box": [491, 1576, 98, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "923-results-keep-practicing", "box": [491, 1576, 98, 53], "img_size": [1079, 2339]}
+  ],
+  "home_1": [
+    {"shot": "phone/14.png", "preview": "9-k2-reward", "box": [406, 1516, 267, 73], "img_size": [1079, 2339]}
+  ],
+  "incorrect_pin": [
+    {"shot": "translate/17.png", "preview": "924-parent-gate-error", "box": [63, 484, 195, 42], "img_size": [1079, 757]}
   ],
   "increase_daily_goal": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [885, 1072, 152, 105], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [885, 1072, 152, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [885, 1072, 152, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [885, 1072, 152, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [885, 1072, 152, 105], "img_size": [1079, 2339]}
+  ],
+  "jump_back_in": [
+    {"shot": "translate/23.png", "preview": "92-explorer-home", "box": [84, 484, 219, 53], "img_size": [1079, 2339]}
   ],
   "keep_going": [
-    {"shot": "phone/1.png", "preview": "10-results", "box": [449, 1397, 182, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "10-results", "box": [449, 1397, 182, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "921-results-perfect", "box": [449, 1397, 182, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "922-results-good", "box": [449, 1397, 182, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "923-results-keep-practicing", "box": [449, 1397, 182, 53], "img_size": [1079, 2339]}
   ],
   "learn": [
-    {"shot": "phone/6.png", "preview": "15-loading", "box": [43, 47, 142, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "15-loading", "box": [43, 47, 142, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "91-scholar-empty-error", "box": [43, 47, 142, 74], "img_size": [1079, 2339]}
   ],
   "learner": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [84, 231, 125, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [84, 231, 125, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [84, 231, 125, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [84, 231, 125, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [84, 231, 125, 53], "img_size": [1079, 2339]}
+  ],
+  "lesson": [
+    {"shot": "translate/2.png", "preview": "910-lesson-unavailable", "box": [148, 47, 183, 74], "img_size": [1079, 2339]}
   ],
   "lessons": [
     {"shot": "phone/8.png", "preview": "2-course", "box": [84, 411, 142, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [924, 204, 81, 24], "img_size": [1920, 1200]}
   ],
+  "let_s_go_back": [
+    {"shot": "translate/10.png", "preview": "918-k2-quiz-empty", "box": [63, 231, 274, 63], "img_size": [1079, 2339]}
+  ],
+  "loading": [
+    {"shot": "translate/21.png", "preview": "928-video-loading", "box": [445, 1159, 190, 63], "img_size": [1079, 2339]}
+  ],
   "module_deadlines": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [84, 1740, 288, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [84, 1740, 288, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [84, 1740, 288, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [84, 1740, 288, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [84, 1740, 288, 53], "img_size": [1079, 2339]}
+  ],
+  "move_down_item": [
+    {"shot": "translate/5.png", "preview": "913-quiz-ordering", "box": [922, 496, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "move_up_item": [
+    {"shot": "translate/5.png", "preview": "913-quiz-ordering", "box": [796, 496, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "my_stickers": [
+    {"shot": "translate/11.png", "preview": "919-k2-home-all-done", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "920-badges-stickers", "box": [148, 47, 295, 74], "img_size": [1079, 2339]}
   ],
   "name": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [84, 347, 87, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [84, 347, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [84, 347, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [84, 347, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [84, 347, 87, 42], "img_size": [1079, 2339]}
+  ],
+  "new_pin": [
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [84, 2101, 171, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [84, 2101, 171, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [84, 2101, 171, 63], "img_size": [1079, 2339]}
   ],
   "next": [
     {"shot": "phone/9.png", "preview": "3-quiz", "box": [501, 1301, 77, 53], "img_size": [1079, 2339]}
+  ],
+  "no_content_packs_are_installed_yet": [
+    {"shot": "translate/12.png", "preview": "91-scholar-empty-error", "box": [84, 368, 414, 63], "img_size": [1079, 2339]}
+  ],
+  "no_matching_topics": [
+    {"shot": "translate/25.png", "preview": "94-explorer-home-no-matches", "box": [84, 484, 389, 63], "img_size": [1079, 2339]}
+  ],
+  "not_quite": [
+    {"shot": "translate/4.png", "preview": "912-quiz-wrong-finish", "box": [84, 727, 191, 63], "img_size": [1079, 2339]}
+  ],
+  "nothing_here_yet_ask_a_grown_up_to_add_l": [
+    {"shot": "translate/24.png", "preview": "93-explorer-home-empty", "box": [84, 484, 293, 63], "img_size": [1079, 2339]}
   ],
   "ok": [
     {"shot": "phone/5.png", "preview": "14-deadline-date-picker-dialog", "box": [895, 1381, 50, 53], "img_size": [1079, 1491]}
   ],
   "parent_settings": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [148, 47, 383, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [148, 47, 383, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [148, 47, 383, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [148, 47, 383, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [148, 47, 383, 74], "img_size": [1079, 2339]}
+  ],
+  "past_due": [
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [809, 532, 144, 53], "img_size": [1079, 2339]}
   ],
   "pin": [
-    {"shot": "phone/2.png", "preview": "11-parent-gate", "box": [105, 337, 72, 63], "img_size": [1079, 673]}
+    {"shot": "phone/2.png", "preview": "11-parent-gate", "box": [105, 337, 72, 63], "img_size": [1079, 673]},
+    {"shot": "translate/17.png", "preview": "924-parent-gate-error", "box": [105, 274, 54, 42], "img_size": [1079, 757]}
   ],
   "play": [
     {"shot": "phone/12.png", "preview": "7-lesson-screen", "box": [932, 358, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/13.png", "preview": "8-k2-lesson", "box": [470, 1611, 139, 95], "img_size": [1079, 2339]}
+    {"shot": "phone/13.png", "preview": "8-k2-lesson", "box": [470, 1611, 139, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/30.png", "preview": "99-lesson-start-exercise", "box": [932, 358, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "practice": [
+    {"shot": "translate/3.png", "preview": "911-quiz-hint-numeric", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "915-quiz-empty", "box": [148, 47, 208, 74], "img_size": [1079, 2339]}
   ],
   "progress": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [84, 1295, 148, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [84, 1295, 148, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [84, 1295, 148, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [84, 1295, 148, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [84, 1295, 148, 53], "img_size": [1079, 2339]}
   ],
   "question_of": [
-    {"shot": "phone/9.png", "preview": "3-quiz", "box": [42, 211, 233, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/9.png", "preview": "3-quiz", "box": [42, 211, 233, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "911-quiz-hint-numeric", "box": [42, 211, 233, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "912-quiz-wrong-finish", "box": [42, 211, 233, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "913-quiz-ordering", "box": [42, 211, 233, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "914-quiz-matching", "box": [42, 211, 233, 42], "img_size": [1079, 2339]}
   ],
   "read_aloud": [
-    {"shot": "phone/10.png", "preview": "4-k2-quiz", "box": [901, 242, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "4-k2-quiz", "box": [901, 242, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "916-k2-quiz-tracing", "box": [901, 242, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "917-k2-quiz-celebrating", "box": [901, 242, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "result_good": [
+    {"shot": "translate/15.png", "preview": "922-results-good", "box": [288, 1065, 503, 63], "img_size": [1079, 2339]}
   ],
   "result_great": [
     {"shot": "phone/1.png", "preview": "10-results", "box": [428, 1065, 223, 63], "img_size": [1079, 2339]}
   ],
+  "result_keep_practicing": [
+    {"shot": "translate/16.png", "preview": "923-results-keep-practicing", "box": [216, 1065, 647, 63], "img_size": [1079, 2339]}
+  ],
+  "result_perfect": [
+    {"shot": "translate/14.png", "preview": "921-results-perfect", "box": [275, 1065, 529, 63], "img_size": [1079, 2339]}
+  ],
   "results": [
-    {"shot": "phone/1.png", "preview": "10-results", "box": [148, 47, 187, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "10-results", "box": [148, 47, 187, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "921-results-perfect", "box": [148, 47, 187, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "922-results-good", "box": [148, 47, 187, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "923-results-keep-practicing", "box": [148, 47, 187, 74], "img_size": [1079, 2339]}
+  ],
+  "retry": [
+    {"shot": "translate/20.png", "preview": "927-video-error", "box": [496, 1312, 88, 53], "img_size": [1079, 2339]}
+  ],
+  "save": [
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [894, 2096, 80, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [894, 2096, 80, 53], "img_size": [1079, 2339]}
+  ],
+  "saved": [
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [874, 2096, 100, 53], "img_size": [1079, 2339]}
+  ],
+  "search": [
+    {"shot": "translate/23.png", "preview": "92-explorer-home", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "93-explorer-home-empty", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "94-explorer-home-no-matches", "box": [43, 5, 762, 158], "img_size": [1079, 2339]}
+  ],
+  "security": [
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [84, 1922, 135, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [84, 1922, 135, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [84, 1922, 135, 53], "img_size": [1079, 2339]}
   ],
   "set_date": [
     {"shot": "phone/3.png", "preview": "12-parent", "box": [839, 2177, 135, 53], "img_size": [1079, 2339]}
   ],
+  "show_a_hint": [
+    {"shot": "translate/3.png", "preview": "911-quiz-hint-numeric", "box": [74, 722, 191, 53], "img_size": [1079, 2339]}
+  ],
   "skill_stars_earned": [
-    {"shot": "phone/3.png", "preview": "12-parent", "box": [42, 1579, 291, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "12-parent", "box": [42, 1579, 291, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [42, 1579, 291, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [42, 1579, 291, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [42, 1579, 291, 53], "img_size": [1079, 2339]}
   ],
   "stars_count": [
     {"shot": "phone/3.png", "preview": "12-parent", "box": [338, 1411, 189, 126], "img_size": [1079, 2339]},
     {"shot": "phone/7.png", "preview": "1-home", "box": [338, 168, 189, 126], "img_size": [1079, 2339]},
     {"shot": "phone/14.png", "preview": "9-k2-reward", "box": [263, 1085, 553, 173], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [207, 96, 110, 72], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [207, 96, 110, 72], "img_size": [1920, 1200]},
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [338, 168, 189, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "919-k2-home-all-done", "box": [63, 1446, 953, 123], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "91-scholar-empty-error", "box": [318, 168, 168, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "925-parent-security-k", "box": [318, 1411, 189, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "926-parent-pin-saved", "box": [338, 1411, 189, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "929-parent-save-error", "box": [338, 1411, 189, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "92-explorer-home", "box": [318, 284, 189, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "93-explorer-home-empty", "box": [318, 284, 168, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "94-explorer-home-no-matches", "box": [318, 284, 189, 126], "img_size": [1079, 2339]}
   ],
   "stars_of_max": [
     {"shot": "phone/1.png", "preview": "10-results", "box": [445, 843, 189, 63], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "2-course", "box": [806, 348, 189, 63], "img_size": [1079, 2339]},
     {"shot": "phone/11.png", "preview": "6-unit-screen", "box": [806, 263, 189, 63], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [1251, 168, 108, 36], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [1251, 168, 108, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/14.png", "preview": "921-results-perfect", "box": [445, 843, 189, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "922-results-good", "box": [445, 843, 189, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "923-results-keep-practicing", "box": [445, 843, 189, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "95-explorer-course", "box": [242, 332, 189, 63], "img_size": [1079, 2339]}
+  ],
+  "start_exercise": [
+    {"shot": "translate/30.png", "preview": "99-lesson-start-exercise", "box": [426, 543, 227, 53], "img_size": [1079, 2339]}
+  ],
+  "start_here": [
+    {"shot": "translate/26.png", "preview": "95-explorer-course", "box": [242, 511, 151, 42], "img_size": [1079, 2339]}
+  ],
+  "subject_computing": [
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [84, 1790, 180, 53], "img_size": [1079, 2339]}
   ],
   "subject_math": [
     {"shot": "phone/7.png", "preview": "1-home", "box": [84, 347, 85, 53], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [60, 198, 50, 30], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [60, 198, 50, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/23.png", "preview": "92-explorer-home", "box": [84, 706, 85, 53], "img_size": [1079, 2339]}
   ],
   "subject_reading": [
     {"shot": "phone/7.png", "preview": "1-home", "box": [84, 1706, 412, 53], "img_size": [1079, 2339]}
@@ -150,19 +418,54 @@
     {"shot": "phone/7.png", "preview": "1-home", "box": [84, 1137, 130, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [60, 522, 76, 30], "img_size": [1920, 1200]}
   ],
+  "subject_social_studies": [
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [84, 1442, 233, 53], "img_size": [1079, 2339]}
+  ],
+  "this_course_is_unavailable": [
+    {"shot": "translate/28.png", "preview": "97-course-unavailable", "box": [63, 231, 376, 63], "img_size": [1079, 2339]}
+  ],
+  "this_exercise_has_no_questions_yet": [
+    {"shot": "translate/7.png", "preview": "915-quiz-empty", "box": [63, 231, 335, 63], "img_size": [1079, 2339]}
+  ],
+  "this_lesson_is_unavailable": [
+    {"shot": "translate/2.png", "preview": "910-lesson-unavailable", "box": [63, 231, 380, 63], "img_size": [1079, 2339]}
+  ],
+  "this_topic_is_unavailable": [
+    {"shot": "translate/27.png", "preview": "96-explorer-course-unavailable", "box": [63, 231, 346, 63], "img_size": [1079, 2339]}
+  ],
+  "this_unit_is_unavailable": [
+    {"shot": "translate/29.png", "preview": "98-unit-unavailable", "box": [63, 231, 316, 63], "img_size": [1079, 2339]}
+  ],
+  "topic": [
+    {"shot": "translate/27.png", "preview": "96-explorer-course-unavailable", "box": [148, 47, 141, 74], "img_size": [1079, 2339]}
+  ],
+  "topics": [
+    {"shot": "translate/23.png", "preview": "92-explorer-home", "box": [252, 928, 118, 42], "img_size": [1079, 2339]}
+  ],
+  "trace_glyph": [
+    {"shot": "translate/8.png", "preview": "916-k2-quiz-tracing", "box": [63, 252, 827, 84], "img_size": [1079, 2339]}
+  ],
+  "unit": [
+    {"shot": "translate/29.png", "preview": "98-unit-unavailable", "box": [148, 47, 101, 74], "img_size": [1079, 2339]}
+  ],
   "unit_quiz": [
     {"shot": "phone/11.png", "preview": "6-unit-screen", "box": [467, 901, 145, 53], "img_size": [1079, 2339]}
   ],
   "units": [
     {"shot": "phone/7.png", "preview": "1-home", "box": [84, 558, 101, 42], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [60, 318, 58, 24], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/1.png", "preview": "5-expanded", "box": [60, 318, 58, 24], "img_size": [1920, 1200]},
+    {"shot": "translate/1.png", "preview": "90-scholar-deadlines", "box": [84, 1653, 101, 42], "img_size": [1079, 2339]}
   ],
   "video_count": [
-    {"shot": "phone/11.png", "preview": "6-unit-screen", "box": [84, 727, 107, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/11.png", "preview": "6-unit-screen", "box": [84, 305, 124, 42], "img_size": [1079, 2339]}
+  ],
+  "video_seek_bar": [
+    {"shot": "translate/21.png", "preview": "928-video-loading", "box": [384, 1499, 311, 116], "img_size": [1079, 2339]}
   ],
   "watch": [
     {"shot": "phone/12.png", "preview": "7-lesson-screen", "box": [42, 210, 122, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/13.png", "preview": "8-k2-lesson", "box": [437, 1043, 206, 95], "img_size": [1079, 2339]}
+    {"shot": "phone/13.png", "preview": "8-k2-lesson", "box": [437, 1043, 206, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/30.png", "preview": "99-lesson-start-exercise", "box": [42, 210, 122, 63], "img_size": [1079, 2339]}
   ],
   "you_did_it": [
     {"shot": "phone/14.png", "preview": "9-k2-reward", "box": [356, 1321, 367, 105], "img_size": [1079, 2339]}

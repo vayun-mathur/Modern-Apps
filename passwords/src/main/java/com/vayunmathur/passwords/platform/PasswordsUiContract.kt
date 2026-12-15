@@ -58,6 +58,20 @@ data class PasswordEditUiState(
     val draft: Password? = null,
 )
 
+/** What the KDBX sync settings section draws. */
+data class KdbxSyncUiState(
+    val enabled: Boolean = false,
+    val documentUri: String = "",
+    /** Formatted last-sync timestamp, or null when no sync has completed yet. */
+    val lastSyncText: String? = null,
+    val status: String = "",
+    val error: String = "",
+    val quarantine: String = "",
+    /** Formatted quarantine timestamp, or null when unset. */
+    val quarantineAtText: String? = null,
+    val passwordSaved: Boolean = false,
+)
+
 /**
  * Callbacks for all three previewable screens. Every member has a default doing nothing,
  * so [Noop] is the whole implementation a preview needs.

@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -68,11 +69,19 @@ fun VoiceStrip(
             } else {
                 MaterialTheme.colorScheme.primary
             }
+        val voiceInputLabel = stringResource(R.string.voice_input)
         Box(
             modifier =
                 Modifier
                     .fillMaxHeight()
-                    .padding(horizontal = 6.dp),
+                    .padding(horizontal = 6.dp)
+                    .then(
+                        if (failed == null) {
+                            Modifier.clearAndSetSemantics { contentDescription = voiceInputLabel }
+                        } else {
+                            Modifier
+                        },
+                    ),
             contentAlignment = Alignment.Center,
         ) {
             if (failed != null) {

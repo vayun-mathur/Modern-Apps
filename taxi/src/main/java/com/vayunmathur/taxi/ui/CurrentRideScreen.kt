@@ -82,10 +82,23 @@ fun CurrentRideScreen(onCancelRideRequest: (String) -> Unit = {}) {
         return
     }
 
+    CurrentRideContent(
+        loading = loading,
+        error = error,
+        onRefresh = { scope.launch { refreshActiveRide() } },
+    )
+}
+
+@Composable
+internal fun CurrentRideContent(
+    loading: Boolean,
+    error: String?,
+    onRefresh: () -> Unit,
+) {
     AppScaffold(
         title = stringResource(R.string.nav_current_ride),
         isRefreshing = loading,
-        onRefresh = { scope.launch { refreshActiveRide() } },
+        onRefresh = onRefresh,
     ) { padding ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
             if (!loading) {
@@ -115,7 +128,7 @@ fun CurrentRideScreen(onCancelRideRequest: (String) -> Unit = {}) {
                                     maxLines = 4,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                TextButton(onClick = { scope.launch { refreshActiveRide() } }) {
+                                TextButton(onClick = onRefresh) {
                                     Text(stringResource(R.string.retry), maxLines = 1)
                                 }
                             }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App label on home screen/system and wallpaper-picker chooser title. "Launcher" here means home-screen app launcher, not a weapon or rocket launcher. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label -->
     <string name="app_name">Launcher</string>
     <!-- Settings screen, app drawer section, switch title. -->
     <string name="settings_drawer_list_title">List layout</string>

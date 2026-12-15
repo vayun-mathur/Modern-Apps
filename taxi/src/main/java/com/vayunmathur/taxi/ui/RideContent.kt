@@ -127,6 +127,7 @@ internal fun RideNarrowContent(
     data: RideContentData,
     events: RideContentEvents,
     modifier: Modifier = Modifier,
+    initialFocus: RouteField? = null,
 ) {
     BoxWithConstraints(modifier) {
         val mapHeight = narrowMapHeightDp(maxHeight.value.toInt()).dp
@@ -177,6 +178,7 @@ internal fun RideNarrowContent(
                     onDestinationFocus = events.onDestinationFocus,
                     onClearDestination = events.onClearDestination,
                     onSearch = events.onSearch,
+                    initialFocus = initialFocus,
                 )
 
                 if (data.suggestions.isNotEmpty() && data.active != null) {

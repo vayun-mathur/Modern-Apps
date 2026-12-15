@@ -97,6 +97,7 @@ fun MessageItem(
     onExportEml: (EmailMessage) -> Unit = {},
     onShowUnsubscribe: (com.vayunmathur.email.data.UnsubscribeMethod) -> Unit = {},
     onShowMessageDetails: (EmailMessage) -> Unit = {},
+    initialShowQuotes: Boolean = false,
 ) {
     var attachments by remember(msg.accountEmail, msg.folderName, msg.id) { mutableStateOf<List<Attachment>>(emptyList()) }
     LaunchedEffect(msg.accountEmail, msg.folderName, msg.id, msg.body != null, msg.hasAttachments) {
@@ -116,7 +117,7 @@ fun MessageItem(
             if (msg.isHtml && msg.body != null) {
                 HtmlMessageBody(msg, msg.body, actions, footerMaxHeight, footer)
             } else {
-                PlainMessageBody(msg, footer)
+                PlainMessageBody(msg, footer, initialShowQuotes)
             }
         }
     }
@@ -217,21 +218,7 @@ private fun ColumnScope.HtmlMessageBody(
     val remoteBlocked = !loadImages
     val showRemoteBanner = remoteBlocked && (hasRemoteRef || (cidMap.isEmpty() && !bodyHasCid))
     if (showRemoteBanner) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.remote_images_blocked),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { loadImages = true }) { Text(stringResource(R.string.load_images)) }
-        }
+        RemoteImagesBlockedBanner(onLoadImages = { loadImages = true })
     }
     HtmlText(
         html = body,
@@ -255,10 +242,33 @@ private fun ColumnScope.HtmlMessageBody(
     }
 }
 
+@Composable
+internal fun RemoteImagesBlockedBanner(onLoadImages: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.remote_images_blocked),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onLoadImages) { Text(stringResource(R.string.load_images)) }
+    }
+}
+
 /** Plain text is ordinary Compose text: it and the footer scroll together below the header. */
 @Composable
-private fun ColumnScope.PlainMessageBody(msg: EmailMessage, footer: @Composable ColumnScope.() -> Unit) {
-    var showQuotes by rememberSaveable(msg.accountEmail, msg.folderName, msg.id) { mutableStateOf(false) }
+private fun ColumnScope.PlainMessageBody(
+    msg: EmailMessage,
+    footer: @Composable ColumnScope.() -> Unit,
+    initialShowQuotes: Boolean = false,
+) {
+    var showQuotes by rememberSaveable(msg.accountEmail, msg.folderName, msg.id) { mutableStateOf(initialShowQuotes) }
     val (mainText, quotedText) = remember(msg.body) { splitQuotedText(msg.body.orEmpty()) }
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
         Text(

@@ -68,14 +68,18 @@ fun HubSetupScreen(
     onProvision: (address: String, ssid: String, psk: String, hubName: String) -> Unit,
     onOpenProvisionedHub: (hubId: String, ip: String, port: Int, hubName: String) -> Unit,
     checkBluetoothReady: () -> Boolean = { bluetoothReady },
+    blePermissionGranted: Boolean? = null,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val checkBlePermission = {
-        !BleProvisionAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT) ||
-            BleProvisionAccess.PERMISSIONS.all { perm ->
-                ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
-            }
+        blePermissionGranted
+            ?: (
+                !BleProvisionAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT) ||
+                    BleProvisionAccess.PERMISSIONS.all { perm ->
+                        ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
+                    }
+                )
     }
     var hasBlePermission by remember { mutableStateOf(checkBlePermission()) }
     var isBluetoothReady by remember(bluetoothReady) { mutableStateOf(bluetoothReady) }

@@ -1,15 +1,46 @@
 {
+  "board_cleared": [
+    {"shot": "translate/1.png", "preview": "90-won-casual", "box": [354, 1706, 372, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-won-daily", "box": [354, 1675, 372, 74], "img_size": [1079, 2339]}
+  ],
+  "cancel": [
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [517, 1264, 113, 53], "img_size": [1079, 2339]}
+  ],
   "cd_arrow": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [844, 1268, 203, 203], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-mirrors", "box": [201, 761, 169, 169], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [322, 1353, 145, 145], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-fresh", "box": [235, 456, 203, 203], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-largest", "box": [709, 1042, 113, 113], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-largest", "box": [709, 1042, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-out-of-hearts", "box": [844, 1268, 203, 203], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-hints", "box": [370, 1437, 169, 169], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [844, 1268, 203, 203], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-mode-menu", "box": [844, 1268, 203, 203], "img_size": [1079, 2339]}
   ],
   "cd_redirector": [
     {"shot": "phone/2.png", "preview": "2-mirrors", "box": [201, 930, 169, 169], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [757, 628, 145, 145], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-largest", "box": [709, 1381, 113, 113], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-largest", "box": [709, 1381, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-won-daily", "box": [757, 628, 145, 145], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-hints", "box": [709, 761, 169, 169], "img_size": [1079, 2339]}
+  ],
+  "confirm_restart_message": [
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [210, 1111, 658, 53], "img_size": [1079, 2339]}
+  ],
+  "confirm_restart_title": [
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [210, 985, 531, 84], "img_size": [1079, 2339]}
+  ],
+  "daily_come_back_tomorrow": [
+    {"shot": "translate/2.png", "preview": "91-won-daily", "box": [221, 1781, 637, 53], "img_size": [1079, 2339]}
+  ],
+  "generation_failed": [
+    {"shot": "translate/5.png", "preview": "94-generation-failed", "box": [175, 1143, 729, 63], "img_size": [1079, 2339]}
+  ],
+  "got_it": [
+    {"shot": "translate/4.png", "preview": "93-hints", "box": [495, 1813, 90, 53], "img_size": [1079, 2339]}
+  ],
+  "heart_hint": [
+    {"shot": "translate/4.png", "preview": "93-hints", "box": [137, 1638, 805, 53], "img_size": [1079, 2339]}
   ],
   "how_to_play": [
     {"shot": "phone/4.png", "preview": "4-fresh", "box": [269, 1503, 542, 42], "img_size": [1079, 2339]}
@@ -18,23 +49,67 @@
     {"shot": "phone/1.png", "preview": "1-level", "box": [419, 47, 179, 74], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-mirrors", "box": [403, 47, 211, 74], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-fresh", "box": [419, 47, 179, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-largest", "box": [403, 47, 211, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-largest", "box": [403, 47, 211, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-won-casual", "box": [419, 47, 179, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-out-of-hearts", "box": [419, 47, 179, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-hints", "box": [403, 47, 211, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-generation-failed", "box": [419, 47, 179, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [419, 47, 179, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-mode-menu", "box": [419, 47, 179, 74], "img_size": [1079, 2339]}
+  ],
+  "mode_casual": [
+    {"shot": "translate/7.png", "preview": "96-mode-menu", "box": [430, 226, 105, 53], "img_size": [1079, 2339]}
   ],
   "mode_daily": [
-    {"shot": "phone/3.png", "preview": "3-daily", "box": [447, 47, 123, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-daily", "box": [447, 47, 123, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-won-daily", "box": [447, 47, 123, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-mode-menu", "box": [367, 353, 82, 53], "img_size": [1079, 2339]}
+  ],
+  "next_level": [
+    {"shot": "translate/1.png", "preview": "90-won-casual", "box": [454, 1849, 171, 53], "img_size": [1079, 2339]}
+  ],
+  "out_of_hearts": [
+    {"shot": "translate/3.png", "preview": "92-out-of-hearts", "box": [367, 1706, 346, 74], "img_size": [1079, 2339]}
+  ],
+  "redirector_hint": [
+    {"shot": "translate/4.png", "preview": "93-hints", "box": [270, 1723, 539, 53], "img_size": [1079, 2339]}
   ],
   "restart": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [479, 1743, 121, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-mirrors", "box": [479, 1845, 121, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [479, 1712, 121, 53], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-fresh", "box": [479, 1614, 121, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-largest", "box": [479, 1675, 121, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-largest", "box": [479, 1675, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-hints", "box": [479, 1971, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [715, 1264, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-mode-menu", "box": [479, 1743, 121, 53], "img_size": [1079, 2339]}
   ],
   "settings": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-mirrors", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-fresh", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-largest", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-largest", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-won-casual", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-won-daily", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-out-of-hearts", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-hints", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-generation-failed", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-mode-menu", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]}
+  ],
+  "show_routes": [
+    {"shot": "translate/8.png", "preview": "97-settings", "box": [42, 189, 414, 63], "img_size": [1079, 2339]}
+  ],
+  "show_routes_description": [
+    {"shot": "translate/8.png", "preview": "97-settings", "box": [42, 252, 433, 42], "img_size": [1079, 2339]}
+  ],
+  "title_game_center": [
+    {"shot": "translate/9.png", "preview": "98-game-center", "box": [148, 47, 330, 74], "img_size": [1079, 2339]}
+  ],
+  "try_again": [
+    {"shot": "translate/3.png", "preview": "92-out-of-hearts", "box": [461, 1849, 157, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-generation-failed", "box": [461, 1275, 157, 53], "img_size": [1079, 2339]}
   ]
 }

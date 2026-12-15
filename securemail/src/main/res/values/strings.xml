@@ -104,14 +104,19 @@
     <!-- MessageRow: preview placeholder prompting to open an encrypted message. Verb phrase. -->
     <string name="message_open_to_decrypt">Open to decrypt</string>
     <!-- MessageRow: accessibility action mirroring the swipe to toggle read state. Verb phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label, never visibly rendered -->
     <string name="action_mark_as_read">Mark as read</string>
     <!-- MessageRow: accessibility action mirroring the swipe to toggle read state. Verb phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label, never visibly rendered -->
     <string name="action_mark_as_unread">Mark as unread</string>
     <!-- MessageRow: accessibility action mirroring the swipe to move to Trash. Verb phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label, never visibly rendered -->
     <string name="action_move_to_trash">Move to Trash</string>
     <!-- MessageRow: accessibility action mirroring the swipe to permanently delete in Trash. Verb phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label, never visibly rendered -->
     <string name="action_delete_forever">Delete forever</string>
     <!-- OutScreen DraftRow: accessibility action mirroring the swipe to delete a draft. Verb phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label, never visibly rendered -->
     <string name="action_delete_draft">Delete draft</string>
 
     <!-- NavigationEntries: reply subject prefix. %1$s is the original subject. -->
@@ -190,8 +195,10 @@
     <!-- SettingsScreen: relay status line. %1$s is connected or offline. -->
     <string name="settings_relay_format">Relay: %1$s</string>
     <!-- SettingsScreen: relay connected status word used in settings_relay_format. Adjective. -->
+    <!-- STRING SCREENSHOT EXCEPTION: interpolated inside settings_relay_format, never rendered as a standalone text node -->
     <string name="settings_relay_connected">connected</string>
     <!-- SettingsScreen: relay offline status word used in settings_relay_format. Adjective. -->
+    <!-- STRING SCREENSHOT EXCEPTION: interpolated inside settings_relay_format, never rendered as a standalone text node -->
     <string name="settings_relay_offline_word">offline</string>
     <!-- SettingsScreen: button to show the public key. Verb phrase. -->
     <string name="settings_show_public_key">Show public key</string>
@@ -222,20 +229,27 @@
     <!-- Accessibility: SelectionBar delete forever button description. Verb phrase. -->
     <string name="a11y_delete_selected_forever">Delete selected forever</string>
     <!-- Accessibility: MessageRow click label. Verb phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onClickLabel semantics action, never visibly rendered -->
     <string name="a11y_open_message">Open message</string>
     <!-- Accessibility: MessageRow long-click label. Verb phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onLongClickLabel semantics action, never visibly rendered -->
     <string name="a11y_select_message">Select message</string>
     <!-- Accessibility: MessageRow unread state description. Adjective. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription semantics property, never visibly rendered -->
     <string name="a11y_unread">Unread</string>
     <!-- Accessibility: MessageRow selected state description. Adjective. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription semantics property, never visibly rendered -->
     <string name="a11y_selected">Selected</string>
     <!-- Accessibility: OutScreen DraftRow click label. Verb phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onClickLabel semantics action, never visibly rendered -->
     <string name="a11y_open_draft">Open draft</string>
     <!-- Accessibility: ReaderScreen sender header click label. Verb phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onClickLabel semantics action, never visibly rendered -->
     <string name="a11y_show_message_details">Show message details</string>
     <!-- Accessibility: RecipientChipField contact picker button. %1$s is To/Cc/Bcc. -->
     <string name="a11y_pick_contact_for">Pick contact for %1$s</string>
     <!-- Accessibility: RecipientChipField remove recipient chip click label. %1$s is the address. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onClick semantics label, never visibly rendered -->
     <string name="a11y_remove_recipient">Remove %1$s</string>
     <!-- Accessibility: SettingsScreen copy address button. %1$s is the address. -->
     <string name="a11y_copy_address">Copy %1$s</string>

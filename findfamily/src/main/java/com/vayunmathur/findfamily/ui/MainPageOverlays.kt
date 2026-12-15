@@ -1,11 +1,15 @@
 package com.vayunmathur.findfamily.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import com.vayunmathur.library.ui.OverlayAction
 import com.vayunmathur.library.ui.TopAppBarOverlay
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.platform.MainPageActions
 import com.vayunmathur.findfamily.platform.MainPageUiState
@@ -29,7 +33,11 @@ internal fun MapOverlayBar(
     val overlayActions: List<OverlayAction> = listOfNotNull(
         if (state.canFindNearby) {
             OverlayAction(
-                icon = { IconMyLocation() },
+                icon = {
+                    Box(Modifier.semantics { contentDescription = findNearbyDescription }) {
+                        IconMyLocation()
+                    }
+                },
                 contentDescription = findNearbyDescription,
                 onClick = { actions.findNearby() }
             )

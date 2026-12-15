@@ -60,6 +60,8 @@ fun OnboardingScreen(
     onConfirmNew: (List<String>) -> Unit,
     onRestoreWithCode: (List<String>) -> Unit,
     onDismissMessages: () -> Unit,
+    initialRestoreMode: Boolean = false,
+    initialScroll: Int = 0,
 ) {
     val isExpanded = isExpandedWidth()
     val currentPickFolder by rememberUpdatedState(onPickFolder)
@@ -81,7 +83,7 @@ fun OnboardingScreen(
             )
         }
     }
-    val recoveryPane = remember {
+    val recoveryPane = remember(initialRestoreMode) {
         movableContentOf { generatedCode: List<String>, busy: Boolean ->
             RecoveryCodeCard(
                 generatedCode = generatedCode,
@@ -90,6 +92,7 @@ fun OnboardingScreen(
                 onConfirmNew = { currentConfirmNew(it) },
                 onRestoreWithCode = { currentRestoreWithCode(it) },
                 onInteract = { currentDismissMessages() },
+                initialRestoreMode = initialRestoreMode,
             )
         }
     }
@@ -106,7 +109,7 @@ fun OnboardingScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState(initialScroll)),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 state.error?.let {
@@ -158,8 +161,11 @@ private fun RecoveryCodeCard(
     onConfirmNew: (List<String>) -> Unit,
     onRestoreWithCode: (List<String>) -> Unit,
     onInteract: () -> Unit,
+    initialRestoreMode: Boolean = false,
 ) {
-    var mode by rememberSaveable { mutableStateOf(SetupMode.NEW) }
+    var mode by rememberSaveable {
+        mutableStateOf(if (initialRestoreMode) SetupMode.RESTORE else SetupMode.NEW)
+    }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(

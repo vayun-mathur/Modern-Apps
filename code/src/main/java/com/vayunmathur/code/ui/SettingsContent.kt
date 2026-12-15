@@ -1,11 +1,15 @@
 package com.vayunmathur.code.ui
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,8 +28,13 @@ import kotlin.math.roundToInt
 
 /** Stateless settings body, rendered directly by screenshot previews. */
 @Composable
-fun SettingsContent(values: SettingsValues, actions: SettingsActions, modifier: Modifier = Modifier) {
-    Column(modifier.verticalScroll(rememberScrollState())) {
+fun SettingsContent(
+    values: SettingsValues,
+    actions: SettingsActions,
+    modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState(),
+) {
+    Column(modifier.verticalScroll(scrollState)) {
         SettingsSection(title = stringResource(R.string.appearance)) {
             SettingsRow(
                 title = stringResource(R.string.theme),
@@ -42,10 +51,21 @@ fun SettingsContent(values: SettingsValues, actions: SettingsActions, modifier: 
 
         SettingsSection(title = stringResource(R.string.editor)) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(
-                    stringResource(R.string.font_size) + ": ${values.fontSize}sp",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.font_size),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        "${values.fontSize}sp",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Slider(
                     value = values.fontSize.toFloat(),
                     onValueChange = { actions.onFontSize(it.roundToInt()) },

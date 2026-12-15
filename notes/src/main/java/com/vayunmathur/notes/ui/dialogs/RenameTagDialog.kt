@@ -39,8 +39,9 @@ fun RenameTagDialog(
     existingTags: List<String>,
     onRename: (String) -> Unit,
     onDismiss: () -> Unit,
+    initialInput: String = tag,
 ) {
-    var input by rememberSaveable(tag) { mutableStateOf(tag) }
+    var input by rememberSaveable(tag) { mutableStateOf(initialInput) }
     val target = normalizeTag(input)
     val mergesInto = target?.let { t ->
         existingTags.firstOrNull { tagKey(it) == tagKey(t) && tagKey(it) != tagKey(tag) }

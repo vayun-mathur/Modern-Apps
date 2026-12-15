@@ -47,6 +47,13 @@ import com.vayunmathur.library.ui.Text
 private val SHEET_CONTENT_MAX_WIDTH = 560.dp
 private val MIN_TOUCH_TARGET = 48.dp
 
+internal data class CardPaymentInitialFields(
+    val number: String = "",
+    val expiry: String = "",
+    val cvc: String = "",
+    val touched: Boolean = false,
+)
+
 /**
  * App-themed card payment sheet: own number/expiry/CVC fields. Emits
  * validated [ValidCard] params only — no Stripe imports here, so previews
@@ -64,61 +71,111 @@ fun CardPaymentSheet(
     modifier: Modifier = Modifier,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter,
+        CardPaymentForm(
+            amountCents = amountCents,
+            busy = busy,
+            confirming = confirming,
+            onPayWithCard = onPayWithCard,
+        )
+    }
+}
+
+@Composable
+internal fun CardPaymentForm(
+    amountCents: Long,
+    busy: Boolean,
+    confirming: Boolean,
+    onPayWithCard: (ValidCard) -> Unit,
+    modifier: Modifier = Modifier,
+    initialFields: CardPaymentInitialFields = CardPaymentInitialFields(),
+) {
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            Modifier
+                .widthIn(max = SHEET_CONTENT_MAX_WIDTH)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
         ) {
-            Column(
-                Modifier
-                    .widthIn(max = SHEET_CONTENT_MAX_WIDTH)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 24.dp),
+            Text(
+                stringResource(R.string.pay_amount, QuoteMath.formatCents(amountCents)),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+            // Payment card fields stay strictly in memory (never rememberSaveable)
+            // so raw PAN, expiry, and CVC are never serialized into SavedState.
+            var number by remember { mutableStateOf(initialFields.number) }
+            var expiry by remember { mutableStateOf(TextFieldValue(initialFields.expiry)) }
+            var cvc by remember { mutableStateOf(initialFields.cvc) }
+            // Validate only after interaction, like TopUpCard's amount field.
+            var touched by remember { mutableStateOf(initialFields.touched) }
+            val numberErrorCode =
+                remember(number, touched) {
+                    if (touched) CardValidation.numberErrorCode(number) else null
+                }
+            val expiryErrorCode =
+                remember(expiry.text, touched) {
+                    if (touched) CardValidation.expiryErrorCode(expiry.text) else null
+                }
+            val cvcErrorCode =
+                remember(cvc, touched) {
+                    if (touched) CardValidation.cvcErrorCode(cvc) else null
+                }
+            val numberError = numberErrorCode?.let { cardErrorText(it) }
+            val expiryError = expiryErrorCode?.let { cardErrorText(it) }
+            val cvcError = cvcErrorCode?.let { cardErrorText(it) }
+            val validCard =
+                remember(number, expiry.text, cvc) {
+                    CardValidation.validCard(number, expiry.text, cvc)
+                }
+            val focus = LocalFocusManager.current
+            val fieldsEnabled = !busy && !confirming
+            OutlinedTextField(
+                value = number,
+                onValueChange = {
+                    number = it.filter { c -> c.isDigit() || c == ' ' }.take(23)
+                    touched = true
+                },
+                label = { Text(stringResource(R.string.card_number_label)) },
+                placeholder = { Text("0000 0000 0000 0000") },
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next,
+                    ),
+                keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
+                singleLine = true,
+                enabled = fieldsEnabled,
+                isError = numberError != null,
+                supportingText =
+                    numberError?.let { errorText ->
+                        {
+                            Text(
+                                errorText,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
+                    },
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    stringResource(R.string.pay_amount, QuoteMath.formatCents(amountCents)),
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
-                // Payment card fields stay strictly in memory (never rememberSaveable)
-                // so raw PAN, expiry, and CVC are never serialized into SavedState.
-                var number by remember { mutableStateOf("") }
-                var expiry by remember { mutableStateOf(TextFieldValue()) }
-                var cvc by remember { mutableStateOf("") }
-                // Validate only after interaction, like TopUpCard's amount field.
-                var touched by remember { mutableStateOf(false) }
-                val numberErrorCode =
-                    remember(number, touched) {
-                        if (touched) CardValidation.numberErrorCode(number) else null
-                    }
-                val expiryErrorCode =
-                    remember(expiry.text, touched) {
-                        if (touched) CardValidation.expiryErrorCode(expiry.text) else null
-                    }
-                val cvcErrorCode =
-                    remember(cvc, touched) {
-                        if (touched) CardValidation.cvcErrorCode(cvc) else null
-                    }
-                val numberError = numberErrorCode?.let { cardErrorText(it) }
-                val expiryError = expiryErrorCode?.let { cardErrorText(it) }
-                val cvcError = cvcErrorCode?.let { cardErrorText(it) }
-                val validCard =
-                    remember(number, expiry.text, cvc) {
-                        CardValidation.validCard(number, expiry.text, cvc)
-                    }
-                val focus = LocalFocusManager.current
-                val fieldsEnabled = !busy && !confirming
                 OutlinedTextField(
-                    value = number,
-                    onValueChange = {
-                        number = it.filter { c -> c.isDigit() || c == ' ' }.take(23)
+                    value = expiry,
+                    onValueChange = { incoming ->
+                        expiry = formatExpiryField(expiry.text, incoming)
                         touched = true
                     },
-                    label = { Text(stringResource(R.string.card_number_label)) },
-                    placeholder = { Text("0000 0000 0000 0000") },
+                    label = { Text(stringResource(R.string.expiry_label)) },
+                    placeholder = { Text(stringResource(R.string.expiry_placeholder)) },
                     keyboardOptions =
                         KeyboardOptions(
                             keyboardType = KeyboardType.Number,
@@ -127,9 +184,9 @@ fun CardPaymentSheet(
                     keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
                     singleLine = true,
                     enabled = fieldsEnabled,
-                    isError = numberError != null,
+                    isError = expiryError != null,
                     supportingText =
-                        numberError?.let { errorText ->
+                        expiryError?.let { errorText ->
                             {
                                 Text(
                                     errorText,
@@ -137,97 +194,64 @@ fun CardPaymentSheet(
                                 )
                             }
                         },
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    modifier = Modifier.weight(1f),
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedTextField(
-                        value = expiry,
-                        onValueChange = { incoming ->
-                            expiry = formatExpiryField(expiry.text, incoming)
-                            touched = true
-                        },
-                        label = { Text(stringResource(R.string.expiry_label)) },
-                        placeholder = { Text(stringResource(R.string.expiry_placeholder)) },
-                        keyboardOptions =
-                            KeyboardOptions(
-                                keyboardType = KeyboardType.Number,
-                                imeAction = ImeAction.Next,
-                            ),
-                        keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
-                        singleLine = true,
-                        enabled = fieldsEnabled,
-                        isError = expiryError != null,
-                        supportingText =
-                            expiryError?.let { errorText ->
-                                {
-                                    Text(
-                                        errorText,
-                                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                    )
-                                }
-                            },
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = cvc,
-                        onValueChange = {
-                            cvc = it.filter { c -> c.isDigit() }.take(4)
-                            touched = true
-                        },
-                        label = { Text(stringResource(R.string.cvc_label)) },
-                        placeholder = { Text("123") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions =
-                            KeyboardOptions(
-                                keyboardType = KeyboardType.NumberPassword,
-                                imeAction = ImeAction.Done,
-                            ),
-                        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-                        singleLine = true,
-                        enabled = fieldsEnabled,
-                        isError = cvcError != null,
-                        supportingText =
-                            cvcError?.let { errorText ->
-                                {
-                                    Text(
-                                        errorText,
-                                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                    )
-                                }
-                            },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                val paying = busy || confirming
-                Button(
-                    onClick = {
+                OutlinedTextField(
+                    value = cvc,
+                    onValueChange = {
+                        cvc = it.filter { c -> c.isDigit() }.take(4)
                         touched = true
-                        validCard?.let(onPayWithCard)
                     },
-                    enabled = !paying && validCard != null,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp)
-                            .defaultMinSize(minHeight = MIN_TOUCH_TARGET),
-                ) {
-                    Text(
-                        if (paying) {
-                            stringResource(R.string.confirming)
-                        } else {
-                            stringResource(R.string.pay_amount, QuoteMath.formatCents(amountCents))
+                    label = { Text(stringResource(R.string.cvc_label)) },
+                    placeholder = { Text("123") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.NumberPassword,
+                            imeAction = ImeAction.Done,
+                        ),
+                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                    singleLine = true,
+                    enabled = fieldsEnabled,
+                    isError = cvcError != null,
+                    supportingText =
+                        cvcError?.let { errorText ->
+                            {
+                                Text(
+                                    errorText,
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                            }
                         },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier =
-                            Modifier.semantics {
-                                if (paying) liveRegion = LiveRegionMode.Polite
-                            },
-                    )
-                }
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            val paying = busy || confirming
+            Button(
+                onClick = {
+                    touched = true
+                    validCard?.let(onPayWithCard)
+                },
+                enabled = !paying && validCard != null,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                        .defaultMinSize(minHeight = MIN_TOUCH_TARGET),
+            ) {
+                Text(
+                    if (paying) {
+                        stringResource(R.string.confirming)
+                    } else {
+                        stringResource(R.string.pay_amount, QuoteMath.formatCents(amountCents))
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier =
+                        Modifier.semantics {
+                            if (paying) liveRegion = LiveRegionMode.Polite
+                        },
+                )
             }
         }
     }

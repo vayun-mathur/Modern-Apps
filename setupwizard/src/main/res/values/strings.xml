@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- AndroidManifest app label, also Settings > Apps; "Setup" is a noun, first-time device configuration, not the verb to set up. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest app label shown only in system Settings, never in app Compose UI -->
     <string name="app_name">Setup</string>
 
     <!-- WelcomeScreen and LocationScreen primary footer button; "Next" means go to the following setup step, not the next item or person. -->
@@ -26,10 +27,13 @@
     <string name="choose_your_language">Choose your language</string>
 
     <!-- WifiStep title handed to the system Wi-Fi setup screen; connect this device to a wireless network. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Intent extra title passed to external system SETUP_INTERNET activity, never rendered in app Compose UI -->
     <string name="connect_to_wi_fi">Connect to Wi-Fi</string>
     <!-- WifiStep description handed to the system Wi-Fi setup screen; pick one listed Wi-Fi network. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Intent extra description passed to external system SETUP_INTERNET activity, never rendered in app Compose UI -->
     <string name="select_a_network">Select a network</string>
     <!-- WifiStep skip label in the system Wi-Fi screen; continue setup with no Wi-Fi, "set up" means configure the device. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Intent extra skip-button label passed to external system SETUP_INTERNET activity, never rendered in app Compose UI -->
     <string name="set_up_without_wi_fi">Set up without Wi-Fi</string>
 
     <!-- LocationScreen SetupScaffold heading for the system location feature, not a business that provides locations. -->
@@ -91,6 +95,7 @@
     <!-- OemUnlockScreen polite live-region announcement when the countdown ends and consent can unlock Continue. -->
     <string name="oem_unlock_countdown_ready">Countdown complete. Accept the risks to continue.</string>
     <!-- WelcomeScreen accessibility row click label (spoken action); open the setup-time assistive settings. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel spoken action only, never rendered as visible text -->
     <string name="open_accessibility_settings">Open accessibility settings</string>
     <!-- MigrationStep messenger error when the backup restore handler cannot be launched on this device. -->
     <string name="restore_unavailable">Backup restore isn\'t available on this device.</string>

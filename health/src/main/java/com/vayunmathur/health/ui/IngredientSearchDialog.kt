@@ -83,6 +83,51 @@ fun IngredientSearchDialog(
         }
     }
 
+    IngredientSearchDialogContent(
+        query = query,
+        onQueryChange = {
+            query = it
+            if (it.isBlank()) hasSearched = false
+        },
+        includeLocal = includeLocal,
+        localResults = localResults,
+        remoteResults = remoteResults,
+        isLoading = isSearching || isFetchingData,
+        hasSearched = hasSearched,
+        foodDbStatus = foodDbStatus,
+        onSearch = { runSearch() },
+        onRetryFoodDb = { viewModel.prepareFoodDatabase() },
+        onLocalSelected = onIngredientSelected,
+        onRemoteSelected = { result ->
+            isFetchingData = true
+            scope.launch {
+                val ingredient = com.vayunmathur.health.data.FoodSearchAPI.getIngredientData(result.id, result.displayName)
+                isFetchingData = false
+                if (ingredient != null) {
+                    onIngredientSelected(ingredient)
+                }
+            }
+        },
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+internal fun IngredientSearchDialogContent(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    includeLocal: Boolean,
+    localResults: List<Ingredient>,
+    remoteResults: List<com.vayunmathur.health.data.FoodSearchAPI.SearchResult>,
+    isLoading: Boolean,
+    hasSearched: Boolean,
+    foodDbStatus: com.vayunmathur.health.data.FoodDatabase.Status,
+    onSearch: () -> Unit,
+    onRetryFoodDb: () -> Unit,
+    onLocalSelected: (Ingredient) -> Unit,
+    onRemoteSelected: (com.vayunmathur.health.data.FoodSearchAPI.SearchResult) -> Unit,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.search_ingredient)) },
@@ -91,20 +136,17 @@ fun IngredientSearchDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = query,
-                        onValueChange = {
-                            query = it
-                            if (it.isBlank()) hasSearched = false
-                        },
+                        onValueChange = onQueryChange,
                         label = { Text(stringResource(R.string.search)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
                     Button(
-                        enabled = query.isNotBlank() && !isSearching && !isFetchingData,
-                        onClick = { runSearch() },
+                        enabled = query.isNotBlank() && !isLoading,
+                        onClick = onSearch,
                     ) {
                         Text(stringResource(R.string.search))
                     }
@@ -112,7 +154,7 @@ fun IngredientSearchDialog(
 
                 Spacer(Modifier.height(8.dp))
 
-                if (isSearching || isFetchingData) {
+                if (isLoading) {
                     Text(stringResource(R.string.loading), modifier = Modifier.align(Alignment.CenterHorizontally))
                 } else {
                     LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
@@ -120,7 +162,11 @@ fun IngredientSearchDialog(
                         // search but the user's own ingredients; say so here.
                         if (foodDbStatus.installed == null) {
                             item {
-                                FoodDatabaseCard(viewModel, modifier = Modifier.padding(vertical = 8.dp))
+                                FoodDatabaseCardContent(
+                                    status = foodDbStatus,
+                                    onRetry = onRetryFoodDb,
+                                    modifier = Modifier.padding(vertical = 8.dp),
+                                )
                             }
                         }
 
@@ -139,7 +185,7 @@ fun IngredientSearchDialog(
                                         )
                                     },
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                    modifier = Modifier.clickable { onIngredientSelected(ingredient) }
+                                    modifier = Modifier.clickable { onLocalSelected(ingredient) }
                                 )
                                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             }
@@ -163,16 +209,7 @@ fun IngredientSearchDialog(
                                         )
                                     },
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                    modifier = Modifier.clickable {
-                                        isFetchingData = true
-                                        scope.launch {
-                                            val ingredient = com.vayunmathur.health.data.FoodSearchAPI.getIngredientData(result.id, result.displayName)
-                                            isFetchingData = false
-                                            if (ingredient != null) {
-                                                onIngredientSelected(ingredient)
-                                            }
-                                        }
-                                    }
+                                    modifier = Modifier.clickable { onRemoteSelected(result) }
                                 )
                                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             }
@@ -180,7 +217,7 @@ fun IngredientSearchDialog(
 
                         // The card above already explains an empty result set
                         // when the database isn't installed.
-                        if (hasSearched && !isSearching && !isFetchingData &&
+                        if (hasSearched && !isLoading &&
                             remoteResults.isEmpty() && localResults.isEmpty() &&
                             foodDbStatus.installed != null
                         ) {

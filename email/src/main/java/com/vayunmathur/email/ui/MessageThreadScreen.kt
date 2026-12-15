@@ -46,6 +46,7 @@ fun MessageThreadScreen(
     onForward: (String, String?) -> Unit = { _, _ -> },
     onShowUnsubscribe: (com.vayunmathur.email.data.UnsubscribeMethod) -> Unit = {},
     onShowMessageDetails: (EmailMessage) -> Unit = {},
+    initialShowQuotes: Boolean = false,
 ) {
     val resources = LocalResources.current
     var hasMarkedAsRead by remember(threadId) { mutableStateOf(false) }
@@ -145,6 +146,7 @@ fun MessageThreadScreen(
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
+                                initialShowQuotes = initialShowQuotes,
                             )
                         }
                     }

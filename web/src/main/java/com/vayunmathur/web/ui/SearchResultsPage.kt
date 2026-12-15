@@ -90,16 +90,7 @@ fun SearchResultsPage(
         savedKindName = current.name
     }
     val states = remember(query) { SearchKindStates() }
-    SwipeRouteHost(
-        backStack = backStack,
-        tabs = listOf(
-            RouteTab(Route.SearchText(query), stringResource(R.string.search_tab_text)),
-            RouteTab(Route.SearchImages(query), stringResource(R.string.search_tab_images)),
-            RouteTab(Route.SearchNews(query), stringResource(R.string.search_tab_news)),
-        ),
-        modifier = modifier,
-        topBar = { TopAppBar(title = { Text(query, maxLines = 1, overflow = TextOverflow.Ellipsis) }) },
-    ) {
+    SearchResultsShell(query = query, backStack = backStack, modifier = modifier) {
         MainNavigation(backStack = backStack) {
             entry<Route.SearchText>(metadata = SiblingPage()) {
                 DesktopMaxWidthContainer {
@@ -120,6 +111,27 @@ fun SearchResultsPage(
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SearchResultsShell(
+    query: String,
+    backStack: NavBackStack<Route>,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    SwipeRouteHost(
+        backStack = backStack,
+        tabs = listOf(
+            RouteTab(Route.SearchText(query), stringResource(R.string.search_tab_text)),
+            RouteTab(Route.SearchImages(query), stringResource(R.string.search_tab_images)),
+            RouteTab(Route.SearchNews(query), stringResource(R.string.search_tab_news)),
+        ),
+        modifier = modifier,
+        topBar = { TopAppBar(title = { Text(query, maxLines = 1, overflow = TextOverflow.Ellipsis) }) },
+        content = { content() },
+    )
 }
 
 /** The sibling route for [kind] over [query] — the deep-link resolution for search. */
@@ -225,7 +237,7 @@ private fun SearchKindResults(
 }
 
 @Composable
-private fun SearchErrorState(
+internal fun SearchErrorState(
     message: String,
     onRetry: () -> Unit,
 ) {

@@ -46,18 +46,48 @@ fun AddConditionPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
         viewModel.editConditionDraft { it.copy(resolvedOn = picked.date) }
     }
 
+    AddConditionContent(
+        draft = draft,
+        onBack = { backStack.pop() },
+        onSave = {
+            viewModel.saveConditionDraft()
+            backStack.pop()
+        },
+        onEdit = { viewModel.editConditionDraft(it) },
+        onPickCondition = { backStack.add(Route.CatalogPicker(CatalogKind.Condition)) },
+        onPickOnsetDate = { backStack.add(Route.MedicalDatePicker(ONSET_KEY, draft.onsetOn)) },
+        onPickResolvedDate = {
+            backStack.add(
+                Route.MedicalDatePicker(
+                    RESOLVED_KEY,
+                    draft.resolvedOn ?: draft.onsetOn,
+                    allowClear = true,
+                )
+            )
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AddConditionContent(
+    draft: MedicalViewModel.ConditionDraft,
+    onBack: () -> Unit,
+    onSave: () -> Unit,
+    onEdit: ((MedicalViewModel.ConditionDraft) -> MedicalViewModel.ConditionDraft) -> Unit,
+    onPickCondition: () -> Unit,
+    onPickOnsetDate: () -> Unit,
+    onPickResolvedDate: () -> Unit,
+) {
     DetailScaffold(
         title = stringResource(
             if (draft.editingId == null) R.string.add_condition else R.string.edit_condition
         ),
-        backStack = backStack,
+        onNavigateBack = onBack,
         actions = {
             TextButton(
                 enabled = draft.displayName.isNotBlank(),
-                onClick = {
-                    viewModel.saveConditionDraft()
-                    backStack.pop()
-                },
+                onClick = onSave,
             ) { Text(stringResource(R.string.save)) }
         },
     ) {
@@ -66,7 +96,7 @@ fun AddConditionPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
                 label = stringResource(R.string.field_condition),
                 value = draft.displayName,
                 placeholder = stringResource(R.string.choose_a_condition),
-                onClick = { backStack.add(Route.CatalogPicker(CatalogKind.Condition)) },
+                onClick = onPickCondition,
             )
         }
 
@@ -79,28 +109,20 @@ fun AddConditionPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
                 selected = draft.status,
                 options = ConditionStatus.entries,
                 itemLabel = { statusLabels.getValue(it) },
-                onSelect = { picked -> viewModel.editConditionDraft { it.copy(status = picked) } },
+                onSelect = { picked -> onEdit { it.copy(status = picked) } },
             )
             PickerField(
                 label = stringResource(R.string.field_diagnosed),
                 value = medicalDateString(draft.onsetOn.toInstant()),
                 placeholder = "",
-                onClick = { backStack.add(Route.MedicalDatePicker(ONSET_KEY, draft.onsetOn)) },
+                onClick = onPickOnsetDate,
             )
             if (draft.status == ConditionStatus.Resolved) {
                 PickerField(
                     label = stringResource(R.string.field_resolved),
                     value = draft.resolvedOn?.let { medicalDateString(it.toInstant()) }.orEmpty(),
                     placeholder = stringResource(R.string.not_recorded),
-                    onClick = {
-                        backStack.add(
-                            Route.MedicalDatePicker(
-                                RESOLVED_KEY,
-                                draft.resolvedOn ?: draft.onsetOn,
-                                allowClear = true,
-                            )
-                        )
-                    },
+                    onClick = onPickResolvedDate,
                 )
             }
         }
@@ -108,7 +130,7 @@ fun AddConditionPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
         FormSection(title = stringResource(R.string.section_details)) {
             LabeledTextField(
                 draft.note,
-                { value -> viewModel.editConditionDraft { it.copy(note = value) } },
+                { value -> onEdit { it.copy(note = value) } },
                 stringResource(R.string.field_note),
                 singleLine = false,
             )

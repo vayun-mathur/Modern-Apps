@@ -46,61 +46,69 @@ fun MessageDetailsDialog(
     ownAddress: String,
     onDismiss: () -> Unit,
 ) {
-    val sent = message.folder == MailFolder.SENT
-    val date = remember(message.dateMillis) {
-        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(message.dateMillis))
-    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-        ) {
+        MessageDetailsSheetContent(message = message, ownAddress = ownAddress)
+    }
+}
+
+@Composable
+internal fun MessageDetailsSheetContent(
+    message: StoredMessage,
+    ownAddress: String,
+) {
+    val sent = message.folder == MailFolder.SENT
+    val date = remember(message.dateMillis) {
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(message.dateMillis))
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+    ) {
+        Text(
+            date,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.End),
+        )
+        MessageDetailRow(
+            stringResource(R.string.from_label),
+            if (sent) {
+                message.from.ifBlank { ownAddress }
+            } else {
+                message.from.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) }
+            },
+            MaterialTheme.colorScheme.primaryContainer,
+        )
+        MessageDetailRow(
+            stringResource(R.string.to_label),
+            if (sent) {
+                message.toJson.ifBlank { stringResource(R.string.unknown_parenthesized) }
+            } else {
+                message.deliveredTo?.takeIf { it.isNotBlank() } ?: ownAddress
+            },
+            MaterialTheme.colorScheme.surfaceVariant,
+        )
+        if (message.verifiedSigner != null) {
+            Spacer(Modifier.height(8.dp))
             Text(
-                date,
-                style = MaterialTheme.typography.labelSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.End),
+                stringResource(R.string.reader_signer_fingerprint),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() },
             )
-            MessageDetailRow(
-                stringResource(R.string.from_label),
-                if (sent) {
-                    message.from.ifBlank { ownAddress }
-                } else {
-                    message.from.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) }
-                },
-                MaterialTheme.colorScheme.primaryContainer,
+            Text(
+                message.verifiedSigner.chunked(4).joinToString(" "),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(vertical = 8.dp),
             )
-            MessageDetailRow(
-                stringResource(R.string.to_label),
-                if (sent) {
-                    message.toJson.ifBlank { stringResource(R.string.unknown_parenthesized) }
-                } else {
-                    message.deliveredTo?.takeIf { it.isNotBlank() } ?: ownAddress
-                },
-                MaterialTheme.colorScheme.surfaceVariant,
-            )
-            if (message.verifiedSigner != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.reader_signer_fingerprint),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    message.verifiedSigner.chunked(4).joinToString(" "),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-            }
-            Spacer(Modifier.height(24.dp))
         }
+        Spacer(Modifier.height(24.dp))
     }
 }
 

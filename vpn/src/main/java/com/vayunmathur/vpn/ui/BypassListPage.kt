@@ -87,8 +87,9 @@ internal fun BypassListContent(
     bypassed: Set<String>,
     onToggle: (String, Boolean) -> Unit,
     onNavigateBack: () -> Unit,
+    initialShowBypassedOnly: Boolean = false,
 ) {
-    var showBypassedOnly by rememberSaveable { mutableStateOf(false) }
+    var showBypassedOnly by rememberSaveable { mutableStateOf(initialShowBypassedOnly) }
 
     AppScaffold(
         title = stringResource(R.string.bypass_list_title),

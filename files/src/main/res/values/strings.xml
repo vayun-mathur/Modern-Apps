@@ -57,15 +57,19 @@
     <string name="install_permission_denied">Install permission not granted</string>
 
     <!-- Notification channel name for unzip/extract operations shown in system settings. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in OS system settings -->
     <string name="unzip_channel_name">Unzip Operations</string>
 
     <!-- Foreground notification title while expanding a zip archive. Progress state, not a button. -->
+    <!-- STRING SCREENSHOT EXCEPTION: OS foreground Notification title rendered outside Compose UI -->
     <string name="unzipping">Unzipping…</string>
 
     <!-- Notification channel name for zip/archive operations shown in system settings. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in OS system settings -->
     <string name="zip_channel_name">Zip Operations</string>
 
     <!-- Foreground notification title while creating a zip archive. Progress state, not a button. -->
+    <!-- STRING SCREENSHOT EXCEPTION: OS foreground Notification title rendered outside Compose UI -->
     <string name="archiving">Archiving…</string>
 
     <!-- Snackbar after incoming shared files are saved to the current folder. Files=document/data files received. -->
@@ -297,6 +301,7 @@
     <string name="cd_clear_clipboard">Clear clipboard</string>
 
     <!-- Accessibility description marking the current folder in breadcrumbs/navigation. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription on current breadcrumb; PreviewStringCapture captures Text/EditableText/ContentDescription only -->
     <string name="cd_current_folder">Current folder</string>
 
     <!-- Accessibility description for the text-editor button that finishes editing. Done=finished, not cooked. -->
@@ -330,9 +335,11 @@
     <string name="optimizing_started">Optimizing…</string>
 
     <!-- Notification channel name for optimize/re-encode operations shown in system settings. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in OS system settings -->
     <string name="optimize_channel_name">Optimize Operations</string>
 
     <!-- Foreground notification title while re-encoding media smaller. Optimizing space=saving storage, in progress. -->
+    <!-- STRING SCREENSHOT EXCEPTION: OS foreground Notification title rendered outside Compose UI -->
     <string name="optimizing_space">Optimizing space…</string>
 
     <!-- Snackbar after optimization, count-dependent plural. Optimized=re-encoded smaller. %1$d=file count, %2$s=saved size. -->
@@ -387,6 +394,7 @@
     <string name="share">Share</string>
 
     <!-- Fallback label in file listing/details. Unknown=value/type/size is not known, adjective; not an unknown person. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Format argument interpolated into move_failed and could_not_open_zip snackbars; never rendered as a standalone Compose text node -->
     <string name="unknown">Unknown</string>
 
 </resources>

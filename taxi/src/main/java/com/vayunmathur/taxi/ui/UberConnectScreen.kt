@@ -31,6 +31,26 @@ import com.vayunmathur.taxi.network.uber.UberWebView
 fun UberConnectScreen(onBack: () -> Unit, onTryNative: () -> Unit = {}) {
     var captured by rememberSaveable { mutableIntStateOf(0) }
 
+    UberConnectContent(
+        captured = captured,
+        onBack = onBack,
+        onTryNative = onTryNative,
+        webContent = { webModifier ->
+            UberWebView(
+                modifier = webModifier,
+                onGraphqlCaptured = { captured++ },
+            )
+        },
+    )
+}
+
+@Composable
+internal fun UberConnectContent(
+    captured: Int,
+    onBack: () -> Unit,
+    onTryNative: () -> Unit,
+    webContent: @Composable (Modifier) -> Unit,
+) {
     AppScaffold(title = stringResource(R.string.provider_uber), onNavigateBack = onBack) { padding ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
             Column(Modifier.fillMaxSize()) {
@@ -46,10 +66,7 @@ fun UberConnectScreen(onBack: () -> Unit, onTryNative: () -> Unit = {}) {
                 ) {
                     Text(stringResource(R.string.uber_try_native))
                 }
-                UberWebView(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    onGraphqlCaptured = { captured++ },
-                )
+                webContent(Modifier.weight(1f).fillMaxWidth())
             }
         }
     }

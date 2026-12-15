@@ -61,6 +61,7 @@ fun WordGameScreen(
     actions: WordGameActions,
     onOpenGameCenter: () -> Unit,
     onOpenSettings: () -> Unit,
+    initialSelectedIndices: List<Int> = emptyList(),
 ) {
     val crosswordData = state.crosswordData
     val currentLevel = state.currentLevel
@@ -269,6 +270,7 @@ fun WordGameScreen(
                                 }
                             wordFeedbackAnnouncement = context.getString(resId, word)
                         },
+                        initialSelectedIndices = initialSelectedIndices,
                     )
                 }
 

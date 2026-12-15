@@ -94,9 +94,9 @@ fun WordMakerGameLoader(
 }
 
 @Composable
-private fun WordMakerLoadingScaffold(
+internal fun WordMakerLoadingScaffold(
     gameMode: GameMode,
-    levelNumber: Int,
+    levelNumber: Int? = null,
     onSelectMode: (GameMode) -> Unit,
     onOpenGameCenter: () -> Unit,
     onOpenSettings: () -> Unit,

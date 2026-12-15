@@ -104,53 +104,79 @@ private fun TextEditorScreen(
     val initialContent by viewModel.initialContent.collectAsState()
     val loadFailed by viewModel.loadFailed.collectAsState()
     val content = initialContent
+    val title = uri.lastPathSegment ?: stringResource(R.string.type_file)
     if (loadFailed) {
         // Never present a failed read as an editable empty file: saving from
         // here would overwrite the unread original with whatever is typed.
-        AppScaffold(
-            title = uri.lastPathSegment ?: stringResource(R.string.type_file),
-        ) { paddingValues ->
-            DesktopMaxWidthContainer(
-                modifier = Modifier.padding(paddingValues),
-                maxWidth = EDITOR_MAX_WIDTH,
-            ) {
-                ErrorState(
-                    title = stringResource(R.string.editor_load_failed),
-                )
-            }
-        }
+        TextEditorLoadFailedScreen(title = title)
     } else if (content == null) {
         // Loading: render the bar only so the screen isn't blank during async read.
         AppScaffold(
-            title = uri.lastPathSegment ?: stringResource(R.string.type_file),
+            title = title,
         ) { }
     } else {
         key(uri) {
-            TextEditorLoaded(uri, content, viewModel)
+            TextEditorLoaded(uri, title, content, viewModel)
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TextEditorLoadFailedScreen(title: String) {
+    AppScaffold(
+        title = title,
+    ) { paddingValues ->
+        DesktopMaxWidthContainer(
+            modifier = Modifier.padding(paddingValues),
+            maxWidth = EDITOR_MAX_WIDTH,
+        ) {
+            ErrorState(
+                title = stringResource(R.string.editor_load_failed),
+            )
+        }
+    }
+}
+
 @Composable
 private fun TextEditorLoaded(
     uri: Uri,
+    title: String,
     initialContent: String,
     viewModel: TextEditorViewModel,
 ) {
-    val state = rememberTextFieldState(initialText = initialContent)
     val saveFailed by viewModel.saveFailed.collectAsState()
-    var isEditing by rememberSaveable(uri.toString()) { mutableStateOf(false) }
+    TextEditorLoadedContent(
+        title = title,
+        initialContent = initialContent,
+        saveFailed = saveFailed,
+        stateKey = uri.toString(),
+        onSave = { viewModel.save(uri, it) },
+    )
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@Composable
+internal fun TextEditorLoadedContent(
+    title: String,
+    initialContent: String,
+    saveFailed: Boolean,
+    onSave: (String) -> Unit,
+    stateKey: String = title,
+    initialEditing: Boolean = false,
+) {
+    val state = rememberTextFieldState(initialText = initialContent)
+    var isEditing by rememberSaveable(stateKey) { mutableStateOf(initialEditing) }
     val doneEditingLabel = stringResource(R.string.cd_done_editing)
 
     AppScaffold(
-        title = uri.lastPathSegment ?: stringResource(R.string.type_file),
+        title = title,
         actions = {
             val isUnchangedInEdit = isEditing && initialContent == state.text.toString()
             IconButton(
                 onClick = {
                     if (isEditing && state.text.toString() != initialContent) {
-                        viewModel.save(uri, state.text.toString())
+                        onSave(state.text.toString())
                     }
                     isEditing = !isEditing
                 },

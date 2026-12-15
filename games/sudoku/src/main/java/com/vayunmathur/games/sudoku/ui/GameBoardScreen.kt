@@ -24,14 +24,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,6 +54,7 @@ import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.IconEraser
 import com.vayunmathur.library.ui.IconLightbulb
 import com.vayunmathur.library.ui.IconUndo
+import com.vayunmathur.library.ui.LocalTextStyle
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Spacing
@@ -94,10 +99,11 @@ fun GameBoardScreen(
     highlightMistakes: Boolean = true,
     elapsedSeconds: () -> Int = { 0 },
     onDialogShownChange: (Boolean) -> Unit = {},
+    initialConfirmGiveUp: Boolean = false,
 ) {
     val game = state.game
     val ended = game?.let { it.isWon || it.isGameOver } == true
-    var confirmGiveUp by rememberSaveable { mutableStateOf(false) }
+    var confirmGiveUp by rememberSaveable { mutableStateOf(initialConfirmGiveUp) }
     val dialogShownChange by rememberUpdatedState(onDialogShownChange)
     LaunchedEffect(ended) { if (ended) confirmGiveUp = false }
     LaunchedEffect(confirmGiveUp) { dialogShownChange(confirmGiveUp) }
@@ -290,10 +296,14 @@ private fun GameResultOverlays(
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             ) {
-                Text("${stringResource(R.string.game_time)}: ${formatDuration(elapsedSeconds())}")
+                LabeledValue(
+                    label = stringResource(R.string.game_time),
+                    value = formatDuration(elapsedSeconds()),
+                )
                 if (game.hintsUsed > 0) {
-                    Text(
-                        "${stringResource(R.string.hints_used)}: ${game.hintsUsed}",
+                    LabeledValue(
+                        label = stringResource(R.string.hints_used),
+                        value = game.hintsUsed.toString(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -340,13 +350,41 @@ private fun ClockText(elapsedSeconds: () -> Int) {
 @Composable
 private fun HintsUsed(hintsUsed: Int) {
     if (hintsUsed > 0) {
-        Text(
-            "${stringResource(R.string.hints_used)}: $hintsUsed",
+        LabeledValue(
+            label = stringResource(R.string.hints_used),
+            value = hintsUsed.toString(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+/**
+ * Renders `<label>: <value>` with separate unmerged text nodes for the localized label and its
+ * runtime value while exposing the combined phrase to accessibility and merged-tree queries.
+ */
+@Composable
+private fun LabeledValue(
+    label: String,
+    value: String,
+    style: TextStyle = LocalTextStyle.current,
+    color: Color = Color.Unspecified,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+            modifier.clearAndSetSemantics {
+                text = AnnotatedString("$label: $value")
+            },
+    ) {
+        Text(label, style = style, color = color, maxLines = 1, softWrap = false)
+        Text(
+            ": $value",
+            style = style,
+            color = color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
 }

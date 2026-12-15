@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -50,14 +51,30 @@ fun ArticleRow(
         Column(modifier = Modifier.weight(1f)) {
             val sourceName = SourceCatalog.byId(article.sourceId)?.name ?: article.sourceId
             val whenText = relativeTime(article.publishedAtMillis)
-            val meta = if (whenText.isNotEmpty()) "$sourceName · $whenText" else sourceName
-            Text(
-                text = meta,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row {
+                Text(
+                    text = sourceName,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (whenText.isNotEmpty()) {
+                    Text(
+                        text = " · ",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = whenText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                }
+            }
             Text(
                 article.title,
                 style = MaterialTheme.typography.titleMedium,
@@ -92,10 +109,13 @@ fun ArticleRow(
     }
 }
 
+/** Optional fixed clock for deterministic Compose screenshot fixtures; null uses live system time. */
+internal val LocalRelativeNowMillis = staticCompositionLocalOf<Long?> { null }
+
 @Composable
 internal fun relativeTime(millis: Long): String =
     formatRelativeAge(
         millis,
-        System.currentTimeMillis(),
+        LocalRelativeNowMillis.current ?: System.currentTimeMillis(),
         justNowLabel = stringResource(R.string.time_just_now),
     )

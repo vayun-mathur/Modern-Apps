@@ -45,7 +45,6 @@ import kotlin.time.Clock
 fun TimezonePickerDialog(backStack: NavBackStack<Route>, resultKey: String) {
     val registry = LocalNavResultRegistry.current
     val scope = rememberCoroutineScope()
-    var query by rememberSaveable { mutableStateOf("") }
 
     // Build (zoneId, offsetString) pairs off the main thread so searching ~600 zones never stutters.
     val zoneWithOffset by produceState<List<Pair<String, String>>>(emptyList()) {
@@ -60,6 +59,26 @@ fun TimezonePickerDialog(backStack: NavBackStack<Route>, resultKey: String) {
         }
     }
 
+    TimezonePickerDialogContent(
+        zoneWithOffset = zoneWithOffset,
+        onSelect = { z ->
+            scope.launch { registry.dispatchResult(resultKey, z) }
+            backStack.pop()
+        },
+        onDismiss = { backStack.pop() },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TimezonePickerDialogContent(
+    zoneWithOffset: List<Pair<String, String>>,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+    initialQuery: String = "",
+) {
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
+
     val zones = if (query.isBlank()) {
         zoneWithOffset
     } else {
@@ -69,7 +88,7 @@ fun TimezonePickerDialog(backStack: NavBackStack<Route>, resultKey: String) {
     }
 
     AlertDialog(
-        onDismissRequest = { backStack.pop() },
+        onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.choose_timezone)) },
         text = {
             Column {
@@ -93,10 +112,7 @@ fun TimezonePickerDialog(backStack: NavBackStack<Route>, resultKey: String) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
-                                    .clickable {
-                                        scope.launch { registry.dispatchResult(resultKey, z) }
-                                        backStack.pop()
-                                    }
+                                    .clickable { onSelect(z) }
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -111,7 +127,7 @@ fun TimezonePickerDialog(backStack: NavBackStack<Route>, resultKey: String) {
             }
         },
         confirmButton = {
-            Button(onClick = { backStack.pop() }) { Text(stringResource(R.string.close)) }
+            Button(onClick = onDismiss) { Text(stringResource(R.string.close)) }
         },
     )
 }

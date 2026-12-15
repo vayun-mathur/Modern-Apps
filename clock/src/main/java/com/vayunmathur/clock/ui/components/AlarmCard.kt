@@ -77,7 +77,11 @@ fun AlarmCard(
     ResultEffect<LocalTime>("alarm_set_time_${alarm.id}") { actions.setTime(alarm, it) }
     Card(
         onClick = { backStack.add(Route.AlarmSetTimeDialog(alarm.id, alarm.time)) },
-        modifier = Modifier.semantics { onClick(label = editTimeLabel, action = null) },
+        modifier =
+            Modifier.semantics {
+                contentDescription = editTimeLabel
+                onClick(label = editTimeLabel, action = null)
+            },
         shape = MaterialTheme.shapes.extraLarge,
         colors =
             CardDefaults.cardColors(

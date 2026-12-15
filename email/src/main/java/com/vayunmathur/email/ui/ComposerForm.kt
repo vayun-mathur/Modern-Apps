@@ -49,6 +49,7 @@ fun ComposerForm(
     context: Context,
     attachments: List<Uri>,
     onRemoveAttachment: (Uri) -> Unit,
+    overrideTotalBytes: Long? = null,
 ) {
     // Detail pane form: letterboxed on expanded windows so fields keep a
     // readable measure on desktop.
@@ -93,6 +94,7 @@ fun ComposerForm(
                 bodyController = bodyController,
                 attachments = attachments,
                 onRemoveAttachment = onRemoveAttachment,
+                overrideTotalBytes = overrideTotalBytes,
             )
         }
     }

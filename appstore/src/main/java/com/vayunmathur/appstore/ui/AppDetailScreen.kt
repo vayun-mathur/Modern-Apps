@@ -48,6 +48,7 @@ fun AppDetailScreen(
     onOpenScreenshot: (Int) -> Unit = {},
     /** Pushes the uninstall confirmation dialog route for the shown app. */
     onOpenUninstallDialog: () -> Unit = {},
+    initialDescriptionExpanded: Boolean = false,
 ) {
     val app = state.app ?: return
     val expanded = isExpandedWidth()
@@ -68,6 +69,7 @@ fun AppDetailScreen(
                 actions = actions,
                 onOpenScreenshot = onOpenScreenshot,
                 onOpenUninstallDialog = onOpenUninstallDialog,
+                initialDescriptionExpanded = initialDescriptionExpanded,
                 modifier = Modifier.padding(padding),
             )
         } else {
@@ -86,7 +88,7 @@ fun AppDetailScreen(
                         AppScreenshotStrip(app.screenshots, app.name, onOpen = onOpenScreenshot)
                     }
                     AppDetailFacts(app)
-                    AppDetailDescription(app)
+                    AppDetailDescription(app, initialExpanded = initialDescriptionExpanded)
                     AppDetailWhatsNew(app)
                     AppDetailChips(app)
                     AppTrustCard(app.source, state.verification)
@@ -105,6 +107,7 @@ private fun AppDetailExpandedBody(
     actions: AppDetailActions,
     onOpenScreenshot: (Int) -> Unit,
     onOpenUninstallDialog: () -> Unit,
+    initialDescriptionExpanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
     DesktopMaxWidthContainer(modifier = modifier, maxWidth = DETAIL_EXPANDED_MAX_WIDTH) {
@@ -138,7 +141,7 @@ private fun AppDetailExpandedBody(
                 if (app.screenshots.isNotEmpty()) {
                     AppScreenshotStrip(app.screenshots, app.name, onOpen = onOpenScreenshot)
                 }
-                AppDetailDescription(app)
+                AppDetailDescription(app, initialExpanded = initialDescriptionExpanded)
                 AppDetailWhatsNew(app)
                 AppDetailChips(app)
                 AppDetailDetails(app)

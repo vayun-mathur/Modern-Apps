@@ -20,15 +20,28 @@ fun SettingsRenameCalendarDialog(viewModel: CalendarViewModel, backStack: NavBac
         LaunchedEffect(calendarId, cal?.canModify) { backStack.pop() }
         return
     }
+    SettingsRenameCalendarDialogContent(
+        initialName = cal.displayName,
+        onConfirm = { viewModel.renameCalendar(calendarId, it) },
+        onDismiss = { backStack.pop() },
+    )
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SettingsRenameCalendarDialogContent(
+    initialName: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     TextInputDialog(
         title = stringResource(R.string.rename_calendar),
-        initialValue = cal.displayName,
+        initialValue = initialName,
         label = stringResource(R.string.new_name),
         confirmLabel = stringResource(R.string.rename),
         dismissLabel = stringResource(R.string.cancel),
         confirmEnabled = { it.isNotBlank() },
-        onConfirm = { viewModel.renameCalendar(calendarId, it.trim()) },
-        onDismiss = { backStack.pop() },
+        onConfirm = { onConfirm(it.trim()) },
+        onDismiss = onDismiss,
     )
 }

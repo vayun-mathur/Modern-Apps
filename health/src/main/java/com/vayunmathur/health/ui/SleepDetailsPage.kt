@@ -101,51 +101,21 @@ fun SleepDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel)
             val headerLabel = if (selectedDay == today) stringResource(R.string.nav_today)
             else selectedDay.displayString()
 
-            val prevDayLabel = stringResource(R.string.a11y_previous_day)
-            val nextDayLabel = stringResource(R.string.a11y_next_day)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                IconButton(
-                    onClick = {
-                        scope.launch {
-                            pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                        }
-                    },
-                    enabled = pagerState.currentPage > 0,
-                    modifier = Modifier.semantics { contentDescription = prevDayLabel },
-                ) {
-                    IconBack()
-                }
-
-                Text(
-                    text = headerLabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .widthIn(min = 140.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                    textAlign = TextAlign.Center,
-                )
-
-                IconButton(
-                    onClick = {
-                        scope.launch {
-                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                        }
-                    },
-                    enabled = pagerState.currentPage < pagerState.pageCount - 1 && selectedDay < today,
-                    modifier = Modifier.semantics { contentDescription = nextDayLabel },
-                ) {
-                    IconArrowForward()
-                }
-            }
+            SleepDayHeader(
+                headerLabel = headerLabel,
+                canGoPrevious = pagerState.currentPage > 0,
+                canGoNext = pagerState.currentPage < pagerState.pageCount - 1 && selectedDay < today,
+                onPrevious = {
+                    scope.launch {
+                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                    }
+                },
+                onNext = {
+                    scope.launch {
+                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                    }
+                },
+            )
 
             HorizontalPager(
                 state = pagerState, modifier = Modifier
@@ -163,6 +133,54 @@ fun SleepDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel)
     }
 }
 
+
+/** Stateless day-navigation header for sleep details. */
+@Composable
+internal fun SleepDayHeader(
+    headerLabel: String,
+    canGoPrevious: Boolean,
+    canGoNext: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val prevDayLabel = stringResource(R.string.a11y_previous_day)
+    val nextDayLabel = stringResource(R.string.a11y_next_day)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        IconButton(
+            onClick = onPrevious,
+            enabled = canGoPrevious,
+            modifier = Modifier.semantics { contentDescription = prevDayLabel },
+        ) {
+            IconBack()
+        }
+
+        Text(
+            text = headerLabel,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .widthIn(min = 140.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            textAlign = TextAlign.Center,
+        )
+
+        IconButton(
+            onClick = onNext,
+            enabled = canGoNext,
+            modifier = Modifier.semantics { contentDescription = nextDayLabel },
+        ) {
+            IconArrowForward()
+        }
+    }
+}
 
 /** Stateless one-day sleep content: summary, hypnogram graph and stage breakdown, or the empty state. */
 @Composable

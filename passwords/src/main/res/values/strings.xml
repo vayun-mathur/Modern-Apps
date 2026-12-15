@@ -1,5 +1,6 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name: launcher label and Passkey Credential Manager create-entry title -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label, Credential Provider create-entry title, and foreground notification title (no Compose UI) -->
     <string name="app_name">Passwords</string>
 
     <!-- Field label. Noun. Username associated with credential. May be empty. -->
@@ -74,8 +75,10 @@
     <!-- Confirmation message after unlinking a passkey from its entry -->
     <string name="passkey_unlinked_message">Passkey unlinked</string>
     <!-- Badge on a list row with more than one passkey. %1$d = how many, e.g. 2 -->
+    <!-- STRING SCREENSHOT EXCEPTION: Bare numeric format placeholder (%1$d) with no literal characters; cannot be matched unambiguously in screenshot text manifest -->
     <string name="passkey_count">%1$d</string>
     <!-- Biometric/auth prompt action label shown when database needs unlocking (PasskeyCredentialService pending intent). Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android Credential Provider AuthenticationAction label rendered by system Credential Manager UI -->
     <string name="unlock_database">Unlock Passwords</string>
 
     <!-- Warning text under import button about CSV being plaintext -->
@@ -104,28 +107,39 @@
     <string name="import_source_proton_pass">Proton Pass</string>
 
     <!-- Notification channel name. Covers both cross-device sign-in and registration -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name shown only in Android system notification settings -->
     <string name="cable_channel_name">Cross-device passkeys</string>
     <!-- First notification text, before the tunnel is up -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification text rendered by Android SystemUI -->
     <string name="cable_starting">Starting cross-device request</string>
     <!-- Biometric prompt title when a scanned QR code starts a cross-device passkey request -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android system BiometricPrompt title rendered outside Compose -->
     <string name="cable_prompt_title">Continue on your other device?</string>
     <!-- Biometric prompt subtitle. Verb phrase, "Verify" = confirm your identity -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android system BiometricPrompt subtitle rendered outside Compose -->
     <string name="cable_prompt_subtitle">Verify to approve this passkey request</string>
     <!-- Notification text while connecting to the relay server. Noun phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification text rendered by Android SystemUI -->
     <string name="cable_status_connecting">Connecting</string>
     <!-- Notification text while broadcasting over Bluetooth so the other device can find this one -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification text rendered by Android SystemUI -->
     <string name="cable_status_advertising">Advertising over Bluetooth</string>
     <!-- Notification text during the encrypted handshake with the other device -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification text rendered by Android SystemUI -->
     <string name="cable_status_handshake">Performing secure handshake</string>
     <!-- Notification text once connected, waiting for the other device to say what it needs -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification text rendered by Android SystemUI -->
     <string name="cable_status_waiting">Waiting for the other device</string>
     <!-- Notification text after a successful cross-device sign-in -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification text rendered by Android SystemUI -->
     <string name="cable_status_signed_in">Signed in on your other device</string>
     <!-- Notification text after a passkey was successfully registered from the other device -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification text rendered by Android SystemUI -->
     <string name="cable_status_registered">Passkey created</string>
     <!-- Notification text when the request could not be completed -->
     <string name="cable_status_failed">Request failed</string>
     <!-- Notification text when the other device cancelled the request -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification text rendered by Android SystemUI -->
     <string name="cable_status_cancelled">Cancelled by the other device</string>
     <!-- Message when Bluetooth is off and the user dismisses the enable-Bluetooth prompt instead of turning it on -->
     <string name="cable_bluetooth_disabled_message">Turn on Bluetooth to continue.</string>

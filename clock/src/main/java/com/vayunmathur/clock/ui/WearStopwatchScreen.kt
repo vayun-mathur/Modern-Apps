@@ -66,6 +66,43 @@ fun WearStopwatchScreen(
         }
     }
     val elapsed = watchStopwatchElapsedMillis(stopwatch, nowMillis, elapsedNow)
+    WearStopwatchContent(
+        stopwatch = stopwatch,
+        elapsed = elapsed,
+        contentPadding = contentPadding,
+        onToggle = {
+            val wall = System.currentTimeMillis()
+            val mono = SystemClock.elapsedRealtime()
+            store.setStopwatch(
+                if (stopwatch.running) {
+                    pauseWatchStopwatch(stopwatch, wall, mono)
+                } else {
+                    startWatchStopwatch(stopwatch, wall, mono)
+                },
+            )
+        },
+        onLap = {
+            val liveElapsed =
+                watchStopwatchElapsedMillis(
+                    stopwatch,
+                    System.currentTimeMillis(),
+                    SystemClock.elapsedRealtime(),
+                )
+            store.setStopwatch(stopwatch.copy(lapsMillis = stopwatch.lapsMillis + liveElapsed))
+        },
+        onReset = { store.setStopwatch(WatchStopwatch()) },
+    )
+}
+
+@Composable
+internal fun WearStopwatchContent(
+    stopwatch: WatchStopwatch,
+    elapsed: Long,
+    contentPadding: PaddingValues = WEAR_DETAIL_LIST_CONTENT_PADDING,
+    onToggle: () -> Unit,
+    onLap: () -> Unit,
+    onReset: () -> Unit,
+) {
     val listState = rememberTransformingLazyColumnState()
     TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
         item {
@@ -78,17 +115,7 @@ fun WearStopwatchScreen(
         }
         item {
             Chip(
-                onClick = {
-                    val wall = System.currentTimeMillis()
-                    val mono = SystemClock.elapsedRealtime()
-                    store.setStopwatch(
-                        if (stopwatch.running) {
-                            pauseWatchStopwatch(stopwatch, wall, mono)
-                        } else {
-                            startWatchStopwatch(stopwatch, wall, mono)
-                        },
-                    )
-                },
+                onClick = onToggle,
                 label = {
                     Text(
                         stringResource(
@@ -105,15 +132,7 @@ fun WearStopwatchScreen(
         if (stopwatch.running) {
             item {
                 Chip(
-                    onClick = {
-                        val liveElapsed =
-                            watchStopwatchElapsedMillis(
-                                stopwatch,
-                                System.currentTimeMillis(),
-                                SystemClock.elapsedRealtime(),
-                            )
-                        store.setStopwatch(stopwatch.copy(lapsMillis = stopwatch.lapsMillis + liveElapsed))
-                    },
+                    onClick = onLap,
                     label = { Text(stringResource(R.string.wear_lap), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -123,7 +142,7 @@ fun WearStopwatchScreen(
         if (elapsed > 0 || stopwatch.lapsMillis.isNotEmpty()) {
             item {
                 Chip(
-                    onClick = { store.setStopwatch(WatchStopwatch()) },
+                    onClick = onReset,
                     label = {
                         Text(
                             stringResource(R.string.wear_reset),

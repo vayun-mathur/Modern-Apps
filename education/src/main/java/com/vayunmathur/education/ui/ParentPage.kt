@@ -138,6 +138,7 @@ internal fun ParentContent(
     onRemoveDeadline: (String) -> Unit,
     onPickDeadline: (String) -> Unit,
     onSetPin: (String) -> Unit,
+    initialPinSaved: Boolean = false,
 ) {
     AppScaffold(
         title = stringResource(R.string.parent_settings),
@@ -248,7 +249,7 @@ internal fun ParentContent(
 
                 // --- Security ---
                 SectionHeader(stringResource(R.string.security))
-                ChangePinRow(onSetPin = onSetPin)
+                ChangePinRow(onSetPin = onSetPin, initialSaved = initialPinSaved)
             }
         }
     }

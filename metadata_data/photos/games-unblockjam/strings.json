@@ -1,0 +1,69 @@
+{
+  "back_to_packs": [
+    {"shot": "translate/5.png", "preview": "94-last-level-solved", "box": [425, 2208, 230, 53], "img_size": [1079, 2339]}
+  ],
+  "cancel": [
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [505, 1264, 113, 53], "img_size": [1079, 2339]}
+  ],
+  "cd_block_at": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [42, 1206, 284, 142], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-level-solved", "box": [42, 1153, 284, 142], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-last-level-solved", "box": [42, 1153, 284, 142], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [42, 1206, 284, 142], "img_size": [1079, 2339]}
+  ],
+  "daily_challenge": [
+    {"shot": "translate/1.png", "preview": "90-packs", "box": [84, 252, 500, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-daily-challenge", "box": [148, 47, 387, 74], "img_size": [1079, 2339]}
+  ],
+  "exit": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [892, 1206, 145, 142], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-level-solved", "box": [892, 1153, 145, 142], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-last-level-solved", "box": [892, 1153, 145, 142], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [892, 1206, 145, 142], "img_size": [1079, 2339]}
+  ],
+  "game_completed": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [246, 438, 163, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-level-solved", "box": [246, 438, 163, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-last-level-solved", "box": [433, 2066, 213, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [246, 438, 163, 63], "img_size": [1079, 2339]}
+  ],
+  "level": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [261, 235, 132, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-level-solved", "box": [261, 235, 132, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-last-level-solved", "box": [261, 235, 132, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [261, 235, 132, 63], "img_size": [1079, 2339]}
+  ],
+  "level_selector": [
+    {"shot": "phone/2.png", "preview": "2-puzzles", "box": [43, 47, 338, 74], "img_size": [1079, 2339]}
+  ],
+  "next_level": [
+    {"shot": "translate/4.png", "preview": "93-level-solved", "box": [442, 2208, 195, 53], "img_size": [1079, 2339]}
+  ],
+  "pack_selector": [
+    {"shot": "translate/1.png", "preview": "90-packs", "box": [43, 47, 297, 74], "img_size": [1079, 2339]}
+  ],
+  "puzzle_solved": [
+    {"shot": "translate/4.png", "preview": "93-level-solved", "box": [283, 2066, 513, 63], "img_size": [1079, 2339]}
+  ],
+  "restart": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [601, 2208, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [703, 1264, 121, 53], "img_size": [1079, 2339]}
+  ],
+  "restart_confirm_message": [
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [222, 1111, 634, 53], "img_size": [1079, 2339]}
+  ],
+  "restart_confirm_title": [
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [222, 985, 550, 84], "img_size": [1079, 2339]}
+  ],
+  "setting_daily_reminder": [
+    {"shot": "translate/3.png", "preview": "92-settings", "box": [84, 305, 425, 63], "img_size": [1079, 2339]}
+  ],
+  "settings": [
+    {"shot": "translate/1.png", "preview": "90-packs", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]}
+  ],
+  "undo": [
+    {"shot": "phone/1.png", "preview": "1-board", "box": [357, 2208, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [357, 2208, 86, 53], "img_size": [1079, 2339]}
+  ]
+}

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.data.dao.AchievementWithProgress
+import com.vayunmathur.games.hub.data.entities.HubGameEntity
 import com.vayunmathur.games.hub.domain.KnownGames
 import com.vayunmathur.games.hub.ui.components.AchievementRow
 import com.vayunmathur.games.hub.viewmodel.GameHubViewModel
@@ -50,7 +51,21 @@ fun AchievementsScreen(
 ) {
     val allAchievements by viewModel.allAchievementsFlow.collectAsStateWithLifecycle()
     val games by viewModel.gamesFlow.collectAsStateWithLifecycle()
+    AchievementsScreen(
+        allAchievements = allAchievements,
+        games = games,
+        modifier = modifier,
+        initialGameFilter = initialGameFilter,
+    )
+}
 
+@Composable
+fun AchievementsScreen(
+    allAchievements: List<AchievementWithProgress>,
+    games: List<HubGameEntity>,
+    modifier: Modifier = Modifier,
+    initialGameFilter: String? = null,
+) {
     // Saveable so search and filters survive the tab pager disposing this page on a swipe
     // (see GamesListScreen), plus rotation and process death.
     var search by rememberSaveable { mutableStateOf("") }

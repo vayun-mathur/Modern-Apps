@@ -55,14 +55,18 @@ private val NUTRITION_EXPANDED_MAX_WIDTH = 960.dp
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun NutritionScreen(state: NutritionUiState, actions: NutritionActions) {
+fun NutritionScreen(
+    state: NutritionUiState,
+    actions: NutritionActions,
+    initialFabExpanded: Boolean = false,
+) {
     val totalCalories = state.totals.calories
     val totalProtein = state.totals.protein
     val totalCarbs = state.totals.carbohydrates
     val totalFat = state.totals.fat
     val expanded = isExpandedWidth()
 
-    var fabExpanded by rememberSaveable { mutableStateOf(false) }
+    var fabExpanded by rememberSaveable { mutableStateOf(initialFabExpanded) }
 
     LazyListScaffold(
         floatingActionButton = {

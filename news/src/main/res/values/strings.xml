@@ -49,8 +49,10 @@
     <!-- ReaderScreen accessibility label for the button that increases article text size. -->
     <string name="reader_text_larger">Larger text</string>
     <!-- ReaderScreen font state: serif typeface is active. Serif is a font style, not a name. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription on the icon-only reader font-style button; never rendered visually and not emitted by PreviewStringCapture -->
     <string name="reader_serif">Serif</string>
     <!-- ReaderScreen font state: sans-serif typeface is active. Sans means sans-serif font. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription on the icon-only reader font-style button; never rendered visually and not emitted by PreviewStringCapture -->
     <string name="reader_sans">Sans</string>
     <!-- ReaderScreen error state when an article body cannot be loaded. -->
     <string name="reader_loading_failed">Could not load this article.</string>

@@ -1,8 +1,12 @@
 package com.vayunmathur.todo.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
@@ -13,6 +17,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 /** "Created … · Edited … · Completed …" */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditorMetaFooter(todo: Todo, modifier: Modifier = Modifier) {
     val zone = TimeZone.currentSystemDefault()
@@ -23,12 +28,14 @@ fun EditorMetaFooter(todo: Todo, modifier: Modifier = Modifier) {
         stringResource(R.string.edited_at, fmt(todo.updatedAt)).takeIf { todo.updatedAt - todo.createdAt > EDIT_GRACE_MS },
         todo.completedAt?.let { stringResource(R.string.completed_at, fmt(it)) },
     )
-    Text(
-        parts.joinToString(" · "),
-        modifier = modifier,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    val style = MaterialTheme.typography.bodySmall
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        parts.forEachIndexed { index, part ->
+            if (index > 0) Text("·", style = style, color = color)
+            Text(part, style = style, color = color)
+        }
+    }
 }
 
 private const val EDIT_GRACE_MS = 60_000L

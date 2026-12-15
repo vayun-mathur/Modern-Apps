@@ -80,6 +80,51 @@ fun RcsGroupMembersScreen(
             (stored + live).distinct().sorted()
         }
     }
+    RcsGroupMembersContent(
+        members = members,
+        newMember = newMember,
+        onNewMemberChange = { newMember = it },
+        onBack = onBack,
+        onRemoveMember = { member ->
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    removeRcsMember(context, conversationId, member)
+                }
+                AppMessages.show(
+                    if (ok) memberRemovedMessage
+                    else memberRemoveFailedMessage,
+                )
+                refresh++
+            }
+        },
+        onSubmitMember = {
+            val peer = newMember.trim()
+            if (peer.isNotEmpty()) {
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) {
+                        addRcsMember(context, conversationId, peer)
+                    }
+                    AppMessages.show(
+                        if (ok) memberAddedMessage
+                        else memberAddFailedMessage,
+                    )
+                    if (ok) newMember = ""
+                    refresh++
+                }
+            }
+        },
+    )
+}
+
+@Composable
+internal fun RcsGroupMembersContent(
+    members: List<String>,
+    newMember: String,
+    onNewMemberChange: (String) -> Unit,
+    onBack: () -> Unit,
+    onRemoveMember: (String) -> Unit,
+    onSubmitMember: () -> Unit,
+) {
     DetailScaffold(
         title = stringResource(R.string.rcs_group_members_title),
         onNavigateBack = onBack,
@@ -100,38 +145,11 @@ fun RcsGroupMembersScreen(
                             )
                         },
                         trailingContent = {
-                            IconButton(onClick = {
-                                scope.launch {
-                                    val ok = withContext(Dispatchers.IO) {
-                                        removeRcsMember(context, conversationId, member)
-                                    }
-                                    AppMessages.show(
-                                        if (ok) memberRemovedMessage
-                                        else memberRemoveFailedMessage,
-                                    )
-                                    refresh++
-                                }
-                            }) {
+                            IconButton(onClick = { onRemoveMember(member) }) {
                                 IconDelete()
                             }
                         },
                     )
-                }
-                val submitMember = {
-                    val peer = newMember.trim()
-                    if (peer.isNotEmpty()) {
-                        scope.launch {
-                            val ok = withContext(Dispatchers.IO) {
-                                addRcsMember(context, conversationId, peer)
-                            }
-                            AppMessages.show(
-                                if (ok) memberAddedMessage
-                                else memberAddFailedMessage,
-                            )
-                            if (ok) newMember = ""
-                            refresh++
-                        }
-                    }
                 }
                 Row(
                     modifier = Modifier
@@ -142,7 +160,7 @@ fun RcsGroupMembersScreen(
                 ) {
                     TextField(
                         value = newMember,
-                        onValueChange = { newMember = it },
+                        onValueChange = onNewMemberChange,
                         modifier = Modifier.weight(1f),
                         placeholder = { Text("+15551234567") },
                         singleLine = true,
@@ -150,11 +168,11 @@ fun RcsGroupMembersScreen(
                             keyboardType = KeyboardType.Phone,
                             imeAction = ImeAction.Done,
                         ),
-                        keyboardActions = KeyboardActions(onDone = { submitMember() }),
+                        keyboardActions = KeyboardActions(onDone = { onSubmitMember() }),
                     )
                     Button(
                         enabled = newMember.isNotBlank(),
-                        onClick = submitMember,
+                        onClick = onSubmitMember,
                     ) {
                         Text(stringResource(R.string.rcs_member_add))
                     }

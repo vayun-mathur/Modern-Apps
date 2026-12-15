@@ -24,7 +24,7 @@ import com.vayunmathur.todo.R
  * and returns the transcript; hidden when no recognizer is installed.
  */
 @Composable
-fun VoiceInputButton(onResult: (String) -> Unit) {
+fun VoiceInputButton(onResult: (String) -> Unit, forceVisible: Boolean = false) {
     val context = LocalContext.current
     val messenger = rememberMessenger()
     val unavailableMsg = stringResource(R.string.voice_input_unavailable)
@@ -37,7 +37,7 @@ fun VoiceInputButton(onResult: (String) -> Unit) {
         if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
         result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let(onResult)
     }
-    if (!available) return
+    if (!available && !forceVisible) return
     val label = stringResource(R.string.voice_input)
     IconButton(
         onClick = {

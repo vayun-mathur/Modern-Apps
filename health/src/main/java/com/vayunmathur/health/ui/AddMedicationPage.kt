@@ -71,18 +71,72 @@ fun AddMedicationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMode
         }
     }
 
+    AddMedicationContent(
+        draft = draft,
+        onBack = { backStack.pop() },
+        onSave = {
+            viewModel.saveMedicationDraft()
+            backStack.pop()
+        },
+        onEdit = { viewModel.editMedicationDraft(it) },
+        onPickIngredient = { backStack.add(Route.CatalogPicker(CatalogKind.MedicationIngredient)) },
+        onPickProduct = {
+            backStack.add(Route.CatalogPicker(CatalogKind.MedicationProduct, draft.ingredient))
+        },
+        onPickStartDate = { backStack.add(Route.MedicalDatePicker(START_KEY, draft.startedOn)) },
+        onPickPlannedEndDate = {
+            backStack.add(
+                Route.MedicalDatePicker(
+                    PLANNED_END_KEY,
+                    draft.plannedEndDate ?: draft.startedOn,
+                    allowClear = true,
+                )
+            )
+        },
+        onPickEndDate = {
+            backStack.add(
+                Route.MedicalDatePicker(
+                    END_KEY,
+                    draft.endedOn ?: draft.startedOn,
+                    allowClear = true,
+                )
+            )
+        },
+        onPickTime = { index ->
+            viewModel.editMedicationDraft { it.copy(editingTimeIndex = index) }
+            val initialTime = draft.times.getOrNull(index)
+                ?.takeIf { it in 0 until MedicalViewModel.SECONDS_PER_DAY }
+                ?.let { LocalTime.fromSecondOfDay(it) }
+                ?: LocalTime(9, 0)
+            backStack.add(Route.MedicalTimePicker(TIME_KEY, initialTime))
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AddMedicationContent(
+    draft: MedicalViewModel.MedicationDraft,
+    onBack: () -> Unit,
+    onSave: () -> Unit,
+    onEdit: ((MedicalViewModel.MedicationDraft) -> MedicalViewModel.MedicationDraft) -> Unit,
+    onPickIngredient: () -> Unit,
+    onPickProduct: () -> Unit,
+    onPickStartDate: () -> Unit,
+    onPickPlannedEndDate: () -> Unit,
+    onPickEndDate: () -> Unit,
+    onPickTime: (Int) -> Unit,
+    canUseFullScreenOverride: Boolean? = null,
+) {
     DetailScaffold(
         title = stringResource(
             if (draft.editingId == null) R.string.add_medication else R.string.edit_medication
         ),
-        backStack = backStack,
+        onNavigateBack = onBack,
         actions = {
             TextButton(
                 enabled = draft.ingredient.isNotBlank(),
-                onClick = {
-                    viewModel.saveMedicationDraft()
-                    backStack.pop()
-                },
+                onClick = onSave,
             ) { Text(stringResource(R.string.save)) }
         },
     ) {
@@ -91,20 +145,14 @@ fun AddMedicationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMode
                 label = stringResource(R.string.field_medication),
                 value = draft.ingredient,
                 placeholder = stringResource(R.string.choose_a_medication),
-                onClick = {
-                    backStack.add(Route.CatalogPicker(CatalogKind.MedicationIngredient))
-                },
+                onClick = onPickIngredient,
             )
             PickerField(
                 label = stringResource(R.string.field_strength_and_form),
                 value = detailLine(draft.strength, draft.doseForm),
                 placeholder = stringResource(R.string.choose_a_strength),
                 enabled = draft.ingredient.isNotBlank(),
-                onClick = {
-                    backStack.add(
-                        Route.CatalogPicker(CatalogKind.MedicationProduct, draft.ingredient)
-                    )
-                },
+                onClick = onPickProduct,
             )
         }
 
@@ -117,31 +165,21 @@ fun AddMedicationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMode
                 selected = draft.status,
                 options = MedicationStatus.entries,
                 itemLabel = { statusLabels.getValue(it) },
-                onSelect = { picked -> viewModel.editMedicationDraft { it.copy(status = picked) } },
+                onSelect = { picked -> onEdit { it.copy(status = picked) } },
             )
             PickerField(
                 label = stringResource(R.string.field_started),
                 value = medicalDateString(draft.startedOn.toInstant()),
                 placeholder = "",
-                onClick = { backStack.add(Route.MedicalDatePicker(START_KEY, draft.startedOn)) },
+                onClick = onPickStartDate,
             )
             if (draft.status == MedicationStatus.Active) {
                 PickerField(
                     label = stringResource(R.string.field_planned_end),
                     value = draft.plannedEndDate?.let { medicalDateString(it.toInstant()) }.orEmpty(),
                     placeholder = stringResource(R.string.no_end_date),
-                    onClick = {
-                        backStack.add(
-                            Route.MedicalDatePicker(
-                                PLANNED_END_KEY,
-                                draft.plannedEndDate ?: draft.startedOn,
-                                allowClear = true,
-                            )
-                        )
-                    },
-                    onClear = {
-                        viewModel.editMedicationDraft { it.copy(plannedEndDate = null) }
-                    },
+                    onClick = onPickPlannedEndDate,
+                    onClear = { onEdit { it.copy(plannedEndDate = null) } },
                 )
             }
             if (draft.status != MedicationStatus.Active) {
@@ -149,15 +187,7 @@ fun AddMedicationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMode
                     label = stringResource(R.string.field_ended),
                     value = draft.endedOn?.let { medicalDateString(it.toInstant()) }.orEmpty(),
                     placeholder = "",
-                    onClick = {
-                        backStack.add(
-                            Route.MedicalDatePicker(
-                                END_KEY,
-                                draft.endedOn ?: draft.startedOn,
-                                allowClear = true,
-                            )
-                        )
-                    },
+                    onClick = onPickEndDate,
                 )
             }
         }
@@ -165,12 +195,12 @@ fun AddMedicationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMode
         FormSection(title = stringResource(R.string.section_details)) {
             LabeledTextField(
                 draft.dosage,
-                { value -> viewModel.editMedicationDraft { it.copy(dosage = value) } },
+                { value -> onEdit { it.copy(dosage = value) } },
                 stringResource(R.string.field_dosage),
             )
             LabeledTextField(
                 draft.note,
-                { value -> viewModel.editMedicationDraft { it.copy(note = value) } },
+                { value -> onEdit { it.copy(note = value) } },
                 stringResource(R.string.field_note),
                 singleLine = false,
             )
@@ -179,24 +209,16 @@ fun AddMedicationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMode
         FormSection(title = stringResource(R.string.section_dosage_timing)) {
             DosageTimingSection(
                 draft = draft,
-                onEdit = { transform -> viewModel.editMedicationDraft(transform) },
-                onPickTime = { index ->
-                    viewModel.editMedicationDraft { it.copy(editingTimeIndex = index) }
-                    val initialTime = draft.times.getOrNull(index)
-                        ?.takeIf { it in 0 until MedicalViewModel.SECONDS_PER_DAY }
-                        ?.let { LocalTime.fromSecondOfDay(it) }
-                        ?: LocalTime(9, 0)
-                    backStack.add(
-                        Route.MedicalTimePicker(TIME_KEY, initialTime)
-                    )
-                },
+                onEdit = onEdit,
+                onPickTime = onPickTime,
             )
         }
 
         FormSection(title = stringResource(R.string.section_reminders)) {
             ReminderToggleSection(
                 draft = draft,
-                onEdit = { transform -> viewModel.editMedicationDraft(transform) },
+                onEdit = onEdit,
+                canUseFullScreenOverride = canUseFullScreenOverride,
             )
         }
     }

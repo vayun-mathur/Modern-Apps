@@ -42,6 +42,19 @@ fun FoodDatabaseCard(viewModel: HealthViewModel, modifier: Modifier = Modifier) 
     // that needs it appears. A no-op once it has been done.
     LaunchedEffect(Unit) { viewModel.prepareFoodDatabase() }
 
+    FoodDatabaseCardContent(
+        status = status,
+        onRetry = { viewModel.prepareFoodDatabase() },
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun FoodDatabaseCardContent(
+    status: FoodDatabase.Status,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // Nothing worth saying once it's ready and searchable.
     if (status is FoodDatabase.Status.Ready) return
 
@@ -88,7 +101,7 @@ fun FoodDatabaseCard(viewModel: HealthViewModel, modifier: Modifier = Modifier) 
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                    Button(onClick = { viewModel.prepareFoodDatabase() }) {
+                    Button(onClick = onRetry) {
                         Text(stringResource(R.string.food_database_retry))
                     }
                 }

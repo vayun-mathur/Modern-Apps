@@ -224,7 +224,7 @@ fun LyftBookingFlow(
 }
 
 @Composable
-private fun DryRunDialog(requestJson: String, onDismiss: () -> Unit) {
+internal fun DryRunDialog(requestJson: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.booking_dry_run_title)) },
@@ -250,7 +250,7 @@ private fun DryRunDialog(requestJson: String, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ProgressDialog(
+internal fun ProgressDialog(
     message: String,
     onDismiss: () -> Unit,
     canDismiss: Boolean,
@@ -268,7 +268,7 @@ private fun ProgressDialog(
 }
 
 @Composable
-private fun MessageDialog(
+internal fun MessageDialog(
     onDismiss: () -> Unit,
     title: String? = null,
     body: String? = null,

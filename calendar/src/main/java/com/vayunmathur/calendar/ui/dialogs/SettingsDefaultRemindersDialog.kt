@@ -46,20 +46,41 @@ fun SettingsDefaultRemindersDialog(viewModel: CalendarViewModel, backStack: NavB
         LaunchedEffect(calendarId, cal?.canModify) { backStack.pop() }
         return
     }
+    SettingsDefaultRemindersDialogContent(
+        calendarId = calendarId,
+        calendarName = cal.displayName,
+        initialSelected = viewModel.getDefaultReminders(calendarId).toSet(),
+        onSave = { reminders, applyToExisting ->
+            viewModel.setDefaultReminders(calendarId, reminders, applyToExisting)
+            backStack.pop()
+        },
+        onDismiss = { backStack.pop() },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SettingsDefaultRemindersDialogContent(
+    calendarId: Long,
+    calendarName: String,
+    initialSelected: Set<Int>,
+    onSave: (List<Int>, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
 
     var selected by rememberSaveable(calendarId, stateSaver = IntSetSaver) {
-        mutableStateOf(viewModel.getDefaultReminders(calendarId).toSet())
+        mutableStateOf(initialSelected)
     }
     var applyToExisting by rememberSaveable(calendarId) { mutableStateOf(false) }
 
     AlertDialog(
-        onDismissRequest = { backStack.pop() },
+        onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.default_reminders)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    stringResource(R.string.default_reminders_description, cal.displayName),
+                    stringResource(R.string.default_reminders_description, calendarName),
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
                 REMINDER_PRESETS.forEach { minutes ->
@@ -109,13 +130,10 @@ fun SettingsDefaultRemindersDialog(viewModel: CalendarViewModel, backStack: NavB
             }
         },
         confirmButton = {
-            Button(onClick = {
-                viewModel.setDefaultReminders(calendarId, selected.toList(), applyToExisting)
-                backStack.pop()
-            }) { Text(stringResource(R.string.save)) }
+            Button(onClick = { onSave(selected.toList(), applyToExisting) }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = {
-            Button(onClick = { backStack.pop() }) { Text(stringResource(R.string.cancel)) }
+            Button(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

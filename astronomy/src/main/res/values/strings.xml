@@ -1,5 +1,6 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- AndroidManifest app label and launcher name; sense: astronomy, the study of celestial objects, not astrology. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label; never rendered in Compose UI -->
     <string name="app_name">Astronomy</string>
 
     <!-- SettingsScreen Display toggle for Messier deep-sky objects; sense: faint extended objects beyond the Solar System. -->
@@ -84,6 +85,7 @@
     <string name="location_unavailable">Could not get current location</string>
 
     <!-- SearchScreen TalkBack click label on a search result; sense: open that celestial object's detail page. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack onClickLabel accessibility action on SearchScreen result rows; never visually drawn or captured as text/contentDescription -->
     <string name="view_details">View details</string>
 
     <!-- SettingsScreen title and SkyMapScreen settings icon description; sense: app preferences, as a noun. -->

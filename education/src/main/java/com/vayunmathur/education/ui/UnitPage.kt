@@ -46,10 +46,16 @@ fun UnitPage(
     val unit = content.unit(unitId)
 
     if (unit == null) {
-        AppScaffold(
+        UnitScreenContent(
             title = stringResource(R.string.unit),
+            available = false,
+            deadlineEpochDay = null,
+            lessons = emptyList(),
+            quizTitle = null,
             onNavigateBack = { backStack.pop() },
-        ) { padding -> MissingContent(padding, stringResource(R.string.this_unit_is_unavailable)) }
+            onLessonClick = {},
+            onQuizClick = {},
+        )
         return
     }
     UnitScreenContent(
@@ -89,6 +95,7 @@ internal data class UnitLessonUi(
 internal fun UnitScreenContent(
     title: String,
     titleModifier: Modifier = Modifier,
+    available: Boolean = true,
     deadlineEpochDay: Long?,
     lessons: List<UnitLessonUi>,
     quizTitle: String?,
@@ -96,6 +103,13 @@ internal fun UnitScreenContent(
     onLessonClick: (String) -> Unit,
     onQuizClick: () -> Unit,
 ) {
+    if (!available) {
+        AppScaffold(
+            title = title,
+            onNavigateBack = onNavigateBack,
+        ) { padding -> MissingContent(padding, stringResource(R.string.this_unit_is_unavailable)) }
+        return
+    }
     AppScaffold(
         title = {
             Text(
@@ -148,14 +162,24 @@ internal fun UnitScreenContent(
                                         lesson.videoCount,
                                         lesson.videoCount,
                                     )
-                                val exerciseSuffix = if (lesson.hasExercise) stringResource(R.string.exercise) else ""
-                                Text(
-                                    videoText + exerciseSuffix,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        videoText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (lesson.hasExercise) {
+                                        Text(
+                                            stringResource(R.string.exercise),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
                             }
                             StarRow(lesson.stars)
                         }

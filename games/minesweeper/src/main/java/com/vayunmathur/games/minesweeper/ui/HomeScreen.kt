@@ -60,12 +60,43 @@ fun HomeScreen(
     val sizeStats by viewModel.sizeStats.collectAsState()
     val hasActiveGame = uiState.game?.isOver == false
     var showConfig by rememberSaveable { mutableStateOf(false) }
+
+    HomeScreen(
+        hasActiveGame = hasActiveGame,
+        sizeStats = sizeStats,
+        onContinue = { backStack.add(Route.Game(uiState.config)) },
+        onNewGame = { showConfig = true },
+        onOpenGameCenter = { backStack.add(Route.GameCenter) },
+    )
+
+    if (showConfig) {
+        GameConfigDialog(
+            // Seeded with the last thing played, so a player grinding one setting taps twice.
+            initial = uiState.config,
+            onStart = { config ->
+                showConfig = false
+                viewModel.newGame(config)
+                backStack.add(Route.Game(config))
+            },
+            onDismiss = { showConfig = false },
+        )
+    }
+}
+
+@Composable
+fun HomeScreen(
+    hasActiveGame: Boolean,
+    sizeStats: Map<BoardSize, GameStats>,
+    onContinue: () -> Unit,
+    onNewGame: () -> Unit,
+    onOpenGameCenter: () -> Unit,
+) {
     val sideBySide = isExpandedWidth() || isCompactHeight()
 
     AppScaffold(
         title = stringResource(R.string.app_name),
         actions = {
-            GameTopBarActions(onOpenGameCenter = { backStack.add(Route.GameCenter) })
+            GameTopBarActions(onOpenGameCenter = onOpenGameCenter)
         },
     ) { padding ->
         if (sideBySide) {
@@ -83,8 +114,8 @@ fun HomeScreen(
                 ) {
                     HomeActionsColumn(
                         hasActiveGame = hasActiveGame,
-                        onContinue = { backStack.add(Route.Game(uiState.config)) },
-                        onNewGame = { showConfig = true },
+                        onContinue = onContinue,
+                        onNewGame = onNewGame,
                         modifier = Modifier.weight(1f),
                     )
                     HomeStatsSection(
@@ -107,8 +138,8 @@ fun HomeScreen(
                 ) {
                     HomeActionsColumn(
                         hasActiveGame = hasActiveGame,
-                        onContinue = { backStack.add(Route.Game(uiState.config)) },
-                        onNewGame = { showConfig = true },
+                        onContinue = onContinue,
+                        onNewGame = onNewGame,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     HomeStatsSection(
@@ -118,19 +149,6 @@ fun HomeScreen(
                 }
             }
         }
-    }
-
-    if (showConfig) {
-        GameConfigDialog(
-            // Seeded with the last thing played, so a player grinding one setting taps twice.
-            initial = uiState.config,
-            onStart = { config ->
-                showConfig = false
-                viewModel.newGame(config)
-                backStack.add(Route.Game(config))
-            },
-            onDismiss = { showConfig = false },
-        )
     }
 }
 

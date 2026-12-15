@@ -47,7 +47,7 @@ internal fun FormFieldOverlay(
     fields: List<SafeFormField>,
     ch: Float,
     scale: Float,
-    document: SafePdfDocument,
+    document: SafePdfDocument?,
     index: Int,
     scope: CoroutineScope,
     onEdited: () -> Unit,
@@ -82,8 +82,8 @@ internal fun FormFieldOverlay(
                         if (text != field.value) {
                             scope.launch {
                                 when (formFieldCommit(field.type)) {
-                                    FormFieldCommit.TEXT -> document.setTextField(index, field.id, text)
-                                    FormFieldCommit.CHOICE -> document.setChoiceField(index, field.id, text)
+                                    FormFieldCommit.TEXT -> document?.setTextField(index, field.id, text)
+                                    FormFieldCommit.CHOICE -> document?.setChoiceField(index, field.id, text)
                                     FormFieldCommit.NONE -> Unit
                                 }
                                 onEdited()
@@ -99,7 +99,10 @@ internal fun FormFieldOverlay(
                         checked = checked,
                         onCheckedChange = {
                             checked = it
-                            scope.launch { document.setCheckbox(index, field.id, it); onEdited() }
+                            scope.launch {
+                                document?.setCheckbox(index, field.id, it)
+                                onEdited()
+                            }
                         },
                         // The page behind this is a fixed white sheet, so the
                         // control cannot follow the theme's on-surface roles.
@@ -127,8 +130,8 @@ internal fun FormFieldOverlay(
                         if (text != field.value) {
                             scope.launch {
                                 when (formFieldCommit(field.type)) {
-                                    FormFieldCommit.TEXT -> document.setTextField(index, field.id, text)
-                                    FormFieldCommit.CHOICE -> document.setChoiceField(index, field.id, text)
+                                    FormFieldCommit.TEXT -> document?.setTextField(index, field.id, text)
+                                    FormFieldCommit.CHOICE -> document?.setChoiceField(index, field.id, text)
                                     FormFieldCommit.NONE -> Unit
                                 }
                                 onEdited()

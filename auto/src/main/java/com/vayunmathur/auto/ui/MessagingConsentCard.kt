@@ -59,19 +59,44 @@ fun MessagingConsentCard(modifier: Modifier = Modifier) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    MessagingConsentCard(
+        consented = consented,
+        listenerGranted = listenerGranted,
+        onConsentedChange = {
+            consented = it
+            MessagingPrefs.setMirroringConsented(context, it)
+            // Re-read the system gate: the user may have revoked it
+            // in settings since this screen was composed.
+            listenerGranted = SpecialAccess.hasNotificationListener(context)
+        },
+        onOpenSettings = {
+            runCatching {
+                SpecialAccess.requestNotificationListener(context)
+            }.onFailure { err ->
+                Log.status(TAG, "could not open notification listener settings", err)
+                messenger.show(settingsUnavailableMessage)
+            }
+        },
+        modifier = modifier,
+    )
+}
+
+/** Stateless messaging-consent card for direct rendering and screenshot previews. */
+@Composable
+fun MessagingConsentCard(
+    consented: Boolean,
+    listenerGranted: Boolean,
+    onConsentedChange: (Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 8.dp)) {
             SettingsSection(title = stringResource(R.string.messaging_headline)) {
                 SettingsSwitchRow(
                     title = stringResource(R.string.messaging_consent),
                     checked = consented,
-                    onCheckedChange = {
-                        consented = it
-                        MessagingPrefs.setMirroringConsented(context, it)
-                        // Re-read the system gate: the user may have revoked it
-                        // in settings since this screen was composed.
-                        listenerGranted = SpecialAccess.hasNotificationListener(context)
-                    },
+                    onCheckedChange = onConsentedChange,
                     supportingText =
                         stringResource(
                             if (consented) {
@@ -104,25 +129,16 @@ fun MessagingConsentCard(modifier: Modifier = Modifier) {
                         )
                     },
                     trailingContent = {
-                        val openSettings = {
-                            runCatching {
-                                SpecialAccess.requestNotificationListener(context)
-                            }.onFailure { err ->
-                                Log.status(TAG, "could not open notification listener settings", err)
-                                messenger.show(settingsUnavailableMessage)
-                            }
-                            Unit
-                        }
                         if (listenerGranted) {
                             OutlinedButton(
-                                onClick = openSettings,
+                                onClick = onOpenSettings,
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                             ) {
                                 Text(stringResource(R.string.messaging_open_settings))
                             }
                         } else {
                             Button(
-                                onClick = openSettings,
+                                onClick = onOpenSettings,
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                             ) {
                                 Text(stringResource(R.string.messaging_open_settings))

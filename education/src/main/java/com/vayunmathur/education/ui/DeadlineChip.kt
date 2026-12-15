@@ -19,10 +19,14 @@ import kotlinx.datetime.todayIn
  * shown in the error color but phrased softly by callers.
  */
 @Composable
-fun DeadlineChip(dueEpochDay: Long, modifier: Modifier = Modifier) {
+fun DeadlineChip(
+    dueEpochDay: Long,
+    modifier: Modifier = Modifier,
+    todayEpochDay: Long? = null,
+) {
     // kotlinx-datetime's LocalDate has no now()/toEpochDay() — today comes from the clock,
     // and the epoch-day accessor is toEpochDays() (Long).
-    val today = Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays()
+    val today = todayEpochDay ?: Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays()
     val diff = dueEpochDay - today
     val (label, color) = when {
         diff < 0 -> stringResource(R.string.past_due) to MaterialTheme.colorScheme.error

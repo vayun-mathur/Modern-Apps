@@ -52,6 +52,7 @@ data class HomeUiState(
     val totalStars: Int = 0,
     val deadlines: List<HomeDeadline> = emptyList(),
     val sections: List<HomeSection> = emptyList(),
+    val todayEpochDay: Long? = null,
 )
 
 /**

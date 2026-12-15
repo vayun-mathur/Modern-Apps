@@ -89,47 +89,26 @@ fun ArkoseChallengeDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    stringResource(R.string.arkose_security_check_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Text(
-                    stringResource(
-                        if (ready) {
-                            R.string.arkose_security_check_ready
-                        } else {
-                            R.string.arkose_security_check_body
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                val shownError = errorText ?: if (html == null) unavailable else null
-                if (shownError != null) {
-                    Text(
-                        shownError,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    if (html != null) {
-                        Button(onClick = {
-                            errorText = null
-                            ready = false
-                            completed = false
-                            retryNonce++
-                        }) { Text(stringResource(R.string.retry)) }
-                    }
-                } else if (html != null) {
-                    // Keyed to the challenge inputs: AndroidView's factory runs
-                    // once per composition slot, so without this a second
-                    // challenge (new blob) would keep showing the first
-                    // challenge's already-consumed page. A new key disposes
-                    // the old WebView (onRelease destroys it) and loads fresh.
-                    key(siteKey, apiDomain, blob, language, retryNonce) {
+        val shownError = errorText ?: if (html == null) unavailable else null
+        ArkoseChallengeCard(
+            ready = ready,
+            errorText = shownError,
+            canRetry = html != null,
+            onRetry = {
+                errorText = null
+                ready = false
+                completed = false
+                retryNonce++
+            },
+            onDismiss = onDismiss,
+        ) {
+            if (html != null) {
+                // Keyed to the challenge inputs: AndroidView's factory runs
+                // once per composition slot, so without this a second
+                // challenge (new blob) would keep showing the first
+                // challenge's already-consumed page. A new key disposes
+                // the old WebView (onRelease destroys it) and loads fresh.
+                key(siteKey, apiDomain, blob, language, retryNonce) {
                     // Held in composition state: a bridge created only
                     // inside the AndroidView factory has no owner once
                     // the factory returns and can be garbage-collected,
@@ -266,11 +245,55 @@ fun ArkoseChallengeDialog(
                             }
                         },
                     )
-                    }
                 }
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.cancel))
+            }
+        }
+    }
+}
+
+/** Stateless card shell for [ArkoseChallengeDialog] so screenshot tests can render every copy state without a WebView. */
+@Composable
+internal fun ArkoseChallengeCard(
+    ready: Boolean,
+    errorText: String?,
+    canRetry: Boolean,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit = {},
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(R.string.arkose_security_check_title),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(
+                stringResource(
+                    if (ready) {
+                        R.string.arkose_security_check_ready
+                    } else {
+                        R.string.arkose_security_check_body
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (errorText != null) {
+                Text(
+                    errorText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                if (canRetry) {
+                    Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
                 }
+            } else {
+                content()
+            }
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
             }
         }
     }

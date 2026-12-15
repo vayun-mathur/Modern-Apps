@@ -46,8 +46,6 @@
     <string name="notification_channel_location_tracking_name">Asukoha tuvastamine</string>
     <string name="notification_channel_location_tracking_desc">Kasutusel Pere asukoha rakenduses (FindFamily) asukoha uuendamiseks taustal</string>
     <string name="notification_tracking_title">Pere asukoha rakendus on aktiivne</string>
-    <string name="your_findfamily_id">Sinu Pere asukoha rakenduse tunnus (FindFamily ID)</string>
-    <string name="contact_findfamily_id">Kontakti Pere asukoha rakenduse tunnus (FindFamily ID)</string>
     <string name="missing_features_explanation">Pere asukoha rakendus (FindFamily) eeldab, et võrgupõhine asukohatuvastus ja geokodeerimine toimib korralikult. Jätkamiseks palun kontrolli, et nad on lülitatud sisse.</string>
 
     <string name="yesterday">eile</string>
@@ -75,10 +73,6 @@
     </plurals>
     <string name="since_time_date">Tulid <xliff:g id="time" example="15:45">%1$s</xliff:g> <xliff:g id="date" example="täna">%2$s</xliff:g></string>
     <string name="add_person_title">Lisa isik</string>
-    <string name="status_awaiting_request">See osaleja soovib teada sinu asukohta</string>
-    <string name="status_cannot_share_self">Sa ei saa oma asukohta jaga iseendale</string>
-    <string name="status_already_sharing">Sa juba jagad asukohta selle osalejaga</string>
-    <string name="status_already_requested">Sa juba oled soovinud asukoha jagamist selle osalejaga</string>
     <string name="contact_name_label">Kontakti nimi</string>
     <string name="accept_location_request">Nõustu asukoha jagamise palvega</string>
     <string name="request_location">Palu asukoha jagamist</string>
@@ -117,8 +111,6 @@
     <string name="az">as:</string>
     <string name="el">krg:</string>
     <string name="point_the_back_of_your_phone_toward_your">Pööra oma telefoni tagaosa kontakti suunas</string>
-    <string name="share_invite_link">Jaga kutselinki</string>
-    <string name="share_invite_link_chooser">Jaga Pere asukoha (FindFamily) rakenduse kutset</string>
     <string name="gps_fallback_warning_content_description">Võrgupõhine tuvastus pole saadaval</string>
     <string name="gps_fallback_warning_title">Kasutusel on vaid GPS</string>
     <string name="gps_fallback_warning_body">Võrgupõhine asukohatuvastus pole selles seadmes lülitatud sisse, seega kasutab Pere asukoha rakendus (FindFamily) sinu asukoha tuvastamiseks ainult GPS-i. GPS on täpsem, kuid võib märkimisväärselt tühjendada akut. Aku tarbimise vähendamiseks lülita nutiseadme seadistustes sisse asukoha määramisel võrgu kasutamine (Wi-Fi ja mobiilvõrk).</string>

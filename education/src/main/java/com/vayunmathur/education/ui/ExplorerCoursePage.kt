@@ -29,7 +29,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.education.R
 import com.vayunmathur.education.Route
 import com.vayunmathur.education.domain.CourseUnit
+import com.vayunmathur.education.domain.Exercise
 import com.vayunmathur.education.domain.ModuleType
+import com.vayunmathur.education.domain.Subject
 import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.education.platform.pushChain
 import com.vayunmathur.library.ui.AppScaffold
@@ -53,65 +55,104 @@ fun ExplorerCoursePage(
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val content = viewModel.content
     val course = content.course(courseId)
+    val nextUnitId =
+        course?.units?.firstOrNull { u ->
+            averageStars(content.skillIdsOfUnit(u), progress) < EducationViewModel.MAX_STARS
+        }?.id
+
+    ExplorerCourseContent(
+        title = course?.title ?: stringResource(R.string.topic),
+        available = course != null,
+        courseId = course?.id,
+        subject = course?.subject,
+        units =
+            course?.units.orEmpty().map { unit ->
+                ExplorerUnitUi(
+                    unit = unit,
+                    stars = averageStars(content.skillIdsOfUnit(unit), progress),
+                    dueEpochDay = viewModel.deadlineFor(ModuleType.UNIT, unit.id)?.dueEpochDay,
+                )
+            },
+        nextUnitId = nextUnitId,
+        challenge = course?.challenge,
+        onNavigateBack = { backStack.pop() },
+        onUnitClick = { unitId -> backStack.pushChain(Route.UnitScreen(unitId)) },
+        onChallengeClick = { challengeId -> backStack.add(Route.Quiz(challengeId)) },
+    )
+}
+
+/** One unit node on the explorer course path. */
+internal data class ExplorerUnitUi(
+    val unit: CourseUnit,
+    val stars: Int,
+    val dueEpochDay: Long? = null,
+)
+
+/** Stateless explorer-course content: renders the unit path or unavailable fallback. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ExplorerCourseContent(
+    title: String,
+    available: Boolean,
+    courseId: String?,
+    subject: Subject?,
+    units: List<ExplorerUnitUi>,
+    nextUnitId: String?,
+    challenge: Exercise?,
+    onNavigateBack: () -> Unit,
+    onUnitClick: (String) -> Unit,
+    onChallengeClick: (String) -> Unit,
+) {
     val accent =
-        course?.let { subjectColors(it.subject) }
+        subject?.let { subjectColors(it) }
             ?: SubjectColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
 
     AppScaffold(
         title = {
             Text(
-                course?.title ?: stringResource(R.string.topic),
+                title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier =
-                    course
-                        ?.let { Modifier.sharedText("education-course-title-${it.id}") }
+                    courseId
+                        ?.let { Modifier.sharedText("education-course-title-$it") }
                         ?: Modifier,
             )
         },
-        onNavigateBack = { backStack.pop() },
+        onNavigateBack = onNavigateBack,
     ) { padding ->
-        if (course == null) {
+        if (!available) {
             MissingContent(padding, stringResource(R.string.this_topic_is_unavailable))
             return@AppScaffold
         }
-
-        // The first not-yet-mastered unit is the recommended next step.
-        val nextUnitId =
-            course.units
-                .firstOrNull { u ->
-                    averageStars(content.skillIdsOfUnit(u), progress) < EducationViewModel.MAX_STARS
-                }?.id
 
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(vertical = 12.dp),
             ) {
-                itemsIndexed(course.units, key = { _, unit -> unit.id }) { index, unit ->
-                    val stars = averageStars(content.skillIdsOfUnit(unit), progress)
-                    val deadline = viewModel.deadlineFor(ModuleType.UNIT, unit.id)
+                itemsIndexed(units, key = { _, row -> row.unit.id }) { index, row ->
                     PathNode(
                         number = index + 1,
-                        unit = unit,
-                        stars = stars,
+                        unit = row.unit,
+                        stars = row.stars,
                         accent = accent,
-                        isNext = unit.id == nextUnitId,
-                        dueEpochDay = deadline?.dueEpochDay,
-                        onClick = { backStack.pushChain(Route.UnitScreen(unit.id)) },
+                        isNext = row.unit.id == nextUnitId,
+                        dueEpochDay = row.dueEpochDay,
+                        onClick = { onUnitClick(row.unit.id) },
                     )
                 }
-                course.challenge?.let { challenge ->
+                challenge?.let { ch ->
                     item {
                         FilledTonalButton(
-                            onClick = { backStack.add(Route.Quiz(challenge.id)) },
+                            onClick = { onChallengeClick(ch.id) },
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
                                     .padding(16.dp),
                         ) {
                             Text(
-                                challenge.title.ifBlank { stringResource(R.string.big_challenge) },
+                                ch.title.ifBlank { stringResource(R.string.big_challenge) },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

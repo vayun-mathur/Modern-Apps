@@ -114,14 +114,26 @@ private fun VoicemailRow(
         },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    "${formatDateTime(LocalContext.current, entry.timestampMillis)} · " +
-                        pluralStringResource(R.plurals.voicemail_duration, entry.durationSeconds.toInt(), entry.durationSeconds),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row {
+                    Text(
+                        "${formatDateTime(LocalContext.current, entry.timestampMillis)} · ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Text(
+                        pluralStringResource(
+                            R.plurals.voicemail_duration,
+                            entry.durationSeconds.toInt(),
+                            entry.durationSeconds,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
                 if (expanded && entry.transcript != null) {
                     Text(
                         entry.transcript,

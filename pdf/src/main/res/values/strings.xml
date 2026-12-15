@@ -72,7 +72,7 @@
     <!-- Annotation style dialog/section: "Style" here means annotation appearance (colour, width, opacity), not fashion. -->
     <string name="style">Style</string>
     <!-- Viewer menu item: "Save as\u2026" here means save to a new file or name, not overwrite the current file. -->
-    <string name="save_as_u2026">Save as\u2026</string>
+    <string name="save_as_u2026">Save as…</string>
     <!-- Viewer search toggle label: "Aa" here means case-sensitive matching, not font style or text size. -->
     <string name="aa">Aa</string>
     <!-- Annotation dialog/type: "Callout" here means a text box with an arrow to a page spot, not a phone call. -->
@@ -90,7 +90,7 @@
     <!-- Viewer placeholder shown in place of a PDF page that could not be decoded or displayed. -->
     <string name="pdf_page_failed">This page could not be displayed</string>
     <!-- Viewer/Cut & Glue placeholder while content loads: "Loading\u2026" here means please wait, not loading cargo. -->
-    <string name="loading">Loading\u2026</string>
+    <string name="loading">Loading…</string>
     <!-- Callout dialog: placeholder in the text field for the callout's written text. -->
     <string name="callout_text">Callout text</string>
     <!-- Drawing tool menu: "Line" here means a straight-line annotation, not a line of text. -->

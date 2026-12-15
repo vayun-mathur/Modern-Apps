@@ -27,7 +27,7 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconContacts
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.rememberPermissionRequest
-import com.vayunmathur.maps.R as MapsR
+import com.vayunmathur.maps.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,7 +87,7 @@ fun ContactAddressButton(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val messenger = rememberMessenger()
-    val noPickerMessage = stringResource(MapsR.string.no_contact_picker)
+    val noPickerMessage = stringResource(R.string.no_contact_picker)
     val reportNoPicker = { messenger.show(noPickerMessage) }
 
     // A whole-contact URI whose postal read was refused for lack of READ_CONTACTS;

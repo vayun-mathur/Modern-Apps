@@ -38,6 +38,7 @@ private val ExpandedEditorMaxWidth = 420.dp
 fun GraphScreen(
     state: GraphUiState,
     actions: GraphActions,
+    initialExpanded: Boolean = true,
 ) {
     val angleDescription =
         stringResource(
@@ -65,7 +66,7 @@ fun GraphScreen(
                     GraphCanvas(state, actions, Modifier.weight(1f).fillMaxHeight())
                     VerticalDivider()
                     Box(Modifier.width(editorWidth).fillMaxHeight()) {
-                        FunctionEditors(state, actions, fillListHeight = true)
+                        FunctionEditors(state, actions, fillListHeight = true, initialExpanded = initialExpanded)
                     }
                 }
             }
@@ -73,7 +74,7 @@ fun GraphScreen(
             Column(Modifier.fillMaxSize().padding(padding)) {
                 GraphCanvas(state, actions, Modifier.fillMaxWidth().weight(1f))
                 HorizontalDivider()
-                FunctionEditors(state, actions)
+                FunctionEditors(state, actions, initialExpanded = initialExpanded)
             }
         }
     }

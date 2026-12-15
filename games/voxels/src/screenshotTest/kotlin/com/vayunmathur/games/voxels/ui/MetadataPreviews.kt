@@ -7,6 +7,7 @@ import com.vayunmathur.games.voxels.data.GameSettings
 import com.vayunmathur.games.voxels.data.WorldInfo
 import com.vayunmathur.games.voxels.data.WorldMeta
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.PreviewStringCapture
 
 /** Landscape phone (the game's orientation), roughly 2340x1080 at xxhdpi. */
 private const val PHONE_LANDSCAPE = "spec:width=891dp,height=411dp,dpi=420"
@@ -42,20 +43,22 @@ class MetadataPreviews {
     @Preview(name = "1-worlds", device = PHONE_LANDSCAPE, group = "phone")
     @Composable
     fun Preview1Worlds() {
-        VoxelsTheme {
-            MenuScreen(
-                worlds = listOf(fixtureWorld("Alpha"), fixtureWorld("Beta")),
-                onlineWorlds = emptyList(),
-                deviceId = "device-1",
-                isOnline = true,
-                onPlay = {},
-                onDelete = {},
-                onCreate = {},
-                onHostOnline = {},
-                onRefresh = {},
-                onCopyDeviceId = {},
-                onShare = {},
-            )
+        PreviewStringCapture {
+            VoxelsTheme {
+                MenuScreen(
+                    worlds = listOf(fixtureWorld("Alpha"), fixtureWorld("Beta")),
+                    onlineWorlds = emptyList(),
+                    deviceId = "device-1",
+                    isOnline = true,
+                    onPlay = {},
+                    onDelete = {},
+                    onCreate = {},
+                    onHostOnline = {},
+                    onRefresh = {},
+                    onCopyDeviceId = {},
+                    onShare = {},
+                )
+            }
         }
     }
 
@@ -63,15 +66,19 @@ class MetadataPreviews {
     @Preview(name = "2-create-world", device = PHONE_LANDSCAPE, group = "phone")
     @Composable
     fun Preview2CreateWorld() {
-        VoxelsTheme { WorldCreatorScreen(onBack = {}, onCreate = { _, _, _ -> }) }
+        PreviewStringCapture {
+            VoxelsTheme { WorldCreatorScreen(onBack = {}, onCreate = { _, _, _ -> }) }
+        }
     }
 
     @PreviewTest
     @Preview(name = "3-inventory", device = PHONE_LANDSCAPE, group = "phone")
     @Composable
     fun Preview3Inventory() {
-        VoxelsTheme {
-            InventoryOverlay(inventoryJson = FIXTURE_INVENTORY, recipesJson = FIXTURE_RECIPES, blessingsJson = "{}", blessingCatalogJson = "[]", onClose = {})
+        PreviewStringCapture {
+            VoxelsTheme {
+                InventoryOverlay(inventoryJson = FIXTURE_INVENTORY, recipesJson = FIXTURE_RECIPES, blessingsJson = "{}", blessingCatalogJson = "[]", onClose = {})
+            }
         }
     }
 
@@ -79,13 +86,15 @@ class MetadataPreviews {
     @Preview(name = "4-furnace", device = PHONE_LANDSCAPE, group = "phone")
     @Composable
     fun Preview4Furnace() {
-        VoxelsTheme {
-            FurnaceOverlay(
-                smeltingJson = """[{"in":1,"inN":1,"out":3,"outN":1,"secs":1.0},{"in":4,"inN":1,"out":6,"outN":1,"secs":1.0,"blast":true}]""",
-                smeltJson = """{"active":true,"recipe":0,"progress":0.5,"fuel":0.25}""",
-                isBlast = false,
-                onClose = {},
-            )
+        PreviewStringCapture {
+            VoxelsTheme {
+                FurnaceOverlay(
+                    smeltingJson = """[{"in":1,"inN":1,"out":3,"outN":1,"secs":1.0},{"in":4,"inN":1,"out":6,"outN":1,"secs":1.0,"blast":true}]""",
+                    smeltJson = """{"active":true,"recipe":0,"progress":0.5,"fuel":0.25}""",
+                    isBlast = false,
+                    onClose = {},
+                )
+            }
         }
     }
 
@@ -93,8 +102,10 @@ class MetadataPreviews {
     @Preview(name = "5-chest", device = PHONE_LANDSCAPE, group = "phone")
     @Composable
     fun Preview5Chest() {
-        VoxelsTheme {
-            ChestOverlay(containerJson = """{"slots":[{"id":1,"count":3},{"id":1059,"count":30}]}""", inventoryJson = """{"selected":0,"slots":[{"id":2,"count":5}]}""", onClose = {})
+        PreviewStringCapture {
+            VoxelsTheme {
+                ChestOverlay(containerJson = """{"slots":[{"id":1,"count":3},{"id":1059,"count":30}]}""", inventoryJson = """{"selected":0,"slots":[{"id":2,"count":5}]}""", onClose = {})
+            }
         }
     }
 
@@ -102,8 +113,10 @@ class MetadataPreviews {
     @Preview(name = "6-stonecutter", device = PHONE_LANDSCAPE, group = "phone")
     @Composable
     fun Preview6Stonecutter() {
-        VoxelsTheme {
-            StonecutterOverlay(cutsJson = """[{"in":1,"out":102,"outN":2},{"in":1,"out":103},{"in":8,"out":104,"outN":3}]""", inventoryJson = """{"selected":0,"slots":[{"id":1,"count":5},{"id":8,"count":2}]}""", onClose = {})
+        PreviewStringCapture {
+            VoxelsTheme {
+                StonecutterOverlay(cutsJson = """[{"in":1,"out":102,"outN":2},{"in":1,"out":103},{"in":8,"out":104,"outN":3}]""", inventoryJson = """{"selected":0,"slots":[{"id":1,"count":5},{"id":8,"count":2}]}""", onClose = {})
+            }
         }
     }
 
@@ -111,8 +124,10 @@ class MetadataPreviews {
     @Preview(name = "7-trade", device = PHONE_LANDSCAPE, group = "phone")
     @Composable
     fun Preview7Trade() {
-        VoxelsTheme {
-            TradeOverlay(tradesJson = """{"prof":"Farmer","level":1,"maxLevel":2,"trades":[{"cost":1026,"costN":2,"give":1027,"giveN":1,"level":1}]}""", onClose = {})
+        PreviewStringCapture {
+            VoxelsTheme {
+                TradeOverlay(tradesJson = """{"prof":"Farmer","level":1,"maxLevel":2,"trades":[{"cost":1026,"costN":2,"give":1027,"giveN":1,"level":1}]}""", onClose = {})
+            }
         }
     }
 
@@ -120,8 +135,10 @@ class MetadataPreviews {
     @Preview(name = "8-settings", device = PHONE_LANDSCAPE, group = "phone")
     @Composable
     fun Preview8Settings() {
-        VoxelsTheme {
-            SettingsSheet(settings = GameSettings(), onChange = {}, onClose = {})
+        PreviewStringCapture {
+            VoxelsTheme {
+                SettingsSheet(settings = GameSettings(), onChange = {}, onClose = {})
+            }
         }
     }
 

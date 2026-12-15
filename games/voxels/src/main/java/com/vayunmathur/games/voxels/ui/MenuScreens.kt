@@ -498,11 +498,21 @@ fun ShareOnlineDialog(
     onDismiss: () -> Unit,
     onSend: (recipient: String) -> Unit,
 ) {
+    Dialog(onDismissRequest = onDismiss) {
+        ShareOnlineDialogContent(world = world, onDismiss = onDismiss, onSend = onSend)
+    }
+}
+
+@Composable
+internal fun ShareOnlineDialogContent(
+    world: WorldInfo,
+    onDismiss: () -> Unit,
+    onSend: (recipient: String) -> Unit,
+) {
     var recipient by rememberSaveable(world.id) { mutableStateOf("") }
     val context = LocalContext.current
     val shareLinkChooser = stringResource(R.string.share_link_chooser)
-    Dialog(onDismissRequest = onDismiss) {
-        Card(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(8.dp)) {
+    Card(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(8.dp)) {
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -559,18 +569,18 @@ fun ShareOnlineDialog(
                 }
             }
         }
-    }
 }
 
 @Composable
 fun WorldCreatorScreen(
     onBack: () -> Unit,
     onCreate: (name: String, seedText: String, mode: String) -> Unit,
+    initialMode: String = WorldMode.CREATIVE,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
     var seed by rememberSaveable { mutableStateOf("") }
     // Creative is preselected: it's how every world played before modes existed.
-    var mode by rememberSaveable { mutableStateOf(WorldMode.CREATIVE) }
+    var mode by rememberSaveable(initialMode) { mutableStateOf(initialMode) }
     val wide = isMediumWidth()
     DetailScaffold(title = stringResource(R.string.create_world), onNavigateBack = onBack) {
         if (wide) {

@@ -41,14 +41,15 @@ fun GenericBarChart(
     totalBarCount: Int,
     goalValue: Double,
     barColor: Color,
-    goalColor: Color
+    goalColor: Color,
+    initialSelectedIndex: Int = -1,
 ) {
     val maxValueFound = data.maxOfOrNull { it.second } ?: 0.0
     val avgValueFound = if (data.isNotEmpty()) data.map { it.second }.average() else 0.0
     val maxChartValue = (maxValueFound.toFloat() * 1.2f).coerceAtLeast(goalValue.toFloat() * 1.2f)
         .coerceAtLeast(10f)
     val labelColor = LocalContentColor.current.copy(alpha = 0.6f)
-    var selectedIndex by rememberSaveable(data.size) { mutableIntStateOf(-1) }
+    var selectedIndex by rememberSaveable(data.size) { mutableIntStateOf(initialSelectedIndex) }
 
     val chartHeight = 200.dp
     val xAxisHeight = 24.dp

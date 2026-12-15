@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
@@ -130,13 +131,14 @@ fun QrScannerScreen(
 }
 
 @Composable
-private fun QrScannerGrantedBody(
+internal fun QrScannerGrantedBody(
     modifier: Modifier,
     onResult: (String) -> Unit,
     onCancel: () -> Unit,
+    initialCameraFailed: Boolean = false,
 ) {
     val expanded = isExpandedWidth()
-    var cameraFailed by remember { mutableStateOf(false) }
+    var cameraFailed by remember { mutableStateOf(initialCameraFailed) }
     Box(modifier) {
         if (expanded) {
             DesktopMaxWidthContainer(modifier = Modifier.padding(Spacing.lg)) {
@@ -183,7 +185,7 @@ private fun QrScannerGrantedBody(
 }
 
 @Composable
-private fun QrPermissionDeniedBody(
+internal fun QrPermissionDeniedBody(
     modifier: Modifier,
     onRequest: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -279,7 +281,10 @@ private fun CameraScanner(
         }
     }
 
-    AndroidView(factory = { previewView }, modifier = modifier)
+    AndroidView(
+        factory = { previewView },
+        modifier = modifier.semantics { contentDescription = viewfinderDescription },
+    )
 }
 
 /**

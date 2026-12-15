@@ -57,6 +57,7 @@ fun NonogramBoard(
     actions: NonogramGameActions,
     modifier: Modifier = Modifier,
     markMode: MarkMode = MarkMode.FILL,
+    initialZoom: BoardZoom = BoardZoom.Identity,
 ) {
     val size = game.size
     // Widest clue list decides the gutter, so a row needing "3 1 2" is not cut off.
@@ -110,7 +111,7 @@ fun NonogramBoard(
         // callbacks, so a pinch never recomposes the board.
         val zoom =
             rememberSaveable(game.puzzle, stateSaver = BoardZoomSaver) {
-                mutableStateOf(BoardZoom.Identity)
+                mutableStateOf(initialZoom)
             }
         // Enough zoom to bring a cell up to MaxZoomedCell, within MAX_ZOOM: 4x on a 15x15 phone grid,
         // about 1.5x on a 5x5 whose cells are already big.

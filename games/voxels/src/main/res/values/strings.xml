@@ -174,6 +174,7 @@
     <!-- ShareOnlineDialog: Button that opens the share sheet with a join link. Verb phrase "share" here means send/share with another app or person, not a portion/part. -->
     <string name="share_link">Share link</string>
     <!-- ShareOnlineDialog: Title of the share chooser for the join link. Noun phrase "share" here means send/share with another app or person, not a portion/part. -->
+    <!-- STRING SCREENSHOT EXCEPTION: OS share intent chooser title passed to Intent.createChooser; never rendered in Compose UI -->
     <string name="share_link_chooser">Share Voxels invite</string>
     <!-- ShareOnlineDialog: Separator before the manual device-id fallback. Phrase "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="or_add_by_device_id">Or add by device ID</string>

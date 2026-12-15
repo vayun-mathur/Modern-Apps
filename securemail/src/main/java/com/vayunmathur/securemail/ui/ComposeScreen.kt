@@ -91,6 +91,7 @@ fun ComposeScreen(
     onDiscard: () -> Unit,
     onAutosave: (subject: String, body: String) -> Unit = { _, _ -> },
     onConsumeMessage: () -> Unit = {},
+    focusToField: Boolean = false,
 ) {
     val context = LocalContext.current
     val messenger = rememberMessenger()
@@ -195,6 +196,7 @@ fun ComposeScreen(
                     pickTick++
                 },
                 onInvalid = { scope.launch { messenger.show(enterValidEmail) } },
+                focusOnStart = focusToField,
             )
             RecipientChipField(
                 label = stringResource(R.string.compose_cc),

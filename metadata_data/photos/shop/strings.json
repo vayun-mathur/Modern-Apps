@@ -1,133 +1,401 @@
 {
   "add_to_cart": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [161, 1143, 182, 53], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [161, 1143, 182, 53], "img_size": [945, 2048]},
+    {"shot": "translate/12.png", "preview": "911-product-checking-gallery", "box": [195, 1615, 182, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [195, 1227, 182, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "913-product-unverified", "box": [195, 995, 182, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "914-product-domain-missing", "box": [195, 995, 182, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "915-product-variant-missing", "box": [195, 995, 182, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "916-product-refresh-failed", "box": [195, 995, 182, 53], "img_size": [1079, 2339]}
+  ],
+  "added_to_cart": [
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}
   ],
   "apartment_address": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [84, 1398, 350, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 1303, 350, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 1303, 350, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [84, 1303, 350, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [84, 1303, 350, 63], "img_size": [1079, 2339]}
+  ],
+  "app_name": [
+    {"shot": "translate/11.png", "preview": "910-product-unavailable", "box": [148, 47, 130, 74], "img_size": [1079, 2339]}
   ],
   "buy_now": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [623, 1143, 140, 53], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [623, 1143, 140, 53], "img_size": [945, 2048]},
+    {"shot": "translate/12.png", "preview": "911-product-checking-gallery", "box": [724, 1615, 140, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [724, 1227, 140, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "913-product-unverified", "box": [724, 995, 140, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "914-product-domain-missing", "box": [724, 995, 140, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "915-product-variant-missing", "box": [724, 995, 140, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "916-product-refresh-failed", "box": [724, 995, 140, 53], "img_size": [1079, 2339]}
   ],
   "cart": [
     {"shot": "phone/2.png", "preview": "2-cart", "box": [43, 47, 108, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/7.png", "preview": "7-loading", "box": [371, 2281, 64, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-loading", "box": [371, 2281, 64, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-cart-empty", "box": [43, 47, 108, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-cart-multistore", "box": [43, 47, 108, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-cart-summary-wide", "box": [32, 36, 84, 56], "img_size": [1800, 1280]}
+  ],
+  "cart_empty": [
+    {"shot": "translate/4.png", "preview": "93-cart-empty", "box": [363, 1301, 354, 63], "img_size": [1079, 2339]}
+  ],
+  "cart_summary_title": [
+    {"shot": "translate/6.png", "preview": "95-cart-summary-wide", "box": [1094, 192, 141, 48], "img_size": [1800, 1280]}
+  ],
+  "check_connection_retry": [
+    {"shot": "translate/1.png", "preview": "90-search-initial-prompt", "box": [378, 1522, 324, 53], "img_size": [1079, 2339]}
   ],
   "checkout": [
-    {"shot": "phone/2.png", "preview": "2-cart", "box": [462, 820, 156, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-cart", "box": [462, 820, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-cart-summary-wide", "box": [1346, 404, 123, 40], "img_size": [1800, 1280]}
+  ],
+  "checkout_load_failed": [
+    {"shot": "translate/18.png", "preview": "917-checkout-failed", "box": [229, 1143, 622, 63], "img_size": [1079, 2339]}
+  ],
+  "checkout_pending": [
+    {"shot": "translate/8.png", "preview": "97-orders-pending-refund", "box": [74, 432, 381, 53], "img_size": [1079, 2339]}
+  ],
+  "checkout_with_store": [
+    {"shot": "translate/5.png", "preview": "94-cart-multistore", "box": [350, 1063, 379, 53], "img_size": [1079, 2339]}
   ],
   "city": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [84, 1587, 76, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 1429, 58, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 1429, 58, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [84, 1429, 58, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [84, 1429, 58, 42], "img_size": [1079, 2339]}
+  ],
+  "clear_store_filter": [
+    {"shot": "translate/1.png", "preview": "90-search-initial-prompt", "box": [42, 537, 493, 126], "img_size": [1079, 2339]}
+  ],
+  "continue_in_browser": [
+    {"shot": "translate/8.png", "preview": "97-orders-pending-refund", "box": [137, 608, 328, 53], "img_size": [1079, 2339]}
   ],
   "continue_label": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [466, 2328, 147, 11], "img_size": [1079, 2339]}
   ],
   "country_code": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [84, 1965, 337, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 1807, 251, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 1807, 251, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [84, 1807, 251, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [84, 1807, 251, 42], "img_size": [1079, 2339]}
   ],
   "decrease_quantity": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [42, 959, 289, 105], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [42, 959, 289, 105], "img_size": [945, 2048]},
+    {"shot": "translate/12.png", "preview": "911-product-checking-gallery", "box": [42, 1347, 333, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [42, 959, 333, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "913-product-unverified", "box": [42, 580, 333, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "914-product-domain-missing", "box": [42, 580, 333, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "915-product-variant-missing", "box": [42, 580, 333, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "916-product-refresh-failed", "box": [42, 580, 333, 105], "img_size": [1079, 2339]}
   ],
   "delivery_address": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [42, 1072, 272, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-profile", "box": [42, 977, 272, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [42, 977, 272, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [42, 977, 272, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [42, 977, 272, 53], "img_size": [1079, 2339]}
   ],
   "details_label": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [42, 1264, 114, 53], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [42, 1264, 114, 53], "img_size": [945, 2048]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [42, 1495, 114, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "913-product-unverified", "box": [42, 1263, 114, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "914-product-domain-missing", "box": [42, 1263, 114, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "915-product-variant-missing", "box": [42, 1263, 114, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "916-product-refresh-failed", "box": [42, 1263, 114, 53], "img_size": [1079, 2339]}
   ],
   "email": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [84, 746, 111, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 588, 84, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 588, 84, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [84, 588, 84, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [84, 588, 84, 42], "img_size": [1079, 2339]}
   ],
   "estimated_subtotal": [
-    {"shot": "phone/2.png", "preview": "2-cart", "box": [42, 2181, 257, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-cart", "box": [42, 2181, 257, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-cart-multistore", "box": [42, 2181, 257, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-cart-summary-wide", "box": [1094, 264, 200, 32], "img_size": [1800, 1280]}
   ],
   "first_name": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [84, 368, 211, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 210, 158, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 210, 158, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [84, 210, 158, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [84, 210, 158, 42], "img_size": [1079, 2339]}
   ],
   "increase_quantity": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [614, 959, 289, 105], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [614, 959, 289, 105], "img_size": [945, 2048]},
+    {"shot": "translate/12.png", "preview": "911-product-checking-gallery", "box": [703, 1347, 334, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [703, 959, 334, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "913-product-unverified", "box": [703, 580, 334, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "914-product-domain-missing", "box": [703, 580, 334, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "915-product-variant-missing", "box": [703, 580, 334, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "916-product-refresh-failed", "box": [703, 580, 334, 105], "img_size": [1079, 2339]}
   ],
   "last_name": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [84, 557, 209, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 399, 155, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 399, 155, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [84, 399, 155, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [84, 399, 155, 42], "img_size": [1079, 2339]}
+  ],
+  "no_orders_yet": [
+    {"shot": "translate/7.png", "preview": "96-orders-empty", "box": [409, 1301, 262, 63], "img_size": [1079, 2339]}
+  ],
+  "no_products_for_query": [
+    {"shot": "translate/2.png", "preview": "91-search-no-results", "box": [306, 1275, 467, 53], "img_size": [1079, 2339]}
+  ],
+  "no_products_found": [
+    {"shot": "translate/2.png", "preview": "91-search-no-results", "box": [360, 1180, 360, 63], "img_size": [1079, 2339]}
+  ],
+  "not_now": [
+    {"shot": "translate/1.png", "preview": "90-search-initial-prompt", "box": [534, 385, 137, 53], "img_size": [1079, 2339]}
+  ],
+  "open_in_browser": [
+    {"shot": "translate/18.png", "preview": "917-checkout-failed", "box": [406, 1275, 267, 53], "img_size": [1079, 2339]}
+  ],
+  "open_settings": [
+    {"shot": "translate/1.png", "preview": "90-search-initial-prompt", "box": [735, 385, 228, 53], "img_size": [1079, 2339]}
+  ],
+  "open_store_links_body": [
+    {"shot": "translate/1.png", "preview": "90-search-initial-prompt", "box": [84, 295, 581, 42], "img_size": [1079, 2339]}
+  ],
+  "open_store_links_title": [
+    {"shot": "translate/1.png", "preview": "90-search-initial-prompt", "box": [84, 231, 397, 53], "img_size": [1079, 2339]}
   ],
   "options_label": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [42, 569, 128, 53], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [42, 569, 128, 53], "img_size": [945, 2048]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [42, 569, 128, 53], "img_size": [1079, 2339]}
+  ],
+  "order_deleted": [
+    {"shot": "translate/7.png", "preview": "96-orders-empty", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "order_items": [
+    {"shot": "translate/9.png", "preview": "98-orders-tracking-a", "box": [479, 2218, 122, 53], "img_size": [1079, 2339]}
+  ],
+  "order_placed": [
+    {"shot": "translate/8.png", "preview": "97-orders-pending-refund", "box": [74, 910, 209, 53], "img_size": [1079, 2339]}
+  ],
+  "order_placed_with_store": [
+    {"shot": "translate/18.png", "preview": "917-checkout-failed", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}
   ],
   "order_summary_format": [
-    {"shot": "phone/6.png", "preview": "6-orders", "box": [74, 306, 237, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-orders", "box": [74, 306, 237, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-orders-pending-refund", "box": [74, 379, 236, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-orders-tracking-a", "box": [74, 306, 254, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-orders-tracking-b", "box": [74, 306, 237, 42], "img_size": [1079, 2339]}
   ],
   "orders": [
     {"shot": "phone/6.png", "preview": "6-orders", "box": [43, 47, 168, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/7.png", "preview": "7-loading", "box": [622, 2281, 101, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-loading", "box": [622, 2281, 101, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-orders-empty", "box": [43, 47, 168, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-orders-pending-refund", "box": [43, 47, 168, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-orders-tracking-a", "box": [43, 47, 168, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-orders-tracking-b", "box": [43, 47, 168, 74], "img_size": [1079, 2339]}
+  ],
+  "out_of_stock": [
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [42, 859, 182, 42], "img_size": [1079, 2339]}
+  ],
+  "payment_link_missing": [
+    {"shot": "translate/4.png", "preview": "93-cart-empty", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "payment_page_no_app": [
+    {"shot": "translate/5.png", "preview": "94-cart-multistore", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}
   ],
   "phone_international": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [84, 935, 557, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 777, 406, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 777, 406, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [84, 777, 406, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [84, 777, 406, 42], "img_size": [1079, 2339]}
   ],
   "postal_code": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [84, 2154, 236, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 2059, 236, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 2059, 236, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [84, 2059, 236, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [84, 2059, 236, 63], "img_size": [1079, 2339]}
   ],
   "price_label": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [42, 379, 86, 53], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [42, 379, 86, 53], "img_size": [945, 2048]},
+    {"shot": "translate/12.png", "preview": "911-product-checking-gallery", "box": [42, 1146, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [42, 379, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "913-product-unverified", "box": [42, 379, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "914-product-domain-missing", "box": [42, 379, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "915-product-variant-missing", "box": [42, 379, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "916-product-refresh-failed", "box": [42, 379, 86, 53], "img_size": [1079, 2339]}
   ],
   "price_times_quantity": [
-    {"shot": "phone/2.png", "preview": "2-cart", "box": [74, 422, 194, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-cart", "box": [74, 422, 194, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-cart-multistore", "box": [74, 422, 173, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-cart-summary-wide", "box": [72, 320, 153, 40], "img_size": [1800, 1280]}
+  ],
+  "product_checking": [
+    {"shot": "translate/12.png", "preview": "911-product-checking-gallery", "box": [42, 1494, 528, 63], "img_size": [1079, 2339]}
+  ],
+  "product_domain_missing": [
+    {"shot": "translate/15.png", "preview": "914-product-domain-missing", "box": [42, 727, 434, 63], "img_size": [1079, 2339]}
+  ],
+  "product_image_description": [
+    {"shot": "translate/12.png", "preview": "911-product-checking-gallery", "box": [42, 210, 846, 735], "img_size": [1079, 2339]}
+  ],
+  "product_not_verified": [
+    {"shot": "translate/14.png", "preview": "913-product-unverified", "box": [42, 727, 515, 63], "img_size": [1079, 2339]}
+  ],
+  "product_refresh_failed": [
+    {"shot": "translate/17.png", "preview": "916-product-refresh-failed", "box": [42, 727, 477, 63], "img_size": [1079, 2339]}
+  ],
+  "product_unavailable": [
+    {"shot": "translate/11.png", "preview": "910-product-unavailable", "box": [347, 1143, 385, 63], "img_size": [1079, 2339]}
+  ],
+  "product_variant_missing": [
+    {"shot": "translate/16.png", "preview": "915-product-variant-missing", "box": [42, 727, 461, 63], "img_size": [1079, 2339]}
+  ],
+  "product_variant_out_of_stock": [
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [42, 1106, 541, 63], "img_size": [1079, 2339]}
   ],
   "profile_add_details": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [42, 210, 670, 63], "img_size": [1079, 2339]}
   ],
+  "profile_save_failed": [
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "profile_saved": [
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}
+  ],
   "profile_title": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [43, 47, 164, 74], "img_size": [1079, 2339]},
     {"shot": "phone/5.png", "preview": "5-profile", "box": [43, 47, 164, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/7.png", "preview": "7-loading", "box": [890, 2281, 102, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-loading", "box": [890, 2281, 102, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [43, 47, 164, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [43, 47, 164, 74], "img_size": [1079, 2339]}
   ],
   "quantity_value": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [328, 948, 289, 126], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [328, 948, 289, 126], "img_size": [945, 2048]},
+    {"shot": "translate/12.png", "preview": "911-product-checking-gallery", "box": [372, 1336, 334, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [372, 948, 334, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "913-product-unverified", "box": [372, 569, 334, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "914-product-domain-missing", "box": [372, 569, 334, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "915-product-variant-missing", "box": [372, 569, 334, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "916-product-refresh-failed", "box": [372, 569, 334, 126], "img_size": [1079, 2339]}
   ],
   "remove": [
-    {"shot": "phone/2.png", "preview": "2-cart", "box": [841, 375, 132, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-cart", "box": [841, 375, 132, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-cart-multistore", "box": [841, 375, 132, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-cart-summary-wide", "box": [862, 284, 104, 40], "img_size": [1800, 1280]}
   ],
   "remove_item_from_cart": [
-    {"shot": "phone/2.png", "preview": "2-cart", "box": [809, 349, 196, 105], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-cart", "box": [809, 349, 196, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-cart-multistore", "box": [809, 349, 196, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-cart-summary-wide", "box": [838, 264, 152, 80], "img_size": [1800, 1280]}
+  ],
+  "results_from_store": [
+    {"shot": "translate/1.png", "preview": "90-search-initial-prompt", "box": [74, 574, 356, 53], "img_size": [1079, 2339]}
+  ],
+  "retry": [
+    {"shot": "translate/3.png", "preview": "92-search-failed", "box": [496, 1318, 88, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "910-product-unavailable", "box": [496, 1275, 88, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "913-product-unverified", "box": [105, 848, 88, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "914-product-domain-missing", "box": [105, 848, 88, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "915-product-variant-missing", "box": [105, 848, 88, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "916-product-refresh-failed", "box": [105, 848, 88, 53], "img_size": [1079, 2339]}
   ],
   "save": [
-    {"shot": "phone/5.png", "preview": "5-profile", "box": [500, 2317, 80, 22], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [500, 2317, 80, 22], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [500, 2317, 80, 22], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [500, 2317, 80, 22], "img_size": [1079, 2339]}
   ],
   "search": [
     {"shot": "phone/1.png", "preview": "1-search", "box": [43, 5, 1014, 158], "img_size": [1079, 2339]},
-    {"shot": "phone/7.png", "preview": "7-loading", "box": [82, 2281, 105, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "7-loading", "box": [82, 2281, 105, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-search-initial-prompt", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-search-no-results", "box": [43, 5, 1014, 158], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-search-failed", "box": [43, 5, 1014, 158], "img_size": [1079, 2339]}
+  ],
+  "search_failed": [
+    {"shot": "translate/3.png", "preview": "92-search-failed", "box": [412, 1101, 255, 63], "img_size": [1079, 2339]}
+  ],
+  "search_initial_title": [
+    {"shot": "translate/1.png", "preview": "90-search-initial-prompt", "box": [407, 1427, 266, 63], "img_size": [1079, 2339]}
   ],
   "select_label": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [737, 827, 103, 53], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [737, 827, 103, 53], "img_size": [945, 2048]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [871, 680, 103, 53], "img_size": [1079, 2339]}
+  ],
+  "select_option_price": [
+    {"shot": "translate/12.png", "preview": "911-product-checking-gallery", "box": [42, 1220, 877, 84], "img_size": [1079, 2339]}
   ],
   "select_variant_description": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [674, 801, 229, 105], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [674, 801, 229, 105], "img_size": [945, 2048]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [808, 654, 229, 105], "img_size": [1079, 2339]}
   ],
   "selected_label": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [698, 680, 142, 53], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [698, 680, 142, 53], "img_size": [945, 2048]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [832, 827, 142, 53], "img_size": [1079, 2339]}
   ],
   "selected_variant_description": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [635, 654, 268, 105], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [635, 654, 268, 105], "img_size": [945, 2048]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [769, 801, 268, 105], "img_size": [1079, 2339]}
+  ],
+  "settings_no_app": [
+    {"shot": "translate/1.png", "preview": "90-search-initial-prompt", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}
   ],
   "state_province": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [84, 1776, 314, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 1681, 314, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 1681, 314, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [84, 1681, 314, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [84, 1681, 314, 63], "img_size": [1079, 2339]}
   ],
   "store_label": [
-    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [42, 210, 88, 53], "img_size": [945, 2048]}
+    {"shot": "phone/3.png", "preview": "3-product-detail", "box": [42, 210, 88, 53], "img_size": [945, 2048]},
+    {"shot": "translate/12.png", "preview": "911-product-checking-gallery", "box": [42, 977, 88, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [42, 210, 88, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "913-product-unverified", "box": [42, 210, 88, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "914-product-domain-missing", "box": [42, 210, 88, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "915-product-variant-missing", "box": [42, 210, 88, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "916-product-refresh-failed", "box": [42, 210, 88, 53], "img_size": [1079, 2339]}
   ],
   "street_address": [
     {"shot": "phone/4.png", "preview": "4-profile-setup", "box": [84, 1209, 290, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 1114, 290, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [84, 1114, 290, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [84, 1114, 290, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [84, 1114, 290, 63], "img_size": [1079, 2339]}
+  ],
+  "track_package": [
+    {"shot": "translate/8.png", "preview": "97-orders-pending-refund", "box": [347, 1447, 239, 53], "img_size": [1079, 2339]}
+  ],
+  "tracking_canceled": [
+    {"shot": "translate/10.png", "preview": "99-orders-tracking-b", "box": [74, 997, 152, 53], "img_size": [1079, 2339]}
+  ],
+  "tracking_confirmed": [
+    {"shot": "translate/8.png", "preview": "97-orders-pending-refund", "box": [74, 1229, 267, 53], "img_size": [1079, 2339]}
+  ],
+  "tracking_delivered": [
+    {"shot": "translate/10.png", "preview": "99-orders-tracking-b", "box": [74, 359, 153, 53], "img_size": [1079, 2339]}
+  ],
+  "tracking_delivery_issue": [
+    {"shot": "translate/10.png", "preview": "99-orders-tracking-b", "box": [74, 678, 229, 53], "img_size": [1079, 2339]}
+  ],
+  "tracking_in_transit": [
+    {"shot": "translate/9.png", "preview": "98-orders-tracking-a", "box": [74, 359, 146, 53], "img_size": [1079, 2339]}
+  ],
+  "tracking_out_for_delivery": [
+    {"shot": "translate/9.png", "preview": "98-orders-tracking-a", "box": [74, 678, 251, 53], "img_size": [1079, 2339]}
+  ],
+  "tracking_partially_delivered": [
+    {"shot": "translate/9.png", "preview": "98-orders-tracking-a", "box": [74, 997, 292, 53], "img_size": [1079, 2339]}
+  ],
+  "tracking_refunded": [
+    {"shot": "translate/8.png", "preview": "97-orders-pending-refund", "box": [74, 1293, 247, 42], "img_size": [1079, 2339]}
   ],
   "tracking_shipped": [
     {"shot": "phone/6.png", "preview": "6-orders", "box": [74, 359, 133, 53], "img_size": [1079, 2339]}
+  ],
+  "unknown_store": [
+    {"shot": "translate/5.png", "preview": "94-cart-multistore", "box": [42, 210, 246, 53], "img_size": [1079, 2339]}
+  ],
+  "variant_default": [
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [42, 680, 122, 53], "img_size": [1079, 2339]}
+  ],
+  "view_on_merchant_site": [
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [105, 1374, 363, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "913-product-unverified", "box": [105, 1142, 363, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "914-product-domain-missing", "box": [105, 1142, 363, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "915-product-variant-missing", "box": [105, 1142, 363, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "916-product-refresh-failed", "box": [105, 1142, 363, 53], "img_size": [1079, 2339]}
   ],
   "view_order": [
     {"shot": "phone/6.png", "preview": "6-orders", "box": [137, 535, 175, 53], "img_size": [1079, 2339]}

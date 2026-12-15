@@ -64,6 +64,48 @@ fun RcsVerifyScreen(
             Triple(mine, theirs, verified)
         }
     }
+    RcsVerifyContent(
+        peerE164 = peerE164,
+        myFingerprint = state?.first,
+        peerFingerprint = state?.second,
+        verified = state?.third == true,
+        onBack = onBack,
+        onMarkVerified = {
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    val pkg = RcsPeerKeys.get(peerE164) ?: return@withContext false
+                    RcsE2E.setVerifiedWithPackage(context, peerE164, pkg)
+                    true
+                }
+                AppMessages.show(
+                    if (ok) verifyDoneMessage
+                    else verifyNoKeyMessage,
+                )
+                refresh++
+            }
+        },
+        onClearVerification = {
+            scope.launch {
+                withContext(Dispatchers.IO) {
+                    RcsE2E.setVerified(context, peerE164, false)
+                }
+                AppMessages.show(verifyClearedMessage)
+                refresh++
+            }
+        },
+    )
+}
+
+@Composable
+internal fun RcsVerifyContent(
+    peerE164: String,
+    myFingerprint: String?,
+    peerFingerprint: String?,
+    verified: Boolean,
+    onBack: () -> Unit,
+    onMarkVerified: () -> Unit,
+    onClearVerification: () -> Unit,
+) {
     DetailScaffold(
         title = stringResource(R.string.rcs_verify_title),
         onNavigateBack = onBack,
@@ -73,7 +115,7 @@ fun RcsVerifyScreen(
                 ListItem(
                     content = { Text("Your safety number", fontWeight = FontWeight.SemiBold) },
                     supportingContent = {
-                        Text(state?.first ?: "No published key yet")
+                        Text(myFingerprint ?: "No published key yet")
                     },
                 )
                 ListItem(
@@ -86,13 +128,13 @@ fun RcsVerifyScreen(
                         )
                     },
                     supportingContent = {
-                        Text(state?.second ?: "No key received yet")
+                        Text(peerFingerprint ?: "No key received yet")
                     },
                 )
                 ListItem(
                     content = { Text("Status", fontWeight = FontWeight.SemiBold) },
                     supportingContent = {
-                        Text(if (state?.third == true) "Verified ✓" else "Not verified")
+                        Text(if (verified) "Verified ✓" else "Not verified")
                     },
                 )
                 Column(
@@ -102,34 +144,13 @@ fun RcsVerifyScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Button(
-                        onClick = {
-                            scope.launch {
-                                val ok = withContext(Dispatchers.IO) {
-                                    val pkg = RcsPeerKeys.get(peerE164) ?: return@withContext false
-                                    RcsE2E.setVerifiedWithPackage(context, peerE164, pkg)
-                                    true
-                                }
-                                AppMessages.show(
-                                    if (ok) verifyDoneMessage
-                                    else verifyNoKeyMessage,
-                                )
-                                refresh++
-                            }
-                        },
+                        onClick = onMarkVerified,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(stringResource(R.string.rcs_verify_mark))
                     }
                     OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                withContext(Dispatchers.IO) {
-                                    RcsE2E.setVerified(context, peerE164, false)
-                                }
-                                AppMessages.show(verifyClearedMessage)
-                                refresh++
-                            }
-                        },
+                        onClick = onClearVerification,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(stringResource(R.string.rcs_verify_clear))

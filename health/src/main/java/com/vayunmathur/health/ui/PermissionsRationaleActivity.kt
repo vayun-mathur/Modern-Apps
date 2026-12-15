@@ -38,32 +38,38 @@ class PermissionsRationaleActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        DetailScaffold(
-            title = stringResource(R.string.permissions_rationale_title),
-            onClose = { finish() },
+        PermissionsRationaleContent(onClose = { finish() })
+    }
+}
+
+/** Stateless Health Connect privacy rationale content. */
+@Composable
+internal fun PermissionsRationaleContent(onClose: () -> Unit) {
+    DetailScaffold(
+        title = stringResource(R.string.permissions_rationale_title),
+        onClose = onClose,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            Text(
+                text = stringResource(R.string.permissions_rationale_heading),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(R.string.permissions_rationale_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = onClose,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.permissions_rationale_heading),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = stringResource(R.string.permissions_rationale_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Button(
-                    onClick = { finish() },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                ) {
-                    Text(stringResource(R.string.permissions_rationale_close))
-                }
+                Text(stringResource(R.string.permissions_rationale_close))
             }
         }
     }

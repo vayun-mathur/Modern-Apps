@@ -20,7 +20,7 @@
     <!-- HealthConnectRequiredPage: Update button when the provider APK is too old. Verb phrase -->
     <string name="health_connect_update_action">Update Health Connect</string>
     <!-- HealthConnectRequiredPage: Shown when no app handles the store link. Sentence -->
-    <string name="health_connect_install_failed">Couldn\u2019t open Play Store. Install Health Connect manually.</string>
+    <string name="health_connect_install_failed">Couldn’t open Play Store. Install Health Connect manually.</string>
 
     <!-- BarChartDetails: SecondaryTabRow tab for daily aggregation view. Noun -->
     <string name="tab_day">Day</string>
@@ -37,12 +37,16 @@
     <!-- BarChartDetails: Unit shown when tab != Day and not line chart, displaying average per day. %1$s = unit string e.g. steps, kcal, km -->
     <string name="unit_per_day_avg_format"><xliff:g id="unit" example="steps">%1$s</xliff:g> per day (avg)</string>
     <!-- BarChartDetails: Unit-only format with leading non-breaking space. %1$s = unit string e.g. steps. Uses \u0020 NBSP -->
+    <!-- STRING SCREENSHOT EXCEPTION: Single-space format template has fewer than 2 literal characters for manifest regex matching -->
     <string name="unit_only_format">\u0020<xliff:g id="unit" example="steps">%1$s</xliff:g></string>
     <!-- BarChartDetails + HealthViewModel: Month year header format. %1$s = month name e.g. January or Jan, %2$d = year integer e.g. 2026 -->
+    <!-- STRING SCREENSHOT EXCEPTION: Single-space format template has fewer than 2 literal characters for manifest regex matching -->
     <string name="month_year_format"><xliff:g id="month" example="January">%1$s</xliff:g> <xliff:g id="year" example="2026">%2$d</xliff:g></string>
     <!-- BarChartDetails: History row trailing value with space before unit. %1$s = formatted value e.g. 12,345, %2$s = unit e.g. steps -->
+    <!-- STRING SCREENSHOT EXCEPTION: Single-space format template has fewer than 2 literal characters for manifest regex matching -->
     <string name="value_unit_space_format"><xliff:g id="value" example="12,345">%1$s</xliff:g> <xliff:g id="unit" example="steps">%2$s</xliff:g></string>
     <!-- BarChartDetails: Y-axis value formatter for >=10k, converting to k shorthand. %1$s = value divided by 1000 rounded e.g. 12 -->
+    <!-- STRING SCREENSHOT EXCEPTION: Single-character shorthand format template has fewer than 2 literal characters for manifest regex matching -->
     <string name="k_format"><xliff:g id="thousands" example="12">%1$s</xliff:g>k</string>
 
     <!-- HealthMetricConfig titleRes: Display name for Energy Burned metric (calories). Noun phrase -->
@@ -116,12 +120,14 @@
     <string name="label_active">Active</string>
 
     <!-- BarChartDetails: Slash format for dual averages, e.g. active/basal or systolic/diastolic avg. %1$s = first avg string, %2$s = second avg string -->
+    <!-- STRING SCREENSHOT EXCEPTION: Single-slash format template has fewer than 2 literal characters for manifest regex matching -->
     <string name="slash_value_format"><xliff:g id="first" example="120">%1$s</xliff:g>/<xliff:g id="second" example="80">%2$s</xliff:g></string>
     <!-- BarChartDetails: Dash format for range averages like heart-rate min-max. %1$s = min value string, %2$s = max value string -->
     <string name="dash_value_format"><xliff:g id="min" example="60">%1$s</xliff:g> - <xliff:g id="max" example="140">%2$s</xliff:g></string>
     <!-- HealthFormat: Sleep duration hours and minutes. %1$d = hours integer, %2$d = minutes integer e.g. 7h 30m -->
     <string name="hours_minutes_format"><xliff:g id="hours" example="7">%1$d</xliff:g>h <xliff:g id="minutes" example="30">%2$d</xliff:g>m</string>
     <!-- HealthFormat: Duration minutes only when hours zero. %1$d = minutes integer e.g. 25 -->
+    <!-- STRING SCREENSHOT EXCEPTION: Single-character duration format template has fewer than 2 literal characters for manifest regex matching -->
     <string name="minutes_format"><xliff:g id="minutes" example="25">%1$d</xliff:g>m</string>
     <!-- TodayPage: Label for Mindfulness minutes row. Noun -->
     <string name="label_mindfulness">Mindfulness</string>
@@ -300,14 +306,19 @@
     <!-- MedicalPage: Confirm deleting one medical entry. %1$s = entry name; "record" here means a health record/entry, not to record (capture). -->
     <string name="delete_record_confirm">Delete %1$s?</string>
     <!-- MedicalPage: accessibility action mirroring the swipe-to-delete gesture. Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (not visually rendered or captured) -->
     <string name="a11y_delete_vaccination">Delete vaccination</string>
     <!-- MedicalPage: accessibility action mirroring the swipe-to-delete gesture. Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (not visually rendered or captured) -->
     <string name="a11y_delete_allergy">Delete allergy</string>
     <!-- MedicalSections: accessibility action mirroring the swipe-to-delete gesture. Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (not visually rendered or captured) -->
     <string name="a11y_delete_condition">Delete condition</string>
     <!-- MedicalSections: accessibility action mirroring the swipe-to-delete gesture. Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (not visually rendered or captured) -->
     <string name="a11y_delete_lab_result">Delete lab result</string>
     <!-- MedicalSections: accessibility action mirroring the swipe-to-delete gesture. Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (not visually rendered or captured) -->
     <string name="a11y_delete_medication">Delete medication</string>
 
     <!-- MedicalPage: FAB entry and add screen title. Verb phrase -->
@@ -386,12 +397,16 @@
     <string name="date_range"><xliff:g id="start" example="Mar 1 2026">%1$s</xliff:g> – <xliff:g id="end" example="Apr 4 2026">%2$s</xliff:g></string>
 
     <!-- Notification channel for the alert when a medication dose is due. Noun phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in system Settings -->
     <string name="channel_dose_reminder_name">Dose reminders</string>
     <!-- Description of the dose reminder notification channel. Sentence -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown only in system Settings -->
     <string name="channel_dose_reminder_description">Alerts you when a medication is due.</string>
     <!-- Notification channel for the ongoing notification while a reminder is sounding. Noun phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in system Settings -->
     <string name="channel_dose_ringing_name">Reminder sounding</string>
     <!-- Description of the sounding notification channel. Sentence -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown only in system Settings -->
     <string name="channel_dose_ringing_description">Active dose reminder.</string>
 
     <!-- DoseReminderScreen and its notification: heading when a dose is due. Sentence -->
@@ -630,11 +645,11 @@
     <string name="permissions_rationale_close">Close</string>
 
     <!-- ReminderToggleSection: Shown when full-screen intent settings cannot be opened. Sentence -->
-    <string name="full_screen_intent_settings_unavailable">Couldn\u2019t open full-screen alert settings.</string>
+    <string name="full_screen_intent_settings_unavailable">Couldn’t open full-screen alert settings.</string>
     <!-- MedicalPage / AddVaccinationPage: Shown when no system document picker handles OpenDocument. Sentence -->
-    <string name="picker_unavailable">Couldn\u2019t open file picker.</string>
+    <string name="picker_unavailable">Couldn’t open file picker.</string>
     <!-- MedicalPage: Shown when Health Connect permission request cannot be launched. Sentence -->
-    <string name="phr_permission_unavailable">Couldn\u2019t open Health Connect permissions.</string>
+    <string name="phr_permission_unavailable">Couldn’t open Health Connect permissions.</string>
 
     <!-- Accessibility labels -->
     <!-- PickerField: Screen-reader label for the clear button on a field. %1$s = field name; "clear" here means erase the value, not clear weather/transparent. -->
@@ -648,8 +663,10 @@
     <!-- SleepDetailsPage: Screen-reader label for the next day button. Phrase; "next" here means the following calendar day, not a brand name. -->
     <string name="a11y_next_day">Next day</string>
     <!-- MedicalCategoryGroup / MedicalSections: Screen-reader state for an expanded section. Adjective; "expanded" here means opened/showing more, not physically enlarged. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered or captured) -->
     <string name="a11y_expanded">Expanded</string>
     <!-- MedicalCategoryGroup / MedicalSections: Screen-reader state for a collapsed section. Adjective; "collapsed" here means closed/hiding detail, not fallen down. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered or captured) -->
     <string name="a11y_collapsed">Collapsed</string>
     <!-- MedicalSections: Screen-reader action to mark a dose as consumed. %1$s = medication; "taken" here means dose consumed, not removed. -->
     <string name="a11y_record_dose_taken">Mark <xliff:g id="medication" example="Aspirin">%1$s</xliff:g> as taken</string>
@@ -658,8 +675,10 @@
     <!-- IngredientsPage: Screen-reader label for using an ingredient as a standalone meal. %1$s = ingredient; "standalone" here means by itself, not a stand. -->
     <string name="a11y_standalone_meal_toggle">Use <xliff:g id="ingredient" example="Oats">%1$s</xliff:g> as standalone meal</string>
     <!-- IngredientsPage: Screen-reader state that a toggle is on. Adjective; "enabled" here means switched on/available, not capable. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered or captured) -->
     <string name="a11y_enabled">Enabled</string>
     <!-- IngredientsPage: Screen-reader state that a toggle is off. Adjective; "disabled" here means switched off, not a person with a disability. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered or captured) -->
     <string name="a11y_disabled">Disabled</string>
     <!-- IngredientQuantityDialog / LogHydrationDialog: Screen-reader label for choosing a unit. %1$s = unit; "unit" here means a measurement unit, not a device/apartment. -->
     <string name="a11y_select_unit">Unit: <xliff:g id="unit" example="Liters">%1$s</xliff:g></string>

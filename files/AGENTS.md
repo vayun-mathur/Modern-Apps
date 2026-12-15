@@ -69,6 +69,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/files/ui/DirectoryBreadcrumbs.kt
 - com/vayunmathur/files/ui/DirectoryLeading.kt
 - com/vayunmathur/files/ui/DirectoryMenus.kt
+- com/vayunmathur/files/ui/DirectoryMenuItems.kt — shared overflow and selection menu item lists
 - com/vayunmathur/files/ui/DirectoryLabels.kt
 - com/vayunmathur/files/ui/FilesDialogEntries.kt
 - com/vayunmathur/files/ui/DirectoryParentPane.kt

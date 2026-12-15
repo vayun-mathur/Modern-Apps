@@ -81,6 +81,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/translate/ui/LanguagePickerScreen.kt
 - com/vayunmathur/translate/ui/LanguagePickerPage.kt
 - screenshotTest `ui/MetadataPreviews.kt` — one deterministic capture per `Route` leaf (`1-text`, `2-text-listening`, `3-text-translating`, `4-language-picker`, `5-history`, `6-camera`, `7-image`); `Camera`/`Image` render the shared `CameraOverlay` slice over a fixed stage (no CameraX viewfinder or URI decode in Layoutlib)
+- screenshotTest `ui/TranslatePreviews.kt` — `group = "translate"` captures covering non-store UI states (loading/failed translator, saved/transcribing, empty picker/history, missing camera model banner, image loading/failure stages, snackbars, and speech-recognition errors) for red-box string localization context
 
 ## Verify (this module only)
 ```

@@ -78,14 +78,46 @@ fun IngredientQuantityDialog(
         availableUnits = finalUnits
     }
 
+    IngredientQuantityDialogContent(
+        ingredientName = ingredient.displayName,
+        quantityStr = quantityStr,
+        onQuantityChange = { quantityStr = it },
+        selectedUnit = selectedUnit,
+        availableUnits = availableUnits,
+        onUnitSelected = { selectedUnitName = it.name },
+        onConfirm = {
+            if (isQuantityValid && parsedQuantity != null) {
+                onConfirm(parsedQuantity, selectedUnit)
+            }
+        },
+        onDismiss = onDismiss,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun IngredientQuantityDialogContent(
+    ingredientName: String,
+    quantityStr: String,
+    onQuantityChange: (String) -> Unit,
+    selectedUnit: ServingUnit,
+    availableUnits: List<ServingUnit>,
+    onUnitSelected: (ServingUnit) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var unitExpanded by remember { mutableStateOf(false) }
+    val parsedQuantity = quantityStr.trim().toDoubleOrNull()
+    val isQuantityValid = parsedQuantity != null && parsedQuantity.isFinite() && parsedQuantity > 0
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.set_quantity_for_format, ingredient.displayName)) },
+        title = { Text(stringResource(R.string.set_quantity_for_format, ingredientName)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 OutlinedTextField(
                     value = quantityStr,
-                    onValueChange = { quantityStr = it },
+                    onValueChange = onQuantityChange,
                     label = { Text(stringResource(R.string.quantity)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
@@ -93,11 +125,7 @@ fun IngredientQuantityDialog(
                         imeAction = ImeAction.Done,
                     ),
                     keyboardActions = KeyboardActions(
-                        onDone = {
-                            if (isQuantityValid && parsedQuantity != null) {
-                                onConfirm(parsedQuantity, selectedUnit)
-                            }
-                        },
+                        onDone = { if (isQuantityValid) onConfirm() },
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -127,7 +155,7 @@ fun IngredientQuantityDialog(
                             SelectableDropdownMenuItem(
                                 selected = unit == selectedUnit,
                                 onClick = {
-                                    selectedUnitName = unit.name
+                                    onUnitSelected(unit)
                                     unitExpanded = false
                                 },
                                 text = { Text(unit.name) },
@@ -150,11 +178,7 @@ fun IngredientQuantityDialog(
         },
         confirmButton = {
             Button(
-                onClick = {
-                    if (isQuantityValid && parsedQuantity != null) {
-                        onConfirm(parsedQuantity, selectedUnit)
-                    }
-                },
+                onClick = onConfirm,
                 enabled = isQuantityValid
             ) { Text(stringResource(R.string.confirm)) }
         },

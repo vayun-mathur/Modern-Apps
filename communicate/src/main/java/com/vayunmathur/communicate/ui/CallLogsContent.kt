@@ -88,20 +88,35 @@ private fun CallLogRow(entry: CommunicateCallLogEntry, onClick: () -> Unit, onDe
             }
         },
         supportingContent = {
+            val metaColor = if (entry.type == CommunicateCallType.Missed) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
             Column {
                 Text(entry.phoneNumber, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    "${entry.type.label()} · ${formatDateTime(context, entry.timestampMillis)} · " +
+                Row {
+                    Text(
+                        entry.type.label(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = metaColor,
+                        maxLines = 1,
+                    )
+                    Text(
+                        " · ${formatDateTime(context, entry.timestampMillis)} · ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = metaColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Text(
                         callDurationLabel(entry.durationSeconds),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (entry.type == CommunicateCallType.Missed) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                        style = MaterialTheme.typography.labelSmall,
+                        color = metaColor,
+                        maxLines = 1,
+                    )
+                }
             }
         },
         leadingContent = { IconForCallType(entry.type) },

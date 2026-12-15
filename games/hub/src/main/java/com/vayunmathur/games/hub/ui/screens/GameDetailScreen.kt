@@ -1,5 +1,6 @@
 package com.vayunmathur.games.hub.ui.screens
 
+import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,9 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.games.hub.MainRoute
 import com.vayunmathur.games.hub.R
+import com.vayunmathur.games.hub.data.dao.AchievementWithProgress
+import com.vayunmathur.games.hub.data.entities.ActivityEventEntity
+import com.vayunmathur.games.hub.data.entities.DailyStreakEntity
 import com.vayunmathur.games.hub.data.entities.HubGameEntity
 import com.vayunmathur.games.hub.data.entities.PlaySessionEntity
 import com.vayunmathur.games.hub.domain.KnownGames
@@ -85,15 +89,49 @@ fun GameDetailScreen(
     // Off the main thread, re-checked on resume; unknown until then counts as installed.
     val isInstalled = rememberInstalledGameIds(packagesByGameId)?.contains(gameId) ?: true
     val openGame = rememberGameOpener()
+
+    GameDetailScreen(
+        gameId = gameId,
+        game = game,
+        isLoaded = game != null || gameId in loadedGameIds,
+        achievements = achievements,
+        sessions = sessions,
+        activity = activity,
+        dailyStreak = dailyStreak,
+        isInstalled = isInstalled,
+        modifier = modifier,
+        iconDrawable = iconDrawable,
+        onNavigateBack = { backStack.pop() },
+        onPlayOrInstall = { g -> openGame(g.packageName, g.displayName) },
+        onPlayOnTv = { backStack.add(MainRoute.PlayOnTv) },
+    )
+}
+
+@Composable
+fun GameDetailScreen(
+    gameId: String,
+    game: HubGameEntity?,
+    isLoaded: Boolean,
+    achievements: List<AchievementWithProgress>,
+    sessions: List<PlaySessionEntity>,
+    activity: List<ActivityEventEntity>,
+    dailyStreak: DailyStreakEntity?,
+    isInstalled: Boolean,
+    modifier: Modifier = Modifier,
+    iconDrawable: Drawable? = null,
+    onNavigateBack: (() -> Unit)? = null,
+    onPlayOrInstall: (HubGameEntity) -> Unit = {},
+    onPlayOnTv: () -> Unit = {},
+) {
     val expanded = isExpandedWidth()
 
     AppScaffold(
         title = KnownGames.displayName(gameId, game?.displayName),
-        backStack = backStack,
-        isRefreshing = game == null && gameId !in loadedGameIds,
+        onNavigateBack = onNavigateBack,
+        isRefreshing = !isLoaded,
     ) { padding ->
         val g = game
-        if (g == null && gameId !in loadedGameIds) {
+        if (!isLoaded) {
             Box(Modifier.fillMaxSize().padding(padding))
             return@AppScaffold
         }
@@ -136,7 +174,7 @@ fun GameDetailScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { openGame(g.packageName, g.displayName) }) {
+                                Button(onClick = { onPlayOrInstall(g) }) {
                                     Text(
                                         stringResource(
                                             if (isInstalled) R.string.play_1 else R.string.install_game,
@@ -147,7 +185,7 @@ fun GameDetailScreen(
                                     )
                                 }
                                 if (gameId == KART_GAME_ID) {
-                                    OutlinedButton(onClick = { backStack.add(MainRoute.PlayOnTv) }) {
+                                    OutlinedButton(onClick = onPlayOnTv) {
                                         Text(stringResource(R.string.play_on_tv))
                                     }
                                 }
@@ -166,7 +204,7 @@ fun GameDetailScreen(
                     // Never a dead disabled button: a missing game offers Install (its store listing).
                     item {
                         Button(
-                            onClick = { openGame(g.packageName, g.displayName) },
+                            onClick = { onPlayOrInstall(g) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
@@ -183,7 +221,7 @@ fun GameDetailScreen(
                     if (gameId == KART_GAME_ID) {
                         item {
                             OutlinedButton(
-                                onClick = { backStack.add(MainRoute.PlayOnTv) },
+                                onClick = onPlayOnTv,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(stringResource(R.string.play_on_tv))

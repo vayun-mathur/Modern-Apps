@@ -227,7 +227,7 @@ internal fun EmailComposerFormatToolbar(
 }
 
 @Composable
-private fun EmailColorPickerDialog(
+internal fun EmailColorPickerDialog(
     title: String,
     onDismiss: () -> Unit,
     onColorSelected: (Int?) -> Unit,

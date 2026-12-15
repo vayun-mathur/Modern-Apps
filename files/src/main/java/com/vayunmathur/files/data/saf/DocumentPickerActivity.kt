@@ -189,45 +189,29 @@ class DocumentPickerActivity : ComponentActivity() {
         }
         BackHandler { navUp() }
 
-        AppScaffold(
-            title = titleFor(mode),
+        DocumentPickerScreen(
+            mode = mode,
+            allowMultiple = allowMultiple,
+            currentPath = currentDir.absolutePath,
+            dirs = dirs,
+            visibleFiles = visibleFiles,
+            selectedKeys = selectedKeySet,
+            createName = createName,
+            onCreateNameChange = { createName = it },
             onNavigateBack = { navUp() },
-        ) { padding ->
-            DesktopMaxWidthContainer(
-                modifier = Modifier.padding(padding),
-                maxWidth = PICKER_MAX_WIDTH,
-            ) {
-                Column(Modifier.fillMaxSize()) {
-                    PickerPathHeader(currentDir.absolutePath)
-                    HorizontalDivider()
-
-                    PickerEntries(
-                        dirs = dirs,
-                        visibleFiles = visibleFiles,
-                        selectedKeys = selectedKeySet,
-                        onOpenDir = { dir -> dir.realFile?.let { vm.navigateTo(it) } },
-                        onPickFile = { file ->
-                            if (mode == PickerMode.CREATE) {
-                                createName = file.name
-                            } else {
-                                selectedPaths = toggleOrReturnFile(file, selectedPaths)
-                            }
-                        },
-                    )
-
-                    BottomBar(
-                        mode = mode,
-                        selectedCount = selectedPaths.size,
-                        createName = createName,
-                        onCreateNameChange = { createName = it },
-                        onUseFolder = { returnTree(currentDir) },
-                        onConfirmSelection = { returnFiles(selectedPaths.map(::File)) },
-                        onCreate = { createAndReturn(currentDir, createName) },
-                        onCancel = { cancel() },
-                    )
+            onOpenDir = { dir -> dir.realFile?.let { vm.navigateTo(it) } },
+            onPickFile = { file ->
+                if (mode == PickerMode.CREATE) {
+                    createName = file.name
+                } else {
+                    selectedPaths = toggleOrReturnFile(file, selectedPaths)
                 }
-            }
-        }
+            },
+            onUseFolder = { returnTree(currentDir) },
+            onConfirmSelection = { returnFiles(selectedPaths.map(::File)) },
+            onCreate = { createAndReturn(currentDir, createName) },
+            onCancel = { cancel() },
+        )
     }
 
     private fun toggleOrReturnFile(
@@ -242,203 +226,6 @@ class DocumentPickerActivity : ComponentActivity() {
         val path = target.absolutePath
         return if (path in selectedPaths) selectedPaths - path else selectedPaths + path
     }
-
-    @Composable
-    private fun PickerPathHeader(path: String) {
-        Text(
-            text = path,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.outline,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-    }
-
-    @Composable
-    private fun ColumnScope.PickerEntries(
-        dirs: List<FileBrowserItem>,
-        visibleFiles: List<FileBrowserItem>,
-        selectedKeys: Set<String>,
-        onOpenDir: (FileBrowserItem) -> Unit,
-        onPickFile: (FileBrowserItem) -> Unit,
-    ) {
-        if (dirs.isEmpty() && visibleFiles.isEmpty()) {
-            EmptyState(
-                title = stringResource(R.string.no_files),
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-            )
-            return
-        }
-        LazyColumn(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
-            items(dirs, key = { "d:" + it.key }) { dir ->
-                PickerRow(
-                    item = dir,
-                    checked = false,
-                    onClick = { onOpenDir(dir) },
-                )
-                PickerDivider()
-            }
-            items(visibleFiles, key = { "f:" + it.key }) { file ->
-                val path = file.realFile?.absolutePath
-                PickerRow(
-                    item = file,
-                    checked = path != null && path in selectedKeys,
-                    onClick = { onPickFile(file) },
-                )
-                PickerDivider()
-            }
-        }
-    }
-
-    @Composable
-    private fun PickerDivider() {
-        HorizontalDivider(
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
-    }
-
-    @Composable
-    private fun PickerRow(
-        item: FileBrowserItem,
-        checked: Boolean,
-        onClick: () -> Unit,
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) { selected = checked }
-                .clickable(onClick = onClick),
-        ) {
-            ListItem(
-                content = {
-                    Text(
-                        item.name.ifEmpty { "/" },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                leadingContent = { if (item.isDirectory) IconFolder() else IconFile() },
-                trailingContent = { if (checked) IconCheck() },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            )
-        }
-    }
-
-    @Composable
-    private fun BottomBar(
-        mode: PickerMode,
-        selectedCount: Int,
-        createName: String,
-        onCreateNameChange: (String) -> Unit,
-        onUseFolder: () -> Unit,
-        onConfirmSelection: () -> Unit,
-        onCreate: () -> Unit,
-        onCancel: () -> Unit,
-    ) {
-        // A single tap already returns in single-open mode, so no confirm bar is needed there.
-        val needsBar = mode == PickerMode.TREE || mode == PickerMode.CREATE || allowMultiple
-        if (!needsBar) return
-        Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                when (mode) {
-                    PickerMode.CREATE ->
-                        CreateBar(
-                            createName = createName,
-                            onCreateNameChange = onCreateNameChange,
-                            onCreate = onCreate,
-                        )
-                    PickerMode.TREE ->
-                        TreeBar(
-                            onUseFolder = onUseFolder,
-                            onCancel = onCancel,
-                        )
-                    else ->
-                        SelectBar(
-                            selectedCount = selectedCount,
-                            onConfirmSelection = onConfirmSelection,
-                            onCancel = onCancel,
-                        )
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun RowScope.CreateBar(
-        createName: String,
-        onCreateNameChange: (String) -> Unit,
-        onCreate: () -> Unit,
-    ) {
-        TextField(
-            value = createName,
-            onValueChange = onCreateNameChange,
-            label = { Text(stringResource(R.string.file_name_label)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { if (createName.isNotBlank()) onCreate() }),
-            modifier = Modifier.weight(1f),
-        )
-        Button(onClick = onCreate, enabled = createName.isNotBlank()) {
-            Text(stringResource(R.string.save))
-        }
-    }
-
-    @Composable
-    private fun RowScope.TreeBar(
-        onUseFolder: () -> Unit,
-        onCancel: () -> Unit,
-    ) {
-        CancelButton(onCancel)
-        Box(Modifier.weight(1f))
-        Button(onClick = onUseFolder) { Text(stringResource(R.string.saf_use_this_folder)) }
-    }
-
-    @Composable
-    private fun RowScope.SelectBar(
-        selectedCount: Int,
-        onConfirmSelection: () -> Unit,
-        onCancel: () -> Unit,
-    ) {
-        CancelButton(onCancel)
-        Box(Modifier.weight(1f))
-        Button(onClick = onConfirmSelection, enabled = selectedCount > 0) {
-            Text(stringResource(R.string.saf_select_count, selectedCount))
-        }
-    }
-
-    @Composable
-    private fun RowScope.CancelButton(onCancel: () -> Unit) {
-        TextButton(onClick = onCancel) {
-            Text(stringResource(R.string.cancel))
-        }
-    }
-
-    private fun titleFor(mode: PickerMode): String =
-        getString(
-            when (mode) {
-                PickerMode.CREATE -> R.string.saf_title_create
-                PickerMode.TREE -> R.string.saf_title_tree
-                else -> R.string.saf_title_open
-            },
-        )
 
     // ---- Result plumbing ----
 
@@ -534,3 +321,258 @@ class DocumentPickerActivity : ComponentActivity() {
         finish()
     }
 }
+
+/** Stateless SAF picker UI shared by [DocumentPickerActivity] and screenshot previews. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DocumentPickerScreen(
+    mode: PickerMode,
+    allowMultiple: Boolean,
+    currentPath: String,
+    dirs: List<FileBrowserItem>,
+    visibleFiles: List<FileBrowserItem>,
+    selectedKeys: Set<String>,
+    createName: String,
+    onCreateNameChange: (String) -> Unit,
+    onNavigateBack: () -> Unit,
+    onOpenDir: (FileBrowserItem) -> Unit,
+    onPickFile: (FileBrowserItem) -> Unit,
+    onUseFolder: () -> Unit,
+    onConfirmSelection: () -> Unit,
+    onCreate: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    AppScaffold(
+        title = pickerTitleFor(mode),
+        onNavigateBack = onNavigateBack,
+    ) { padding ->
+        DesktopMaxWidthContainer(
+            modifier = Modifier.padding(padding),
+            maxWidth = PICKER_MAX_WIDTH,
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                PickerPathHeader(currentPath)
+                HorizontalDivider()
+
+                PickerEntries(
+                    dirs = dirs,
+                    visibleFiles = visibleFiles,
+                    selectedKeys = selectedKeys,
+                    onOpenDir = onOpenDir,
+                    onPickFile = onPickFile,
+                )
+
+                PickerBottomBar(
+                    mode = mode,
+                    allowMultiple = allowMultiple,
+                    selectedCount = selectedKeys.size,
+                    createName = createName,
+                    onCreateNameChange = onCreateNameChange,
+                    onUseFolder = onUseFolder,
+                    onConfirmSelection = onConfirmSelection,
+                    onCreate = onCreate,
+                    onCancel = onCancel,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerPathHeader(path: String) {
+    Text(
+        text = path,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.outline,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun ColumnScope.PickerEntries(
+    dirs: List<FileBrowserItem>,
+    visibleFiles: List<FileBrowserItem>,
+    selectedKeys: Set<String>,
+    onOpenDir: (FileBrowserItem) -> Unit,
+    onPickFile: (FileBrowserItem) -> Unit,
+) {
+    if (dirs.isEmpty() && visibleFiles.isEmpty()) {
+        EmptyState(
+            title = stringResource(R.string.no_files),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+        )
+        return
+    }
+    LazyColumn(
+        Modifier
+            .weight(1f)
+            .fillMaxWidth(),
+    ) {
+        items(dirs, key = { "d:" + it.key }) { dir ->
+            PickerRow(
+                item = dir,
+                checked = false,
+                onClick = { onOpenDir(dir) },
+            )
+            PickerDivider()
+        }
+        items(visibleFiles, key = { "f:" + it.key }) { file ->
+            val path = file.realFile?.absolutePath
+            PickerRow(
+                item = file,
+                checked = path != null && path in selectedKeys,
+                onClick = { onPickFile(file) },
+            )
+            PickerDivider()
+        }
+    }
+}
+
+@Composable
+private fun PickerDivider() {
+    HorizontalDivider(
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
+}
+
+@Composable
+private fun PickerRow(
+    item: FileBrowserItem,
+    checked: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { selected = checked }
+            .clickable(onClick = onClick),
+    ) {
+        ListItem(
+            content = {
+                Text(
+                    item.name.ifEmpty { "/" },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            leadingContent = { if (item.isDirectory) IconFolder() else IconFile() },
+            trailingContent = { if (checked) IconCheck() },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
+}
+
+@Composable
+private fun PickerBottomBar(
+    mode: PickerMode,
+    allowMultiple: Boolean,
+    selectedCount: Int,
+    createName: String,
+    onCreateNameChange: (String) -> Unit,
+    onUseFolder: () -> Unit,
+    onConfirmSelection: () -> Unit,
+    onCreate: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    // A single tap already returns in single-open mode, so no confirm bar is needed there.
+    val needsBar = mode == PickerMode.TREE || mode == PickerMode.CREATE || allowMultiple
+    if (!needsBar) return
+    Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when (mode) {
+                PickerMode.CREATE ->
+                    CreateBar(
+                        createName = createName,
+                        onCreateNameChange = onCreateNameChange,
+                        onCreate = onCreate,
+                    )
+                PickerMode.TREE ->
+                    TreeBar(
+                        onUseFolder = onUseFolder,
+                        onCancel = onCancel,
+                    )
+                else ->
+                    SelectBar(
+                        selectedCount = selectedCount,
+                        onConfirmSelection = onConfirmSelection,
+                        onCancel = onCancel,
+                    )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.CreateBar(
+    createName: String,
+    onCreateNameChange: (String) -> Unit,
+    onCreate: () -> Unit,
+) {
+    TextField(
+        value = createName,
+        onValueChange = onCreateNameChange,
+        label = { Text(stringResource(R.string.file_name_label)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { if (createName.isNotBlank()) onCreate() }),
+        modifier = Modifier.weight(1f),
+    )
+    Button(onClick = onCreate, enabled = createName.isNotBlank()) {
+        Text(stringResource(R.string.save))
+    }
+}
+
+@Composable
+private fun RowScope.TreeBar(
+    onUseFolder: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    CancelButton(onCancel)
+    Box(Modifier.weight(1f))
+    Button(onClick = onUseFolder) { Text(stringResource(R.string.saf_use_this_folder)) }
+}
+
+@Composable
+private fun RowScope.SelectBar(
+    selectedCount: Int,
+    onConfirmSelection: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    CancelButton(onCancel)
+    Box(Modifier.weight(1f))
+    Button(onClick = onConfirmSelection, enabled = selectedCount > 0) {
+        Text(stringResource(R.string.saf_select_count, selectedCount))
+    }
+}
+
+@Composable
+private fun RowScope.CancelButton(onCancel: () -> Unit) {
+    TextButton(onClick = onCancel) {
+        Text(stringResource(R.string.cancel))
+    }
+}
+
+@Composable
+private fun pickerTitleFor(mode: PickerMode): String =
+    stringResource(
+        when (mode) {
+            PickerMode.CREATE -> R.string.saf_title_create
+            PickerMode.TREE -> R.string.saf_title_tree
+            else -> R.string.saf_title_open
+        },
+    )

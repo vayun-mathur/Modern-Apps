@@ -118,14 +118,55 @@ fun AccountsScreen(
         busyId = null
     }
 
+    AccountsContent(
+        authResolved = authResolved,
+        lyftSignedIn = lyftSignedIn,
+        loadingPayments = loadingPayments,
+        accounts = accounts,
+        paymentError = paymentError,
+        busyId = busyId,
+        onRefresh = { scope.launch { loadPayments() } },
+        onConnectLyft = onConnectLyft,
+        onSignOutRequest = onSignOutRequest,
+        onAddCardRequest = onAddCardRequest,
+        onSetDefault = { account ->
+            busyId = account.id
+            scope.launch {
+                applyAction(provider.setDefaultPaymentMethod(account.id)) {
+                    loadPayments()
+                }
+            }
+        },
+        onRemove = { account ->
+            busyId = account.id
+            scope.launch {
+                applyAction(provider.removePaymentMethod(account.id)) {
+                    loadPayments()
+                }
+            }
+        },
+    )
+}
+
+@Composable
+internal fun AccountsContent(
+    authResolved: Boolean,
+    lyftSignedIn: Boolean,
+    loadingPayments: Boolean,
+    accounts: List<ChargeAccount>,
+    paymentError: String?,
+    busyId: String?,
+    onRefresh: () -> Unit,
+    onConnectLyft: () -> Unit,
+    onSignOutRequest: () -> Unit,
+    onAddCardRequest: () -> Unit,
+    onSetDefault: (ChargeAccount) -> Unit,
+    onRemove: (ChargeAccount) -> Unit,
+) {
     AppScaffold(
         title = stringResource(R.string.settings),
         isRefreshing = !authResolved || loadingPayments,
-        onRefresh = if (authResolved && lyftSignedIn) {
-            { scope.launch { loadPayments() } }
-        } else {
-            null
-        },
+        onRefresh = if (authResolved && lyftSignedIn) onRefresh else null,
         refreshEnabled = authResolved && lyftSignedIn,
     ) { padding ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
@@ -181,7 +222,7 @@ fun AccountsScreen(
                     loadingPayments -> Unit
                     currentError != null -> ErrorCard(
                         message = stringResource(R.string.payment_methods_error, currentError),
-                        onRetry = { scope.launch { loadPayments() } },
+                        onRetry = onRefresh,
                     )
                     accounts.isEmpty() -> InfoCard(stringResource(R.string.payment_methods_none))
                     else -> Card {
@@ -190,22 +231,8 @@ fun AccountsScreen(
                             PaymentRow(
                                 account = account,
                                 enabled = !anyBusy,
-                                onSetDefault = {
-                                    busyId = account.id
-                                    scope.launch {
-                                        applyAction(provider.setDefaultPaymentMethod(account.id)) {
-                                            loadPayments()
-                                        }
-                                    }
-                                },
-                                onRemove = {
-                                    busyId = account.id
-                                    scope.launch {
-                                        applyAction(provider.removePaymentMethod(account.id)) {
-                                            loadPayments()
-                                        }
-                                    }
-                                },
+                                onSetDefault = { onSetDefault(account) },
+                                onRemove = { onRemove(account) },
                             )
                             if (index < accounts.lastIndex) HorizontalDivider()
                         }

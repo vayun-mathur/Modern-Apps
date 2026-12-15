@@ -101,6 +101,7 @@
         <item quantity="other">%1$d hr</item>
     </plurals>
     <!-- CallLogsContent: joins two duration units, e.g. "5 min 12 sec". %1$s = coarser unit, %2$s = finer unit. -->
+    <!-- STRING SCREENSHOT EXCEPTION: format-only joiner (%1$s %2$s) with 1 literal char, unmatchable by PreviewStringsManifest -->
     <string name="duration_two_units">%1$s %2$s</string>
     <!-- CallLogsContent call-type label. "missed" here means the call was not answered, not felt absent. -->
     <string name="missed_call">Missed</string>
@@ -175,26 +176,36 @@
     <!-- ConversationActions error. -->
     <string name="gv_action_failed">Google Voice action failed</string>
     <!-- GoogleVoiceSyncService notification channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name in GoogleVoiceSyncService -->
     <string name="gv_sync_channel_name">Google Voice receive</string>
     <!-- GoogleVoiceSyncService channel description. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description in GoogleVoiceSyncService -->
     <string name="gv_sync_channel_desc">Background Google Voice sync.</string>
     <!-- GoogleVoiceSyncService notification channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name in GoogleVoiceSyncService -->
     <string name="gv_incoming_channel_name">Google Voice messages</string>
     <!-- GoogleVoiceSyncService channel description. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description in GoogleVoiceSyncService -->
     <string name="gv_incoming_channel_desc">New Google Voice message alerts.</string>
     <!-- GoogleVoiceSyncService notification. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service system notification title in GoogleVoiceSyncService -->
     <string name="gv_sync_notification_title">Google Voice active</string>
     <!-- GoogleVoiceSyncService notification. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service system notification body in GoogleVoiceSyncService -->
     <string name="gv_sync_notification_text">Listening for calls and messages</string>
     <!-- Sync service notification action. "stop" here means halt the service, not a bus stop. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service system notification action in sync services -->
     <string name="notification_action_stop">Stop</string>
     <!-- Notification channel title for incoming SIM SMS/MMS messages -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name for incoming SMS/MMS -->
     <string name="sms_incoming_channel_name">Text messages</string>
     <!-- Notification channel description for incoming SIM SMS/MMS messages -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description for incoming SMS/MMS -->
     <string name="sms_incoming_channel_desc">Incoming SMS and MMS messages.</string>
     <!-- Fallback notification body for a message whose only content is media (e.g. an MMS picture). "media" here means photo/video content, not news media. -->
     <string name="media_message">Media message</string>
     <!-- ConversationSpace sender label. "you" here labels the current user as sender, not a vocative. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System MessagingStyle notification self-sender label in ConversationSpace -->
     <string name="you">You</string>
     <!-- OngoingControls call control. "mute" here means silence the microphone, not a silent person. -->
     <string name="call_mute">Mute</string>
@@ -215,20 +226,27 @@
     <!-- callStatusText status. "dialing" here means placing a call, not turning a dial. -->
     <string name="call_state_dialing">Dialing…</string>
     <!-- GoogleVoiceCallForegroundService status. "ringing" here means awaiting answer, not a bell sound alone. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service system notification status in GoogleVoiceCallForegroundService -->
     <string name="call_state_ringing">Ringing…</string>
     <!-- callStatusText status. -->
     <string name="call_state_ended">Call ended</string>
     <!-- GoogleVoiceCallForegroundService channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name in GoogleVoiceCallForegroundService -->
     <string name="gv_call_channel_name">Google Voice calls</string>
     <!-- GoogleVoiceCallForegroundService channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name in GoogleVoiceCallForegroundService -->
     <string name="gv_incoming_call_channel_name">Incoming Google Voice calls</string>
     <!-- GoogleVoiceCallForegroundService channel description. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description in GoogleVoiceCallForegroundService -->
     <string name="gv_incoming_call_channel_desc">Incoming Google Voice calls.</string>
     <!-- GoogleVoiceCallForegroundService notification. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service system notification text in GoogleVoiceCallForegroundService -->
     <string name="gv_ongoing_call">Ongoing Google Voice call</string>
     <!-- CommunicateInCallService channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name in CommunicateInCallService -->
     <string name="regular_call_channel_name">Phone calls</string>
     <!-- CommunicateInCallService channel description. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description in CommunicateInCallService -->
     <string name="regular_call_channel_desc">Ongoing phone call controls.</string>
 
     <!-- Signal line -->
@@ -247,6 +265,7 @@
     <!-- SafetyNumberBanner title. "safety number" here is the identity verification code, not a safe phone number. -->
     <string name="signal_safety_number_changed_title">Safety number changed</string>
     <!-- SafetyNumberBanner body. "safety number" here is the identity verification code. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System notification body in SignalSyncService -->
     <string name="signal_safety_number_changed_body">Verify this contact\'s new safety number before messaging.</string>
     <!-- SafetyNumberBanner prompt. "verify" here means confirm identity with the person, not proofread. -->
     <string name="signal_safety_number_verify_prompt">Verify this number with them before accepting.</string>
@@ -329,6 +348,7 @@
     <!-- EncryptedChatBanner banner. -->
     <string name="rcs_encrypted_pending">🔒 Waiting for keys (unencrypted)</string>
     <!-- RcsInboundDialog invite. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System incoming-chat notification body in RcsInboundDialog -->
     <string name="rcs_session_invite">Incoming chat — tap to join</string>
     <!-- RcsVerifyScreen title. -->
     <string name="rcs_verify_title">Verify contact</string>
@@ -357,12 +377,15 @@
     <!-- ConversationTopBar status. -->
     <string name="rcs_typing">typing…</string>
     <!-- InAppCallForegroundService notification. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service system notification text in call services -->
     <string name="inapp_ongoing_call">Ongoing call</string>
     <!-- InAppCallForegroundService channel. -->
     <string name="inapp_call_channel_name">Calls</string>
     <!-- InAppCallForegroundService channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name in InAppCallForegroundService -->
     <string name="inapp_incoming_call_channel_name">Incoming calls</string>
     <!-- InAppCallForegroundService channel description. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description in InAppCallForegroundService -->
     <string name="inapp_incoming_call_channel_desc">Incoming WhatsApp and Signal calls.</string>
     <!-- CommunicateNavGraph detail placeholder. -->
     <string name="select_conversation_placeholder">Select a conversation</string>

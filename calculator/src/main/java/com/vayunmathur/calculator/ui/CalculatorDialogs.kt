@@ -75,9 +75,11 @@ internal fun DatePickerModal(
 @Composable
 internal fun TimePickerModal(
     onDismiss: () -> Unit,
+    initialHour: Int = 0,
+    initialMinute: Int = 0,
     onConfirm: (Int, Int) -> Unit,
 ) {
-    val timeState = rememberTimePickerState()
+    val timeState = rememberTimePickerState(initialHour = initialHour, initialMinute = initialMinute)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.select_time), maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -142,6 +144,7 @@ internal fun todayAtTimeSeconds(
 internal fun UnitPickerSheet(
     state: CalculatorUiState,
     actions: CalculatorActions,
+    initialCategoryIndex: Int = 0,
     onDismiss: () -> Unit,
 ) {
     // The insert sheet mirrors the registry's equation-usable categories, plus a synthetic
@@ -159,7 +162,7 @@ internal fun UnitPickerSheet(
             )
             list
         }
-    var categoryIndex by rememberSaveable { mutableIntStateOf(0) }
+    var categoryIndex by rememberSaveable { mutableIntStateOf(initialCategoryIndex) }
     // Which absolute-time picker (if any) is open. DtDate/DtTime are the two steps of the
     // combined date-and-time flow.
     var absPicker by rememberSaveable { mutableStateOf(AbsoluteTimePicker.None) }

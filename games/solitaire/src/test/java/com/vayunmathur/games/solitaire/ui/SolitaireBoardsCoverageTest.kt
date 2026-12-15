@@ -221,7 +221,9 @@ class SolitaireBoardsCoverageTest {
             WinOverlay(elapsedSeconds = 125, moveCount = 42, onNewGame = { newGame++ }, onBack = { back++ })
         }
         composeRule.onNodeWithText("Congratulations!").assertIsDisplayed()
-        composeRule.onNodeWithText("Moves: 42").assertIsDisplayed()
+        composeRule.onNodeWithText("Time").assertIsDisplayed()
+        composeRule.onNodeWithText("Moves").assertIsDisplayed()
+        composeRule.onNodeWithText(": 42").assertIsDisplayed()
         composeRule.onNodeWithText("New Game").performClick()
         assertEquals(1, newGame)
         composeRule.onNodeWithText("Back").performClick()

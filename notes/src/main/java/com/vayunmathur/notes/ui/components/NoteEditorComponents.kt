@@ -1,6 +1,7 @@
 package com.vayunmathur.notes.ui.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -8,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.ink.brush.Brush
 import androidx.ink.brush.StockBrushes
@@ -29,13 +32,16 @@ fun ImageBlock(
     onDelete: () -> Unit,
 ) {
     val safeFraction = (if (block.widthFraction.isFinite()) block.widthFraction else 1f).coerceIn(0.1f, 1f)
+    val imageDescription = stringResource(R.string.note_image)
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         AsyncImage(
             model = file,
-            contentDescription = stringResource(R.string.note_image),
+            contentDescription = imageDescription,
             modifier = Modifier
                 .fillMaxWidth(safeFraction)
-                .clip(RoundedCornerShape(8.dp)),
+                .defaultMinSize(minHeight = 48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .semantics { contentDescription = imageDescription },
         )
         BlockControls(onMoveUp = onMoveUp, onMoveDown = onMoveDown, onDelete = onDelete) {
             // Step image width between quarter and full width.

@@ -24,32 +24,34 @@ class MetadataPreviews {
     @Preview(name = "1-status-round", device = ROUND, group = "wear")
     @Composable
     fun Preview1StatusRound() {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(MaterialTheme.colors.background),
-        ) {
-            MaterialTheme {
-                WatchWearStatusContent(
-                    snapshot =
-                        ConduitSnapshot(
-                            linkState = ConduitProtocol.STATUS_CONNECTED,
-                            peerLabel = "Pixel 9",
-                            registeredApps = setOf("clock", "notes"),
-                            counters =
-                                mapOf(
-                                    "clock" to
-                                        ConduitCounters(
-                                            messagesOut = 1,
-                                            messagesIn = 2,
-                                            dataOut = 1,
-                                            dataIn = 1,
-                                        ),
-                                ),
-                            cachedDataItems = 1,
-                        ),
-                )
+        PreviewStringCapture {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colors.background),
+            ) {
+                MaterialTheme {
+                    WatchWearStatusContent(
+                        snapshot =
+                            ConduitSnapshot(
+                                linkState = ConduitProtocol.STATUS_CONNECTED,
+                                peerLabel = "Pixel 9",
+                                registeredApps = setOf("clock", "notes"),
+                                counters =
+                                    mapOf(
+                                        "clock" to
+                                            ConduitCounters(
+                                                messagesOut = 1,
+                                                messagesIn = 2,
+                                                dataOut = 1,
+                                                dataIn = 1,
+                                            ),
+                                    ),
+                                cachedDataItems = 1,
+                            ),
+                    )
+                }
             }
         }
     }
@@ -58,31 +60,33 @@ class MetadataPreviews {
     @Preview(name = "2-faces-round", device = ROUND, group = "wear")
     @Composable
     fun Preview2FacesRound() {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(MaterialTheme.colors.background),
-        ) {
-            MaterialTheme {
-                WatchFacesContent(
-                    state =
-                        WatchFacesState(
-                            faces =
-                                listOf(
-                                    WatchFaceItem(
-                                        component = "com.vayunmathur.watch/.AnalogWatchFaceService",
-                                        packageName = "com.vayunmathur.watch",
-                                        className = "com.vayunmathur.watch.wear.service.AnalogWatchFaceService",
-                                        label = "Watch Analog",
-                                        isOwn = true,
+        PreviewStringCapture {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colors.background),
+            ) {
+                MaterialTheme {
+                    WatchFacesContent(
+                        state =
+                            WatchFacesState(
+                                faces =
+                                    listOf(
+                                        WatchFaceItem(
+                                            component = "com.vayunmathur.watch/.AnalogWatchFaceService",
+                                            packageName = "com.vayunmathur.watch",
+                                            className = "com.vayunmathur.watch.wear.service.AnalogWatchFaceService",
+                                            label = "Watch Analog",
+                                            isOwn = true,
+                                        ),
                                     ),
-                                ),
-                            selectedComponent = "com.vayunmathur.watch/.AnalogWatchFaceService",
-                        ),
-                    onSelectFace = {},
-                    onOpenPicker = {},
-                )
+                                selectedComponent = "com.vayunmathur.watch/.AnalogWatchFaceService",
+                            ),
+                        onSelectFace = {},
+                        onOpenPicker = {},
+                    )
+                }
             }
         }
     }
@@ -91,14 +95,16 @@ class MetadataPreviews {
     @Preview(name = "3-loading-round", device = ROUND, group = "wear")
     @Composable
     fun Preview3LoadingRound() {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(MaterialTheme.colors.background),
-        ) {
-            MaterialTheme {
-                WatchWearLoadingContent()
+        PreviewStringCapture {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colors.background),
+            ) {
+                MaterialTheme {
+                    WatchWearLoadingContent()
+                }
             }
         }
     }

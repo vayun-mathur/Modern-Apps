@@ -31,12 +31,18 @@ fun RiseSetTimeRow(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier.semantics(mergeDescendants = true) {
-                if (label != null) contentDescription = "$label $text"
-            },
+        modifier = Modifier.semantics(mergeDescendants = true) {},
     ) {
-        icon(Modifier.size(18.dp), MaterialTheme.colorScheme.onSurface)
+        androidx.compose.foundation.layout.Box(
+            modifier =
+                if (label != null) {
+                    Modifier.semantics { contentDescription = label }
+                } else {
+                    Modifier
+                },
+        ) {
+            icon(Modifier.size(18.dp), MaterialTheme.colorScheme.onSurface)
+        }
         Spacer(Modifier.width(5.dp))
         Text(
             text = text,

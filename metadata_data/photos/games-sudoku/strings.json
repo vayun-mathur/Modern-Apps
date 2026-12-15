@@ -1,56 +1,223 @@
 {
+  "answer_mode": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [84, 875, 272, 63], "img_size": [1079, 2339]}
+  ],
+  "answer_mode_description": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [84, 938, 490, 42], "img_size": [1079, 2339]}
+  ],
+  "app_name": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [43, 47, 190, 74], "img_size": [1079, 2339]}
+  ],
+  "board_size": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [454, 368, 172, 53], "img_size": [1079, 2339]}
+  ],
+  "cancel": [
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [487, 1264, 113, 53], "img_size": [1079, 2339]}
+  ],
   "cd_cell": [
     {"shot": "phone/1.png", "preview": "1-puzzle", "box": [32, 189, 113, 113], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-notes", "box": [32, 189, 113, 113], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-twelve", "box": [32, 189, 85, 85], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-six", "box": [32, 189, 169, 169], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-solved", "box": [32, 189, 113, 113], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [32, 189, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [32, 189, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [32, 189, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [32, 189, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [32, 189, 113, 113], "img_size": [1079, 2339]}
+  ],
+  "cd_conflict": [
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [637, 212, 33, 68], "img_size": [1079, 2339]}
   ],
   "cd_digit_key": [
     {"shot": "phone/1.png", "preview": "1-puzzle", "box": [343, 1236, 131, 131], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-twelve", "box": [278, 1236, 131, 131], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-six", "box": [343, 1236, 131, 131], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-solved", "box": [343, 1236, 131, 131], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [343, 1236, 131, 131], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [343, 1321, 131, 131], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [343, 1310, 131, 131], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [343, 1321, 131, 131], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [343, 1236, 131, 131], "img_size": [1079, 2339]}
+  ],
+  "cd_digit_remaining": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [400, 1314, 17, 34], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-twelve", "box": [335, 1314, 17, 34], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-six", "box": [400, 1314, 17, 34], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [400, 1314, 17, 34], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [400, 1399, 17, 34], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [400, 1388, 17, 34], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [400, 1399, 17, 34], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [400, 1314, 17, 34], "img_size": [1079, 2339]}
+  ],
+  "cd_empty": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [710, 415, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-notes", "box": [710, 415, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-twelve", "box": [882, 359, 85, 85], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-six", "box": [539, 358, 169, 169], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [258, 415, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [597, 528, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [371, 302, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [710, 302, 113, 113], "img_size": [1079, 2339]}
+  ],
+  "cd_entered": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [298, 212, 33, 68], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-notes", "box": [72, 212, 33, 68], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-twelve", "box": [61, 205, 27, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-six", "box": [772, 231, 42, 85], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [185, 212, 33, 68], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [72, 212, 33, 68], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [72, 212, 33, 68], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [185, 212, 33, 68], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [72, 212, 33, 68], "img_size": [1079, 2339]}
+  ],
+  "cd_given": [
+    {"shot": "phone/1.png", "preview": "1-puzzle", "box": [72, 212, 34, 68], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-notes", "box": [185, 212, 34, 68], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-twelve", "box": [146, 205, 27, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-six", "box": [96, 231, 42, 85], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [72, 212, 34, 68], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [185, 212, 34, 68], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [298, 212, 34, 68], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [72, 212, 34, 68], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [298, 212, 34, 68], "img_size": [1079, 2339]}
   ],
   "cd_note_key": [
     {"shot": "phone/2.png", "preview": "2-notes", "box": [343, 1236, 131, 131], "img_size": [1079, 2339]}
   ],
+  "cd_notes": [
+    {"shot": "phone/2.png", "preview": "2-notes", "box": [32, 302, 113, 113], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [823, 415, 113, 113], "img_size": [1079, 2339]}
+  ],
+  "cd_wrong": [
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [750, 438, 33, 68], "img_size": [1079, 2339]}
+  ],
+  "confirm_give_up_message": [
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [235, 1111, 365, 53], "img_size": [1079, 2339]}
+  ],
+  "confirm_give_up_title": [
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [235, 985, 554, 84], "img_size": [1079, 2339]}
+  ],
   "congratulations": [
     {"shot": "phone/5.png", "preview": "5-solved", "box": [309, 927, 462, 84], "img_size": [1079, 2339]}
+  ],
+  "continue_label": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [466, 247, 147, 53], "img_size": [1079, 2339]}
+  ],
+  "difficulty": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [467, 611, 146, 53], "img_size": [1079, 2339]}
+  ],
+  "difficulty_expert": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [859, 733, 106, 53], "img_size": [1079, 2339]}
+  ],
+  "easy": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [129, 733, 78, 53], "img_size": [1079, 2339]}
   ],
   "erase": [
     {"shot": "phone/1.png", "preview": "1-puzzle", "box": [372, 1735, 76, 42], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-notes", "box": [372, 1735, 76, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-twelve", "box": [372, 1735, 76, 42], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-six", "box": [372, 1604, 76, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-solved", "box": [372, 1735, 76, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [372, 1735, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [372, 1820, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [372, 1809, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [372, 1820, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [372, 1735, 76, 42], "img_size": [1079, 2339]}
+  ],
+  "game_hearts_left": [
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [866, 1236, 181, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [866, 1236, 181, 53], "img_size": [1079, 2339]}
+  ],
+  "game_time": [
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [423, 1043, 99, 63], "img_size": [1079, 2339]}
   ],
   "give_up": [
     {"shot": "phone/1.png", "preview": "1-puzzle", "box": [476, 1856, 127, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-notes", "box": [476, 1856, 127, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-twelve", "box": [476, 1856, 127, 53], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-six", "box": [476, 1725, 127, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-solved", "box": [476, 1856, 127, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [476, 1856, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [476, 1941, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [476, 1930, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [476, 1941, 127, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [685, 1264, 127, 53], "img_size": [1079, 2339]}
+  ],
+  "hard": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [624, 733, 80, 53], "img_size": [1079, 2339]}
+  ],
+  "highlight_mistakes": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [84, 1054, 372, 63], "img_size": [1079, 2339]}
+  ],
+  "highlight_mistakes_description": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [84, 1117, 373, 42], "img_size": [1079, 2339]}
   ],
   "hint": [
     {"shot": "phone/1.png", "preview": "1-puzzle", "box": [900, 1735, 57, 42], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-notes", "box": [900, 1735, 57, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-twelve", "box": [900, 1735, 57, 42], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-six", "box": [900, 1604, 57, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-solved", "box": [900, 1735, 57, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [900, 1735, 57, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [900, 1820, 57, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [900, 1809, 57, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [900, 1820, 57, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [900, 1735, 57, 42], "img_size": [1079, 2339]}
+  ],
+  "hints_used": [
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [32, 1242, 79, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [32, 1236, 79, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [32, 1242, 79, 42], "img_size": [1079, 2339]}
+  ],
+  "medium": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [383, 733, 133, 53], "img_size": [1079, 2339]}
+  ],
+  "new_game": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [451, 1249, 178, 53], "img_size": [1079, 2339]}
   ],
   "notes": [
     {"shot": "phone/1.png", "preview": "1-puzzle", "box": [111, 1735, 81, 42], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-notes", "box": [111, 1735, 81, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-twelve", "box": [111, 1735, 81, 42], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-six", "box": [111, 1604, 81, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-solved", "box": [111, 1735, 81, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [111, 1735, 81, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [111, 1820, 81, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [111, 1809, 81, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [111, 1820, 81, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [111, 1735, 81, 42], "img_size": [1079, 2339]}
+  ],
+  "out_of_lives": [
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [382, 927, 316, 84], "img_size": [1079, 2339]}
+  ],
+  "out_of_lives_message": [
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [169, 1043, 741, 63], "img_size": [1079, 2339]}
+  ],
+  "size_nine": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [509, 1487, 60, 53], "img_size": [1079, 2339]}
+  ],
+  "size_six": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [171, 1487, 60, 53], "img_size": [1079, 2339]}
+  ],
+  "size_twelve": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [828, 1487, 101, 53], "img_size": [1079, 2339]}
+  ],
+  "statistics": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [462, 1370, 156, 53], "img_size": [1079, 2339]}
+  ],
+  "title_game_center": [
+    {"shot": "translate/6.png", "preview": "95-game-center", "box": [148, 47, 330, 74], "img_size": [1079, 2339]}
+  ],
+  "try_again": [
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [461, 1175, 157, 53], "img_size": [1079, 2339]}
   ],
   "undo": [
     {"shot": "phone/1.png", "preview": "1-puzzle", "box": [634, 1735, 71, 42], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-notes", "box": [634, 1735, 71, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-twelve", "box": [634, 1735, 71, 42], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-six", "box": [634, 1604, 71, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-solved", "box": [634, 1735, 71, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-solved", "box": [634, 1735, 71, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-answer-mode", "box": [634, 1820, 71, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-mistakes", "box": [634, 1809, 71, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-game-over", "box": [634, 1820, 71, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-give-up", "box": [634, 1735, 71, 42], "img_size": [1079, 2339]}
+  ],
+  "won": [
+    {"shot": "translate/1.png", "preview": "90-home", "box": [170, 1625, 62, 42], "img_size": [1079, 2339]}
   ]
 }

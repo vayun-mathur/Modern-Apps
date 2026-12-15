@@ -397,7 +397,7 @@ private val SampleStars =
  *
  * Declared after the lists it reads: top-level properties initialise in file order.
  */
-private val SampleSky =
+internal val SampleSky =
     SkyMapUiState(
         visibleSky =
             VisibleSky(

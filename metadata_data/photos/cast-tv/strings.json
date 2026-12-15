@@ -1,0 +1,135 @@
+{
+  "tv_auto_open_grant": [
+    {"shot": "translate/10.png", "preview": "99-ready-auto-open-hint", "box": [168, 664, 210, 33], "img_size": [1920, 1080]}
+  ],
+  "tv_auto_open_hint": [
+    {"shot": "translate/10.png", "preview": "99-ready-auto-open-hint", "box": [208, 576, 688, 33], "img_size": [1920, 1080]}
+  ],
+  "tv_howto_step1_title": [
+    {"shot": "tv/2.png", "preview": "2-ready", "box": [1136, 409, 640, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/1.png", "preview": "90-ready-unknown-name", "box": [1136, 409, 640, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/10.png", "preview": "99-ready-auto-open-hint", "box": [1136, 409, 640, 38], "img_size": [1920, 1080]}
+  ],
+  "tv_howto_step2_title": [
+    {"shot": "tv/2.png", "preview": "2-ready", "box": [1136, 521, 640, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/1.png", "preview": "90-ready-unknown-name", "box": [1136, 521, 640, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/10.png", "preview": "99-ready-auto-open-hint", "box": [1136, 521, 640, 38], "img_size": [1920, 1080]}
+  ],
+  "tv_howto_step3_title": [
+    {"shot": "tv/2.png", "preview": "2-ready", "box": [1136, 633, 640, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/1.png", "preview": "90-ready-unknown-name", "box": [1136, 633, 640, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/10.png", "preview": "99-ready-auto-open-hint", "box": [1136, 633, 640, 38], "img_size": [1920, 1080]}
+  ],
+  "tv_howto_step_description": [
+    {"shot": "tv/2.png", "preview": "2-ready", "box": [1032, 392, 744, 72], "img_size": [1920, 1080]},
+    {"shot": "translate/1.png", "preview": "90-ready-unknown-name", "box": [1032, 392, 744, 72], "img_size": [1920, 1080]},
+    {"shot": "translate/10.png", "preview": "99-ready-auto-open-hint", "box": [1032, 392, 744, 72], "img_size": [1920, 1080]}
+  ],
+  "tv_local_network_blocked": [
+    {"shot": "tv/6.png", "preview": "6-network-blocked", "box": [668, 485, 584, 57], "img_size": [1920, 1080]},
+    {"shot": "translate/9.png", "preview": "98-settings-unavailable", "box": [668, 485, 584, 57], "img_size": [1920, 1080]}
+  ],
+  "tv_local_network_blocked_hint": [
+    {"shot": "tv/6.png", "preview": "6-network-blocked", "box": [496, 566, 928, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/9.png", "preview": "98-settings-unavailable", "box": [496, 566, 928, 38], "img_size": [1920, 1080]}
+  ],
+  "tv_local_network_open_settings": [
+    {"shot": "tv/6.png", "preview": "6-network-blocked", "box": [870, 676, 180, 33], "img_size": [1920, 1080]},
+    {"shot": "translate/9.png", "preview": "98-settings-unavailable", "box": [870, 676, 180, 33], "img_size": [1920, 1080]}
+  ],
+  "tv_missing_codec_config": [
+    {"shot": "translate/5.png", "preview": "94-failed-missing-codec-config", "box": [596, 580, 728, 57], "img_size": [1920, 1080]}
+  ],
+  "tv_name_unknown": [
+    {"shot": "translate/1.png", "preview": "90-ready-unknown-name", "box": [296, 436, 152, 57], "img_size": [1920, 1080]}
+  ],
+  "tv_network_line": [
+    {"shot": "tv/2.png", "preview": "2-ready", "box": [296, 547, 360, 33], "img_size": [1920, 1080]},
+    {"shot": "translate/1.png", "preview": "90-ready-unknown-name", "box": [296, 547, 360, 33], "img_size": [1920, 1080]},
+    {"shot": "translate/10.png", "preview": "99-ready-auto-open-hint", "box": [296, 427, 360, 33], "img_size": [1920, 1080]}
+  ],
+  "tv_no_audio_decoder": [
+    {"shot": "translate/4.png", "preview": "93-failed-no-audio-decoder", "box": [711, 580, 498, 57], "img_size": [1920, 1080]}
+  ],
+  "tv_no_decoder": [
+    {"shot": "translate/3.png", "preview": "92-failed-no-decoder", "box": [628, 580, 665, 57], "img_size": [1920, 1080]}
+  ],
+  "tv_now_playing_artwork": [
+    {"shot": "translate/6.png", "preview": "95-now-playing-paused-artwork", "box": [96, 56, 576, 576], "img_size": [1920, 1080]}
+  ],
+  "tv_now_playing_buffering": [
+    {"shot": "translate/7.png", "preview": "96-now-playing-buffering", "box": [96, 912, 157, 40], "img_size": [1920, 1080]}
+  ],
+  "tv_now_playing_no_artwork": [
+    {"shot": "tv/7.png", "preview": "7-now-playing", "box": [320, 407, 181, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/7.png", "preview": "96-now-playing-buffering", "box": [294, 381, 181, 38], "img_size": [1920, 1080]}
+  ],
+  "tv_now_playing_paused": [
+    {"shot": "translate/6.png", "preview": "95-now-playing-paused-artwork", "box": [96, 912, 118, 40], "img_size": [1920, 1080]}
+  ],
+  "tv_pair_attempts": [
+    {"shot": "tv/3.png", "preview": "3-pairing", "box": [852, 722, 217, 38], "img_size": [1920, 1080]}
+  ],
+  "tv_pair_from": [
+    {"shot": "tv/3.png", "preview": "3-pairing", "box": [722, 320, 477, 52], "img_size": [1920, 1080]},
+    {"shot": "translate/2.png", "preview": "91-pairing-new-code", "box": [722, 320, 477, 52], "img_size": [1920, 1080]}
+  ],
+  "tv_pair_new_code": [
+    {"shot": "translate/2.png", "preview": "91-pairing-new-code", "box": [803, 722, 316, 38], "img_size": [1920, 1080]}
+  ],
+  "tv_pair_title": [
+    {"shot": "tv/3.png", "preview": "3-pairing", "box": [734, 404, 453, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/2.png", "preview": "91-pairing-new-code", "box": [734, 404, 453, 38], "img_size": [1920, 1080]}
+  ],
+  "tv_paired": [
+    {"shot": "tv/4.png", "preview": "4-connected", "box": [741, 580, 439, 57], "img_size": [1920, 1080]}
+  ],
+  "tv_pairing_code_description": [
+    {"shot": "tv/3.png", "preview": "3-pairing", "box": [494, 474, 933, 216], "img_size": [1920, 1080]},
+    {"shot": "translate/2.png", "preview": "91-pairing-new-code", "box": [494, 474, 933, 216], "img_size": [1920, 1080]}
+  ],
+  "tv_privacy_facts": [
+    {"shot": "tv/2.png", "preview": "2-ready", "box": [96, 660, 606, 33], "img_size": [1920, 1080]},
+    {"shot": "translate/1.png", "preview": "90-ready-unknown-name", "box": [96, 660, 606, 33], "img_size": [1920, 1080]},
+    {"shot": "translate/10.png", "preview": "99-ready-auto-open-hint", "box": [96, 780, 606, 33], "img_size": [1920, 1080]}
+  ],
+  "tv_ready_title": [
+    {"shot": "tv/2.png", "preview": "2-ready", "box": [296, 501, 243, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/1.png", "preview": "90-ready-unknown-name", "box": [296, 501, 243, 38], "img_size": [1920, 1080]},
+    {"shot": "translate/10.png", "preview": "99-ready-auto-open-hint", "box": [296, 381, 243, 38], "img_size": [1920, 1080]}
+  ],
+  "tv_settings_unavailable": [
+    {"shot": "translate/9.png", "preview": "98-settings-unavailable", "box": [368, 965, 413, 38], "img_size": [1920, 1080]}
+  ],
+  "tv_starting": [
+    {"shot": "tv/1.png", "preview": "1-starting", "box": [934, 61, 141, 38], "img_size": [1920, 1080]}
+  ],
+  "tv_stream_failed": [
+    {"shot": "tv/5.png", "preview": "5-failed", "box": [790, 580, 340, 57], "img_size": [1920, 1080]}
+  ],
+  "tv_transport_hint": [
+    {"shot": "tv/8.png", "preview": "8-transport-overlay", "box": [96, 384, 464, 33], "img_size": [1920, 1080]},
+    {"shot": "translate/8.png", "preview": "97-transport-paused-speed", "box": [96, 422, 464, 33], "img_size": [1920, 1080]}
+  ],
+  "tv_transport_next": [
+    {"shot": "tv/8.png", "preview": "8-transport-overlay", "box": [376, 252, 104, 104], "img_size": [1920, 1080]},
+    {"shot": "translate/8.png", "preview": "97-transport-paused-speed", "box": [376, 290, 104, 104], "img_size": [1920, 1080]}
+  ],
+  "tv_transport_pause": [
+    {"shot": "tv/8.png", "preview": "8-transport-overlay", "box": [224, 240, 128, 128], "img_size": [1920, 1080]}
+  ],
+  "tv_transport_play": [
+    {"shot": "translate/8.png", "preview": "97-transport-paused-speed", "box": [224, 278, 128, 128], "img_size": [1920, 1080]}
+  ],
+  "tv_transport_previous": [
+    {"shot": "tv/8.png", "preview": "8-transport-overlay", "box": [96, 252, 104, 104], "img_size": [1920, 1080]},
+    {"shot": "translate/8.png", "preview": "97-transport-paused-speed", "box": [96, 290, 104, 104], "img_size": [1920, 1080]}
+  ],
+  "tv_transport_seek_progress": [
+    {"shot": "tv/7.png", "preview": "7-now-playing", "box": [96, 976, 742, 48], "img_size": [1920, 1080]},
+    {"shot": "tv/8.png", "preview": "8-transport-overlay", "box": [96, 176, 1728, 48], "img_size": [1920, 1080]},
+    {"shot": "translate/6.png", "preview": "95-now-playing-paused-artwork", "box": [96, 976, 742, 48], "img_size": [1920, 1080]},
+    {"shot": "translate/7.png", "preview": "96-now-playing-buffering", "box": [96, 976, 742, 48], "img_size": [1920, 1080]},
+    {"shot": "translate/8.png", "preview": "97-transport-paused-speed", "box": [96, 214, 1728, 48], "img_size": [1920, 1080]}
+  ]
+}

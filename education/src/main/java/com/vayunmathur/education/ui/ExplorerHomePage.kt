@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.education.R
 import com.vayunmathur.education.Route
 import com.vayunmathur.education.domain.Course
+import com.vayunmathur.education.domain.Subject
 import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.education.platform.pushChain
 import com.vayunmathur.library.ui.Card
@@ -89,34 +92,82 @@ fun ExplorerHomePage(
             }
         }
 
+    ExplorerHomeContent(
+        learnerName = l.name,
+        streakCount = viewModel.currentStreak(l),
+        totalStars = l.totalStars,
+        query = query,
+        onQueryChange = { query = it },
+        continueUnitTitle = continueUnit?.title,
+        subjects = content.subjects,
+        courses = visibleCourses,
+        onBadgesClick = { backStack.add(Route.Badges) },
+        onSettingsClick = { openParentArea(backStack, viewModel) },
+        onContinueClick = { continueUnit?.let { backStack.add(Route.UnitScreen(it.id)) } },
+        onCourseClick = { courseId -> backStack.pushChain(Route.Course(courseId)) },
+    )
+}
+
+/** Stateless explorer-home content: renders greeting, streak/stars, continue card, and subject catalog. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ExplorerHomeContent(
+    learnerName: String,
+    streakCount: Int,
+    totalStars: Int,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    continueUnitTitle: String?,
+    subjects: List<Subject>,
+    courses: List<Course>,
+    onBadgesClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onContinueClick: () -> Unit,
+    onCourseClick: (String) -> Unit,
+) {
+    val greeting =
+        if (learnerName.isBlank()) {
+            stringResource(R.string.explore)
+        } else {
+            stringResource(R.string.hi, learnerName)
+        }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val twoColumns = maxWidth >= EXPLORER_WIDE_BREAKPOINT
         DetailLazyColumn(
-            title = if (l.name.isBlank()) stringResource(R.string.explore) else stringResource(R.string.hi, l.name),
+            title = greeting,
             search =
                 ScaffoldSearch(
                     query = query,
-                    onQueryChange = { query = it },
+                    onQueryChange = onQueryChange,
                     placeholder = stringResource(R.string.search),
                 ),
             actions = {
-                IconButton(onClick = { backStack.add(Route.Badges) }) {
+                IconButton(onClick = onBadgesClick) {
                     IconEmojiEvents()
                 }
-                IconButton(onClick = { openParentArea(backStack, viewModel) }) { IconSettings() }
+                IconButton(onClick = onSettingsClick) { IconSettings() }
             },
         ) {
+            item {
+                Text(
+                    greeting,
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
             item {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    StreakChip(viewModel.currentStreak(l))
-                    StarsChip(l.totalStars)
+                    StreakChip(streakCount)
+                    StarsChip(totalStars)
                 }
             }
 
-            continueUnit?.let { unit ->
+            continueUnitTitle?.let { unitTitle ->
                 item {
                     Card(
                         colors =
@@ -126,7 +177,7 @@ fun ExplorerHomePage(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .clickable { backStack.add(Route.UnitScreen(unit.id)) },
+                                .clickable(onClick = onContinueClick),
                     ) {
                         Column(Modifier.padding(16.dp)) {
                             Text(
@@ -137,7 +188,7 @@ fun ExplorerHomePage(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                unit.title,
+                                unitTitle,
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 maxLines = 2,
@@ -148,8 +199,8 @@ fun ExplorerHomePage(
                 }
             }
 
-            content.subjects.forEach { subject ->
-                val subjectCourses = visibleCourses.filter { it.subject == subject }
+            subjects.forEach { subject ->
+                val subjectCourses = courses.filter { it.subject == subject }
                 if (subjectCourses.isNotEmpty()) {
                     item { SectionHeader(stringResource(subject.displayNameRes)) }
                     if (twoColumns) {
@@ -162,7 +213,7 @@ fun ExplorerHomePage(
                                 row.forEach { course ->
                                     ExplorerCourseCard(
                                         course = course,
-                                        onClick = { backStack.pushChain(Route.Course(course.id)) },
+                                        onClick = { onCourseClick(course.id) },
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
@@ -173,7 +224,7 @@ fun ExplorerHomePage(
                         items(subjectCourses, key = { it.id }) { course ->
                             ExplorerCourseCard(
                                 course = course,
-                                onClick = { backStack.pushChain(Route.Course(course.id)) },
+                                onClick = { onCourseClick(course.id) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -181,7 +232,7 @@ fun ExplorerHomePage(
                 }
             }
 
-            if (visibleCourses.isEmpty()) {
+            if (courses.isEmpty()) {
                 item {
                     Text(
                         if (query.isNotBlank()) {

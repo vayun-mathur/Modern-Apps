@@ -55,6 +55,17 @@ fun FullscreenRevokedBanner(modifier: Modifier = Modifier) {
             !SpecialAccess.hasFullScreenIntent(context)
         }
     if (!revoked) return
+    FullscreenRevokedBannerContent(
+        onOpenSettings = { SpecialAccess.requestFullScreenIntent(context) },
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun FullscreenRevokedBannerContent(
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier =
             modifier
@@ -79,7 +90,7 @@ fun FullscreenRevokedBanner(modifier: Modifier = Modifier) {
                 },
                 leadingContent = { IconAlarm() },
                 trailingContent = {
-                    TextButton(onClick = { SpecialAccess.requestFullScreenIntent(context) }) {
+                    TextButton(onClick = onOpenSettings) {
                         Text(stringResource(R.string.action_open_settings), maxLines = 1)
                     }
                 },

@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.library.ui.PreviewStringCapture
 import com.vayunmathur.library.wearlink.calendar.WearCalendarEvent
 import com.vayunmathur.library.wearlink.calendar.WearCalendarSnapshot
 
@@ -64,12 +65,30 @@ class WearMetadataPreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "90-wear-agenda-tomorrow", device = ROUND, group = "translate")
+    @Composable
+    fun Preview90WearAgendaTomorrow() {
+        RoundPreview {
+            WearAgendaContent(
+                snapshot = WearCalendarSnapshot(
+                    generatedAtMillis = FIXED_NOW_MILLIS,
+                    events = listOf(fixtureEvents[2]),
+                ),
+                nowMillis = FIXED_NOW_MILLIS,
+                onOpenEvent = {},
+            )
+        }
+    }
 }
 
 /** Round-watch framing: clip Layoutlib's rectangular canvas to the watch shape. */
 @Composable
 private fun RoundPreview(content: @Composable () -> Unit) {
-    MaterialTheme {
-        Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colors.background)) { content() }
+    PreviewStringCapture {
+        MaterialTheme {
+            Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colors.background)) { content() }
+        }
     }
 }

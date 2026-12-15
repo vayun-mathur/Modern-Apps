@@ -87,103 +87,137 @@ fun LogMealDialog(viewModel: HealthViewModel, initialTime: Instant? = null, onDi
         }
     }
 
+    LogMealDialogContent(
+        allLoggables = allLoggables,
+        selectedLoggable = selectedLoggable,
+        onSelectLoggable = { loggable ->
+            val prefix = if (loggable is Loggable.RecipeWrapper) "r:" else "i:"
+            selectedKey = "$prefix${loggable.id}"
+        },
+        quantityStr = quantityStr,
+        onQuantityChange = { quantityStr = it },
+        isValid = isValid,
+        onSubmit = { submit() },
+        onDismiss = onDismiss,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LogMealDialogContent(
+    allLoggables: List<Loggable>,
+    selectedLoggable: Loggable?,
+    onSelectLoggable: (Loggable) -> Unit,
+    quantityStr: String,
+    onQuantityChange: (String) -> Unit,
+    isValid: Boolean,
+    onSubmit: () -> Unit,
+    onDismiss: () -> Unit,
+    showInlineOptions: Boolean = false,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
     AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.log_meal)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                                value = selectedLoggable?.name ?: stringResource(R.string.select_recipe),
-                                onValueChange = {},
-                                readOnly = true,
-                                singleLine = true,
-                                trailingIcon = { IconArrowDropDown() },
-                                modifier = Modifier.fillMaxWidth()
-                        )
-                        DropdownMenu(
-                                expanded = expanded,
-                                onDismissRequest = { expanded = false }
-                        ) {
-                            if (allLoggables.isEmpty()) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.no_results_found)) },
-                                    enabled = false,
-                                    onClick = {},
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.log_meal)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = selectedLoggable?.name ?: stringResource(R.string.select_recipe),
+                        onValueChange = {},
+                        readOnly = true,
+                        singleLine = true,
+                        trailingIcon = { IconArrowDropDown() },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    DropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false }
+                    ) {
+                        if (allLoggables.isEmpty()) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.no_results_found)) },
+                                enabled = false,
+                                onClick = {},
+                            )
+                        } else {
+                            allLoggables.sortedBy { it.name }.forEach { loggable ->
+                                SelectableDropdownMenuItem(
+                                    selected = loggable == selectedLoggable,
+                                    onClick = {
+                                        onSelectLoggable(loggable)
+                                        expanded = false
+                                    },
+                                    text = { LogMealOptionRow(loggable) },
+                                    selectedLeadingIcon = { IconCheck() },
                                 )
-                            } else {
-                                allLoggables.sortedBy { it.name }.forEach { loggable ->
-                                    SelectableDropdownMenuItem(
-                                            selected = loggable == selectedLoggable,
-                                            onClick = {
-                                                val prefix = if (loggable is Loggable.RecipeWrapper) "r:" else "i:"
-                                                selectedKey = "$prefix${loggable.id}"
-                                                expanded = false
-                                            },
-                                            text = {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Text(
-                                                        loggable.name,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier.weight(1f, fill = false),
-                                                    )
-                                                    if (loggable is Loggable.IngredientWrapper) {
-                                                        Spacer(Modifier.width(4.dp))
-                                                        Text(
-                                                                stringResource(R.string.ingredient),
-                                                                style =
-                                                                        MaterialTheme.typography
-                                                                                .bodySmall,
-                                                                color =
-                                                                        MaterialTheme.colorScheme
-                                                                                .outline
-                                                        )
-                                                    }
-                                                }
-                                            },
-                                            selectedLeadingIcon = { IconCheck() },
-                                    )
-                                }
                             }
                         }
-                        val selectorLabel = selectedLoggable?.name ?: stringResource(R.string.select_recipe)
-                        Box(
-                            Modifier
-                                .matchParentSize()
-                                .clickable { expanded = true }
-                                .semantics {
-                                    role = Role.DropdownList
-                                    contentDescription = selectorLabel
-                                },
-                        )
                     }
-
-                    val labelText = if (selectedLoggable is Loggable.IngredientWrapper) {
-                        stringResource(R.string.quantity_x_100g)
-                    } else {
-                        stringResource(R.string.servings)
-                    }
-                    OutlinedTextField(
-                            value = quantityStr,
-                            onValueChange = { quantityStr = it },
-                            label = { Text(labelText) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Decimal,
-                                imeAction = ImeAction.Done,
-                            ),
-                            keyboardActions = KeyboardActions(onDone = { submit() }),
-                            modifier = Modifier.fillMaxWidth()
+                    val selectorLabel = selectedLoggable?.name ?: stringResource(R.string.select_recipe)
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .clickable { expanded = true }
+                            .semantics {
+                                role = Role.DropdownList
+                                contentDescription = selectorLabel
+                            },
                     )
                 }
-            },
-            confirmButton = {
-                Button(
-                        enabled = isValid,
-                        onClick = { submit() }
-                ) { Text(stringResource(R.string.save)) }
-            },
-            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+
+                if (showInlineOptions) {
+                    allLoggables.sortedBy { it.name }.forEach { loggable ->
+                        LogMealOptionRow(loggable)
+                    }
+                }
+
+                val labelText = if (selectedLoggable is Loggable.IngredientWrapper) {
+                    stringResource(R.string.quantity_x_100g)
+                } else {
+                    stringResource(R.string.servings)
+                }
+                OutlinedTextField(
+                    value = quantityStr,
+                    onValueChange = onQuantityChange,
+                    label = { Text(labelText) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = isValid,
+                onClick = onSubmit
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
+}
+
+@Composable
+internal fun LogMealOptionRow(loggable: Loggable) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            loggable.name,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (loggable is Loggable.IngredientWrapper) {
+            Spacer(Modifier.width(4.dp))
+            Text(
+                stringResource(R.string.ingredient),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
+    }
 }

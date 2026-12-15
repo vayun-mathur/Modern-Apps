@@ -147,10 +147,30 @@ internal fun SelectTimeZonesDialogContent(
     onToggle: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    Dialog(onDismiss) {
+        SelectTimeZonesDialogCard(
+            options = options,
+            selectedCities = selectedCities,
+            searchQuery = searchQuery,
+            onSearchChange = onSearchChange,
+            onToggle = onToggle,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+@Composable
+internal fun SelectTimeZonesDialogCard(
+    options: List<Pair<String, String>>,
+    selectedCities: Set<String>,
+    searchQuery: String,
+    onSearchChange: (String) -> Unit,
+    onToggle: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val focusManager = LocalFocusManager.current
     val clearSearchDesc = stringResource(R.string.cd_clear_search)
-    Dialog(onDismiss) {
-        Card(
+    Card(
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -248,5 +268,4 @@ internal fun SelectTimeZonesDialogContent(
                 }
             }
         }
-    }
 }

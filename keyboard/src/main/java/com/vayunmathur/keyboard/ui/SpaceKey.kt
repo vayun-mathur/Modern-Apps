@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
@@ -37,16 +39,18 @@ fun RowScope.SpaceKey(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val tick = rememberKeyHapticTick()
+    val spaceLabel = stringResource(R.string.key_space)
     Box(
         modifier =
             Modifier
                 .weight(weight)
                 .height(height + KeyPadding * 2)
+                .semantics { contentDescription = spaceLabel }
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
                     role = Role.Button,
-                    onClickLabel = stringResource(R.string.key_space),
+                    onClickLabel = spaceLabel,
                     onClick = {
                         tick()
                         onSpace()

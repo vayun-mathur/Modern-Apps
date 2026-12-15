@@ -46,6 +46,7 @@ fun ClipboardStrip(
     onOpen: () -> Unit,
     onPaste: () -> Unit,
     onDelete: () -> Unit,
+    initialRevealed: Boolean = false,
 ) {
     val tick = rememberKeyHapticTick()
     val openLabel = stringResource(R.string.open_clipboard)
@@ -90,7 +91,7 @@ fun ClipboardStrip(
                     }.padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ClipPreview(item, Modifier.weight(1f), fontSize = 14.sp)
+            ClipPreview(item, Modifier.weight(1f), fontSize = 14.sp, initialRevealed = initialRevealed)
         }
         Box(
             modifier =

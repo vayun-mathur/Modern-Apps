@@ -3,6 +3,7 @@ package com.vayunmathur.games.logicgate.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.PreviewStringCapture
 import com.vayunmathur.library.ui.darkColorScheme
 
 private val LogicDark =
@@ -34,5 +35,7 @@ private val LogicDark =
 
 @Composable
 fun LogicGateTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = LogicDark, content = content)
+    MaterialTheme(colorScheme = LogicDark) {
+        PreviewStringCapture(content)
+    }
 }

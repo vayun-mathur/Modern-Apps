@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="notification_channel_location_tracking_name">Suivi de la localisation</string>
-    <string name="contact_findfamily_id">Identifiant Trouver sa famille du contact</string>
     <string name="expiry_1_week">1 semaine</string>
     <plurals name="time_in_minutes">
         <item quantity="one">en %1$d minutes</item>
@@ -63,10 +62,8 @@
     <string name="yesterday">hier</string>
     <string name="section_location_sharing_requests">Demandes de partage de position</string>
     <string name="waypoint_name_blank_error">Le champ « Nom » ne peut pas être laissé vide</string>
-    <string name="your_findfamily_id">Votre identifiant Trouver sa famille</string>
     <string name="time_just_now">il y a un instant</string>
     <string name="expiry_1_hour">1 heure</string>
-    <string name="status_awaiting_request">Cette personne vous a demandé de lui indiquer où vous vous trouvez</string>
     <string name="expiry_time_label">Date d\'expiration</string>
     <string name="user_card_status">Mise à jour de %1$s\nÀ %2$s\n%3$s</string>
     <string name="time_very_soon">très bientôt</string>
@@ -96,8 +93,6 @@
     <string name="history_step_plus_10s">+10s</string>
     <string name="history_step_plus_1m">+1m</string>
     <string name="history_step_plus_5m">+5m</string>
-    <string name="status_cannot_share_self">Impossible de partager votre position avec vous-même</string>
-    <string name="status_already_sharing">Vous partagez déjà votre position avec cette personne</string>
     <string name="contact_name_label">Nom du contact</string>
     <string name="accept_location_request">Accepter la demande de localisation</string>
     <string name="request_location">Demander la localisation</string>
@@ -115,7 +110,6 @@
     <string name="uwb_status_unsupported">La fonction « Trouver à proximité » (UWB) n\'est pas prise en charge sur cet appareil.</string>
     <string name="uwb_status_failed">Échec de la recherche « À proximité » (UWB).</string>
     <string name="request_from">Demande de %1$s</string>
-    <string name="status_already_requested">Demande de partage déjà envoyée à cette personne</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Annuler</string>
     <string name="done">Terminer</string>

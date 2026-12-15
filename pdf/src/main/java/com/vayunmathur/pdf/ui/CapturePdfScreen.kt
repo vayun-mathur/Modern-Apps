@@ -161,41 +161,11 @@ fun CapturePdfScreen(
                             expanded = showScanOptions,
                             onDismissRequest = { showScanOptions = false },
                         ) {
-                            for (f in ScanFilter.entries) {
-                                val labelRes =
-                                    when (f) {
-                                        ScanFilter.NONE -> R.string.none
-                                        ScanFilter.GRAYSCALE -> R.string.scan_filter_grayscale
-                                        ScanFilter.BW -> R.string.scan_filter_bw
-                                        ScanFilter.CONTRAST -> R.string.scan_filter_contrast
-                                    }
-                                DropdownMenuItem(
-                                    leadingIcon = {
-                                        if (scanFilter == f) IconCheck()
-                                    },
-                                    text = {
-                                        Text(
-                                            stringResource(labelRes),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
-                                    onClick = { scanFilterName = f.name },
-                                )
-                            }
-                            HorizontalDivider()
-                            DropdownMenuItem(
-                                leadingIcon = {
-                                    if (addOcr) IconCheck()
-                                },
-                                text = {
-                                    Text(
-                                        stringResource(R.string.searchable_ocr),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
-                                onClick = { addOcr = !addOcr },
+                            ScanOptionsMenuItems(
+                                scanFilter = scanFilter,
+                                addOcr = addOcr,
+                                onSelectFilter = { scanFilterName = it.name },
+                                onToggleOcr = { addOcr = !addOcr },
                             )
                         }
                     }
@@ -275,4 +245,50 @@ fun CapturePdfScreen(
             MainCaptureArea(Modifier.padding(padding).fillMaxSize())
         }
     }
+}
+
+/** Menu items for the capture scan-options dropdown (filter choice + searchable OCR). */
+@Composable
+internal fun ScanOptionsMenuItems(
+    scanFilter: ScanFilter,
+    addOcr: Boolean,
+    onSelectFilter: (ScanFilter) -> Unit,
+    onToggleOcr: () -> Unit,
+) {
+    for (f in ScanFilter.entries) {
+        val labelRes =
+            when (f) {
+                ScanFilter.NONE -> R.string.none
+                ScanFilter.GRAYSCALE -> R.string.scan_filter_grayscale
+                ScanFilter.BW -> R.string.scan_filter_bw
+                ScanFilter.CONTRAST -> R.string.scan_filter_contrast
+            }
+        DropdownMenuItem(
+            leadingIcon = {
+                if (scanFilter == f) IconCheck()
+            },
+            text = {
+                Text(
+                    stringResource(labelRes),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            onClick = { onSelectFilter(f) },
+        )
+    }
+    HorizontalDivider()
+    DropdownMenuItem(
+        leadingIcon = {
+            if (addOcr) IconCheck()
+        },
+        text = {
+            Text(
+                stringResource(R.string.searchable_ocr),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        onClick = onToggleOcr,
+    )
 }

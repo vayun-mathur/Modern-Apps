@@ -142,7 +142,7 @@ internal fun CurrencyDropdown(
 }
 
 @Composable
-private fun CurrencyPickerMenuContent(
+internal fun CurrencyPickerMenuContent(
     units: List<UnitDef>,
     selectedToken: String,
     query: String,
@@ -151,6 +151,7 @@ private fun CurrencyPickerMenuContent(
     listMaxHeight: Dp,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
+    nowMillis: Long = Clock.System.now().toEpochMilliseconds(),
 ) {
     val focusManager = LocalFocusManager.current
     val filteredUnits = remember(units, query) { CurrencySearch.filter(units, query) }
@@ -198,7 +199,7 @@ private fun CurrencyPickerMenuContent(
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
     if (updatedAtMillis != null) {
-        RatesUpdatedHeader(updatedAtMillis = updatedAtMillis)
+        RatesUpdatedHeader(updatedAtMillis = updatedAtMillis, nowMillis = nowMillis)
     }
 
     if (filteredUnits.isEmpty()) {
@@ -238,15 +239,18 @@ private fun CurrencyPickerMenuContent(
 }
 
 @Composable
-private fun RatesUpdatedHeader(updatedAtMillis: Long) {
+private fun RatesUpdatedHeader(
+    updatedAtMillis: Long,
+    nowMillis: Long = Clock.System.now().toEpochMilliseconds(),
+) {
     val is24Hour = rememberIs24Hour()
     val todayLabel = stringResource(R.string.today)
     val yesterdayLabel = stringResource(R.string.currency_yesterday)
     val formatted =
-        remember(updatedAtMillis, is24Hour, todayLabel, yesterdayLabel) {
+        remember(updatedAtMillis, nowMillis, is24Hour, todayLabel, yesterdayLabel) {
             formatCurrencyUpdatedTimestamp(
                 updatedAtMillis = updatedAtMillis,
-                nowMillis = Clock.System.now().toEpochMilliseconds(),
+                nowMillis = nowMillis,
                 todayLabel = todayLabel,
                 yesterdayLabel = yesterdayLabel,
                 is24Hour = is24Hour,

@@ -184,9 +184,9 @@ private const val PORTRAIT_SCREENSHOT_RATIO = 9f / 16f
 
 /** Summary always, full description behind a toggle — most of them are very long. */
 @Composable
-internal fun AppDetailDescription(app: UnifiedApp) {
+internal fun AppDetailDescription(app: UnifiedApp, initialExpanded: Boolean = false) {
     if (app.summary.isBlank() && app.description.isBlank()) return
-    var expanded by rememberSaveable(app.packageName) { mutableStateOf(false) }
+    var expanded by rememberSaveable(app.packageName, initialExpanded) { mutableStateOf(initialExpanded) }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),

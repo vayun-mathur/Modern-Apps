@@ -134,7 +134,7 @@ fun SnippetEditDialog(
 
 /** Single-choice dialog over "All languages" plus every [Language]; value is the language name or null. */
 @Composable
-private fun LanguageChoiceDialog(
+internal fun LanguageChoiceDialog(
     selected: String?,
     onSelect: (String?) -> Unit,
     onDismiss: () -> Unit,

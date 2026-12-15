@@ -50,10 +50,14 @@ data class PinSetupActions(
  * typo cannot lock the parent out of their own controls.
  */
 @Composable
-fun PinSetupScreen(actions: PinSetupActions) {
+fun PinSetupScreen(
+    actions: PinSetupActions,
+    initialFirst: String = "",
+    initialSecond: String = "",
+) {
     // Deliberately remember, never rememberSaveable: entered PIN digits must never persist to SavedState.
-    var first by remember { mutableStateOf("") }
-    var second by remember { mutableStateOf("") }
+    var first by remember { mutableStateOf(initialFirst) }
+    var second by remember { mutableStateOf(initialSecond) }
     val mismatch = second.isNotEmpty() && first != second
     val ready = first.length >= SETUP_MIN_LENGTH && first == second
     val focusManager = LocalFocusManager.current

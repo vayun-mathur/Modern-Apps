@@ -2,63 +2,86 @@
     <!-- App name: launcher label (AndroidManifest), top bars in ShareSendPage/ShareLoadingScreen, Share action in done notification. 'Share' = send files nearby. -->
     <string name="app_name">Share</string>
     <!-- Direct Share shortcut label in ShareShortcuts.publish; shown in the system share-sheet direct-share row. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Direct Share dynamic shortcut label rendered by Android system share sheet -->
     <string name="share_direct_shortcut_label">Nearby device</string>
 
     <!-- Foreground service -->
     <!-- Foreground-service notification channel name in ShareTransferService; the receiving service channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name rendered by Android system Settings -->
     <string name="share_notification_channel_name">Receiving</string>
     <!-- Channel description in ShareTransferService; explains the ready-to-receive foreground notification. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description rendered by Android system Settings -->
     <string name="share_notification_channel_desc">Shown while ready to receive</string>
     <!-- Foreground notification title in ShareTransferService when receiving, not sending. -->
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification title rendered by Android system shade -->
     <string name="share_notification_title_receiving">Ready to receive</string>
     <!-- Foreground notification title in ShareTransferService when sending files. -->
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification title rendered by Android system shade -->
     <string name="share_notification_title_sending">Sending files</string>
     <!-- Foreground notification body in ShareTransferService when receiving. 'Visible' = discoverable by nearby devices, not on screen. -->
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification body rendered by Android system shade -->
     <string name="share_notification_text">Visible to nearby devices</string>
     <!-- Foreground notification body in ShareTransferService while a transfer is sending. -->
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification body rendered by Android system shade -->
     <string name="share_notification_text_sending">Transfer in progress</string>
     <!-- Foreground notification action in ShareTransferService. 'Turn off' = disable receiving/stop the service, not power off the device. -->
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification action rendered by Android system shade -->
     <string name="share_notification_action_stop">Turn off</string>
 
     <!-- Transfer notifications -->
     <!-- Notification channel name in ShareReceiveNotifier for incoming transfer requests. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name rendered by Android system Settings -->
     <string name="share_channel_requests_name">Transfer requests</string>
     <!-- Notification channel description in ShareReceiveNotifier; a nearby device wants to send files here. 'Send' = transfer to this device. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description rendered by Android system Settings -->
     <string name="share_channel_requests_desc">A nearby device wants to send you files</string>
     <!-- Notification channel name in ShareReceiveNotifier for transfer progress and results. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name rendered by Android system Settings -->
     <string name="share_channel_transfers_name">Transfers</string>
     <!-- Notification channel description in ShareReceiveNotifier; progress and results of nearby transfers. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description rendered by Android system Settings -->
     <string name="share_channel_transfers_desc">Progress and results of nearby file transfers</string>
     <!-- Incoming-request notification body in ShareReceiveNotifier; %1$d = file count from the sender. 'Send' = transfer to this device. -->
+    <!-- STRING SCREENSHOT EXCEPTION: incoming-transfer notification body rendered by Android system shade -->
     <plurals name="share_wants_to_send">
         <item quantity="one">Wants to send %1$d file</item>
         <item quantity="other">Wants to send %1$d files</item>
     </plurals>
     <!-- Incoming-request notification body in ShareReceiveNotifier when the file count is unknown (text/link announcement). -->
+    <!-- STRING SCREENSHOT EXCEPTION: incoming-transfer notification body rendered by Android system shade -->
     <string name="share_wants_to_send_unknown">Wants to send you something</string>
     <!-- Accept action on the incoming-transfer request notification in ShareReceiveNotifier; accept = receive the files, not accept terms. -->
+    <!-- STRING SCREENSHOT EXCEPTION: incoming-transfer notification action rendered by Android system shade -->
     <string name="share_accept">Accept</string>
     <!-- Decline action on the incoming-transfer request notification in ShareReceiveNotifier; decline = refuse the incoming transfer. -->
+    <!-- STRING SCREENSHOT EXCEPTION: incoming-transfer notification action rendered by Android system shade -->
     <string name="share_decline">Decline</string>
     <!-- Receiving progress notification body in ShareReceiveNotifier while files arrive. -->
+    <!-- STRING SCREENSHOT EXCEPTION: receiving-progress notification body rendered by Android system shade -->
     <string name="share_receiving">Receiving…</string>
     <!-- Receiving progress subtext in ShareReceiveNotifier; %1$d KB received of %2$d KB total. -->
+    <!-- STRING SCREENSHOT EXCEPTION: receiving-progress notification subtext rendered by Android system shade -->
     <string name="share_progress_kb">%1$d KB / %2$d KB</string>
     <!-- Done notification body in ShareReceiveNotifier; %1$d = number of files received. -->
+    <!-- STRING SCREENSHOT EXCEPTION: completed-transfer notification body rendered by Android system shade -->
     <plurals name="share_received_count">
         <item quantity="one">Received %1$d file</item>
         <item quantity="other">Received %1$d files</item>
     </plurals>
     <!-- Failure notification title/body in ShareReceiveNotifier when an incoming transfer fails. -->
+    <!-- STRING SCREENSHOT EXCEPTION: failed-transfer notification title/body rendered by Android system shade -->
     <string name="share_transfer_failed">Transfer failed</string>
     <!-- System chooser title in ShareReceiveNotifier for sharing received files onward. 'Share' = send via another app, not the nearby transfer itself. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android system Intent.createChooser title -->
     <string name="share_received_chooser">Share received file</string>
     <!-- Toast in ShareSaveActivity after saving copies; %1$d = files saved. 'Save' = write a copy to user-chosen storage. -->
+    <!-- STRING SCREENSHOT EXCEPTION: system Toast in headless ShareSaveActivity trampoline with no Compose UI -->
     <plurals name="share_save_succeeded">
         <item quantity="one">Saved %1$d file</item>
         <item quantity="other">Saved %1$d files</item>
     </plurals>
     <!-- Toast in ShareSaveActivity when saving copies fails; %1$d = files not saved. 'Save' = write a copy to storage. -->
+    <!-- STRING SCREENSHOT EXCEPTION: system Toast in headless ShareSaveActivity trampoline with no Compose UI -->
     <plurals name="share_save_failed">
         <item quantity="one">Could not save %1$d file</item>
         <item quantity="other">Could not save %1$d files</item>
@@ -66,12 +89,15 @@
 
     <!-- Quick Settings tile -->
     <!-- Quick Settings tile label (AndroidManifest service label). 'Nearby Share' = the nearby receive/send feature name. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest Quick Settings tile service label rendered by system shade -->
     <string name="share_tile_label">Nearby Share</string>
     <!-- Quick Settings tile subtitle in ShareReceiveTileService when notification permission is missing. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Quick Settings tile subtitle rendered by Android system shade -->
     <string name="share_tile_no_permission">Needs notification permission</string>
 
     <!-- Send screen -->
     <!-- Permission-gate title in MainActivity (AppPermissionsGate); lists Bluetooth, Wi-Fi and notifications to allow. -->
+    <!-- STRING SCREENSHOT EXCEPTION: passed to AppPermissionsSpec.title which AppPermissionsGate ignores (never rendered in Compose UI) -->
     <string name="share_permission_rationale">Allow Bluetooth, Wi-Fi, and notifications</string>
     <!-- Section heading in ShareSendContent above the discovered-device list. -->
     <string name="share_nearby_devices">Nearby devices</string>
@@ -150,10 +176,12 @@
     <!-- Button in TransferCard Completed state (onDisconnect). 'Done' = finished; closes the card. -->
     <string name="done">Done</string>
     <!-- Quick Settings tile subtitle in ShareReceiveTileService when receiving is disabled. 'Off' = switched off, not away. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Quick Settings tile subtitle rendered by Android system shade -->
     <string name="off">Off</string>
     <!-- Button in SharePopupContent permission prompt. 'Grant' = allow the requested permission. -->
     <string name="permission_grant">Grant</string>
     <!-- Notification action in the ShareReceiveNotifier done notification. 'Save' = save a copy of received files to storage, not bookmark. -->
+    <!-- STRING SCREENSHOT EXCEPTION: completed-transfer notification action rendered by Android system shade -->
     <string name="save">Save</string>
     <!-- Button in ShareSendContent (stopScan). 'Stop' = stop scanning for devices. -->
     <string name="stop">Stop</string>

@@ -35,9 +35,10 @@ import com.vayunmathur.library.ui.Text
 @Composable
 fun HealthConnectRequiredPage(
     availability: HealthConnectAvailability,
+    initialInstallFailed: Boolean = false,
     onInstall: () -> Boolean,
 ) {
-    var installFailed by rememberSaveable { mutableStateOf(false) }
+    var installFailed by rememberSaveable { mutableStateOf(initialInstallFailed) }
     val updating = availability == HealthConnectAvailability.UPDATE_REQUIRED
     SetupScaffold(
         title = stringResource(

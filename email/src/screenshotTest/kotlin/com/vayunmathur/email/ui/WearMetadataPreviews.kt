@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.library.ui.PreviewStringCapture
 import com.vayunmathur.library.wearlink.email.WearEmailMessage
 
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"
@@ -70,7 +71,9 @@ class WearMetadataPreviews {
 
 @Composable
 private fun RoundPreview(content: @Composable () -> Unit) {
-    MaterialTheme {
-        Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colors.background)) { content() }
+    PreviewStringCapture {
+        MaterialTheme {
+            Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colors.background)) { content() }
+        }
     }
 }

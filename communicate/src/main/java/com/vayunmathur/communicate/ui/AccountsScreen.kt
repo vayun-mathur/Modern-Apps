@@ -63,6 +63,79 @@ fun AccountsScreen(
         }
     }
 
+    val sigAccount = if (com.vayunmathur.communicate.data.signal.SignalFeature.enabled) {
+        rememberSignalAccount()
+    } else {
+        null
+    }
+    val rcsStatusText = if (com.vayunmathur.communicate.data.rcs.RcsFeature.enabled) {
+        rememberRcsStatusText()
+    } else {
+        null
+    }
+
+    AccountsContent(
+        gvSignedIn = signedIn,
+        gvNumber = number,
+        onBack = onBack,
+        onGvSignIn = onSignIn,
+        onGvSignOut = {
+            scope.launch {
+                session.signOut()
+                AppMessages.show(signedOutMessage)
+            }
+        },
+        showSignal = sigAccount != null,
+        signalSignedIn = sigAccount?.signedIn == true,
+        signalNumber = sigAccount?.number,
+        onRegisterSignal = onRegisterSignal,
+        onSignOutSignal = {
+            scope.launch {
+                sigAccount?.signOut()
+                AppMessages.show("Signed out of Signal")
+            }
+        },
+        showRcs = rcsStatusText != null,
+        rcsStatusText = rcsStatusText.orEmpty(),
+        onShowRcsStatus = onShowRcsStatus,
+        showWhatsApp = com.vayunmathur.communicate.data.whatsapp.WhatsAppFeature.enabled,
+        waSignedIn = waSignedIn,
+        waNumber = waNumber,
+        onRegisterWhatsApp = onRegisterWhatsApp,
+        onSignOutWhatsApp = {
+            scope.launch {
+                waAccount.signOut()
+                AppMessages.show("Signed out of WhatsApp")
+            }
+        },
+        onImportBackup = onImportBackup,
+        onOpenSettings = onOpenSettings,
+    )
+}
+
+@Composable
+internal fun AccountsContent(
+    gvSignedIn: Boolean,
+    gvNumber: String?,
+    onBack: () -> Unit,
+    onGvSignIn: () -> Unit,
+    onGvSignOut: () -> Unit,
+    showSignal: Boolean,
+    signalSignedIn: Boolean,
+    signalNumber: String?,
+    onRegisterSignal: () -> Unit,
+    onSignOutSignal: () -> Unit,
+    showRcs: Boolean,
+    rcsStatusText: String,
+    onShowRcsStatus: () -> Unit,
+    showWhatsApp: Boolean,
+    waSignedIn: Boolean,
+    waNumber: String?,
+    onRegisterWhatsApp: () -> Unit,
+    onSignOutWhatsApp: () -> Unit,
+    onImportBackup: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     DetailScaffold(
         title = stringResource(R.string.accounts_title),
         onNavigateBack = onBack,
@@ -95,8 +168,8 @@ fun AccountsScreen(
                     },
                     supportingContent = {
                         Text(
-                            if (signedIn) {
-                                number ?: stringResource(R.string.gv_number_unknown)
+                            if (gvSignedIn) {
+                                gvNumber ?: stringResource(R.string.gv_number_unknown)
                             } else {
                                 stringResource(R.string.gv_not_signed_in)
                             },
@@ -111,20 +184,15 @@ fun AccountsScreen(
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (signedIn) {
+                    if (gvSignedIn) {
                         OutlinedButton(
-                            onClick = {
-                                scope.launch {
-                                    session.signOut()
-                                    AppMessages.show(signedOutMessage)
-                                }
-                            },
+                            onClick = onGvSignOut,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(stringResource(R.string.gv_sign_out))
                         }
                     } else {
-                        Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = onGvSignIn, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.gv_sign_in))
                         }
                     }
@@ -133,10 +201,7 @@ fun AccountsScreen(
         }
 
         // Signal primary line (dev-only; hidden in the release variant).
-        if (com.vayunmathur.communicate.data.signal.SignalFeature.enabled) {
-            val sigAccount = rememberSignalAccount()
-            val sigSignedIn = sigAccount.signedIn
-            val sigNumber = sigAccount.number
+        if (showSignal) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(bottom = 8.dp)) {
                     ListItem(
@@ -151,7 +216,7 @@ fun AccountsScreen(
                         },
                         supportingContent = {
                             Text(
-                                if (sigSignedIn) (sigNumber ?: "Registered") else "Not registered",
+                                if (signalSignedIn) (signalNumber ?: "Registered") else "Not registered",
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -161,14 +226,9 @@ fun AccountsScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (sigSignedIn) {
+                        if (signalSignedIn) {
                             OutlinedButton(
-                                onClick = {
-                                    scope.launch {
-                                        sigAccount.signOut()
-                                        AppMessages.show("Signed out of Signal")
-                                    }
-                                },
+                                onClick = onSignOutSignal,
                                 modifier = Modifier.fillMaxWidth(),
                             ) { Text(stringResource(R.string.gv_sign_out)) }
                         } else {
@@ -182,8 +242,7 @@ fun AccountsScreen(
         }
 
         // RCS single-registration line (dev-only; hidden in the release variant).
-        if (com.vayunmathur.communicate.data.rcs.RcsFeature.enabled) {
-            val rcsStatusText = rememberRcsStatusText()
+        if (showRcs) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(bottom = 8.dp)) {
                     ListItem(
@@ -217,7 +276,7 @@ fun AccountsScreen(
         }
 
         // WhatsApp primary line (dev-only; hidden in the release variant).
-        if (com.vayunmathur.communicate.data.whatsapp.WhatsAppFeature.enabled) {
+        if (showWhatsApp) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(bottom = 8.dp)) {
                     ListItem(
@@ -244,12 +303,7 @@ fun AccountsScreen(
                     ) {
                         if (waSignedIn) {
                             OutlinedButton(
-                                onClick = {
-                                    scope.launch {
-                                        waAccount.signOut()
-                                        AppMessages.show("Signed out of WhatsApp")
-                                    }
-                                },
+                                onClick = onSignOutWhatsApp,
                                 modifier = Modifier.fillMaxWidth(),
                             ) { Text(stringResource(R.string.gv_sign_out)) }
                         } else {

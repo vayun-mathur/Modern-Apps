@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -112,31 +113,7 @@ class AudioPreviewActivity : ComponentActivity() {
 
         setContent {
             DynamicTheme {
-                val dismissLabel = stringResource(R.string.a11y_dismiss)
-                // Full-screen scrim; tapping outside the card dismisses (the activity window
-                // is translucent, so the launching app shows through).
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClickLabel = dismissLabel,
-                            ) { finish() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    // Swallow taps on the card so they don't dismiss.
-                    Box(
-                        modifier =
-                            Modifier.clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {},
-                    ) {
-                        PreviewCard(exo, uri, initialTitle) { finish() }
-                    }
-                }
+                PreviewCard(exo, uri, initialTitle) { finish() }
             }
         }
     }
@@ -241,23 +218,74 @@ private fun PreviewCard(
         }
     }
 
-    Card(modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(24.dp)) {
-        Column(Modifier.padding(20.dp)) {
-            PreviewHeaderRow(title = title, playbackFailed = playbackFailed, onClose = onClose)
-            PreviewSliderAndControls(
-                player = player,
-                isPlaying = isPlaying,
-                duration = duration,
-                position = position,
-                onScrub = {
-                    scrubbing = true
-                    position = it
-                },
-                onScrubFinished = {
-                    player.seekTo(position.toLong())
-                    scrubbing = false
-                },
-            )
+    AudioPreviewOverlay(
+        title = title,
+        isPlaying = isPlaying,
+        duration = duration,
+        position = position,
+        playbackFailed = playbackFailed,
+        onScrub = {
+            scrubbing = true
+            position = it
+        },
+        onScrubFinished = {
+            player.seekTo(position.toLong())
+            scrubbing = false
+        },
+        onTogglePlayPause = { togglePreviewPlayback(player) },
+        onClose = onClose,
+    )
+}
+
+@Composable
+internal fun AudioPreviewOverlay(
+    title: String,
+    isPlaying: Boolean,
+    duration: Long,
+    position: Float,
+    playbackFailed: Boolean,
+    onScrub: (Float) -> Unit,
+    onScrubFinished: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val inspectMode = LocalInspectionMode.current
+    val dismissLabel = stringResource(R.string.a11y_dismiss)
+    // Full-screen scrim; tapping outside the card dismisses (the activity window
+    // is translucent, so the launching app shows through).
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClickLabel = dismissLabel,
+                ) { onClose() }
+                .then(if (inspectMode) Modifier.semantics { contentDescription = dismissLabel } else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Swallow taps on the card so they don't dismiss.
+        Box(
+            modifier =
+                Modifier.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) {},
+        ) {
+            Card(modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(24.dp)) {
+                Column(Modifier.padding(20.dp)) {
+                    PreviewHeaderRow(title = title, playbackFailed = playbackFailed, onClose = onClose)
+                    PreviewSliderAndControls(
+                        isPlaying = isPlaying,
+                        duration = duration,
+                        position = position,
+                        onScrub = onScrub,
+                        onScrubFinished = onScrubFinished,
+                        onTogglePlayPause = onTogglePlayPause,
+                    )
+                }
+            }
         }
     }
 }
@@ -294,12 +322,12 @@ private fun PreviewHeaderRow(
 
 @Composable
 private fun PreviewSliderAndControls(
-    player: ExoPlayer,
     isPlaying: Boolean,
     duration: Long,
     position: Float,
     onScrub: (Float) -> Unit,
     onScrubFinished: () -> Unit,
+    onTogglePlayPause: () -> Unit,
 ) {
     val resources = LocalResources.current
     val seekBarDescription = stringResource(R.string.a11y_seek_bar)
@@ -322,7 +350,7 @@ private fun PreviewSliderAndControls(
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(formatDuration(position.toLong()), style = MaterialTheme.typography.bodySmall)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            IconButton(onClick = { togglePreviewPlayback(player) }) {
+            IconButton(onClick = onTogglePlayPause) {
                 if (isPlaying) IconPause() else IconPlay()
             }
         }

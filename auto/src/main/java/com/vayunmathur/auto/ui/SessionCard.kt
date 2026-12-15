@@ -24,6 +24,7 @@ import kotlin.time.Duration.Companion.seconds
 fun SessionCard(
     session: SessionSnapshot,
     modifier: Modifier = Modifier,
+    nowMillis: Long? = null,
 ) {
     val videoLine =
         session.video?.let {
@@ -70,7 +71,7 @@ fun SessionCard(
                 stringResource(R.string.session_rates),
                 stringResource(R.string.session_rates_value, session.encodedFps, session.ackFps),
             )
-            AckAgeRow(lastAckAt = session.lastAckAt)
+            AckAgeRow(lastAckAt = session.lastAckAt, nowMillis = nowMillis)
             SessionStatRow(
                 stringResource(R.string.session_ack_seq),
                 session.lastAckSeq?.let {
@@ -97,7 +98,7 @@ fun SessionCard(
                     },
                 ),
             )
-            SessionElapsedRow(sessionStartedAt = session.sessionStartedAt)
+            SessionElapsedRow(sessionStartedAt = session.sessionStartedAt, nowMillis = nowMillis)
             NowPlayingRow(nowPlaying = session.nowPlaying)
             MessagingRow(
                 threads = session.threadsPosted,
@@ -163,7 +164,7 @@ private fun AudioFocusState.describe(): String =
  * the frame/ack counts above.
  */
 @Composable
-private fun InputRow(
+internal fun InputRow(
     touches: Long,
     keys: Long,
     scrolls: Long,
@@ -193,7 +194,7 @@ private fun InputRow(
  * What the on-device media session is playing: track, artist, playback state.
  */
 @Composable
-private fun NowPlayingRow(nowPlaying: NowPlayingInfo?) {
+internal fun NowPlayingRow(nowPlaying: NowPlayingInfo?) {
     if (nowPlaying == null) {
         SessionStatRow(
             stringResource(R.string.session_now_playing),
@@ -221,7 +222,7 @@ private fun NowPlayingRow(nowPlaying: NowPlayingInfo?) {
  * What ch14 did this session: thread snapshots, message bodies, head-unit replies.
  */
 @Composable
-private fun MessagingRow(
+internal fun MessagingRow(
     threads: Long,
     messages: Long,
     replies: Long,
@@ -245,7 +246,7 @@ private fun MessagingRow(
  * expired notice at zero.
  */
 @Composable
-private fun CredentialRow(daysLeft: Long?) {
+internal fun CredentialRow(daysLeft: Long?) {
     if (daysLeft == null) {
         SessionStatRow(
             stringResource(R.string.session_credential),
@@ -289,9 +290,9 @@ private fun CredentialRow(daysLeft: Long?) {
  * timestamp; a dash while no ack has arrived.
  */
 @Composable
-private fun AckAgeRow(lastAckAt: Long?) {
+private fun AckAgeRow(lastAckAt: Long?, nowMillis: Long? = null) {
     val now = rememberClock(1.seconds)
-    val tick = now()
+    val tick = nowMillis ?: now()
     if (lastAckAt == null) {
         SessionStatRow(
             stringResource(R.string.session_ack_age),
@@ -318,9 +319,9 @@ private fun formatAge(millis: Long): String {
 
 /** Live mm:ss counter since the session became active; a dash when there is no session. */
 @Composable
-private fun SessionElapsedRow(sessionStartedAt: Long?) {
+private fun SessionElapsedRow(sessionStartedAt: Long?, nowMillis: Long? = null) {
     val now = rememberClock(1.seconds)
-    val tick = now()
+    val tick = nowMillis ?: now()
     val elapsed =
         sessionStartedAt?.let { formatElapsed(tick - it) }
             ?: stringResource(R.string.session_value_none)

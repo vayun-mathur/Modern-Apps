@@ -77,8 +77,10 @@ fun NowPlayingScreen(
     modifier: Modifier = Modifier,
     /** Set false when a stacked [TransportOverlay] below already renders the seek row. */
     showProgress: Boolean = true,
+    /** Optional pre-decoded artwork override (used by screenshot previews without a network proxy). */
+    initialCover: ImageBitmap? = null,
 ) {
-    val cover = rememberArtwork(nowPlaying.artworkResourceId, artwork)
+    val cover = initialCover ?: rememberArtwork(nowPlaying.artworkResourceId, artwork)
     val hasLyrics = nowPlaying.lyrics.isNotEmpty() || nowPlaying.plainLyrics.isNotEmpty()
 
     Row(

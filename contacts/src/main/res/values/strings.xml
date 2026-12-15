@@ -12,6 +12,7 @@
     <string name="contact_photo_description"><xliff:g id="contact_name" example="John Doe">%1$s</xliff:g> photo</string>
 
     <!-- Contact details and list: action and chooser title to share one contact (person entry) as a VCF file. -->
+    <!-- STRING SCREENSHOT EXCEPTION: OS Intent.createChooser title -->
     <string name="share_contact">Share Contact</string>
 
     <!-- Contact details About section header. %1$s is the person first name; About means information about them. -->
@@ -24,6 +25,7 @@
     <string name="ringtone">Ringtone</string>
 
     <!-- Contact details: title of the system picker to choose a ringtone (sound) for this contact. -->
+    <!-- STRING SCREENSHOT EXCEPTION: OS RingtoneManager picker title -->
     <string name="select_ringtone">Select ringtone</string>
 
     <!-- Contact list: header above starred contacts. Favorites means favourite people, noun. -->

@@ -45,6 +45,8 @@ fun LayersSheet(
     onSafetyChange: (Boolean) -> Unit,
     transitEnabled: Boolean,
     onTransitChange: (Boolean) -> Unit,
+    showSatellite: Boolean = SatelliteSource.available,
+    safetyAvailable: Boolean = SafetyLayersSource.available,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -70,7 +72,7 @@ fun LayersSheet(
             )
 
             // Satellite — only when a tile source is hosted.
-            if (SatelliteSource.available) {
+            if (showSatellite) {
                 SettingsSwitchRow(
                     title = stringResource(R.string.layer_satellite),
                     supportingText = stringResource(R.string.layer_satellite_desc),
@@ -96,12 +98,12 @@ fun LayersSheet(
             SettingsSwitchRow(
                 title = stringResource(R.string.layer_safety),
                 supportingText = stringResource(
-                    if (SafetyLayersSource.available) R.string.layer_safety_desc
+                    if (safetyAvailable) R.string.layer_safety_desc
                     else R.string.layer_safety_unavailable
                 ),
-                checked = safetyEnabled && SafetyLayersSource.available,
+                checked = safetyEnabled && safetyAvailable,
                 onCheckedChange = onSafetyChange,
-                enabled = SafetyLayersSource.available,
+                enabled = safetyAvailable,
                 leadingContent = { IconShield() },
             )
         }

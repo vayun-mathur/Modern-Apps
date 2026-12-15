@@ -60,13 +60,16 @@ internal fun NewMessagePicker(
     onDismiss: () -> Unit,
     onCompose: (LineChoice, String) -> Unit,
     onCreateGroup: (LineChoice, String, List<String>, Boolean) -> Unit,
+    initialGroupMode: Boolean = false,
+    initialEncryptedGroup: Boolean = false,
+    forceEncryptedGroupOption: Boolean = false,
 ) {
     val context = LocalContext.current
     val region = remember { deviceRegion(context) }
     var query by rememberSaveable { mutableStateOf("") }
-    var groupMode by rememberSaveable { mutableStateOf(false) }
+    var groupMode by rememberSaveable { mutableStateOf(initialGroupMode) }
     var groupName by rememberSaveable { mutableStateOf("") }
-    var encryptedGroup by rememberSaveable { mutableStateOf(false) }
+    var encryptedGroup by rememberSaveable { mutableStateOf(initialEncryptedGroup) }
     // Selected recipients for group mode, keyed by phone number (value = display label).
     val selectedContacts = remember { mutableStateListOf<Pair<String, String>>() }
     // Lines that support group chats: WhatsApp, Signal, RCS, and SIM (MMS). GV is 1:1 only.
@@ -146,8 +149,10 @@ internal fun NewMessagePicker(
                     // Closed-loop MLS encryption, RCS groups only (dev-gated,
                     // needs the native library present).
                     if (selected?.category == CommunicateLine.Rcs &&
-                        com.vayunmathur.communicate.data.rcs.RcsFeature.enabled &&
-                        isRcsMlsAvailable()
+                        (
+                            forceEncryptedGroupOption ||
+                                (com.vayunmathur.communicate.data.rcs.RcsFeature.enabled && isRcsMlsAvailable())
+                            )
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

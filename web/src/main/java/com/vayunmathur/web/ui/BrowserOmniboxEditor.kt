@@ -65,7 +65,32 @@ internal fun OmniboxEditor(
     onNavigate: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val currentDraft = viewModel.searchDraft
+    OmniboxEditorContent(
+        currentDraft = viewModel.searchDraft,
+        onDraftChange = { viewModel.searchDraft = it },
+        searchEngine = viewModel.searchEngine,
+        searchBarAtBottom = viewModel.searchBarAtBottom,
+        bookmarks = bookmarks,
+        history = history,
+        searchFocusRequester = searchFocusRequester,
+        onNavigate = onNavigate,
+        onDismiss = onDismiss,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun OmniboxEditorContent(
+    currentDraft: String,
+    onDraftChange: (String) -> Unit,
+    searchEngine: SearchEngine,
+    searchBarAtBottom: Boolean,
+    bookmarks: List<com.vayunmathur.web.data.Bookmark>,
+    history: List<com.vayunmathur.web.data.HistoryEntry>,
+    searchFocusRequester: FocusRequester,
+    onNavigate: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val filteredBookmarks = remember(currentDraft, bookmarks) {
         if (currentDraft.isBlank()) bookmarks.take(5)
         else bookmarks.filter { it.url.contains(currentDraft, true) || it.title.contains(currentDraft, true) }.take(8)
@@ -76,18 +101,18 @@ internal fun OmniboxEditor(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val effectiveAtBottom = viewModel.searchBarAtBottom && maxHeight >= 480.dp
+        val effectiveAtBottom = searchBarAtBottom && maxHeight >= 480.dp
         // Local field state, keyed once: re-creating TextFieldValue on every
         // keystroke (remember(searchDraft)) pinned the cursor to the end and
         // reset the internal scroll offset, so mid-URL edits were impossible
         // and dragging the cursor left never scrolled. External changes
         // (tab switch) still reset via the LaunchedEffect below.
         var fieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-            mutableStateOf(TextFieldValue(viewModel.searchDraft, TextRange(viewModel.searchDraft.length)))
+            mutableStateOf(TextFieldValue(currentDraft, TextRange(currentDraft.length)))
         }
-        LaunchedEffect(viewModel.searchDraft) {
-            if (viewModel.searchDraft != fieldValue.text) {
-                fieldValue = TextFieldValue(viewModel.searchDraft, TextRange(viewModel.searchDraft.length))
+        LaunchedEffect(currentDraft) {
+            if (currentDraft != fieldValue.text) {
+                fieldValue = TextFieldValue(currentDraft, TextRange(currentDraft.length))
             }
         }
         val omniboxField: @Composable (Modifier) -> Unit = { fieldModifier ->
@@ -95,7 +120,7 @@ internal fun OmniboxEditor(
                 value = fieldValue,
                 onValueChange = {
                     fieldValue = it
-                    viewModel.searchDraft = it.text
+                    onDraftChange(it.text)
                 },
                 modifier = fieldModifier
                     .focusRequester(searchFocusRequester)
@@ -112,7 +137,7 @@ internal fun OmniboxEditor(
                 textStyle = MaterialTheme.typography.bodyMedium,
                 placeholder = {
                     Text(
-                        stringResource(R.string.search_with_engine_or_enter_address, SearchEngine.effective(viewModel.searchEngine).displayName),
+                        stringResource(R.string.search_with_engine_or_enter_address, SearchEngine.effective(searchEngine).displayName),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -125,7 +150,7 @@ internal fun OmniboxEditor(
                         IconButton(
                             onClick = {
                                 fieldValue = TextFieldValue("")
-                                viewModel.searchDraft = ""
+                                onDraftChange("")
                             },
                             modifier = Modifier.semantics { contentDescription = clearDesc },
                         ) { IconClose() }
@@ -157,7 +182,7 @@ internal fun OmniboxEditor(
                 currentDraft = currentDraft,
                 filteredBookmarks = filteredBookmarks,
                 filteredHistory = filteredHistory,
-                searchEngine = viewModel.searchEngine,
+                searchEngine = searchEngine,
                 onNavigate = onNavigate,
                 paddingValues = paddingValues,
                 atBottom = effectiveAtBottom,

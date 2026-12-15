@@ -30,44 +30,56 @@ import com.vayunmathur.things.intents.PermissionsRationaleIntent
  * are ignored.
  */
 class PermissionsRationaleActivity : MaActivity() {
-    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     override fun Content() {
         val request = PermissionsRationaleIntent.parse(intent)
-        val bodyRes =
-            when (request.mode) {
-                PermissionsRationaleIntent.Mode.SHOW_RATIONALE -> R.string.permissions_rationale_body
-                PermissionsRationaleIntent.Mode.VIEW_USAGE -> R.string.permissions_rationale_usage_body
-            }
-        AppScaffold(
-            title = stringResource(R.string.permissions_rationale_title),
-            onNavigateBack = { finish() },
-        ) { padding ->
-            DesktopMaxWidthContainer(Modifier.padding(padding)) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
+        PermissionsRationaleContent(
+            mode = request.mode,
+            onDone = { finish() },
+        )
+    }
+}
+
+/** Stateless Health Connect permissions rationale and usage-disclosure content. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PermissionsRationaleContent(
+    mode: PermissionsRationaleIntent.Mode,
+    onDone: () -> Unit,
+) {
+    val bodyRes =
+        when (mode) {
+            PermissionsRationaleIntent.Mode.SHOW_RATIONALE -> R.string.permissions_rationale_body
+            PermissionsRationaleIntent.Mode.VIEW_USAGE -> R.string.permissions_rationale_usage_body
+        }
+    AppScaffold(
+        title = stringResource(R.string.permissions_rationale_title),
+        onNavigateBack = onDone,
+    ) { padding ->
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(
+                    stringResource(R.string.permissions_rationale_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    stringResource(bodyRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(onClick = onDone) {
                     Text(
-                        stringResource(R.string.permissions_rationale_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics { heading() },
+                        stringResource(R.string.permissions_rationale_done),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        stringResource(bodyRes),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Button(onClick = { finish() }) {
-                        Text(
-                            stringResource(R.string.permissions_rationale_done),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
             }
         }

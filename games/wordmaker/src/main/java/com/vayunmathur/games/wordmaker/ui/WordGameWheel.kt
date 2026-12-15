@@ -71,6 +71,7 @@ fun WordGameWheel(
     onLetterPositioned: (Int, Offset) -> Unit,
     sideBySide: Boolean = false,
     onWordFeedback: (WordFeedbackKind, String) -> Unit = { _, _ -> },
+    initialSelectedIndices: List<Int> = emptyList(),
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -142,6 +143,7 @@ fun WordGameWheel(
                     // Read in the word box's graphicsLayer, not here: reading the shake value
                     // in composition recomposed the whole wheel on every shake frame.
                     wordShakeTranslation = { wordShakeAnim.value },
+                    initialSelectedIndices = initialSelectedIndices,
                 )
             }
         }

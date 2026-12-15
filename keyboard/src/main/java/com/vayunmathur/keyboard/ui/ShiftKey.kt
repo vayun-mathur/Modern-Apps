@@ -20,10 +20,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.keyboard.R
@@ -72,7 +73,7 @@ fun RowScope.ShiftKey(
                 .height(height + KeyPadding * 2)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
-                    stateDescription = shiftStateDescription
+                    contentDescription = shiftStateDescription
                     onClick {
                         currentTick()
                         currentOnShift()
@@ -100,7 +101,9 @@ fun RowScope.ShiftKey(
                 .background(container),
         contentAlignment = Alignment.Center,
     ) {
-        IconShift(tint = content)
+        Box(modifier = Modifier.clearAndSetSemantics {}) {
+            IconShift(tint = content)
+        }
         if (shift == ShiftState.CAPS_LOCK) {
             Box(
                 Modifier

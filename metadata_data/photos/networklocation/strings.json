@@ -2,49 +2,135 @@
   "app_name": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [43, 47, 450, 74], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-status", "box": [43, 47, 450, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-loading", "box": [43, 47, 450, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-loading", "box": [43, 47, 450, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-setup-downloading", "box": [43, 47, 450, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-setup-download-failed", "box": [43, 47, 450, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-status-no-permission", "box": [43, 47, 450, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [43, 47, 450, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-status-stale-unnamed", "box": [43, 47, 450, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-status-geocoder-states", "box": [43, 47, 450, 74], "img_size": [1079, 2339]}
   ],
   "checking_databases": [
     {"shot": "phone/3.png", "preview": "3-loading", "box": [0, 168, 1079, 2171], "img_size": [1079, 2339]}
   ],
   "db_cell_label": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [42, 749, 995, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 1574, 995, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 1574, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-setup-downloading", "box": [42, 749, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-setup-download-failed", "box": [42, 749, 995, 53], "img_size": [1079, 2339]}
   ],
   "db_geocoder_label": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [42, 379, 995, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 813, 269, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 813, 269, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-setup-downloading", "box": [42, 379, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-setup-download-failed", "box": [42, 379, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [84, 917, 269, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-status-stale-unnamed", "box": [84, 632, 269, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-status-geocoder-states", "box": [84, 347, 269, 53], "img_size": [1079, 2339]}
   ],
   "db_wifi_label": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [42, 564, 995, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 1389, 995, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 1389, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-setup-downloading", "box": [42, 564, 807, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-setup-download-failed", "box": [42, 564, 825, 53], "img_size": [1079, 2339]}
+  ],
+  "distance_from_gps": [
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [358, 759, 243, 42], "img_size": [1079, 2339]}
   ],
   "download_databases": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [315, 971, 450, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-status", "box": [315, 1796, 450, 53], "img_size": [1079, 2339]}
   ],
+  "download_failed": [
+    {"shot": "translate/2.png", "preview": "91-setup-download-failed", "box": [42, 924, 280, 53], "img_size": [1079, 2339]}
+  ],
+  "download_start_failed": [
+    {"shot": "translate/2.png", "preview": "91-setup-download-failed", "box": [84, 2207, 706, 53], "img_size": [1079, 2339]}
+  ],
+  "downloading_over_wifi": [
+    {"shot": "translate/1.png", "preview": "90-setup-downloading", "box": [335, 971, 410, 53], "img_size": [1079, 2339]}
+  ],
+  "fix_accuracy": [
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [84, 474, 74, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-status-stale-unnamed", "box": [84, 474, 92, 42], "img_size": [1079, 2339]}
+  ],
+  "fix_age_hours": [
+    {"shot": "translate/5.png", "preview": "94-status-stale-unnamed", "box": [207, 474, 110, 42], "img_size": [1079, 2339]}
+  ],
+  "fix_age_minutes": [
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [207, 759, 120, 42], "img_size": [1079, 2339]}
+  ],
+  "fix_age_seconds": [
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [189, 474, 127, 42], "img_size": [1079, 2339]}
+  ],
+  "geocoder_failed": [
+    {"shot": "translate/6.png", "preview": "95-status-geocoder-states", "box": [84, 877, 714, 53], "img_size": [1079, 2339]}
+  ],
+  "geocoder_looking": [
+    {"shot": "translate/6.png", "preview": "95-status-geocoder-states", "box": [84, 411, 208, 53], "img_size": [1079, 2339]}
+  ],
+  "geocoder_no_match": [
+    {"shot": "translate/6.png", "preview": "95-status-geocoder-states", "box": [84, 644, 322, 53], "img_size": [1079, 2339]}
+  ],
+  "geocoder_record_detail": [
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [84, 1097, 602, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-status-stale-unnamed", "box": [84, 812, 584, 42], "img_size": [1079, 2339]}
+  ],
   "geocoder_waiting": [
     {"shot": "phone/2.png", "preview": "2-status", "box": [84, 877, 274, 53], "img_size": [1079, 2339]}
   ],
   "live_check_title": [
-    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 210, 206, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 210, 206, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-status-no-permission", "box": [42, 210, 206, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [42, 210, 206, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-status-stale-unnamed", "box": [42, 210, 206, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-status-geocoder-states", "box": [42, 210, 206, 63], "img_size": [1079, 2339]}
+  ],
+  "location_permission_needed": [
+    {"shot": "translate/3.png", "preview": "92-status-no-permission", "box": [42, 284, 718, 53], "img_size": [1079, 2339]}
+  ],
+  "offline_databases_installed": [
+    {"shot": "translate/3.png", "preview": "92-status-no-permission", "box": [42, 474, 388, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [42, 1318, 388, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-status-stale-unnamed", "box": [42, 1033, 388, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-status-geocoder-states", "box": [42, 1109, 388, 53], "img_size": [1079, 2339]}
   ],
   "offline_databases_summary": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [42, 284, 937, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 1109, 937, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 1109, 937, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-setup-downloading", "box": [42, 284, 937, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-setup-download-failed", "box": [42, 284, 937, 53], "img_size": [1079, 2339]}
   ],
   "offline_databases_title": [
     {"shot": "phone/1.png", "preview": "1-setup", "box": [42, 210, 341, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 1035, 341, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-status", "box": [42, 1035, 341, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-setup-downloading", "box": [42, 210, 341, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-setup-download-failed", "box": [42, 210, 341, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-status-no-permission", "box": [42, 400, 341, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [42, 1244, 341, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-status-stale-unnamed", "box": [42, 959, 341, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-status-geocoder-states", "box": [42, 1035, 341, 63], "img_size": [1079, 2339]}
   ],
   "provider_geocoder": [
-    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 813, 269, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 813, 269, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [84, 917, 269, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-status-stale-unnamed", "box": [84, 632, 269, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-status-geocoder-states", "box": [84, 347, 269, 53], "img_size": [1079, 2339]}
   ],
   "provider_gps": [
-    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 347, 72, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 347, 72, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [84, 347, 72, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-status-stale-unnamed", "box": [84, 347, 72, 53], "img_size": [1079, 2339]}
   ],
   "provider_network": [
-    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 580, 278, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-status", "box": [84, 580, 278, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-status-live-found", "box": [84, 632, 278, 53], "img_size": [1079, 2339]}
+  ],
+  "retry_download": [
+    {"shot": "translate/2.png", "preview": "91-setup-download-failed", "box": [413, 1056, 254, 53], "img_size": [1079, 2339]}
+  ],
+  "unnamed_place": [
+    {"shot": "translate/5.png", "preview": "94-status-stale-unnamed", "box": [84, 696, 188, 63], "img_size": [1079, 2339]}
   ],
   "waiting_for_gps": [
     {"shot": "phone/2.png", "preview": "2-status", "box": [84, 411, 336, 53], "img_size": [1079, 2339]}

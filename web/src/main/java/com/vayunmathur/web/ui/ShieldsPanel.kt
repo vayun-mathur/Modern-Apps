@@ -70,101 +70,122 @@ fun ShieldsPanel(
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                Text(
-                    stringResource(R.string.shields_for_host, host),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    if (effective.level == ShieldLevel.OFF) {
-                        stringResource(R.string.shields_down)
-                    } else {
-                        pluralStringResource(R.plurals.shields_blocked_count, blockedCount, blockedCount)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        ShieldsPanelSheetContent(
+            host = host,
+            blockedCount = blockedCount,
+            effective = effective,
+            onUpdate = ::update,
+            onReset = { viewModel.updateSiteShields(host, ShieldsSettings()) },
+            onReload = onReload,
+            onDismiss = onDismiss,
+        )
+    }
+}
 
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+@Composable
+internal fun ShieldsPanelSheetContent(
+    host: String,
+    blockedCount: Int,
+    effective: EffectiveShields,
+    onUpdate: ((ShieldsSettings) -> ShieldsSettings) -> Unit,
+    onReset: () -> Unit,
+    onReload: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+            Text(
+                stringResource(R.string.shields_for_host, host),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                if (effective.level == ShieldLevel.OFF) {
+                    stringResource(R.string.shields_down)
+                } else {
+                    pluralStringResource(R.plurals.shields_blocked_count, blockedCount, blockedCount)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
-            Column(Modifier.fillMaxWidth().selectableGroup()) {
-                ShieldLevel.entries.forEach { level ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .selectable(
-                                selected = effective.level == level,
-                                role = Role.RadioButton,
-                                onClick = { update { it.copy(level = level) } },
-                            )
-                            .padding(horizontal = 24.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+        Column(Modifier.fillMaxWidth().selectableGroup()) {
+            ShieldLevel.entries.forEach { level ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .selectable(
                             selected = effective.level == level,
-                            onClick = null,
+                            role = Role.RadioButton,
+                            onClick = { onUpdate { it.copy(level = level) } },
                         )
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(level.titleRes), style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                stringResource(level.descriptionRes),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        .padding(horizontal = 24.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(
+                        selected = effective.level == level,
+                        onClick = null,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(level.titleRes), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(level.descriptionRes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
+        }
 
-            if (effective.level != ShieldLevel.OFF) {
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                ShieldToggle(
-                    R.string.shields_block_trackers,
-                    R.string.shields_block_trackers_desc,
-                    effective.blockTrackers,
-                ) { on -> update { it.copy(blockTrackers = on) } }
-                ShieldToggle(
-                    R.string.shields_cosmetic,
-                    R.string.shields_cosmetic_desc,
-                    effective.cosmeticFiltering,
-                ) { on -> update { it.copy(cosmeticFiltering = on) } }
-                ShieldToggle(
-                    R.string.shields_fingerprint,
-                    R.string.shields_fingerprint_desc,
-                    effective.fingerprintProtection,
-                ) { on -> update { it.copy(fingerprintProtection = on) } }
-                ShieldToggle(
-                    R.string.shields_https,
-                    R.string.shields_https_desc,
-                    effective.httpsUpgrade,
-                ) { on -> update { it.copy(httpsUpgrade = on) } }
-            }
-
+        if (effective.level != ShieldLevel.OFF) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                TextButton(onClick = { viewModel.updateSiteShields(host, ShieldsSettings()) }) {
-                    Text(stringResource(R.string.shields_reset_site), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                TextButton(onClick = { onReload(); onDismiss() }) {
-                    Text(stringResource(R.string.shields_reload_to_apply), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+            ShieldToggle(
+                R.string.shields_block_trackers,
+                R.string.shields_block_trackers_desc,
+                effective.blockTrackers,
+            ) { on -> onUpdate { it.copy(blockTrackers = on) } }
+            ShieldToggle(
+                R.string.shields_cosmetic,
+                R.string.shields_cosmetic_desc,
+                effective.cosmeticFiltering,
+            ) { on -> onUpdate { it.copy(cosmeticFiltering = on) } }
+            ShieldToggle(
+                R.string.shields_fingerprint,
+                R.string.shields_fingerprint_desc,
+                effective.fingerprintProtection,
+            ) { on -> onUpdate { it.copy(fingerprintProtection = on) } }
+            ShieldToggle(
+                R.string.shields_https,
+                R.string.shields_https_desc,
+                effective.httpsUpgrade,
+            ) { on -> onUpdate { it.copy(httpsUpgrade = on) } }
+        }
+
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            TextButton(onClick = onReset) {
+                Text(stringResource(R.string.shields_reset_site), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            TextButton(onClick = { onReload(); onDismiss() }) {
+                Text(stringResource(R.string.shields_reload_to_apply), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

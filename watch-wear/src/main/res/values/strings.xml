@@ -34,12 +34,15 @@
     <!-- Loading screen label under the app title. Loading: data/service loading in progress, noun/gerund state. -->
     <string name="loading">Loading</string>
     <!-- Title of foreground-service notification for the phone link in ConduitService. Link: connection, not hyperlink. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification title and notification channel name in ConduitService (non-Compose OS notification). -->
     <string name="conduit_notification_title">Watch link</string>
     <!-- Body of conduit foreground notification. Phone link active: connection is live, not a hyperlink. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification body in ConduitService (non-Compose OS notification). -->
     <string name="conduit_notification_text">Phone link active</string>
     <!-- Media screen/notification fallback title when no track title exists. Controls: playback controls, noun. -->
     <string name="media_controls">Media controls</string>
     <!-- Launcher label for MediaControlsActivity in manifest. Controls: playback controls, noun. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher activity label for MediaControlsActivity (OS launcher chrome, never rendered in Compose). -->
     <string name="media_controls_label">Media controls</string>
     <!-- Empty media screen when listener granted but no session plays. Nothing playing: no media, not silence state. -->
     <string name="media_nothing">Nothing playing</string>
@@ -150,13 +153,18 @@
     <!-- Message in face list when system picker is missing. Picker: system watch-face chooser UI. -->
     <string name="face_picker_unavailable">System watch face picker unavailable</string>
     <!-- Wallpaper meta-data description in xml/watch_face.xml. Watch face: timepiece dial, not human face. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Wallpaper XML metadata description in res/xml/watch_face.xml for the system watch-face picker (non-Compose). -->
     <string name="face_description">Watch face</string>
     <!-- Notification channel name for face-picker requests. Channel: Android notification channel, not TV channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name for face-picker requests in FacePickerRequest (non-Compose OS settings). -->
     <string name="face_picker_channel">Watch face picker</string>
     <!-- Title of face-picker request notification. Picker: system watch-face chooser. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Notification title for face-picker requests in FacePickerRequest (non-Compose OS notification). -->
     <string name="face_picker_notification_title">Watch face picker</string>
     <!-- Body of face-picker notification. Tap to choose a face: dial, not human face; choose verb. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Notification body for face-picker requests in FacePickerRequest (non-Compose OS notification). -->
     <string name="face_picker_notification_text">Tap to choose a face</string>
     <!-- Body of face-picker notification naming the requested face %1$s. Picker: system chooser. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Notification body for named face-picker requests in FacePickerRequest (non-Compose OS notification). -->
     <string name="face_picker_notification_text_named">Open picker for %1$s</string>
 </resources>

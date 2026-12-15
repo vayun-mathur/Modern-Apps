@@ -1,5 +1,6 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name displayed in launcher -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label -->
     <string name="app_name">Calendar</string>
 
     <!-- Calendar layout picker: long display names for calendar view modes -->
@@ -52,10 +53,13 @@
     <!-- Settings: dark theme option -->
     <string name="theme_dark">Dark</string>
     <!-- Widget picker: description of the agenda widget showing upcoming calendar events (scheduled items). -->
+    <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description -->
     <string name="calendar_widget_description">Upcoming calendar events</string>
     <!-- Widget: content description for month-view app widget in widget picker -->
+    <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description -->
     <string name="calendar_month_widget_description">Monthly calendar grid</string>
     <!-- Month widget: overflow line in a day cell when events exceed the chip cap. %1$d = hidden event count -->
+    <!-- STRING SCREENSHOT EXCEPTION: Glance AppWidget RemoteViews overflow label -->
     <plurals name="month_widget_more_events">
         <item quantity="one">+<xliff:g id="count" example="1">%1$d</xliff:g> more</item>
         <item quantity="other">+<xliff:g id="count" example="3">%1$d</xliff:g> more</item>
@@ -70,6 +74,7 @@
     <!-- Event display: error when a calendar event (scheduled item) ID is not found in the provider. -->
     <string name="event_not_found">Event not found</string>
     <!-- Header showing month and year. %1$s = month name, %2$d = year number -->
+    <!-- STRING SCREENSHOT EXCEPTION: format pattern has only 1 literal char (below 2-char matcher floor); rendered in CalendarScreen top bar -->
     <string name="month_year_format"><xliff:g id="month_name" example="January">%1$s</xliff:g> <xliff:g id="year" example="2025">%2$d</xliff:g></string>
     <!-- Displays a range of calendar dates (days), e.g. Jan 1 - Jan 2. %1$s = start date, %2$s = end date. -->
     <string name="date_range_format"><xliff:g id="start_date" example="Jan 1">%1$s</xliff:g> - <xliff:g id="end_date" example="Jan 2">%2$s</xliff:g></string>
@@ -203,6 +208,7 @@
 
     <!-- Event details: location row action -->
     <!-- Button to open event location in navigation/maps app. Verb. -->
+    <!-- STRING SCREENSHOT EXCEPTION: OS intent chooser title and TalkBack click-action label -->
     <string name="open_location_in_navigation">Open location</string>
 
     <!-- Delete event dialog: when editing recurring event, choose single vs all -->
@@ -357,23 +363,31 @@
     <!-- Widget preview sample event 1: title for Glance preview in widget picker. Noun phrase -->
     <string name="widget_preview_event_1_title">Team standup</string>
     <!-- Widget preview sample event 1: time range for preview event -->
+    <!-- STRING SCREENSHOT EXCEPTION: Glance AppWidget picker preview RemoteViews string -->
     <string name="widget_preview_event_1_time">9:00 – 9:30 AM</string>
     <!-- Widget preview sample event 2: title -->
+    <!-- STRING SCREENSHOT EXCEPTION: Glance AppWidget picker preview RemoteViews string -->
     <string name="widget_preview_event_2_title">Lunch with Sam</string>
     <!-- Widget preview sample event 2: time range -->
+    <!-- STRING SCREENSHOT EXCEPTION: Glance AppWidget picker preview RemoteViews string -->
     <string name="widget_preview_event_2_time">12:30 – 1:30 PM</string>
     <!-- Widget preview sample event 3: title -->
     <string name="widget_preview_event_3_title">Design review</string>
     <!-- Widget preview sample event 3: time range -->
+    <!-- STRING SCREENSHOT EXCEPTION: Glance AppWidget picker preview RemoteViews string -->
     <string name="widget_preview_event_3_time">3:00 – 4:00 PM</string>
 
     <!-- ReminderReceiver: Notification channel name for event reminders. Noun phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name -->
     <string name="reminder_channel_name">Event Reminders</string>
     <!-- ReminderReceiver: Notification channel description for event reminders. Sentence -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description -->
     <string name="reminder_channel_description">Upcoming event reminders</string>
     <!-- ReminderReceiver: Fallback notification title when an event has no title. Noun phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: reminder notification fallback title -->
     <string name="reminder_notification_default_title">Event reminder</string>
     <!-- ReminderReceiver: Notification body. %1$s = formatted event start time, e.g. 3:00 PM -->
+    <!-- STRING SCREENSHOT EXCEPTION: reminder notification body -->
     <string name="reminder_notification_text">Starts at <xliff:g id="start_time" example="3:00 PM">%1$s</xliff:g></string>
     <!-- Calendar widget and watch agenda: day-group header for the day after today. Date sense: next calendar day. -->
     <string name="tomorrow">Tomorrow</string>
@@ -403,6 +417,7 @@
     <!-- Accessibility (month view): content description to select a date (calendar day, not an event). -->
     <string name="a11y_select_date">Select date</string>
     <!-- Accessibility (month view): content description to create a calendar event (scheduled item) on this day. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack combinedClickable onLongClickLabel -->
     <string name="a11y_create_event_on_date">Create event on this day</string>
     <!-- Accessibility (month view/week header): describes a date (calendar day) that is today. %1$s = formatted date. -->
     <string name="a11y_day_today_format"><xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g>, today</string>

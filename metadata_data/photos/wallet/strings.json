@@ -1,49 +1,133 @@
 {
   "app_name": [
     {"shot": "phone/1.png", "preview": "1-pass-list", "box": [43, 47, 159, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-loading", "box": [43, 47, 159, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-loading", "box": [43, 47, 159, 74], "img_size": [1079, 2339]},
+    {"shot": "wear/1.png", "preview": "1-wear-list-round", "box": [44, 129, 366, 38], "img_size": [454, 454]},
+    {"shot": "translate/1.png", "preview": "90-pass-list-empty", "box": [43, 47, 159, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [43, 47, 159, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-wallet-snackbars", "box": [43, 47, 159, 74], "img_size": [1079, 2339]}
+  ],
+  "pass_added": [
+    {"shot": "translate/8.png", "preview": "97-wallet-snackbars", "box": [84, 1288, 911, 53], "img_size": [1079, 2339]}
   ],
   "pass_back_fields": [
     {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [42, 1912, 181, 53], "img_size": [1079, 2339]}
   ],
+  "pass_barcode_aztec": [
+    {"shot": "translate/5.png", "preview": "94-pass-detail-unverified-aztec", "box": [307, 762, 465, 465], "img_size": [1079, 2339]}
+  ],
+  "pass_barcode_code128": [
+    {"shot": "translate/7.png", "preview": "96-pass-detail-code128", "box": [153, 678, 774, 258], "img_size": [1079, 2339]}
+  ],
   "pass_barcode_message": [
-    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [319, 1196, 442, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [319, 1196, 442, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-pass-detail-unverified-aztec", "box": [308, 1280, 463, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-pass-detail-pdf417", "box": [325, 989, 429, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-pass-detail-code128", "box": [329, 989, 422, 42], "img_size": [1079, 2339]}
+  ],
+  "pass_barcode_pdf417": [
+    {"shot": "translate/6.png", "preview": "95-pass-detail-pdf417", "box": [153, 678, 774, 258], "img_size": [1079, 2339]}
   ],
   "pass_barcode_qr": [
-    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [307, 678, 465, 465], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [307, 678, 465, 465], "img_size": [1079, 2339]},
+    {"shot": "wear/2.png", "preview": "2-wear-detail-round", "box": [139, 400, 175, 54], "img_size": [454, 454]}
   ],
   "pass_cancel": [
     {"shot": "phone/3.png", "preview": "3-delete-pass", "box": [681, 395, 113, 53], "img_size": [1079, 547]}
   ],
   "pass_delete": [
-    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [942, 21, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [942, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-pass-detail-unverified-aztec", "box": [942, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-pass-detail-pdf417", "box": [942, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-pass-detail-code128", "box": [942, 21, 126, 126], "img_size": [1079, 2339]}
   ],
   "pass_delete_body": [
     {"shot": "phone/3.png", "preview": "3-delete-pass", "box": [63, 189, 953, 106], "img_size": [1079, 547]}
   ],
   "pass_delete_confirm": [
     {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-delete-pass", "box": [879, 395, 105, 53], "img_size": [1079, 547]}
+    {"shot": "phone/3.png", "preview": "3-delete-pass", "box": [879, 395, 105, 53], "img_size": [1079, 547]},
+    {"shot": "translate/5.png", "preview": "94-pass-detail-unverified-aztec", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-pass-detail-pdf417", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-pass-detail-code128", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "pass_delete_failed": [
+    {"shot": "translate/8.png", "preview": "97-wallet-snackbars", "box": [84, 1732, 911, 53], "img_size": [1079, 2339]}
   ],
   "pass_delete_title": [
     {"shot": "phone/3.png", "preview": "3-delete-pass", "box": [63, 63, 357, 84], "img_size": [1079, 547]}
   ],
+  "pass_deleted": [
+    {"shot": "translate/8.png", "preview": "97-wallet-snackbars", "box": [84, 1436, 911, 53], "img_size": [1079, 2339]}
+  ],
   "pass_details": [
     {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [42, 1322, 114, 53], "img_size": [1079, 2339]}
   ],
+  "pass_expired": [
+    {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [84, 694, 122, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-pass-detail-unverified-aztec", "box": [466, 478, 148, 63], "img_size": [1079, 2339]}
+  ],
   "pass_expires": [
-    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [227, 562, 625, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [227, 562, 625, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-pass-detail-unverified-aztec", "box": [227, 646, 625, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-pass-detail-pdf417", "box": [227, 562, 625, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-pass-detail-code128", "box": [227, 562, 625, 63], "img_size": [1079, 2339]}
+  ],
+  "pass_import": [
+    {"shot": "translate/3.png", "preview": "92-detail-placeholder", "box": [441, 1260, 197, 53], "img_size": [1079, 2339]}
+  ],
+  "pass_import_failed": [
+    {"shot": "translate/8.png", "preview": "97-wallet-snackbars", "box": [84, 1584, 911, 53], "img_size": [1079, 2339]}
   ],
   "pass_kind_boarding": [
     {"shot": "phone/1.png", "preview": "1-pass-list", "box": [42, 210, 325, 63], "img_size": [1079, 2339]}
   ],
+  "pass_kind_coupon": [
+    {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [42, 473, 172, 63], "img_size": [1079, 2339]}
+  ],
+  "pass_kind_event": [
+    {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [42, 210, 250, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-wallet-snackbars", "box": [42, 210, 250, 63], "img_size": [1079, 2339]}
+  ],
+  "pass_kind_generic": [
+    {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [42, 1052, 143, 63], "img_size": [1079, 2339]}
+  ],
+  "pass_kind_store": [
+    {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [42, 789, 222, 63], "img_size": [1079, 2339]}
+  ],
+  "pass_list_empty": [
+    {"shot": "translate/1.png", "preview": "90-pass-list-empty", "box": [42, 210, 950, 63], "img_size": [1079, 2339]}
+  ],
+  "pass_not_found": [
+    {"shot": "translate/4.png", "preview": "93-pass-detail-not-found", "box": [42, 168, 302, 63], "img_size": [1079, 2339]}
+  ],
+  "pass_picker_unavailable": [
+    {"shot": "translate/8.png", "preview": "97-wallet-snackbars", "box": [84, 2028, 911, 53], "img_size": [1079, 2339]}
+  ],
   "pass_relevant": [
-    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [215, 478, 649, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [215, 478, 649, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-pass-detail-unverified-aztec", "box": [215, 562, 649, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-pass-detail-pdf417", "box": [215, 478, 649, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-pass-detail-code128", "box": [215, 478, 649, 63], "img_size": [1079, 2339]}
+  ],
+  "pass_select_prompt": [
+    {"shot": "translate/3.png", "preview": "92-detail-placeholder", "box": [258, 1128, 564, 63], "img_size": [1079, 2339]}
   ],
   "pass_share": [
-    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [816, 21, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [816, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-pass-detail-unverified-aztec", "box": [816, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-pass-detail-pdf417", "box": [816, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-pass-detail-code128", "box": [816, 21, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "pass_share_failed": [
+    {"shot": "translate/8.png", "preview": "97-wallet-snackbars", "box": [84, 1880, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "trust_unverified": [
+    {"shot": "translate/5.png", "preview": "94-pass-detail-unverified-aztec", "box": [114, 415, 852, 42], "img_size": [1079, 2339]}
   ],
   "trust_verified": [
-    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [190, 415, 699, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [190, 415, 699, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-pass-detail-pdf417", "box": [190, 415, 699, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-pass-detail-code128", "box": [190, 415, 699, 42], "img_size": [1079, 2339]}
   ]
 }

@@ -1,16 +1,49 @@
 {
+  "capture_unavailable": [
+    {"shot": "translate/3.png", "preview": "92-note-capture-error", "box": [172, 722, 736, 63], "img_size": [1079, 2339]}
+  ],
   "cents_value": [
     {"shot": "phone/2.png", "preview": "2-note-flat", "box": [402, 722, 275, 84], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-note-piano-reference", "box": [393, 722, 294, 84], "img_size": [1079, 2339]}
   ],
+  "chord_alternate": [
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [469, 368, 142, 63], "img_size": [1079, 2339]}
+  ],
+  "chord_prompt": [
+    {"shot": "translate/5.png", "preview": "94-chord-prompt", "box": [283, 210, 513, 116], "img_size": [1079, 2339]}
+  ],
+  "chord_show_other": [
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [360, 510, 359, 53], "img_size": [1079, 2339]}
+  ],
+  "chord_unsure": [
+    {"shot": "translate/6.png", "preview": "95-chord-unsure-piano", "box": [97, 210, 886, 116], "img_size": [1079, 2339]}
+  ],
+  "confidence_low": [
+    {"shot": "translate/8.png", "preview": "97-chord-uncertain-settling", "box": [411, 380, 257, 53], "img_size": [1079, 2339]}
+  ],
+  "confidence_settling": [
+    {"shot": "translate/8.png", "preview": "97-chord-uncertain-settling", "box": [442, 475, 195, 53], "img_size": [1079, 2339]}
+  ],
   "diagram_description": [
-    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [120, 747, 840, 473], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [120, 747, 840, 473], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [120, 1020, 840, 473], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-diagram-accessibility", "box": [120, 252, 840, 473], "img_size": [1079, 2339]}
   ],
   "frequency_value": [
     {"shot": "phone/1.png", "preview": "1-note-in-tune", "box": [463, 848, 153, 63], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-note-flat", "box": [450, 848, 179, 63], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-note-piano-reference", "box": [450, 848, 179, 63], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "4-note-expanded", "box": [549, 316, 86, 36], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/1.png", "preview": "4-note-expanded", "box": [549, 316, 86, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/4.png", "preview": "93-note-held", "box": [450, 848, 179, 63], "img_size": [1079, 2339]}
+  ],
+  "fret_muted": [
+    {"shot": "translate/9.png", "preview": "98-diagram-accessibility", "box": [183, 252, 119, 473], "img_size": [1079, 2339]}
+  ],
+  "fret_number": [
+    {"shot": "translate/9.png", "preview": "98-diagram-accessibility", "box": [302, 252, 119, 473], "img_size": [1079, 2339]}
+  ],
+  "fret_open": [
+    {"shot": "translate/9.png", "preview": "98-diagram-accessibility", "box": [540, 252, 119, 473], "img_size": [1079, 2339]}
   ],
   "in_tune": [
     {"shot": "phone/1.png", "preview": "1-note-in-tune", "box": [444, 722, 192, 84], "img_size": [1079, 2339]},
@@ -19,11 +52,94 @@
   "instrument_guitar": [
     {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [872, 58, 101, 53], "img_size": [1079, 2339]}
   ],
+  "instrument_piano": [
+    {"shot": "translate/5.png", "preview": "94-chord-prompt", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-chord-unsure-piano", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99a-interval-unison", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99b-interval-minor-second", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "99c-interval-major-second", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99d-interval-minor-third", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-interval-major-third", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-interval-perfect-fourth", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99g-interval-tritone", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99h-interval-perfect-fifth", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "99i-interval-minor-sixth", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "99j-interval-major-sixth", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99k-interval-minor-seventh", "box": [879, 58, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99l-interval-major-seventh", "box": [879, 58, 94, 53], "img_size": [1079, 2339]}
+  ],
   "instrument_selector_description": [
-    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [840, 21, 228, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [840, 21, 228, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-chord-prompt", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-chord-unsure-piano", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [819, 21, 249, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-chord-uncertain-settling", "box": [819, 21, 249, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99a-interval-unison", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99b-interval-minor-second", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "99c-interval-major-second", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99d-interval-minor-third", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-interval-major-third", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-interval-perfect-fourth", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99g-interval-tritone", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99h-interval-perfect-fifth", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "99i-interval-minor-sixth", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "99j-interval-major-sixth", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99k-interval-minor-seventh", "box": [847, 21, 221, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99l-interval-major-seventh", "box": [847, 21, 221, 126], "img_size": [1079, 2339]}
+  ],
+  "instrument_ukulele": [
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [851, 58, 122, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-chord-uncertain-settling", "box": [851, 58, 122, 53], "img_size": [1079, 2339]}
+  ],
+  "interval_major_second": [
+    {"shot": "translate/12.png", "preview": "99c-interval-major-second", "box": [329, 210, 422, 116], "img_size": [1079, 2339]}
+  ],
+  "interval_major_seventh": [
+    {"shot": "translate/21.png", "preview": "99l-interval-major-seventh", "box": [340, 210, 400, 116], "img_size": [1079, 2339]}
+  ],
+  "interval_major_sixth": [
+    {"shot": "translate/19.png", "preview": "99j-interval-major-sixth", "box": [340, 210, 400, 116], "img_size": [1079, 2339]}
+  ],
+  "interval_major_third": [
+    {"shot": "translate/14.png", "preview": "99e-interval-major-third", "box": [339, 210, 402, 116], "img_size": [1079, 2339]}
+  ],
+  "interval_minor_second": [
+    {"shot": "translate/11.png", "preview": "99b-interval-minor-second", "box": [328, 210, 424, 116], "img_size": [1079, 2339]}
+  ],
+  "interval_minor_seventh": [
+    {"shot": "translate/20.png", "preview": "99k-interval-minor-seventh", "box": [339, 210, 402, 116], "img_size": [1079, 2339]}
+  ],
+  "interval_minor_sixth": [
+    {"shot": "translate/18.png", "preview": "99i-interval-minor-sixth", "box": [339, 210, 402, 116], "img_size": [1079, 2339]}
+  ],
+  "interval_minor_third": [
+    {"shot": "translate/13.png", "preview": "99d-interval-minor-third", "box": [338, 210, 404, 116], "img_size": [1079, 2339]}
+  ],
+  "interval_perfect_fifth": [
+    {"shot": "translate/17.png", "preview": "99h-interval-perfect-fifth", "box": [309, 210, 462, 116], "img_size": [1079, 2339]}
+  ],
+  "interval_perfect_fourth": [
+    {"shot": "translate/15.png", "preview": "99f-interval-perfect-fourth", "box": [309, 210, 462, 116], "img_size": [1079, 2339]}
+  ],
+  "interval_tritone": [
+    {"shot": "translate/16.png", "preview": "99g-interval-tritone", "box": [393, 210, 294, 116], "img_size": [1079, 2339]}
+  ],
+  "interval_unison": [
+    {"shot": "translate/10.png", "preview": "99a-interval-unison", "box": [394, 210, 291, 116], "img_size": [1079, 2339]}
+  ],
+  "listening": [
+    {"shot": "translate/1.png", "preview": "90-note-listening", "box": [448, 722, 183, 63], "img_size": [1079, 2339]}
   ],
   "meter_description_flat": [
     {"shot": "phone/2.png", "preview": "2-note-flat", "box": [42, 428, 995, 252], "img_size": [1079, 2339]}
+  ],
+  "meter_description_held": [
+    {"shot": "translate/4.png", "preview": "93-note-held", "box": [42, 428, 995, 252], "img_size": [1079, 2339]}
+  ],
+  "meter_description_idle": [
+    {"shot": "translate/1.png", "preview": "90-note-listening", "box": [42, 428, 995, 252], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-note-not-listening", "box": [42, 428, 995, 252], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-note-capture-error", "box": [42, 428, 995, 252], "img_size": [1079, 2339]}
   ],
   "meter_description_in_tune": [
     {"shot": "phone/1.png", "preview": "1-note-in-tune", "box": [42, 428, 995, 252], "img_size": [1079, 2339]},
@@ -32,30 +148,138 @@
   "meter_description_sharp": [
     {"shot": "phone/3.png", "preview": "3-note-piano-reference", "box": [42, 428, 995, 252], "img_size": [1079, 2339]}
   ],
+  "not_listening": [
+    {"shot": "translate/2.png", "preview": "91-note-not-listening", "box": [413, 722, 253, 63], "img_size": [1079, 2339]}
+  ],
+  "note_none": [
+    {"shot": "translate/1.png", "preview": "90-note-listening", "box": [490, 210, 99, 176], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-note-not-listening", "box": [490, 210, 99, 176], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-note-capture-error", "box": [490, 210, 99, 176], "img_size": [1079, 2339]}
+  ],
   "notes_detected": [
-    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [415, 410, 250, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-chord-unsure-piano", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [415, 683, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-chord-uncertain-settling", "box": [415, 612, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99a-interval-unison", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99b-interval-minor-second", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "99c-interval-major-second", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99d-interval-minor-third", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-interval-major-third", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-interval-perfect-fourth", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99g-interval-tritone", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99h-interval-perfect-fifth", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "99i-interval-minor-sixth", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "99j-interval-major-sixth", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99k-interval-minor-seventh", "box": [415, 410, 250, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99l-interval-major-seventh", "box": [415, 410, 250, 53], "img_size": [1079, 2339]}
+  ],
+  "permission_title": [
+    {"shot": "translate/3.png", "preview": "92-note-capture-error", "box": [84, 2049, 455, 53], "img_size": [1079, 2339]}
+  ],
+  "piano_description": [
+    {"shot": "translate/6.png", "preview": "95-chord-unsure-piano", "box": [84, 590, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-diagram-accessibility", "box": [84, 851, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99a-interval-unison", "box": [84, 589, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99b-interval-minor-second", "box": [84, 590, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "99c-interval-major-second", "box": [84, 589, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99d-interval-minor-third", "box": [84, 590, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-interval-major-third", "box": [84, 589, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-interval-perfect-fourth", "box": [84, 589, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99g-interval-tritone", "box": [84, 590, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99h-interval-perfect-fifth", "box": [84, 589, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "99i-interval-minor-sixth", "box": [84, 590, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "99j-interval-major-sixth", "box": [84, 589, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99k-interval-minor-seventh", "box": [84, 590, 911, 294], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99l-interval-major-seventh", "box": [84, 589, 911, 294], "img_size": [1079, 2339]}
+  ],
+  "piano_notes_none": [
+    {"shot": "translate/9.png", "preview": "98-diagram-accessibility", "box": [84, 851, 911, 294], "img_size": [1079, 2339]}
   ],
   "position_fret": [
     {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [492, 1220, 95, 53], "img_size": [1079, 2339]}
   ],
+  "position_open": [
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [426, 1493, 227, 53], "img_size": [1079, 2339]}
+  ],
+  "reading_held": [
+    {"shot": "translate/4.png", "preview": "93-note-held", "box": [296, 722, 488, 84], "img_size": [1079, 2339]}
+  ],
+  "retry": [
+    {"shot": "translate/3.png", "preview": "92-note-capture-error", "box": [496, 864, 88, 53], "img_size": [1079, 2339]}
+  ],
+  "shape_page": [
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [504, 1630, 71, 42], "img_size": [1079, 2339]}
+  ],
+  "shape_page_description": [
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [504, 1630, 71, 42], "img_size": [1079, 2339]}
+  ],
   "shape_recommended": [
-    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [438, 1273, 204, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [438, 1273, 204, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [438, 1546, 204, 42], "img_size": [1079, 2339]}
   ],
   "shapes_heading": [
-    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [376, 652, 327, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [376, 652, 327, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [376, 925, 327, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-chord-uncertain-settling", "box": [376, 855, 327, 53], "img_size": [1079, 2339]}
+  ],
+  "shapes_none": [
+    {"shot": "translate/8.png", "preview": "97-chord-uncertain-settling", "box": [291, 950, 497, 53], "img_size": [1079, 2339]}
   ],
   "tab_chord": [
     {"shot": "phone/1.png", "preview": "1-note-in-tune", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-note-flat", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-note-piano-reference", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "4-note-expanded", "box": [34, 150, 52, 24], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/1.png", "preview": "4-note-expanded", "box": [34, 150, 52, 24], "img_size": [1920, 1200]},
+    {"shot": "translate/1.png", "preview": "90-note-listening", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-note-not-listening", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-note-capture-error", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-note-held", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-chord-prompt", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-chord-unsure-piano", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-chord-uncertain-settling", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-diagram-accessibility", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99a-interval-unison", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99b-interval-minor-second", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "99c-interval-major-second", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99d-interval-minor-third", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-interval-major-third", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-interval-perfect-fourth", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99g-interval-tritone", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99h-interval-perfect-fifth", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "99i-interval-minor-sixth", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "99j-interval-major-sixth", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99k-interval-minor-seventh", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99l-interval-major-seventh", "box": [764, 2281, 89, 42], "img_size": [1079, 2339]}
   ],
   "tab_note": [
     {"shot": "phone/1.png", "preview": "1-note-in-tune", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-note-flat", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-note-piano-reference", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "5-chord-g-major", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "4-note-expanded", "box": [38, 60, 43, 24], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/1.png", "preview": "4-note-expanded", "box": [38, 60, 43, 24], "img_size": [1920, 1200]},
+    {"shot": "translate/1.png", "preview": "90-note-listening", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-note-not-listening", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-note-capture-error", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-note-held", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-chord-prompt", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-chord-unsure-piano", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-chord-ambiguous-ukulele", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-chord-uncertain-settling", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-diagram-accessibility", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99a-interval-unison", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99b-interval-minor-second", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "99c-interval-major-second", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99d-interval-minor-third", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-interval-major-third", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-interval-perfect-fourth", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99g-interval-tritone", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99h-interval-perfect-fifth", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "99i-interval-minor-sixth", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "99j-interval-major-sixth", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99k-interval-minor-seventh", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "99l-interval-major-seventh", "box": [233, 2281, 72, 42], "img_size": [1079, 2339]}
   ]
 }

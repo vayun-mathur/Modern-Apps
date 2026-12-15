@@ -78,11 +78,6 @@
     <string name="expiry_2_days">2 giorni</string>
     <string name="expiry_1_week">1 settimana</string>
     <string name="add_person_title">Aggiungi persona</string>
-    <string name="your_findfamily_id">Il tuo ID FindFamily</string>
-    <string name="status_awaiting_request">Questa persona ha richiesto la tua posizione</string>
-    <string name="status_cannot_share_self">Impossibile condividere la posizione con te stesso</string>
-    <string name="status_already_sharing">Stai già condividendo la posizione con questa persona</string>
-    <string name="status_already_requested">Hai già richiesto di condividere con questa persona</string>
     <string name="contact_name_label">Nome del contatto</string>
     <string name="accept_location_request">Accetta richiesta di posizione</string>
     <string name="request_location">Richiesta di posizione</string>
@@ -92,7 +87,6 @@
     <string name="notification_channel_location_tracking_name">Monitoraggio della posizione</string>
     <string name="notification_channel_entry_exit_desc">Notifiche sugli ingressi, o uscite, dei familiari dai punti di interesse</string>
     <string name="section_saved_places">Luoghi salvati</string>
-    <string name="contact_findfamily_id">ID FindFamily del contatto</string>
     <string name="missing_features_explanation">FindFamily richiede la geolocalizzazione di rete e un geocoder per funzionare correttamente. Devi attivarli per continuare.</string>
     <string name="notification_channel_uwb_request_name">Richieste Trova nelle vicinanze (UWB)</string>
     <string name="notification_channel_uwb_request_desc">Qualcuno sta utilizzando Trova nelle vicinanze (UWB) per cercarti</string>
@@ -130,8 +124,6 @@
     <string name="auto_toggle_never">Mai</string>
     <string name="arrival_at">Arrivo a %1$s</string>
     <string name="link_pqc_unavailable">Impossibile creare il link su questo dispositivo.</string>
-    <string name="share_invite_link">Condividi link di invito</string>
-    <string name="share_invite_link_chooser">Condividi invito FindFamily</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Annulla</string>
     <string name="done">Fatto</string>

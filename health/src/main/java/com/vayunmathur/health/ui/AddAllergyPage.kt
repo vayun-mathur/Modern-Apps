@@ -46,18 +46,47 @@ fun AddAllergyPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) 
         viewModel.editAllergyDraft { it.copy(onsetOn = picked.date) }
     }
 
+    AddAllergyContent(
+        draft = draft,
+        onBack = { backStack.pop() },
+        onSave = {
+            viewModel.saveAllergyDraft()
+            backStack.pop()
+        },
+        onEdit = { viewModel.editAllergyDraft(it) },
+        onPickAllergen = { backStack.add(Route.CatalogPicker(CatalogKind.Allergen)) },
+        onPickOnsetDate = {
+            backStack.add(
+                Route.MedicalDatePicker(
+                    ONSET_KEY,
+                    draft.onsetOn ?: Clock.System.now()
+                        .toLocalDateTime(TimeZone.currentSystemDefault()).date,
+                    allowClear = true,
+                )
+            )
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AddAllergyContent(
+    draft: MedicalViewModel.AllergyDraft,
+    onBack: () -> Unit,
+    onSave: () -> Unit,
+    onEdit: ((MedicalViewModel.AllergyDraft) -> MedicalViewModel.AllergyDraft) -> Unit,
+    onPickAllergen: () -> Unit,
+    onPickOnsetDate: () -> Unit,
+) {
     DetailScaffold(
         title = stringResource(
             if (draft.editingId == null) R.string.add_allergy else R.string.edit_allergy
         ),
-        backStack = backStack,
+        onNavigateBack = onBack,
         actions = {
             TextButton(
                 enabled = draft.displayName.isNotBlank(),
-                onClick = {
-                    viewModel.saveAllergyDraft()
-                    backStack.pop()
-                },
+                onClick = onSave,
             ) { Text(stringResource(R.string.save)) }
         },
     ) {
@@ -73,7 +102,7 @@ fun AddAllergyPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) 
                 // Changing category drops the code: an RxNorm code on a food allergy would be
                 // wrong, and silently keeping it would produce a mis-coded FHIR resource.
                 onSelect = { picked ->
-                    viewModel.editAllergyDraft {
+                    onEdit {
                         if (picked == it.category) it else it.copy(category = picked, rxcui = null)
                     }
                 },
@@ -83,12 +112,12 @@ fun AddAllergyPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) 
                     label = stringResource(R.string.field_allergen),
                     value = draft.displayName,
                     placeholder = stringResource(R.string.choose_an_allergen),
-                    onClick = { backStack.add(Route.CatalogPicker(CatalogKind.Allergen)) },
+                    onClick = onPickAllergen,
                 )
             } else {
                 LabeledTextField(
                     draft.displayName,
-                    { value -> viewModel.editAllergyDraft { it.copy(displayName = value) } },
+                    { value -> onEdit { it.copy(displayName = value) } },
                     stringResource(R.string.field_allergen),
                 )
             }
@@ -103,31 +132,22 @@ fun AddAllergyPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) 
                 selected = draft.criticality,
                 options = AllergyCriticality.entries,
                 itemLabel = { criticalityLabels.getValue(it) },
-                onSelect = { picked -> viewModel.editAllergyDraft { it.copy(criticality = picked) } },
+                onSelect = { picked -> onEdit { it.copy(criticality = picked) } },
             )
             LabeledTextField(
                 draft.reaction,
-                { value -> viewModel.editAllergyDraft { it.copy(reaction = value) } },
+                { value -> onEdit { it.copy(reaction = value) } },
                 stringResource(R.string.field_reaction),
             )
             PickerField(
                 label = stringResource(R.string.field_first_noticed),
                 value = draft.onsetOn?.let { medicalDateString(it.toInstant()) }.orEmpty(),
                 placeholder = stringResource(R.string.not_recorded),
-                onClick = {
-                    backStack.add(
-                        Route.MedicalDatePicker(
-                            ONSET_KEY,
-                            draft.onsetOn ?: Clock.System.now()
-                                .toLocalDateTime(TimeZone.currentSystemDefault()).date,
-                            allowClear = true,
-                        )
-                    )
-                },
+                onClick = onPickOnsetDate,
             )
             LabeledTextField(
                 draft.note,
-                { value -> viewModel.editAllergyDraft { it.copy(note = value) } },
+                { value -> onEdit { it.copy(note = value) } },
                 stringResource(R.string.field_note),
                 singleLine = false,
             )

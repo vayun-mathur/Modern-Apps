@@ -100,17 +100,9 @@
     <string name="expiry_2_days">2 дня</string>
     <string name="expiry_1_week">1 неделя</string>
     <string name="add_person_title">Добавить особу</string>
-    <string name="your_findfamily_id">Ваш ИД в FindFamily</string>
-    <string name="contact_findfamily_id">FindFamily ИД контакта</string>
-    <string name="status_awaiting_request">Этот человек запросил ваше местоположение</string>
-    <string name="status_cannot_share_self">Невозможно поделиться своим местоположением с самим собой</string>
-    <string name="status_already_sharing">Уже делюсь местоположением с этим человеком</string>
-    <string name="status_already_requested">Уже запросили поделиться с этим человеком</string>
     <string name="contact_name_label">Имя контакта</string>
     <string name="accept_location_request">Принять запрос местоположения</string>
     <string name="request_location">Запросить местоположение</string>
-    <string name="share_invite_link">Поделиться ссылкой для приглашения</string>
-    <string name="share_invite_link_chooser">Поделиться приглашением FindFamily</string>
     <string name="clipboard_label">текст</string>
     <string name="me_label">Я</string>
     <string name="missing_features_title">Обязательные функции отключены</string>

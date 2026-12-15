@@ -61,8 +61,9 @@ internal fun FunctionEditors(
     state: GraphUiState,
     actions: GraphActions,
     fillListHeight: Boolean = false,
+    initialExpanded: Boolean = true,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(true) }
+    var expanded by rememberSaveable { mutableStateOf(initialExpanded) }
     val toggleListDescription =
         stringResource(
             if (expanded) R.string.graph_collapse_functions else R.string.graph_expand_functions,

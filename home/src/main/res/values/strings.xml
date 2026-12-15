@@ -199,6 +199,7 @@
     <!-- AutomationsScreen master switch description: run rules on home Wi-Fi join/leave. -->
     <string name="auto_enabled_body">Run rules when this phone joins or leaves home Wi-Fi.</string>
     <!-- AutomationRunner notification channel name. "Home automations" here means an Android notification channel, not a TV channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name rendered only in system notification settings -->
     <string name="auto_channel_name">Home automations</string>
     <!-- AutomationsScreen home-network section header. "Home Wi-Fi" here means the dwelling network, not the app home screen. -->
     <string name="auto_networks_title">Home Wi-Fi</string>

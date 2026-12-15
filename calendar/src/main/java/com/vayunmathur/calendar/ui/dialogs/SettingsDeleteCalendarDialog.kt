@@ -20,18 +20,31 @@ fun SettingsDeleteCalendarDialog(viewModel: CalendarViewModel, backStack: NavBac
         LaunchedEffect(calendarId, cal?.canModify) { backStack.pop() }
         return
     }
+    SettingsDeleteCalendarDialogContent(
+        displayName = cal.displayName,
+        onConfirm = { viewModel.deleteCalendar(calendarId) },
+        onDismiss = { backStack.pop() },
+    )
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SettingsDeleteCalendarDialogContent(
+    displayName: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     ConfirmDialog(
         title = stringResource(R.string.delete_calendar),
-        message = if (cal.displayName.isBlank()) {
+        message = if (displayName.isBlank()) {
             stringResource(R.string.delete_calendar_confirm)
         } else {
-            stringResource(R.string.delete_calendar_name_confirm, cal.displayName)
+            stringResource(R.string.delete_calendar_name_confirm, displayName)
         },
         confirmLabel = stringResource(R.string.delete),
         dismissLabel = stringResource(R.string.cancel),
         destructive = true,
-        onConfirm = { viewModel.deleteCalendar(calendarId) },
-        onDismiss = { backStack.pop() },
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }

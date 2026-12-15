@@ -6,6 +6,7 @@
     <!-- WindDownScreen title and Settings bedtime row; 'wind down' is the overnight bedtime routine, not winding a clock or slowing something down. Noun phrase. -->
     <string name="winddown_title">Wind Down</string>
     <!-- Settings summary under the Wind Down row; overnight summary: the display turns monochrome and Do Not Disturb silences alerts. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android Settings homepage summary meta-data in AndroidManifest.xml, rendered by system Settings -->
     <string name="winddown_summary">Grayscale and Do Not Disturb overnight</string>
 
     <!-- AppDetailsScreen usage section heading; 'usage' is foreground time spent in that app, not data, battery or storage use. Noun. -->
@@ -39,9 +40,11 @@
     <string name="friction_open_anyway">Open anyway</string>
 
     <!-- Home-screen widget picker description and widget receiver label; summarises today's app-usage duration, meaning time spent using apps. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description and receiver label, rendered by the system widget picker -->
     <string name="widget_description">Today\'s screen time at a glance.</string>
 
     <!-- Settings summary under the Screen Time row; the dashboard shows daily app-usage durations, meaning time in apps, plus daily app timers. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android Settings homepage summary meta-data in AndroidManifest.xml, rendered by system Settings -->
     <string name="dashboard_summary">Daily usage and app timers</string>
 
     <!-- PeriodBottomBar Week tab on dashboard/details; noun: show app-usage time aggregated over a calendar week. -->
@@ -89,6 +92,7 @@
     <string name="limits_used_today">Used %1$s today</string>
 
     <!-- WindDownScreen weekday selector, split on commas; seven single-letter initials for Monday to Sunday in order, localised per letter. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Comma-delimited weekday initials split into seven individual FilterChip labels on WindDownScreen (rendered in 3-wind-down) -->
     <string name="day_initials">M,T,W,T,F,S,S</string>
 
     <!-- WindDownScreen master switch label; verb phrase: turn on the scheduled bedtime wind-down mode. -->
@@ -137,13 +141,6 @@
     <!-- UsageBarChart spoken description when bars exist but are all zero; no foreground app usage was recorded in this period. -->
     <string name="a11y_chart_zero">Usage chart: no recorded usage in this period.</string>
     <!-- DashboardSections app-row spoken click-action label for accessibility services; lower-case verb phrase meaning open that app's details. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack onClickLabel action on AppUsageRow (SemanticsActions.OnClick, not visible text or contentDescription) -->
     <string name="a11y_open_app_details">open app details</string>
-    <!-- Spoken accessibility action label for moving the dashboard date range back one week; lower-case verb phrase. -->
-    <string name="a11y_previous_week">view previous week</string>
-    <!-- Spoken accessibility action label for moving the dashboard date range forward one week; lower-case verb phrase. -->
-    <string name="a11y_next_week">view next week</string>
-    <!-- Spoken accessibility action label for moving the dashboard date range back one day; lower-case verb phrase. -->
-    <string name="a11y_previous_day">view previous day</string>
-    <!-- Spoken accessibility action label for moving the dashboard date range forward one day; lower-case verb phrase. -->
-    <string name="a11y_next_day">view next day</string>
 </resources>

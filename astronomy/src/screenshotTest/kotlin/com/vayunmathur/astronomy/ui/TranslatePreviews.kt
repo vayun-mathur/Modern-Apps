@@ -1,0 +1,385 @@
+package com.vayunmathur.astronomy.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.astronomy.R
+import com.vayunmathur.astronomy.Route
+import com.vayunmathur.astronomy.data.model.PlanetId
+import com.vayunmathur.astronomy.domain.engine.RiseSetCalculator
+import com.vayunmathur.astronomy.platform.ConstellationMode
+import com.vayunmathur.astronomy.platform.SearchActions
+import com.vayunmathur.astronomy.platform.SearchResult
+import com.vayunmathur.astronomy.platform.SettingsActions
+import com.vayunmathur.astronomy.platform.SettingsUiState
+import com.vayunmathur.astronomy.platform.SkyMapActions
+import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Surface
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import com.vayunmathur.library.util.NavResultRegistry
+import com.vayunmathur.library.util.rememberNavBackStack
+import kotlinx.datetime.TimeZone
+
+private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
+private val PREVIEW_TIME_ZONE = TimeZone.of("America/Los_Angeles")
+
+/**
+ * Non-store screenshot captures (`group = "translate"`) providing red-box visual context in
+ * `metadata_data/photos/astronomy/strings.json` for every translatable UI string not already
+ * rendered by [MetadataPreviews].
+ */
+class TranslatePreviews {
+    @PreviewTest
+    @Preview(name = "90-sky-map-selected", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview90SkyMapSelected() {
+        DynamicTheme(darkTheme = true) {
+            val jupiterName = stringResource(R.string.planet_jupiter)
+            val planetSubtitle = stringResource(R.string.search_result_planet)
+            val cameraUnavailable = stringResource(R.string.camera_unavailable)
+            CompositionLocalProvider(LocalNavResultRegistry provides remember { NavResultRegistry() }) {
+                WithPreviewSnackbar(message = cameraUnavailable) {
+                    SkyMapScreen(
+                        backStack = rememberNavBackStack<Route>(Route.SkyMap),
+                        state = SampleSky.copy(selectedObjectId = "PLANET_JUPITER"),
+                        actions = SkyMapActions.Noop,
+                        selectedDetail =
+                            DetailInfo(
+                                title = jupiterName,
+                                subtitle = planetSubtitle,
+                                raDeg = 73.50,
+                                decDeg = 21.50,
+                                altAz = 68.8 to 224.4,
+                                mag = -2.31,
+                                raDec = 1.28282 to 0.37525,
+                                extra = null,
+                            ),
+                    )
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "91-search-planets", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview91SearchPlanets() {
+        DynamicTheme(darkTheme = true) {
+            val planetSubtitle = stringResource(R.string.search_result_planet)
+            val results =
+                PlanetId.entries.map { planet ->
+                    val name = stringResource(planet.displayNameRes)
+                    val id =
+                        when (planet) {
+                            PlanetId.SUN, PlanetId.MOON -> planet.name
+                            else -> "PLANET_${planet.name}"
+                        }
+                    SearchResult(id = id, title = name, subtitle = planetSubtitle, raDec = null)
+                }
+            SearchScreen(
+                backStack = rememberNavBackStack<Route>(Route.Search),
+                actions = FixedSearchActions(results),
+                initialQuery = "e",
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "92-search-catalog", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview92SearchCatalog() {
+        DynamicTheme(darkTheme = true) {
+            val results =
+                listOf(
+                    SearchResult(
+                        id = "STAR_21421",
+                        title = "Aldebaran",
+                        subtitle = stringResource(R.string.search_result_star_mag, "0.87"),
+                        raDec = 1.20393 to 0.28814,
+                    ),
+                    SearchResult(
+                        id = "STAR_90001",
+                        title = stringResource(R.string.search_result_star_fallback, "90001"),
+                        subtitle = stringResource(R.string.search_result_star_mag, "4.42"),
+                        raDec = 4.09136 to -0.31724,
+                    ),
+                    SearchResult(
+                        id = "CONST_Ori",
+                        title = "Orion",
+                        subtitle = stringResource(R.string.search_result_constellation, "Ori"),
+                        raDec = null,
+                    ),
+                    SearchResult(
+                        id = "CONST_CMa",
+                        title = "Canis Major",
+                        subtitle = stringResource(R.string.search_result_constellation, "CMa"),
+                        raDec = null,
+                    ),
+                )
+            SearchScreen(
+                backStack = rememberNavBackStack<Route>(Route.Search),
+                actions = FixedSearchActions(results),
+                initialQuery = "or",
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "93-search-empty", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview93SearchEmpty() {
+        DynamicTheme(darkTheme = true) {
+            SearchScreen(
+                backStack = rememberNavBackStack<Route>(Route.Search),
+                actions = SearchActions.Noop,
+                initialQuery = "quasar",
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "94-settings-invalid-location", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview94SettingsInvalidLocation() {
+        DynamicTheme(darkTheme = true) {
+            val locationUnavailable = stringResource(R.string.location_unavailable)
+            WithPreviewSnackbar(message = locationUnavailable) {
+                SettingsScreen(
+                    backStack = rememberNavBackStack<Route>(Route.Settings),
+                    state =
+                        SettingsUiState(
+                            constellationMode = ConstellationMode.OFF,
+                            showGrid = true,
+                            showDeepSky = true,
+                            showPlanets = true,
+                            showBelowHorizon = true,
+                            nightMode = false,
+                            magLimit = 6.0f,
+                            fovDeg = 70f,
+                            latDeg = 95.0,
+                            lonDeg = 200.0,
+                            starCount = 9096,
+                            constellationCount = 88,
+                            deepSkyCount = 110,
+                        ),
+                    actions = SettingsActions.Noop,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "95-settings-lines-art-saved", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview95SettingsLinesArtSaved() {
+        DynamicTheme(darkTheme = true) {
+            val locationSaved = stringResource(R.string.location_saved)
+            WithPreviewSnackbar(message = locationSaved) {
+                SettingsScreen(
+                    backStack = rememberNavBackStack<Route>(Route.Settings),
+                    state =
+                        SettingsUiState(
+                            constellationMode = ConstellationMode.LINES_AND_ART,
+                            showGrid = true,
+                            showDeepSky = true,
+                            showPlanets = true,
+                            showBelowHorizon = true,
+                            nightMode = true,
+                            magLimit = 5.5f,
+                            fovDeg = 60f,
+                            latDeg = 37.7749,
+                            lonDeg = -122.4194,
+                            starCount = 9096,
+                            constellationCount = 88,
+                            deepSkyCount = 110,
+                        ),
+                    actions = SettingsActions.Noop,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "96-object-detail-sun", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview96ObjectDetailSun() {
+        DynamicTheme(darkTheme = true) {
+            ObjectDetailScreen(
+                backStack = rememberNavBackStack<Route>(Route.SkyMap, Route.ObjectDetail("SUN")),
+                detail =
+                    DetailInfo(
+                        title = stringResource(R.string.planet_sun),
+                        subtitle = stringResource(R.string.object_type_star),
+                        raDeg = 329.25,
+                        decDeg = -13.20,
+                        altAz = -31.7 to 278.0,
+                        mag = -26.7,
+                        raDec = 5.74650 to -0.23038,
+                        extra = stringResource(R.string.detail_distance_au, "0.988"),
+                    ),
+                objectId = "SUN",
+                riseSet =
+                    RiseSetCalculator.RiseTransitSet(
+                        riseJd = 2461085.12,
+                        transitJd = 2461085.35,
+                        setJd = 2461085.57,
+                    ),
+                hasTrajectory = true,
+                timeZone = PREVIEW_TIME_ZONE,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "97-object-detail-moon-calculating", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview97ObjectDetailMoonCalculating() {
+        DynamicTheme(darkTheme = true) {
+            ObjectDetailScreen(
+                backStack = rememberNavBackStack<Route>(Route.SkyMap, Route.ObjectDetail("MOON")),
+                detail =
+                    DetailInfo(
+                        title = stringResource(R.string.planet_moon),
+                        subtitle = "Waxing Gibbous",
+                        raDeg = 52.80,
+                        decDeg = 17.80,
+                        altAz = 52.4 to 248.1,
+                        mag = null,
+                        raDec = 0.92153 to 0.31067,
+                        extra = stringResource(R.string.detail_moon_info, "62", "9.4"),
+                    ),
+                objectId = "MOON",
+                riseSet = null,
+                hasTrajectory = false,
+                timeZone = PREVIEW_TIME_ZONE,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "98-object-detail-circumpolar-star", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview98ObjectDetailCircumpolarStar() {
+        DynamicTheme(darkTheme = true) {
+            ObjectDetailScreen(
+                backStack = rememberNavBackStack<Route>(Route.SkyMap, Route.ObjectDetail("STAR_11767")),
+                detail =
+                    DetailInfo(
+                        title = "Polaris",
+                        subtitle = "UMi",
+                        raDeg = 37.95,
+                        decDeg = 89.26,
+                        altAz = 38.2 to 0.4,
+                        mag = 1.97,
+                        raDec = 0.66235 to 1.55788,
+                        extra = stringResource(R.string.detail_bv, "0.60"),
+                    ),
+                objectId = "STAR_11767",
+                riseSet =
+                    RiseSetCalculator.RiseTransitSet(
+                        riseJd = null,
+                        transitJd = 2461085.41,
+                        setJd = null,
+                        isCircumpolar = true,
+                    ),
+                hasTrajectory = true,
+                timeZone = PREVIEW_TIME_ZONE,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99-object-detail-never-rises-dso", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99ObjectDetailNeverRisesDso() {
+        DynamicTheme(darkTheme = true) {
+            ObjectDetailScreen(
+                backStack = rememberNavBackStack<Route>(Route.SkyMap, Route.ObjectDetail("NGC104")),
+                detail =
+                    DetailInfo(
+                        title = "NGC 104 47 Tucanae",
+                        subtitle = "Cluster",
+                        raDeg = 6.02,
+                        decDeg = -72.08,
+                        altAz = -34.3 to 180.0,
+                        mag = 4.09,
+                        raDec = 0.10507 to -1.25803,
+                        extra = stringResource(R.string.detail_size_arcmin, "31"),
+                    ),
+                objectId = "NGC104",
+                riseSet =
+                    RiseSetCalculator.RiseTransitSet(
+                        riseJd = null,
+                        transitJd = null,
+                        setJd = null,
+                        isNeverUp = true,
+                    ),
+                hasTrajectory = false,
+                timeZone = PREVIEW_TIME_ZONE,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99b-object-detail-not-found", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99bObjectDetailNotFound() {
+        DynamicTheme(darkTheme = true) {
+            ObjectDetailScreen(
+                backStack = rememberNavBackStack<Route>(Route.SkyMap, Route.ObjectDetail("M999")),
+                detail = null,
+                objectId = "M999",
+                riseSet = null,
+                hasTrajectory = false,
+                timeZone = PREVIEW_TIME_ZONE,
+            )
+        }
+    }
+}
+
+private class FixedSearchActions(
+    private val results: List<SearchResult>,
+) : SearchActions {
+    override fun search(query: String): List<SearchResult> = results
+}
+
+@Composable
+private fun WithPreviewSnackbar(
+    message: String,
+    content: @Composable () -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        content()
+        Surface(
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                    .fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraSmall,
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            shadowElevation = 6.dp,
+        ) {
+            Text(
+                text = message,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}

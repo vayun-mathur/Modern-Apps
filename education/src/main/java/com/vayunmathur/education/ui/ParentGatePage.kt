@@ -60,10 +60,12 @@ internal fun ParentGateContent(
     onVerify: (String) -> Boolean,
     onCancel: () -> Unit,
     onSuccess: () -> Unit,
+    initialPin: String = "",
+    initialError: Boolean = false,
 ) {
     // Keep PIN in ephemeral memory only — never persist to SavedState.
-    var pin by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf(false) }
+    var pin by remember { mutableStateOf(initialPin) }
+    var error by remember { mutableStateOf(initialError) }
     val submit = {
         if (pin.length >= 4) {
             if (onVerify(pin)) {

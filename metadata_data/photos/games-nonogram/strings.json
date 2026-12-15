@@ -2,34 +2,82 @@
   "action_fill": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [437, 2071, 49, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [437, 2071, 49, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-large", "box": [437, 1997, 49, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-large", "box": [437, 1997, 49, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [403, 1997, 49, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [437, 2071, 49, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [437, 2071, 49, 53], "img_size": [1079, 2339]}
+  ],
+  "cancel": [
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [493, 1264, 113, 53], "img_size": [1079, 2339]}
   ],
   "cd_cell_position": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [234, 833, 81, 81], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-solved", "box": [234, 858, 163, 163], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [234, 850, 81, 81], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-large", "box": [176, 756, 58, 58], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-large", "box": [176, 756, 58, 58], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [234, 912, 81, 81], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-out-of-hearts", "box": [234, 859, 81, 81], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [234, 795, 163, 163], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [234, 833, 81, 81], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [234, 833, 81, 81], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-zoomed", "box": [176, 908, 116, 116], "img_size": [1079, 2339]}
   ],
   "cd_col_clue": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [265, 683, 20, 50], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-solved", "box": [305, 656, 20, 101], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [265, 750, 20, 50], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-large", "box": [197, 684, 17, 36], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-large", "box": [197, 684, 17, 36], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [265, 812, 20, 50], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-out-of-hearts", "box": [265, 709, 20, 50], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [305, 593, 20, 101], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [265, 683, 20, 50], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [265, 683, 20, 50], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-zoomed", "box": [226, 836, 17, 36], "img_size": [1079, 2339]}
+  ],
+  "cd_reset_zoom": [
+    {"shot": "translate/8.png", "preview": "97-zoomed", "box": [32, 728, 144, 180], "img_size": [1079, 2339]}
   ],
   "cd_row_clue": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [99, 848, 20, 51], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-solved", "box": [73, 889, 20, 101], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [189, 865, 41, 51], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-large", "box": [78, 767, 17, 37], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-large", "box": [78, 767, 17, 37], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [189, 927, 41, 51], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-out-of-hearts", "box": [99, 874, 20, 51], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [73, 826, 20, 101], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [99, 848, 20, 51], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [99, 848, 20, 51], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-zoomed", "box": [78, 948, 17, 37], "img_size": [1079, 2339]}
+  ],
+  "confirm_restart_message": [
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [235, 1111, 507, 53], "img_size": [1079, 2339]}
+  ],
+  "confirm_restart_title": [
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [235, 985, 430, 84], "img_size": [1079, 2339]}
+  ],
+  "daily_come_back_tomorrow": [
+    {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [215, 2265, 649, 53], "img_size": [1079, 2339]}
   ],
   "game_daily_streak": [
-    {"shot": "phone/3.png", "preview": "3-daily", "box": [440, 189, 200, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-daily", "box": [440, 189, 200, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [440, 189, 200, 53], "img_size": [1079, 2339]}
   ],
   "game_hearts_left": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [449, 189, 181, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-solved", "box": [449, 189, 181, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [449, 274, 181, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-large", "box": [449, 189, 181, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-large", "box": [449, 189, 181, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [449, 274, 181, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-out-of-hearts", "box": [449, 189, 181, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [449, 189, 181, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [449, 189, 181, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [449, 189, 181, 53], "img_size": [1079, 2339]}
+  ],
+  "generation_failed": [
+    {"shot": "translate/4.png", "preview": "93-generation-failed", "box": [279, 1143, 521, 63], "img_size": [1079, 2339]}
+  ],
+  "how_to_play_cross": [
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [306, 2118, 467, 42], "img_size": [1079, 2339]}
   ],
   "how_to_play_fill": [
     {"shot": "phone/4.png", "preview": "4-large", "box": [306, 2118, 467, 42], "img_size": [1079, 2339]}
@@ -37,41 +85,80 @@
   "level_title": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [403, 47, 211, 74], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-solved", "box": [419, 47, 179, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-large", "box": [403, 47, 211, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-large", "box": [403, 47, 211, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-out-of-hearts", "box": [403, 47, 211, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [419, 47, 179, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-generation-failed", "box": [403, 47, 211, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [403, 47, 211, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [403, 47, 211, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-zoomed", "box": [434, 47, 211, 74], "img_size": [1079, 2339]}
+  ],
+  "mode_casual": [
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [430, 226, 105, 53], "img_size": [1079, 2339]}
   ],
   "mode_cross": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [604, 2071, 97, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [604, 2071, 97, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-large", "box": [604, 1997, 97, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-large", "box": [604, 1997, 97, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [638, 1997, 97, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [604, 2071, 97, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [604, 2071, 97, 53], "img_size": [1079, 2339]}
   ],
   "mode_daily": [
-    {"shot": "phone/3.png", "preview": "3-daily", "box": [447, 47, 123, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-daily", "box": [447, 47, 123, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [447, 47, 123, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [367, 353, 82, 53], "img_size": [1079, 2339]}
   ],
   "mode_fill": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [437, 2071, 49, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [437, 2071, 49, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-large", "box": [437, 1997, 49, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-large", "box": [437, 1997, 49, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [403, 1997, 49, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [437, 2071, 49, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [437, 2071, 49, 53], "img_size": [1079, 2339]}
   ],
   "next_level": [
     {"shot": "phone/2.png", "preview": "2-solved", "box": [454, 2229, 171, 53], "img_size": [1079, 2339]}
   ],
+  "out_of_hearts": [
+    {"shot": "translate/2.png", "preview": "91-out-of-hearts", "box": [367, 2086, 346, 74], "img_size": [1079, 2339]}
+  ],
   "restart": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [596, 2229, 121, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [596, 2229, 121, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-large", "box": [596, 2229, 121, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-large", "box": [596, 2229, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [596, 2229, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [691, 1264, 121, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [596, 2229, 121, 53], "img_size": [1079, 2339]}
   ],
   "settings": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-solved", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-large", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-large", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-out-of-hearts", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-generation-failed", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-zoomed", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
   ],
   "solved": [
-    {"shot": "phone/2.png", "preview": "2-solved", "box": [447, 2086, 186, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-solved", "box": [447, 2086, 186, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [447, 2159, 186, 74], "img_size": [1079, 2339]}
+  ],
+  "try_again": [
+    {"shot": "translate/2.png", "preview": "91-out-of-hearts", "box": [461, 2229, 157, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-generation-failed", "box": [461, 1275, 157, 53], "img_size": [1079, 2339]}
   ],
   "undo": [
     {"shot": "phone/1.png", "preview": "1-level", "box": [363, 2229, 86, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-daily", "box": [363, 2229, 86, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-large", "box": [363, 2229, 86, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-large", "box": [363, 2229, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [363, 2229, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [363, 2229, 86, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [363, 2229, 86, 53], "img_size": [1079, 2339]}
   ]
 }

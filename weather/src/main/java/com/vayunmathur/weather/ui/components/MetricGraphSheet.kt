@@ -63,6 +63,7 @@ fun MetricGraphSheet(
     timeLabel: (Long) -> String,
     onOpenMap: () -> Unit,
     onDismiss: () -> Unit,
+    initialSelectedIndex: Int? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -122,7 +123,7 @@ fun MetricGraphSheet(
                 points.size,
                 points.firstOrNull()?.epochSec,
                 points.lastOrNull()?.epochSec,
-            ) { mutableStateOf<Int?>(null) }
+            ) { mutableStateOf(initialSelectedIndex) }
             val activeIndex = selectedIndex?.takeIf { it in points.indices }
 
             // Screen-reader summary for the canvas below, which otherwise

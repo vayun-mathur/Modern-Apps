@@ -17,7 +17,7 @@ _Install: ./install <device> keyboard (release by default)._
 - CJK + Indic composition: Han (Pinyin/Bopomofo), Kana (Romaji/JIS), Hangul, Ethiopic composers over `TextBeforeCursor`
 - Emoji pages (adaptive grid on wide displays) + inline search, clipboard strip/page with sensitive-clip blurring and TalkBack password masking, voice-input strip (gated by `VoicePermissionActivity`)
 - Password & incognito privacy: password fields, `IME_FLAG_NO_PERSONALIZED_LEARNING`, and `TYPE_TEXT_FLAG_NO_SUGGESTIONS` disable suggestions/composing; password and incognito fields skip recording recent emoji and treat captured clipboard items as sensitive (never written to disk, images refused)
-**Architecture / data-flow:** System binds `platform/ime/KeyboardService` → `platform/ime/KeyboardState` + `Composer` routes pre-edit composition → `ui/` rows/pages render keys; `domain/` holds the layout catalogue, `data/` holds dictionaries (incl. Pinyin), `KeyboardPrefs`/`KeyboardSettings` (device-protected DataStore with corruption/range recovery), and `ClipboardStore` (cache-backed, off-main-thread I/O). `MainActivity` is only the setup/settings UI (`SetupScreen` in `DetailScaffold`), not the keyboard.
+**Architecture / data-flow:** System binds `platform/ime/KeyboardService` → `platform/ime/KeyboardState` + `Composer` routes pre-edit composition → `ui/` rows/pages render keys; `domain/` holds the layout catalogue, `data/` holds dictionaries (incl. Pinyin), `KeyboardPrefs`/`KeyboardSettings` (device-protected DataStore with corruption/range recovery), and `ClipboardStore` (cache-backed, off-main-thread I/O). `MainActivity` is only the setup/settings UI (`SetupScreen` in `AppScaffold`), not the keyboard.
 **Entry points + reading order:** `platform/ime/KeyboardService.kt` → `platform/ime/KeyboardState.kt` → `platform/ime/Composer.kt` → `ui/KeyboardScreen.kt` → `domain/KeyboardLayouts.kt` (+ the `KeyboardLayouts*.kt` data).
 **Gotchas:**
 - No-network is a guarantee, not an accident — never add a network dep or permission here
@@ -54,6 +54,7 @@ _Install: ./install <device> keyboard (release by default)._
 - com/vayunmathur/keyboard/ui/ClipboardPage.kt + ClipboardStrip.kt + ClipPreview.kt
 - com/vayunmathur/keyboard/ui/VoiceStrip.kt
 - com/vayunmathur/keyboard/ui/SetupScreen.kt
+- com/vayunmathur/keyboard/ui/SetupStatusCard.kt
 ### domain/ + data/ — layouts, dictionaries, prefs, clipboard
 - com/vayunmathur/keyboard/domain/KeyboardLayout.kt
 - com/vayunmathur/keyboard/domain/KeyboardLayouts.kt — catalogue + `parseLayouts`

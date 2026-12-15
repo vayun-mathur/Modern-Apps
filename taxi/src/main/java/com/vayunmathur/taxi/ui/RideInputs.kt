@@ -22,9 +22,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -158,14 +162,30 @@ internal fun RouteInputs(
     onDestinationFocus: () -> Unit,
     onClearDestination: () -> Unit,
     onSearch: () -> Unit,
+    initialFocus: RouteField? = null,
 ) {
     val useCurrentLocationDesc = stringResource(R.string.use_current_location)
     val clearDestinationDesc = stringResource(R.string.clear_destination)
+    val pickupLabel = stringResource(R.string.pickup_label)
+    val destinationLabel = stringResource(R.string.destination)
+    val pickupRequester = remember { FocusRequester() }
+    val destinationRequester = remember { FocusRequester() }
+    if (initialFocus != null) {
+        LaunchedEffect(initialFocus) {
+            when (initialFocus) {
+                RouteField.PICKUP -> pickupRequester.requestFocus()
+                RouteField.DESTINATION -> destinationRequester.requestFocus()
+            }
+        }
+    }
     OutlinedTextField(
         value = pickupQuery,
         onValueChange = onPickupChange,
-        modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onPickupFocus() },
-        label = { Text(stringResource(R.string.pickup_label)) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(pickupRequester)
+            .onFocusChanged { if (it.isFocused) onPickupFocus() },
+        label = pickupLabel.takeUnless { initialFocus == RouteField.PICKUP }?.let { { Text(it) } },
         placeholder = { Text(stringResource(R.string.pickup_placeholder)) },
         singleLine = true,
         shape = RoundedCornerShape(12.dp),
@@ -185,8 +205,11 @@ internal fun RouteInputs(
     OutlinedTextField(
         value = destinationQuery,
         onValueChange = onDestinationChange,
-        modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onDestinationFocus() },
-        label = { Text(stringResource(R.string.destination)) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(destinationRequester)
+            .onFocusChanged { if (it.isFocused) onDestinationFocus() },
+        label = destinationLabel.takeUnless { initialFocus == RouteField.DESTINATION }?.let { { Text(it) } },
         placeholder = { Text(stringResource(R.string.search_placeholder)) },
         singleLine = true,
         shape = RoundedCornerShape(12.dp),

@@ -71,8 +71,9 @@ fun DialerContent(
     selectedLine: LineChoice? = null,
     /** False while the contacts provider query is still running; an empty list then shows a spinner. */
     hasLoaded: Boolean = true,
+    initialNumber: String = "",
 ) {
-    var number by rememberSaveable { mutableStateOf("") }
+    var number by rememberSaveable { mutableStateOf(initialNumber) }
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()

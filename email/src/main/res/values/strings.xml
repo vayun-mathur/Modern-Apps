@@ -2,6 +2,7 @@
     <!-- Used in AndroidManifest.xml; "Email" here means the Email app, not an email message. -->
     <string name="app_name">Email</string>
     <!-- Used in email_widget_info.xml; "Inbox" here means the unified email inbox, not a physical mail tray. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description in email_widget_info.xml -->
     <string name="email_widget_description">Recent messages from your unified inbox</string>
 
     <!-- Used in EmailDrawer.kt; "Account" here means an email account, not a bank account. -->
@@ -57,6 +58,7 @@
     <string name="starttls">STARTTLS</string>
 
     <!-- Used in ImapIdleService.kt. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground IMAP IDLE notification content text in ImapIdleService -->
     <string name="listening_for_new_mail">Listening for new mail</string>
 
     <!-- Microsoft OAuth (only Outlook) + app-password toasts -->
@@ -312,8 +314,10 @@
     <!-- Used in MainContent.kt. -->
     <string name="accounts_restored_need_password">Accounts restored — re-enter passwords in Settings.</string>
     <!-- Used in ImapIdleService.kt. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name in ImapIdleService -->
     <string name="email_sync_channel_name">Background email sync</string>
     <!-- Used in ImapIdleService.kt. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description in ImapIdleService -->
     <string name="email_sync_channel_desc">Keeps IMAP open for instant new mail.</string>
     <!-- Used in AndroidManifest.xml. -->
     <string name="unified_inbox_label">Unified Inbox</string>
@@ -338,8 +342,10 @@
     <!-- Used in OutlookOAuth.kt. -->
     <string name="oauth_sign_in_failed">Microsoft sign-in failed</string>
     <!-- Used in EmailNotifications.kt. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description in EmailNotifications -->
     <string name="new_mail_channel_desc">New mail for <xliff:g id="email" example="me@example.com">%1$s</xliff:g></string>
     <!-- Used in EmailNotifications.kt. -->
+    <!-- STRING SCREENSHOT EXCEPTION: New-mail Android notification title in EmailNotifications -->
     <plurals name="new_messages_count">
         <item quantity="one">1 new message</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> new messages</item>

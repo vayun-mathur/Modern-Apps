@@ -10,10 +10,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.ExternalIntents
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsDivider
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSwitchRow
+import com.vayunmathur.library.ui.Text
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.sync.CalendarMirror
 
@@ -48,13 +50,17 @@ fun SyncSettingsSection(
         val launch = remember(context) { context.packageManager.getLaunchIntentForPackage(EVERYSYNC) }
         SettingsRow(
             title = stringResource(R.string.settings_everysync),
-            supportingText = if (status == null) {
-                stringResource(R.string.settings_everysync_never)
+            supportingText = status ?: stringResource(R.string.settings_everysync_never),
+            trailingContent = if (status != null && pendingChanges > 0) {
+                {
+                    Text(
+                        pluralStringResource(R.plurals.pending_changes, pendingChanges, pendingChanges),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             } else {
-                listOfNotNull(
-                    status,
-                    pendingChanges.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.pending_changes, it, it) },
-                ).joinToString(" · ")
+                null
             },
             enabled = launch != null,
             onClick = {

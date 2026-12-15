@@ -31,18 +31,24 @@
     <!-- GameBoard: TalkBack label of an empty board cell "cell" here means a mobile/eSIM cell or table cell, not a biological cell or prison cell. -->
     <string name="board_cell_empty">Row <xliff:g id="row" example="2">%1$d</xliff:g>, column <xliff:g id="column" example="3">%2$d</xliff:g>, empty</string>
     <!-- BoardCellSemantics: TalkBack action starting a pipe stroke at this cell (same call as pressing the finger here). Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only custom accessibility action label on board cells; never rendered visually and not captured by PreviewStringCapture -->
     <string name="board_action_start_pipe">Start pipe here</string>
     <!-- BoardCellSemantics: TalkBack action extending the open pipe stroke into this cell (same call as dragging into it). Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only custom accessibility action label on board cells; never rendered visually and not captured by PreviewStringCapture -->
     <string name="board_action_extend_pipe">Extend pipe here</string>
     <!-- BoardCellSemantics: TalkBack action committing the open pipe stroke (same call as lifting the finger). Verb phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only custom accessibility action label on board cells; never rendered visually and not captured by PreviewStringCapture -->
     <string name="board_action_finish_pipe">Finish pipe</string>
     <!-- BoardCellSemantics: TalkBack state of every cell while a pipe stroke is being built between Start and Finish. Noun phrase "drawing" here means an ink drawing/sketch, not -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on board cells during a drag stroke; never rendered visually and not captured by PreviewStringCapture -->
     <string name="board_state_drawing">Pipe in progress</string>
     <!-- BoardCellSemantics: TalkBack label appending a board feature (bridge or portal) to a cell description "cell" here means a mobile/eSIM cell or table cell, not a biological -->
     <string name="board_cell_with_feature"><xliff:g id="cell" example="Row 2, column 3, empty">%1$s</xliff:g>, <xliff:g id="feature" example="bridge">%2$s</xliff:g></string>
     <!-- BoardCellSemantics: TalkBack feature name for a bridge crossing cell. Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only noun fragment concatenated into board_cell_with_feature; never appears as a standalone text or contentDescription node -->
     <string name="board_feature_bridge">bridge</string>
     <!-- BoardCellSemantics: TalkBack feature name for a portal teleport cell. Noun -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only noun fragment concatenated into board_cell_with_feature; never appears as a standalone text or contentDescription node -->
     <string name="board_feature_portal">portal</string>
     <!-- PackListScreen: TalkBack label for a pack card's completion counter -->
     <string name="pack_progress_description"><xliff:g id="completed" example="10">%1$d</xliff:g> of <xliff:g id="total" example="30">%2$d</xliff:g> levels completed</string>
@@ -69,6 +75,7 @@
     <!-- GameBoard: user sees or taps "Restart". -->
     <string name="restart">Restart</string>
     <!-- No code reference: label "Save" (from name/context); "save" here means write/save to storage, not rescue someone. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Unused in app UI; test-only mirror of library:ui DailyReminderSettingsSection time-picker dialog confirm button -->
     <string name="save">Save</string>
     <!-- No code reference: label "Daily puzzle reminder" (from name/context). -->
     <string name="setting_daily_reminder">Daily puzzle reminder</string>

@@ -28,7 +28,7 @@ internal class SafePdfDocumentBundle(
     val document: SafePdfDocument?,
     val outline: List<SafeOutlineItem>,
     val hasRedactions: Boolean,
-    val ocrEngine: OcrEngine,
+    val ocrEngine: OcrEngine?,
 )
 
 /**

@@ -57,14 +57,30 @@ fun StoryRow(
         Column(modifier = Modifier.weight(1f)) {
             val sourcesLabel = pluralStringResource(R.plurals.story_sources, story.sourceCount, story.sourceCount)
             val whenText = relativeTime(story.latestMillis)
-            val meta = if (whenText.isNotEmpty()) "$sourcesLabel · $whenText" else sourcesLabel
-            Text(
-                meta,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row {
+                Text(
+                    sourcesLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (whenText.isNotEmpty()) {
+                    Text(
+                        " · ",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                    Text(
+                        whenText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                }
+            }
             Text(
                 story.title,
                 style = MaterialTheme.typography.titleMedium,

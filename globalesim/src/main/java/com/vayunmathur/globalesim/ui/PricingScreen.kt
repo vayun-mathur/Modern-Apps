@@ -59,8 +59,9 @@ private val MIN_TOUCH_TARGET = 48.dp
 fun PricingScreen(
     state: EsimUiState,
     onRefresh: () -> Unit,
+    initialQuery: String = "",
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
     val trimmedQuery = query.trim()
     val expanded =
         rememberSaveable(

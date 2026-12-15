@@ -93,6 +93,7 @@
     <string name="vault_share_description">Share <xliff:g id="vault" example="Family contacts">%1$s</xliff:g></string>
 
     <!-- VaultSharingSection: chooser title for the vault share-link sheet. Share=send an invite link granting vault access. -->
+    <!-- STRING SCREENSHOT EXCEPTION: OS share-intent chooser title rendered by Android system sheet, never inside Compose UI -->
     <string name="share_link_chooser">Share vault link</string>
 
     <!-- VaultSharingSection: snackbar after a sealed vault invite is delivered. Invite=encrypted join invitation. -->
@@ -186,6 +187,7 @@
     <string name="snapshot_restore">Restore</string>
 
     <!-- SnapshotSection: TalkBack label to restore one snapshot; %1$s=date, %2$s=vault type. Restore=recover backup. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onClick action label (SemanticsPropertyReceiver.onClick), never rendered visually or via contentDescription -->
     <string name="snapshot_restore_description">Restore <xliff:g id="date" example="Oct 13, 2026">%1$s</xliff:g> (<xliff:g id="type" example="Notes">%2$s</xliff:g>)</string>
 
     <!-- SnapshotSection: live status while restoring a snapshot (encrypted recovery backup). -->

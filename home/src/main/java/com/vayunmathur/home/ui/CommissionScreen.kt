@@ -8,12 +8,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -57,15 +60,21 @@ fun CommissionScreen(
     onNavigateBack: () -> Unit,
     onCommissionNode: (Long, String) -> Unit,
     onCommissionPayload: (payload: String, wifiSsid: String, wifiPsk: String, name: String) -> Unit,
+    initialShowInvalid: Boolean = false,
+    focusCodeField: Boolean = false,
 ) {
     val device = nodeId?.let { id -> snapshot?.devices?.firstOrNull { it.nodeId == id } }
+    val codeFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(focusCodeField) {
+        if (focusCodeField) codeFocusRequester.requestFocus()
+    }
     var code by rememberSaveable(nodeId) { mutableStateOf("") }
     var deviceName by rememberSaveable(nodeId) { mutableStateOf("") }
     var wifiSsid by rememberSaveable(nodeId) { mutableStateOf("") }
     // Keep Wi-Fi passphrase out of saved instance state.
     var wifiPsk by remember(nodeId) { mutableStateOf("") }
     var showWifiPsk by remember(nodeId) { mutableStateOf(false) }
-    var showInvalid by rememberSaveable(nodeId) { mutableStateOf(false) }
+    var showInvalid by rememberSaveable(nodeId) { mutableStateOf(initialShowInvalid) }
     var wifiError by remember(nodeId) { mutableStateOf<WifiValidationError?>(null) }
 
     val matterState =
@@ -174,7 +183,7 @@ fun CommissionScreen(
                             isError = showInvalid,
                             supportingText =
                                 if (showInvalid) stringResource(R.string.matter_code_invalid) else null,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().focusRequester(codeFocusRequester),
                         )
                         if (nodeId == null) {
                             LabeledTextField(

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -66,8 +67,9 @@ fun TestPanel(
     actions: LogicActions,
     modifier: Modifier = Modifier,
     tallList: Boolean = false,
+    initialExpanded: Boolean = false,
 ) {
-    var expanded by rememberSaveable(state.level?.id) { mutableStateOf(false) }
+    var expanded by rememberSaveable(state.level?.id) { mutableStateOf(initialExpanded) }
     val verify = state.verify
     if (state.level == null) {
         SandboxStatus(state, modifier)
@@ -202,14 +204,23 @@ private fun ProbeControls(
     val probe = state.probeCase
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (probe == null) {
-            val hint = stringResource(R.string.lg_probe_hint)
-            val live = if (state.io.inputs.isEmpty()) "" else " " + stringResource(R.string.lg_live_hint)
-            Text(
-                hint + live,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            FlowRow(
                 modifier = Modifier.padding(vertical = Spacing.sm),
-            )
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                Text(
+                    stringResource(R.string.lg_probe_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (state.io.inputs.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.lg_live_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             return@Row
         }
         val prevLabel = stringResource(R.string.lg_cd_prev_test)

@@ -46,19 +46,34 @@ import com.vayunmathur.library.util.NavBackStack
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsAddCalendarDialog(viewModel: CalendarViewModel, backStack: NavBackStack<Route>) {
-    var newDisplayName by rememberSaveable { mutableStateOf("") }
+    SettingsAddCalendarDialogContent(
+        onCreate = { displayName, color ->
+            val accessLevel = CalendarContract.Calendars.CAL_ACCESS_EDITOR
+            viewModel.createLocalCalendar("Offline Calendar", displayName, color, true, accessLevel)
+            backStack.pop()
+        },
+        onDismiss = { backStack.pop() },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SettingsAddCalendarDialogContent(
+    onCreate: (String, Int) -> Unit,
+    onDismiss: () -> Unit,
+    initialDisplayName: String = "",
+) {
+    var newDisplayName by rememberSaveable { mutableStateOf(initialDisplayName) }
     var newColor by rememberSaveable { mutableIntStateOf(0xFF2196F3.toInt()) }
 
     val canCreate = newDisplayName.isNotBlank() && newColor != 0
     fun submit() {
         if (!canCreate) return
-        val accessLevel = CalendarContract.Calendars.CAL_ACCESS_EDITOR
-        viewModel.createLocalCalendar("Offline Calendar", newDisplayName.trim(), newColor, true, accessLevel)
-        backStack.pop()
+        onCreate(newDisplayName.trim(), newColor)
     }
 
     AlertDialog(
-        onDismissRequest = { backStack.pop() },
+        onDismissRequest = onDismiss,
         title = { Text(text = stringResource(R.string.new_local_calendar)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -113,7 +128,7 @@ fun SettingsAddCalendarDialog(viewModel: CalendarViewModel, backStack: NavBackSt
             Button(enabled = canCreate, onClick = { submit() }) { Text(stringResource(R.string.create)) }
         },
         dismissButton = {
-            Button(onClick = { backStack.pop() }) { Text(stringResource(R.string.cancel)) }
+            Button(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

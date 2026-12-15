@@ -60,10 +60,30 @@ fun SettingsChangeColorDialog(viewModel: CalendarViewModel, backStack: NavBackSt
         LaunchedEffect(calendarId) { backStack.pop() }
         return
     }
-    var tempColor by rememberSaveable(cal.id) { mutableIntStateOf(cal.color) }
+    SettingsChangeColorDialogContent(
+        calendarKey = cal.id,
+        initialColor = cal.color,
+        onConfirm = { newColor ->
+            // Persist color change via ViewModel.
+            viewModel.setCalendarColor(cal.id, newColor)
+            backStack.pop()
+        },
+        onDismiss = { backStack.pop() },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SettingsChangeColorDialogContent(
+    calendarKey: Long,
+    initialColor: Int,
+    onConfirm: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var tempColor by rememberSaveable(calendarKey) { mutableIntStateOf(initialColor) }
 
     AlertDialog(
-        onDismissRequest = { backStack.pop() },
+        onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.change_color_for)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -105,16 +125,12 @@ fun SettingsChangeColorDialog(viewModel: CalendarViewModel, backStack: NavBackSt
             }
         },
         confirmButton = {
-            Button(onClick = {
-                // Persist color change via ViewModel.
-                viewModel.setCalendarColor(cal.id, tempColor)
-                backStack.pop()
-            }) {
+            Button(onClick = { onConfirm(tempColor) }) {
                 Text(stringResource(R.string.change_color))
             }
         },
         dismissButton = {
-            Button(onClick = { backStack.pop() }) {
+            Button(onClick = onDismiss) {
                 Text(stringResource(R.string.cancel))
             }
         },

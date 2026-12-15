@@ -1,0 +1,888 @@
+{
+  "app_name": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [43, 47, 273, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [43, 47, 273, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [43, 47, 273, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "95-bottom-nav", "box": [43, 47, 273, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [43, 47, 273, 74], "img_size": [1079, 2339]}
+  ],
+  "lg_add_to_board": [
+    {"shot": "translate/7.png", "preview": "106-chip-info-builtin", "box": [435, 2187, 210, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "107-chip-info-custom", "box": [435, 2187, 210, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_back_to_live": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [816, 310, 189, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_best_cost": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [201, 823, 231, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [201, 633, 231, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [201, 823, 267, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "95-bottom-nav", "box": [201, 633, 195, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [201, 633, 195, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_brief_controls": [
+    {"shot": "translate/5.png", "preview": "104-brief-sheet", "box": [63, 1899, 953, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "105-brief-sheet-computer", "box": [63, 1812, 953, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_brief_inputs": [
+    {"shot": "translate/5.png", "preview": "104-brief-sheet", "box": [63, 1571, 104, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "105-brief-sheet-computer", "box": [63, 1642, 104, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "106-chip-info-builtin", "box": [63, 1980, 104, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "107-chip-info-custom", "box": [63, 1980, 104, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_brief_none": [
+    {"shot": "translate/6.png", "preview": "105-brief-sheet-computer", "box": [188, 1642, 828, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_brief_outputs": [
+    {"shot": "translate/5.png", "preview": "104-brief-sheet", "box": [63, 1656, 131, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "105-brief-sheet-computer", "box": [63, 1727, 131, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "106-chip-info-builtin", "box": [63, 2065, 131, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "107-chip-info-custom", "box": [63, 2065, 131, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_brief_unlocks": [
+    {"shot": "translate/5.png", "preview": "104-brief-sheet", "box": [63, 1741, 953, 126], "img_size": [1079, 2339]}
+  ],
+  "lg_bus_badge": [
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [287, 2255, 65, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_bit": [
+    {"shot": "translate/3.png", "preview": "102-bus-value-dialog", "box": [271, 347, 126, 126], "img_size": [1079, 862]}
+  ],
+  "lg_cd_board": [
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [0, 168, 1079, 1729], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [0, 168, 1079, 1866], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [0, 168, 1079, 1866], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_case_fail": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [42, 589, 995, 126], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_case_pass": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [42, 463, 995, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [74, 337, 931, 126], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_chip": [
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [32, 2181, 168, 137], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [32, 2181, 168, 137], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [32, 2181, 168, 137], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_clear_selection": [
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [673, 200, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_component_settings": [
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_decrease_value": [
+    {"shot": "translate/3.png", "preview": "102-bus-value-dialog", "box": [254, 200, 105, 105], "img_size": [1079, 862]}
+  ],
+  "lg_cd_delete_pin": [
+    {"shot": "translate/28.png", "preview": "97-component-sheet-pins", "box": [901, 1930, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_fit_board": [
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [827, 32, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_increase_value": [
+    {"shot": "translate/3.png", "preview": "102-bus-value-dialog", "box": [722, 200, 105, 105], "img_size": [1079, 862]}
+  ],
+  "lg_cd_level_brief": [
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_locked": [
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [942, 1541, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_next_test": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [566, 284, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_pin_value": [
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [74, 379, 682, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_prev_test": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [53, 284, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "lg_cd_stars": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [827, 105, 126, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [795, 105, 126, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "103-computer-complete", "box": [397, 975, 285, 95], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [864, 599, 141, 47], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [864, 599, 141, 47], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [864, 599, 141, 47], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "95-bottom-nav", "box": [864, 599, 141, 47], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [864, 599, 141, 47], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [827, 2076, 126, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [827, 2076, 126, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chapter_arithmetic": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [42, 960, 263, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [42, 401, 263, 74], "img_size": [1079, 2339]}
+  ],
+  "lg_chapter_arithmetic_desc": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [42, 1034, 475, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [42, 475, 475, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chapter_basics": [
+    {"shot": "translate/26.png", "preview": "95-bottom-nav", "box": [42, 401, 169, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [252, 2071, 111, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [42, 401, 169, 74], "img_size": [1079, 2339]}
+  ],
+  "lg_chapter_basics_desc": [
+    {"shot": "translate/26.png", "preview": "95-bottom-nav", "box": [42, 475, 428, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [42, 475, 428, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chapter_cpu": [
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [42, 960, 110, 74], "img_size": [1079, 2339]}
+  ],
+  "lg_chapter_cpu_desc": [
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [42, 1034, 694, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chapter_memory": [
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [42, 1150, 210, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [42, 401, 210, 74], "img_size": [1079, 2339]}
+  ],
+  "lg_chapter_memory_desc": [
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [42, 1224, 693, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [42, 475, 693, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chapter_routing": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [42, 401, 409, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [42, 1720, 409, 74], "img_size": [1079, 2339]}
+  ],
+  "lg_chapter_routing_desc": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [42, 475, 581, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [42, 1794, 581, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_checking": [
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [74, 679, 547, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_add4_info": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 398, 758, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_add4_label": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 340, 93, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_add8_info": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 531, 758, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_add8_label": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 473, 93, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_alu8_info": [
+    {"shot": "translate/12.png", "preview": "111-briefs-4", "box": [53, 964, 973, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 1063, 951, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_alu8_label": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 1005, 90, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_and8_info": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 531, 493, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_and8_label": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 473, 95, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_and_info": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 664, 515, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_and_label": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 606, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "95-bottom-nav", "box": [201, 760, 88, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [201, 760, 88, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [457, 2202, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [457, 2202, 74, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_bit_info": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 531, 806, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_bit_label": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 473, 58, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_cpu_info": [
+    {"shot": "translate/20.png", "preview": "119-chips-6", "box": [64, 307, 951, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_cpu_label": [
+    {"shot": "translate/20.png", "preview": "119-chips-6", "box": [64, 249, 73, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_custom_info": [
+    {"shot": "translate/8.png", "preview": "107-chip-info-custom", "box": [63, 1885, 602, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_dec2_info": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 531, 735, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_dec2_label": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 473, 90, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_decoder_info": [
+    {"shot": "translate/20.png", "preview": "119-chips-6", "box": [64, 132, 951, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_decoder_label": [
+    {"shot": "translate/20.png", "preview": "119-chips-6", "box": [64, 74, 161, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_dff4_info": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 265, 695, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_dff4_label": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 207, 86, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_dff8_info": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 398, 695, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_dff8_label": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 340, 86, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_dff_info": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 132, 733, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_dff_label": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 74, 65, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_dmux_info": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 398, 714, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_dmux_label": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 340, 104, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [201, 2079, 121, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_full_info": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 265, 730, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_full_label": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 207, 84, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_half_info": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 132, 637, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_half_label": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 74, 91, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_high_info": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 265, 318, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_high_label": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 207, 88, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [1017, 2202, 62, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [1017, 2202, 62, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_inc4_info": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 664, 613, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_inc4_label": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 606, 83, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_input_info": [
+    {"shot": "translate/20.png", "preview": "119-chips-6", "box": [64, 482, 871, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_input_label": [
+    {"shot": "translate/20.png", "preview": "119-chips-6", "box": [64, 424, 38, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [97, 2202, 38, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "97-component-sheet-pins", "box": [105, 1898, 33, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_join4_info": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 1063, 631, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_join4_label": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 1005, 114, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_join8_info": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 797, 631, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_join8_label": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 739, 114, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_low_info": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 398, 318, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_low_label": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 340, 77, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_mux4b_info": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 1063, 576, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_mux4b_label": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 1005, 123, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_mux8b_info": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 930, 576, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_mux8b_label": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 872, 123, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_mux_info": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 265, 595, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_mux_label": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 207, 81, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [201, 1889, 94, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_nand_info": [
+    {"shot": "translate/7.png", "preview": "106-chip-info-builtin", "box": [63, 1885, 830, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 132, 618, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_nand_label": [
+    {"shot": "translate/7.png", "preview": "106-chip-info-builtin", "box": [63, 1684, 173, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 74, 100, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [822, 2202, 100, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [822, 2202, 100, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_nib_join_info": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 265, 584, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_nib_join_label": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 207, 152, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_nib_split_info": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 132, 652, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_nib_split_label": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 74, 168, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_nor_info": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 930, 515, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_nor_label": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 872, 75, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [201, 1140, 88, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [79, 2202, 75, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [79, 2202, 75, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_not8_info": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 398, 402, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_not8_label": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 340, 94, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_not_info": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 531, 358, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_not_label": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 473, 73, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "95-bottom-nav", "box": [201, 570, 87, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [201, 570, 87, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [647, 2202, 73, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [647, 2202, 73, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_or8_info": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 664, 470, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_or8_label": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 606, 71, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_or_info": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 797, 435, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_or_label": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 739, 50, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [201, 950, 57, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [280, 2202, 50, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [280, 2202, 50, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_output_info": [
+    {"shot": "translate/20.png", "preview": "119-chips-6", "box": [64, 615, 337, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_output_label": [
+    {"shot": "translate/20.png", "preview": "119-chips-6", "box": [64, 557, 73, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [647, 2202, 73, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_pc4_info": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 797, 951, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_pc4_label": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 739, 70, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_ram16_info": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 1105, 951, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_ram16_label": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 1047, 124, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_ram4_info": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 972, 851, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_ram4_label": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 914, 102, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_reg8_info": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 664, 806, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_reg8_label": [
+    {"shot": "translate/19.png", "preview": "118-chips-5", "box": [64, 606, 91, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_split4_info": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 930, 633, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_split4_label": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 872, 130, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_split8_info": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 664, 633, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_split8_label": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 606, 130, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_sub8_info": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 797, 660, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_sub8_label": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 739, 92, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_xnor_info": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 132, 491, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_xnor_label": [
+    {"shot": "translate/16.png", "preview": "115-chips-2", "box": [64, 74, 98, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [201, 1520, 115, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_xor8_info": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 797, 489, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_xor8_label": [
+    {"shot": "translate/17.png", "preview": "116-chips-3", "box": [64, 739, 94, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_xor_info": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 1063, 476, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_xor_label": [
+    {"shot": "translate/15.png", "preview": "114-chips-1", "box": [64, 1005, 73, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [201, 1330, 84, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_zero8_info": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 930, 523, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_chip_zero8_label": [
+    {"shot": "translate/18.png", "preview": "117-chips-4", "box": [64, 872, 114, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_col_got": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [793, 410, 244, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [777, 284, 228, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_col_test": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [42, 410, 730, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [74, 284, 682, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_component_broken": [
+    {"shot": "translate/25.png", "preview": "94-sandbox-list", "box": [74, 695, 395, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_component_default_group": [
+    {"shot": "translate/25.png", "preview": "94-sandbox-list", "box": [42, 315, 995, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "97-component-sheet-pins", "box": [63, 1497, 953, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "98-component-sheet-empty", "box": [63, 1506, 953, 168], "img_size": [1079, 2339]}
+  ],
+  "lg_component_default_name": [
+    {"shot": "translate/25.png", "preview": "94-sandbox-list", "box": [74, 442, 260, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [148, 47, 342, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "97-component-sheet-pins", "box": [63, 1297, 953, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "98-component-sheet-empty", "box": [63, 1306, 953, 168], "img_size": [1079, 2339]}
+  ],
+  "lg_component_delete": [
+    {"shot": "translate/28.png", "preview": "97-component-sheet-pins", "box": [391, 2293, 297, 46], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "98-component-sheet-empty", "box": [391, 2187, 297, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_component_delete_message": [
+    {"shot": "translate/30.png", "preview": "99-component-delete-dialog", "box": [63, 189, 885, 53], "img_size": [1011, 494]}
+  ],
+  "lg_component_delete_title": [
+    {"shot": "translate/30.png", "preview": "99-component-delete-dialog", "box": [63, 63, 389, 84], "img_size": [1011, 494]}
+  ],
+  "lg_component_group": [
+    {"shot": "translate/28.png", "preview": "97-component-sheet-pins", "box": [105, 1497, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "98-component-sheet-empty", "box": [105, 1506, 89, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_component_name": [
+    {"shot": "translate/28.png", "preview": "97-component-sheet-pins", "box": [105, 1297, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "98-component-sheet-empty", "box": [105, 1306, 87, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_component_no_pins": [
+    {"shot": "translate/29.png", "preview": "98-component-sheet-empty", "box": [63, 1907, 198, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_component_pins": [
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [74, 2071, 73, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "97-component-sheet-pins", "box": [63, 1729, 86, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "98-component-sheet-empty", "box": [63, 1738, 86, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_component_pins_hint": [
+    {"shot": "translate/28.png", "preview": "97-component-sheet-pins", "box": [63, 1824, 914, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "98-component-sheet-empty", "box": [63, 1833, 914, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_component_summary": [
+    {"shot": "translate/25.png", "preview": "94-sandbox-list", "box": [74, 505, 299, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_computer_title": [
+    {"shot": "translate/4.png", "preview": "103-computer-complete", "box": [242, 859, 595, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_cost": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [674, 100, 132, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [642, 100, 132, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "106-chip-info-builtin", "box": [63, 1800, 132, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "107-chip-info-custom", "box": [63, 1800, 132, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [905, 1934, 132, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [674, 2071, 132, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [674, 2071, 132, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_cost_vs_par": [
+    {"shot": "translate/4.png", "preview": "103-computer-complete", "box": [274, 1102, 532, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [347, 1059, 385, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_delete": [
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [514, 226, 105, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/30.png", "preview": "99-component-delete-dialog", "box": [811, 342, 105, 53], "img_size": [1011, 494]}
+  ],
+  "lg_done": [
+    {"shot": "translate/3.png", "preview": "102-bus-value-dialog", "box": [898, 710, 85, 53], "img_size": [1079, 862]},
+    {"shot": "translate/28.png", "preview": "97-component-sheet-pins", "box": [497, 2135, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "98-component-sheet-empty", "box": [497, 2029, 85, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_drag_to_delete": [
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [398, 1042, 368, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_group_pins": [
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [74, 2071, 73, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_keep_editing": [
+    {"shot": "translate/4.png", "preview": "103-computer-complete", "box": [438, 1392, 203, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [438, 1602, 203, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_level_add4_brief": [
+    {"shot": "translate/11.png", "preview": "110-briefs-3", "box": [53, 985, 965, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_add4_hint": [
+    {"shot": "translate/11.png", "preview": "110-briefs-3", "box": [138, 1049, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_add4_title": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [201, 1509, 213, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_add8_brief": [
+    {"shot": "translate/11.png", "preview": "110-briefs-3", "box": [53, 1271, 973, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_add8_hint": [
+    {"shot": "translate/11.png", "preview": "110-briefs-3", "box": [138, 1377, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_add8_title": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [201, 1699, 213, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_alu8_brief": [
+    {"shot": "translate/12.png", "preview": "111-briefs-4", "box": [53, 964, 973, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_alu8_hint": [
+    {"shot": "translate/12.png", "preview": "111-briefs-4", "box": [138, 1070, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_alu8_title": [
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [201, 950, 80, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_and_brief": [
+    {"shot": "translate/9.png", "preview": "108-briefs-1", "box": [53, 413, 623, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_and_hint": [
+    {"shot": "translate/9.png", "preview": "108-briefs-1", "box": [138, 488, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_bit_brief": [
+    {"shot": "translate/13.png", "preview": "112-briefs-5", "box": [53, 413, 920, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_bit_hint": [
+    {"shot": "translate/13.png", "preview": "112-briefs-5", "box": [138, 488, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_bit_title": [
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [201, 1699, 252, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_bus_mux_brief": [
+    {"shot": "translate/5.png", "preview": "104-brief-sheet", "box": [63, 1413, 953, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "110-briefs-3", "box": [53, 148, 791, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_bus_mux_hint": [
+    {"shot": "translate/11.png", "preview": "110-briefs-3", "box": [138, 223, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_bus_mux_title": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [201, 760, 178, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_computer_brief": [
+    {"shot": "translate/6.png", "preview": "105-brief-sheet-computer", "box": [63, 1484, 953, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "113-briefs-6", "box": [53, 1098, 973, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_computer_hint": [
+    {"shot": "translate/6.png", "preview": "105-brief-sheet-computer", "box": [179, 1960, 805, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "113-briefs-6", "box": [138, 1204, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_computer_title": [
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [201, 1509, 192, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_cpu_brief": [
+    {"shot": "translate/14.png", "preview": "113-briefs-6", "box": [53, 644, 845, 168], "img_size": [1079, 2339]}
+  ],
+  "lg_level_cpu_hint": [
+    {"shot": "translate/14.png", "preview": "113-briefs-6", "box": [138, 834, 877, 126], "img_size": [1079, 2339]}
+  ],
+  "lg_level_d_latch_brief": [
+    {"shot": "translate/13.png", "preview": "112-briefs-5", "box": [53, 148, 773, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_d_latch_hint": [
+    {"shot": "translate/13.png", "preview": "112-briefs-5", "box": [138, 223, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_d_latch_title": [
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [201, 1509, 135, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_dec2_brief": [
+    {"shot": "translate/10.png", "preview": "109-briefs-2", "box": [53, 943, 946, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_dec2_hint": [
+    {"shot": "translate/10.png", "preview": "109-briefs-2", "box": [138, 1007, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_dec2_title": [
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [201, 2269, 163, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_decoder_brief": [
+    {"shot": "translate/14.png", "preview": "113-briefs-6", "box": [53, 148, 859, 252], "img_size": [1079, 2339]}
+  ],
+  "lg_level_decoder_hint": [
+    {"shot": "translate/14.png", "preview": "113-briefs-6", "box": [138, 422, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_decoder_title": [
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [201, 1129, 379, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_dmux_brief": [
+    {"shot": "translate/10.png", "preview": "109-briefs-2", "box": [53, 678, 867, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_dmux_hint": [
+    {"shot": "translate/10.png", "preview": "109-briefs-2", "box": [138, 753, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_full_adder_brief": [
+    {"shot": "translate/11.png", "preview": "110-briefs-3", "box": [53, 699, 768, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_full_adder_hint": [
+    {"shot": "translate/11.png", "preview": "110-briefs-3", "box": [138, 763, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_full_adder_title": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [201, 1319, 193, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_half_adder_brief": [
+    {"shot": "translate/11.png", "preview": "110-briefs-3", "box": [53, 413, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_half_adder_hint": [
+    {"shot": "translate/11.png", "preview": "110-briefs-3", "box": [138, 477, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_half_adder_title": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [201, 1129, 204, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_inc4_brief": [
+    {"shot": "translate/12.png", "preview": "111-briefs-4", "box": [53, 148, 562, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_inc4_hint": [
+    {"shot": "translate/12.png", "preview": "111-briefs-4", "box": [138, 212, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_inc4_title": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [201, 1889, 236, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_mux_brief": [
+    {"shot": "translate/10.png", "preview": "109-briefs-2", "box": [53, 413, 753, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_mux_hint": [
+    {"shot": "translate/10.png", "preview": "109-briefs-2", "box": [138, 488, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_nibble_swap_brief": [
+    {"shot": "translate/10.png", "preview": "109-briefs-2", "box": [53, 1229, 917, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_nibble_swap_hint": [
+    {"shot": "translate/10.png", "preview": "109-briefs-2", "box": [138, 1304, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_nibble_swap_title": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [201, 570, 240, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_nor_brief": [
+    {"shot": "translate/9.png", "preview": "108-briefs-1", "box": [53, 943, 623, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_nor_hint": [
+    {"shot": "translate/9.png", "preview": "108-briefs-1", "box": [138, 1018, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_not_brief": [
+    {"shot": "translate/9.png", "preview": "108-briefs-1", "box": [53, 148, 916, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_not_hint": [
+    {"shot": "translate/9.png", "preview": "108-briefs-1", "box": [138, 223, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_or_brief": [
+    {"shot": "translate/9.png", "preview": "108-briefs-1", "box": [53, 678, 572, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_or_hint": [
+    {"shot": "translate/9.png", "preview": "108-briefs-1", "box": [138, 753, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_pc4_brief": [
+    {"shot": "translate/13.png", "preview": "112-briefs-5", "box": [53, 943, 973, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_pc4_hint": [
+    {"shot": "translate/13.png", "preview": "112-briefs-5", "box": [138, 1049, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_pc4_title": [
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [201, 570, 327, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_ram4_brief": [
+    {"shot": "translate/13.png", "preview": "112-briefs-5", "box": [53, 1271, 944, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_ram4_hint": [
+    {"shot": "translate/13.png", "preview": "112-briefs-5", "box": [138, 1335, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_ram4_title": [
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [201, 760, 94, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_reg8_brief": [
+    {"shot": "translate/13.png", "preview": "112-briefs-5", "box": [53, 678, 908, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_reg8_hint": [
+    {"shot": "translate/13.png", "preview": "112-briefs-5", "box": [138, 753, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_reg8_title": [
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [201, 1889, 252, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_sr_latch_brief": [
+    {"shot": "translate/12.png", "preview": "111-briefs-4", "box": [53, 1292, 957, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_sr_latch_hint": [
+    {"shot": "translate/12.png", "preview": "111-briefs-4", "box": [138, 1356, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_sr_latch_title": [
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [201, 1319, 159, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_sub8_brief": [
+    {"shot": "translate/12.png", "preview": "111-briefs-4", "box": [53, 434, 634, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_sub8_hint": [
+    {"shot": "translate/12.png", "preview": "111-briefs-4", "box": [138, 509, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_sub8_title": [
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [201, 570, 204, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_level_title": [
+    {"shot": "translate/5.png", "preview": "104-brief-sheet", "box": [63, 1297, 377, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "105-brief-sheet-computer", "box": [63, 1368, 395, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "108-briefs-1", "box": [53, 84, 123, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "109-briefs-2", "box": [53, 84, 148, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "110-briefs-3", "box": [53, 84, 221, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "111-briefs-4", "box": [53, 84, 268, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "112-briefs-5", "box": [53, 84, 184, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "113-briefs-6", "box": [53, 84, 388, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [148, 47, 185, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [148, 47, 185, 74], "img_size": [1079, 2339]}
+  ],
+  "lg_level_xnor_brief": [
+    {"shot": "translate/10.png", "preview": "109-briefs-2", "box": [53, 148, 598, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_xnor_hint": [
+    {"shot": "translate/10.png", "preview": "109-briefs-2", "box": [138, 223, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_xor_brief": [
+    {"shot": "translate/9.png", "preview": "108-briefs-1", "box": [53, 1208, 584, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_xor_hint": [
+    {"shot": "translate/9.png", "preview": "108-briefs-1", "box": [138, 1272, 877, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_level_zero8_brief": [
+    {"shot": "translate/12.png", "preview": "111-briefs-4", "box": [53, 699, 663, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_zero8_hint": [
+    {"shot": "translate/12.png", "preview": "111-briefs-4", "box": [138, 774, 877, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_level_zero8_title": [
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [201, 760, 175, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_live_hint": [
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [459, 210, 354, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_loading": [
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [445, 853, 190, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_new_chips": [
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [383, 1154, 314, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_new_component": [
+    {"shot": "translate/24.png", "preview": "93-sandbox-empty", "box": [717, 2197, 267, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "94-sandbox-list", "box": [717, 2197, 267, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_next_level": [
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [459, 1286, 161, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_no_ram": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [42, 231, 591, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_oscillating": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [42, 189, 485, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_par": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [201, 633, 78, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [201, 823, 96, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [201, 633, 96, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [201, 1393, 78, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_pin_width": [
+    {"shot": "translate/5.png", "preview": "104-brief-sheet", "box": [215, 1656, 801, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_probe_hint": [
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [74, 210, 374, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_release_to_delete": [
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [414, 1221, 336, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_sandbox_empty": [
+    {"shot": "translate/24.png", "preview": "93-sandbox-empty", "box": [42, 315, 995, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_sandbox_status": [
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [42, 1934, 842, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_sandbox_tagline": [
+    {"shot": "translate/24.png", "preview": "93-sandbox-empty", "box": [42, 189, 995, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "94-sandbox-list", "box": [42, 189, 995, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_sandbox_title": [
+    {"shot": "translate/24.png", "preview": "93-sandbox-empty", "box": [43, 47, 221, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "94-sandbox-list", "box": [43, 47, 221, 74], "img_size": [1079, 2339]}
+  ],
+  "lg_selected_wire": [
+    {"shot": "translate/27.png", "preview": "96-sandbox-editor", "box": [322, 226, 75, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_set_value": [
+    {"shot": "translate/3.png", "preview": "102-bus-value-dialog", "box": [63, 63, 141, 84], "img_size": [1079, 862]}
+  ],
+  "lg_show_hint": [
+    {"shot": "translate/5.png", "preview": "104-brief-sheet", "box": [169, 2052, 163, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_solved_count": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [42, 263, 205, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [42, 263, 205, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [42, 263, 205, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "95-bottom-nav", "box": [42, 263, 205, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [42, 263, 226, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_solved_title": [
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [331, 816, 417, 84], "img_size": [1079, 2339]}
+  ],
+  "lg_start_building": [
+    {"shot": "translate/5.png", "preview": "104-brief-sheet", "box": [430, 2210, 220, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "105-brief-sheet-computer", "box": [430, 2187, 220, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_tab_computer": [
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [201, 1509, 192, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "95-bottom-nav", "box": [195, 2281, 148, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_tab_sandbox": [
+    {"shot": "translate/26.png", "preview": "95-bottom-nav", "box": [743, 2281, 130, 42], "img_size": [1079, 2339]}
+  ],
+  "lg_tagline": [
+    {"shot": "translate/21.png", "preview": "90-progression-routing-arith", "box": [42, 189, 741, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "91-progression-arith-mem", "box": [42, 189, 741, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "92-progression-mem-cpu", "box": [42, 189, 741, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "95-bottom-nav", "box": [42, 189, 741, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-levels", "box": [42, 189, 741, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_tests_fail": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [42, 100, 611, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-circuit", "box": [42, 2071, 611, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_tests_pass": [
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [74, 100, 547, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-solved", "box": [42, 2071, 611, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_tick": [
+    {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [168, 310, 387, 53], "img_size": [1079, 2339]}
+  ],
+  "lg_wire_same_side": [
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [64, 1390, 951, 63], "img_size": [1079, 2339]}
+  ],
+  "lg_wire_width": [
+    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [64, 1549, 951, 63], "img_size": [1079, 2339]}
+  ]
+}

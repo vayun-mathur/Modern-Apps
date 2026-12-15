@@ -38,13 +38,33 @@ fun CalendarPickerDialog(backStack: NavBackStack<Route>, resultKey: String) {
     val vm: CalendarViewModel = viewModel()
     val calendars = vm.calendars.collectAsStateWithLifecycle().value
 
+    CalendarPickerDialogContent(
+        calendars = calendars,
+        onSelect = { calId ->
+            // Per-event pick only: must not rewrite the stored default
+            // calendar as a side-effect (the default is applied when
+            // creating a new event, not when choosing one for this edit).
+            scope.launch { registry.dispatchResult(resultKey, calId) }
+            backStack.pop()
+        },
+        onDismiss = { backStack.pop() },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CalendarPickerDialogContent(
+    calendars: List<com.vayunmathur.calendar.data.Calendar>,
+    onSelect: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
     // group calendars by accountName and filter editable ones (canModify)
     val editable = calendars.filter { it.canModify }
     val localAccountLabel = stringResource(com.vayunmathur.calendar.R.string.local_account)
     val grouped = editable.groupBy { it.accountName.ifEmpty { localAccountLabel } }
 
     AlertDialog(
-        onDismissRequest = { backStack.pop() },
+        onDismissRequest = onDismiss,
         title = { Text(stringResource(com.vayunmathur.calendar.R.string.choose_calendar)) },
         text = {
             if (editable.isEmpty()) {
@@ -61,19 +81,18 @@ fun CalendarPickerDialog(backStack: NavBackStack<Route>, resultKey: String) {
                             )
                         }
                         items(list, key = { it.id }) { cal ->
-                            Row(modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    // Per-event pick only: must not rewrite the stored default
-                                    // calendar as a side-effect (the default is applied when
-                                    // creating a new event, not when choosing one for this edit).
-                                    scope.launch { registry.dispatchResult(resultKey, cal.id) }
-                                    backStack.pop()
-                                }
-                                .padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(modifier = Modifier
-                                    .size(16.dp)
-                                    .background(Color(cal.color)))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSelect(cal.id) }
+                                    .padding(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .background(Color(cal.color)),
+                                )
                                 Text(
                                     cal.displayName,
                                     modifier = Modifier.weight(1f).padding(start = 8.dp),
@@ -87,8 +106,8 @@ fun CalendarPickerDialog(backStack: NavBackStack<Route>, resultKey: String) {
             }
         },
         confirmButton = {
-            Button(onClick = { backStack.pop() }) { Text(stringResource(R.string.close)) }
-        }
+            Button(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+        },
     )
 }
 

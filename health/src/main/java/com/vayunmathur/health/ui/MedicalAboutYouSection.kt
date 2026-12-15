@@ -38,7 +38,6 @@ import com.vayunmathur.library.ui.RadioButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.dialog.DateSelection
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.ResultEffect
 
@@ -66,12 +65,43 @@ fun MedicalAboutYouSection(
         viewModel.setPregnancyStatus(profile.pregnancyStatus, picked.date)
     }
 
+    MedicalAboutYouContent(
+        profile = profile,
+        answers = answers,
+        isExpanded = isExpanded,
+        onToggle = onToggle,
+        onPregnancyClick = { backStack.add(Route.PregnancyStatusDialog) },
+        onDueDateClick = {
+            backStack.add(
+                Route.MedicalDatePicker(
+                    ABOUT_YOU_DUE_DATE_KEY,
+                    profile.dueDate?.toLocalDate() ?: today(),
+                    allowClear = true,
+                ),
+            )
+        },
+        onSmokingClick = { backStack.add(Route.SmokingStatusDialog) },
+        onSocialClick = { loinc -> backStack.add(Route.SocialHistoryAnswerDialog(loinc)) },
+    )
+}
+
+@Composable
+internal fun MedicalAboutYouContent(
+    profile: com.vayunmathur.health.data.HealthProfile,
+    answers: Map<String, com.vayunmathur.health.data.ProfileAnswer>,
+    isExpanded: Boolean,
+    onToggle: () -> Unit,
+    onPregnancyClick: () -> Unit,
+    onDueDateClick: () -> Unit,
+    onSmokingClick: () -> Unit,
+    onSocialClick: (String) -> Unit,
+) {
     val rows = buildList {
         add(
             AboutYouRow(
                 headline = stringResource(R.string.about_you_pregnancy_question),
                 supporting = stringResource(profile.pregnancyStatus.labelRes()),
-                onClick = { backStack.add(Route.PregnancyStatusDialog) },
+                onClick = onPregnancyClick,
             ),
         )
         if (profile.pregnancyStatus == PregnancyStatus.Pregnant) {
@@ -80,15 +110,7 @@ fun MedicalAboutYouSection(
                     headline = stringResource(R.string.field_due_date),
                     supporting = profile.dueDate?.let { medicalDateString(it) }
                         ?: stringResource(R.string.not_recorded),
-                    onClick = {
-                        backStack.add(
-                            Route.MedicalDatePicker(
-                                ABOUT_YOU_DUE_DATE_KEY,
-                                profile.dueDate?.toLocalDate() ?: today(),
-                                allowClear = true,
-                            ),
-                        )
-                    },
+                    onClick = onDueDateClick,
                 ),
             )
         }
@@ -96,7 +118,7 @@ fun MedicalAboutYouSection(
             AboutYouRow(
                 headline = stringResource(R.string.about_you_smoking_question),
                 supporting = stringResource(profile.smokingStatus.labelRes()),
-                onClick = { backStack.add(Route.SmokingStatusDialog) },
+                onClick = onSmokingClick,
             ),
         )
         SocialHistoryQuestions.ALL.forEach { question ->
@@ -107,7 +129,7 @@ fun MedicalAboutYouSection(
                     headline = stringResource(question.titleRes),
                     supporting = selected?.let { stringResource(it.labelRes) }
                         ?: stringResource(R.string.not_answered),
-                    onClick = { backStack.add(Route.SocialHistoryAnswerDialog(question.loinc)) },
+                    onClick = { onSocialClick(question.loinc) },
                 ),
             )
         }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -132,13 +133,15 @@ private fun ArtworkOrLyricsCard(
     onToggleLyrics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val inspectMode = LocalInspectionMode.current
     val toggleLabel =
         stringResource(if (showLyrics) R.string.a11y_show_album_art else R.string.a11y_show_lyrics)
     Box(
         modifier =
             modifier
                 .clip(RoundedCornerShape(24.dp))
-                .clickable(onClickLabel = toggleLabel) { onToggleLyrics() },
+                .clickable(onClickLabel = toggleLabel) { onToggleLyrics() }
+                .then(if (inspectMode) Modifier.semantics { contentDescription = toggleLabel } else Modifier),
     ) {
         SwappedContent(showLyrics) { isShowingLyrics ->
             if (isShowingLyrics) {
@@ -172,6 +175,7 @@ private fun PlayerInfoRow(
     songId: Long?,
     leaving: Boolean,
 ) {
+    val inspectMode = LocalInspectionMode.current
     val openArtistLabel = stringResource(R.string.a11y_open_artist)
     val openAlbumLabel = stringResource(R.string.a11y_open_album)
     val addToPlaylistDesc = stringResource(R.string.dialog_add_to_playlist)
@@ -209,26 +213,34 @@ private fun PlayerInfoRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier =
-                    when {
-                        artistId != null && leaving ->
+                    (
+                        when {
+                            artistId != null && leaving ->
+                                Modifier
+                                    .clickable(role = Role.Button, onClickLabel = openArtistLabel) {
+                                        backStack.add(Route.ArtistDetail(artistId))
+                                    }.sharedText("music-artist-name-$artistId")
+                            artistId != null ->
+                                Modifier
+                                    .clickable(role = Role.Button, onClickLabel = openArtistLabel) {
+                                        backStack.add(Route.ArtistDetail(artistId))
+                                    }.then(
+                                        if (songId == null) {
+                                            Modifier
+                                        } else {
+                                            Modifier.sharedText("music-song-artist-$songId")
+                                        },
+                                    )
+                            songId != null -> Modifier.sharedText("music-song-artist-$songId")
+                            else -> Modifier
+                        }
+                    ).then(
+                        if (artistId != null && inspectMode) {
+                            Modifier.semantics { contentDescription = openArtistLabel }
+                        } else {
                             Modifier
-                                .clickable(role = Role.Button, onClickLabel = openArtistLabel) {
-                                    backStack.add(Route.ArtistDetail(artistId))
-                                }.sharedText("music-artist-name-$artistId")
-                        artistId != null ->
-                            Modifier
-                                .clickable(role = Role.Button, onClickLabel = openArtistLabel) {
-                                    backStack.add(Route.ArtistDetail(artistId))
-                                }.then(
-                                    if (songId == null) {
-                                        Modifier
-                                    } else {
-                                        Modifier.sharedText("music-song-artist-$songId")
-                                    },
-                                )
-                        songId != null -> Modifier.sharedText("music-song-artist-$songId")
-                        else -> Modifier
-                    },
+                        },
+                    ),
             )
             val albumId = state.albumId
             if (state.album.isNotEmpty()) {
@@ -251,6 +263,12 @@ private fun PlayerInfoRow(
                                 }.then(
                                     if (leaving) {
                                         Modifier.sharedText("music-album-title-$albumId")
+                                    } else {
+                                        Modifier
+                                    },
+                                ).then(
+                                    if (inspectMode) {
+                                        Modifier.semantics { contentDescription = openAlbumLabel }
                                     } else {
                                         Modifier
                                     },

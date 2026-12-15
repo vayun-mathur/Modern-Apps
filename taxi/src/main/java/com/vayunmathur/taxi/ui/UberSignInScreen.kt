@@ -90,6 +90,41 @@ fun UberSignInScreen(onBack: () -> Unit, onUseWebView: () -> Unit) {
         }
     }
 
+    UberSignInContent(
+        countryCode = countryCode,
+        onCountryCodeChange = { countryCode = it },
+        phone = phone,
+        onPhoneChange = { phone = it },
+        code = code,
+        onCodeChange = { code = it },
+        sessionId = sessionId,
+        screenType = screenType,
+        busy = busy,
+        error = error,
+        canSubmit = canSubmit,
+        onSubmit = ::submit,
+        onUseWebView = onUseWebView,
+        onBack = onBack,
+    )
+}
+
+@Composable
+internal fun UberSignInContent(
+    countryCode: String,
+    onCountryCodeChange: (String) -> Unit,
+    phone: String,
+    onPhoneChange: (String) -> Unit,
+    code: String,
+    onCodeChange: (String) -> Unit,
+    sessionId: String?,
+    screenType: String?,
+    busy: Boolean,
+    error: String?,
+    canSubmit: Boolean,
+    onSubmit: () -> Unit,
+    onUseWebView: () -> Unit,
+    onBack: () -> Unit,
+) {
     AppScaffold(title = stringResource(R.string.provider_uber), onNavigateBack = onBack) { padding ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
             // The scaffold padding already includes the keyboard; scrolling is
@@ -101,7 +136,7 @@ fun UberSignInScreen(onBack: () -> Unit, onUseWebView: () -> Unit) {
             ) {
                 OutlinedTextField(
                     value = countryCode,
-                    onValueChange = { countryCode = it },
+                    onValueChange = onCountryCodeChange,
                     label = { Text(stringResource(R.string.country_code)) },
                     singleLine = true,
                     enabled = sessionId == null && !busy,
@@ -113,7 +148,7 @@ fun UberSignInScreen(onBack: () -> Unit, onUseWebView: () -> Unit) {
                 )
                 OutlinedTextField(
                     value = phone,
-                    onValueChange = { phone = it },
+                    onValueChange = onPhoneChange,
                     label = { Text(stringResource(R.string.phone_number)) },
                     placeholder = { Text("2135551234") },
                     singleLine = true,
@@ -122,14 +157,14 @@ fun UberSignInScreen(onBack: () -> Unit, onUseWebView: () -> Unit) {
                         keyboardType = KeyboardType.Phone,
                         imeAction = ImeAction.Done,
                     ),
-                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    keyboardActions = KeyboardActions(onDone = { onSubmit() }),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 if (sessionId != null) {
                     OutlinedTextField(
                         value = code,
-                        onValueChange = { code = it },
+                        onValueChange = onCodeChange,
                         label = { Text(stringResource(R.string.verification_code)) },
                         singleLine = true,
                         enabled = !busy,
@@ -137,13 +172,13 @@ fun UberSignInScreen(onBack: () -> Unit, onUseWebView: () -> Unit) {
                             keyboardType = KeyboardType.NumberPassword,
                             imeAction = ImeAction.Done,
                         ),
-                        keyboardActions = KeyboardActions(onDone = { submit() }),
+                        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
 
                 Button(
-                    onClick = ::submit,
+                    onClick = onSubmit,
                     enabled = canSubmit,
                     modifier = Modifier.fillMaxWidth(),
                 ) {

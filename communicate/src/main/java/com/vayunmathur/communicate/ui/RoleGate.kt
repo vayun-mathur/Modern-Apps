@@ -43,30 +43,47 @@ fun RoleGate(
     if (held) {
         content(roleRevision)
     } else {
-        EmptyState(
-            title = stringResource(R.string.default_app_title),
-            message = if (available) message else stringResource(R.string.default_role_unavailable),
+        RoleGatePrompt(
+            message = message,
+            actionLabel = actionLabel,
+            available = available,
             icon = icon,
-            action = if (available) {
-                {
-                    Button(
-                        onClick = {
-                            val manager = roleManager ?: return@Button
-                            runCatching {
-                                launcher.launch(manager.createRequestRoleIntent(roleName))
-                            }.onFailure { error ->
-                                Log.status("RoleGate", "Failed launching role request for $roleName", error)
-                                AppMessages.show(roleRequestFailedMessage)
-                            }
-                        },
-                    ) {
-                        Text(actionLabel)
-                    }
+            onRequest = {
+                val manager = roleManager ?: return@RoleGatePrompt
+                runCatching {
+                    launcher.launch(manager.createRequestRoleIntent(roleName))
+                }.onFailure { error ->
+                    Log.status("RoleGate", "Failed launching role request for $roleName", error)
+                    AppMessages.show(roleRequestFailedMessage)
                 }
-            } else {
-                null
             },
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier,
         )
     }
+}
+
+@Composable
+internal fun RoleGatePrompt(
+    message: String,
+    actionLabel: String,
+    available: Boolean,
+    icon: @Composable () -> Unit,
+    onRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EmptyState(
+        title = stringResource(R.string.default_app_title),
+        message = if (available) message else stringResource(R.string.default_role_unavailable),
+        icon = icon,
+        action = if (available) {
+            {
+                Button(onClick = onRequest) {
+                    Text(actionLabel)
+                }
+            }
+        } else {
+            null
+        },
+        modifier = modifier.fillMaxSize(),
+    )
 }

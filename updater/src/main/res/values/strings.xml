@@ -49,54 +49,71 @@
     <string name="error_save_preferences">Could not save update preferences</string>
 
     <!-- Notification channel name shown in system Settings for the ongoing download/install progress notification. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in system Settings -->
     <string name="channel_progress">Installing updates</string>
 
     <!-- Notification channel description in system Settings for the progress channel (channel_progress). -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown only in system Settings -->
     <string name="channel_progress_desc">System update download and install progress</string>
 
     <!-- Notification channel name shown in system Settings for one-off update result notifications (finished, failed or reboot pending). -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name shown only in system Settings -->
     <string name="channel_result">Update status</string>
 
     <!-- Notification channel description in system Settings for the result channel (channel_result). -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown only in system Settings -->
     <string name="channel_result_desc">System update status and failure alerts</string>
 
     <!-- Title of the ongoing progress notification (UpdateInstallService) while the OTA is prepared before download. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA progress notification title posted by UpdateInstallService -->
     <string name="notify_preparing">Preparing system update…</string>
 
     <!-- Title of the ongoing progress notification while the OS update package downloads. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA progress notification title posted by UpdateInstallService -->
     <string name="notify_downloading">Downloading system update…</string>
 
     <!-- Title of the ongoing progress notification while the package is verified; verification means signature/integrity checking, not searching. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA progress notification title posted by UpdateInstallService -->
     <string name="notify_verifying">Verifying system update…</string>
 
     <!-- Title of the ongoing progress notification while the update is written to the inactive A/B slot. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA progress notification title posted by UpdateInstallService -->
     <string name="notify_installing">Installing system update…</string>
 
     <!-- Title of the notification shown when only a reboot remains; 'Restart' here means reboot the device to finish updating. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA reboot-pending notification title posted by UpdateNotifications -->
     <string name="notify_reboot_title">Restart to finish updating</string>
 
     <!-- Body of the reboot-pending notification; %1$s is the ready build number and 'when idle' means when the device is unused. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA reboot-pending notification body posted by UpdateNotifications -->
     <string name="notify_reboot_text">Build <xliff:g id="build" example="2026090700">%1$s</xliff:g> ready; restarts when idle</string>
 
     <!-- Action button on the reboot-pending notification; restarts (reboots) the device immediately. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA reboot-pending notification action button posted by UpdateNotifications -->
     <string name="notify_restart_now">Restart now</string>
 
     <!-- Title of the notification when an OS update exists but auto-install is held back (e.g. off, or metered-only connection). -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA update-available notification title posted by UpdateNotifications -->
     <string name="notify_available_title">System update available</string>
 
     <!-- Body of the update-available notification; %1$s is the build number and 'ready to download' means not yet downloaded. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA update-available notification body posted by UpdateNotifications -->
     <string name="notify_available_text">Build <xliff:g id="build" example="2026090700">%1$s</xliff:g> is ready to download.</string>
 
     <!-- Title of the failure notification (UpdateNotifications.failed); the notification body carries the specific failure reason. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA failure notification title posted by UpdateNotifications -->
     <string name="notify_failed_title">System update failed</string>
 
     <!-- Failure reason shown as the notification body (UpdateInstallService) when the current build cannot be identified. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA failure notification body posted by UpdateInstallService -->
     <string name="error_unknown_build">Could not identify current build</string>
 
     <!-- Failure reason shown as the notification body when no update package exists for this (current) build. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA failure notification body posted by UpdateInstallService -->
     <string name="error_no_package">No update package for this build</string>
 
     <!-- Failure reason shown as the notification body when verifying or installing the update cannot finish. -->
+    <!-- STRING SCREENSHOT EXCEPTION: System OTA failure notification body posted by UpdateInstallService -->
     <string name="error_install_failed">Could not finish installing the update</string>
 
 </resources>

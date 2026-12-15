@@ -144,7 +144,8 @@ private fun MetaStatRows(metadata: OdfMetadata) {
 
 @Composable private fun MetadataRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text("$label: ", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+        Text(label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+        Text(": ", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
         Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
     }
 }

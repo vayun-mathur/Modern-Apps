@@ -69,11 +69,12 @@ fun HubPickerScreen(
     onRetry: () -> Unit,
     onSetupNewHub: () -> Unit,
     onOpenAutomations: () -> Unit = {},
+    requiresLocalNetworkGrant: Boolean = LocalNetworkAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT),
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val checkPermission = {
-        !LocalNetworkAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT) ||
+        !requiresLocalNetworkGrant ||
             ContextCompat.checkSelfPermission(context, LocalNetworkAccess.PERMISSION) ==
             PackageManager.PERMISSION_GRANTED
     }
@@ -154,7 +155,7 @@ fun HubPickerScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (LocalNetworkAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT)) {
+                                    if (requiresLocalNetworkGrant) {
                                         Button(
                                             onClick = { permissionLauncher.launch(LocalNetworkAccess.PERMISSION) },
                                         ) { Text(stringResource(R.string.picker_blocked_allow)) }

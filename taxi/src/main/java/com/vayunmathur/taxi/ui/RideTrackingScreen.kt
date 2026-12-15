@@ -126,6 +126,29 @@ fun RideTrackingScreen(
     val driverLoc = liveLocation ?: ride?.driverLocation
     val done = isDone()
 
+    RideTrackingContent(
+        ride = ride,
+        driverLoc = driverLoc,
+        error = error,
+        ended = ended,
+        done = done,
+        cancelling = cancelling,
+        onCall = { phone -> ExternalIntents.dial(context, phone) },
+        onCancel = { onCancelRideRequest(rideId) },
+    )
+}
+
+@Composable
+internal fun RideTrackingContent(
+    ride: ActiveRide?,
+    driverLoc: DriverLocation?,
+    error: String?,
+    ended: Boolean,
+    done: Boolean,
+    cancelling: Boolean,
+    onCall: (String) -> Unit,
+    onCancel: () -> Unit,
+) {
     AppScaffold(title = stringResource(R.string.tracking_title)) { padding ->
         if (isExpandedWidth()) {
             TaxiRideWideLayout(
@@ -141,8 +164,8 @@ fun RideTrackingScreen(
                             ended = ended,
                             done = done,
                             cancelling = cancelling,
-                            onCall = { phone -> ExternalIntents.dial(context, phone) },
-                            onCancel = { onCancelRideRequest(rideId) },
+                            onCall = onCall,
+                            onCancel = onCancel,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState())
@@ -171,8 +194,8 @@ fun RideTrackingScreen(
                         ended = ended,
                         done = done,
                         cancelling = cancelling,
-                        onCall = { phone -> ExternalIntents.dial(context, phone) },
-                        onCancel = { onCancelRideRequest(rideId) },
+                        onCall = onCall,
+                        onCancel = onCancel,
                         modifier = Modifier
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState())

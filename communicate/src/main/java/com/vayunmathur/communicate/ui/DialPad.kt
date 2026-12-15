@@ -2,6 +2,7 @@ package com.vayunmathur.communicate.ui
 
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -150,7 +151,7 @@ private fun DialKey(
     val haptics = rememberHaptics()
     val voicemailLabel = stringResource(R.string.call_voicemail)
     val keyDescription = when {
-        digit == "1" && onLongClick != null -> "$digit, $voicemailLabel"
+        digit == "1" && onLongClick != null -> digit
         letters.isNotEmpty() -> "$digit, $letters"
         else -> digit
     }
@@ -181,7 +182,9 @@ private fun DialKey(
             if (digit == "1" && onLongClick != null) {
                 // The keycap marking stock dialers print under 1: the tape-reel glyph
                 // that says "hold me for voicemail" without a tutorial.
-                IconVoicemail()
+                Box(modifier = Modifier.semantics { contentDescription = voicemailLabel }) {
+                    IconVoicemail()
+                }
             } else if (letters.isNotEmpty()) {
                 Text(
                     letters,

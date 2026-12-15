@@ -1,13 +1,18 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Used in AndroidManifest launcher label: app name 'Maps' (noun, product name). -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label -->
     <string name="app_name">Maps</string>
     <!-- Used in NavigationTts spoken guidance: announces next maneuver after a distance; %1$s=distance, %2$s=instruction. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Spoken TextToSpeech navigation cue (audio only) -->
     <string name="tts_in_distance">In <xliff:g id="distance" example="1 kilometer">%1$s</xliff:g>, <xliff:g id="instruction" example="Turn left onto Main St">%2$s</xliff:g></string>
     <!-- Used in NavigationTts spoken guidance (plurals): maneuver in %1$d metres; %2$s=instruction. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Spoken TextToSpeech navigation cue (audio only) -->
     <plurals name="tts_in_meters"><item quantity="one">In <xliff:g id="meters" example="300">%1$d</xliff:g> meter, <xliff:g id="instruction" example="Turn right">%2$s</xliff:g></item><item quantity="other">In <xliff:g id="meters" example="300">%1$d</xliff:g> meters, <xliff:g id="instruction" example="Turn right">%2$s</xliff:g></item></plurals>
     <!-- Used in NavigationTts spoken guidance: immediate maneuver now; %1$s=instruction text. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Spoken TextToSpeech navigation cue (audio only) -->
     <string name="tts_now">Now, <xliff:g id="instruction" example="Turn left">%1$s</xliff:g></string>
     <!-- Used in NavigationTts (plurals): spoken distance in kilometres; %1$d=kilometre count. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Spoken TextToSpeech navigation cue (audio only) -->
     <plurals name="tts_kilometers">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> kilometer</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> kilometers</item>
@@ -75,6 +80,7 @@
     <!-- Used in PlaceActionRow: order food from this restaurant; 'Order'=place an order (verb), not sequence. -->
     <string name="place_action_order">Order</string>
     <!-- Used in PlaceActionRow share sheet: shared text; %1$s=place name, %2$s=maps URL. -->
+    <!-- STRING SCREENSHOT EXCEPTION: OS share sheet Intent.EXTRA_TEXT payload -->
     <string name="place_share_text"><xliff:g id="name" example="Blue Bottle Coffee">%1$s</xliff:g>\n<xliff:g id="url" example="https://www.openstreetmap.org/?mlat=37.0&amp;mlon=-122.0#map=17/37.0/-122.0">%2$s</xliff:g></string>
     <!-- Used in PlaceSheetHours: place currently closed for business; 'Closed' (adj.), not close button. -->
     <string name="closed_status">Closed</string>
@@ -181,16 +187,21 @@
     <!-- Used in NavigationService notification channel: channel name 'Navigation' (noun). -->
     <string name="nav_channel_name">Navigation</string>
     <!-- Used in NavigationService notification channel: description of live navigation channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel description in system settings -->
     <string name="nav_channel_desc">Live turn-by-turn navigation</string>
     <!-- Used in NavigationService/NavMapScreen: fallback destination wording when unnamed (noun phrase). -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground navigation service notification and Android Auto car template fallback destination -->
     <string name="nav_default_destination">your destination</string>
     <!-- Used in NavigationService notification: title 'To %1$s'; %1$s=destination name. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground navigation service notification content text -->
     <string name="nav_destination_format">To <xliff:g id="destination" example="Central Park">%1$s</xliff:g></string>
     <!-- Used in NavigationService notification: ready-to-navigate status text. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground navigation service notification idle status -->
     <string name="nav_status_idle">Ready to navigate</string>
     <!-- Used in NavigationService notification: starting-navigation status text. -->
     <string name="nav_status_starting">Starting navigation…</string>
     <!-- Used in NavigationService notification: recalculating-route status after going off route. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground navigation service notification recalculating status -->
     <string name="nav_status_recalculating">Recalculating route…</string>
     <!-- Used in NavigationService notification: navigation stopped/failed status text. -->
     <string name="nav_status_failed">Navigation stopped</string>
@@ -215,14 +226,19 @@
     <!-- Used in RouteSheet: button starting navigation for the selected mode (verb phrase). -->
     <string name="nav_action_start">Start Navigation</string>
     <!-- Used in NavigationService drive notification: %1$s=distance/duration, %2$s=ETA time. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground navigation service notification driving progress text -->
     <string name="nav_drive_content_format"><xliff:g id="distance_or_duration" example="2.3 km">%1$s</xliff:g> · ETA <xliff:g id="eta" example="10:30 AM">%2$s</xliff:g></string>
     <!-- Used in NavigationService walking notification title; %1$s=destination name. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground navigation service notification walking title -->
     <string name="nav_walk_title_format">Walking to <xliff:g id="destination" example="Central Park">%1$s</xliff:g></string>
     <!-- Used in NavigationService cycling notification title; %1$s=destination name. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground navigation service notification biking title -->
     <string name="nav_bike_title_format">Biking to <xliff:g id="destination" example="Golden Gate">%1$s</xliff:g></string>
     <!-- Used in NavigationService transit notification title; %1$s=destination name. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground navigation service notification transit title -->
     <string name="nav_transit_title_default">Transit to <xliff:g id="destination" example="Downtown">%1$s</xliff:g></string>
     <!-- Used in NavigationService notification: %1$d=percent done, %2$s=remaining, %3$s=ETA. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground navigation service notification progress text -->
     <string name="nav_progress_content_format"><xliff:g id="progress" example="60">%1$d</xliff:g>%% · <xliff:g id="remaining" example="2.1 km">%2$s</xliff:g> left · ETA <xliff:g id="eta" example="10:30 AM">%3$s</xliff:g></string>
     <!-- Used in NavigationService/overlay: arrival notification title 'You have arrived'. -->
     <string name="nav_arrived_title">You have arrived</string>
@@ -257,7 +273,7 @@
     <!-- Used in TripSheet: subtitle under line headsign, list of trip stops (noun phrase). -->
     <string name="transit_trip_title">Trip stops</string>
     <!-- Used in DeparturesSheet/TripSheet: loading text while live departures load. -->
-    <string name="transit_departures_loading">Loading departures\u2026</string>
+    <string name="transit_departures_loading">Loading departures…</string>
     <!-- Used in DeparturesSheet/TripSheet: empty state, no upcoming departures found. -->
     <string name="transit_departures_none">No upcoming departures</string>
     <!-- Used in DeparturesSheet: cached-board notice when live fetch fails. -->
@@ -292,7 +308,7 @@
         <item quantity="other">%1$d stops</item>
     </plurals>
     <!-- Used in RouteAlternatives: joins headsign and stop count; %1$s=headsign, %2$s=stops text. -->
-    <string name="transit_detail_separator">%1$s \u00b7 %2$s</string>
+    <string name="transit_detail_separator">%1$s · %2$s</string>
     <!-- Used in OfflineRouterRouteBuilder (plurals): walk leg duration; %1$d=whole minutes. -->
     <plurals name="maneuver_walk_minutes">
         <item quantity="one">Walk %1$d min</item>
@@ -398,7 +414,7 @@
     <!-- Used in Android Auto car screens: no search results found message (sentence). -->
     <string name="car_no_results">No results found.</string>
     <!-- Used in Android Auto CarSearchScreen: searching progress message. -->
-    <string name="car_searching">Searching\u2026</string>
+    <string name="car_searching">Searching…</string>
     <!-- Used in Android Auto car screens: no route found message for car search/navigation. -->
     <string name="car_route_failed">No route found.</string>
     <!-- Used in CompassButton: accessibility label resetting rotated map to north-up. -->
@@ -428,6 +444,7 @@
     <!-- Used in PlaceSheetHours: place open for business now; 'Open' (adj., operating), not open a file/app (verb). -->
     <string name="open">Open</string>
     <!-- No src/main reference; asserted in MainActivityNavigationSlice3Test as permission-gate title: grant permissions (verb phrase). -->
+    <!-- STRING SCREENSHOT EXCEPTION: Test-only assertion string, unused in app UI -->
     <string name="permission_gate_title">Grant Required Permissions</string>
     <!-- Used in SavedPlacesPage overflow: remove a saved place from saved/list; 'Remove'=take out, not permanently erase file. -->
     <string name="remove">Remove</string>

@@ -59,6 +59,7 @@ fun TopUpCard(
     pendingInvoiceUrl: String?,
     onClearCryptoInvoice: () -> Unit,
     modifier: Modifier = Modifier,
+    initialAmountText: String = "",
 ) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
@@ -66,7 +67,7 @@ fun TopUpCard(
     val noAppFound = stringResource(R.string.no_app_found)
     val cryptoBonusDesc = stringResource(R.string.crypto_bonus_description)
     val pendingCheckoutDesc = stringResource(R.string.pending_crypto_checkout)
-    var amountText by rememberSaveable { mutableStateOf("") }
+    var amountText by rememberSaveable { mutableStateOf(initialAmountText) }
     val amountCents = remember(amountText) { QuoteMath.parseAmountCents(amountText) }
     val amountOk = amountCents != null && amountCents in PAYMENT_MIN_CENTS..PAYMENT_MAX_CENTS
     val inputError: String? =

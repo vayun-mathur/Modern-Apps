@@ -51,8 +51,9 @@ fun ClipPreview(
     item: ClipItem,
     modifier: Modifier = Modifier,
     fontSize: TextUnit = 14.sp,
+    initialRevealed: Boolean = false,
 ) {
-    var revealed by remember(item.id) { mutableStateOf(false) }
+    var revealed by remember(item.id, initialRevealed) { mutableStateOf(initialRevealed) }
     val thumbnail = rememberClipThumbnail(item)
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         val hidden = item.sensitive && !revealed

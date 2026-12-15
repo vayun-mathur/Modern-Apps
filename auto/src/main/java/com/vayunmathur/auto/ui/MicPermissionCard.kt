@@ -69,6 +69,20 @@ fun MicPermissionCard(modifier: Modifier = Modifier) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    MicPermissionCard(
+        granted = granted,
+        onRequestPermission = requestMicPermission,
+        modifier = modifier,
+    )
+}
+
+/** Stateless microphone-permission card for direct rendering and screenshot previews. */
+@Composable
+fun MicPermissionCard(
+    granted: Boolean,
+    onRequestPermission: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 8.dp)) {
             SettingsSection(title = stringResource(R.string.mic_headline)) {
@@ -97,7 +111,7 @@ fun MicPermissionCard(modifier: Modifier = Modifier) {
                     trailingContent = {
                         if (!granted) {
                             Button(
-                                onClick = requestMicPermission,
+                                onClick = onRequestPermission,
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                             ) {
                                 Text(stringResource(R.string.mic_allow))

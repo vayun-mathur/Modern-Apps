@@ -1,4 +1,44 @@
 {
+  "add_stop_to_route": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [158, 344, 70, 53], "img_size": [1079, 2339]}
+  ],
+  "alternative_routes_title": [
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [84, 232, 205, 53], "img_size": [1079, 2339]}
+  ],
+  "arrive_at": [
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [84, 2019, 290, 63], "img_size": [1079, 2339]}
+  ],
+  "body_earth": [
+    {"shot": "translate/11.png", "preview": "110-globe-bodies", "box": [84, 79, 87, 53], "img_size": [1079, 2339]}
+  ],
+  "body_jupiter": [
+    {"shot": "translate/11.png", "preview": "110-globe-bodies", "box": [84, 627, 116, 53], "img_size": [1079, 2339]}
+  ],
+  "body_mars": [
+    {"shot": "translate/11.png", "preview": "110-globe-bodies", "box": [84, 490, 84, 53], "img_size": [1079, 2339]}
+  ],
+  "body_mercury": [
+    {"shot": "translate/11.png", "preview": "110-globe-bodies", "box": [84, 216, 136, 53], "img_size": [1079, 2339]}
+  ],
+  "body_moon": [
+    {"shot": "translate/11.png", "preview": "110-globe-bodies", "box": [84, 1175, 93, 53], "img_size": [1079, 2339]}
+  ],
+  "body_neptune": [
+    {"shot": "translate/11.png", "preview": "110-globe-bodies", "box": [84, 1038, 139, 53], "img_size": [1079, 2339]}
+  ],
+  "body_saturn": [
+    {"shot": "translate/11.png", "preview": "110-globe-bodies", "box": [84, 764, 109, 53], "img_size": [1079, 2339]}
+  ],
+  "body_uranus": [
+    {"shot": "translate/11.png", "preview": "110-globe-bodies", "box": [84, 901, 117, 53], "img_size": [1079, 2339]}
+  ],
+  "body_venus": [
+    {"shot": "translate/11.png", "preview": "110-globe-bodies", "box": [84, 353, 103, 53], "img_size": [1079, 2339]}
+  ],
+  "call": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [346, 413, 52, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-place-photos-restaurant-wiki", "box": [293, 180, 52, 42], "img_size": [1079, 2339]}
+  ],
   "cancel": [
     {"shot": "phone/1.png", "preview": "10-contact-address-chooser-dialog", "box": [871, 1385, 113, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "11-end-trip-dialog", "box": [526, 1264, 113, 53], "img_size": [1079, 2339]},
@@ -6,23 +46,71 @@
     {"shot": "phone/4.png", "preview": "13-create-saved-list-dialog", "box": [616, 1322, 113, 53], "img_size": [1079, 2339]},
     {"shot": "phone/5.png", "preview": "14-add-saved-place-to-list-dialog", "box": [616, 1469, 113, 53], "img_size": [1079, 2339]}
   ],
+  "car_no_results": [
+    {"shot": "translate/15.png", "preview": "114-car-search-states", "box": [32, 434, 130, 24], "img_size": [1024, 600]}
+  ],
+  "car_route_failed": [
+    {"shot": "translate/15.png", "preview": "114-car-search-states", "box": [32, 570, 118, 14], "img_size": [1024, 600]}
+  ],
+  "car_searching": [
+    {"shot": "translate/15.png", "preview": "114-car-search-states", "box": [32, 502, 88, 24], "img_size": [1024, 600]}
+  ],
+  "car_voice_hint": [
+    {"shot": "translate/15.png", "preview": "114-car-search-states", "box": [32, 366, 262, 24], "img_size": [1024, 600]}
+  ],
   "choose_address": [
     {"shot": "phone/1.png", "preview": "10-contact-address-chooser-dialog", "box": [63, 865, 541, 84], "img_size": [1079, 2339]}
   ],
   "clear": [
+    {"shot": "translate/16.png", "preview": "90-search-status-states", "box": [922, 718, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "91-search-recents-coords", "box": [918, 394, 87, 53], "img_size": [1079, 2339]},
     {"shot": "phone/9.png", "preview": "18-search-sheet", "box": [922, 43, 105, 105], "img_size": [1079, 2339]},
     {"shot": "phone/11.png", "preview": "1-search", "box": [922, 43, 105, 105], "img_size": [1079, 2339]},
     {"shot": "phone/12.png", "preview": "20-parking-sheet", "box": [918, 2187, 87, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded-search", "box": [1830, 24, 60, 60], "img_size": [1920, 1200]}
+  ],
+  "closed_status": [
+    {"shot": "translate/21.png", "preview": "95-place-osm-hours", "box": [189, 1292, 137, 63], "img_size": [1079, 2339]}
+  ],
+  "closes_at": [
+    {"shot": "translate/21.png", "preview": "95-place-osm-hours", "box": [329, 74, 312, 63], "img_size": [1079, 2339]}
+  ],
+  "compass_reset_north": [
+    {"shot": "translate/18.png", "preview": "92-map-chrome-controls", "box": [922, 452, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "continue_label": [
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [189, 1825, 177, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 1735, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "coordinates": [
+    {"shot": "translate/17.png", "preview": "91-search-recents-coords", "box": [147, 1575, 537, 53], "img_size": [1079, 2339]}
   ],
   "create": [
     {"shot": "phone/4.png", "preview": "13-create-saved-list-dialog", "box": [845, 1322, 108, 53], "img_size": [1079, 2339]},
     {"shot": "phone/5.png", "preview": "14-add-saved-place-to-list-dialog", "box": [845, 1469, 108, 53], "img_size": [1079, 2339]}
   ],
   "directions": [
+    {"shot": "translate/4.png", "preview": "103-layers-satellite-safety-soon", "box": [42, 2024, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [79, 339, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-place-photos-restaurant-wiki", "box": [158, 111, 32, 53], "img_size": [1079, 2339]},
     {"shot": "phone/6.png", "preview": "15-place-sheet", "box": [186, 216, 167, 53], "img_size": [1079, 2339]},
     {"shot": "phone/10.png", "preview": "19-layers-sheet", "box": [42, 2024, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/12.png", "preview": "20-parking-sheet", "box": [404, 2187, 167, 53], "img_size": [1079, 2339]}
+  ],
+  "dismiss": [
+    {"shot": "translate/3.png", "preview": "102-nav-status-terminal", "box": [799, 712, 133, 53], "img_size": [1079, 2339]}
+  ],
+  "downloading_basemap": [
+    {"shot": "translate/14.png", "preview": "113-startup-gates", "box": [105, 105, 475, 63], "img_size": [1079, 2339]}
+  ],
+  "dropped_pin": [
+    {"shot": "translate/17.png", "preview": "91-search-recents-coords", "box": [147, 1512, 241, 63], "img_size": [1079, 2339]}
+  ],
+  "duration_under_a_minute": [
+    {"shot": "translate/22.png", "preview": "96-route-states-rideshare", "box": [84, 194, 515, 84], "img_size": [1079, 2339]}
+  ],
+  "generating_route": [
+    {"shot": "translate/22.png", "preview": "96-route-states-rideshare", "box": [42, 32, 290, 63], "img_size": [1079, 2339]}
   ],
   "google_consent_disable": [
     {"shot": "phone/20.png", "preview": "9-google-consent-dialog", "box": [580, 1264, 193, 53], "img_size": [1079, 2339]}
@@ -36,28 +124,75 @@
   "google_consent_title": [
     {"shot": "phone/20.png", "preview": "9-google-consent-dialog", "box": [78, 985, 681, 84], "img_size": [1079, 2339]}
   ],
+  "grant_location_permission": [
+    {"shot": "translate/14.png", "preview": "113-startup-gates", "box": [282, 1180, 516, 63], "img_size": [1079, 2339]}
+  ],
+  "lane_guidance_desc": [
+    {"shot": "translate/1.png", "preview": "100-nav-lanes-speed-northup", "box": [74, 300, 931, 90], "img_size": [1079, 2339]}
+  ],
   "layer_safety": [
+    {"shot": "translate/4.png", "preview": "103-layers-satellite-safety-soon", "box": [147, 2150, 256, 63], "img_size": [1079, 2339]},
     {"shot": "phone/10.png", "preview": "19-layers-sheet", "box": [147, 2150, 256, 63], "img_size": [1079, 2339]}
   ],
   "layer_safety_desc": [
     {"shot": "phone/10.png", "preview": "19-layers-sheet", "box": [147, 2213, 580, 42], "img_size": [1079, 2339]}
   ],
+  "layer_safety_unavailable": [
+    {"shot": "translate/4.png", "preview": "103-layers-satellite-safety-soon", "box": [147, 2213, 196, 42], "img_size": [1079, 2339]}
+  ],
+  "layer_satellite": [
+    {"shot": "translate/4.png", "preview": "103-layers-satellite-safety-soon", "box": [147, 1856, 162, 63], "img_size": [1079, 2339]}
+  ],
+  "layer_satellite_desc": [
+    {"shot": "translate/4.png", "preview": "103-layers-satellite-safety-soon", "box": [147, 1919, 214, 42], "img_size": [1079, 2339]}
+  ],
   "layer_traffic": [
+    {"shot": "translate/4.png", "preview": "103-layers-satellite-safety-soon", "box": [147, 1709, 131, 63], "img_size": [1079, 2339]},
     {"shot": "phone/10.png", "preview": "19-layers-sheet", "box": [147, 1856, 131, 63], "img_size": [1079, 2339]}
   ],
   "layer_traffic_desc": [
+    {"shot": "translate/4.png", "preview": "103-layers-satellite-safety-soon", "box": [147, 1772, 324, 42], "img_size": [1079, 2339]},
     {"shot": "phone/10.png", "preview": "19-layers-sheet", "box": [147, 1919, 324, 42], "img_size": [1079, 2339]}
   ],
   "layer_transit": [
+    {"shot": "translate/4.png", "preview": "103-layers-satellite-safety-soon", "box": [147, 2003, 138, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [482, 42, 115, 53], "img_size": [1079, 2339]},
     {"shot": "phone/10.png", "preview": "19-layers-sheet", "box": [147, 2003, 138, 63], "img_size": [1079, 2339]},
     {"shot": "phone/13.png", "preview": "2-directions", "box": [357, 42, 115, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "5-expanded-route", "box": [1472, 96, 67, 30], "img_size": [1920, 1200]}
   ],
   "layer_transit_desc": [
+    {"shot": "translate/4.png", "preview": "103-layers-satellite-safety-soon", "box": [147, 2066, 570, 42], "img_size": [1079, 2339]},
     {"shot": "phone/10.png", "preview": "19-layers-sheet", "box": [147, 2066, 570, 42], "img_size": [1079, 2339]}
   ],
   "layers_title": [
+    {"shot": "translate/4.png", "preview": "103-layers-satellite-safety-soon", "box": [42, 1593, 277, 74], "img_size": [1079, 2339]},
     {"shot": "phone/10.png", "preview": "19-layers-sheet", "box": [42, 1740, 277, 74], "img_size": [1079, 2339]}
+  ],
+  "leave_at": [
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [84, 1002, 291, 63], "img_size": [1079, 2339]}
+  ],
+  "loading": [
+    {"shot": "translate/16.png", "preview": "90-search-status-states", "box": [461, 1142, 158, 53], "img_size": [1079, 2339]}
+  ],
+  "maneuver_depart": [
+    {"shot": "translate/2.png", "preview": "101-nav-steps-elevation", "box": [158, 580, 722, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [158, 193, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_depart_unnamed": [
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 193, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_fork_left": [
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [158, 1458, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_fork_left_unnamed": [
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 1354, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_fork_right": [
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [158, 1587, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_fork_right_unnamed": [
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 1483, 722, 63], "img_size": [1079, 2339]}
   ],
   "maneuver_merge": [
     {"shot": "phone/8.png", "preview": "17-route-plan-sheet", "box": [189, 1445, 363, 63], "img_size": [1079, 2339]},
@@ -68,6 +203,33 @@
     {"shot": "phone/8.png", "preview": "17-route-plan-sheet", "box": [84, 1445, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/13.png", "preview": "2-directions", "box": [84, 1445, 63, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "5-expanded-route", "box": [1297, 897, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "maneuver_ramp_left": [
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [158, 1090, 722, 126], "img_size": [1079, 2339]}
+  ],
+  "maneuver_ramp_left_unnamed": [
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 1096, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_ramp_right": [
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [158, 1271, 722, 126], "img_size": [1079, 2339]}
+  ],
+  "maneuver_ramp_right_unnamed": [
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 1225, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_ride_transit": [
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [189, 1589, 671, 126], "img_size": [1079, 2339]}
+  ],
+  "maneuver_roundabout": [
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [158, 1710, 722, 126], "img_size": [1079, 2339]}
+  ],
+  "maneuver_roundabout_unnamed": [
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 1612, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_straight": [
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [158, 322, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_straight_unnamed": [
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 322, 722, 63], "img_size": [1079, 2339]}
   ],
   "maneuver_turn_left": [
     {"shot": "phone/8.png", "preview": "17-route-plan-sheet", "box": [189, 989, 479, 63], "img_size": [1079, 2339]},
@@ -80,15 +242,43 @@
     {"shot": "large-tablet/2.png", "preview": "5-expanded-route", "box": [1297, 636, 36, 36], "img_size": [1920, 1200]}
   ],
   "maneuver_turn_right": [
+    {"shot": "translate/1.png", "preview": "100-nav-lanes-speed-northup", "box": [263, 158, 434, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "101-nav-steps-elevation", "box": [158, 709, 726, 63], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "17-route-plan-sheet", "box": [189, 837, 447, 63], "img_size": [1079, 2339]},
     {"shot": "phone/13.png", "preview": "2-directions", "box": [189, 837, 447, 63], "img_size": [1079, 2339]},
     {"shot": "phone/15.png", "preview": "6-car-navigation", "box": [120, 28, 214, 28], "img_size": [1024, 600]},
     {"shot": "large-tablet/2.png", "preview": "5-expanded-route", "box": [1357, 549, 255, 36], "img_size": [1920, 1200]}
   ],
   "maneuver_turn_right_unnamed": [
+    {"shot": "translate/1.png", "preview": "100-nav-lanes-speed-northup", "box": [74, 95, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "101-nav-steps-elevation", "box": [42, 703, 74, 74], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "17-route-plan-sheet", "box": [84, 837, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/13.png", "preview": "2-directions", "box": [84, 837, 63, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "5-expanded-route", "box": [1297, 549, 36, 36], "img_size": [1920, 1200]}
+  ],
+  "maneuver_turn_sharp_left": [
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [158, 709, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_turn_sharp_left_unnamed": [
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 709, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_turn_sharp_right": [
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [158, 838, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_turn_sharp_right_unnamed": [
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 838, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_turn_slight_left": [
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [158, 451, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_turn_slight_left_unnamed": [
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 451, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_turn_slight_right": [
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [158, 580, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_turn_slight_right_unnamed": [
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 580, 722, 63], "img_size": [1079, 2339]}
   ],
   "maneuver_unspecified": [
     {"shot": "phone/8.png", "preview": "17-route-plan-sheet", "box": [189, 1141, 639, 63], "img_size": [1079, 2339]},
@@ -96,10 +286,31 @@
     {"shot": "phone/14.png", "preview": "3-navigating", "box": [263, 158, 624, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "5-expanded-route", "box": [1357, 723, 369, 36], "img_size": [1920, 1200]}
   ],
+  "maneuver_uturn": [
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [158, 967, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_uturn_unnamed": [
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [158, 967, 722, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_wait": [
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [189, 1306, 457, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_wait_at": [
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [189, 1458, 711, 63], "img_size": [1079, 2339]}
+  ],
+  "maneuver_walk_minutes": [
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [189, 1154, 218, 63], "img_size": [1079, 2339]}
+  ],
+  "menu_label": [
+    {"shot": "translate/20.png", "preview": "94-place-photos-restaurant-wiki", "box": [189, 338, 110, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [84, 1652, 63, 63], "img_size": [1079, 2339]}
+  ],
   "min": [
+    {"shot": "translate/1.png", "preview": "100-nav-lanes-speed-northup", "box": [42, 2254, 225, 53], "img_size": [1079, 2339]},
     {"shot": "phone/14.png", "preview": "3-navigating", "box": [42, 2254, 225, 53], "img_size": [1079, 2339]}
   ],
   "nav_action_end": [
+    {"shot": "translate/1.png", "preview": "100-nav-lanes-speed-northup", "box": [912, 2218, 62, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "11-end-trip-dialog", "box": [737, 1264, 62, 53], "img_size": [1079, 2339]},
     {"shot": "phone/14.png", "preview": "3-navigating", "box": [912, 2218, 62, 53], "img_size": [1079, 2339]},
     {"shot": "phone/15.png", "preview": "6-car-navigation", "box": [40, 550, 26, 20], "img_size": [1024, 600]}
@@ -112,11 +323,23 @@
     {"shot": "phone/13.png", "preview": "2-directions", "box": [407, 512, 265, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "5-expanded-route", "box": [1508, 363, 154, 30], "img_size": [1920, 1200]}
   ],
+  "nav_arrived_title": [
+    {"shot": "translate/3.png", "preview": "102-nav-status-terminal", "box": [316, 1465, 448, 69], "img_size": [1079, 2339]}
+  ],
   "nav_channel_name": [
     {"shot": "phone/18.png", "preview": "7-settings-page", "box": [42, 620, 176, 53], "img_size": [1079, 2339]}
   ],
   "nav_compass_heading_up": [
     {"shot": "phone/14.png", "preview": "3-navigating", "box": [922, 1028, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "nav_compass_north_up": [
+    {"shot": "translate/1.png", "preview": "100-nav-lanes-speed-northup", "box": [922, 1118, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "nav_elevation_gain_loss": [
+    {"shot": "translate/2.png", "preview": "101-nav-steps-elevation", "box": [42, 256, 248, 63], "img_size": [1079, 2339]}
+  ],
+  "nav_elevation_title": [
+    {"shot": "translate/2.png", "preview": "101-nav-steps-elevation", "box": [42, 182, 159, 63], "img_size": [1079, 2339]}
   ],
   "nav_end_confirm_message": [
     {"shot": "phone/2.png", "preview": "11-end-trip-dialog", "box": [235, 1111, 519, 53], "img_size": [1079, 2339]}
@@ -124,8 +347,43 @@
   "nav_end_confirm_title": [
     {"shot": "phone/2.png", "preview": "11-end-trip-dialog", "box": [235, 985, 365, 84], "img_size": [1079, 2339]}
   ],
+  "nav_error_no_location": [
+    {"shot": "translate/3.png", "preview": "102-nav-status-terminal", "box": [84, 580, 580, 63], "img_size": [1079, 2339]}
+  ],
+  "nav_error_recalc_failed": [
+    {"shot": "translate/3.png", "preview": "102-nav-status-terminal", "box": [84, 991, 536, 63], "img_size": [1079, 2339]}
+  ],
+  "nav_off_route": [
+    {"shot": "translate/3.png", "preview": "102-nav-status-terminal", "box": [84, 295, 509, 63], "img_size": [1079, 2339]}
+  ],
+  "nav_status_failed": [
+    {"shot": "translate/3.png", "preview": "102-nav-status-terminal", "box": [84, 506, 391, 63], "img_size": [1079, 2339]}
+  ],
+  "nav_status_starting": [
+    {"shot": "translate/3.png", "preview": "102-nav-status-terminal", "box": [84, 84, 398, 63], "img_size": [1079, 2339]}
+  ],
   "nav_steps_title": [
+    {"shot": "translate/1.png", "preview": "100-nav-lanes-speed-northup", "box": [723, 2192, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "101-nav-steps-elevation", "box": [42, 53, 890, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-maneuvers-named", "box": [42, 53, 890, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-maneuvers-unnamed", "box": [42, 53, 890, 63], "img_size": [1079, 2339]},
     {"shot": "phone/14.png", "preview": "3-navigating", "box": [723, 2192, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "no_contact_picker": [
+    {"shot": "translate/18.png", "preview": "92-map-chrome-controls", "box": [84, 2044, 516, 63], "img_size": [1079, 2339]}
+  ],
+  "no_results_found": [
+    {"shot": "translate/16.png", "preview": "90-search-status-states", "box": [267, 1812, 546, 63], "img_size": [1079, 2339]}
+  ],
+  "no_route_found": [
+    {"shot": "translate/22.png", "preview": "96-route-states-rideshare", "box": [84, 1098, 298, 63], "img_size": [1079, 2339]}
+  ],
+  "open": [
+    {"shot": "translate/15.png", "preview": "114-car-search-states", "box": [944, 368, 36, 20], "img_size": [1024, 600]},
+    {"shot": "translate/21.png", "preview": "95-place-osm-hours", "box": [189, 74, 103, 63], "img_size": [1079, 2339]}
+  ],
+  "opens_at": [
+    {"shot": "translate/21.png", "preview": "95-place-osm-hours", "box": [363, 1292, 303, 63], "img_size": [1079, 2339]}
   ],
   "parking_note_hint": [
     {"shot": "phone/12.png", "preview": "20-parking-sheet", "box": [84, 2003, 543, 63], "img_size": [1079, 2339]}
@@ -136,66 +394,152 @@
   "parking_title": [
     {"shot": "phone/12.png", "preview": "20-parking-sheet", "box": [42, 1791, 192, 74], "img_size": [1079, 2339]}
   ],
+  "place_action_order": [
+    {"shot": "translate/20.png", "preview": "94-place-photos-restaurant-wiki", "box": [605, 180, 76, 42], "img_size": [1079, 2339]}
+  ],
+  "place_action_website": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [510, 413, 110, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-place-photos-restaurant-wiki", "box": [426, 180, 110, 42], "img_size": [1079, 2339]}
+  ],
+  "poi_fuel_price_header": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [126, 1480, 191, 63], "img_size": [1079, 2339]}
+  ],
+  "poi_hours_header": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [126, 1732, 118, 63], "img_size": [1079, 2339]}
+  ],
+  "poi_hours_live": [
+    {"shot": "translate/21.png", "preview": "95-place-osm-hours", "box": [915, 368, 80, 63], "img_size": [1079, 2339]}
+  ],
+  "poi_photo_description": [
+    {"shot": "translate/20.png", "preview": "94-place-photos-restaurant-wiki", "box": [42, 496, 487, 315], "img_size": [1079, 2339]}
+  ],
+  "poi_photos_header": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [730, 544, 116, 53], "img_size": [1079, 2339]}
+  ],
+  "poi_popular_times_header": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [126, 1984, 272, 63], "img_size": [1079, 2339]}
+  ],
+  "poi_tab_details": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [215, 544, 151, 53], "img_size": [1079, 2339]}
+  ],
+  "recent_searches": [
+    {"shot": "translate/17.png", "preview": "91-search-recents-coords", "box": [42, 394, 115, 53], "img_size": [1079, 2339]}
+  ],
+  "remove": [
+    {"shot": "translate/12.png", "preview": "111-saved-places-empty-menu", "box": [74, 2208, 132, 53], "img_size": [1079, 2339]}
+  ],
   "rename": [
+    {"shot": "translate/12.png", "preview": "111-saved-places-empty-menu", "box": [74, 1956, 134, 53], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "12-rename-saved-place-dialog", "box": [819, 1322, 134, 53], "img_size": [1079, 2339]}
   ],
+  "review_summary_label": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [189, 1285, 256, 42], "img_size": [1079, 2339]}
+  ],
+  "reviews_summary": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [268, 180, 371, 53], "img_size": [1079, 2339]}
+  ],
+  "route_taxi_book": [
+    {"shot": "translate/22.png", "preview": "96-route-states-rideshare", "box": [462, 710, 156, 53], "img_size": [1079, 2339]}
+  ],
+  "route_taxi_title": [
+    {"shot": "translate/22.png", "preview": "96-route-states-rideshare", "box": [84, 451, 73, 53], "img_size": [1079, 2339]}
+  ],
   "save": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [918, 413, 66, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-place-photos-restaurant-wiki", "box": [934, 180, 66, 42], "img_size": [1079, 2339]},
     {"shot": "phone/6.png", "preview": "15-place-sheet", "box": [860, 285, 66, 42], "img_size": [1079, 2339]}
   ],
   "saved": [
+    {"shot": "translate/12.png", "preview": "111-saved-places-empty-menu", "box": [42, 210, 100, 53], "img_size": [1079, 2339]},
     {"shot": "phone/19.png", "preview": "8-saved-places-page", "box": [42, 210, 100, 53], "img_size": [1079, 2339]}
   ],
   "saved_action_add_to_list": [
+    {"shot": "translate/12.png", "preview": "111-saved-places-empty-menu", "box": [74, 2082, 167, 53], "img_size": [1079, 2339]},
     {"shot": "phone/5.png", "preview": "14-add-saved-place-to-list-dialog", "box": [63, 781, 286, 84], "img_size": [1079, 2339]}
   ],
   "saved_list_count": [
     {"shot": "phone/19.png", "preview": "8-saved-places-page", "box": [147, 978, 107, 42], "img_size": [1079, 2339]}
   ],
+  "saved_list_empty": [
+    {"shot": "translate/12.png", "preview": "111-saved-places-empty-menu", "box": [42, 326, 565, 63], "img_size": [1079, 2339]}
+  ],
   "saved_lists_header": [
+    {"shot": "translate/12.png", "preview": "111-saved-places-empty-menu", "box": [42, 473, 81, 53], "img_size": [1079, 2339]},
     {"shot": "phone/19.png", "preview": "8-saved-places-page", "box": [42, 662, 81, 53], "img_size": [1079, 2339]}
   ],
   "saved_lists_new": [
+    {"shot": "translate/12.png", "preview": "111-saved-places-empty-menu", "box": [147, 589, 161, 63], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "13-create-saved-list-dialog", "box": [63, 928, 225, 84], "img_size": [1079, 2339]},
     {"shot": "phone/5.png", "preview": "14-add-saved-place-to-list-dialog", "box": [105, 1264, 161, 63], "img_size": [1079, 2339]},
     {"shot": "phone/19.png", "preview": "8-saved-places-page", "box": [147, 778, 161, 63], "img_size": [1079, 2339]}
   ],
   "saved_places_title": [
+    {"shot": "translate/12.png", "preview": "111-saved-places-empty-menu", "box": [148, 47, 335, 74], "img_size": [1079, 2339]},
     {"shot": "phone/18.png", "preview": "7-settings-page", "box": [42, 1146, 262, 63], "img_size": [1079, 2339]},
     {"shot": "phone/19.png", "preview": "8-saved-places-page", "box": [148, 47, 335, 74], "img_size": [1079, 2339]}
   ],
   "saved_rename_title": [
     {"shot": "phone/3.png", "preview": "12-rename-saved-place-dialog", "box": [63, 928, 395, 84], "img_size": [1079, 2339]}
   ],
+  "search": [
+    {"shot": "translate/15.png", "preview": "114-car-search-states", "box": [16, 306, 74, 32], "img_size": [1024, 600]}
+  ],
+  "search_category_atms": [
+    {"shot": "translate/16.png", "preview": "90-search-status-states", "box": [899, 2094, 96, 53], "img_size": [1079, 2339]}
+  ],
   "search_category_coffee": [
+    {"shot": "translate/16.png", "preview": "90-search-status-states", "box": [387, 226, 110, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "91-search-recents-coords", "box": [387, 226, 110, 53], "img_size": [1079, 2339]},
     {"shot": "phone/9.png", "preview": "18-search-sheet", "box": [387, 226, 110, 53], "img_size": [1079, 2339]},
     {"shot": "phone/11.png", "preview": "1-search", "box": [387, 226, 110, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded-search", "box": [1473, 129, 64, 30], "img_size": [1920, 1200]}
   ],
   "search_category_gas": [
+    {"shot": "translate/16.png", "preview": "90-search-status-states", "box": [602, 226, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "91-search-recents-coords", "box": [602, 226, 65, 53], "img_size": [1079, 2339]},
     {"shot": "phone/9.png", "preview": "18-search-sheet", "box": [602, 226, 65, 53], "img_size": [1079, 2339]},
     {"shot": "phone/11.png", "preview": "1-search", "box": [602, 226, 65, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded-search", "box": [1597, 129, 38, 30], "img_size": [1920, 1200]}
   ],
   "search_category_groceries": [
+    {"shot": "translate/16.png", "preview": "90-search-status-states", "box": [772, 226, 159, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "91-search-recents-coords", "box": [772, 226, 159, 53], "img_size": [1079, 2339]},
     {"shot": "phone/9.png", "preview": "18-search-sheet", "box": [772, 226, 159, 53], "img_size": [1079, 2339]},
     {"shot": "phone/11.png", "preview": "1-search", "box": [772, 226, 159, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded-search", "box": [1695, 129, 91, 30], "img_size": [1920, 1200]}
   ],
   "search_category_hotels": [
+    {"shot": "translate/16.png", "preview": "90-search-status-states", "box": [1036, 226, 43, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "91-search-recents-coords", "box": [1036, 226, 43, 53], "img_size": [1079, 2339]},
     {"shot": "phone/9.png", "preview": "18-search-sheet", "box": [1036, 226, 43, 53], "img_size": [1079, 2339]},
     {"shot": "phone/11.png", "preview": "1-search", "box": [1036, 226, 43, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded-search", "box": [1846, 129, 63, 30], "img_size": [1920, 1200]}
   ],
   "search_category_restaurants": [
+    {"shot": "translate/16.png", "preview": "90-search-status-states", "box": [84, 226, 198, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "91-search-recents-coords", "box": [84, 226, 198, 53], "img_size": [1079, 2339]},
     {"shot": "phone/9.png", "preview": "18-search-sheet", "box": [84, 226, 198, 53], "img_size": [1079, 2339]},
     {"shot": "phone/11.png", "preview": "1-search", "box": [84, 226, 198, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded-search", "box": [1297, 129, 116, 30], "img_size": [1920, 1200]}
   ],
   "search_nearby": [
+    {"shot": "translate/15.png", "preview": "114-car-search-states", "box": [16, 306, 74, 32], "img_size": [1024, 600]},
+    {"shot": "translate/16.png", "preview": "90-search-status-states", "box": [210, 63, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "91-search-recents-coords", "box": [210, 63, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-map-chrome-controls", "box": [148, 2203, 595, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/16.png", "preview": "6-map-page", "box": [148, 2203, 742, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/17.png", "preview": "7-car-search", "box": [16, 306, 74, 32], "img_size": [1024, 600]}
+  ],
+  "search_placeholder": [
+    {"shot": "translate/15.png", "preview": "114-car-search-states", "box": [16, 306, 74, 32], "img_size": [1024, 600]},
+    {"shot": "translate/16.png", "preview": "90-search-status-states", "box": [210, 63, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "91-search-recents-coords", "box": [210, 63, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-map-chrome-controls", "box": [148, 2203, 595, 63], "img_size": [1079, 2339]},
     {"shot": "phone/16.png", "preview": "6-map-page", "box": [148, 2203, 742, 63], "img_size": [1079, 2339]},
     {"shot": "phone/17.png", "preview": "7-car-search", "box": [16, 306, 74, 32], "img_size": [1024, 600]}
   ],
   "settings": [
+    {"shot": "translate/10.png", "preview": "109-settings-themes-updates", "box": [43, 47, 208, 74], "img_size": [1079, 2339]},
     {"shot": "phone/18.png", "preview": "7-settings-page", "box": [43, 47, 208, 74], "img_size": [1079, 2339]}
   ],
   "settings_globe": [
@@ -217,19 +561,38 @@
     {"shot": "phone/18.png", "preview": "7-settings-page", "box": [42, 1598, 474, 42], "img_size": [1079, 2339]}
   ],
   "settings_map_update": [
+    {"shot": "translate/10.png", "preview": "109-settings-themes-updates", "box": [42, 715, 462, 63], "img_size": [1079, 2339]},
     {"shot": "phone/18.png", "preview": "7-settings-page", "box": [42, 1409, 462, 63], "img_size": [1079, 2339]}
   ],
+  "settings_map_update_applied": [
+    {"shot": "translate/10.png", "preview": "109-settings-themes-updates", "box": [42, 925, 410, 42], "img_size": [1079, 2339]}
+  ],
+  "settings_map_update_current": [
+    {"shot": "translate/10.png", "preview": "109-settings-themes-updates", "box": [42, 1072, 331, 42], "img_size": [1079, 2339]}
+  ],
+  "settings_map_update_pending": [
+    {"shot": "translate/10.png", "preview": "109-settings-themes-updates", "box": [42, 778, 418, 42], "img_size": [1079, 2339]}
+  ],
   "settings_section_display": [
+    {"shot": "translate/10.png", "preview": "109-settings-themes-updates", "box": [42, 210, 121, 53], "img_size": [1079, 2339]},
     {"shot": "phone/18.png", "preview": "7-settings-page", "box": [42, 210, 121, 53], "img_size": [1079, 2339]}
   ],
   "settings_section_map_data": [
+    {"shot": "translate/10.png", "preview": "109-settings-themes-updates", "box": [42, 620, 268, 53], "img_size": [1079, 2339]},
     {"shot": "phone/18.png", "preview": "7-settings-page", "box": [42, 1293, 268, 53], "img_size": [1079, 2339]}
   ],
   "settings_section_places": [
     {"shot": "phone/18.png", "preview": "7-settings-page", "box": [42, 883, 243, 53], "img_size": [1079, 2339]}
   ],
   "settings_theme": [
+    {"shot": "translate/10.png", "preview": "109-settings-themes-updates", "box": [42, 305, 224, 63], "img_size": [1079, 2339]},
     {"shot": "phone/18.png", "preview": "7-settings-page", "box": [42, 305, 224, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_theme_dark": [
+    {"shot": "translate/10.png", "preview": "109-settings-themes-updates", "box": [42, 515, 69, 42], "img_size": [1079, 2339]}
+  ],
+  "settings_theme_light": [
+    {"shot": "translate/10.png", "preview": "109-settings-themes-updates", "box": [42, 368, 75, 42], "img_size": [1079, 2339]}
   ],
   "settings_theme_system": [
     {"shot": "phone/18.png", "preview": "7-settings-page", "box": [42, 368, 221, 42], "img_size": [1079, 2339]}
@@ -241,28 +604,118 @@
     {"shot": "phone/18.png", "preview": "7-settings-page", "box": [42, 778, 427, 42], "img_size": [1079, 2339]}
   ],
   "share": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [719, 413, 79, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-place-photos-restaurant-wiki", "box": [765, 180, 79, 42], "img_size": [1079, 2339]},
     {"shot": "phone/6.png", "preview": "15-place-sheet", "box": [543, 285, 79, 42], "img_size": [1079, 2339]}
   ],
+  "speed_limit_desc": [
+    {"shot": "translate/1.png", "preview": "100-nav-lanes-speed-northup", "box": [231, 1971, 147, 147], "img_size": [1079, 2339]}
+  ],
+  "street_view_move": [
+    {"shot": "translate/13.png", "preview": "112-street-view-states", "box": [466, 1572, 147, 147], "img_size": [1079, 2339]}
+  ],
+  "street_view_peg": [
+    {"shot": "translate/18.png", "preview": "92-map-chrome-controls", "box": [911, 1107, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "street_view_unavailable": [
+    {"shot": "translate/13.png", "preview": "112-street-view-states", "box": [223, 210, 633, 63], "img_size": [1079, 2339]}
+  ],
   "then": [
+    {"shot": "translate/1.png", "preview": "100-nav-lanes-speed-northup", "box": [263, 232, 450, 42], "img_size": [1079, 2339]},
     {"shot": "phone/14.png", "preview": "3-navigating", "box": [263, 232, 403, 42], "img_size": [1079, 2339]}
   ],
+  "transit_cancelled": [
+    {"shot": "translate/5.png", "preview": "104-departures-loaded-stale-at", "box": [888, 2205, 149, 42], "img_size": [1079, 2339]}
+  ],
+  "transit_departures_loading": [
+    {"shot": "translate/8.png", "preview": "107-departures-loading", "box": [367, 2040, 346, 53], "img_size": [1079, 2339]}
+  ],
+  "transit_departures_none": [
+    {"shot": "translate/6.png", "preview": "105-departures-empty-stale", "box": [299, 2035, 481, 63], "img_size": [1079, 2339]}
+  ],
+  "transit_departures_retry": [
+    {"shot": "translate/7.png", "preview": "106-departures-unavailable", "box": [496, 2157, 88, 53], "img_size": [1079, 2339]}
+  ],
+  "transit_departures_stale": [
+    {"shot": "translate/6.png", "preview": "105-departures-empty-stale", "box": [42, 1803, 995, 42], "img_size": [1079, 2339]}
+  ],
+  "transit_departures_stale_at": [
+    {"shot": "translate/5.png", "preview": "104-departures-loaded-stale-at", "box": [42, 1735, 995, 42], "img_size": [1079, 2339]}
+  ],
+  "transit_departures_title": [
+    {"shot": "translate/5.png", "preview": "104-departures-loaded-stale-at", "box": [42, 1651, 162, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "105-departures-empty-stale", "box": [42, 1719, 162, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "106-departures-unavailable", "box": [42, 1783, 162, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "107-departures-loading", "box": [42, 1783, 162, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [189, 970, 220, 63], "img_size": [1079, 2339]}
+  ],
+  "transit_departures_unavailable_message": [
+    {"shot": "translate/7.png", "preview": "106-departures-unavailable", "box": [233, 2035, 614, 53], "img_size": [1079, 2339]}
+  ],
+  "transit_departures_unavailable_title": [
+    {"shot": "translate/7.png", "preview": "106-departures-unavailable", "box": [316, 1940, 448, 63], "img_size": [1079, 2339]}
+  ],
+  "transit_detail_separator": [
+    {"shot": "translate/19.png", "preview": "93-place-enriched-details", "box": [42, 116, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "96-route-states-rideshare", "box": [42, 852, 260, 42], "img_size": [1079, 2339]}
+  ],
+  "transit_early_minutes": [
+    {"shot": "translate/5.png", "preview": "104-departures-loaded-stale-at", "box": [873, 2117, 164, 42], "img_size": [1079, 2339]}
+  ],
+  "transit_late_minutes": [
+    {"shot": "translate/5.png", "preview": "104-departures-loaded-stale-at", "box": [890, 1987, 147, 42], "img_size": [1079, 2339]}
+  ],
   "transit_minutes": [
+    {"shot": "translate/5.png", "preview": "104-departures-loaded-stale-at", "box": [943, 1934, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [126, 338, 191, 84], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "17-route-plan-sheet", "box": [126, 264, 191, 84], "img_size": [1079, 2339]},
     {"shot": "phone/13.png", "preview": "2-directions", "box": [126, 264, 191, 84], "img_size": [1079, 2339]},
     {"shot": "phone/15.png", "preview": "6-car-navigation", "box": [933, 52, 51, 24], "img_size": [1024, 600]},
     {"shot": "large-tablet/2.png", "preview": "5-expanded-route", "box": [1321, 222, 110, 48], "img_size": [1920, 1200]}
+  ],
+  "transit_minutes_ago": [
+    {"shot": "translate/9.png", "preview": "108-trip-sheet-stops", "box": [42, 2085, 147, 42], "img_size": [1079, 2339]}
+  ],
+  "transit_now": [
+    {"shot": "translate/5.png", "preview": "104-departures-loaded-stale-at", "box": [964, 1825, 73, 53], "img_size": [1079, 2339]}
+  ],
+  "transit_platform": [
+    {"shot": "translate/5.png", "preview": "104-departures-loaded-stale-at", "box": [131, 1857, 158, 42], "img_size": [1079, 2339]}
+  ],
+  "transit_stop_count": [
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [273, 1899, 109, 42], "img_size": [1079, 2339]}
+  ],
+  "transit_towards": [
+    {"shot": "translate/23.png", "preview": "97-route-transit-alternatives", "box": [278, 1726, 327, 42], "img_size": [1079, 2339]}
+  ],
+  "transit_trip_title": [
+    {"shot": "translate/9.png", "preview": "108-trip-sheet-stops", "box": [42, 1953, 149, 42], "img_size": [1079, 2339]}
   ],
   "travel_mode_bicycle": [
     {"shot": "phone/13.png", "preview": "2-directions", "box": [851, 42, 119, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "5-expanded-route", "box": [1782, 96, 68, 30], "img_size": [1920, 1200]}
   ],
   "travel_mode_drive": [
+    {"shot": "translate/22.png", "preview": "96-route-states-rideshare", "box": [497, 982, 85, 53], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "17-route-plan-sheet", "box": [498, 42, 85, 53], "img_size": [1079, 2339]},
     {"shot": "phone/13.png", "preview": "2-directions", "box": [124, 42, 85, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "5-expanded-route", "box": [1326, 96, 49, 30], "img_size": [1920, 1200]}
   ],
   "travel_mode_walk": [
+    {"shot": "translate/18.png", "preview": "92-map-chrome-controls", "box": [943, 1139, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/13.png", "preview": "2-directions", "box": [622, 42, 81, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "5-expanded-route", "box": [1637, 96, 47, 30], "img_size": [1920, 1200]}
+  ],
+  "type_to_search": [
+    {"shot": "translate/16.png", "preview": "90-search-status-states", "box": [243, 467, 593, 53], "img_size": [1079, 2339]}
+  ],
+  "voice_search": [
+    {"shot": "translate/18.png", "preview": "92-map-chrome-controls", "box": [922, 2182, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "wikipedia": [
+    {"shot": "translate/20.png", "preview": "94-place-photos-restaurant-wiki", "box": [845, 915, 160, 53], "img_size": [1079, 2339]}
+  ],
+  "your_location": [
+    {"shot": "translate/18.png", "preview": "92-map-chrome-controls", "box": [126, 126, 262, 63], "img_size": [1079, 2339]}
   ]
 }

@@ -28,6 +28,7 @@ import com.vayunmathur.games.solitaire.R
 import com.vayunmathur.games.solitaire.Route
 import com.vayunmathur.games.solitaire.data.GameConfig
 import com.vayunmathur.games.solitaire.data.GameMode
+import com.vayunmathur.games.solitaire.data.GameStats
 import com.vayunmathur.games.solitaire.platform.SolitaireViewModel
 import com.vayunmathur.games.solitaire.platform.hasActiveGame
 import com.vayunmathur.games.solitaire.ui.dialogs.GameConfigDialog
@@ -59,7 +60,6 @@ fun HomeScreen(
 ) {
     var showGamePicker by rememberSaveable { mutableStateOf(false) }
     var configMode by rememberSaveable { mutableStateOf<GameMode?>(null) }
-    val expandedWidth = isExpandedWidth()
     val mediumWidth = isMediumWidth()
     val startGame = { mode: GameMode, config: GameConfig ->
         showGamePicker = false
@@ -68,48 +68,18 @@ fun HomeScreen(
         viewModel.selectMode(mode, config)
         backStack.add(Route.Game(mode))
     }
-    AppScaffold(
-        title = stringResource(R.string.app_name),
-        actions = {
-            GameTopBarActions(
-                onOpenGameCenter = { backStack.add(Route.GameCenter) },
-                onOpenSettings = { backStack.add(Route.Settings) },
-            )
-        },
-    ) { paddingValues ->
-        DesktopMaxWidthContainer(
-            modifier = Modifier.padding(paddingValues),
-            maxWidth = if (expandedWidth) HomeExpandedMaxWidth else DesktopContentMaxWidth,
-        ) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                val uiState by viewModel.uiState.collectAsState()
-                val persistedMode by viewModel.resumableMode.collectAsState()
-                val continueMode =
-                    (if (viewModel.hasActiveGame()) uiState.gameMode else null) ?: persistedMode
-                HomePrimaryActions(
-                    continueMode = continueMode,
-                    sideBySide = mediumWidth,
-                    onContinue = { mode -> backStack.add(Route.Game(mode)) },
-                    onNewGame = { showGamePicker = true },
-                )
-                val columns = if (expandedWidth) GameMode.entries.size else 2
-                GameMode.entries.chunked(columns).forEach { rowModes ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        rowModes.forEach { mode ->
-                            ModeStatsCard(mode = mode, viewModel = viewModel, modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-        }
-    }
+    val uiState by viewModel.uiState.collectAsState()
+    val persistedMode by viewModel.resumableMode.collectAsState()
+    val continueMode =
+        (if (viewModel.hasActiveGame()) uiState.gameMode else null) ?: persistedMode
+    HomeScreenContent(
+        continueMode = continueMode,
+        statsForMode = { mode -> viewModel.getStats(mode) },
+        onOpenGameCenter = { backStack.add(Route.GameCenter) },
+        onOpenSettings = { backStack.add(Route.Settings) },
+        onContinue = { mode -> backStack.add(Route.Game(mode)) },
+        onNewGame = { showGamePicker = true },
+    )
     if (showGamePicker) {
         ModePickerDialog(
             wideLayout = mediumWidth,
@@ -130,6 +100,62 @@ fun HomeScreen(
             onStart = { config -> startGame(mode, config) },
             onDismiss = { configMode = null },
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HomeScreenContent(
+    continueMode: GameMode?,
+    statsForMode: (GameMode) -> GameStats,
+    onOpenGameCenter: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onContinue: (GameMode) -> Unit,
+    onNewGame: () -> Unit,
+) {
+    val expandedWidth = isExpandedWidth()
+    val mediumWidth = isMediumWidth()
+    AppScaffold(
+        title = stringResource(R.string.app_name),
+        actions = {
+            GameTopBarActions(
+                onOpenGameCenter = onOpenGameCenter,
+                onOpenSettings = onOpenSettings,
+            )
+        },
+    ) { paddingValues ->
+        DesktopMaxWidthContainer(
+            modifier = Modifier.padding(paddingValues),
+            maxWidth = if (expandedWidth) HomeExpandedMaxWidth else DesktopContentMaxWidth,
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                HomePrimaryActions(
+                    continueMode = continueMode,
+                    sideBySide = mediumWidth,
+                    onContinue = onContinue,
+                    onNewGame = onNewGame,
+                )
+                val columns = if (expandedWidth) GameMode.entries.size else 2
+                GameMode.entries.chunked(columns).forEach { rowModes ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowModes.forEach { mode ->
+                            ModeStatsCard(
+                                mode = mode,
+                                stats = statsForMode(mode),
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -207,10 +233,9 @@ private fun HomePrimaryActions(
 @Composable
 private fun ModeStatsCard(
     mode: GameMode,
-    viewModel: SolitaireViewModel,
+    stats: GameStats,
     modifier: Modifier = Modifier,
 ) {
-    val stats = viewModel.getStats(mode)
     val modeName = mode.displayName()
     Card(
         modifier,
@@ -261,7 +286,7 @@ private fun ModeStatsCard(
 }
 
 @Composable
-private fun ModePickerDialog(
+internal fun ModePickerDialog(
     wideLayout: Boolean,
     onPickMode: (GameMode) -> Unit,
     onDismiss: () -> Unit,

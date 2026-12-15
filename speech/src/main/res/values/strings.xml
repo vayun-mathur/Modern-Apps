@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App/launcher name. "Speech" here means speech services (recognition + synthesis), not a formal address or speech as in a talk. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label only, never rendered in Compose UI -->
     <string name="app_name">Speech</string>
     <!-- System label for this app's text-to-speech engine service. "Speech" here means synthesised spoken output, not speech recognition. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest SupertonicTtsService label shown only in system TTS settings, never rendered in Compose UI -->
     <string name="tts_engine_label">MA Speech</string>
     <!-- System label for this app's speech-recognition service. "Speech" here means spoken input to be transcribed, not synthesised voice. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest WhisperRecognitionService label shown only in system voice-input settings, never rendered in Compose UI -->
     <string name="recognition_service_label">MA Speech</string>
     <!-- Permission gate title and setup-step button requesting microphone access. "Grant" here means give/allow permission, not a grant award. -->
     <string name="grant_microphone">Grant microphone</string>
@@ -27,10 +30,13 @@
     <!-- Warning card body advising reinstall to restore models. "Speech models" here means on-device recognition/synthesis model files. -->
     <string name="broken_install_body">Reinstall the app to restore speech models.</string>
     <!-- Setup step 1 title, about microphone permission. "Step" here means a numbered setup stage, not a stair or footstep. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Interpolated into numbered StepCard heading ("1. Microphone access"); visible in MetadataPreviews but never a standalone semantics text node -->
     <string name="step_microphone_access">Microphone access</string>
     <!-- Setup step 2 title. "Set as speech recognizer" here means designate/select this app as the default recogniser, not place it. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Interpolated into numbered StepCard heading ("2. Set as speech recognizer"); visible in MetadataPreviews but never a standalone semantics text node -->
     <string name="step_set_recognizer">Set as speech recognizer</string>
     <!-- Setup step 3 title. "Set as text-to-speech engine" here means designate this app as the default TTS engine, not place it. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Interpolated into numbered StepCard heading ("3. Set as text-to-speech engine"); visible in MetadataPreviews but never a standalone semantics text node -->
     <string name="step_set_tts">Set as text-to-speech engine</string>
     <!-- Recognition test error when no recogniser is selected; refers to setup step 2. "Recognizer" here means the speech-recognition service. -->
     <string name="status_no_recognizer">Select a recognizer in step 2.</string>
@@ -61,11 +67,15 @@
     <!-- TTS test error when the sample cannot be spoken. "Speak sample" here means play the example utterance via TTS. -->
     <string name="status_tts_speak_failed">Unable to speak sample.</string>
     <!-- Accessibility state for a finished setup step. "Completed" here means the step's requirement is satisfied, not finished speaking. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.StateDescription on completed StepCard heading; never visibly rendered and not captured by PreviewStringCapture -->
     <string name="step_status_done">Completed</string>
     <!-- Accessibility state for an unfinished setup step. "Not completed" here means the step's requirement is not yet satisfied. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.StateDescription on pending StepCard heading; never visibly rendered and not captured by PreviewStringCapture -->
     <string name="step_status_pending">Not completed</string>
     <!-- Accessibility state description for the closed voice-language dropdown. "Voice language" here means the TTS voice's language. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.StateDescription on collapsed VoiceLanguageDropdown; never visibly rendered and not captured by PreviewStringCapture -->
     <string name="tts_language_selector">Voice language</string>
     <!-- Accessibility state for the open voice-language dropdown. "Expanded" here means the dropdown is open, not enlarged text. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.StateDescription on expanded VoiceLanguageDropdown; never visibly rendered and not captured by PreviewStringCapture -->
     <string name="tts_language_selector_expanded">Voice language, expanded</string>
 </resources>

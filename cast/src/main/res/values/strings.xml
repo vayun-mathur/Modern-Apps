@@ -9,7 +9,8 @@
     <!-- Empty-state heading on main and picker screens when discovery finds no television. -->
     <string name="cast_no_devices">No televisions found</string>
     <!-- Empty-state hint under cast_no_devices: open MA Cast on a TV joined to the same Wi-Fi network. -->
-    <string name="cast_no_devices_hint">Open MA Cast on a TV on the same Wi\u2011Fi network.</string>
+    <string name="cast_no_devices_hint">Open MA Cast on a TV on the same Wi‑Fi network.</string>
+    <!-- STRING SCREENSHOT EXCEPTION: bare %1$s IP/host placeholder has no literal characters for screenshot text matching -->
     <!-- Subtitle under a TV name in the device row; %1$s = the TV host/address reported by discovery. -->
     <string name="cast_device_subtitle">%1$s</string>
     <!-- Heading on main and picker screens when local-network access is off and TVs cannot be found. -->
@@ -34,7 +35,7 @@
     <!-- Title of the pairing card; %1$s = TV name. Pair (verb) = link this phone to that television. -->
     <string name="cast_pair_title">Pair with %1$s</string>
     <!-- Instruction in the pairing card: type the 6-digit code shown on the TV. Code = pairing digits, not source code. -->
-    <string name="cast_pair_hint">Enter the 6\u2011digit code shown on your TV.</string>
+    <string name="cast_pair_hint">Enter the 6‑digit code shown on your TV.</string>
     <!-- Label of the text field in the pairing card. Code = the 6-digit pairing code shown on the television. -->
     <string name="cast_pair_code_label">Code from your TV</string>
     <!-- Button submitting the pairing code. Pair (verb) = link phone and TV, not a noun meaning two of something. -->
@@ -52,7 +53,7 @@
     <!-- Error status on the main screen when an established connection to the TV is lost mid-session. -->
     <string name="cast_connect_lost">Connection to TV lost</string>
     <!-- Error when phone and TV app versions are incompatible; update MA Cast on both devices. -->
-    <string name="cast_version_mismatch">Version mismatch \u2014 update MA Cast on both devices.</string>
+    <string name="cast_version_mismatch">Version mismatch — update MA Cast on both devices.</string>
     <!-- Error status on main and picker screens when the TV sends an unexpected protocol response. -->
     <string name="cast_protocol_error">Unexpected response from TV</string>
 
@@ -69,9 +70,9 @@
     <!-- Status in the mirroring status card after mirroring stops because of a failure. -->
     <string name="cast_status_failed">Mirroring stopped</string>
     <!-- Warning in the mirroring status card: audio is unavailable, so mirroring sends video only. -->
-    <string name="cast_mirror_audio_degraded">Audio unavailable \u2014 sending video only.</string>
+    <string name="cast_mirror_audio_degraded">Audio unavailable — sending video only.</string>
     <!-- Warning in the mirroring status card: video is unavailable, so mirroring sends audio only. -->
-    <string name="cast_mirror_video_degraded">Video unavailable \u2014 sending audio only.</string>
+    <string name="cast_mirror_video_degraded">Video unavailable — sending audio only.</string>
     <!-- Error in the consent activity and QS tile when this device cannot capture its screen for mirroring. -->
     <string name="cast_mirror_unavailable">This device cannot capture the screen</string>
     <!-- Error when the television refuses to start the negotiated mirror stream. -->
@@ -91,38 +92,50 @@
     <!-- Error when phone and TV share no video codec; %1$s = phone codecs, %2$s = TV codecs, kept literal. -->
     <string name="cast_mirror_no_common_codec">No shared video codec (device: %1$s, TV: %2$s)</string>
     <!-- Error after a codec failed on this TV; %1$s = codec name. Re-pair = pair with the TV again to retry it. -->
-    <string name="cast_mirror_codec_demoted">%1$s failed on this TV. Re\u2011pair to try again.</string>
+    <string name="cast_mirror_codec_demoted">%1$s failed on this TV. Re‑pair to try again.</string>
     <!-- Error when video encoder setup fails; retrying may select another codec. -->
     <string name="cast_mirror_codec_config_failed">Video setup failed. Try again to use another codec.</string>
     <!-- Error when no video reaches the TV after mirroring starts; deliberately does not blame a specific codec. -->
     <string name="cast_mirror_no_video_output">No video reached the TV. Try again.</string>
 
+    <!-- STRING SCREENSHOT EXCEPTION: Quick Settings tile manifest label rendered by SystemUI -->
     <!-- Quick Settings tile label. Mirror (verb) = show the phone screen on a TV, not a looking-glass. -->
     <string name="cast_tile_label">Mirror screen</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Quick Settings tile subtitle rendered by SystemUI -->
     <!-- Quick Settings tile subtitle when tapped before any TV is chosen; choose a television in the app first. -->
     <string name="cast_tile_no_target">Choose a TV first</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Quick Settings tile subtitle rendered by SystemUI -->
     <!-- Quick Settings tile state label while mirroring to the TV is starting. -->
     <string name="cast_tile_starting">Starting.</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Quick Settings tile subtitle rendered by SystemUI -->
     <!-- Quick Settings tile state label while screen mirroring to the TV is active. -->
     <string name="cast_tile_mirroring">Mirroring</string>
 
     <!-- Notification channel name in system settings. Casting (gerund) = sending screen/media to a TV, not theatrical casting. -->
     <string name="cast_notification_channel_name">Casting</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel description shown in system notification settings -->
     <!-- Notification channel description in system settings, shown while a cast session to a TV is open. -->
     <string name="cast_notification_channel_desc">Shown while a cast session is open</string>
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification title rendered by SystemUI -->
     <!-- Foreground notification title; %1$s = TV name. Casting to = sending the phone screen/media to that TV. -->
     <string name="cast_notification_title">Casting to %1$s</string>
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification body rendered by SystemUI -->
     <!-- Foreground notification body while connecting to the television. -->
     <string name="cast_notification_text_connecting">Connecting</string>
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification body rendered by SystemUI -->
     <!-- Foreground notification body while waiting for the pairing code shown on the television. -->
     <string name="cast_notification_text_pairing">Waiting for the code on your TV</string>
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification body rendered by SystemUI -->
     <!-- Foreground notification body while the mirroring stream is starting. -->
     <string name="cast_notification_text_starting">Starting</string>
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification body rendered by SystemUI -->
     <!-- Foreground notification body when mirroring could not be started. -->
     <string name="cast_notification_text_failed">Could not start mirroring</string>
 
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest custom permission label rendered by system settings -->
     <!-- System permission label in the manifest: another app may stream content to a television via MA Cast. -->
     <string name="cast_stream_content_permission_label">Stream content to a television</string>
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest custom permission description rendered by system settings -->
     <!-- System permission description in the manifest: send video and audio to a TV paired with MA Cast. -->
     <string name="cast_stream_content_permission_desc">Send video and audio to a TV paired with MA Cast.</string>
     <!-- Picker title when another app sends named content; %1$s = content label. Cast (verb) = send it to a TV. -->
@@ -130,10 +143,12 @@
     <!-- Picker title with no content name: choose a television to receive the cast. -->
     <string name="cast_picker_title_generic">Choose a television</string>
 
+    <!-- STRING SCREENSHOT EXCEPTION: system RemoteDisplay route description rendered on Android Settings Cast page -->
     <!-- Secondary line under a TV name on the Settings Cast page. Receiver = the MA Cast TV app receiving the cast. -->
     <string name="cast_route_description">MA Cast receiver</string>
     <!-- Generic Cancel button dismissing the pairing dialog or picker without applying changes. -->
     <string name="cancel">Cancel</string>
+    <!-- STRING SCREENSHOT EXCEPTION: foreground service notification action button rendered by SystemUI -->
     <!-- Action button on the casting notification stopping the active cast or mirroring session. -->
     <string name="stop">Stop</string>
 </resources>

@@ -42,16 +42,21 @@
     <!-- TodoRow habit meta, args are count and unit, e.g. 7 day streak; noun: consecutive completed days/weeks. -->
     <string name="habit_streak">%1$d %2$s streak</string>
     <!-- Habit streak unit in TodoRow meta; singular noun: one calendar day in a streak. -->
+    <!-- STRING SCREENSHOT EXCEPTION: interpolated unit fragment inside habit_streak (never standalone text) -->
     <string name="habit_unit_day">day</string>
     <!-- Habit streak unit in TodoRow meta; singular noun: one calendar week in a streak. -->
+    <!-- STRING SCREENSHOT EXCEPTION: interpolated unit fragment inside habit_streak (never standalone text) -->
     <string name="habit_unit_week">week</string>
     <!-- Habit streak unit in TodoRow meta; singular noun: one calendar month in a streak. -->
+    <!-- STRING SCREENSHOT EXCEPTION: interpolated unit fragment inside habit_streak (never standalone text) -->
     <string name="habit_unit_month">month</string>
     <!-- Habit streak unit in TodoRow meta; singular noun: one calendar year in a streak. -->
+    <!-- STRING SCREENSHOT EXCEPTION: interpolated unit fragment inside habit_streak (never standalone text) -->
     <string name="habit_unit_year">year</string>
     <!-- Smart view title: grocery-tagged and shopping-list tasks. Noun. -->
     <string name="view_groceries">Groceries</string>
     <!-- Grocery view: subject/title of the shared grocery list text. Noun phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: OS ACTION_SEND share chooser title and EXTRA_SUBJECT -->
     <string name="grocery_share_title">Grocery list</string>
     <!-- Grocery view: group header for items that belong to no list. Noun phrase. -->
     <string name="grocery_no_list">No list</string>
@@ -80,6 +85,7 @@
     <!-- TodoRow and watch task label; adjective: waiting on another task (not banned or obstructed). -->
     <string name="blocked">Blocked</string>
     <!-- TodoRow: subtask progress, done of total. -->
+    <!-- STRING SCREENSHOT EXCEPTION: numeric ratio format (%1$d/%2$d) below the 2-char literal match floor -->
     <string name="subtask_progress"><xliff:g id="done" example="2">%1$d</xliff:g>/<xliff:g id="total" example="5">%2$d</xliff:g></string>
 
     <!-- TodoListScreen: header of the collapsible completed section. -->
@@ -155,14 +161,17 @@
     <!-- Accessibility state on a task row; adjective: this task is finished (announced to screen readers). -->
     <string name="state_completed">Completed</string>
     <!-- Accessibility state on a task row; adjective phrase: this task is still open (announced to screen readers). -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered) -->
     <string name="state_not_completed">Not completed</string>
     <!-- Accessibility action: mark the task done. Verb phrase. -->
     <string name="action_mark_done">Mark done</string>
     <!-- Accessibility action: reopen a done task. Verb phrase. -->
     <string name="action_mark_not_done">Mark not done</string>
     <!-- Accessibility action: move the task one place up. Verb phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (not visually rendered) -->
     <string name="action_move_up">Move up</string>
     <!-- Accessibility action: move the task one place down. Verb phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (not visually rendered) -->
     <string name="action_move_down">Move down</string>
 
     <!-- Repeat label: every N days. -->
@@ -375,15 +384,19 @@
     <!-- Reminder settings explanation under Allow exact reminders; sentence: reminders may be late without permission. -->
     <string name="settings_exact_alarms_summary">Reminders may arrive late without it</string>
     <!-- Notification channel name for the daily summary; noun phrase: the morning task digest channel. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name -->
     <string name="digest_channel">Daily summary</string>
     <!-- Daily digest notification title. Noun phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android daily digest notification title -->
     <string name="digest_title">Today\'s tasks</string>
     <!-- Daily digest: number due today. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android daily digest notification body text -->
     <plurals name="digest_today">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> due today</item>
         <item quantity="other"><xliff:g id="count" example="5">%d</xliff:g> due today</item>
     </plurals>
     <!-- Daily digest: number overdue. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android daily digest notification body text -->
     <plurals name="digest_overdue">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> overdue</item>
         <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> overdue</item>
@@ -391,34 +404,45 @@
     <!-- Reminder notification action button; verb: mark the reminded task done (not entire or whole). -->
     <string name="complete_action">Complete</string>
     <!-- Reminder notification action; verb phrase: remind again in 1 hour (snooze an alarm, not nap). -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android reminder notification action button -->
     <string name="snooze_hour">In 1 hour</string>
     <!-- Reminder notification action; adverb: remind again tomorrow morning (not the whole next day label alone). -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android reminder notification action button -->
     <string name="snooze_tomorrow">Tomorrow</string>
 
     <!-- Android share sheet target label; verb phrase Add as task: send shared text into Todo as a task. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest ACTION_SEND intent-filter label -->
     <string name="share_label">Add as task</string>
     <!-- Launcher long-press shortcut; noun phrase New task: start creating a task. -->
+    <!-- STRING SCREENSHOT EXCEPTION: static launcher shortcut label in res/xml/shortcuts.xml -->
     <string name="shortcut_new_task">New task</string>
     <!-- Quick Settings tile label; verb phrase Add task: open quick-add (not a floor tile name). -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest Quick Settings tile service label -->
     <string name="tile_label">Add task</string>
     <!-- Widget picker label for the Today widget; noun Today: tasks due today (widget name, not date alone). -->
     <string name="widget_today_label">Today</string>
     <!-- Widget picker description for the Today widget. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description in today_widget_info.xml -->
     <string name="widget_today_description">Tasks due today</string>
     <!-- Widget picker label for the quick-add widget. Verb phrase. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest AppWidget receiver label -->
     <string name="widget_quick_add_label">Add task</string>
     <!-- Widget picker description for the quick-add widget. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description in quick_add_widget_info.xml -->
     <string name="widget_quick_add_description">One tap to add a task</string>
     <!-- Today widget preview row. -->
     <string name="widget_preview_1">Renew passport</string>
     <!-- Today widget preview row. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Glance TodayWidget preview sample row (AppWidget, non-Compose) -->
     <string name="widget_preview_2">Buy oat milk</string>
     <!-- Today widget preview row. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Glance TodayWidget preview sample row (AppWidget, non-Compose) -->
     <string name="widget_preview_3">Call Sam about Saturday</string>
     <!-- QuickAddBar voice button content description; verb phrase Speak a task: dictate a new task aloud. -->
     <string name="voice_input">Speak a task</string>
 
     <!-- CalendarMirror local calendar name; noun: the read-only calendar holding mirrored tasks, named Tasks. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android CalendarProvider local calendar display name -->
     <string name="calendar_name">Tasks</string>
     <!-- Settings section header for sync and calendar. Noun. -->
     <string name="settings_sync">Sync</string>
@@ -474,10 +498,13 @@
     <!-- Two-pane detail placeholder button; noun phrase New task: create a task (not a job assignment). -->
     <string name="new_task">New task</string>
     <!-- Accessibility long-press action on a task row; verb: select this task for multi-select (not choose in general). -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onLongClickLabel (not visually rendered) -->
     <string name="action_select">Select</string>
     <!-- Accessibility state for an expanded collapsible section. Adjective. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered) -->
     <string name="state_expanded">Expanded</string>
     <!-- Accessibility state for a collapsed collapsible section. Adjective. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered) -->
     <string name="state_collapsed">Collapsed</string>
     <!-- Accessibility content description for the task drag-to-reorder handle. Verb phrase. -->
     <string name="action_drag_reorder">Reorder task</string>

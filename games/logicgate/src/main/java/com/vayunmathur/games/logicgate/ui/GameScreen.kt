@@ -238,7 +238,7 @@ private fun EditorTopBarActions(
 
 /** Covers the tray while a gate is carried, so it reads as the place to throw it away. */
 @Composable
-private fun TrashOverlay(
+internal fun TrashOverlay(
     trash: TrashZone,
     modifier: Modifier,
 ) {

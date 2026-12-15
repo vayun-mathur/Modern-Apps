@@ -19,14 +19,18 @@
     <!-- ChatBubble: Snackbar confirmation after copying message text -->
     <string name="copied">Copied</string>
     <!-- AndroidManifest: Permission description shown in system Settings > Apps > Permissions for custom inference permission -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest permission description shown only in system Settings -->
     <string name="perm_desc_inference">Allows other apps to use on-device AI inference.</string>
     <!-- Notification channel name for foreground AI inference service. Noun phrase -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name shown only in system notification settings -->
     <string name="inference_service">Inference Service</string>
     <!-- Foreground notification content while AI is working. Shown in notification shade -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification text shown only in system notification shade -->
     <string name="processing_ai_inference">Processing AI inference&#8230;</string>
     <!-- Chat error: prefix for AI failure inserted as assistant message. %1$s = error detail, keep "Error:" prefix -->
     <string name="error_prefix">Error: <xliff:g id="error" example="Timeout">%1$s</xliff:g></string>
     <!-- InferenceService: Error returned via ResultReceiver when intent request has waited >45s in queue and is dropped -->
+    <!-- STRING SCREENSHOT EXCEPTION: IPC ResultReceiver error payload returned to calling apps when an intent request expires in queue -->
     <string name="error_request_expired">Request expired in queue</string>
     <!-- InferenceService: Error when intent inference exceeds timeout inside runIntentInferenceLoop -->
     <string name="error_inference_timeout">Inference timed out.</string>
@@ -35,6 +39,7 @@
     <!-- InferenceService: Generic fallback when AI engine throws unexpected exception -->
     <string name="error_ai_engine_failed">AI engine failed</string>
     <!-- InferenceService: Validation failure when LLM output is not valid JSON matching expected schema after retries -->
+    <!-- STRING SCREENSHOT EXCEPTION: IPC ResultReceiver error payload returned to calling apps when structured JSON extraction fails schema validation -->
     <string name="error_ai_json_schema_mismatch">Invalid JSON response.</string>
 
     <!-- Screen title for settings. Noun -->
@@ -50,19 +55,19 @@
     <!-- Settings: section title for the DSP wake-word opt-in. "Wake word" here means the spoken activation phrase, not an alarm. -->
     <string name="wake_word_title">Wake word</string>
     <!-- Settings: text beside the wake-word toggle explaining DSP listening. Nothing is recorded until the "Hey Assistant" phrase is heard. -->
-    <string name="wake_word_summary">Listen for \u201CHey Assistant\u201D on the low-power DSP (SoundTrigger) while OpenAssistant is the default assistant. Nothing is recorded until the phrase is heard.</string>
+    <string name="wake_word_summary">Listen for &#8220;Hey Assistant&#8221; on the low-power DSP (SoundTrigger) while OpenAssistant is the default assistant. Nothing is recorded until the phrase is heard.</string>
     <!-- Settings: wake-word status when the opt-in is off. "Off" here means the detector is disabled, not that the device is powered off. -->
     <string name="wake_word_state_disabled">Off</string>
     <!-- Settings: wake-word status while the SoundTrigger detector starts. Ellipsis means a state in progress, not unfinished text. -->
-    <string name="wake_word_state_starting">Starting\u2026</string>
+    <string name="wake_word_state_starting">Starting&#8230;</string>
     <!-- Settings: wake-word status while detecting "Hey Assistant". "Listening" here means hotword detection, not recording a conversation. -->
-    <string name="wake_word_state_listening">Listening for \u201CHey Assistant\u201D</string>
+    <string name="wake_word_state_listening">Listening for &#8220;Hey Assistant&#8221;</string>
     <!-- Settings: wake-word status when detection is temporarily paused. "Paused" here means the detector, not audio playback, is paused. -->
     <string name="wake_word_state_paused">Paused</string>
     <!-- Settings: wake-word status when the device has no hotword DSP. "DSP" here means the low-power audio processor, not a display. -->
     <string name="wake_word_state_hardware_unavailable">No hotword DSP on this device</string>
     <!-- Settings: wake-word status when the DSP has no "Hey Assistant" model. "Model" here means the hotword acoustic model, not the chat LLM. -->
-    <string name="wake_word_state_unsupported">No DSP model for \u201CHey Assistant\u201D on this device</string>
+    <string name="wake_word_state_unsupported">No DSP model for &#8220;Hey Assistant&#8221; on this device</string>
     <!-- Settings: wake-word status when the keyphrase is not enrolled. "Enrolled" here means registered with the detector, not signed up. -->
     <string name="wake_word_state_needs_enrollment">Keyphrase not enrolled on this device</string>
     <!-- Settings: wake-word status when the detector reports an error. The failure is in hotword detection, not in chat inference. -->
@@ -70,6 +75,7 @@
     <!-- Settings: wake-word status when the hotword permission is not granted; it needs the MAOS system (priv-app) install, not a sideload. -->
     <string name="wake_word_state_permission_denied">Wake word needs the MAOS system install (hotword permission not granted to this install)</string>
     <!-- AndroidManifest: label for the inference service component in system listings. "Access" here means other apps may call the service. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest permission label shown only in system Settings -->
     <string name="inference_service_label">Access Inference Service</string>
 
     <!-- Wear: idle hint while the phone is reachable. The watch takes voice only -->

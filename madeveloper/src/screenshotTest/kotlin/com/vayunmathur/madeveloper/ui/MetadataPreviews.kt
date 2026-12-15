@@ -65,7 +65,7 @@ class MetadataPreviews {
     @PreviewTest
     @Preview(name = "1-home", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun PreviewHome() {
+    fun Preview01Home() {
         DynamicTheme(darkTheme = true) {
             HomeScreen(
                 state = SampleState,
@@ -78,7 +78,7 @@ class MetadataPreviews {
     @PreviewTest
     @Preview(name = "2-repo", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun PreviewRepo() {
+    fun Preview02Repo() {
         DynamicTheme(darkTheme = true) {
             RepoScreenContent(
                 repoName = "Modern-Apps",
@@ -106,7 +106,7 @@ class MetadataPreviews {
     @PreviewTest
     @Preview(name = "3-commits", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun PreviewCommits() {
+    fun Preview03Commits() {
         DynamicTheme(darkTheme = true) {
             CommitsScreenContent(
                 repoName = "Modern-Apps",
@@ -124,7 +124,7 @@ class MetadataPreviews {
     @PreviewTest
     @Preview(name = "4-commit", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun PreviewCommit() {
+    fun Preview04Commit() {
         DynamicTheme(darkTheme = true) {
             CommitScreenContent(
                 repoName = "Modern-Apps",
@@ -139,7 +139,7 @@ class MetadataPreviews {
     @PreviewTest
     @Preview(name = "5-file", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun PreviewFile() {
+    fun Preview05File() {
         DynamicTheme(darkTheme = true) {
             FileScreenContent(
                 repoName = "Modern-Apps",
@@ -161,7 +161,7 @@ class MetadataPreviews {
     @PreviewTest
     @Preview(name = "6-issues", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun PreviewIssues() {
+    fun Preview06Issues() {
         DynamicTheme(darkTheme = true) {
             IssuesScreen(state = SampleState, onOpenIssue = {}, onBack = {})
         }
@@ -170,7 +170,7 @@ class MetadataPreviews {
     @PreviewTest
     @Preview(name = "7-prs", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun PreviewPrs() {
+    fun Preview07Prs() {
         DynamicTheme(darkTheme = true) {
             PullRequestsScreen(state = SampleState, onOpenPr = {}, onBack = {})
         }
@@ -179,7 +179,7 @@ class MetadataPreviews {
     @PreviewTest
     @Preview(name = "8-tests", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun PreviewTests() {
+    fun Preview08Tests() {
         DynamicTheme(darkTheme = true) {
             TestsScreen(state = SampleState, onBack = {})
         }
@@ -188,7 +188,7 @@ class MetadataPreviews {
     @PreviewTest
     @Preview(name = "9-catalog", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun PreviewCatalog() {
+    fun Preview09Catalog() {
         DynamicTheme(darkTheme = true) {
             CatalogScreen(state = SampleState, onBack = {})
         }
@@ -197,7 +197,7 @@ class MetadataPreviews {
     @PreviewTest
     @Preview(name = "10-push", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun PreviewPush() {
+    fun Preview10Push() {
         DynamicTheme(darkTheme = true) {
             PushScreen(state = SampleState, onInstall = {}, onBack = {})
         }
@@ -206,7 +206,7 @@ class MetadataPreviews {
     @PreviewTest
     @Preview(name = "11-loading", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun PreviewLoading() {
+    fun Preview11Loading() {
         DynamicTheme(darkTheme = true) {
             MaDeveloperLoadingScreen()
         }

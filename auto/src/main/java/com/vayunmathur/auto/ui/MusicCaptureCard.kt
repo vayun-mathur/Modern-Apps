@@ -76,21 +76,52 @@ fun MusicCaptureCard(modifier: Modifier = Modifier) {
                 granted = false
             }
         }
+    MusicCaptureCard(
+        consented = consented,
+        granted = granted,
+        onConsentedChange = {
+            consented = it
+            MusicCapturePrefs.setMusicCaptureConsented(context, it)
+            if (it) {
+                MusicCaptureService.startIfGranted(context)
+            } else {
+                MusicCaptureService.stop(context)
+            }
+        },
+        onRequestGrant = {
+            val manager = context.getSystemService(MediaProjectionManager::class.java)
+            if (manager == null) {
+                Log.status(TAG, "MediaProjectionManager unavailable")
+                messenger.show(deniedMessage)
+            } else {
+                runCatching {
+                    projectionLauncher.launch(manager.createScreenCaptureIntent())
+                }.onFailure { err ->
+                    Log.status(TAG, "could not launch screen capture consent", err)
+                    messenger.show(deniedMessage)
+                }
+            }
+        },
+        modifier = modifier,
+    )
+}
+
+/** Stateless music-capture consent card for direct rendering and screenshot previews. */
+@Composable
+fun MusicCaptureCard(
+    consented: Boolean,
+    granted: Boolean,
+    onConsentedChange: (Boolean) -> Unit,
+    onRequestGrant: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 8.dp)) {
             SettingsSection(title = stringResource(R.string.music_capture_headline)) {
                 SettingsSwitchRow(
                     title = stringResource(R.string.music_capture_consent),
                     checked = consented,
-                    onCheckedChange = {
-                        consented = it
-                        MusicCapturePrefs.setMusicCaptureConsented(context, it)
-                        if (it) {
-                            MusicCaptureService.startIfGranted(context)
-                        } else {
-                            MusicCaptureService.stop(context)
-                        }
-                    },
+                    onCheckedChange = onConsentedChange,
                     supportingText =
                         stringResource(
                             if (consented) {
@@ -125,20 +156,7 @@ fun MusicCaptureCard(modifier: Modifier = Modifier) {
                     trailingContent = {
                         if (!granted) {
                             Button(
-                                onClick = {
-                                    val manager = context.getSystemService(MediaProjectionManager::class.java)
-                                    if (manager == null) {
-                                        Log.status(TAG, "MediaProjectionManager unavailable")
-                                        messenger.show(deniedMessage)
-                                    } else {
-                                        runCatching {
-                                            projectionLauncher.launch(manager.createScreenCaptureIntent())
-                                        }.onFailure { err ->
-                                            Log.status(TAG, "could not launch screen capture consent", err)
-                                            messenger.show(deniedMessage)
-                                        }
-                                    }
-                                },
+                                onClick = onRequestGrant,
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                             ) {
                                 Text(stringResource(R.string.mic_allow))

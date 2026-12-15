@@ -59,6 +59,24 @@ fun LevelScreen(
     // See GameScreen: a stale restored pack index must not crash composition.
     val pack = packs.getOrNull(packIndex)
     val levelStats by viewModel.levelStats.collectAsState()
+    LevelScreen(
+        levels = pack?.levels,
+        levelStats = levelStats,
+        isLoading = pack == null && packs.isEmpty(),
+        onBack = { backStack.pop() },
+        onOpenLevel = { index -> backStack.add(Route.Game(packIndex, index)) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LevelScreen(
+    levels: List<LevelData>?,
+    levelStats: Map<String, LevelStats>,
+    isLoading: Boolean = false,
+    onBack: () -> Unit,
+    onOpenLevel: (Int) -> Unit,
+) {
     val widthClass = currentWindowWidthClass()
     val cellMinWidth =
         when (widthClass) {
@@ -74,11 +92,11 @@ fun LevelScreen(
         }
     AppScaffold(
         title = stringResource(R.string.level_selector),
-        backStack = backStack,
-        isRefreshing = pack == null && packs.isEmpty(),
+        onNavigateBack = onBack,
+        isRefreshing = isLoading,
         refreshEnabled = false,
     ) { paddingValues ->
-        if (pack == null) return@AppScaffold
+        if (levels == null) return@AppScaffold
         val direction = LocalLayoutDirection.current
         val horizontalMargin = paneContentMargin()
         DesktopMaxWidthContainer(maxWidth = LEVEL_GRID_MAX_WIDTH_DP.dp) {
@@ -95,12 +113,12 @@ fun LevelScreen(
                 verticalArrangement = Arrangement.spacedBy(gridSpacing),
                 horizontalArrangement = Arrangement.spacedBy(gridSpacing),
             ) {
-                itemsIndexed(pack.levels, key = { _, levelData -> levelData.id }) { index, levelData ->
+                itemsIndexed(levels, key = { _, levelData -> levelData.id }) { index, levelData ->
                     LevelCell(
                         levelData = levelData,
                         index = index,
                         stat = levelStats[levelData.id],
-                        onOpen = { backStack.add(Route.Game(packIndex, index)) },
+                        onOpen = { onOpenLevel(index) },
                     )
                 }
             }

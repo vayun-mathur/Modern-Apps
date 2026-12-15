@@ -393,7 +393,7 @@ private const val TRIP_POLL_INTERVAL_MS = 3_000L
  */
 fun TravelViewModel.pollTrip(tripId: String) {
     // Polls are per-trip: re-polling one trip must not cancel another trip's
-    // poll (MainActivity.onResume starts one poll per pending trip).
+    // poll (activity resume starts one poll per pending trip).
     pollJobs.remove(tripId)?.cancel()
     val isActiveTrip: () -> Boolean = { currentTrip == null || currentTrip?.tripId == tripId }
     if (isActiveTrip()) tripPollMutable.value = TripPollState.Polling
@@ -484,8 +484,8 @@ internal suspend fun TravelViewModel.updateStoredTrip(trip: TripDto) {
 fun TravelViewModel.tripById(orderId: String): BookedTrip? = bookedTrips.value.find { it.orderId == orderId }
 
 /**
- * Trip ids still awaiting payment/processing (for resume polling in
- * `MainActivity.onResume`). Reads Room directly so it works even before the
+ * Trip ids still awaiting payment/processing (for resume polling on
+ * activity resume). Reads Room directly so it works even before the
  * observed list has its first emission.
  */
 suspend fun TravelViewModel.pendingTripIds(): List<String> =

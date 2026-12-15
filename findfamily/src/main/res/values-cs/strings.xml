@@ -79,12 +79,6 @@
     <string name="expiry_2_days">2 dny</string>
     <string name="expiry_1_week">1 týden</string>
     <string name="add_person_title">Přidat osobu</string>
-    <string name="your_findfamily_id">Vaše Najít rodinu ID</string>
-    <string name="contact_findfamily_id">ID kontaktu Najít rodinu</string>
-    <string name="status_awaiting_request">Tato osoba si vyžádala vaši polohu</string>
-    <string name="status_cannot_share_self">Nemůžete sdílet svou polohu sami se sebou</string>
-    <string name="status_already_sharing">S touto osobou již sdílíte polohu</string>
-    <string name="status_already_requested">Sdílení s touto osobou již bylo vyžádáno</string>
     <string name="contact_name_label">Jméno kontaktu</string>
     <string name="accept_location_request">Přijmout požadavek na polohu</string>
     <string name="request_location">Požádat o polohu</string>

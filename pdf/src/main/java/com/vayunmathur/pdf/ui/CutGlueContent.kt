@@ -114,30 +114,12 @@ fun CutGlueContent(
                     modifier = Modifier.semantics { contentDescription = appendMenuDesc },
                 ) { IconAdd() }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        leadingIcon = { IconImage() },
-                        text = {
-                            Text(
-                                stringResource(R.string.append_image),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        onClick = {
+                    CutGlueAppendMenuItems(
+                        onAppendImage = {
                             menuOpen = false
                             onAppendImage()
                         },
-                    )
-                    DropdownMenuItem(
-                        leadingIcon = { IconShapeRectOutline() },
-                        text = {
-                            Text(
-                                stringResource(R.string.append_pdf),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        onClick = {
+                        onAppendPdf = {
                             menuOpen = false
                             onAppendPdf()
                         },
@@ -263,4 +245,34 @@ private fun ComposePageThumb(
                     .semantics { contentDescription = removePageDesc },
         ) { IconDelete(tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
+}
+
+/** Menu items for the Cut & Glue append-page dropdown. */
+@Composable
+internal fun CutGlueAppendMenuItems(
+    onAppendImage: () -> Unit,
+    onAppendPdf: () -> Unit,
+) {
+    DropdownMenuItem(
+        leadingIcon = { IconImage() },
+        text = {
+            Text(
+                stringResource(R.string.append_image),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        onClick = onAppendImage,
+    )
+    DropdownMenuItem(
+        leadingIcon = { IconShapeRectOutline() },
+        text = {
+            Text(
+                stringResource(R.string.append_pdf),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        onClick = onAppendPdf,
+    )
 }

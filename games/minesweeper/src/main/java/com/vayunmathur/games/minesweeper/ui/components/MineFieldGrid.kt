@@ -19,14 +19,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -200,6 +203,19 @@ private fun MineCell(
             },
         contentAlignment = Alignment.Center,
     ) {
+        if (LocalInspectionMode.current) {
+            val previewLabels =
+                buildList {
+                    add(position)
+                    add(stateWord)
+                    if (revealed && count > 0 && !game.isOver) add(chordLabel)
+                }
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .semantics { this[SemanticsProperties.ContentDescription] = previewLabels },
+            )
+        }
         when {
             showMine ->
                 IconMine(

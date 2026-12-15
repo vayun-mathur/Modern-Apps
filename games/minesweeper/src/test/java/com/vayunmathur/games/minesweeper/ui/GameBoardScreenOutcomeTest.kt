@@ -79,8 +79,8 @@ class GameBoardScreenOutcomeTest {
             GameBoardScreen(state(won), actions, onExit = { exited = true }, elapsedSeconds = { 65 })
         }
         rule.onNodeWithText(str(R.string.cleared)).assertExists()
-        rule.onNodeWithText("${str(R.string.game_time)}: 01:05")
-            .assertExists()
+        rule.onNodeWithText(str(R.string.game_time)).assertExists()
+        rule.onNodeWithText(": 01:05").assertExists()
         assertFalse(exited)
         rule.onNodeWithText(str(R.string.game_play_again)).performClick()
         assertEquals(1, actions.restarts)
@@ -97,7 +97,7 @@ class GameBoardScreenOutcomeTest {
             GameBoardScreen(state(lost), actions, onExit = { exited = true }, elapsedSeconds = { 65 })
         }
         rule.onNodeWithText(str(R.string.boom)).assertExists()
-        rule.onNodeWithText("${str(R.string.game_time)}: 01:05")
+        rule.onNodeWithText(str(R.string.game_time))
             .assertDoesNotExist()
         rule.onNodeWithText(str(R.string.game_back)).performClick()
         assertTrue(exited)

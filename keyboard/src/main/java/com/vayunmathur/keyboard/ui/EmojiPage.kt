@@ -58,6 +58,7 @@ fun EmojiPage(
     onSearch: () -> Unit,
     onBackspace: () -> Unit,
     onBack: () -> Unit,
+    initialCategory: Int = if (recents.isEmpty()) 1 else 0,
 ) {
     val categories =
         remember(data, recents) {
@@ -65,7 +66,7 @@ fun EmojiPage(
         }
     // Land on recents when there are some, and on the first real tab when there are not.
     // Not keyed on `recents`, so picking an emoji never yanks the tab out from under you.
-    var category by rememberSaveable(data.categories.size) { mutableIntStateOf(if (recents.isEmpty()) 1 else 0) }
+    var category by rememberSaveable(data.categories.size, initialCategory) { mutableIntStateOf(initialCategory) }
     val selected = categories.getOrNull(category) ?: categories.first()
     // Ticks for grid commits and tab switches below — captured here since LazyVerticalGrid
     // item content can't read CompositionLocals through its own remember scope cleanly.

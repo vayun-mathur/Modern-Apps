@@ -19,14 +19,17 @@
     <!-- Banner in the camera overlay when the translation model is missing, so only detected source text is shown. -->
     <string name="translation_model_not_installed_showing">Model not installed — detected text only</string>
     <!-- Permission prompt on the camera translate screen to grant camera access for translating visible text. -->
+    <!-- STRING SCREENSHOT EXCEPTION: passed to AppPermissionsSpec.title which AppPermissionsGate ignores -->
     <string name="grant_camera_access">Grant camera access to translate what you see</string>
     <!-- Message when no TTS voice for %1$s is installed, shown with an install action. -->
     <string name="no_voice_installed">No %1$s voice installed</string>
     <!-- Install button when a TTS voice is missing; "Install" here means download a voice, not install the app. -->
     <string name="install_voice">Install</string>
     <!-- Language picker screen title when choosing the source language. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription on language buttons; AppScaffold replaces title with search bar in LanguagePickerScreen -->
     <string name="select_source_language">Source language</string>
     <!-- Language picker screen title when choosing the target language. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription on language buttons; AppScaffold replaces title with search bar in LanguagePickerScreen -->
     <string name="select_target_language">Target language</string>
     <!-- Section header above the most-recently-used languages. -->
     <string name="recent_languages">Recent languages</string>
@@ -95,6 +98,7 @@
     <!-- Shown when no system photo or file picker can handle image selection. -->
     <string name="no_image_picker">No image picker available</string>
     <!-- Accessibility state for an unstarred history entry. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription-only accessibility label on unstarred history entry -->
     <string name="not_saved">Not saved</string>
     <!-- Search placeholder in the language picker; "Search" here means search languages, not web search. -->
     <string name="search">Search</string>

@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -163,8 +164,10 @@ fun MessageListScreen(
                                 }
                         }
                     }
-                    IconButton(onClick = { applyBulkRead(true) }) { IconMarkRead() }
-                    IconButton(onClick = { applyBulkRead(false) }) { IconMarkUnread() }
+                    val markReadCd = stringResource(R.string.action_mark_as_read)
+                    val markUnreadCd = stringResource(R.string.action_mark_as_unread)
+                    IconButton(onClick = { applyBulkRead(true) }, modifier = Modifier.semantics { contentDescription = markReadCd }) { IconMarkRead() }
+                    IconButton(onClick = { applyBulkRead(false) }, modifier = Modifier.semantics { contentDescription = markUnreadCd }) { IconMarkUnread() }
                 }
                 isSearching -> {}
                 else -> IconButton(onClick = { isSearching = true }) { IconSearch() }
@@ -267,12 +270,7 @@ fun MessageListScreen(
                                     },
                                     accessibilityActions = listOf(
                                         CustomAccessibilityAction(markLabel) {
-                                            actions.markAsRead(
-                                                currentMessage.accountEmail,
-                                                currentMessage.folderName,
-                                                currentMessage.id,
-                                                !currentMessage.isRead,
-                                            )
+                                            actions.markAsRead(currentMessage.accountEmail, currentMessage.folderName, currentMessage.id, !currentMessage.isRead)
                                             true
                                         },
                                         CustomAccessibilityAction(deleteLabel) { queueDelete(currentMessage); true },

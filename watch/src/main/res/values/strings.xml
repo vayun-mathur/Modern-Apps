@@ -2,8 +2,10 @@
     <!-- App name in launcher and screen titles; 'Watch' here means the wristwatch conduit app, not the verb to watch/look. -->
     <string name="app_name">Watch</string>
     <!-- Foreground-service notification title; 'Watch link' here means the phone-to-wristwatch connection, not a web hyperlink. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground conduit service notification title and NotificationChannel name in ConduitService (non-Compose OS notification). -->
     <string name="conduit_notification_title">Watch link</string>
     <!-- Foreground-service notification body; 'Watch link active' means the wristwatch connection is live, not watching content. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground conduit service notification body in ConduitService (non-Compose OS notification). -->
     <string name="conduit_notification_text">Watch link active</string>
     <!-- Status screen line 'Link: X' where %1$s is a link-state label; link is the phone-to-wristwatch Bluetooth connection. -->
     <string name="link_state">Link: %1$s</string>

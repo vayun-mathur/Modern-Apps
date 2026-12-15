@@ -3,6 +3,7 @@ package com.vayunmathur.findfamily.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -224,16 +225,16 @@ private fun RangingBody(sample: RangingSample) {
         val distText = stringResource(R.string.dist)
         val azText = stringResource(R.string.az)
         val elText = stringResource(R.string.el)
-        Text(
-            text = buildString {
-                append(distText).append(distance?.let { "%.2f m".format(it) } ?: "—")
-                append(azText).append(azimuth?.let { "%+.1f°".format(it) } ?: "—")
-                append(elText).append(sample.elevationDeg?.let { "%+.1f°".format(it) } ?: "—")
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        val debugStyle = MaterialTheme.typography.bodySmall
+        val debugColor = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(horizontalArrangement = Arrangement.Center) {
+            Text(distText, style = debugStyle, color = debugColor)
+            Text(distance?.let { "%.2f m".format(it) } ?: "—", style = debugStyle, color = debugColor)
+            Text(azText, style = debugStyle, color = debugColor)
+            Text(azimuth?.let { "%+.1f°".format(it) } ?: "—", style = debugStyle, color = debugColor)
+            Text(elText, style = debugStyle, color = debugColor)
+            Text(sample.elevationDeg?.let { "%+.1f°".format(it) } ?: "—", style = debugStyle, color = debugColor)
+        }
 
         if (azimuth == null) {
             Text(

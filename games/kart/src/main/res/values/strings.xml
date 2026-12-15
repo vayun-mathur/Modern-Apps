@@ -4,6 +4,7 @@
     <string name="app_name" translatable="false">Kart</string>
 
     <!-- KartGameScreen scaffold title when a cup is loaded: cup = tournament series of tracks, not a vessel. %1$s = cup name, e.g. Mushroom Cup -->
+    <!-- STRING SCREENSHOT EXCEPTION: bare %1$s placeholder has 0 literal chars so PreviewStringsManifest cannot uniquely match the rendered cup title -->
     <string name="cup_title"><xliff:g id="cup" example="Mushroom Cup">%1$s</xliff:g></string>
     <!-- KartGameScreen lobby cup summary: number of tracks in the cup; track = race circuit, not a song. %1$d = count, e.g. 4 -->
     <plurals name="cup_tracks">
@@ -33,16 +34,20 @@
     <!-- KartGameScreen countdown TalkBack live announcement: %1$d = seconds left, %2$s = countdown hint, e.g. Get ready… -->
     <string name="countdown_announcement"><xliff:g id="seconds" example="3">%1$d</xliff:g>, <xliff:g id="hint" example="Get ready…">%2$s</xliff:g></string>
     <!-- KartGameScreen and KartViewModel: fallback display name for the local player. Pronoun meaning the player themself. -->
+    <!-- STRING SCREENSHOT EXCEPTION: interpolated inside lobby_drivers and race_place format strings, never rendered as a standalone text node -->
     <string name="driver_you">You</string>
     <!-- KartGameScreen standings/lobby name for an AI opponent kart: rival = AI competitor. %1$s = rival number, e.g. 0 -->
+    <!-- STRING SCREENSHOT EXCEPTION: interpolated inside race_place format string, never rendered as a standalone text node -->
     <string name="driver_rival">Rival <xliff:g id="number" example="0">%1$s</xliff:g></string>
     <!-- KartViewModel gamepad seat fallback name: player using an unnamed hardware gamepad controller. Noun. -->
+    <!-- STRING SCREENSHOT EXCEPTION: ViewModel fallback seat name for an unnamed hardware gamepad, only interpolated inside lobby_drivers and race_place -->
     <string name="driver_gamepad">Gamepad</string>
     <!-- KartGameScreen race HUD: lap = one full circuit of the track. %1$d = current lap, %2$d = total laps -->
     <string name="race_lap">Lap <xliff:g id="current" example="2">%1$d</xliff:g> of <xliff:g id="total" example="3">%2$d</xliff:g></string>
     <!-- KartGameScreen race and results standings row: place = ranked position, not a location. %1$d = rank, %2$s = driver name -->
     <string name="race_place"><xliff:g id="place" example="1">%1$d</xliff:g>. <xliff:g id="name" example="You">%2$s</xliff:g></string>
     <!-- KartGameScreen race TalkBack state for a lap progress bar: lap = track circuit. %1$d = percent of lap done, 0–100 -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually drawn on screen -->
     <string name="race_lap_percent"><xliff:g id="percent" example="50">%1$d</xliff:g> percent of lap</string>
     <!-- KartGameScreen race HUD: time of the most recently completed lap, not the final lap. %1$s = time, e.g. 0:24.318 -->
     <string name="race_last_lap">Last lap <xliff:g id="time" example="0:24.318">%1$s</xliff:g></string>
@@ -73,12 +78,15 @@
     <!-- KartTouchControls TalkBack description for the gas pedal button: accelerate the kart. Verb. -->
     <string name="touch_gas_desc">Accelerate</string>
     <!-- KartTouchControls TalkBack state for a driving button: held = finger is holding the button down. State. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually drawn on screen -->
     <string name="touch_state_held">Held</string>
     <!-- KartTouchControls TalkBack state for a driving button: released = finger has lifted off the button. State. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually drawn on screen -->
     <string name="touch_state_released">Released</string>
     <!-- KartGameScreen results header: final standings = ranked finishing order of drivers, not people standing. Noun phrase. -->
     <string name="results_title">Final Standings</string>
     <!-- KartGameScreen results TalkBack state for the first-place driver: winner = driver who finished first. State. -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually drawn on screen -->
     <string name="results_winner_state">Winner</string>
     <!-- KartGameScreen results button: returns to the pre-race lobby; lobby = pre-race room, not a building lobby. Button label. -->
     <string name="back_to_lobby">Back to Lobby</string>

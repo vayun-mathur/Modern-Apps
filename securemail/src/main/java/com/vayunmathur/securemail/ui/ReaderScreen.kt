@@ -60,6 +60,7 @@ fun ReaderScreen(
     message: StoredMessage? = null,
     onShowDetails: (StoredMessage) -> Unit = {},
     onConsumeMessage: () -> Unit = {},
+    initialShowQuotes: Boolean = false,
 ) {
     val msg = message
     val messenger = rememberMessenger()
@@ -101,7 +102,12 @@ fun ReaderScreen(
                         modifier = Modifier.padding(16.dp),
                     )
                 } else {
-                    MessageBody(msg, onReply = { onReply(msg) }, onShowDetails = { onShowDetails(msg) })
+                    MessageBody(
+                        msg = msg,
+                        onReply = { onReply(msg) },
+                        onShowDetails = { onShowDetails(msg) },
+                        initialShowQuotes = initialShowQuotes,
+                    )
                 }
             }
         }
@@ -114,6 +120,7 @@ private fun MessageBody(
     msg: StoredMessage,
     onReply: () -> Unit,
     onShowDetails: () -> Unit = {},
+    initialShowQuotes: Boolean = false,
 ) {
     val sent = msg.folder == MailFolder.SENT
     val counterpart = if (sent) {
@@ -162,7 +169,7 @@ private fun MessageBody(
         }
     }
 
-    MessageBodyView(msg)
+    MessageBodyView(msg, initialShowQuotes = initialShowQuotes)
 
     Row(modifier = Modifier.padding(16.dp)) {
         OutlinedButton(onClick = onReply, modifier = Modifier.weight(1f)) {

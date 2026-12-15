@@ -71,11 +71,12 @@ fun RestaurantContent(
     onBack: () -> Unit = {},
     onAddItem: (MenuItem, List<SelectedModifier>) -> Unit = { _, _ -> },
     onCustomizeItem: (MenuItem) -> Unit = {},
+    initialQuery: String = "",
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
     // The field itself stays instant; the menu is only re-filtered once typing settles, so a
     // keystroke no longer re-walks and re-sorts every category.
-    var appliedQuery by rememberSaveable { mutableStateOf("") }
+    var appliedQuery by rememberSaveable { mutableStateOf(initialQuery) }
     LaunchedEffect(Unit) {
         snapshotFlow { query }.debounce(FILTER_DEBOUNCE_MS).collect { appliedQuery = it }
     }

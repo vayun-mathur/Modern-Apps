@@ -56,10 +56,18 @@ fun NoteListScreen(
     onImport: () -> Unit = {},
     /** Morphs the deck's name out of its row on the deck list. Null when nothing morphs into it. */
     deckNameSharedKey: Any? = null,
+    /** Seeds the search query so screenshot previews can capture the no-matches empty state. */
+    initialQuery: String = "",
+    /** Seeds active multi-selection so screenshot previews can capture the contextual bar. */
+    initialSelectedIds: Set<Long> = emptySet(),
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
     var selectedTags by rememberSaveable(stateSaver = StringSetSaver) { mutableStateOf(emptySet<String>()) }
     val selection = rememberSelectionState<Long>()
+    remember(initialSelectedIds) {
+        if (initialSelectedIds.isNotEmpty()) selection.selectAll(initialSelectedIds)
+        true
+    }
     var overflow by remember { mutableStateOf(false) }
 
     BackHandler(enabled = selection.isActive) { selection.clear() }

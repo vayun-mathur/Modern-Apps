@@ -61,11 +61,11 @@ fun SpeechSetupScreen(
 
     // Hoist test UI state above the width-class branch so crossing Compact <-> Expanded
     // (folding/unfolding or rotating) preserves the selected language, transcript, and status.
-    var sttStatus by remember { mutableStateOf("") }
-    var sttIsError by remember { mutableStateOf(false) }
-    var sttResult by rememberSaveable { mutableStateOf("") }
-    var ttsStatus by remember { mutableStateOf("") }
-    var ttsIsError by remember { mutableStateOf(false) }
+    var sttStatus by remember { mutableStateOf(state.initialSttStatus) }
+    var sttIsError by remember { mutableStateOf(state.initialSttIsError) }
+    var sttResult by rememberSaveable { mutableStateOf(state.initialSttResult) }
+    var ttsStatus by remember { mutableStateOf(state.initialTtsStatus) }
+    var ttsIsError by remember { mutableStateOf(state.initialTtsIsError) }
     var selectedTtsCode by rememberSaveable(state.currentTestLang, languageCodes) {
         mutableStateOf(
             if (state.ttsVoices.any { it.code == state.currentTestLang }) {

@@ -190,10 +190,50 @@ fun LearnStageScreen(
 ) {
     val ui by viewModel.uiState.collectAsState()
     val stage = ui.stage
-    val level = ui.level
 
     // Lichess shows a "Stage N: title … Let's go!" card once when the stage opens.
     var showIntro by rememberSaveable(stage?.key) { mutableStateOf(true) }
+    val next = stage?.let { com.vayunmathur.games.chess.data.LearnRepository.nextStage(it.key) }
+
+    LearnStageBoardScreen(
+        ui = ui,
+        showIntro = showIntro,
+        nextTitle = next?.second?.title,
+        onBack = onBack,
+        onDismissIntro = { showIntro = false },
+        onSquareClick = viewModel::onSquareClick,
+        onSquareDrop = viewModel::onSquareDrop,
+        onSelectLevel = viewModel::goToLevel,
+        onNextLevel = viewModel::nextLevel,
+        onRetryLevel = viewModel::retryLevel,
+        onPromote = viewModel::onPromote,
+        onCancelPromotion = viewModel::onCancelPromotion,
+        onNextStage = { next?.let { onOpenStage(it.first, it.second.key) } },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LearnStageBoardScreen(
+    ui: LearnUiState,
+    showIntro: Boolean,
+    nextTitle: String?,
+    onBack: () -> Unit = {},
+    onDismissIntro: () -> Unit = {},
+    onSquareClick: (com.vayunmathur.games.chess.data.Position) -> Unit = {},
+    onSquareDrop: (
+        com.vayunmathur.games.chess.data.Position,
+        com.vayunmathur.games.chess.data.Position,
+    ) -> Unit = { _, _ -> },
+    onSelectLevel: (Int) -> Unit = {},
+    onNextLevel: () -> Unit = {},
+    onRetryLevel: () -> Unit = {},
+    onPromote: (com.vayunmathur.games.chess.data.PieceType) -> Unit = {},
+    onCancelPromotion: () -> Unit = {},
+    onNextStage: () -> Unit = {},
+) {
+    val stage = ui.stage
+    val level = ui.level
 
     AppScaffold(
         title = stage?.title ?: stringResource(R.string.tab_learn),
@@ -207,31 +247,34 @@ fun LearnStageScreen(
             ui = ui,
             stage = stage,
             level = level,
-            viewModel = viewModel,
+            onSquareClick = onSquareClick,
+            onSquareDrop = onSquareDrop,
+            onSelectLevel = onSelectLevel,
+            onNextLevel = onNextLevel,
+            onRetryLevel = onRetryLevel,
             pad = pad,
         )
 
-        if (showIntro) StageIntroDialog(stage, onStart = { showIntro = false })
+        if (showIntro) StageIntroDialog(stage, onStart = onDismissIntro)
 
         // Pawn promotion picker (supports underpromotion lessons).
         if (ui.board.promotionPosition != null) {
             PawnPromotionDialog(
                 ui.playerColor,
-                onPromote = viewModel::onPromote,
-                onDismiss = viewModel::onCancelPromotion,
+                onPromote = onPromote,
+                onDismiss = onCancelPromotion,
             )
         }
 
         // Stage-complete overlay after the final level (Lichess "Stage N complete").
         val isLast = ui.levelIndex + 1 >= stage.levels.size
         if (ui.status == LearnStatus.Completed && isLast) {
-            val next = com.vayunmathur.games.chess.data.LearnRepository.nextStage(stage.key)
             StageCompleteDialog(
                 stage = stage,
                 stageStars = ui.stageStars,
                 score = ui.stageScore,
-                nextTitle = next?.second?.title,
-                onNext = { next?.let { onOpenStage(it.first, it.second.key) } },
+                nextTitle = nextTitle,
+                onNext = onNextStage,
                 onBackToMenu = onBack
             )
         }
@@ -243,7 +286,14 @@ private fun LearnStageContent(
     ui: LearnUiState,
     stage: com.vayunmathur.games.chess.data.LearnStage,
     level: com.vayunmathur.games.chess.data.LearnLevel,
-    viewModel: LearnViewModel,
+    onSquareClick: (com.vayunmathur.games.chess.data.Position) -> Unit,
+    onSquareDrop: (
+        com.vayunmathur.games.chess.data.Position,
+        com.vayunmathur.games.chess.data.Position,
+    ) -> Unit,
+    onSelectLevel: (Int) -> Unit,
+    onNextLevel: () -> Unit,
+    onRetryLevel: () -> Unit,
     pad: PaddingValues,
 ) {
     BoxWithConstraints(
@@ -260,14 +310,22 @@ private fun LearnStageContent(
                 stage = stage,
                 level = level,
                 boardSide = boardSide,
-                viewModel = viewModel,
+                onSquareClick = onSquareClick,
+                onSquareDrop = onSquareDrop,
+                onSelectLevel = onSelectLevel,
+                onNextLevel = onNextLevel,
+                onRetryLevel = onRetryLevel,
             )
         } else {
             CompactLearnStageContent(
                 ui = ui,
                 stage = stage,
                 level = level,
-                viewModel = viewModel,
+                onSquareClick = onSquareClick,
+                onSquareDrop = onSquareDrop,
+                onSelectLevel = onSelectLevel,
+                onNextLevel = onNextLevel,
+                onRetryLevel = onRetryLevel,
             )
         }
     }
@@ -279,7 +337,14 @@ private fun WideLearnStageContent(
     stage: com.vayunmathur.games.chess.data.LearnStage,
     level: com.vayunmathur.games.chess.data.LearnLevel,
     boardSide: androidx.compose.ui.unit.Dp,
-    viewModel: LearnViewModel,
+    onSquareClick: (com.vayunmathur.games.chess.data.Position) -> Unit,
+    onSquareDrop: (
+        com.vayunmathur.games.chess.data.Position,
+        com.vayunmathur.games.chess.data.Position,
+    ) -> Unit,
+    onSelectLevel: (Int) -> Unit,
+    onNextLevel: () -> Unit,
+    onRetryLevel: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxSize(),
@@ -287,7 +352,7 @@ private fun WideLearnStageContent(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(boardSide)) {
-            LearnBoard(ui, viewModel::onSquareClick, viewModel::onSquareDrop)
+            LearnBoard(ui, onSquareClick, onSquareDrop)
         }
         Column(
             Modifier
@@ -302,10 +367,15 @@ private fun WideLearnStageContent(
                 count = stage.levels.size,
                 current = ui.levelIndex,
                 stars = ui.stageStars,
-                onSelect = { viewModel.goToLevel(it) },
+                onSelect = onSelectLevel,
             )
             Spacer(Modifier.height(12.dp))
-            LearnStatusArea(ui = ui, isLast = ui.levelIndex + 1 >= stage.levels.size, viewModel = viewModel)
+            LearnStatusArea(
+                ui = ui,
+                isLast = ui.levelIndex + 1 >= stage.levels.size,
+                onNextLevel = onNextLevel,
+                onRetryLevel = onRetryLevel,
+            )
         }
     }
 }
@@ -315,7 +385,14 @@ private fun CompactLearnStageContent(
     ui: LearnUiState,
     stage: com.vayunmathur.games.chess.data.LearnStage,
     level: com.vayunmathur.games.chess.data.LearnLevel,
-    viewModel: LearnViewModel,
+    onSquareClick: (com.vayunmathur.games.chess.data.Position) -> Unit,
+    onSquareDrop: (
+        com.vayunmathur.games.chess.data.Position,
+        com.vayunmathur.games.chess.data.Position,
+    ) -> Unit,
+    onSelectLevel: (Int) -> Unit,
+    onNextLevel: () -> Unit,
+    onRetryLevel: () -> Unit,
 ) {
     Column(
         Modifier
@@ -325,18 +402,23 @@ private fun CompactLearnStageContent(
     ) {
         LearnStageHeader(stage = stage, level = level)
         Spacer(Modifier.height(12.dp))
-        LearnBoard(ui, viewModel::onSquareClick, viewModel::onSquareDrop)
+        LearnBoard(ui, onSquareClick, onSquareDrop)
         Spacer(Modifier.height(12.dp))
         LevelStepper(
             count = stage.levels.size,
             current = ui.levelIndex,
             stars = ui.stageStars,
-            onSelect = { viewModel.goToLevel(it) },
+            onSelect = onSelectLevel,
         )
         Spacer(Modifier.height(12.dp))
 
         // Fixed-height status/action area so the board never shifts.
-        LearnStatusArea(ui = ui, isLast = ui.levelIndex + 1 >= stage.levels.size, viewModel = viewModel)
+        LearnStatusArea(
+            ui = ui,
+            isLast = ui.levelIndex + 1 >= stage.levels.size,
+            onNextLevel = onNextLevel,
+            onRetryLevel = onRetryLevel,
+        )
     }
 }
 
@@ -369,7 +451,8 @@ private fun LearnStageHeader(
 private fun LearnStatusArea(
     ui: LearnUiState,
     isLast: Boolean,
-    viewModel: LearnViewModel,
+    onNextLevel: () -> Unit,
+    onRetryLevel: () -> Unit,
 ) {
     Box(Modifier.heightIn(min = 112.dp), contentAlignment = Alignment.TopCenter) {
         when (ui.status) {
@@ -384,7 +467,7 @@ private fun LearnStatusArea(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(8.dp))
-                    Button(onClick = { viewModel.nextLevel() }) {
+                    Button(onClick = onNextLevel) {
                         Text(
                             stringResource(R.string.next),
                             maxLines = 1,
@@ -402,7 +485,7 @@ private fun LearnStatusArea(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = { viewModel.retryLevel() }) {
+                Button(onClick = onRetryLevel) {
                     Text(
                         stringResource(R.string.retry),
                         maxLines = 1,

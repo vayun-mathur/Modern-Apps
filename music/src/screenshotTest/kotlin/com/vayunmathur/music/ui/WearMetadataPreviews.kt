@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.library.ui.PreviewStringCapture
 import com.vayunmathur.library.wearlink.music.WearPageId
 import com.vayunmathur.library.wearlink.music.WearPageKey
 import com.vayunmathur.library.wearlink.music.WearPageSnapshot
@@ -204,9 +205,11 @@ private val fixturePlayback = WearPlaybackState(
 /** Round-watch framing: wear screens are round-safe by design; clip so the render is too. */
 @Composable
 private fun RoundPreview(content: @Composable () -> Unit) {
-    MaterialTheme {
-        Box(
-            Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colors.background),
-        ) { content() }
+    PreviewStringCapture {
+        MaterialTheme {
+            Box(
+                Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colors.background),
+            ) { content() }
+        }
     }
 }
