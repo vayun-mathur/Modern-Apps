@@ -1,0 +1,262 @@
+package com.vayunmathur.rewind.platform
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ml.SpeakerEmbedderHandle
+import com.vayunmathur.library.ml.StreamingAsrHandle
+import com.vayunmathur.library.ml.VadHandle
+import com.vayunmathur.rewind.domain.EnergyVad
+import com.vayunmathur.rewind.domain.UtteranceSplitter
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Native streaming Zipformer engine for Rewind: captures 16 kHz mono PCM from [AudioRecord],
+ * gates speech frames through [VadHandle] (or [EnergyVad] fallback when native VAD is absent),
+ * streams speech and hangover frames into [StreamingAsrHandle.acceptChunk], and flushes utterances
+ * on [UtteranceSplitter] pauses via [StreamingAsrHandle.finishUtterance].
+ *
+ * [SpeakerEmbedderHandle] is optional; when absent/unavailable, utterances are emitted with text
+ * and timestamp so [com.vayunmathur.rewind.service.CaptureService] keeps its existing diarization
+ * heuristic unchanged.
+ */
+class NativeStreamingEngine(
+    private val context: Context,
+    private val asr: StreamingAsrHandle,
+    private val vad: VadHandle? = null,
+    private val speaker: SpeakerEmbedderHandle? = null,
+    private val energyVad: EnergyVad = EnergyVad(),
+    private val pauseMs: Long = DEFAULT_PAUSE_MS,
+) : TranscriptionEngine {
+    private val running = AtomicBoolean(false)
+    private val utteranceStartedAt = AtomicLong(0L)
+
+    @Volatile
+    private var record: AudioRecord? = null
+
+    @Volatile
+    private var thread: Thread? = null
+
+    override fun start(
+        onUtterance: (Long, String) -> Unit,
+        onError: (String) -> Unit,
+        onPartial: (String) -> Unit,
+    ) {
+        if (!asr.isAvailable) {
+            onError("unavailable")
+            return
+        }
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            onError("missing_record_audio_permission")
+            return
+        }
+        val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
+        if (minBuf <= 0) {
+            onError("audio_unavailable")
+            return
+        }
+        // Broad catch is deliberate: AudioRecord's constructor throws undocumented RuntimeExceptions
+        // on bad audio HAL state.
+        @Suppress("TooGenericExceptionCaught")
+        val rec =
+            try {
+                AudioRecord(
+                    MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                    SAMPLE_RATE,
+                    CHANNEL,
+                    ENCODING,
+                    maxOf(minBuf, SAMPLE_RATE * 2),
+                )
+            } catch (e: Exception) {
+                Log.error(TAG, "AudioRecord init failed", e)
+                null
+            }
+        if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
+            rec?.release()
+            onError("audio_init_failed")
+            return
+        }
+
+        asr.listener =
+            object : StreamingAsrHandle.Listener {
+                override fun onPartial(text: String) {
+                    if (text.isNotBlank()) onPartial(text)
+                }
+
+                override fun onFinal(text: String) {
+                    val trimmed = text.trim()
+                    val started = utteranceStartedAt.getAndSet(0L)
+                    if (trimmed.isNotEmpty()) {
+                        val at = if (started > 0L) started else System.currentTimeMillis()
+                        onUtterance(at, trimmed)
+                    }
+                }
+            }
+
+        record = rec
+        running.set(true)
+        try {
+            rec.startRecording()
+        } catch (e: IllegalStateException) {
+            Log.error(TAG, "startRecording failed", e)
+            cleanupAfterStartFailure(rec)
+            onError("audio_start_failed")
+            return
+        } catch (e: SecurityException) {
+            Log.error(TAG, "startRecording failed", e)
+            cleanupAfterStartFailure(rec)
+            onError("missing_record_audio_permission")
+            return
+        }
+
+        thread =
+            Thread({ captureLoop(rec, onError) }, "rewind-native-asr").apply {
+                isDaemon = true
+                start()
+            }
+    }
+
+    private fun cleanupAfterStartFailure(rec: AudioRecord) {
+        running.set(false)
+        record = null
+        asr.listener = null
+        runCatching { rec.release() }
+    }
+
+    private fun captureLoop(
+        rec: AudioRecord,
+        onError: (String) -> Unit,
+    ) {
+        val gate = StreamingFrameGate(pauseMs = pauseMs)
+        val shortBuf = ShortArray(FRAME_SAMPLES)
+        val floatBuf = FloatArray(FRAME_SAMPLES)
+        var consecutiveErrors = 0
+        try {
+            while (running.get()) {
+                val read = rec.read(shortBuf, 0, shortBuf.size)
+                if (read <= 0) {
+                    if (!running.get()) break
+                    consecutiveErrors++
+                    if (read == AudioRecord.ERROR_INVALID_OPERATION || consecutiveErrors >= MAX_READ_ERRORS) {
+                        Log.error(TAG, "AudioRecord read failed: $read")
+                        running.set(false)
+                        onError("audio_read_failed")
+                        break
+                    }
+                    continue
+                }
+                consecutiveErrors = 0
+                val frame =
+                    if (read == floatBuf.size) {
+                        for (i in 0 until read) floatBuf[i] = shortBuf[i] / PCM16_SCALE
+                        floatBuf
+                    } else {
+                        FloatArray(read) { i -> shortBuf[i] / PCM16_SCALE }
+                    }
+                val isSpeech = vad?.takeIf { it.isAvailable }?.isSpeech(frame) ?: energyVad.isSpeech(frame)
+                val frameMs = (read * 1000L) / SAMPLE_RATE
+                gate.accept(
+                    frame = frame,
+                    isSpeech = isSpeech,
+                    frameMs = frameMs,
+                    nowMs = System.currentTimeMillis(),
+                    onSpeechStart = { at -> utteranceStartedAt.compareAndSet(0L, at) },
+                    onAsrFrame = { pcm -> asr.acceptChunk(pcm) },
+                    onUtteranceEnd = { asr.finishUtterance() },
+                )
+            }
+            if (gate.inSpeech) {
+                asr.finishUtterance()
+            }
+        } finally {
+            runCatching { rec.stop() }
+            runCatching { rec.release() }
+        }
+    }
+
+    override fun stop() {
+        running.set(false)
+        val activeRec = record
+        record = null
+        runCatching { activeRec?.stop() }
+        val activeThread = thread
+        thread = null
+        if (activeThread != null && activeThread !== Thread.currentThread()) {
+            runCatching { activeThread.join(STOP_JOIN_MS) }
+        }
+        asr.listener = null
+        asr.close()
+        vad?.close()
+        speaker?.close()
+    }
+
+    companion object {
+        private const val TAG = "NativeStreamingEngine"
+        private const val SAMPLE_RATE = StreamingAsrHandle.SAMPLE_RATE
+        private const val CHANNEL = AudioFormat.CHANNEL_IN_MONO
+        private const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
+        private const val FRAME_SAMPLES = 512
+        private const val PCM16_SCALE = 32768f
+        private const val DEFAULT_PAUSE_MS = 500L
+        private const val STOP_JOIN_MS = 1_500L
+        private const val MAX_READ_ERRORS = 10
+    }
+}
+
+/**
+ * Pure frame-gating state machine for [NativeStreamingEngine]: buffers [preRollFrames] frames of
+ * recent audio so speech onset is not clipped, forwards speech and hangover frames to ASR, and
+ * flushes the utterance when [UtteranceSplitter] observes [pauseMs] of silence.
+ */
+internal class StreamingFrameGate(
+    pauseMs: Long = 500L,
+    private val preRollFrames: Int = 3,
+) {
+    private val splitter = UtteranceSplitter(pauseMs = pauseMs)
+    private val preRoll = ArrayDeque<FloatArray>(preRollFrames)
+
+    var inSpeech: Boolean = false
+        private set
+
+    fun accept(
+        frame: FloatArray,
+        isSpeech: Boolean,
+        frameMs: Long,
+        nowMs: Long,
+        onSpeechStart: (Long) -> Unit,
+        onAsrFrame: (FloatArray) -> Unit,
+        onUtteranceEnd: () -> Unit,
+    ) {
+        if (isSpeech) {
+            if (!inSpeech) {
+                inSpeech = true
+                onSpeechStart(nowMs)
+                while (preRoll.isNotEmpty()) {
+                    onAsrFrame(preRoll.removeFirst())
+                }
+            }
+            onAsrFrame(frame)
+            splitter.accept(isSpeech = true, frameMs = frameMs)
+            return
+        }
+
+        if (!inSpeech) {
+            if (preRollFrames > 0) {
+                if (preRoll.size == preRollFrames) preRoll.removeFirst()
+                preRoll.addLast(frame.copyOf())
+            }
+            return
+        }
+
+        onAsrFrame(frame)
+        if (splitter.accept(isSpeech = false, frameMs = frameMs)) {
+            inSpeech = false
+            onUtteranceEnd()
+        }
+    }
+}

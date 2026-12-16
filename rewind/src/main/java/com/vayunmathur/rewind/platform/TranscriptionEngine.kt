@@ -1,7 +1,15 @@
 package com.vayunmathur.rewind.platform
 
-/** On-device engine boundary: ultra-efficient, English-first, ideally one model for ASR + speaker ID. No Whisper, no cloud. */
+/**
+ * On-device engine boundary: streaming English ASR (Zipformer en-20M via [NativeStreamingEngine]
+ * when available, otherwise [OnDeviceTranscriber]). No Whisper, no cloud.
+ */
 interface TranscriptionEngine {
-    fun start(onUtterance: (Long, String) -> Unit, onError: (String) -> Unit)
+    fun start(
+        onUtterance: (Long, String) -> Unit,
+        onError: (String) -> Unit,
+        onPartial: (String) -> Unit = {},
+    )
+
     fun stop()
 }
