@@ -31,8 +31,10 @@
     <!-- Level card: target score before solving. {par} = par NAND cost e.g. 9. Sense: par=target NAND count, not golf par -->
     <string name="lg_par">Par <xliff:g id="par" example="9">%1$d</xliff:g></string>
     <!-- Level card: accessibility label for a locked level. Adjective -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_locked">Locked</string>
     <!-- Level card: accessibility label for the star rating. {stars} = stars earned 0..3 -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_stars"><xliff:g id="stars" example="2">%1$d</xliff:g> of 3 stars</string>
 
     <!-- Editor app bar: title. {number} = level number e.g. 5, {name} = level name e.g. XOR -->
@@ -41,7 +43,8 @@
     <string name="lg_cost"><xliff:g id="cost" example="12">%1$d</xliff:g> NAND</string>
 
     <!-- Chip tray: accessibility label for a chip card. {chip} = chip name e.g. NAND, {cost} = cost e.g. 1 -->
-    <string name="lg_cd_chip"><xliff:g id="chip" example="NAND">%1$s</xliff:g>, costs <xliff:g id="cost" example="1">%2$d</xliff:g> NAND. Tap for info or drag onto the board.</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="lg_cd_chip"><xliff:g id="chip" example="NAND">%1$s</xliff:g>, costs <xliff:g id="cost" example="1">%2$d</xliff:g> NAND. Activate for details, or drag onto the board.</string>
     <!-- Chip tray: badge for a chip with multi-bit pins. {width} = widest bus width e.g. 8. Sense: bus=multi-bit wire bundle carrying a value, not a vehicle -->
     <string name="lg_bus_badge"><xliff:g id="width" example="8">%1$d</xliff:g>-bit</string>
     <!-- Chip info sheet: primary action placing the chip in the middle of the board. Verb phrase. Sense: board=circuit board canvas, not a wooden board -->
@@ -504,6 +507,7 @@
     <!-- Delete component dialog: message. Sentence -->
     <string name="lg_component_delete_message">Also removes copies in other components and levels.</string>
     <!-- Component sheet: content description of the button deleting one pin -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_delete_pin">Delete pin <xliff:g id="name" example="a">%1$s</xliff:g></string>
     <!-- Sandbox editor: status line under the board. Sense: Sandbox=free-build mode; board=circuit board; flip=toggle an input between 0 and 1; inputs=board input pins -->
     <string name="lg_sandbox_status">Sandbox · tap inputs to flip</string>
@@ -520,62 +524,85 @@
     <!-- Chip info sheet: shown for a component the player built. Sentence. Sense: component=a reusable custom logic chip built by the player, not a UI widget -->
     <string name="lg_chip_custom_info">Custom component in <xliff:g id="group" example="Adders">%1$s</xliff:g>.</string>
     <!-- Editor: TalkBack description of the circuit board. {gates} = gate count e.g. 3 gates, {wires} = wire count e.g. 4 wires. Sense: gate=logic gate chip; wire=electrical link -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_board">Circuit board, <xliff:g id="gates" example="3 gates">%1$s</xliff:g> and <xliff:g id="wires" example="4 wires">%2$s</xliff:g>.</string>
     <!-- Editor: TalkBack, number of gates on the board. {count} = count. Sense: gate=a logic gate chip on the circuit board, not an entrance gate -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only fragment interpolated into lg_cd_board contentDescription -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="lg_cd_board_gates">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> gate</item>
         <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> gates</item>
     </plurals>
     <!-- Editor: TalkBack, number of wires on the board. {count} = count. Sense: wire=an electrical connection between chip pins, drawn as a line -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only fragment interpolated into lg_cd_board contentDescription -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="lg_cd_board_wires">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> wire</item>
         <item quantity="other"><xliff:g id="count" example="4">%d</xliff:g> wires</item>
     </plurals>
     <!-- Editor: TalkBack list of the board inputs and their values. {list} = list e.g. "a = 0, b = 1" -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clause appended into lg_cd_board contentDescription -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_board_inputs">Inputs: <xliff:g id="list" example="a = 0, b = 1">%1$s</xliff:g>.</string>
     <!-- Editor: TalkBack list of the board outputs and their values. {list} = list e.g. "out = 1" -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clause appended into lg_cd_board contentDescription -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_board_outputs">Outputs: <xliff:g id="list" example="out = 1">%1$s</xliff:g>.</string>
     <!-- Editor: TalkBack, one pin and its value. {name} = pin name e.g. a, {value} = value e.g. 1 or 0x3F -->
-    <string name="lg_cd_pin_value"><xliff:g id="name" example="a">%1$s</xliff:g> = <xliff:g id="value" example="1">%2$s</xliff:g></string>
+    <!-- STRING CATEGORY: accessibility -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only fragment interpolated into gate/pin contentDescription -->
+    <string name="lg_cd_pin_value"><xliff:g id="name" example="a">%1$s</xliff:g> equals <xliff:g id="value" example="1">%2$s</xliff:g></string>
     <!-- Editor: TalkBack action flipping a 1-bit input. {name} = pin name e.g. a, {value} = current value e.g. 0 -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (no visual node) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_action_toggle_input">Flip input <xliff:g id="name" example="a">%1$s</xliff:g> (now <xliff:g id="value" example="0">%2$s</xliff:g>)</string>
     <!-- Editor: TalkBack action opening the value dialog of a bus input. {name} = pin name e.g. a, {value} = current value e.g. 0x3F. Sense: bus=multi-bit signal, not a vehicle -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (no visual node) -->
-    <string name="lg_action_set_input">Set input <xliff:g id="name" example="a">%1$s</xliff:g> (now <xliff:g id="value" example="0x3F">%2$s</xliff:g>)</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="lg_action_set_input">Set input <xliff:g id="name" example="a">%1$s</xliff:g>, currently <xliff:g id="value" example="0x3F">%2$s</xliff:g></string>
     <!-- Test panel: TalkBack description of a passing test row. {title} = row title e.g. "1 OR 1 = 1", {actual} = outputs the circuit gave e.g. 1 -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_case_pass"><xliff:g id="title" example="1 OR 1 = 1">%1$s</xliff:g>: passed, got <xliff:g id="actual" example="1">%2$s</xliff:g></string>
     <!-- Test panel: TalkBack description of a failing test row. {title} = row title e.g. "1 OR 1 = 1", {actual} = outputs the circuit gave e.g. 0 -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_case_fail"><xliff:g id="title" example="1 OR 1 = 1">%1$s</xliff:g>: failed, got <xliff:g id="actual" example="0">%2$s</xliff:g></string>
     <!-- Editor app bar: TalkBack description for the button that centers and zooms the circuit to fit the screen. Verb phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_fit_board">Fit circuit to view</string>
     <!-- Editor app bar: TalkBack description for opening the level brief sheet. Noun phrase. Sense: brief=a short summary of the level goal, inputs and outputs, not a legal brief -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_level_brief">Level brief</string>
     <!-- Editor app bar: TalkBack description for opening the sandbox component settings sheet. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_component_settings">Component settings</string>
     <!-- Selection bar: TalkBack description for dismissing the current gate or wire selection. Verb phrase. Sense: clear=deselect (remove highlighting), not erase or delete -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_clear_selection">Clear selection</string>
     <!-- Test panel: TalkBack description for stepping to the previous test case. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_prev_test">Previous test case</string>
     <!-- Test panel: TalkBack description for stepping to the next test case. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_next_test">Next test case</string>
     <!-- Test panel: TalkBack state when the test case list is open. Adjective -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription semantics property (no visual node) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_tests_expanded">Expanded</string>
     <!-- Test panel: TalkBack state when the test case list is closed. Adjective -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription semantics property (no visual node) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_tests_collapsed">Collapsed</string>
     <!-- Test panel: TalkBack action label for expanding or collapsing the test cases. Verb phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel semantics property (no visual node) -->
-    <string name="lg_cd_toggle_tests">Toggle test cases</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="lg_cd_toggle_tests">Show or hide test cases</string>
     <!-- Bus input dialog: TalkBack description for decrementing the bus value by one. Verb phrase. Sense: bus=a multi-bit input signal, not a vehicle; value=its binary number -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_decrease_value">Decrease value</string>
     <!-- Bus input dialog: TalkBack description for incrementing the bus value by one. Verb phrase. Sense: bus=a multi-bit input signal, not a vehicle; value=its binary number -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_increase_value">Increase value</string>
     <!-- Bus input dialog: TalkBack description for one bit toggle. {bit} = bit index 0..7, {value} = value 0 or 1. Sense: bit=one binary digit of the bus value, not a small piece -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lg_cd_bit">Bit <xliff:g id="bit" example="3">%1$d</xliff:g>, <xliff:g id="value" example="1">%2$d</xliff:g></string>
 </resources>

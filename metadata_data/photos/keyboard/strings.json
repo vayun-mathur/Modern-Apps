@@ -90,7 +90,6 @@
     {"shot": "phone/2.png", "preview": "2-symbols", "box": [377, 2108, 432, 152], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-caps-done-notice", "box": [377, 2108, 432, 152], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-lower-go-notice", "box": [377, 2108, 432, 152], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-phone-symbols", "box": [913, 1849, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "96-emoji-search", "box": [377, 2108, 432, 152], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "990-voice-listening", "box": [377, 2108, 432, 152], "img_size": [1079, 2339]},
     {"shot": "translate/11.png", "preview": "991-voice-transcribing", "box": [377, 2108, 432, 152], "img_size": [1079, 2339]},

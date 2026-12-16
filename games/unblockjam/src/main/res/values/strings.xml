@@ -10,17 +10,22 @@
     <!-- GameScreen GameActionButtons: button after solving, advances to next puzzle. Noun phrase. -->
     <string name="next_level">Next Puzzle</string>
     <!-- GameBoard ExitLane: accessibility label for opening target block leaves through. Noun (opening), not verb. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="exit">Exit</string>
     <!-- GameBlock blockLabels: spoken name of red target block that must reach exit. Noun phrase. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only noun fragment interpolated into cd_block_at contentDescription; never rendered visually or as a standalone node -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_target_block">Target block</string>
     <!-- GameBlock blockLabels: spoken name of ordinary sliding block. Noun; block = piece, not obstruct. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only noun fragment interpolated into cd_block_at contentDescription; never rendered visually or as a standalone node -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_block">Block</string>
     <!-- GameBlock blockLabels: spoken name of immovable fixed block. Noun; wall-like obstacle piece. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only noun fragment interpolated into cd_block_at contentDescription; never rendered visually or as a standalone node -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_wall">Wall</string>
     <!-- GameBlock blockLabels: spoken block description. {kind}=kind, {width}=width cells, {height}=height cells, {row}=top row 1-based, {column}=left column 1-based. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_block_at"><xliff:g id="kind" example="Target block">%1$s</xliff:g>, <xliff:g id="width" example="2">%2$d</xliff:g> by <xliff:g id="height" example="1">%3$d</xliff:g>, at row <xliff:g id="row" example="3">%4$d</xliff:g>, column <xliff:g id="column" example="1">%5$d</xliff:g></string>
     <!-- GameBlock blockLabels: screen-reader action sliding a block one cell left. Verb phrase. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only custom accessibility action label on board blocks; never rendered visually and not captured by PreviewStringCapture -->
@@ -42,6 +47,7 @@
     <string name="back_to_packs">Back to packs</string>
     <!-- LevelScreen LevelTile: accessibility state for puzzle solved in optimal moves. Phrase; optimal = solver minimum. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on LevelTile; never rendered visually and not captured by PreviewStringCapture -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_level_optimal">Solved in optimal moves</string>
     <!-- GameScreen WinStatusAnnouncement: polite live-region status when puzzle solved. {moves} = moves used. -->
     <plurals name="puzzle_solved">

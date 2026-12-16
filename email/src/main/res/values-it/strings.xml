@@ -136,14 +136,12 @@
     <string name="heading_3">Intestazione 3</string>
     <string name="serif">Graziato</string>
     <string name="font_default">Predefinito</string>
-    <string name="alignment">Allineamento</string>
     <string name="oauth_sign_in">Accesso tramite OAuth</string>
     <string name="email_address_optional">Indirizzo email (opzionale)</string>
     <string name="use_app_password_instead">Usa invece una password per l\'app</string>
     <string name="reading">Lettura</string>
     <string name="load_remote_images">Carica immagini remote</string>
     <string name="load_remote_images_summary">Mostra sempre le immagini esterne. I mittenti possono usarle per sapere quando apri un messaggio.</string>
-    <string name="horizontal_rule">Linea orizzontale</string>
     <string name="text_color">Colore testo</string>
     <string name="highlight">Evidenziazione</string>
     <string name="font_size">Dimensione carattere</string>

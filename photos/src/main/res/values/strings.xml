@@ -39,8 +39,10 @@
     <!-- Album tile and page title for the built-in Favorites collection (photos marked with the heart). Noun plural -->
     <string name="label_favorites">Favorites</string>
     <!-- Content description of the outlined heart: marks the photo (or selected photos) as favorites. Verb -->
-    <string name="action_favorite">Favorite</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="action_favorite">Add to favorites</string>
     <!-- Content description of the filled heart: removes the photo (or selected photos) from favorites. Verb phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_unfavorite">Remove from favorites</string>
     <!-- Empty state of the Favorites album -->
     <string name="favorites_empty">No favorites yet</string>
@@ -564,22 +566,31 @@
     <!-- Error in LiveWallpaperLauncher when the device lacks live-wallpaper support. Sentence -->
     <string name="live_wallpaper_unavailable">Live wallpapers are not supported on this device</string>
     <!-- Content description for photo editor redo button. Verb -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_redo">Redo</string>
     <!-- Content description for inline tool help icon. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_info">Tool info</string>
     <!-- Content description for drawing toolbar pointer tool. Verb phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="draw_tool_pointer">Select and move</string>
     <!-- Content description for drawing toolbar pen tool. Noun -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="draw_tool_pen">Pen</string>
     <!-- Content description for drawing toolbar highlighter tool. Noun -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="draw_tool_highlighter">Highlighter</string>
     <!-- Content description for drawing toolbar eraser tool. Noun -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="draw_tool_eraser">Eraser</string>
     <!-- Content description for drawing toolbar text tool. Noun -->
-    <string name="draw_tool_text">Text</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="draw_tool_text">Text tool</string>
     <!-- Content description for layer visibility toggle button. {name} = layer name -->
-    <string name="layer_toggle_visibility">Toggle visibility for <xliff:g id="name" example="Layer 1">%1$s</xliff:g></string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="layer_toggle_visibility">Show or hide <xliff:g id="name" example="Layer 1">%1$s</xliff:g></string>
     <!-- Content description for a color swatch button. {index} = 1-based swatch number -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="color_swatch">Color <xliff:g id="index" example="1">%1$d</xliff:g></string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <!-- Editor button: apply the current adjustment or tool. Verb -->

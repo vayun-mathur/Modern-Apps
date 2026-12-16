@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /**
  * An action shown as a trailing icon button in [TopAppBarOverlay].
@@ -107,7 +109,10 @@ fun TopAppBarOverlay(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             for (action in actions) {
-                FilledTonalIconButton(onClick = action.onClick) {
+                FilledTonalIconButton(
+                    onClick = action.onClick,
+                    modifier = Modifier.semantics { contentDescription = action.contentDescription },
+                ) {
                     action.icon()
                 }
             }

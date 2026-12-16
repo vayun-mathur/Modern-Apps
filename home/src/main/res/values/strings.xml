@@ -224,14 +224,17 @@
     <!-- AutomationsScreen button adding a home network. "Add" here means register the network, not arithmetic addition. -->
     <string name="auto_add_network">Add network</string>
     <!-- AutomationsScreen remove-network content description. {network_name}=network label. "Remove" here means un-designate as home, not delete Wi-Fi. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="auto_delete_network">Remove <xliff:g id="network_name" example="HomeWiFi">%1$s</xliff:g></string>
     <!-- AutomationsScreen rules section header. "Rules" here means user automation rules, not laws/regulations. -->
     <string name="auto_rules_title">Rules</string>
     <!-- AutomationsScreen button opening the rule editor. "Add rule" here means create an automation, not add a regulation. -->
     <string name="auto_add_rule">Add rule</string>
     <!-- AutomationsScreen delete-rule content description. {rule_name}=rule name. "Delete" here means remove the automation rule permanently. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="auto_delete_rule">Delete <xliff:g id="rule_name" example="Lights on">%1$s</xliff:g></string>
     <!-- AutomationsScreen enable/disable switch description. {rule_name}=rule name. "Enable" here means turn the rule on, not grant permission. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="auto_toggle_rule">Enable <xliff:g id="rule_name" example="Lights on">%1$s</xliff:g></string>
     <!-- AutomationsScreen empty state when no automation rules exist yet. -->
     <string name="auto_rules_empty">No rules yet.</string>

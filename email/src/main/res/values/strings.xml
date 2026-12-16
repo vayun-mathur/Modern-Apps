@@ -248,10 +248,13 @@
     <!-- Used in EmailNotifications.kt. -->
     <string name="action_delete">Delete</string>
     <!-- Used in MessageListScreen.kt; "Read" here means an email seen as opened, not read aloud. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_mark_as_read">Mark as read</string>
     <!-- Used in MessageListScreen.kt; "Unread" here means an email not yet opened, not books not read. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_mark_as_unread">Mark as unread</string>
     <!-- Used in ComposerHelpers.kt. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_insert_image">Insert image</string>
     <!-- Used in ComposerHelpers.kt; "Normal" here means default paragraph or font style, not usual or healthy. -->
     <string name="normal">Normal</string>
@@ -284,22 +287,29 @@
     <!-- Used in ComposerHelpers.kt. -->
     <string name="monospace">Monospace</string>
     <!-- Used in ComposerHelpers.kt; "Alignment" here means text alignment, not a political alliance. -->
-    <string name="alignment">Alignment</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="alignment">Text alignment</string>
     <!-- Used in ComposerHelpers.kt; "Blockquote" here means a quoted block of text, not a quotation about a block. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="blockquote">Blockquote</string>
     <!-- Used in ComposerHelpers.kt; "Code" here means monospaced program text, not a secret or legal code. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="inline_code">Inline code</string>
     <!-- Used in ComposerHelpers.kt; "Rule" here means a horizontal line in text, not a regulation. -->
-    <string name="horizontal_rule">Horizontal rule</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="horizontal_rule">Insert horizontal line</string>
     <!-- Used in ComposerHelpers.kt. -->
     <string name="text_color">Text color</string>
     <!-- Used in ComposerHelpers.kt; "Highlight" here means coloured background behind text, not a best moment. -->
     <string name="highlight">Highlight</string>
     <!-- Used in ComposerHelpers.kt. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="font_size">Font size</string>
     <!-- Used in ComposerHelpers.kt; "Family" here means a typeface family, not a family of relatives. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="font_family">Font family</string>
     <!-- Used in ComposerHelpers.kt; "Clear" here means remove text formatting, not transparent or obvious. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="clear_formatting">Clear formatting</string>
     <!-- Used in AddAccountFormScreen.kt; "Certificates" here means TLS server certificates, not award certificates. -->
     <string name="allow_insecure_certificates">Allow insecure certificates</string>

@@ -17,7 +17,6 @@
     <string name="grant_audio_permissions">Zezwól na dostęp do plików audio</string>
     <string name="grant_storage_permissions">Zezwól na dostęp do pamięci</string>
     <string name="content_desc_album_art">Okładka albumu</string>
-    <string name="content_desc_album_art_grid">Siatka okładek albumów</string>
     <string name="go_to_source">Przejdź do <xliff:g id="source" example="All Songs">%1$s</xliff:g></string>
     <string name="dialog_delete_playlist">Usuń listę odtwarzania</string>
     <string name="dialog_create_playlist">Utwórz listę odtwarzania</string>

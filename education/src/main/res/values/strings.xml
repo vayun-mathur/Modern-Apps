@@ -225,32 +225,43 @@
     <string name="play">Play</string>
 
     <!-- StarRow: TalkBack description for star mastery row. {earned} = earned, {max} = max -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="stars_of_max">
         <item quantity="one"><xliff:g id="earned" example="1">%1$d</xliff:g> of <xliff:g id="max" example="1">%2$d</xliff:g> star</item>
         <item quantity="other"><xliff:g id="earned" example="2">%1$d</xliff:g> of <xliff:g id="max" example="3">%2$d</xliff:g> stars</item>
     </plurals>
     <!-- StarsChip / K2 StarJar / K2RewardPage: plural for star count. {count} = stars -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="stars_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> star</item>
         <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> stars</item>
     </plurals>
     <!-- K2QuizScreen: Content description for speaker narration button -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="read_aloud">Read aloud</string>
     <!-- ParentSettingsControls DailyGoalRow: TalkBack description for the decrease (minus) stepper button. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="decrease_daily_goal">Decrease daily goal</string>
     <!-- ParentSettingsControls DailyGoalRow: TalkBack description for the increase (plus) stepper button. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="increase_daily_goal">Increase daily goal</string>
     <!-- QuizSequenceInputs ordering row: TalkBack description to move an item up. {item} = item text -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="move_up_item">Move <xliff:g id="item" example="1">%1$s</xliff:g> up</string>
     <!-- QuizSequenceInputs ordering row: TalkBack description to move an item down. {item} = item text -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="move_down_item">Move <xliff:g id="item" example="1">%1$s</xliff:g> down</string>
     <!-- TracingCanvas: Content description for finger-tracing area. {glyph} = glyph -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="trace_glyph">Trace <xliff:g id="glyph" example="A">%1$s</xliff:g></string>
     <!-- BadgesPage badge row: TalkBack state when a badge/sticker is earned and unlocked. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="badge_unlocked">Unlocked</string>
     <!-- BadgesPage badge row: TalkBack state when a badge/sticker is not yet earned and locked. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="badge_locked">Locked</string>
     <!-- VideoPlayerPage: Content description for playback seek slider -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="video_seek_bar">Video progress</string>
     <!-- EducationViewModel: Error shown when saving learner/progress changes to Room fails. -->
     <string name="failed_to_save_changes">Could not save changes</string>
@@ -264,4 +275,25 @@
     <string name="save">Save</string>
     <!-- ExplorerHomePage search field placeholder: "Search" here means find topics by typing (verb), not research. -->
     <string name="search">Search</string>
+    <!-- K2HomePage spoken greeting read aloud by TTS when learner has no name set. -->
+    <!-- STRING CATEGORY: tts -->
+    <string name="tts_k2_greeting_default">Let\'s learn.</string>
+    <!-- K2HomePage spoken greeting read aloud by TTS; {name} is the young learner's first name. -->
+    <!-- STRING CATEGORY: tts -->
+    <string name="tts_k2_greeting_named">Hi <xliff:g id="name" example="Maya">%1$s</xliff:g>! Let\'s learn.</string>
+    <!-- K2RewardPage spoken celebration read aloud by TTS when a child finishes a lesson. -->
+    <!-- STRING CATEGORY: tts -->
+    <string name="tts_k2_reward_celebration">You did it! Great job!</string>
+    <!-- K2QuizScreen spoken praise read aloud by TTS after a correct answer (variant 1). -->
+    <!-- STRING CATEGORY: tts -->
+    <string name="tts_k2_praise_1">Great job!</string>
+    <!-- K2QuizScreen spoken praise read aloud by TTS after a correct answer (variant 2). -->
+    <!-- STRING CATEGORY: tts -->
+    <string name="tts_k2_praise_2">Awesome!</string>
+    <!-- K2QuizScreen spoken praise read aloud by TTS after a correct answer (variant 3). -->
+    <!-- STRING CATEGORY: tts -->
+    <string name="tts_k2_praise_3">You got it!</string>
+    <!-- K2QuizScreen spoken praise read aloud by TTS after a correct answer (variant 4). -->
+    <!-- STRING CATEGORY: tts -->
+    <string name="tts_k2_praise_4">Well done!</string>
 </resources>

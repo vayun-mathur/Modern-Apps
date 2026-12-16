@@ -123,9 +123,7 @@
     <string name="font_default">Domyślne</string>
     <string name="sans">Sans</string>
     <string name="serif">Serif</string>
-    <string name="alignment">Wyrównanie</string>
     <string name="inline_code">Kod wbudowany</string>
-    <string name="horizontal_rule">Linia pozioma</string>
     <string name="text_color">Kolor tekstu</string>
     <string name="font_size">Rozmiar czcionki</string>
     <string name="clear_formatting">Wyczyść formatowanie</string>

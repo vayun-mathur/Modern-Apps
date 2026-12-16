@@ -42,15 +42,19 @@
     <string name="error_invalid_filter_regex">Invalid regular expression</string>
     <!-- Accessibility state description on the top-bar filter button in LogcatTopBarControls when a regex filter is active. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually rendered -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="filter_active_state">Filter active</string>
     <!-- Accessibility state description on the top-bar filter button in LogcatTopBarControls when no regex filter is set. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually rendered -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="filter_inactive_state">No filter</string>
     <!-- Accessibility state description for the expandable Copy/Share/Save menu in ShareFabMenu when it is open. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually rendered -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="share_menu_expanded">Expanded</string>
     <!-- Accessibility state description for the expandable Copy/Share/Save menu in ShareFabMenu when it is closed. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually rendered -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="share_menu_collapsed">Collapsed</string>
     <!-- Heading of the wide-screen logcat filter side panel in LogcatFilterSidePanel. -->
     <string name="filters_heading">Filters</string>

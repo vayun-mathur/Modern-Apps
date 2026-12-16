@@ -52,6 +52,7 @@
     <string name="bedtime_day_initials">M,T,W,T,F,S,S</string>
     <!-- Spoken full day names for TalkBack on the seven day chips, Monday first, comma separated. -->
     <!-- STRING SCREENSHOT EXCEPTION: Comma-separated TalkBack contentDescription list split per day chip at runtime; never rendered as visible text -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="bedtime_day_names">Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday</string>
 
     <!-- App limits screen title; also Settings row label. "Limits" here means daily time caps per app, not app-count limits. -->

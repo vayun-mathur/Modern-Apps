@@ -110,5 +110,3 @@ private fun ChoiceTile(text: String, isWrong: Boolean, modifier: Modifier = Modi
         }
     }
 }
-
-internal fun praise(): String = listOf("Great job!", "Awesome!", "You got it!", "Well done!").random()

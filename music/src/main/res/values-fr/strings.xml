@@ -4,7 +4,6 @@
     <string name="dialog_create_playlist">Créer une playlist</string>
     <string name="new_playlist">Nouvelle playlist</string>
     <string name="artist_info_format"><xliff:g id="song_count" example="25">%1$s</xliff:g> • <xliff:g id="duration" example="1 h 42 min">%2$s</xliff:g></string>
-    <string name="content_desc_album_art_grid">Grille des pochettes d\'albums</string>
     <string name="nav_playlists">Playlists</string>
     <string name="go_to_source">Aller à <xliff:g id="source" example="All Songs">%1$s</xliff:g></string>
     <string name="dialog_add_to_playlist">Ajouter à la playlist</string>

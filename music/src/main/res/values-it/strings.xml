@@ -25,7 +25,6 @@
     <string name="grant_audio_permissions">Concedi autorizzazioni per i contenuti audio</string>
     <string name="grant_storage_permissions">Concedi autorizzazioni di archiviazione</string>
     <string name="content_desc_album_art">Copertina album</string>
-    <string name="content_desc_album_art_grid">Griglia copertine album</string>
     <string name="go_to_source">Vai a %1$s</string>
     <string name="dialog_delete_playlist">Elimina playlist</string>
     <string name="dialog_delete_playlist_confirm">Eliminare \"%1$s\"? Questa operazione non può essere annullata.</string>

@@ -3,6 +3,7 @@
     <!-- App title: top app bar on Loading/Setup/Status screens and launcher label (AndroidManifest); product name. -->
     <string name="app_name">Network Location</string>
     <!-- NetworkLocationLoadingScreen: TalkBack live-region label while offline-database presence is checked at startup. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="checking_databases">Checking offline databases…</string>
 
     <!-- Offline database download section -->

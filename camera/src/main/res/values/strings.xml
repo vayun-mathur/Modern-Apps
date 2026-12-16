@@ -22,6 +22,7 @@
     <string name="night">Night</string>
 
     <!-- ShutterRow: thumbnail button that opens last photo in gallery. Noun. Accessibility label -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="open_gallery">Gallery</string>
 
     <!-- Full-screen permission gate when CAMERA and RECORD_AUDIO not granted -->
@@ -29,6 +30,7 @@
     <string name="grant_camera_permission">Grant Camera Permission</string>
 
     <!-- Setting category and TopBar contentDescription for aspect ratio picker -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="settings_aspect_ratio">Aspect Ratio</string>
 
     <!-- SettingsPage: section title for location tagging. "Location" here means GPS geotagging of photos, not the save folder -->
@@ -161,67 +163,97 @@
     <string name="panorama_stitch_failed">Couldn\'t stitch panorama</string>
 
     <!-- Accessibility: shutter button label to take a still photo. Capture means taking a photo -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_take_photo">Take photo</string>
     <!-- Accessibility: shutter button label to start video recording. Recording means filming video, not audio-only -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_start_recording">Start recording</string>
     <!-- Accessibility: shutter button label to stop video recording. Recording means filming video -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_stop_recording">Stop recording</string>
     <!-- Accessibility: shutter button label to start panorama capture. Capture means taking the panorama photos -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_start_panorama">Start panorama</string>
     <!-- Accessibility: button label to pause video recording. Recording means filming video -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_pause_recording">Pause recording</string>
     <!-- Accessibility: button label to resume paused video recording. Recording means filming video -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_resume_recording">Resume recording</string>
     <!-- Accessibility: button to take a still photo while filming video. Shot means a photo taken during video recording -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_video_snapshot">Take photo while recording</string>
     <!-- Accessibility: button label to dismiss/close the current overlay or card -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_dismiss">Dismiss</string>
     <!-- Accessibility: flash control label, flash burst for a photo is on. Flash means the photo flash, not the flashlight -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_flash_on">Flash on</string>
     <!-- Accessibility: flash control label, flash burst for a photo is off. Flash means the photo flash, not the flashlight -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_flash_off">Flash off</string>
     <!-- Accessibility: flash control label, flash fires automatically as needed. Flash means the photo flash -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_flash_auto">Flash auto</string>
     <!-- Accessibility: torch control label, steady flashlight is on. Torch means a continuous flashlight, not a photo flash -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_torch_on">Flashlight on</string>
     <!-- Accessibility: grid overlay toggle label. "Grid" here means the composition guide lines, not a power grid -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_grid">Grid</string>
     <!-- Accessibility: level toggle label. "Level" here means the horizon/spirit level indicator, not a difficulty level -->
-    <string name="a11y_level">Level</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_level">Horizon level</string>
     <!-- Accessibility: timer control label. "Timer" here means the self-timer delay before the shutter fires, not a stopwatch -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_timer">Timer</string>
     <!-- Accessibility: timer control label when the self-timer is off -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.stateDescription on CameraTopBar timer control (never rendered visually and not emitted by PreviewStringCapture) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_timer_off">Off</string>
     <!-- Accessibility: microphone toggle label while filming, microphone is muted -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_mic_muted">Microphone muted</string>
     <!-- Accessibility: microphone toggle label while filming, microphone is on -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_mic_on">Microphone on</string>
     <!-- Accessibility: generic toggle state label meaning a control is on/enabled -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.stateDescription on CameraTopBar toggle controls (never rendered visually and not emitted by PreviewStringCapture) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_on">On</string>
     <!-- Accessibility: generic toggle state label meaning a control is off/disabled -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.stateDescription on CameraTopBar toggle controls (never rendered visually and not emitted by PreviewStringCapture) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_off">Off</string>
     <!-- Accessibility: label for the group of still-photo capture modes -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_photo_modes">Photo modes</string>
     <!-- Accessibility: label for the group of video recording modes. Video means filming modes -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_video_modes">Video modes</string>
     <!-- Accessibility: brightness adjustment slider label in manual/photo controls -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_setting_brightness">Brightness</string>
     <!-- Accessibility: shadows adjustment slider label in manual/photo controls -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_setting_shadows">Shadows</string>
     <!-- Accessibility: warmth (colour temperature) slider label in manual/photo controls -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_setting_warmth">Warmth</string>
     <!-- Accessibility: shutter speed slider label in manual controls. Speed means exposure duration, not device speed -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_setting_shutter_speed">Shutter speed</string>
     <!-- Accessibility: ISO slider label in manual controls. ISO means sensor sensitivity -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_setting_iso">ISO</string>
     <!-- Accessibility: portrait blur slider label. Blur means background blur strength in portrait mode -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_setting_portrait_blur">Portrait blur</string>
     <!-- Accessibility: button to reset shutter speed back to automatic -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_reset_shutter_speed">Reset shutter speed to auto</string>
     <!-- Accessibility: button to reset ISO back to automatic -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_reset_iso">Reset ISO to auto</string>
     <!-- Accessibility: zoom control label showing current zoom level. {zoom_factor} = zoom factor, e.g. 2x -->
     <string name="a11y_zoom_level">Zoom <xliff:g id="zoom_factor" example="2x">%1$s</xliff:g></string>

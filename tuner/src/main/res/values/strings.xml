@@ -18,28 +18,40 @@
     <!-- Button in NoteScreen/ChordScreen after a capture error: retry opening microphone capture (verb, action label). -->
     <string name="retry">Retry</string>
     <!-- TalkBack label in NoteScreen for the empty placeholder when no musical pitch/note is detected. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="note_none">No note detected</string>
     <!-- TalkBack description in TuningMeter: tuning meter with no signal/input (idle state). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="meter_description_idle">Tuning meter, no signal</string>
     <!-- TalkBack description in TuningMeter: pitch is in tune, i.e. matches the target pitch within tolerance. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="meter_description_in_tune">Tuning meter, in tune</string>
     <!-- TalkBack in TuningMeter: pitch is sharp ({cents} cents too high; sharp = above target pitch, not pointed). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="meter_description_sharp">Tuning meter, <xliff:g id="cents" example="5.2">%1$s</xliff:g> cents sharp</string>
     <!-- TalkBack in TuningMeter: pitch is flat ({cents} cents too low; flat = below target pitch, not level/smooth). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="meter_description_flat">Tuning meter, <xliff:g id="cents" example="4.8">%1$s</xliff:g> cents flat</string>
     <!-- TalkBack in TuningMeter: stale meter reading held/retained at {cents} cents after detection stopped, not live. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="meter_description_held">Tuning meter, held at <xliff:g id="cents" example="+3.2">%1$s</xliff:g> cents</string>
     <!-- TalkBack label in InstrumentMenu for the top-bar instrument selector button; {instrument} is the active instrument name. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="instrument_selector_description">Instrument: <xliff:g id="instrument" example="Guitar">%1$s</xliff:g></string>
     <!-- TalkBack page label in ChordShapesPager: chord shape (fingering diagram) {current_page} of {total_pages}; shape = fingering, not geometry. -->
-    <string name="shape_page_description">Shape <xliff:g id="current_page" example="1">%1$d</xliff:g> of <xliff:g id="total_pages" example="4">%2$d</xliff:g></string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="shape_page_description">Chord shape <xliff:g id="current_page" example="1">%1$d</xliff:g> of <xliff:g id="total_pages" example="4">%2$d</xliff:g></string>
     <!-- TalkBack in FretDiagram: string {string_name} is muted (deliberately not sounded/silenced), not a muted microphone. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="fret_muted"><xliff:g id="string_name" example="Low E">%1$s</xliff:g> muted</string>
     <!-- TalkBack in FretDiagram: string {string_name} is open (played unfretted, vibrating full length), not 'open' as in opened. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="fret_open"><xliff:g id="string_name" example="G">%1$s</xliff:g> open</string>
     <!-- TalkBack in FretDiagram: string {string_name} is pressed at fret {fret} (fret = neck bar/position number). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="fret_number"><xliff:g id="string_name" example="B">%1$s</xliff:g> fret <xliff:g id="fret" example="3">%2$d</xliff:g></string>
     <!-- TalkBack/state in PianoKeyboard: no musical notes are highlighted on the keyboard. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piano_notes_none">No notes highlighted</string>
     <!-- Readout in NoteScreen: measured frequency; {frequency} is a number such as 329.6, unit Hz. -->
     <string name="frequency_value"><xliff:g id="frequency" example="329.6">%1$s</xliff:g> Hz</string>
@@ -82,8 +94,10 @@
     <!-- Warning in ChordScreen: the chord reading is still settling/stabilising, so the bass note is not yet trustworthy. -->
     <string name="confidence_settling">Still settling</string>
     <!-- Content description (TalkBack) in PianoKeyboard for the piano keyboard diagram with detected notes highlighted. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piano_description">Piano keyboard with detected notes</string>
     <!-- Content description (TalkBack) in FretDiagram for a chord fingering diagram. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="diagram_description">Chord diagram</string>
     <!-- Interval name in ChordScreen for exactly two notes: unison (same pitch, 0 semitones). -->
     <string name="interval_unison">Unison</string>

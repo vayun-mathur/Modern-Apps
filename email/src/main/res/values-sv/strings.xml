@@ -137,10 +137,8 @@
     <string name="sans">Sans serif</string>
     <string name="serif">Seriff</string>
     <string name="monospace">Monospace</string>
-    <string name="alignment">Justering</string>
     <string name="blockquote">Blockcitat</string>
     <string name="inline_code">Kod i löpande text</string>
-    <string name="horizontal_rule">Horisontell linje</string>
     <string name="text_color">Textfärg</string>
     <string name="highlight">Markera</string>
     <string name="font_size">Teckenstorlek</string>

@@ -211,13 +211,16 @@
     <!-- SettingsPage units row description. Device regional settings determine units. -->
     <string name="settings_units_description">Device regional settings</string>
     <!-- WindBlock screen-reader wind direction. {direction}=compass point; wind blowing from that direction. -->
-    <string name="wind_from">From <xliff:g id="direction" example="NW">%1$s</xliff:g></string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="wind_from">Wind from <xliff:g id="direction" example="NW">%1$s</xliff:g></string>
     <!-- WeatherBlocks screen-reader action on metric blocks. Verb phrase: open the chart. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel semantics action; not rendered as visible text or contentDescription -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="view_chart">View chart</string>
     <!-- LocationItem long-press screen-reader action. Noun phrase: options for a saved location. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only combinedClickable onLongClickLabel semantics action; not rendered as visible text or contentDescription -->
-    <string name="location_options">Location options</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="location_options">Open location options</string>
     <!-- SunBlock time-row label. Noun: sunrise time, morning sun rising. -->
     <string name="sunrise">Sunrise</string>
     <!-- SunBlock time-row label. Noun: sunset time, evening sun setting. -->
@@ -229,6 +232,7 @@
     <!-- MoonBlock time-row label. Noun: moonset time, moon setting. -->
     <string name="moonset">Moonset</string>
     <!-- WeatherMapPage screen-reader slider label. Noun phrase: forecast time being scrubbed on map. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="map_time_slider">Forecast time</string>
     <!-- SearchLocationPage error when search fails. Message: place search could not complete. -->
     <string name="error_search_locations">Could not search locations</string>

@@ -130,10 +130,8 @@
     <string name="sans">Seriifideta kirjatüüp</string>
     <string name="serif">Seriifidega kirjatüüp</string>
     <string name="monospace">Fikseeritud laiusega kirjatüüp</string>
-    <string name="alignment">Joondumine</string>
     <string name="blockquote">Tsitaadiplokk</string>
     <string name="inline_code">Lõigusisene kood</string>
-    <string name="horizontal_rule">Rõhttriip</string>
     <string name="text_color">Teksti värv</string>
     <string name="highlight">Esiletõstmine</string>
     <string name="font_size">Kirjatüübi suurus</string>

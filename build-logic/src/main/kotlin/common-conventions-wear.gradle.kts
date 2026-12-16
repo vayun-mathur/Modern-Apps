@@ -183,6 +183,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             "LibraryUiString",
             "StringScreenshotCoverage",
             "XliffPlaceholder",
+            "StringCategory",
         )
     }
 

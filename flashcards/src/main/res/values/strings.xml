@@ -371,15 +371,19 @@
     <string name="tts_unavailable">Text-to-speech is unavailable</string>
 
     <!-- ReviewScreen accessibility description: review progress {percent} percent complete. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="review_progress_description">Review progress: <xliff:g id="percent" example="75">%1$d</xliff:g>%%</string>
 
     <!-- ReviewHeatmap accessibility description: {active_days} active study days, {total_reviews} total reviews. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="heatmap_description">Review activity: <xliff:g id="active_days" example="14">%1$d</xliff:g> active days, <xliff:g id="total_reviews" example="320">%2$d</xliff:g> total reviews</string>
 
     <!-- ReviewBarChart accessibility description: chart with {entry_count} entries and peak {peak_value}. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="bar_chart_description">Chart with <xliff:g id="entry_count" example="7">%1$d</xliff:g> entries, peak <xliff:g id="peak_value" example="45">%2$d</xliff:g></string>
 
     <!-- ReviewBarChart accessibility description: the chart has no data to describe. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="bar_chart_empty_description">Empty chart</string>
 
     <!-- AddDeckDialog and general dialogs: Add button; adds the named deck, field or item. -->

@@ -68,14 +68,18 @@
     <string name="status_tts_speak_failed">Unable to speak sample.</string>
     <!-- Accessibility state for a finished setup step. "Completed" here means the step's requirement is satisfied, not finished speaking. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.StateDescription on completed StepCard heading; never visibly rendered and not captured by PreviewStringCapture -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="step_status_done">Completed</string>
     <!-- Accessibility state for an unfinished setup step. "Not completed" here means the step's requirement is not yet satisfied. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.StateDescription on pending StepCard heading; never visibly rendered and not captured by PreviewStringCapture -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="step_status_pending">Not completed</string>
     <!-- Accessibility state description for the closed voice-language dropdown. "Voice language" here means the TTS voice's language. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.StateDescription on collapsed VoiceLanguageDropdown; never visibly rendered and not captured by PreviewStringCapture -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="tts_language_selector">Voice language</string>
     <!-- Accessibility state for the open voice-language dropdown. "Expanded" here means the dropdown is open, not enlarged text. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.StateDescription on expanded VoiceLanguageDropdown; never visibly rendered and not captured by PreviewStringCapture -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="tts_language_selector_expanded">Voice language, expanded</string>
 </resources>

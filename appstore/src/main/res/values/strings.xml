@@ -345,6 +345,7 @@
     <string name="screenshot_description"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> screenshot <xliff:g id="index" example="1">%2$d</xliff:g> of <xliff:g id="total" example="4">%3$d</xliff:g></string>
     <!-- Screenshot action/accessibility label: open the screenshot full screen. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel for screenshot thumbnails, not rendered visually -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="screenshot_open_full_screen">View full screen</string>
     <!-- Full-screen screenshot viewer counter: {index} of {total} screenshots. -->
     <string name="screenshot_counter"><xliff:g id="index" example="1">%1$d</xliff:g> / <xliff:g id="total" example="4">%2$d</xliff:g></string>

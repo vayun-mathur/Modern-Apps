@@ -625,18 +625,22 @@
     <string name="payment_unavailable">Payment unavailable. Try again.</string>
 
     <!-- CountStepper.kt stepper content description. {label}=item label e.g. Adults (decrease=lower count). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="decrease_count">Decrease <xliff:g id="label" example="Adults">%1$s</xliff:g></string>
 
     <!-- CountStepper.kt stepper content description. {label}=item label e.g. Adults (increase=raise count). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="increase_count">Increase <xliff:g id="label" example="Adults">%1$s</xliff:g></string>
 
     <!-- FlightSearchForm.kt swap button content description: exchange origin and destination; verb Swap. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="swap_airports">Swap origin and destination</string>
 
     <!-- SettingsScreen.kt delete button description for profile or loyalty row. {item}=item name (remove=delete). -->
     <string name="remove_item">Remove <xliff:g id="item" example="United">%1$s</xliff:g></string>
 
     <!-- PassengerField.kt search-form button description. {count}=total travellers (passengers=people flying). -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="passengers_field_desc">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> passenger</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> passengers</item>
@@ -651,35 +655,43 @@
     <string name="infants_on_lap_desc">Infants on lap</string>
 
     <!-- SeatMapScreen.kt seat content description: free seat. {seat}=designator e.g. 14A (available=free). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="seat_available_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, available</string>
 
     <!-- SeatMapScreen.kt seat description: free paid seat. {seat}=designator, {price}=price. -->
     <string name="seat_available_price_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, available, <xliff:g id="price" example="$24.00">%2$s</xliff:g></string>
 
     <!-- SeatMapScreen.kt seat content description: chosen seat. {seat}=designator e.g. 14A. -->
-    <string name="seat_selected_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, selected</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="seat_selected_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g></string>
 
     <!-- SeatMapScreen.kt seat description: chosen for a traveller. {seat}=designator, {passenger}=badge e.g. P1. -->
     <string name="seat_selected_by_desc">Seat <xliff:g id="seat" example="14A">%1$s</xliff:g>, selected for <xliff:g id="passenger" example="P1">%2$s</xliff:g></string>
 
     <!-- SeatMapScreen.kt seat content description: occupied seat. {seat}=designator (taken=unavailable). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="seat_taken_desc">Seat <xliff:g id="seat" example="15A">%1$s</xliff:g>, taken</string>
 
     <!-- RangeCalendar.kt calendar button description: earlier month; previous=before (month navigation). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="previous_month">Previous month</string>
 
     <!-- RangeCalendar.kt calendar button description: later month; next=following (month navigation). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="next_month">Next month</string>
 
     <!-- OutboundFlightCard.kt card state description: details shown; Expanded=open card (a11y state). -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription metadata only; non-visual and not captured by PreviewStringCapture. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="state_expanded">Expanded</string>
 
     <!-- OutboundFlightCard.kt card state description: details hidden; Collapsed=closed card (a11y state). -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription metadata only; non-visual and not captured by PreviewStringCapture. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="state_collapsed">Collapsed</string>
 
     <!-- TripsScreen.kt refresh button description. {route}=route (refresh=re-check journey status). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="refresh_trip_desc">Refresh <xliff:g id="route" example="SFO to JFK">%1$s</xliff:g></string>
 
     <!-- PassengersScreen.kt messenger: address-book picker failed; sentence (contacts=address book). -->

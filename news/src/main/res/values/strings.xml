@@ -35,18 +35,23 @@
     <!-- ArticleRow relative-time label for a just-published article, shown instead of an age. -->
     <string name="time_just_now">now</string>
     <!-- Bookmark button accessibility label in story/article/reader rows: save this article for later. Save is a verb. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="bookmark_save">Save for later</string>
     <!-- Bookmark button accessibility label when already saved: remove it from saved articles. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="bookmark_remove">Remove from saved</string>
     <!-- NewsViewModel toast/message when saving a setting/preference fails. -->
     <string name="error_save_preference">Could not save setting.</string>
     <!-- NewsViewModel toast/message when toggling a bookmark fails. -->
     <string name="error_update_bookmark">Could not update bookmark.</string>
     <!-- ReaderScreen font button accessibility label; its state is Serif or Sans. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="reader_font_style">Font style</string>
     <!-- ReaderScreen accessibility label for the button that reduces article text size. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="reader_text_smaller">Smaller text</string>
     <!-- ReaderScreen accessibility label for the button that increases article text size. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="reader_text_larger">Larger text</string>
     <!-- ReaderScreen font state: serif typeface is active. Serif is a font style, not a name. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription on the icon-only reader font-style button; never rendered visually and not emitted by PreviewStringCapture -->

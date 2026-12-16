@@ -67,10 +67,13 @@
     <!-- ProductDetail: user sees or taps "Add to cart"; "add" here means add/create an item, not add numbers (arithmetic). -->
     <string name="add_to_cart">Add to cart</string>
     <!-- Product quantity stepper: accessibility label to decrease quantity -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="decrease_quantity">Decrease quantity</string>
     <!-- Product quantity stepper: accessibility label to increase quantity -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="increase_quantity">Increase quantity</string>
     <!-- Product quantity stepper: accessibility label for the current quantity. {quantity} = quantity -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="quantity_value">Quantity: <xliff:g id="quantity" example="2">%1$d</xliff:g></string>
     <!-- Order row: item count. {count} = number of items in the order "order" here means a purchase order, not command or sequence order. -->
     <plurals name="order_items">
@@ -172,17 +175,22 @@
     <!-- ProfileScreen: message when saving the encrypted profile fails "save" here means write/save to storage, not rescue someone. -->
     <string name="profile_save_failed">Couldn\'t save profile. Try again.</string>
     <!-- SearchScreen: TalkBack label for the dismissible store-scope chip. {store_name} is the store name "clear" here means erase/remove what is shown or entered, not cloudless sky. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="clear_store_filter">Clear store filter for <xliff:g id="store_name" example="Acme Store">%1$s</xliff:g></string>
     <!-- ProductScreen: TalkBack label for a product gallery photo without alt text. {product_title} = title, {index} = index, {total} = total -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="product_image_description"><xliff:g id="product_title" example="Canvas Tote">%1$s</xliff:g>, photo <xliff:g id="index" example="1">%2$d</xliff:g> of <xliff:g id="total" example="4">%3$d</xliff:g></string>
     <!-- CartScreen: TalkBack label for removing one product line. {product_title} is the product title "remove" here means remove/delete an item, not move to another place. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="remove_item_from_cart">Remove <xliff:g id="product_title" example="Canvas Tote">%1$s</xliff:g></string>
     <!-- CartScreen: heading for the checkout summary card on wide screens "cart" here means a shopping cart, not a horse cart. -->
     <string name="cart_summary_title">Summary</string>
     <!-- VariantPicker: TalkBack label for selecting an available variant. {variant_title} = variant title, {price} = formatted price -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="select_variant_description">Select <xliff:g id="variant_title" example="Medium / Blue">%1$s</xliff:g>, <xliff:g id="price" example="$24.00">%2$s</xliff:g></string>
     <!-- VariantPicker: TalkBack label for the currently selected variant. {variant_title} = variant title, {price} = formatted price -->
-    <string name="selected_variant_description"><xliff:g id="variant_title" example="Medium / Blue">%1$s</xliff:g>, <xliff:g id="price" example="$24.00">%2$s</xliff:g>, selected</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="selected_variant_description"><xliff:g id="variant_title" example="Medium / Blue">%1$s</xliff:g>, <xliff:g id="price" example="$24.00">%2$s</xliff:g></string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="continue_label">Continue</string>
     <!-- Profile: user sees or taps "Email". -->

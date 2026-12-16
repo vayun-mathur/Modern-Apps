@@ -38,7 +38,8 @@ fun K2RewardPage(
     stars: Int,
 ) {
     val narrator = LocalNarrator.current
-    LaunchedEffect(Unit) { narrator?.speak("You did it! Great job!") }
+    val celebrationSpeech = stringResource(R.string.tts_k2_reward_celebration)
+    LaunchedEffect(celebrationSpeech) { narrator?.speak(celebrationSpeech) }
 
     val clampedStars = stars.coerceIn(1, 3)
     val starsDesc = pluralStringResource(R.plurals.stars_count, clampedStars, clampedStars)

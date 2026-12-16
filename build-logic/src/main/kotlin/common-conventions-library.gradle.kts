@@ -161,6 +161,7 @@ configure<com.android.build.api.dsl.LibraryExtension> {
             "NoDeadClick",
             "LibraryUiString",
             "XliffPlaceholder",
+            "StringCategory",
         )
     }
 }

@@ -177,9 +177,11 @@
     <!-- Addon detail button (AddonDetailContent) to reload the addon manifest. -->
     <string name="refresh_manifest">Refresh manifest</string>
     <!-- Addons screen button (AddonsContent) to reload every installed addon. -->
-    <string name="refresh_all_addons">Refresh all addons</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="refresh_all_addons">Refresh all add-ons</string>
     <!-- Addons screen action (AddonsContent) to import a .js plug-in file. -->
-    <string name="import_js_plugin">Import .js plugin</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="import_js_plugin">Import JavaScript plugin</string>
     <!-- Add-addon dialog alternative (AddAddonDialog): import a .js plug-in instead of a URL addon. -->
     <string name="import_js_instead">Import .js plugin instead</string>
     <!-- Add-addon dialog title/action (AddAddonDialog) to install a streaming addon. -->
@@ -196,12 +198,16 @@
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on AddonCard default-star IconButton (never drawn as visible text and not captured by PreviewStringCapture) -->
     <string name="not_default_addon">Not default addon</string>
     <!-- Addon card accessibility/action (AddonCard); {addon_name} addon name, move it up in priority order. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="move_addon_up">Move <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g> up</string>
     <!-- Addon card accessibility/action (AddonCard); {addon_name} addon name, move it down in priority order. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="move_addon_down">Move <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g> down</string>
     <!-- Addon card action (AddonCard); {addon_name} is the addon name to refresh. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="refresh_addon_named">Refresh <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g></string>
     <!-- Addon card action (AddonCard); {addon_name} is the addon name to remove. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="remove_addon_named">Remove <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g></string>
     <!-- Addon detail label (AddonDetailContent) for the experimental Netflix addon. -->
     <string name="netflix_experimental">Netflix (experimental)</string>
@@ -263,18 +269,25 @@
     <string name="arkose_tv_phone_sign_in">Security check required. Sign in on your phone first.</string>
     <!-- Accessibility labels for player controls, addon toggles, and list actions. -->
     <!-- Player accessibility label (WatchBottomBar, TvWatchOverlay): go back 10 seconds in playback. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="rewind_ten_seconds">Rewind 10 seconds</string>
     <!-- Player accessibility label (WatchBottomBar, TvWatchOverlay): skip forward 10 seconds. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="forward_ten_seconds">Forward 10 seconds</string>
     <!-- Player accessibility label (WatchBottomBar) for the playback position slider. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="seek_position">Playback position</string>
     <!-- WatchControls accessibility description; {quality} is current video quality. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="quality_picker_desc">Video quality: <xliff:g id="quality" example="1080p">%1$s</xliff:g></string>
     <!-- WatchControls accessibility description; {subtitles} is current subtitle choice. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="subtitles_picker_desc">Subtitles: <xliff:g id="subtitles" example="English">%1$s</xliff:g></string>
     <!-- WatchControls accessibility description; {audio_track} is current audio track. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="audio_picker_desc">Audio track: <xliff:g id="audio_track" example="English 5.1">%1$s</xliff:g></string>
     <!-- WatchControls accessibility description; {server_name} is current streaming server. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="server_picker_desc">Server: <xliff:g id="server_name" example="Primary">%1$s</xliff:g></string>
     <!-- Player control (WatchBottomBar, TvDetailPlay); "Play" here means start/resume video, not a stage play or play a game. -->
     <string name="play">Play</string>
@@ -285,12 +298,16 @@
     <!-- Player button (WatchBottomBar) to leave fullscreen video. -->
     <string name="exit_fullscreen">Exit fullscreen</string>
     <!-- Addon card toggle (AddonCard); {addon_name} is the addon name to enable/switch on. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="enable_addon_named">Enable <xliff:g id="addon_name" example="StreamHub">%1$s</xliff:g></string>
     <!-- ListsContent action; {list_name} is the list name to rename. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="rename_list_named">Rename <xliff:g id="list_name" example="Favorites">%1$s</xliff:g></string>
     <!-- ListsContent action; {list_name} is the list name to delete. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="delete_list_named">Delete <xliff:g id="list_name" example="Favorites">%1$s</xliff:g></string>
     <!-- ListsContent action; {item_title} is the item title to remove from the list. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="remove_item_named">Remove <xliff:g id="item_title" example="Inception">%1$s</xliff:g></string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <!-- Generic Add button (ListsContent, AddAddonDialog, TvAddons); "Add" here means add an item/addon, not add up numbers. -->

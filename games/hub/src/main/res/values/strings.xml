@@ -12,6 +12,7 @@
     <!-- ActivityFeedScreen/GameDetailScreen: activity section/tab; activity=recent game events, noun. -->
     <string name="tab_activity">Activity</string>
     <!-- StreakIndicator: content description for streak icon; streak=consecutive playing days, not a stripe. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="streak">Streak</string>
     <!-- DashboardScreen: section header for recently played games; continue=resume playing, verb phrase. -->
     <string name="continue_playing">Continue playing</string>
@@ -80,22 +81,30 @@
     <!-- StreakIndicator: longest streak text; {days}=longest consecutive days; longest=best streak. -->
     <string name="longest_days">Longest: <xliff:g id="days" example="12">%1$s</xliff:g> days</string>
     <!-- AchievementRow: TalkBack/badge for earned achievement; unlocked=earned, adjective. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="achievement_unlocked">Unlocked</string>
     <!-- AchievementRow: badge on locked row; locked=not yet earned, adjective. -->
     <string name="achievement_locked">Locked</string>
     <!-- ActivityItem: TalkBack icon name for achievement event; achievement unlocked=milestone earned. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="activity_type_achievement">Achievement unlocked</string>
     <!-- ActivityItem: TalkBack icon name; level up=XP progression increase, noun phrase. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="activity_type_level_up">Level up</string>
     <!-- ActivityItem: TalkBack icon name; game added=game registered in hub. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="activity_type_game_added">Game added</string>
     <!-- ActivityItem: TalkBack icon name; play session=one game-playing period, not login session. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="activity_type_session">Play session</string>
     <!-- ActivityItem: TalkBack icon name; first play=first time a game was played. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="activity_type_first_play">First play</string>
     <!-- ActivityItem: TalkBack icon name; game launched=game app opened. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="activity_type_launched">Game launched</string>
     <!-- ActivityItem: TalkBack fallback icon name; activity=generic game event, noun. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="activity_type_other">Activity</string>
     <!-- AchievementRow: XP reward badge; {xp}=XP amount; XP=experience points. -->
     <string name="xp_1">+<xliff:g id="xp" example="50">%1$s</xliff:g> XP</string>
@@ -220,13 +229,17 @@
     <!-- ControllerPadPane: leave-lobby button; leave=exit the game lobby, verb. -->
     <string name="pad_leave">Leave</string>
     <!-- ControllerPadPane: TalkBack name for up D-pad button; up=direction, arrow button. -->
-    <string name="pad_dpad_up">Up</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pad_dpad_up">D-pad up</string>
     <!-- ControllerPadPane: TalkBack name for left D-pad button; left=direction, arrow button. -->
-    <string name="pad_dpad_left">Left</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pad_dpad_left">D-pad left</string>
     <!-- ControllerPadPane: TalkBack name for down D-pad button; down=direction, arrow button. -->
-    <string name="pad_dpad_down">Down</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pad_dpad_down">D-pad down</string>
     <!-- ControllerPadPane: TalkBack name for right D-pad button; right=direction (not correct), arrow button. -->
-    <string name="pad_dpad_right">Right</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pad_dpad_right">D-pad right</string>
     <!-- YuuScreen: empty-state title; no Yuus yet=no avatar characters created. -->
     <string name="yuu_empty_title">No Yuus yet</string>
     <!-- YuuScreen: empty-state body; tap + to create a Yuu (avatar character). -->
@@ -318,12 +331,16 @@
     <!-- YuuEditorScreen: pose gallery label; pose=character body posture, noun. -->
     <string name="yuu_pose">Pose</string>
     <!-- LevelBadge: TalkBack level label; {level}=level number; level=progression rank. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="level_badge_cd">Level <xliff:g id="level" example="4">%1$d</xliff:g></string>
     <!-- ControllerPadPane: TalkBack label for joystick; analog stick=thumb joystick, pad=controller. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="pad_analog_stick">Analog stick</string>
     <!-- YuuEditorScreen: TalkBack swatch label; {label}=section label, {index}=1-based option index. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="yuu_color_option"><xliff:g id="label" example="Hair color">%1$s</xliff:g> option <xliff:g id="index" example="1">%2$d</xliff:g></string>
     <!-- YuuEditorScreen: TalkBack variant label; {label}=section label, {index}=1-based index; style=variant. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="yuu_variant_option"><xliff:g id="label" example="Face shape">%1$s</xliff:g> style <xliff:g id="index" example="1">%2$d</xliff:g></string>
     <!-- AchievementsScreen: filter chip; all=every achievement/game (filter), adjective/pronoun sense. -->
     <string name="all">All</string>

@@ -106,9 +106,17 @@ fun K2QuizScreen(
             }
         }
 
+        val praiseChoices =
+            listOf(
+                stringResource(R.string.tts_k2_praise_1),
+                stringResource(R.string.tts_k2_praise_2),
+                stringResource(R.string.tts_k2_praise_3),
+                stringResource(R.string.tts_k2_praise_4),
+            )
+
         fun complete(answer: Answer) {
             answers[question.id] = answer
-            narrator?.speak(praise())
+            narrator?.speak(praiseChoices.random())
             celebrating = true
         }
 

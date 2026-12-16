@@ -1,18 +1,15 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Used in AndroidManifest launcher label: app name 'Maps' (noun, product name). -->
-    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label -->
-    <string name="app_name">Maps</string>
-    <!-- Used in NavigationTts spoken guidance: announces next maneuver after a distance; {distance}=distance, {instruction}=instruction. -->
-    <!-- STRING SCREENSHOT EXCEPTION: Spoken TextToSpeech navigation cue (audio only) -->
+    <!-- STRING CATEGORY: tts -->
     <string name="tts_in_distance">In <xliff:g id="distance" example="1 kilometer">%1$s</xliff:g>, <xliff:g id="instruction" example="Turn left onto Main St">%2$s</xliff:g></string>
     <!-- Used in NavigationTts spoken guidance (plurals): maneuver in {meters} metres; {instruction}=instruction. -->
-    <!-- STRING SCREENSHOT EXCEPTION: Spoken TextToSpeech navigation cue (audio only) -->
+    <!-- STRING CATEGORY: tts -->
     <plurals name="tts_in_meters"><item quantity="one">In <xliff:g id="meters" example="300">%1$d</xliff:g> meter, <xliff:g id="instruction" example="Turn right">%2$s</xliff:g></item><item quantity="other">In <xliff:g id="meters" example="300">%1$d</xliff:g> meters, <xliff:g id="instruction" example="Turn right">%2$s</xliff:g></item></plurals>
     <!-- Used in NavigationTts spoken guidance: immediate maneuver now; {instruction}=instruction text. -->
-    <!-- STRING SCREENSHOT EXCEPTION: Spoken TextToSpeech navigation cue (audio only) -->
+    <!-- STRING CATEGORY: tts -->
     <string name="tts_now">Now, <xliff:g id="instruction" example="Turn left">%1$s</xliff:g></string>
     <!-- Used in NavigationTts (plurals): spoken distance in kilometres; {count}=kilometre count. -->
-    <!-- STRING SCREENSHOT EXCEPTION: Spoken TextToSpeech navigation cue (audio only) -->
+    <!-- STRING CATEGORY: tts -->
     <plurals name="tts_kilometers">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> kilometer</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> kilometers</item>
@@ -68,6 +65,7 @@
     <!-- Used in PlaceSheetHours: badge for live Google hours; 'Live'=real-time (adj.), not reside. -->
     <string name="poi_hours_live">Live</string>
     <!-- Used in PoiEnrichment: accessibility description for a business photo thumbnail. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="poi_photo_description">Business photo</string>
     <!-- Used in PlaceActionRow/ParkingSheet: button to get route directions (noun; route, not compass). -->
     <string name="directions">Directions</string>
@@ -424,10 +422,13 @@
     <!-- Used in NavigationOverlay: heading-up map toggle label when heading-up is active. -->
     <string name="nav_compass_heading_up">Heading-up map</string>
     <!-- Used in VoiceSearchButton: accessibility label for voice-search microphone button. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="voice_search">Voice search</string>
     <!-- Used in SpeedWidget accessibility text: posted speed limit; {limit}=limit, {unit}=unit e.g. mph. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="speed_limit_desc">Speed limit <xliff:g id="limit" example="55">%1$d</xliff:g> <xliff:g id="unit" example="mph">%2$s</xliff:g></string>
     <!-- Used in LaneGuidance accessibility text: label for lane-guidance strip (noun phrase). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="lane_guidance_desc">Lane guidance</string>
     <!-- Used in PlaceActionRow: phone-call button for a place; 'Call'=phone someone (verb), not name/shout. -->
     <string name="call">Call</string>

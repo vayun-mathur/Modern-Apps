@@ -147,6 +147,7 @@
     <!-- Message in ShareSendContent when no system file picker exists on the device. -->
     <string name="share_no_file_picker">No file picker available</string>
     <!-- Accessibility content description in TransferCard for the transfer progress bar. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="share_transfer_progress_desc">Transfer progress</string>
 
     <!-- Share-sheet popup -->

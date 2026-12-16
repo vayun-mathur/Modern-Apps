@@ -15,6 +15,7 @@
     <string name="stop_recording">Stop recording</string>
     <!-- Used as: click-action label for a recording row in the list; sense: open = navigate to that recording's detail/player, not open a file dialog. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onClickLabel on RecordingRow, never rendered visually -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="open_recording">Open recording</string>
     <!-- Used as: two-pane detail placeholder text when no recording is selected; prompt to pick one to play or start a new audio recording. -->
     <string name="select_recording_prompt">Select a recording to play or start a new one</string>
@@ -41,9 +42,11 @@
     <!-- Used as: messenger/transcriber error when audio playback for listening or transcription fails; sense: playback, not capture. -->
     <string name="playback_failed">Playback failed</string>
     <!-- Used as: play/pause button content description on the detail player when paused; sense: play = play back the saved audio, not record. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="play_recording">Play recording</string>
     <!-- Used as: play/pause button content description on the detail player when playing; sense: pause playback of the saved audio. -->
-    <string name="pause_recording">Pause recording</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pause_recording">Pause playback</string>
     <!-- Used as: play/pause button state description on the detail player while audio is playing; sense: playback state, not capturing. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on the detail play/pause button, never rendered visually -->
     <string name="playback_state_playing">Playing</string>
@@ -51,13 +54,16 @@
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on the detail play/pause button, never rendered visually -->
     <string name="playback_state_paused">Paused</string>
     <!-- Used as: content description for the seek slider on the detail player; sense: playback position within the saved audio. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="playback_position">Playback position</string>
     <!-- Used as: seek-slider value text on the detail player; {position} = current playback position, {duration} = total duration (both formatted). -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (Slider valueFormatter) on the seek slider, never rendered visually -->
     <string name="playback_position_state"><xliff:g id="position" example="01:15">%1$s</xliff:g> of <xliff:g id="duration" example="03:40">%2$s</xliff:g></string>
     <!-- Used as: accessibility text for elapsed time in capture card and player; {elapsed} = formatted elapsed duration; sense varies by caller (capture/playback). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="elapsed_time_description">Elapsed <xliff:g id="elapsed" example="01:15">%1$s</xliff:g></string>
     <!-- Used as: accessibility text for the total length on the detail player; {duration} = formatted total duration of the saved recording. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="total_duration_description">Total duration <xliff:g id="duration" example="03:40">%1$s</xliff:g></string>
     <!-- Used as: title of the rename dialog; sense: rename recording = change the recording's title (dialog header). -->
     <string name="rename_recording">Rename recording</string>

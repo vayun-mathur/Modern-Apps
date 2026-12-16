@@ -23,16 +23,21 @@
     <!-- Detail barcode caption, {value} is the encoded value. "Barcode" here means the generic pass barcode, format unspecified. -->
     <string name="pass_barcode_message">Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
     <!-- Barcode content description for QR format, {value} is the encoded value. "QR code" here means the square 2D barcode. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="pass_barcode_qr">QR code: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
     <!-- Barcode content description for Aztec format, {value} is the encoded value. "Aztec" here means the 2D barcode format. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="pass_barcode_aztec">Aztec barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
     <!-- Barcode content description for PDF417 format, {value} is the encoded value. "PDF417" here means the stacked 2D barcode format. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="pass_barcode_pdf417">PDF417 barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
     <!-- Barcode content description for Code 128 format, {value} is the encoded value. "Code 128" here means the 1D barcode format. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="pass_barcode_code128">Code 128 barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
     <!-- Detail share button and share-chooser title. "Share pass" here means send the .pkpass file, not share a password. -->
     <string name="pass_share">Share pass</string>
     <!-- Detail delete button label. "pass" here means the stored .pkpass ticket/card, not a password. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="pass_delete">Delete pass</string>
     <!-- Delete-confirmation dialog title. "pass" here means the stored .pkpass ticket/card, not a password. -->
     <string name="pass_delete_title">Delete pass?</string>

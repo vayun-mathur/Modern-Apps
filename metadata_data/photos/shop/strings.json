@@ -328,7 +328,14 @@
   ],
   "selected_variant_description": [
     {"shot": "phone/3.png", "preview": "3-product-detail", "box": [635, 654, 268, 105], "img_size": [945, 2048]},
-    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [769, 801, 268, 105], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "5-profile", "box": [42, 2196, 899, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "6-orders", "box": [74, 423, 325, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-orders-pending-refund", "box": [74, 496, 325, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-orders-tracking-a", "box": [74, 423, 325, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-orders-tracking-b", "box": [74, 423, 325, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "912-product-out-of-stock", "box": [769, 801, 268, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "918-profile-saved", "box": [42, 2196, 899, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "919-profile-save-failed", "box": [42, 2196, 899, 63], "img_size": [1079, 2339]}
   ],
   "settings_no_app": [
     {"shot": "translate/1.png", "preview": "90-search-initial-prompt", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}

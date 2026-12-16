@@ -82,6 +82,7 @@
     <!-- Long-press 1 with no carrier voicemail pilot stored (issue #899). -->
     <string name="no_voicemail_number">No voicemail number set on this SIM</string>
     <!-- TalkBack action label for long-pressing the 1 key (issue #899). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="call_voicemail">Call voicemail</string>
     <!-- ConversationComposeRow input hint. "message" here is the input hint noun, not a notification. -->
     <string name="message_hint">Message</string>
@@ -396,18 +397,25 @@
     <!-- ConversationComposeRow send action. -->
     <string name="send_message">Send message</string>
     <!-- SelectedAttachmentPreview action. "remove" here means detach the attachment, not move house. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="remove_attachment">Remove attachment</string>
     <!-- ConversationActions/DialPad action. "call" here means phone the person (verb), not shout. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="call_action">Call</string>
     <!-- ConversationActions action. "video call" here means a live camera call, not a recorded clip. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="video_call_action">Video call</string>
     <!-- ConversationActions menu. "archive" here means hide/store the conversation away, not a paper archive. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="archive_conversation">Archive conversation</string>
     <!-- DialPad action. "paste" here means insert clipboard text, not glue. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="paste_phone_number">Paste phone number</string>
     <!-- DialPad key action. "backspace" here means delete the previous dial digit, not move a vehicle back. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="backspace">Backspace</string>
     <!-- CallLogsContent action. "call" here means phone the person (verb), not shout. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="call_back">Call <xliff:g id="contact" example="Alice">%1$s</xliff:g></string>
     <!-- MessageStatusTicks status. "sent" here means the message was transmitted, not dispatched a person. -->
     <string name="message_status_sent">Sent</string>
@@ -416,6 +424,7 @@
     <!-- MessageStatusTicks status. "read" here means seen by the recipient (pronounced "red"), not currently reading. -->
     <string name="message_status_read">Read</string>
     <!-- MessageStatusTicks status. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="message_status_failed">Failed to send</string>
     <!-- VoicemailPlayer control. -->
     <string name="play_voicemail">Play voicemail</string>
@@ -428,6 +437,7 @@
     <!-- ConversationScreen picker error. -->
     <string name="picker_unavailable">No app available to open picker</string>
     <!-- UnreadBadge description (R.plurals.unread_messages). -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="unread_messages">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> unread message</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> unread messages</item>

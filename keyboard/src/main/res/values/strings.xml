@@ -61,7 +61,8 @@
     <!-- Status text in setup screen: this keyboard is selected as the currently active keyboard in the system picker. -->
     <string name="status_selected">Selected as active keyboard</string>
     <!-- Accessibility label for the long-press action on the enter key that starts voice dictation; speaking to type, not a voice call. -->
-    <string name="voice_input">Voice input</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="voice_input">Start voice input</string>
     <!-- Status in the voice strip above the keys while the microphone is recording speech: listening for the user to speak. -->
     <string name="voice_listening">Listening…</string>
     <!-- Status in the voice strip after recording stops while speech is being converted into text to insert. -->
@@ -83,38 +84,53 @@
     <!-- Generic error in the voice strip when voice dictation fails for an unspecified reason. -->
     <string name="voice_failed">Voice input failed</string>
     <!-- Accessibility label for the space bar key; 'Space' is the key that inserts a blank, not outer space or room. -->
-    <string name="key_space">Space</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="key_space">Insert space</string>
     <!-- Accessibility state label for the shift key when shift is off, so the next letter will be lowercase. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_shift_off">Shift off</string>
     <!-- Accessibility state label for the shift key when shift is on for one letter, so the next letter will be uppercase. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_shift_on">Shift on</string>
     <!-- Accessibility state label for the shift key in caps lock, so all following letters will be uppercase until turned off. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_caps_lock">Caps lock</string>
     <!-- Enter-key label when the field's action is Done: finish editing/confirm the text, shown on the keyboard enter key. -->
     <string name="enter_action_done">Done</string>
     <!-- Enter-key label when the field's action is Go: proceed to the entered address/query, shown on the keyboard enter key. -->
     <string name="enter_action_go">Go</string>
     <!-- Accessibility/button label to open this keyboard's clipboard page (saved copied clips), not the system clipboard settings. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="open_clipboard">Clipboard</string>
     <!-- Button label to paste (insert) the chosen saved clip into the text field; verb, inserting a clip, not gluing. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="paste_clip">Paste</string>
     <!-- Button/accessibility label to delete the chosen saved clip from clipboard history; removes that clip, not the typed text. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="delete_clip">Delete clip</string>
     <!-- Button/accessibility label to reveal the hidden content of a clip marked sensitive (for example from a password field). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="show_sensitive_clip">Show sensitive clip</string>
     <!-- Button/accessibility label to hide again the revealed content of a clip marked sensitive. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="hide_sensitive_clip">Hide sensitive clip</string>
     <!-- Accessibility label for the button in the voice strip that stops recording and proceeds to transcription. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="voice_stop">Stop voice input</string>
     <!-- Accessibility label for the button in the voice strip that cancels and closes voice input without inserting text. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="voice_dismiss">Dismiss voice input</string>
     <!-- Accessibility label for the button in the voice strip that opens system settings to grant the microphone permission. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="voice_open_settings">Open microphone settings</string>
     <!-- Accessibility label for the button that closes emoji search and returns to the normal emoji/keyboard page. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="close_emoji_search">Close emoji search</string>
     <!-- Accessibility state description in setup for an enabled/selected status row whose condition is true: active. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="status_active">Active</string>
     <!-- Accessibility state description in setup for an enabled/selected status row whose condition is false: not active. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="status_inactive">Not active</string>
     <!-- Placeholder text in the emoji search bar when no query is typed yet; search verb for finding an emoji, not web search. -->
     <string name="search">Search</string>

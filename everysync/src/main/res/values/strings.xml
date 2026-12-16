@@ -24,6 +24,7 @@
     <string name="never_synced">Never synced</string>
 
     <!-- AccountsScreen: TalkBack description for syncing one account. Sync=verb, reconcile/copy its data; {account}=account name. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="sync_account_description">Sync <xliff:g id="account" example="Personal vaults">%1$s</xliff:g></string>
 
     <!-- AccountDetailPlaceholder: wide-screen empty detail-pane prompt to pick an account for sync settings and vaults. -->
@@ -87,6 +88,7 @@
     <string name="vault_share">Share</string>
 
     <!-- VaultSharingSection VaultRow: TalkBack label to refresh one vault; {vault}=vault title. Vault=encrypted container. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="vault_refresh_description">Refresh <xliff:g id="vault" example="Family contacts">%1$s</xliff:g></string>
 
     <!-- VaultSharingSection VaultRow: TalkBack label to share one vault; {vault}=vault title. Share=grant vault access. -->

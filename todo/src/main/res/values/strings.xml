@@ -23,6 +23,7 @@
     <!-- QuickAddBar and watch quick-add input placeholder; imperative verb phrase: type a new task. -->
     <string name="add_task_hint">Add a task</string>
     <!-- QuickAddBar: content description of the submit button. Verb phrase. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="add_task">Add task</string>
 
     <!-- Smart view title: tasks not in any list. Noun. -->
@@ -159,19 +160,25 @@
     <string name="select_all">Select all</string>
 
     <!-- Accessibility state on a task row; adjective: this task is finished (announced to screen readers). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="state_completed">Completed</string>
     <!-- Accessibility state on a task row; adjective phrase: this task is still open (announced to screen readers). -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="state_not_completed">Not completed</string>
     <!-- Accessibility action: mark the task done. Verb phrase. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_mark_done">Mark done</string>
     <!-- Accessibility action: reopen a done task. Verb phrase. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_mark_not_done">Mark not done</string>
     <!-- Accessibility action: move the task one place up. Verb phrase. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (not visually rendered) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_move_up">Move up</string>
     <!-- Accessibility action: move the task one place down. Verb phrase. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only CustomAccessibilityAction label (not visually rendered) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_move_down">Move down</string>
 
     <!-- Repeat label: every N days. -->
@@ -499,36 +506,51 @@
     <string name="new_task">New task</string>
     <!-- Accessibility long-press action on a task row; verb: select this task for multi-select (not choose in general). -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onLongClickLabel (not visually rendered) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_select">Select</string>
     <!-- Accessibility state for an expanded collapsible section. Adjective. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="state_expanded">Expanded</string>
     <!-- Accessibility state for a collapsed collapsible section. Adjective. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription (not visually rendered) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="state_collapsed">Collapsed</string>
     <!-- Accessibility content description for the task drag-to-reorder handle. Verb phrase. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_drag_reorder">Reorder task</string>
     <!-- Accessibility progress description for the subtask completion bar. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="subtask_progress_description"><xliff:g id="done" example="2">%1$d</xliff:g> of <xliff:g id="total" example="5">%2$d</xliff:g> subtasks completed</string>
     <!-- Accessibility label for moving a list section upward. Verb phrase. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="move_section_up">Move section up</string>
     <!-- Accessibility label for removing a list section. Verb phrase. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="remove_section">Remove section</string>
     <!-- Accessibility name for list color swatch: red. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="list_color_red">Red</string>
     <!-- Accessibility name for list color swatch: orange. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="list_color_orange">Orange</string>
     <!-- Accessibility name for list color swatch: yellow. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="list_color_yellow">Yellow</string>
     <!-- Accessibility name for list color swatch: green. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="list_color_green">Green</string>
     <!-- Accessibility name for list color swatch: teal. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="list_color_teal">Teal</string>
     <!-- Accessibility name for list color swatch: blue. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="list_color_blue">Blue</string>
     <!-- Accessibility name for list color swatch: purple. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="list_color_purple">Purple</string>
     <!-- Accessibility name for list color swatch: brown. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="list_color_brown">Brown</string>
     <!-- Dialog dismiss button (delete, list, picker and editor dialogs); verb: abandon without applying changes. -->
     <string name="cancel">Cancel</string>

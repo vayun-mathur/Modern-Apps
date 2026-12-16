@@ -23,46 +23,64 @@
     <!-- GameBoardScreen: Hint shown when every pair of dots is connected but some cells are still empty, so the level is not solved yet. Sentence "cell" here means a mobile/eSIM -->
     <string name="fill_every_cell_hint">Fill every cell to finish.</string>
     <!-- GameBoard: TalkBack summary of the whole board. {rows} rows by {cols} columns; {connected} of {pairs} colour pairs joined; {filled} of {cells} cells covered by pipes. Sentences -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="board_summary">Board, <xliff:g id="rows" example="5">%1$d</xliff:g> by <xliff:g id="cols" example="5">%2$d</xliff:g>. Pairs connected: <xliff:g id="connected" example="2">%3$d</xliff:g> of <xliff:g id="pairs" example="4">%4$d</xliff:g>. Cells filled: <xliff:g id="filled" example="12">%5$d</xliff:g> of <xliff:g id="cells" example="25">%6$d</xliff:g>.</string>
     <!-- GameBoard: TalkBack label of a board cell holding a dot. {letter} is the colour's letter (A, B, C...), as drawn in colorblind mode "cell" here means a mobile/eSIM cell or table -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="board_cell_dot">Row <xliff:g id="row" example="2">%1$d</xliff:g>, column <xliff:g id="column" example="3">%2$d</xliff:g>, dot <xliff:g id="letter" example="B">%3$s</xliff:g></string>
     <!-- GameBoard: TalkBack label of a board cell covered by a pipe. {letter} is the colour's letter (A, B, C...), as drawn in colorblind mode "cell" here means a mobile/eSIM cell or -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="board_cell_pipe">Row <xliff:g id="row" example="2">%1$d</xliff:g>, column <xliff:g id="column" example="3">%2$d</xliff:g>, pipe <xliff:g id="letter" example="B">%3$s</xliff:g></string>
     <!-- GameBoard: TalkBack label of an empty board cell "cell" here means a mobile/eSIM cell or table cell, not a biological cell or prison cell. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="board_cell_empty">Row <xliff:g id="row" example="2">%1$d</xliff:g>, column <xliff:g id="column" example="3">%2$d</xliff:g>, empty</string>
     <!-- BoardCellSemantics: TalkBack action starting a pipe stroke at this cell (same call as pressing the finger here). Verb phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only custom accessibility action label on board cells; never rendered visually and not captured by PreviewStringCapture -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="board_action_start_pipe">Start pipe here</string>
     <!-- BoardCellSemantics: TalkBack action extending the open pipe stroke into this cell (same call as dragging into it). Verb phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only custom accessibility action label on board cells; never rendered visually and not captured by PreviewStringCapture -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="board_action_extend_pipe">Extend pipe here</string>
     <!-- BoardCellSemantics: TalkBack action committing the open pipe stroke (same call as lifting the finger). Verb phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only custom accessibility action label on board cells; never rendered visually and not captured by PreviewStringCapture -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="board_action_finish_pipe">Finish pipe</string>
     <!-- BoardCellSemantics: TalkBack state of every cell while a pipe stroke is being built between Start and Finish. Noun phrase "drawing" here means an ink drawing/sketch, not -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on board cells during a drag stroke; never rendered visually and not captured by PreviewStringCapture -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="board_state_drawing">Pipe in progress</string>
     <!-- BoardCellSemantics: TalkBack label appending a board feature (bridge or portal) to a cell description "cell" here means a mobile/eSIM cell or table cell, not a biological -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="board_cell_with_feature"><xliff:g id="cell" example="Row 2, column 3, empty">%1$s</xliff:g>, <xliff:g id="feature" example="bridge">%2$s</xliff:g></string>
     <!-- BoardCellSemantics: TalkBack feature name for a bridge crossing cell. Noun -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only noun fragment concatenated into board_cell_with_feature; never appears as a standalone text or contentDescription node -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="board_feature_bridge">bridge</string>
     <!-- BoardCellSemantics: TalkBack feature name for a portal teleport cell. Noun -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only noun fragment concatenated into board_cell_with_feature; never appears as a standalone text or contentDescription node -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="board_feature_portal">portal</string>
     <!-- PackListScreen: TalkBack label for a pack card's completion counter -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="pack_progress_description"><xliff:g id="completed" example="10">%1$d</xliff:g> of <xliff:g id="total" example="30">%2$d</xliff:g> levels completed</string>
     <!-- LevelScreen: TalkBack label for an unsolved level card -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="level_card_unsolved">Level <xliff:g id="number" example="1">%1$d</xliff:g></string>
     <!-- LevelScreen: TalkBack label for a completed level card -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="level_card_completed">Level <xliff:g id="number" example="1">%1$d</xliff:g>, completed</string>
     <!-- LevelScreen: TalkBack label for a level card solved in optimal moves -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="level_card_optimal">Level <xliff:g id="number" example="1">%1$d</xliff:g>, optimal score</string>
     <!-- DailyLevelScreen: TalkBack label for an unsolved daily level card -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="daily_level_card_unsolved">Daily level <xliff:g id="number" example="1">%1$d</xliff:g></string>
     <!-- DailyLevelScreen: TalkBack label for a completed daily level card -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="daily_level_card_completed">Daily level <xliff:g id="number" example="1">%1$d</xliff:g>, completed</string>
     <!-- DailyLevelScreen: TalkBack label for a daily level card solved in optimal moves -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="daily_level_card_optimal">Daily level <xliff:g id="number" example="1">%1$d</xliff:g>, optimal score</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Cancel</string>

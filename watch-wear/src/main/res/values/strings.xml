@@ -30,8 +30,10 @@
     <!-- Status row per registered app: name, message count, data count. msg is abbreviated; keep compact visual form. -->
     <string name="app_traffic"><xliff:g id="app_name" example="Contacts">%1$s</xliff:g> · <xliff:g id="message_count" example="12">%2$d</xliff:g> msg, <xliff:g id="data_count" example="4">%3$d</xliff:g> data</string>
     <!-- Spoken content description for app_traffic. Full words for accessibility; same counts as app_traffic. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="app_traffic_cd"><xliff:g id="app_name" example="Contacts">%1$s</xliff:g>, <xliff:g id="message_count" example="12">%2$d</xliff:g> messages, <xliff:g id="data_count" example="4">%3$d</xliff:g> data items</string>
     <!-- Loading screen label under the app title. Loading: data/service loading in progress, noun/gerund state. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="loading">Loading</string>
     <!-- Title of foreground-service notification for the phone link in ConduitService. Link: connection, not hyperlink. -->
     <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification title and notification channel name in ConduitService (non-Compose OS notification). -->
@@ -67,11 +69,13 @@
     <!-- Visible volume readout in media screen: current/max level numbers. -->
     <string name="media_volume">Volume <xliff:g id="current_volume" example="8">%1$d</xliff:g>/<xliff:g id="max_volume" example="15">%2$d</xliff:g></string>
     <!-- Spoken content description for media_volume. Volume: loudness level, not book/storage volume. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="media_volume_cd">Volume <xliff:g id="current_volume" example="8">%1$d</xliff:g> of <xliff:g id="max_volume" example="15">%2$d</xliff:g></string>
     <!-- Visible playback progress in media screen: elapsed/total time texts. -->
     <string name="media_progress"><xliff:g id="elapsed" example="01:15">%1$s</xliff:g> / <xliff:g id="duration" example="03:40">%2$s</xliff:g></string>
     <!-- Spoken content description for media_progress. Position: elapsed playback position, not location. -->
-    <string name="media_progress_cd">Position <xliff:g id="elapsed" example="01:15">%1$s</xliff:g> of <xliff:g id="duration" example="03:40">%2$s</xliff:g></string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="media_progress_cd">Playback position <xliff:g id="elapsed" example="01:15">%1$s</xliff:g> of <xliff:g id="duration" example="03:40">%2$s</xliff:g></string>
     <!-- Section/button label in media screen for other media sessions. Players: media player apps/sessions, not people. -->
     <string name="media_other_players">Other players</string>
     <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Analog: hands dial, not an analog signal. -->

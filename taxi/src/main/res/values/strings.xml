@@ -200,8 +200,10 @@
 
     <!-- Accessibility & error messages -->
     <!-- RideInputs action: use the device's current GPS location as the pickup point. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="use_current_location">Use current location</string>
     <!-- RideInputs accessibility/action label: remove the entered destination text. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="clear_destination">Clear destination</string>
     <!-- RideScreen messenger error: no app/browser can open the provider booking link. -->
     <string name="booking_open_failed">No app or browser available to open booking link</string>

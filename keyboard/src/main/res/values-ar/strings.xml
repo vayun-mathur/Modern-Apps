@@ -26,7 +26,6 @@
     <string name="setting_clipboard_history">سجل الحافظة</string>
     <string name="status_enabled">تم التمكين في إعدادات النظام</string>
     <string name="status_selected">تم التحديد كـ لوحة مفاتيح نشطة</string>
-    <string name="voice_input">الإدخال الصوتي</string>
     <string name="voice_listening">جارٍ الاستماع…</string>
     <string name="voice_transcribing">جارٍ التحويل لنص…</string>
     <string name="voice_unavailable">لا تطبيق تعرف على الكلام مُثبت</string>

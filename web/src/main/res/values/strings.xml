@@ -280,28 +280,38 @@
     <!-- Error message: could not remove installed app (PWA). -->
     <string name="pwa_remove_failed">Could not remove app</string>
     <!-- Accessibility label for the address/URL bar (omnibox). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="address_bar">Address bar</string>
     <!-- Accessibility label: Address bar with current URL {url}. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="address_bar_with_url">Address bar: <xliff:g id="url" example="https://example.com">%1$s</xliff:g></string>
     <!-- Accessibility label for button that opens the tab switcher; tab = browser tab. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="tab_switcher_open">Switch tabs</string>
     <!-- Plural accessibility description: {tab_count} open browser tabs, switch tabs; tab = browser tab. -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="tab_switcher_desc">
         <item quantity="one">1 open tab, switch tabs</item>
         <item quantity="other"><xliff:g id="tab_count" example="5">%1$d</xliff:g> open tabs, switch tabs</item>
     </plurals>
     <!-- Accessibility label: close browser tab named {tab_title}; tab = browser tab. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="close_tab_named">Close tab <xliff:g id="tab_title" example="News">%1$s</xliff:g></string>
     <!-- Accessibility/state label for the currently active browser tab. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.StateDescription on TabTile, not visible text or ContentDescription -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="active_tab">Active tab</string>
     <!-- Button in omnibox editor: clear/erase the typed address text; clear = delete text, not browsing data. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="clear_address">Clear address</string>
     <!-- Button: close the address-bar editor/omnibox. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="close_address_bar">Close address bar</string>
     <!-- Site data action: clear/erase stored data for site {site_host}; clear = erase data. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="clear_site_data_for">Clear data for <xliff:g id="site_host" example="example.com">%1$s</xliff:g></string>
     <!-- Accessibility/action label: remove installed app {app_name} (PWA). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="remove_installed_app">Remove <xliff:g id="app_name" example="Example App">%1$s</xliff:g></string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <!-- Generic Add button (install app dialog, bookmark folder flows): add the item, not add an address. -->

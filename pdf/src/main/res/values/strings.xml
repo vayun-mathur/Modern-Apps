@@ -100,6 +100,7 @@
     <!-- Drawing tool menu: "B\u00e9zier curve" here means a curved line annotation, not text on a path. -->
     <string name="tool_bezier">Bézier curve</string>
     <!-- Viewer search toggle description: match letter case exactly when enabled. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="case_sensitive_search">Case-sensitive search</string>
     <!-- Viewer search button: go to the previous matching text result in the document. -->
     <string name="previous_match">Previous match</string>
@@ -110,6 +111,7 @@
     <!-- Viewer search status: {current} is the current match number and {total} is the total number of matches. -->
     <string name="search_match_position">Match <xliff:g id="current" example="1">%1$d</xliff:g> of <xliff:g id="total" example="5">%2$d</xliff:g></string>
     <!-- Viewer/page scrubber status: {current} is the current page number and {total} is the total page count. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="page_indicator">Page <xliff:g id="current" example="1">%1$d</xliff:g> of <xliff:g id="total" example="10">%2$d</xliff:g></string>
     <!-- Viewer toolbar: "Edit PDF" here means enter annotation/edit mode, not edit the PDF as a word document. -->
     <string name="enter_edit_mode">Edit PDF</string>
@@ -142,10 +144,12 @@
     <!-- Capture screen button/menu: scan options such as filter choice and OCR. -->
     <string name="scan_options">Scan options</string>
     <!-- Camera preview button: "Take photo" here means capture the camera frame as a scan page, not open the gallery. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="capture_photo">Take photo</string>
     <!-- Capture screen button: photograph another page and add it to the current scan. -->
     <string name="capture_add_page">Capture new page</string>
     <!-- Capture thumbnail label: {number} is the captured page number in scan order. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="captured_page_number">Captured page <xliff:g id="number" example="1">%1$d</xliff:g></string>
     <!-- Camera preview error shown when the camera is unavailable or cannot start. -->
     <string name="camera_error">Camera unavailable</string>
@@ -154,16 +158,22 @@
     <!-- Crop screen error shown when the captured or chosen image cannot be loaded. -->
     <string name="crop_load_error">Couldn\'t load image</string>
     <!-- Crop overlay accessibility label: draggable top-left crop corner handle. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="crop_corner_top_left">Top-left crop handle</string>
     <!-- Crop overlay accessibility label: draggable top-right crop corner handle. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="crop_corner_top_right">Top-right crop handle</string>
     <!-- Crop overlay accessibility label: draggable bottom-right crop corner handle. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="crop_corner_bottom_right">Bottom-right crop handle</string>
     <!-- Crop overlay accessibility label: draggable bottom-left crop corner handle. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="crop_corner_bottom_left">Bottom-left crop handle</string>
     <!-- Cut & Glue add button description: opens a menu to add a PDF or image as a page. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="append_page_menu">Add PDF or image</string>
     <!-- Cut & Glue page action: remove page {number} from the assembled document. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="remove_page_number">Remove page <xliff:g id="number" example="1">%1$d</xliff:g></string>
     <!-- Cut & Glue error shown when appending another PDF fails. -->
     <string name="append_pdf_error">Couldn\'t append PDF</string>

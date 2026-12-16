@@ -71,8 +71,13 @@ fun K2HomePage(
             averageStars(content.skillIdsOf(ex), progress) < EducationViewModel.MAX_STARS
         } ?: lessons.firstOrNull()
 
-    LaunchedEffect(nextLesson?.id) {
-        val greeting = if (l.name.isBlank()) "Let's learn." else "Hi ${l.name}! Let's learn."
+    val greeting =
+        if (l.name.isBlank()) {
+            stringResource(R.string.tts_k2_greeting_default)
+        } else {
+            stringResource(R.string.tts_k2_greeting_named, l.name)
+        }
+    LaunchedEffect(nextLesson?.id, greeting) {
         narrator?.speak("$greeting ${nextLesson?.title.orEmpty()}".trim())
     }
 

@@ -35,14 +35,18 @@
     <string name="try_again">Try Again</string>
 
     <!-- NonogramBoard: Content description of a cell; TalkBack reads its state after it. {row} = row number starting at 1, e.g. 4. {column} = column number starting at 1, e.g. 6 -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_cell_position">Row <xliff:g id="row" example="4">%1$d</xliff:g>, column <xliff:g id="column" example="6">%2$d</xliff:g></string>
     <!-- NonogramBoard: TalkBack action that fills a cell as part of the picture. Verb, imperative -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_fill">Fill</string>
     <!-- NonogramBoard: TalkBack action that marks a cell as empty with an X. Verb phrase, imperative -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics onClick/onLongClick action label on board cells, never rendered visually -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_cross">Cross out</string>
     <!-- NonogramBoard: TalkBack action that removes the player's own X from a cell. Verb phrase, imperative -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics onClick/onLongClick action label on board cells, never rendered visually -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="action_uncross">Remove cross</string>
     <!-- NonogramBoard: Cell state, painted as part of the picture. Verb past participle -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription on board cells, never rendered visually -->
@@ -57,11 +61,14 @@
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription on board cells, never rendered visually -->
     <string name="cd_blank">Blank</string>
     <!-- BoardClues: TalkBack description for one clue digit in a row. {row} = 1-based row number, {clue} = clue value -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_row_clue">Row <xliff:g id="row" example="2">%1$d</xliff:g> clue: <xliff:g id="clue" example="3">%2$d</xliff:g></string>
     <!-- BoardClues: TalkBack description for one clue digit in a column. {column} = 1-based column number, {clue} = clue value -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_col_clue">Column <xliff:g id="column" example="4">%1$d</xliff:g> clue: <xliff:g id="clue" example="2">%2$d</xliff:g></string>
     <!-- BoardClues: TalkBack state for a clue whose run is already satisfied. Adjective -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription on satisfied board clues, never rendered visually -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_clue_completed">Completed</string>
     <!-- NonogramBoard: TalkBack action on the zoomed board corner to return to 1x zoom. Verb phrase -->
     <string name="cd_reset_zoom">Reset board zoom</string>

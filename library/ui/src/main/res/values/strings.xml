@@ -50,6 +50,7 @@
     <!-- Shared library: UI – AchievementNotification: Banner title shown when achievement unlocked, auto-dismiss ~4s, tap or swipe up to dismiss; label above achievement name -->
     <string name="achievement_unlocked">Achievement Unlocked!</string>
     <!-- Shared library: UI – EditorFormatter: Accessibility content description for link toolbar icon button, not visible text. Active when cursor on link -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_link">Link</string>
     <!-- Shared library: UI - dialogs/pickers (BackupButtons, EditorLink, Date/TimePicker): abandon the pending action without applying it; not Undo. Verb -->
     <string name="cancel">Cancel</string>
@@ -146,6 +147,7 @@
     <!-- Shared across every app. Restarts the current game or round. Verb, keep short. -->
     <string name="restart">Restart</string>
     <!-- Shared across every app. Dismisses a dialog or banner. Verb, keep short. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="dismiss">Dismiss</string>
     <!-- Shared across every app. Selects every item. Determiner. -->
     <string name="all">All</string>
@@ -216,6 +218,7 @@
     <string name="share_vault_device_copied">Device ID copied</string>
 
     <!-- Shared library: UI - HeartsRow: content description of the attempts left on the current board. {count} = hearts remaining, e.g. 2 -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="game_hearts_left">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> heart left</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> hearts left</item>
@@ -242,11 +245,13 @@
     <!-- Shared library: UI - MovesBox: fewest moves vs par (optimal count), e.g. Best 12 · Par 10. {best} = best or a dash if unfinished; {par} = par. Keep short -->
     <string name="game_moves_best_par">Best <xliff:g id="best" example="12">%1$s</xliff:g> · Par <xliff:g id="par" example="10">%2$d</xliff:g></string>
     <!-- Shared library: UI - MovesBox: what TalkBack reads for the best/par line; the quantity follows the best move count. {best} = best move count, {par} = par (optimal move count) -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="game_moves_best_par_description">
         <item quantity="one">Best <xliff:g id="best" example="1">%1$d</xliff:g> move, par <xliff:g id="par" example="10">%2$d</xliff:g></item>
         <item quantity="other">Best <xliff:g id="best" example="12">%1$d</xliff:g> moves, par <xliff:g id="par" example="10">%2$d</xliff:g></item>
     </plurals>
     <!-- Shared library: UI - MovesBox: what TalkBack reads for the best/par line before the level has ever been finished. {par} = par (optimal move count) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="game_moves_no_best_par_description">No best yet, par <xliff:g id="par" example="10">%1$d</xliff:g></string>
     <!-- Shared library: UI - LevelPickerBox: shown under the level number once that level has been finished. Verb past participle -->
     <string name="game_completed">Completed</string>
@@ -375,5 +380,6 @@
     <!-- Shared library: UI - StateScreens/ErrorState: small correlation id under an error, quoted in reports to find the log line. {error_id} = 8-char hex id, e.g. 3f9a1c07 -->
     <string name="error_id_format">Error ID: <xliff:g id="error_id" example="3f9a1c07">%1$s</xliff:g></string>
     <!-- Shared library: UI - SettingsPage/ColorChoice: TalkBack content description for a colour swatch option. {title} = setting title, {index} = 1-based option index -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="color_choice_option_description"><xliff:g id="title" example="Accent color">%1$s</xliff:g>, option <xliff:g id="index" example="1">%2$d</xliff:g></string>
 </resources>

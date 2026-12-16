@@ -24,7 +24,6 @@
     <string name="grant_audio_permissions">Luba helifailide kasutamine</string>
     <string name="grant_storage_permissions">Luba andmeruumi kasutamine</string>
     <string name="content_desc_album_art">Kaanepildid</string>
-    <string name="content_desc_album_art_grid">Kaanepiltide ruudustikuvaade</string>
     <string name="go_to_source">Ava <xliff:g id="source" example="Kõik lood">%1$s</xliff:g></string>
     <string name="dialog_delete_playlist">Kustuta esitusloend</string>
     <string name="dialog_delete_playlist_confirm">Kas kustutad esitusloendi \"<xliff:g id="playlist_name" example="Minu lemmiklood">%1$s</xliff:g>\"? Seda tegevust ei saa tagasi pöörata.</string>

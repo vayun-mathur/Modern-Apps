@@ -138,34 +138,34 @@
     {"shot": "translate/17.png", "preview": "93-snackbar-copied", "box": [84, 1997, 911, 53], "img_size": [1079, 2339]}
   ],
   "enrollment_done": [
-    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 483, 817, 63], "img_size": [1079, 903]}
+    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 546, 817, 63], "img_size": [1079, 966]}
   ],
   "enrollment_failed": [
-    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 546, 966, 63], "img_size": [1079, 903]}
+    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 609, 966, 63], "img_size": [1079, 966]}
   ],
   "enrollment_finish": [
-    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 798, 102, 63], "img_size": [1079, 903]}
+    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 861, 102, 63], "img_size": [1079, 966]}
   ],
   "enrollment_instructions": [
-    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 105, 995, 189], "img_size": [1079, 903]}
+    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 168, 995, 189], "img_size": [1079, 966]}
   ],
   "enrollment_listening": [
-    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 357, 607, 63], "img_size": [1079, 903]}
+    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 420, 607, 63], "img_size": [1079, 966]}
   ],
   "enrollment_mic_denied": [
-    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 609, 995, 126], "img_size": [1079, 903]}
+    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 672, 995, 126], "img_size": [1079, 966]}
   ],
   "enrollment_progress": [
-    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 294, 327, 63], "img_size": [1079, 903]}
+    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 357, 327, 63], "img_size": [1079, 966]}
   ],
   "enrollment_record": [
-    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 735, 140, 63], "img_size": [1079, 903]}
+    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 798, 140, 63], "img_size": [1079, 966]}
   ],
   "enrollment_storing": [
-    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 420, 520, 63], "img_size": [1079, 903]}
+    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 483, 520, 63], "img_size": [1079, 966]}
   ],
   "enrollment_title": [
-    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 42, 337, 63], "img_size": [1079, 903]}
+    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 105, 337, 63], "img_size": [1079, 966]}
   ],
   "error_ai_engine_failed": [
     {"shot": "translate/14.png", "preview": "921-wear-engine-failed", "box": [127, 125, 201, 33], "img_size": [454, 454]}
@@ -283,7 +283,8 @@
     {"shot": "translate/12.png", "preview": "91-chat-media-errors", "box": [742, 242, 263, 63], "img_size": [1079, 2339]}
   ],
   "wake_word_enroll": [
-    {"shot": "translate/5.png", "preview": "913-settings-wake-enrollment", "box": [74, 1662, 359, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/5.png", "preview": "913-settings-wake-enrollment", "box": [74, 1662, 359, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "922-enrollment", "box": [42, 42, 432, 63], "img_size": [1079, 966]}
   ],
   "wake_word_state_disabled": [
     {"shot": "phone/3.png", "preview": "3-settings-page", "box": [42, 2266, 47, 42], "img_size": [1079, 2339]}

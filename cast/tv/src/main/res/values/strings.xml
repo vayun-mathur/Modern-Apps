@@ -42,24 +42,30 @@
     <!-- TransportOverlay remote-key hint; OK/Play/Pause/Seek/Volume are TV-remote actions, seek = move within media, not search. -->
     <string name="tv_transport_hint">OK Play/Pause · ◀ ▶ Seek · ▲ ▼ Volume</string>
     <!-- TransportOverlay previous-button accessibility label; previous track = preceding song/episode in playback, track = media item. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="tv_transport_previous">Previous track</string>
     <!-- TransportOverlay play-button label when paused; play = resume media playback, not a theatre play. -->
     <string name="tv_transport_play">Play</string>
     <!-- TransportOverlay pause-button label when playing; pause = suspend media playback temporarily. -->
     <string name="tv_transport_pause">Pause</string>
     <!-- TransportOverlay next-button accessibility label; next track = following song/episode in playback, track = media item. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="tv_transport_next">Next track</string>
     <!-- NowPlaying/TransportOverlay seek-bar description; {elapsed_time} = elapsed time, {total_duration} = total duration, of = progress within media. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="tv_transport_seek_progress"><xliff:g id="elapsed_time" example="1:24">%1$s</xliff:g> of <xliff:g id="total_duration" example="4:30">%2$s</xliff:g></string>
     <!-- PairingScreen accessibility description for the spoken code; {pairing_code} = pairing code digits read aloud by TalkBack. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="tv_pairing_code_description">Pairing code <xliff:g id="pairing_code" example="482 915">%1$s</xliff:g></string>
     <!-- ReadyScreen accessibility description merging a how-to step; {step_number} = step number, {step_title} = that step's title text. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="tv_howto_step_description">Step <xliff:g id="step_number" example="1">%1$s</xliff:g>: <xliff:g id="step_title" example="Open Cast on the same Wi-Fi">%2$s</xliff:g></string>
     <!-- Toast-style message in ReceiverContent when no TV settings screen can open; could not open = settings intent failed. -->
     <string name="tv_settings_unavailable">Could not open TV settings</string>
     <!-- NowPlaying placeholder when audio plays with no image; no cover art = no album artwork image, art = album cover image. -->
     <string name="tv_now_playing_no_artwork">No cover art</string>
     <!-- NowPlaying artwork image accessibility label; cover art = album/track artwork image, not a protective cover. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="tv_now_playing_artwork">Cover art</string>
     <!-- NowPlaying status when playback is paused; paused = media playback suspended, shown on the now-playing screen. -->
     <string name="tv_now_playing_paused">Paused</string>

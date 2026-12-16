@@ -133,10 +133,8 @@
     <string name="sans">Sans</string>
     <string name="serif">Serif</string>
     <string name="monospace">Monospace</string>
-    <string name="alignment">Alignement</string>
     <string name="blockquote">Citation</string>
     <string name="inline_code">Code en ligne</string>
-    <string name="horizontal_rule">Ligne horizontale</string>
     <string name="text_color">Couleur du texte</string>
     <string name="highlight">Surlignage</string>
     <string name="font_size">Taille de la police</string>

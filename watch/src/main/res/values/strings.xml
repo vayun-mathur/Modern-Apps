@@ -44,6 +44,7 @@
     <!-- Compact per-app traffic card: Msgs/Data/Streams counts with up/down arrows; arrows are sent/received, not scrolling. -->
     <string name="traffic">Msgs <xliff:g id="messages_sent" example="12">%1$d</xliff:g>↑ <xliff:g id="messages_received" example="8">%2$d</xliff:g>↓ · Data <xliff:g id="data_sent" example="4">%3$d</xliff:g>↑ <xliff:g id="data_received" example="6">%4$d</xliff:g>↓ · Streams <xliff:g id="streams_sent" example="1">%5$d</xliff:g>↑ <xliff:g id="streams_received" example="2">%6$d</xliff:g>↓</string>
     <!-- Spoken/accessibility version of traffic card; %1-6$d are messages/data/streams sent then received counts. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="traffic_content_description">Messages: <xliff:g id="messages_sent" example="12">%1$d</xliff:g> sent, <xliff:g id="messages_received" example="8">%2$d</xliff:g> received. Data: <xliff:g id="data_sent" example="4">%3$d</xliff:g> sent, <xliff:g id="data_received" example="6">%4$d</xliff:g> received. Streams: <xliff:g id="streams_sent" example="1">%5$d</xliff:g> sent, <xliff:g id="streams_received" example="2">%6$d</xliff:g> received.</string>
     <!-- Screen title and status-screen button for remotely controlling phone media from the wristwatch. -->
     <string name="media_controls">Media controls</string>
@@ -84,8 +85,10 @@
     <!-- Snackbar from WatchFacesBridge when a face request could not be sent to the wristwatch. -->
     <string name="face_send_failed">Could not send request to watch</string>
     <!-- Accessibility label '{face_name} watch face preview' where {face_name} is the dial name; preview image of a wristwatch face. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="face_preview_content_description"><xliff:g id="face_name" example="Classic">%1$s</xliff:g> watch face preview</string>
     <!-- Accessibility label '{action}: {face_name}' for a face-card action where {action} is action text and {face_name} is dial name. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="face_action_content_description"><xliff:g id="action" example="Apply">%1$s</xliff:g>: <xliff:g id="face_name" example="Classic">%2$s</xliff:g></string>
     <!-- Banner/snackbar when the wristwatch is not connected, so faces cannot sync or change; watch is the device. -->
     <string name="faces_watch_disconnected">Watch not connected</string>

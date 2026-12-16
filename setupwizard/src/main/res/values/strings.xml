@@ -96,6 +96,7 @@
     <string name="oem_unlock_countdown_ready">Countdown complete. Accept the risks to continue.</string>
     <!-- WelcomeScreen accessibility row click label (spoken action); open the setup-time assistive settings. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel spoken action only, never rendered as visible text -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="open_accessibility_settings">Open accessibility settings</string>
     <!-- MigrationStep messenger error when the backup restore handler cannot be launched on this device. -->
     <string name="restore_unavailable">Backup restore isn\'t available on this device.</string>

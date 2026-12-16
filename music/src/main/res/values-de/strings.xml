@@ -25,7 +25,6 @@
     <string name="grant_audio_permissions">Erlaube Audio Medien Berechtigung</string>
     <string name="grant_storage_permissions">Erlaube Speicher Berechtigung</string>
     <string name="content_desc_album_art">Album Cover</string>
-    <string name="content_desc_album_art_grid">Album Cover Raster</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="delete">Löschen</string>

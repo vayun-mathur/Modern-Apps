@@ -32,6 +32,7 @@
     <!-- KartGameScreen countdown before the start: hint shown while counting down. Short phrase. -->
     <string name="countdown_hint">Get ready…</string>
     <!-- KartGameScreen countdown TalkBack live announcement: {seconds} = seconds left, {hint} = countdown hint, e.g. Get ready… -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="countdown_announcement"><xliff:g id="seconds" example="3">%1$d</xliff:g>, <xliff:g id="hint" example="Get ready…">%2$s</xliff:g></string>
     <!-- KartGameScreen and KartViewModel: fallback display name for the local player. Pronoun meaning the player themself. -->
     <!-- STRING SCREENSHOT EXCEPTION: interpolated inside lobby_drivers and race_place format strings, never rendered as a standalone text node -->
@@ -48,6 +49,7 @@
     <string name="race_place"><xliff:g id="place" example="1">%1$d</xliff:g>. <xliff:g id="name" example="You">%2$s</xliff:g></string>
     <!-- KartGameScreen race TalkBack state for a lap progress bar: lap = track circuit. {percent} = percent of lap done, 0–100 -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually drawn on screen -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="race_lap_percent"><xliff:g id="percent" example="50">%1$d</xliff:g> percent of lap</string>
     <!-- KartGameScreen race HUD: time of the most recently completed lap, not the final lap. {time} = time, e.g. 0:24.318 -->
     <string name="race_last_lap">Last lap <xliff:g id="time" example="0:24.318">%1$s</xliff:g></string>
@@ -56,37 +58,46 @@
     <!-- KartTouchControls left steering button label: hold to steer the kart left; left = direction. Label. -->
     <string name="touch_left">Left</string>
     <!-- KartTouchControls TalkBack description for the left steering button: steer left, left = direction. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="touch_left_desc">Steer left</string>
     <!-- KartTouchControls right steering button label: hold to steer the kart right; right = direction, not correct. Label. -->
     <string name="touch_right">Right</string>
     <!-- KartTouchControls TalkBack description for the right steering button: steer right, right = direction. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="touch_right_desc">Steer right</string>
     <!-- KartTouchControls brake pedal button label: hold to slow/stop the kart; brake = slowing pedal. Label. -->
     <string name="touch_brake">Brake</string>
     <!-- KartTouchControls TalkBack description for the brake pedal button: brake = slow the kart, verb. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="touch_brake_desc">Brake</string>
     <!-- KartTouchControls drift button label: hold to drift, a controlled sideways slide in corners, not wander. Label. -->
     <string name="touch_drift">Drift</string>
     <!-- KartTouchControls TalkBack description for the drift button: drift = controlled sideways slide, verb. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="touch_drift_desc">Drift</string>
     <!-- KartTouchControls item button label: item = held race power-up, not a generic object; tap to use it. Label. -->
     <string name="touch_item">Item</string>
     <!-- KartTouchControls TalkBack description for the item button: use the held race power-up. Verb phrase. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="touch_item_desc">Use item</string>
     <!-- KartTouchControls gas pedal button label: hold to accelerate; gas = throttle/accelerator pedal, not fuel vapour. Label. -->
     <string name="touch_gas">Gas</string>
     <!-- KartTouchControls TalkBack description for the gas pedal button: accelerate the kart. Verb. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="touch_gas_desc">Accelerate</string>
     <!-- KartTouchControls TalkBack state for a driving button: held = finger is holding the button down. State. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually drawn on screen -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="touch_state_held">Held</string>
     <!-- KartTouchControls TalkBack state for a driving button: released = finger has lifted off the button. State. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually drawn on screen -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="touch_state_released">Released</string>
     <!-- KartGameScreen results header: final standings = ranked finishing order of drivers, not people standing. Noun phrase. -->
     <string name="results_title">Final Standings</string>
     <!-- KartGameScreen results TalkBack state for the first-place driver: winner = driver who finished first. State. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually drawn on screen -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="results_winner_state">Winner</string>
     <!-- KartGameScreen results button: returns to the pre-race lobby; lobby = pre-race room, not a building lobby. Button label. -->
     <string name="back_to_lobby">Back to Lobby</string>

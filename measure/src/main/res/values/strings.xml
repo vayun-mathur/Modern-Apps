@@ -285,42 +285,52 @@
     <string name="ar_camera_error">Couldn\'t start camera</string>
 
     <!-- ArMeasureContent: TalkBack description for removing a placed AR point, {index} is its 1-based index. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="ar_remove_anchor_point">Remove point <xliff:g id="index" example="1">%1$d</xliff:g></string>
 
     <!-- ArOverlay: TalkBack plurals when the reticle is locked on a hit, {count} is the number of points already placed. -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="ar_overlay_ready">
-        <item quantity="one">AR viewfinder ready, <xliff:g id="count" example="1">%1$d</xliff:g> point placed. Tap to place a point.</item>
-        <item quantity="other">AR viewfinder ready, <xliff:g id="count" example="3">%1$d</xliff:g> points placed. Tap to place a point.</item>
+        <item quantity="one">Augmented reality viewfinder ready, <xliff:g id="count" example="1">%1$d</xliff:g> point placed. Double-tap to place a point.</item>
+        <item quantity="other">Augmented reality viewfinder ready, <xliff:g id="count" example="3">%1$d</xliff:g> points placed. Double-tap to place a point.</item>
     </plurals>
 
     <!-- ArOverlay: TalkBack plurals while tracking is good and searching for a surface, {count} is points placed. -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="ar_overlay_searching">
-        <item quantity="one">AR viewfinder searching for a surface, <xliff:g id="count" example="1">%1$d</xliff:g> point placed</item>
-        <item quantity="other">AR viewfinder searching for a surface, <xliff:g id="count" example="3">%1$d</xliff:g> points placed</item>
+        <item quantity="one">Augmented reality viewfinder searching for a surface, <xliff:g id="count" example="1">%1$d</xliff:g> point placed</item>
+        <item quantity="other">Augmented reality viewfinder searching for a surface, <xliff:g id="count" example="3">%1$d</xliff:g> points placed</item>
     </plurals>
 
     <!-- ArOverlay: TalkBack plurals while tracking is scanning or initialising, {count} is points placed. -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="ar_overlay_scanning">
-        <item quantity="one">AR viewfinder scanning, <xliff:g id="count" example="1">%1$d</xliff:g> point placed</item>
-        <item quantity="other">AR viewfinder scanning, <xliff:g id="count" example="3">%1$d</xliff:g> points placed</item>
+        <item quantity="one">Augmented reality viewfinder scanning, <xliff:g id="count" example="1">%1$d</xliff:g> point placed</item>
+        <item quantity="other">Augmented reality viewfinder scanning, <xliff:g id="count" example="3">%1$d</xliff:g> points placed</item>
     </plurals>
 
     <!-- CompassContent: TalkBack description for the compass dial, {heading} is the formatted heading. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="compass_dial_description">Compass dial pointing <xliff:g id="heading" example="45° NE">%1$s</xliff:g></string>
 
     <!-- CompassContent: TalkBack description for the dial with a held bearing, {heading} heading and {held_bearing} held bearing. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="compass_dial_held_description">Compass dial pointing <xliff:g id="heading" example="45° NE">%1$s</xliff:g>, held bearing <xliff:g id="held_bearing" example="90° E">%2$s</xliff:g></string>
 
     <!-- LevelContent: TalkBack state when within level tolerance. "Level" means horizontally level (state), not the tool or a game level. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="level_state_level">Level</string>
 
     <!-- LevelBubble: TalkBack description for the two-axis flat bubble, {pitch} is pitch and {roll} is roll. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="level_surface_bubble_description">Surface level bubble, pitch <xliff:g id="pitch" example="1.2°">%1$s</xliff:g>, roll <xliff:g id="roll" example="-0.5°">%2$s</xliff:g></string>
 
     <!-- LevelBubble: TalkBack description for the single-axis edge bubble, {angle} is the edge angle. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="level_edge_bubble_description">Edge level bubble, <xliff:g id="angle" example="0.8°">%1$s</xliff:g></string>
 
     <!-- RulerContent: TalkBack description for the draggable on-screen ruler canvas. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="ruler_scale_description">On-screen ruler, drag vertically to measure</string>
 
     <!-- ArMeasureContent Clear button (erases placed points) and Settings clear-calibration confirm. "Clear" means erase/remove, NOT cloudless sky. -->

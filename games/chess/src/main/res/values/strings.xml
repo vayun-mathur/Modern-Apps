@@ -23,6 +23,7 @@
     <!-- ChessViewModel status: Check! = king is under attack and must escape, not verify or a tick mark. Chess term, exclamation -->
     <string name="check">Check!</string>
     <!-- ChessGameScreens top bar: TalkBack label for trophy button opening the games-hub achievements screen. Noun, plural -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="achievements">Achievements</string>
     <!-- ChessGameScreens: status while Maia AI computes its reply; board input is paused. Thinking = AI computing, present participle -->
     <string name="ai_thinking">Thinking…</string>
@@ -40,50 +41,70 @@
     <string name="draw_seventy_five_move">Draw — 75-move rule.</string>
 
     <!-- ChessPiece/BoardGrid TalkBack: White king chess piece; king = most important piece, not a monarch person. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piece_white_king">White King</string>
     <!-- ChessPiece/BoardGrid TalkBack: White queen chess piece; queen = strongest piece, not a female monarch. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piece_white_queen">White Queen</string>
     <!-- ChessPiece/BoardGrid TalkBack: White rook chess piece; rook = castle-shaped piece moving orthogonally, not a bird. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piece_white_rook">White Rook</string>
     <!-- ChessPiece/BoardGrid TalkBack: White bishop chess piece; bishop = diagonal-moving piece, not a clergyman. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piece_white_bishop">White Bishop</string>
     <!-- ChessPiece/BoardGrid TalkBack: White knight chess piece; knight = L-shaped jumping horse piece, not a medieval warrior. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piece_white_knight">White Knight</string>
     <!-- ChessPiece/BoardGrid TalkBack: White pawn chess piece; pawn = lowest-value forward-moving piece, not a shop loan pledge. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piece_white_pawn">White Pawn</string>
     <!-- ChessPiece/BoardGrid TalkBack: Black king chess piece; king = most important piece, not a monarch person. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piece_black_king">Black King</string>
     <!-- ChessPiece/BoardGrid TalkBack: Black queen chess piece; queen = strongest piece, not a female monarch. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piece_black_queen">Black Queen</string>
     <!-- ChessPiece/BoardGrid TalkBack: Black rook chess piece; rook = castle-shaped piece moving orthogonally, not a bird. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piece_black_rook">Black Rook</string>
     <!-- ChessPiece/BoardGrid TalkBack: Black bishop chess piece; bishop = diagonal-moving piece, not a clergyman. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piece_black_bishop">Black Bishop</string>
     <!-- ChessPiece/BoardGrid TalkBack: Black knight chess piece; knight = L-shaped jumping horse piece, not a medieval warrior. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piece_black_knight">Black Knight</string>
     <!-- ChessPiece/BoardGrid TalkBack: Black pawn chess piece; pawn = lowest-value forward-moving piece, not a shop loan pledge. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="piece_black_pawn">Black Pawn</string>
     <!-- BoardGrid TalkBack: occupied board square; board = 64-square chessboard, square = one cell (e.g. e4), not a plaza/shape. {square}=square, {piece}=piece -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="square_with_piece"><xliff:g id="square" example="e4">%1$s</xliff:g>, <xliff:g id="piece" example="White Bishop">%2$s</xliff:g></string>
     <!-- BoardGrid TalkBack: empty board square; board = 64-square chessboard, square = one cell such as e4, not shape/plaza. {square}=square -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="square_empty"><xliff:g id="square" example="e4">%1$s</xliff:g>, empty</string>
     <!-- BoardGrid TalkBack: square state the selected piece may legally move to; move = chess move, not relocation. Lowercase phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on board squares; never rendered visually -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="square_state_legal_move">legal move</string>
     <!-- BoardGrid TalkBack: square state that can capture = take an opponent chess piece, not record/photo. Lowercase phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on board squares; never rendered visually -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="square_state_capture">can capture</string>
     <!-- BoardGrid TalkBack: square was part of previous chess move; last = most recent, not final ever. Lowercase phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on board squares; never rendered visually -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="square_state_last_move">last move</string>
     <!-- BoardGrid TalkBack: king square in check = king under attack, not verified/ticked. Chess sense, lowercase phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on board squares; never rendered visually -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="square_state_check">in check</string>
     <!-- BoardGrid TalkBack: double-tap action selecting the piece on a square; select = choose piece to move. Verb -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel on board squares; never rendered visually -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="square_action_select">Select</string>
     <!-- BoardGrid TalkBack: double-tap action moving selected piece to this square; move = chess move to a board cell. Verb phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel on board squares; never rendered visually -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="square_action_move_here">Move here</string>
 
     <!-- MainActivity bottom bar: tab for local/AI play without internet; offline = on-device play, not app being down. Noun phrase -->
@@ -115,10 +136,13 @@
     <!-- STRING SCREENSHOT EXCEPTION: format string "{done}/{total}" has only 1 literal char, below PreviewStringsManifest's 2-char regex threshold -->
     <string name="learn_progress"><xliff:g id="done" example="3">%1$d</xliff:g>/<xliff:g id="total" example="5">%2$d</xliff:g></string>
     <!-- ChessLearnScreens TalkBack: incomplete Learn level button; level = lesson step, not difficulty or floor. {level}=1-based level -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="learn_level_description">Level <xliff:g id="level" example="2">%1$d</xliff:g></string>
     <!-- ChessLearnScreens TalkBack: completed Learn level button; level = lesson step, stars = 1-3 rating earned. {level}=level, {stars}=stars -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="learn_level_completed_description">Level <xliff:g id="level" example="2">%1$d</xliff:g>, <xliff:g id="stars" example="3">%2$d</xliff:g> stars</string>
     <!-- ChessLearnScreens TalkBack StarRow: stars = earned Learn rating (max 3), not favourite/bookmark stars. {earned}=earned, {max}=max -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="learn_stars_description"><xliff:g id="earned" example="3">%1$d</xliff:g> of <xliff:g id="max" example="3">%2$d</xliff:g> stars</string>
     <!-- ChessPuzzleScreens header: Lichess puzzle rating = Elo-like difficulty/strength number, not a user review score. {rating}=rating, e.g. 1200 -->
     <string name="puzzle_rating">Rating <xliff:g id="rating" example="1200">%1$d</xliff:g></string>

@@ -9,6 +9,7 @@
     <string name="name_nickname_format"><xliff:g id="name" example="John Doe">%1$s</xliff:g> (<xliff:g id="nickname" example="Johnny">%2$s</xliff:g>)</string>
 
     <!-- ContactAvatar accessibility: photo description. {contact_name} is the contact (person) name. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="contact_photo_description"><xliff:g id="contact_name" example="John Doe">%1$s</xliff:g> photo</string>
 
     <!-- Contact details and list: action and chooser title to share one contact (person entry) as a VCF file. -->
@@ -126,6 +127,7 @@
     <string name="addresses">Addresses</string>
 
     <!-- ContactAvatar and photo editor: label or description for the contact (person) photo or avatar. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="contact_photo">Contact photo</string>
 
     <!-- Editor photo section: button to add a photo when the contact has none. Picture means a photo image. -->
@@ -432,18 +434,23 @@
     <string name="photo_load_failed">Couldn\'t load photo</string>
 
     <!-- ContactDetailsScreen accessibility: action description for starring this contact as a favourite person. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="add_to_favorites">Add to favorites</string>
 
     <!-- ContactDetailsScreen accessibility: action description for unstarring this contact, removing the favourite marker. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="remove_from_favorites">Remove from favorites</string>
 
     <!-- GroupsScreen accessibility: state description for an expanded group card. Expanded means open, showing members. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="group_expanded">Expanded</string>
 
     <!-- GroupsScreen accessibility: state description for a collapsed group card. Collapsed means closed, hiding members. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="group_collapsed">Collapsed</string>
 
     <!-- EditContactBirthday accessibility: action to clear (erase) the selected calendar date value. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="clear_date">Clear date</string>
 
     <!-- Shared app buttons in details and editor: Add button. Verb, meaning add an item or a contact (person). -->

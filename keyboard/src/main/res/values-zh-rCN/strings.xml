@@ -14,7 +14,6 @@
     <string name="clear_clipboard">全部清除</string>
     <string name="clear_clipboard_history">清除剪贴板历史记录</string>
     <string name="copied_text_shows_up_here">已复制的文本和图片会显示在此处</string>
-    <string name="voice_input">语音输入</string>
     <string name="voice_listening">正在听…</string>
     <string name="voice_transcribing">正在转录…</string>
     <string name="voice_unavailable">未安装语音识别应用</string>

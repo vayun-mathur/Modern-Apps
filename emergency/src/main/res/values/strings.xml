@@ -136,16 +136,20 @@
 
     <!-- Accessibility action label on a tappable inline error row in Edit. 'Dismiss' verb: hide/close the error. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel semantics action; not rendered as visible text or contentDescription -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="dismiss_error">Dismiss</string>
 
     <!-- Accessibility description for removing a contact; {name} is the person's name. 'Remove X' verb phrase spoken by screen readers. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="remove_contact_description">Remove <xliff:g id="name" example="Alex Rivera">%1$s</xliff:g></string>
 
     <!-- Accessibility description for cancelling SOS; {number} is the number. Verb phrase: stop the emergency call to that number. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="sos_cancel_description">Cancel emergency call to <xliff:g id="number" example="911">%1$s</xliff:g></string>
 
     <!-- Accessibility click label on an address row in the owner-address dialog. 'Select' verb: choose this postal address. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel semantics action; not rendered as visible text or contentDescription -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="select_address_action">Select address</string>
 
 </resources>

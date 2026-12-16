@@ -90,6 +90,7 @@
     <!-- Fallback speech-input error in SpeechRecognizerEngine for unmapped SpeechRecognizer errors. -->
     <string name="speech_error_generic">Speech recognition error</string>
     <!-- Spoken accessibility description for the in-progress translation indicator. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="translating">Translating…</string>
     <!-- Shown when the on-device engine is loaded but fails to translate non-blank text. -->
     <string name="translation_failed">Couldn’t translate text</string>
@@ -99,6 +100,7 @@
     <string name="no_image_picker">No image picker available</string>
     <!-- Accessibility state for an unstarred history entry. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription-only accessibility label on unstarred history entry -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="not_saved">Not saved</string>
     <!-- Search placeholder in the language picker; "Search" here means search languages, not web search. -->
     <string name="search">Search</string>

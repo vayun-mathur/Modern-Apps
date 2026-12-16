@@ -32,7 +32,6 @@
     <string name="grant_audio_permissions">منح أذونات الوسائط الصوتية</string>
     <string name="grant_storage_permissions">منح أذونات التخزين</string>
     <string name="content_desc_album_art">غلاف الألبوم</string>
-    <string name="content_desc_album_art_grid">شبكة غلاف الألبوم</string>
     <string name="label_shuffle">تشغيل عشوائي</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">إلغاء</string>

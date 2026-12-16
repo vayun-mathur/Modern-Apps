@@ -70,12 +70,15 @@
     <string name="search">Search</string>
 
     <!-- SkyMapScreen top-bar icon description toggling the AR camera overlay; sense: device camera preview, not a camera app. -->
-    <string name="camera">Camera</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="camera">Camera overlay</string>
 
     <!-- SkyCanvas TalkBack description for the sky map; {fov} is field of view in degrees, the angular width shown. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="sky_map_description">Interactive night sky map, field of view <xliff:g id="fov" example="70">%1$d</xliff:g> degrees</string>
 
     <!-- SkyCanvas TalkBack description with selection; {object} is the selected object name, {fov} is field of view in degrees. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="sky_map_selected_description">Interactive night sky map, <xliff:g id="object" example="Jupiter">%1$s</xliff:g> selected, field of view <xliff:g id="fov" example="70">%2$d</xliff:g> degrees</string>
 
     <!-- CameraBackground message via AppMessages when the AR camera preview cannot start; sense: camera unavailable notice. -->
@@ -86,6 +89,7 @@
 
     <!-- SearchScreen TalkBack click label on a search result; sense: open that celestial object's detail page. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack onClickLabel accessibility action on SearchScreen result rows; never visually drawn or captured as text/contentDescription -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="view_details">View details</string>
 
     <!-- SettingsScreen title and SkyMapScreen settings icon description; sense: app preferences, as a noun. -->

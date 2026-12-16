@@ -28,5 +28,4 @@
     <string name="grant_audio_permissions">音楽とオーディオの権限を許可</string>
     <string name="grant_storage_permissions">ストレージの権限を許可</string>
     <string name="content_desc_album_art">アルバムアート</string>
-    <string name="content_desc_album_art_grid">アルバムアートのグリッド</string>
 </resources>

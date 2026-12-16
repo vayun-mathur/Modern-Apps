@@ -14,7 +14,6 @@
     <string name="clear_clipboard">Eemalda kõik</string>
     <string name="clear_clipboard_history">Kustuta lõikelaua ajalugu</string>
     <string name="copied_text_shows_up_here">Kopeeritud tekstid ja pildid saavad olema nähtavad siin</string>
-    <string name="voice_input">Häälsisend</string>
     <string name="voice_listening">Kuulan sinu juttu…</string>
     <string name="voice_transcribing">Kirjutan juttu üles…</string>
     <string name="voice_unavailable">Ühtegi kõnetuvastusrakendust pole paigaldatud</string>

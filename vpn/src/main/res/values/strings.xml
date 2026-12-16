@@ -84,17 +84,23 @@
     <!-- ConfigListContent: status text while a tunnel connection is being established. -->
     <string name="connecting_status">Connecting…</string>
     <!-- ConfigListContent: accessibility status for screen readers; the connected sense is VPN-connected. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="connected_status_a11y">Connected</string>
     <!-- ConfigList/GeoServerRow: accessibility action to connect a named tunnel. {tunnel_name} is the tunnel name. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="connect_tunnel_a11y">Connect <xliff:g id="tunnel_name" example="Home VPN">%1$s</xliff:g></string>
     <!-- ConfigListContent: accessibility action to disconnect a named tunnel. {tunnel_name} is the tunnel name. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="disconnect_tunnel_a11y">Disconnect <xliff:g id="tunnel_name" example="Home VPN">%1$s</xliff:g></string>
     <!-- ConfigListContent: accessibility action to delete a named tunnel config. {tunnel_name} is the tunnel name. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="delete_tunnel_a11y">Delete <xliff:g id="tunnel_name" example="Home VPN">%1$s</xliff:g></string>
     <!-- ConfigList/GeoServerRow: accessibility action opening a tunnel's detail screen. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel action label; non-visual SemanticsActions.OnClick -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="open_tunnel_details">Open tunnel details</string>
     <!-- VpnTabs: accessibility description for the delete-all-logs action. Delete is permanent removal. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="delete_all_logs_a11y">Delete all logs</string>
     <!-- VpnDetailPlaceholder: two-pane placeholder prompting selection of a tunnel to view its config. -->
     <string name="select_tunnel_prompt">Select a tunnel to view its configuration</string>
@@ -132,11 +138,14 @@
     <string name="tunnel_error_invalid_config">Failed to start tunnel: invalid configuration</string>
     <!-- GeoPickerPage: accessibility action to open a country. {country_name} is the country name. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel action label; non-visual SemanticsActions.OnClick -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="open_country_a11y">Open <xliff:g id="country_name" example="United States">%1$s</xliff:g></string>
     <!-- GeoCountryPage: accessibility action to open a city. {city_name} is the city name. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack clickable onClickLabel action label; non-visual SemanticsActions.OnClick -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="open_city_a11y">Open <xliff:g id="city_name" example="New York">%1$s</xliff:g></string>
     <!-- LoggingContent: accessibility label for a leaderboard rank. Rank is position; {rank} is its number. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="rank_a11y">Rank <xliff:g id="rank" example="1">%1$d</xliff:g></string>
     <!-- DeleteAllLogsDialog: dismiss button; cancels the deletion and keeps the logs. -->
     <string name="cancel">Cancel</string>

@@ -6,6 +6,7 @@
     <!-- WordMakerModeChooser: Title in casual mode when level number present. {level} = level number, e.g. 12. Noun phrase -->
     <string name="level_number">Level <xliff:g id="level" example="12">%1$d</xliff:g></string>
     <!-- WordGameCornerButtons: A11y label of bonus words button (book icon, count badge) opening extra found words not in puzzle. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="bonus_words">Bonus Words</string>
     <!-- BonusWordsDialog: Title of the dialog listing extra words found that are not in the puzzle; {count} = how many have been found in this puzzle. Noun phrase -->
     <plurals name="bonus_words_title">
@@ -64,18 +65,24 @@
     <string name="daily_come_back_tomorrow">Solved! Come back tomorrow.</string>
 
     <!-- LetterChooser: Accessibility content description for shuffle button that randomizes letter order. Verb -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_shuffle">Shuffle</string>
     <!-- WordGameCornerButtons: A11y label for hint button (help icon) revealing a letter; 30s cooldown. Noun, hint as in clue. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_hint">Hint</string>
     <!-- LetterChooser (tap mode): A11y label for submit button (return icon) submitting the formed word. Verb -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_submit">Submit</string>
     <!-- LetterChooser (tap mode): A11y label for backspace button deleting the last selected letter. Noun -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_backspace">Backspace</string>
 
     <!-- LetterChooser: TalkBack description of one letter tile on the wheel: {letter} is the letter. Noun phrase -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="letter_tile">Letter <xliff:g id="letter" example="A">%1$s</xliff:g></string>
     <!-- LetterChooser: TalkBack state of a letter tile already added to the word being spelled. Adjective -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on selected wheel tile (no visual UI) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="letter_selected">Selected</string>
 
     <!-- DefinitionDialog: Body shown when the bundled dictionary has no entry for the tapped word. Sentence -->
@@ -84,24 +91,31 @@
     <string name="loading">Loading…</string>
     <!-- CrosswordBoard / BonusWordsDialog: TalkBack action label for tapping a word to show its definition. Verb phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only clickable onClickLabel action description (no visual UI) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_show_definition">Show definition</string>
     <!-- WordGameScreen: TalkBack live announcement when a submitted word matches a solution word; {word} = word. Sentence -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only spoken announcement in invisible 0x0 liveRegion (no visual UI) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_word_found"><xliff:g id="word" example="CAT">%1$s</xliff:g> found</string>
     <!-- WordGameScreen: TalkBack live announcement when a submitted word is credited as a bonus word; {word} = word. Sentence -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only spoken announcement in invisible 0x0 liveRegion (no visual UI) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_bonus_word_found"><xliff:g id="word" example="ACT">%1$s</xliff:g> added to bonus words</string>
     <!-- WordGameScreen: TalkBack live announcement when a submitted word was already found; {word} = word. Sentence -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only spoken announcement in invisible 0x0 liveRegion (no visual UI) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_word_already_found"><xliff:g id="word" example="CAT">%1$s</xliff:g> already found</string>
     <!-- WordGameScreen: TalkBack live announcement when a submitted word is not valid for the puzzle; {word} = word. Sentence -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only spoken announcement in invisible 0x0 liveRegion (no visual UI) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_word_invalid"><xliff:g id="word" example="XYZ">%1$s</xliff:g> not in puzzle</string>
     <!-- WordGameWheel: TalkBack live announcement when a casual level is completed; {level} = level number. Sentence -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only spoken announcement in invisible 0x0 liveRegion (no visual UI) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_level_complete">Level <xliff:g id="level" example="12">%1$d</xliff:g> complete</string>
     <!-- WordGameCornerButtons: TalkBack state description while the hint button is cooling down; {seconds} = seconds left. Phrase -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only stateDescription on hint button during cooldown (no visual UI) -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="a11y_hint_cooldown">
         <item quantity="one">Available in <xliff:g id="seconds" example="1">%1$d</xliff:g> second</item>
         <item quantity="other">Available in <xliff:g id="seconds" example="15">%1$d</xliff:g> seconds</item>

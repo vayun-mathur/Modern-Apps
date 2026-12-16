@@ -94,6 +94,10 @@ class StringScreenshotCoverageDetector : Detector(), SourceCodeScanner {
             }
 
             val prefix = xmlText.substring(prevEnd, match.range.first)
+            if (TTS_CATEGORY_REGEX.containsMatchIn(prefix)) {
+                prevEnd = match.range.last + 1
+                continue
+            }
             val exceptionMatch = findExceptionInComments(prefix)
             val isCovered = name in covered
             val startOffset = match.range.first
@@ -171,6 +175,7 @@ class StringScreenshotCoverageDetector : Detector(), SourceCodeScanner {
         private val NON_TRANSLATABLE_REGEX = Regex("""\btranslatable\s*=\s*"false"""")
         private val XML_COMMENT_REGEX = Regex("""<!--(.*?)-->""", setOf(RegexOption.DOT_MATCHES_ALL))
         private val EXCEPTION_MARKER_REGEX = Regex("""STRING\s+SCREENSHOT\s+EXCEPTION\s*:(.*)""")
+        private val TTS_CATEGORY_REGEX = Regex("""<!--\s*STRING\s+CATEGORY\s*:\s*tts\s*-->""", RegexOption.IGNORE_CASE)
         private val PROJECT_DIR_REMAP = Regex(
             """project\("(:[^"]+)"\)\.projectDir\s*=\s*file\("([^"]+)"\)""",
         )

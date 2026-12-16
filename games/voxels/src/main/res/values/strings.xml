@@ -262,6 +262,7 @@
     <!-- BossBar: user sees or taps "Boss". -->
     <string name="boss_generic">Boss</string>
     <!-- Accessibility read-out of the hearts row; {current_hearts} = hearts left (e.g. 7.5), {max_hearts} = max hearts. -->
+    <!-- STRING CATEGORY: accessibility -->
     <plurals name="health_hearts">
         <item quantity="one">Health: <xliff:g id="current_hearts" example="1">%1$s</xliff:g> of <xliff:g id="max_hearts" example="1">%2$d</xliff:g> heart</item>
         <item quantity="other">Health: <xliff:g id="current_hearts" example="7.5">%1$s</xliff:g> of <xliff:g id="max_hearts" example="10">%2$d</xliff:g> hearts</item>
@@ -811,12 +812,16 @@
     <!-- Menu: user sees or taps "Could not open world."; "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
     <string name="launch_game_failed">Could not open world.</string>
     <!-- Accessibility content descriptions -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_pause_menu">Pause menu</string>
     <!-- MenuScreens: user sees or taps "Play {world_name}"; "play" here means start playing media or a game, not a stage drama. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_play_world">Play <xliff:g id="world_name" example="My World">%1$s</xliff:g></string>
     <!-- MenuScreens: user sees or taps "Delete {world_name}"; "delete" here means permanently delete. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_delete_world">Delete <xliff:g id="world_name" example="My World">%1$s</xliff:g></string>
     <!-- MenuScreens: user sees or taps "Share {world_name}"; "share" here means send/share with another app or person, not a portion/part. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_share_world">Share <xliff:g id="world_name" example="My World">%1$s</xliff:g></string>
     <!-- Hotbar: user sees or taps "Hotbar slot {slot_number}, empty". -->
     <string name="cd_hotbar_slot_empty">Hotbar slot <xliff:g id="slot_number" example="1">%1$d</xliff:g>, empty</string>
@@ -825,6 +830,7 @@
     <!-- Hotbar: user sees or taps "Hotbar slot {slot_number}, {item_name}, {count}". -->
     <string name="cd_hotbar_slot_item_count">Hotbar slot <xliff:g id="slot_number" example="1">%1$d</xliff:g>, <xliff:g id="item_name" example="Stone">%2$s</xliff:g>, <xliff:g id="count" example="64">%3$d</xliff:g></string>
     <!-- Hotbar: user sees or taps "Open inventory"; "open" here means open a file, link, screen or item, not in an open (not closed) state. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_open_inventory">Open inventory</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Cancel</string>

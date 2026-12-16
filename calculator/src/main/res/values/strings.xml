@@ -7,6 +7,7 @@
     <!-- Graph function list: button that adds another function row to plot. "Add function" here means add a maths function, not an app feature. -->
     <string name="add_function">Add function</string>
     <!-- Graph: accessibility label for the coloured dot that shows or hides one curve. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="toggle_curve_visibility">Show or hide this curve</string>
     <!-- Graph: label on a marker where a curve crosses the x-axis. Lowercase noun, shown as "root (2, 0)". -->
     <string name="feature_root">root</string>
@@ -58,6 +59,7 @@
     <!-- Currency picker: shown inside the currency dropdown when no currencies match the search query. -->
     <string name="currency_no_matches">No matching currencies</string>
     <!-- Currency picker: accessibility label for the button that clears the search text. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="currency_clear_search">Clear search</string>
     <!-- Home-screen widget name shown in the widget picker for the keypad widget. Noun phrase. -->
     <string name="calculator_widget_label">Calculator</string>
@@ -76,86 +78,127 @@
     <string name="units_widget_description">Quick unit conversions</string>
     <!-- Unit converter widget: accessibility label for the chevron that expands a unit category. -->
     <!-- STRING SCREENSHOT EXCEPTION: Glance RemoteViews home-screen widget accessibility description, outside Compose UI -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="units_widget_choose_category">Choose a unit category</string>
     <!-- History row: accessibility label for a past calculation. {expression} = expression, {result} = result -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="history_entry_content_description"><xliff:g id="expression" example="2 + 2">%1$s</xliff:g> equals <xliff:g id="result" example="4">%2$s</xliff:g></string>
     <!-- Keypad: accessibility label for the "2nd" key, which toggles the secondary-function layer. "Second" here means second function set, not time or 2nd item. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_second">Second functions</string>
     <!-- Keypad: accessibility label for the π key, which inserts the pi constant. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_pi">Pi</string>
     <!-- Keypad (2nd layer): accessibility label for the φ key, which inserts the golden-ratio constant phi. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_phi">Golden ratio phi</string>
     <!-- Keypad: accessibility label for the e key, Euler's number constant. "e" here means Euler's number, not the letter e or a variable. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_euler">Euler\'s number e</string>
     <!-- Keypad (2nd layer): accessibility label for the τ key, which inserts the tau constant (2π). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_tau">Tau</string>
     <!-- Keypad: accessibility label for the ! key, which applies factorial to the preceding value. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_factorial">Factorial</string>
     <!-- Keypad: accessibility label for the AC (all-clear) key. "Clear" here means erase the current input only, not history, variables, or search text. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_clear">All clear</string>
     <!-- Keypad: accessibility label for the sin key (sine function). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_sin">Sine</string>
     <!-- Keypad (2nd layer): accessibility label for the sin⁻¹ key (inverse sine / arcsine). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_asin">Inverse sine</string>
     <!-- Keypad: accessibility label for the cos key (cosine function). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_cos">Cosine</string>
     <!-- Keypad (2nd layer): accessibility label for the cos⁻¹ key (inverse cosine / arccosine). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_acos">Inverse cosine</string>
     <!-- Keypad: accessibility label for the tan key (tangent function). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_tan">Tangent</string>
     <!-- Keypad (2nd layer): accessibility label for the tan⁻¹ key (inverse tangent / arctangent). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_atan">Inverse tangent</string>
     <!-- Keypad: accessibility label for the ln key (natural logarithm, base e). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_ln">Natural logarithm</string>
     <!-- Keypad (2nd layer): accessibility label for the eˣ key (e to the power of x). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_exp">e to the power of x</string>
     <!-- Keypad: accessibility label for the log key (logarithm base 10). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_log">Logarithm base 10</string>
     <!-- Keypad (2nd layer): accessibility label for the 10ˣ key (10 to the power of x). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_ten_pow">10 to the power of x</string>
     <!-- Keypad: accessibility label for the ^ key (raise to a power). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_power">Power</string>
     <!-- Keypad (2nd layer): accessibility label for the x² key (square the value). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_square">Square</string>
     <!-- Keypad: accessibility label for the √ key (square root). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_sqrt">Square root</string>
     <!-- Keypad (2nd layer): accessibility label for the ∛ key (cube root). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_cbrt">Cube root</string>
     <!-- Keypad: accessibility label for the ( key (left/opening parenthesis). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_open_paren">Left parenthesis</string>
     <!-- Keypad: accessibility label for the ) key (right/closing parenthesis). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_close_paren">Right parenthesis</string>
     <!-- Keypad: accessibility label for the , key, which separates function arguments. "Comma" here means argument separator, not a decimal comma. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_comma">Comma</string>
     <!-- Keypad (2nd layer): accessibility label for the EE key, which enters a scientific-notation exponent (E). "EE" here means exponent entry, not letters. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_ee">Scientific notation exponent</string>
     <!-- Keypad: accessibility label for the var key, which opens the variable picker. "Variables" here means assignable named variables, not settings. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_variables">Variables</string>
     <!-- Keypad: accessibility label for the = key, which builds a variable assignment (name=value). "Equals" here means assign, not evaluate — Enter evaluates. -->
-    <string name="key_desc_assign_equals">Assign equals</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="key_desc_assign_equals">Equals, assign variable</string>
     <!-- Keypad/Graph: accessibility label for the DEG key/state. "Degrees" here means the angle unit degrees, not temperature or education degrees. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_angle_degrees">Angle mode: degrees</string>
     <!-- Keypad/Graph: accessibility label for the RAD key/state. "Radians" here means the angle unit radians. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_angle_radians">Angle mode: radians</string>
     <!-- Keypad: accessibility label for the ÷ key (division). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_divide">Divide</string>
     <!-- Keypad: accessibility label for the ⌫ key, which deletes one character. "Backspace" here means delete the last character, not all-clear. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_backspace">Backspace</string>
     <!-- Keypad: accessibility label for the × key (multiplication). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_multiply">Multiply</string>
     <!-- Keypad: accessibility label for the % key. "%" here means the modulo/remainder operator, not percent. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_modulo">Modulo</string>
     <!-- Keypad: accessibility label for the − key (subtraction / negative sign). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_minus">Minus</string>
     <!-- Keypad: accessibility label for the nCr key (combinations; order does not matter). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_ncr">Combinations</string>
     <!-- Keypad (2nd layer): accessibility label for the nPr key (permutations; order matters). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_npr">Permutations</string>
     <!-- Keypad: accessibility label for the ans key, which inserts the previous answer/result. "Ans" here means previous answer, not a name. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_ans">Previous answer</string>
     <!-- Keypad: accessibility label for the . key. "Decimal point" here means the decimal separator in a number, not a sentence full stop. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_decimal">Decimal point</string>
     <!-- Keypad: accessibility label for the + key (addition). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_plus">Plus</string>
     <!-- Keypad: state announced for the 2nd toggle when the secondary-function layer is on. "Active" here means the 2nd layer is on, not an active calculation. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription on the 2nd toggle key (not rendered as visible text and not captured by PreviewStringCapture) -->
@@ -164,12 +207,16 @@
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription on the 2nd toggle key (not rendered as visible text and not captured by PreviewStringCapture) -->
     <string name="key_state_inactive">Inactive</string>
     <!-- Graph: accessibility description of the plotted-function canvas/plot area. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="graph_canvas_description">Function graph</string>
     <!-- Graph: accessibility label for the control that collapses/hides the function list. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="graph_collapse_functions">Collapse function list</string>
     <!-- Graph: accessibility label for the control that expands/shows the function list. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="graph_expand_functions">Expand function list</string>
     <!-- Graph: accessibility label for the control that removes/deletes this function from the list. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="graph_remove_function">Remove function</string>
     <!-- Graph function row: mode label "Polar coordinates, r equals" (r as a function of angle). "Polar" here means polar coordinates, not cold. -->
     <string name="graph_polar_mode">Polar coordinates, r equals</string>
@@ -182,13 +229,16 @@
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription on the curve visibility swatch (not rendered as visible text and not captured by PreviewStringCapture) -->
     <string name="graph_curve_hidden">Hidden</string>
     <!-- Unit converter: button/accessibility label that swaps the From and To units. "Swap" here means exchange the two units, not replace one unit. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="swap_units">Swap units</string>
     <!-- Unit converter: label for the category selector (e.g. length, mass). "Category" here means a unit category, not an app category. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only contentDescription prefix interpolated as "Category: <name>" (not standalone visible text) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="converter_category">Category</string>
     <!-- Dialogs (date/time/unit pickers): button that dismisses without applying. "Cancel" here means abort without applying, not close a finished view. -->
     <string name="cancel">Cancel</string>
     <!-- Currency picker: accessibility label for the X control when the search is empty, which closes/dismisses the picker. "Close" here means dismiss, not cancel. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="close">Close</string>
     <!-- Currency rates header: relative label in "Rates updated: Today, …" when rates were updated today. "Today" here means the current day, not a Today button. -->
     <!-- STRING SCREENSHOT EXCEPTION: Relative day substring interpolated into currency_rates_updated ("Rates updated: Today, …") and cannot match as a standalone semantics node -->

@@ -14,7 +14,6 @@
     <string name="clear_clipboard">Wyczyść wszystko</string>
     <string name="clear_clipboard_history">Wyczyść historię schowka</string>
     <string name="copied_text_shows_up_here">Skopiowany tekst i obrazy są tutaj wyświetlane</string>
-    <string name="voice_input">Wprowadzanie głosowe</string>
     <string name="voice_listening">Słucham…</string>
     <string name="voice_transcribing">Transkrypcja…</string>
     <string name="voice_unavailable">Nie zainstalowano aplikacji do rozpoznawania mowy</string>

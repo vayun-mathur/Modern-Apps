@@ -70,6 +70,7 @@
     <!-- EidDialog title presenting the device EID and its QR code. -->
     <string name="eid_qr_code_dialog_title">Your device EID</string>
     <!-- Accessibility content description for the EID QR code image in EidDialog; not visible text. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="eid_qr_content_description">QR code for device EID</string>
     <!-- Transient confirmation message after the EID is copied to the clipboard in EidDialog. -->
     <string name="eid_copied">EID copied</string>
@@ -84,6 +85,7 @@
     <!-- DeviceInfoScreen notification row: sequence number {sequence_number}, separator, then operation {operation}. -->
     <string name="notification_title"><xliff:g id="sequence_number" example="42">%1$d</xliff:g> · <xliff:g id="operation" example="Install">%2$s</xliff:g></string>
     <!-- Accessibility description for removing notification {sequence_number} ({operation}) in DeviceInfoScreen; not visible text. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="remove_notification_description">Remove notification <xliff:g id="sequence_number" example="42">%1$d</xliff:g>, <xliff:g id="operation" example="Install">%2$s</xliff:g></string>
     <!-- Transient confirmation in EuiccViewModel after a pending notification is removed. -->
     <string name="notification_removed">Notification removed</string>
@@ -120,6 +122,7 @@
     <!-- QrScannerScreen title while scanning a carrier activation QR code. -->
     <string name="scan_qr_title">Scan QR code</string>
     <!-- Accessibility description for the camera viewfinder in QrScannerScreen; not visible text. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="qr_scanner_viewfinder_description">QR code camera viewfinder</string>
     <!-- QrScannerScreen error when camera is unavailable, directing user to enter the activation code manually. -->
     <string name="qr_scanner_camera_error">Camera unavailable. Enter the activation code manually instead.</string>
@@ -160,6 +163,7 @@
     <!-- InstallingContent subtitle and DownloadService notification body: stay online, setup may take minutes. -->
     <string name="installing_text">Stay online; this may take a few minutes.</string>
     <!-- Accessibility progress description in InstallingContent: setting up eSIM, {percent} percent complete. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="installing_progress_description">Setting up eSIM, <xliff:g id="percent" example="45">%1$d</xliff:g>%%</string>
 
     <!-- Complete -->

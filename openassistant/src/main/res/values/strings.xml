@@ -119,35 +119,51 @@
     <string name="error_open_link_failed">Couldn\'t open link</string>
 
     <!-- Accessibility content descriptions -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_open_conversations">Open conversations</string>
     <!-- Accessibility: content description for the new-conversation button. "New conversation" here means start a fresh chat, not reply. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_new_conversation">New conversation</string>
     <!-- Accessibility: content description for the settings button. "Settings" here means this app's settings screen, not system Settings. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_open_settings">Settings</string>
     <!-- Accessibility: content description for the attach-image button in the chat composer. It opens the photo picker to add an image. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_attach_image">Attach image</string>
     <!-- Accessibility: content description for the record-voice button in the chat composer. It starts recording a voice message. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_record_voice">Record voice message</string>
     <!-- Accessibility: content description for the send button in the chat composer. "Send" here means submit the typed message to the assistant. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_send_message">Send message</string>
     <!-- Accessibility: content description for removing an attached image from the composer before sending. It does not delete the photo file. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_remove_image">Remove attached image</string>
     <!-- Accessibility: content description for cancelling an in-progress voice recording in the composer. The recording is discarded. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_cancel_recording">Cancel recording</string>
     <!-- Accessibility: content description for copying a chat message's text. "Copy" here means copy to the clipboard, not duplicate the chat. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_copy_message">Copy message</string>
     <!-- Accessibility: content description for deleting a conversation in the conversation list. This permanently removes that chat. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_delete_conversation">Delete conversation</string>
     <!-- Accessibility: content description for deleting one saved memory in Settings. "Memory" here means a saved long-term memory item. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_delete_memory">Delete memory</string>
     <!-- Accessibility: content description for an image attached to a message or in the composer. It identifies the image to screen readers. -->
-    <string name="cd_attached_image">Attached image</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="cd_attached_image">Attachment</string>
     <!-- Accessibility: content description for the A2UI stepper decrease button. "Decrease" here means lower a numeric value, not reduce volume. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_decrease">Decrease</string>
     <!-- Accessibility: content description for the A2UI stepper increase button. "Increase" here means raise a numeric value, not enlarge. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_increase">Increase</string>
     <!-- Wear: content description for the watch mic button when idle. Tapping starts a spoken query; the watch takes voice input only. -->
-    <string name="cd_wear_mic">Tap to ask assistant</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="cd_wear_mic">Ask assistant</string>
     <!-- Wear: content description for the watch button while an answer is spoken. "Stop" here means stop speaking the answer, not stop recording. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_wear_stop">Stop speaking</string>
 </resources>

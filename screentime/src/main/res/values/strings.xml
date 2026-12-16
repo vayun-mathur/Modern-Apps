@@ -135,12 +135,16 @@
     <string name="screentime_save_failed">Could not save screen time changes.</string>
 
     <!-- UsageBarChart spoken accessibility description when there are no bars; 'usage' means foreground app-usage time, with no data to describe. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_chart_empty">Usage chart: no usage data.</string>
     <!-- UsageBarChart spoken summary, {peak_label} is the peak bar label, {peak_duration} its duration, {average_duration} the average duration, all app-usage times. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_chart_summary">Usage chart. Peak <xliff:g id="peak_label" example="Tue">%1$s</xliff:g>: <xliff:g id="peak_duration" example="3h 20m">%2$s</xliff:g>. Average: <xliff:g id="average_duration" example="2h 10m">%3$s</xliff:g>.</string>
     <!-- UsageBarChart spoken description when bars exist but are all zero; no foreground app usage was recorded in this period. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_chart_zero">Usage chart: no recorded usage in this period.</string>
     <!-- DashboardSections app-row spoken click-action label for accessibility services; lower-case verb phrase meaning open that app's details. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack onClickLabel action on AppUsageRow (SemanticsActions.OnClick, not visible text or contentDescription) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_open_app_details">open app details</string>
 </resources>

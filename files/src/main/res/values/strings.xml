@@ -289,22 +289,28 @@
     <string name="settings_unavailable">Could not open system settings</string>
 
     <!-- Accessibility description: remove this folder bookmark. Bookmark=folder shortcut. {name}=folder name. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_remove_bookmark">Remove bookmark <xliff:g id="name" example="Documents">%1$s</xliff:g></string>
 
     <!-- Accessibility description for the icon button that closes/exits search in the directory view. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_close_search">Close search</string>
 
     <!-- Accessibility description for the icon button that deselects all selected files/folders. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_clear_selection">Clear selection</string>
 
     <!-- Accessibility description for the icon button that discards clipboard files staged for paste. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_clear_clipboard">Clear clipboard</string>
 
     <!-- Accessibility description marking the current folder in breadcrumbs/navigation. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack stateDescription on current breadcrumb; PreviewStringCapture captures Text/EditableText/ContentDescription only -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_current_folder">Current folder</string>
 
     <!-- Accessibility description for the text-editor button that finishes editing. Done=finished, not cooked. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="cd_done_editing">Done editing</string>
 
     <!-- DirectoryMenus/dialog title. Optimize=re-encode media files smaller to save storage, not general improvement. -->

@@ -259,19 +259,26 @@
     <!-- Used in EditorGitOps diff error message. -->
     <string name="error_git_diff">Could not load diff</string>
     <!-- Used in FindBar previous-match button. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="find_previous_match">Previous match</string>
     <!-- Used in FindBar next-match button. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="find_next_match">Next match</string>
     <!-- Used in FindBar close button. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="close_find_bar">Close find bar</string>
     <!-- Used in EditorToolbar tab close CD. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="close_tab_cd">Close <xliff:g id="tab_name" example="Main.kt">%1$s</xliff:g></string>
     <!-- Used in SplitEditors close CD. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="close_split_view">Close split view</string>
     <!-- Used in EditorToolbar diagnostics CD. -->
-    <string name="problems_summary_cd"><xliff:g id="error_count" example="2">%1$d</xliff:g> errors, <xliff:g id="warning_count" example="5">%2$d</xliff:g> warnings</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="problems_summary_cd">Errors: <xliff:g id="error_count" example="2">%1$d</xliff:g>, warnings: <xliff:g id="warning_count" example="5">%2$d</xliff:g></string>
     <!-- Used in EditorToolbar unsaved-tab CD/state. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription (not visually rendered) -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="unsaved_changes">Unsaved changes</string>
     <!-- Used in FileTreePane expanded CD. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription (not visually rendered) -->
@@ -286,24 +293,32 @@
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription (not visually rendered) -->
     <string name="state_off">Off</string>
     <!-- Used in GitContent dismiss-error CD. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="dismiss_error">Dismiss error</string>
     <!-- Used in GitContent stage-file CD. -->
     <string name="git_stage_file_cd">Stage <xliff:g id="file_name" example="Main.kt">%1$s</xliff:g></string>
     <!-- Used in GitContent unstage-file CD. -->
     <string name="git_unstage_file_cd">Unstage <xliff:g id="file_name" example="Main.kt">%1$s</xliff:g></string>
     <!-- Used in TerminalPage/EditorPage CD. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="terminal_restart_cd">Restart terminal</string>
     <!-- Used in TerminalPage/EditorPage CD. "Clear" here means erase terminal output, not transparent or make clear (explain). -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="terminal_clear_cd">Clear terminal</string>
     <!-- Used in TerminalContent run-command CD. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="terminal_run_cd">Run command</string>
     <!-- Used in EditorPage hide-terminal CD. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="terminal_close_cd">Hide terminal</string>
     <!-- Used in SnippetsContent edit CD. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="edit_snippet_cd">Edit <xliff:g id="snippet_name" example="fori">%1$s</xliff:g></string>
     <!-- Used in SnippetsContent delete CD. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="delete_snippet_cd">Delete <xliff:g id="snippet_name" example="fori">%1$s</xliff:g></string>
     <!-- Used in FolderBrowserContent parent CD. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="parent_folder">Parent folder</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <!-- Used in FindBar replace-all button. "All" here means replace all matches in FindBar, not everything in general. -->

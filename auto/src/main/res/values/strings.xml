@@ -310,9 +310,12 @@
         <item quantity="other">Dock holds up to <xliff:g id="max_apps" example="4">%1$d</xliff:g> apps</item>
     </plurals>
     <!-- PinnedAppsScreen: accessibility action to move an app up in the dock. {app} is the car app label. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="pinned_apps_move_up">Move <xliff:g example="Maps" id="app">%1$s</xliff:g> up</string>
     <!-- PinnedAppsScreen: accessibility action to move an app down in the dock. {app} is the car app label. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="pinned_apps_move_down">Move <xliff:g example="Maps" id="app">%1$s</xliff:g> down</string>
     <!-- LauncherBottomBar: label/button for the car launcher home. "Home" here means the launcher home screen, not a residence. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="car_dock_home">Car launcher home</string>
 </resources>

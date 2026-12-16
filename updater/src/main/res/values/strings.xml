@@ -28,6 +28,7 @@
     <string name="check_now">Check now</string>
 
     <!-- Loading announcement on UpdaterLoadingScreen while initial build/preference state loads; not download progress. -->
+    <!-- STRING CATEGORY: accessibility -->
     <string name="loading_status">Loading update status…</string>
 
     <!-- Section heading on UpdaterScreen above the auto-install and mobile-data toggles. -->

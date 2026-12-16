@@ -31,7 +31,6 @@
     <string name="playlist_name_hint">Název playlistu</string>
     <string name="grant_audio_permissions">Povolit přístup k audiu a médiím</string>
     <string name="grant_storage_permissions">Povolit přístup k uložišti</string>
-    <string name="content_desc_album_art_grid">Mřížka obalů alb</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Zrušit</string>
     <string name="delete">Smazat</string>

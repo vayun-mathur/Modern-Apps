@@ -23,7 +23,6 @@
     <string name="grant_audio_permissions">授予音频媒体权限</string>
     <string name="grant_storage_permissions">授予存储权限</string>
     <string name="content_desc_album_art">专辑封面</string>
-    <string name="content_desc_album_art_grid">专辑封面网格</string>
     <string name="go_to_source">转到 <xliff:g id="source" example="All Songs">%1$s</xliff:g></string>
     <string name="dialog_delete_playlist">删除播放列表</string>
     <string name="dialog_delete_playlist_confirm">删除“<xliff:g id="playlist_name" example="My Mix">%1$s</xliff:g>”？此操作无法撤销。</string>

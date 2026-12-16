@@ -29,7 +29,6 @@
     <string name="grant_audio_permissions">Ge behörighet till ljudmedier</string>
     <string name="grant_storage_permissions">Ge lagringsbehörighet</string>
     <string name="content_desc_album_art">Albumomslag</string>
-    <string name="content_desc_album_art_grid">Rutnät med albumomslag</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Avbryt</string>
     <string name="create">Skapa</string>

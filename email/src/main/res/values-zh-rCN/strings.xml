@@ -128,10 +128,8 @@
     <string name="sans">无衬线字体</string>
     <string name="serif">衬线字体</string>
     <string name="monospace">等宽字体</string>
-    <string name="alignment">对齐方式</string>
     <string name="blockquote">块引用</string>
     <string name="inline_code">行内代码</string>
-    <string name="horizontal_rule">水平线</string>
     <string name="text_color">文本颜色</string>
     <string name="highlight">突出显示</string>
     <string name="font_size">字体大小</string>

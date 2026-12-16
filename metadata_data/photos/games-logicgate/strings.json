@@ -95,9 +95,6 @@
   "lg_cd_next_test": [
     {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [566, 284, 105, 105], "img_size": [1079, 2339]}
   ],
-  "lg_cd_pin_value": [
-    {"shot": "translate/2.png", "preview": "101-test-panel-states", "box": [74, 379, 682, 42], "img_size": [1079, 2339]}
-  ],
   "lg_cd_prev_test": [
     {"shot": "translate/1.png", "preview": "100-test-panel-expanded", "box": [53, 284, 105, 105], "img_size": [1079, 2339]}
   ],
