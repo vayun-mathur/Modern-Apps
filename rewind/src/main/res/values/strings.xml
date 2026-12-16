@@ -1,0 +1,18 @@
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+ <string name="app_name">Rewind</string>
+ <string name="journal_empty">No transcripts yet</string>
+ <string name="journal_empty_hint">Start listening on your watch</string>
+ <string name="listening">Listening…</string>
+ <string name="not_listening">Not listening</string>
+ <string name="start_listening">Start listening</string>
+ <string name="stop_listening">Stop listening</string>
+ <string name="microphone_permission_needed">Microphone permission required</string>
+ <!-- STRING SCREENSHOT EXCEPTION: notification channel name, OS settings UI only -->
+ <string name="capture_channel">Rewind listening</string>
+ <!-- STRING SCREENSHOT EXCEPTION: foreground-service notification text, OS notification shade only -->
+ <string name="capture_notification">Rewind is transcribing on this device</string>
+ <string name="search">Search</string>
+ <string name="no_matching">No matching transcripts</string>
+ <string name="today">Today</string>
+ <!-- STRING CATEGORY: accessibility --><string name="open_day">Open day</string>
+</resources>

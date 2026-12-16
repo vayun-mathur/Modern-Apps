@@ -1,0 +1,42 @@
+{
+  "app_name": [
+    {"shot": "phone/4.png", "preview": "PreviewStrings", "box": [42, 42, 145, 63], "img_size": [726, 840]}
+  ],
+  "journal_empty": [
+    {"shot": "phone/3.png", "preview": "PreviewLoading", "box": [367, 1064, 346, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "PreviewStrings", "box": [42, 105, 355, 63], "img_size": [726, 840]}
+  ],
+  "journal_empty_hint": [
+    {"shot": "phone/3.png", "preview": "PreviewLoading", "box": [302, 1159, 476, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "PreviewStrings", "box": [42, 168, 569, 63], "img_size": [726, 840]}
+  ],
+  "listening": [
+    {"shot": "phone/4.png", "preview": "PreviewStrings", "box": [42, 231, 212, 63], "img_size": [726, 840]}
+  ],
+  "microphone_permission_needed": [
+    {"shot": "phone/4.png", "preview": "PreviewStrings", "box": [42, 483, 642, 63], "img_size": [726, 840]}
+  ],
+  "no_matching": [
+    {"shot": "phone/4.png", "preview": "PreviewStrings", "box": [42, 609, 482, 63], "img_size": [726, 840]}
+  ],
+  "not_listening": [
+    {"shot": "phone/4.png", "preview": "PreviewStrings", "box": [42, 294, 253, 63], "img_size": [726, 840]}
+  ],
+  "open_day": [
+    {"shot": "phone/4.png", "preview": "PreviewStrings", "box": [42, 735, 185, 63], "img_size": [726, 840]}
+  ],
+  "search": [
+    {"shot": "phone/2.png", "preview": "PreviewJournal", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "PreviewLoading", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "PreviewStrings", "box": [42, 546, 137, 63], "img_size": [726, 840]}
+  ],
+  "start_listening": [
+    {"shot": "phone/4.png", "preview": "PreviewStrings", "box": [42, 357, 279, 63], "img_size": [726, 840]}
+  ],
+  "stop_listening": [
+    {"shot": "phone/4.png", "preview": "PreviewStrings", "box": [42, 420, 273, 63], "img_size": [726, 840]}
+  ],
+  "today": [
+    {"shot": "phone/4.png", "preview": "PreviewStrings", "box": [42, 672, 120, 63], "img_size": [726, 840]}
+  ]
+}
