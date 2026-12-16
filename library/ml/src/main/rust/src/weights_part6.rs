@@ -72,6 +72,7 @@ impl Graph {
                 6 => Ok(Act::Swish),
                 7 => Ok(Act::Relu6),
                 8 => Ok(Act::Gelu),
+                9 => Ok(Act::DoubleSwish),
                 // PReLU carries its slope file index separately (see below); the code
                 // alone cannot reconstruct it, so it is refused rather than guessed.
                 4 => Err("a section PReLU, which needs a slope the payload omits".into()),

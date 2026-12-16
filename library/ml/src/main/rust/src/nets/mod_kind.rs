@@ -319,6 +319,20 @@ pub enum Kind {
     /// and the host rebuilds it per call. See `shaders/rotary.comp` for why the pairing
     /// convention matters more than it looks.
     Rotary,
+    /// Content scores + skewed relative-position dot product (`shaders/rel_pos_skew.comp`).
+    RelPosSkew,
+    /// Zipformer `PoolingModule` causal running average (`shaders/causal_cum_avg.comp`).
+    CausalCumAvg,
+    /// Zipformer `SimpleDownsample` temporal attention pooling (`shaders/simple_downsample.comp`).
+    SimpleDownsample,
+    /// Zipformer `SimpleUpsample` repeat-by-factor + phase bias (`shaders/simple_upsample.comp`).
+    SimpleUpsample,
+    /// Per-channel spatial transpose `[C, H, W] -> [C, W, H]` (`shaders/transpose_hw.comp`).
+    TransposeHW,
+    /// Contiguous width slice (`shaders/slice_positions.comp`).
+    SlicePositions,
+    /// Binary width concatenation (`shaders/concat_w.comp`).
+    ConcatW,
 }
 
 include!("mod_part1.rs");
@@ -342,3 +356,4 @@ include!("mod_part12.rs");
 include!("mod_part13.rs");
 include!("mod_part14.rs");
 include!("mod_part15.rs");
+include!("mod_zipformer_ops.rs");

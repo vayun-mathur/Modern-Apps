@@ -10,6 +10,7 @@ impl Act {
             Act::Swish => 6,
             Act::Relu6 => 7,
             Act::Gelu => 8,
+            Act::DoubleSwish => 9,
         }
     }
 }

@@ -1,0 +1,22 @@
+#version 450
+//! Zipformer `SimpleUpsample`: repeat each frame `factor` times and add a per-phase bias.
+//!
+//! `p.in0` is `x` `[C, 1, T_in]`, `p.weight` is `bias` `[factor, 1, C]`, `p.kw = factor`,
+//! `p.out_w = T_in * factor`.
+//! `out[c, 0, t_out] = x[c, 0, t_out / factor] + bias[(t_out % factor) * C + c]`.
+
+#include "common.glsl"
+
+void main() {
+    uint index = global_index();
+    if (index >= p.count) {
+        return;
+    }
+    uint c = index / p.out_w;
+    uint t_out = index % p.out_w;
+    uint factor = p.kw;
+    uint t_in = t_out / factor;
+    uint r = t_out % factor;
+    float v = float(arena[p.in0 + c * p.in_w + t_in]) + float(weights[p.weight + r * p.out_c + c]);
+    arena[p.out_at + index] = float16_t(v);
+}

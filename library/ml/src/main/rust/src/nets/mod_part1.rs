@@ -305,7 +305,8 @@ impl Kind {
             | Kind::AttnScoresBanded
             | Kind::Constant
             | Kind::Embed
-            | Kind::RmsNorm => {
+            | Kind::RmsNorm
+            | Kind::RelPosSkew | Kind::SimpleDownsample | Kind::SimpleUpsample => {
                 reads.push(WeightRead { at: elems(push.weight), field: "weight" });
             }
             // Purely elementwise or arena-only. `attn_scores`, `softmax`, `attn_apply` and
@@ -340,11 +341,9 @@ impl Kind {
             Kind::MulScalar | Kind::Clamp => {
                 reads.push(WeightRead { at: elems(push.act_weight), field: "act_weight" });
             }
-            Kind::Activate
-            | Kind::AttnApply
-            | Kind::AttnApplyCached
-            | Kind::AttnApplyBanded
-            | Kind::Rotary => {}
+            Kind::Activate | Kind::AttnApply | Kind::AttnApplyCached | Kind::AttnApplyBanded
+            | Kind::Rotary | Kind::CausalCumAvg | Kind::TransposeHW | Kind::SlicePositions
+            | Kind::ConcatW => {}
         }
         let applies_act = !reads.is_empty() || matches!(self, Kind::Activate | Kind::GatedActivate);
         if applies_act && push.act == Act::PRelu(0).code() {
@@ -487,11 +486,11 @@ impl Kind {
             // post-norm `add(x, branch)` the fusion moved into this store.
             Kind::RmsNorm => {
                 let mut ranges = vec![(push.in0, dense)];
-                if push.res != NO_FUSE {
-                    ranges.push((push.res, written));
-                }
+                if push.res != NO_FUSE { ranges.push((push.res, written)); }
                 Reads::Ranges(ranges)
             }
+            Kind::RelPosSkew | Kind::CausalCumAvg | Kind::SimpleDownsample | Kind::SimpleUpsample
+            | Kind::TransposeHW | Kind::SlicePositions | Kind::ConcatW => self.arena_reads_zipformer(push),
         }
     }
 }

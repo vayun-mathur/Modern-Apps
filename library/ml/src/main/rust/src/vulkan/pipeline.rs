@@ -26,7 +26,10 @@ use ash::vk;
 use crate::nets::Kind;
 
 use super::context::Context;
-use super::pipeline_extra::{CONV_POINT_Q2K, CONV_Q2K, QUANTIZE, QUANTIZE_BLOCKS};
+use super::pipeline_extra::{
+    CAUSAL_CUM_AVG, CONCAT_W, CONV_POINT_Q2K, CONV_Q2K, QUANTIZE, QUANTIZE_BLOCKS, REL_POS_SKEW,
+    SIMPLE_DOWNSAMPLE, SIMPLE_UPSAMPLE, SLICE_POSITIONS, TRANSPOSE_HW,
+};
 use super::segment::Segment;
 
 const CONV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/conv.comp.spv"));
@@ -85,7 +88,7 @@ const TOPK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/topk.comp.spv"));
 /// Every shader, in the order `Shaders::create` destructures them (the Q2_K pair,
 /// `QUANTIZE`, and the `compute_pipeline` / `shader_module` helpers live in
 /// `pipeline_extra.rs` for length).
-pub(crate) const SPIRV: [&[u8]; 49] = [
+pub(crate) const SPIRV: [&[u8]; 56] = [
     CONV,
     CONV_TRANSPOSE,
     MAXPOOL,
@@ -135,6 +138,13 @@ pub(crate) const SPIRV: [&[u8]; 49] = [
     ARGMAX_FOLD,
     TOPK,
     QUANTIZE_BLOCKS,
+    REL_POS_SKEW,
+    CAUSAL_CUM_AVG,
+    SIMPLE_DOWNSAMPLE,
+    SIMPLE_UPSAMPLE,
+    TRANSPOSE_HW,
+    SLICE_POSITIONS,
+    CONCAT_W,
 ];
 
 /// Descriptors in one set: the arena, the weights as fp16, the weights as words, the step params.
@@ -218,6 +228,13 @@ pub struct Shaders {
     pub(crate) argmax_fold: vk::Pipeline,
     pub(crate) topk: vk::Pipeline,
     pub(crate) quantize_blocks: vk::Pipeline,
+    pub(crate) rel_pos_skew: vk::Pipeline,
+    pub(crate) causal_cum_avg: vk::Pipeline,
+    pub(crate) simple_downsample: vk::Pipeline,
+    pub(crate) simple_upsample: vk::Pipeline,
+    pub(crate) transpose_hw: vk::Pipeline,
+    pub(crate) slice_positions: vk::Pipeline,
+    pub(crate) concat_w: vk::Pipeline,
     /// Null when the device lacks the int8 dot product; see [`Context::int_dot`].
     pub(crate) conv_point_int4_dot: vk::Pipeline,
 }

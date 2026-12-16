@@ -17,6 +17,19 @@ pub(crate) const CONV_POINT_Q2K: &[u8] =
 pub(crate) const CONV_Q2K: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/conv_q2k.comp.spv"));
 pub(crate) const QUANTIZE_BLOCKS: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/quantize_blocks.comp.spv"));
+pub(crate) const REL_POS_SKEW: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/rel_pos_skew.comp.spv"));
+pub(crate) const CAUSAL_CUM_AVG: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/causal_cum_avg.comp.spv"));
+pub(crate) const SIMPLE_DOWNSAMPLE: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/simple_downsample.comp.spv"));
+pub(crate) const SIMPLE_UPSAMPLE: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/simple_upsample.comp.spv"));
+pub(crate) const TRANSPOSE_HW: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/transpose_hw.comp.spv"));
+pub(crate) const SLICE_POSITIONS: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/slice_positions.comp.spv"));
+pub(crate) const CONCAT_W: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/concat_w.comp.spv"));
 /// Declares `DotProductKHR`, so it is built only on a device that enabled the extension.
 const CONV_POINT_INT4_DOT: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/conv_point_int4_dot.comp.spv"));
@@ -136,7 +149,7 @@ impl Shaders {
         super::pipeline_cache::close(device, cache, &seed);
         // A fixed-size array rather than a slice pattern of thirteen bindings, so
         // adding a shader is one entry in `SPIRV` and one name here.
-        let [conv, conv_transpose, maxpool, avgpool, resize, resize_nearest, gap, add, mul_bcast, affine, layernorm, instancenorm, attn_scores, softmax, attn_apply, attn_scores_relative, attn_apply_relative, attn_scores_banded, attn_apply_banded, embed, conv_int8, conv_point, conv_point_int8, mul, constant, add_bcast, rotary, attn_scores_cached, attn_apply_cached, conv_vec_int8, softmax_causal, rmsnorm, softmax_prefix, cache_write, softcap, activate, gated_activate, conv_vec_int4, conv_point_int4, mul_scalar, clamp, conv_vec_q2k, conv_point_q2k, conv_q2k, quantize, argmax, argmax_fold, topk, quantize_blocks] =
+        let [conv, conv_transpose, maxpool, avgpool, resize, resize_nearest, gap, add, mul_bcast, affine, layernorm, instancenorm, attn_scores, softmax, attn_apply, attn_scores_relative, attn_apply_relative, attn_scores_banded, attn_apply_banded, embed, conv_int8, conv_point, conv_point_int8, mul, constant, add_bcast, rotary, attn_scores_cached, attn_apply_cached, conv_vec_int8, softmax_causal, rmsnorm, softmax_prefix, cache_write, softcap, activate, gated_activate, conv_vec_int4, conv_point_int4, mul_scalar, clamp, conv_vec_q2k, conv_point_q2k, conv_q2k, quantize, argmax, argmax_fold, topk, quantize_blocks, rel_pos_skew, causal_cum_avg, simple_downsample, simple_upsample, transpose_hw, slice_positions, concat_w] =
             match <[vk::Pipeline; SPIRV.len()]>::try_from(built) {
                 Ok(all) => all,
                 Err(built) => {
@@ -201,6 +214,13 @@ impl Shaders {
             argmax_fold,
             topk,
             quantize_blocks,
+            rel_pos_skew,
+            causal_cum_avg,
+            simple_downsample,
+            simple_upsample,
+            transpose_hw,
+            slice_positions,
+            concat_w,
             conv_point_int4_dot,
         })
     }
@@ -262,6 +282,13 @@ impl Shaders {
             Kind::Argmax => self.argmax,
             Kind::ArgmaxFold => self.argmax_fold,
             Kind::TopK => self.topk,
+            Kind::RelPosSkew => self.rel_pos_skew,
+            Kind::CausalCumAvg => self.causal_cum_avg,
+            Kind::SimpleDownsample => self.simple_downsample,
+            Kind::SimpleUpsample => self.simple_upsample,
+            Kind::TransposeHW => self.transpose_hw,
+            Kind::SlicePositions => self.slice_positions,
+            Kind::ConcatW => self.concat_w,
         }
     }
 
@@ -319,6 +346,13 @@ impl Shaders {
             self.argmax_fold,
             self.topk,
             self.quantize_blocks,
+            self.rel_pos_skew,
+            self.causal_cum_avg,
+            self.simple_downsample,
+            self.simple_upsample,
+            self.transpose_hw,
+            self.slice_positions,
+            self.concat_w,
             self.conv_point_int4_dot,
         ] {
             device.destroy_pipeline(pipeline, None);

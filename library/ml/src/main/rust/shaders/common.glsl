@@ -223,6 +223,7 @@ uint kv_stride(uint head_dim) {
 #define ACT_SWISH 6u
 #define ACT_RELU6 7u
 #define ACT_GELU 8u
+#define ACT_DOUBLESWISH 9u
 
 // This invocation's output element, across a 2D grid of workgroups.
 //
@@ -374,6 +375,10 @@ float activate(float x, uint kind, uint channel) {
             + t * 1.061405429))));
         float erf = sign * (1.0 - poly * exp(-a * a));
         return 0.5 * x * (1.0 + erf);
+    }
+    if (kind == ACT_DOUBLESWISH) {
+        // Zipformer's DoubleSwish: `x * sigmoid(x - 1)`.
+        return x / (1.0 + exp(-(x - 1.0)));
     }
     return x;
 }

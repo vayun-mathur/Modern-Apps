@@ -72,6 +72,13 @@ fn numbered() -> Shaders {
     assign(&mut shaders.topk);
     assign(&mut shaders.quantize_blocks);
     assign(&mut shaders.conv_point_int4_dot);
+    assign(&mut shaders.rel_pos_skew);
+    assign(&mut shaders.causal_cum_avg);
+    assign(&mut shaders.simple_downsample);
+    assign(&mut shaders.simple_upsample);
+    assign(&mut shaders.transpose_hw);
+    assign(&mut shaders.slice_positions);
+    assign(&mut shaders.concat_w);
     shaders
 }
 
@@ -130,6 +137,13 @@ fn every_kind_maps_to_its_own_pipeline() {
         (Kind::TopK, 48),
         (Kind::QuantizeBlocks, 49),
         (Kind::ConvPointInt4Dot, 50),
+        (Kind::RelPosSkew, 51),
+        (Kind::CausalCumAvg, 52),
+        (Kind::SimpleDownsample, 53),
+        (Kind::SimpleUpsample, 54),
+        (Kind::TransposeHW, 55),
+        (Kind::SlicePositions, 56),
+        (Kind::ConcatW, 57),
     ];
     for &(kind, want) in cases {
         assert!(shaders.for_kind(kind) == handle(want), "{kind:?}");
@@ -147,7 +161,7 @@ fn the_int4_dot_kind_falls_back_when_no_dot_pipeline_was_built() {
 
 #[test]
 fn every_spirv_blob_is_word_aligned_and_nonempty() {
-    assert_eq!(SPIRV.len(), 49);
+    assert_eq!(SPIRV.len(), 56);
     for (i, blob) in SPIRV.iter().enumerate() {
         assert!(!blob.is_empty(), "shader {i} is empty");
         assert_eq!(blob.len() % 4, 0, "shader {i} is not a whole number of words");

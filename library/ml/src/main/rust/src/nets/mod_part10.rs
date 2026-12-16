@@ -40,6 +40,7 @@ impl Node {
             // The cache is the destination, and it is pinned, so `finish` finds it already
             // allocated rather than making a fresh tensor for it.
             Node::CacheWrite { cache, .. } => *cache,
+            Node::Zipformer(z) => z.out(),
         }
     }
 
@@ -103,6 +104,7 @@ impl Node {
             Node::CacheWrite { row, cache } => vec![*row, *cache],
             // The only op with no arena input at all: it reads the weights file.
             Node::Constant { .. } => Vec::new(),
+            Node::Zipformer(z) => z.inputs(),
         }
     }
 }

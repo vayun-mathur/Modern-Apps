@@ -1,0 +1,21 @@
+#version 450
+//! Concatenate two tensors `[C, H, W0]` and `[C, H, W1]` along the width axis into `[C, H, W0 + W1]`.
+//!
+//! `p.in0` is the left part (`p.kh = W0`), `p.in1` is the right part (`p.kw = W1`).
+
+#include "common.glsl"
+
+void main() {
+    uint index = global_index();
+    if (index >= p.count) {
+        return;
+    }
+    uint c, y, x;
+    unpack(index, c, y, x);
+    uint row = c * p.out_h + y;
+    if (x < p.kh) {
+        arena[p.out_at + index] = arena[p.in0 + row * p.kh + x];
+    } else {
+        arena[p.out_at + index] = arena[p.in1 + row * p.kw + (x - p.kh)];
+    }
+}

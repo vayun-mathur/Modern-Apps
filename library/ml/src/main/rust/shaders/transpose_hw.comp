@@ -1,0 +1,14 @@
+#version 450
+//! Transpose the spatial `(H, W)` axes of each channel plane: `[C, H, W] -> [C, W, H]`.
+
+#include "common.glsl"
+
+void main() {
+    uint index = global_index();
+    if (index >= p.count) {
+        return;
+    }
+    uint c, y, x;
+    unpack(index, c, y, x);
+    arena[p.out_at + index] = arena[p.in0 + (c * p.in_h + x) * p.in_w + y];
+}

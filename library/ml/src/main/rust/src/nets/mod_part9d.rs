@@ -99,6 +99,7 @@ impl<'a> Builder<'a> {
                     invocations: so.len(),
                 });
             }
+            Node::Zipformer(z) => self.emit_zipformer(z, at, shape, ops)?,
             other => self.emit_top_k(other, at, shape, ops)?,
         }
         Ok(())

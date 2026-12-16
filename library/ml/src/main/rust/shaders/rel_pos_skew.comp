@@ -1,0 +1,32 @@
+#version 450
+//! Content-plus-relative-position attention scores with Zipformer's skew.
+//!
+//! Computes `out[h, q, k] = scores[h, q, k] + sum_{d=0..D_p} q_pos[h*D_p + d, q] * pos_emb[h, d, p_idx]`
+//! where `p_idx = (T_q - 1 - q) + k`.
+//!
+//! `p.in0` is `scores` `[H, T_q, T_kv]`, `p.in1` is `q_pos` `[H * D_p, 1, T_q]`,
+//! `p.weight` is `pos_emb` `[H, D_p, L]` (`L = T_kv + T_q - 1`), `p.kh = D_p`, `p.kw = L`.
+
+#include "common.glsl"
+
+void main() {
+    uint index = global_index();
+    if (index >= p.count) {
+        return;
+    }
+    uint head, q, k;
+    unpack(index, head, q, k);
+    uint t_q = p.out_h;
+    uint pos_dim = p.kh;
+    uint pe_len = p.kw;
+    uint p_idx = (t_q - 1u - q) + k;
+    uint head_base = head * pos_dim;
+    float pos_dot = 0.0;
+    for (uint d = 0u; d < pos_dim; d++) {
+        float qp = float(arena[p.in1 + (head_base + d) * t_q + q]);
+        float pe = float(weights[p.weight + (head_base + d) * pe_len + p_idx]);
+        pos_dot += qp * pe;
+    }
+    float content = float(arena[p.in0 + index]);
+    arena[p.out_at + index] = float16_t(content + pos_dot);
+}

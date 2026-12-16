@@ -1,0 +1,16 @@
+#version 450
+//! Slice a contiguous column span `[start .. start + out_w]` along the width axis.
+//!
+//! `p.in0` is `[C, H, in_w]`, `p.pad_l` is `start`, `p.out_at` is `[C, H, out_w]`.
+
+#include "common.glsl"
+
+void main() {
+    uint index = global_index();
+    if (index >= p.count) {
+        return;
+    }
+    uint c, y, x;
+    unpack(index, c, y, x);
+    arena[p.out_at + index] = arena[p.in0 + (c * p.in_h + y) * p.in_w + (p.pad_l + x)];
+}

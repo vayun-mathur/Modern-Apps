@@ -1,0 +1,69 @@
+#version 450
+//! Zipformer `SimpleDownsample`: temporal attention pooling over blocks of `factor` frames.
+//!
+//! `p.in0` is `x` `[C, 1, T_in]`, `p.weight` is `query` `[C]`, `p.kw = factor <= 8`,
+//! `p.out_w = T_out = T_in / factor`.
+//! One workgroup of 64 lanes per output frame `t_out` (`p.count = T_out`).
+
+#include "common.glsl"
+
+shared float s_part[64];
+shared float s_w[8];
+
+void main() {
+    uint t_out = gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x;
+    if (t_out >= p.count) {
+        return;
+    }
+    uint lane = gl_LocalInvocationID.x;
+    uint factor = p.kw;
+    uint channels = p.out_c;
+    uint t_in = p.in_w;
+    uint t_base = t_out * factor;
+
+    for (uint r = 0u; r < factor; r++) {
+        float acc = 0.0;
+        uint col = t_base + r;
+        for (uint c = lane; c < channels; c += 64u) {
+            acc += float(arena[p.in0 + c * t_in + col]) * float(weights[p.weight + c]);
+        }
+        s_part[lane] = acc;
+        barrier();
+        for (uint stride = 32u; stride > 0u; stride >>= 1u) {
+            if (lane < stride) {
+                s_part[lane] += s_part[lane + stride];
+            }
+            barrier();
+        }
+        if (lane == 0u) {
+            s_w[r] = s_part[0];
+        }
+        barrier();
+    }
+
+    if (lane == 0u) {
+        float peak = s_w[0];
+        for (uint r = 1u; r < factor; r++) {
+            peak = max(peak, s_w[r]);
+        }
+        float sum = 0.0;
+        for (uint r = 0u; r < factor; r++) {
+            s_w[r] = exp(s_w[r] - peak);
+            sum += s_w[r];
+        }
+        float inv = 1.0 / sum;
+        for (uint r = 0u; r < factor; r++) {
+            s_w[r] *= inv;
+        }
+    }
+    barrier();
+
+    for (uint c = lane; c < channels; c += 64u) {
+        float out_v = 0.0;
+        uint row = c * t_in + t_base;
+        for (uint r = 0u; r < factor; r++) {
+            out_v += s_w[r] * float(arena[p.in0 + row + r]);
+        }
+        arena[p.out_at + c * p.out_w + t_out] = float16_t(out_v);
+    }
+}

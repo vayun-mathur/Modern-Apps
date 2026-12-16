@@ -489,4 +489,6 @@ pub(crate) enum Node {
         heads: u32,
         band: u32,
     },
+    /// Zipformer-specific runtime ops. See `mod_zipformer_ops.rs`.
+    Zipformer(ZipformerNode),
 }

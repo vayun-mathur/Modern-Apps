@@ -247,7 +247,9 @@ pub mod graph {
     /// produced by `scripts/ml/modnet_fold.py` rather than `maml_convert.py` directly.
     pub const MODNET: u32 = 27;
 
-    pub const ZIPFORMER_ENCODER: u32 = 28; pub const ZIPFORMER_DECODER: u32 = 29; pub const ZIPFORMER_JOINER: u32 = 30;
+    pub const ZIPFORMER_ENCODER: u32 = 28;
+    pub const ZIPFORMER_DECODER: u32 = 29;
+    pub const ZIPFORMER_JOINER: u32 = 30;
 }
 
 /// One tensor's entry in the table: where it is and what shape it is.
@@ -472,10 +474,6 @@ pub struct Offsets {
 }
 
 #[cfg(test)]
-#[path = "weights_tests.rs"]
-mod weights_tests;
-
-#[cfg(test)]
 #[path = "weights_emit_edge_tests.rs"]
 mod weights_emit_edge_tests;
 #[cfg(test)]
@@ -487,7 +485,9 @@ mod weights_graph_tests;
 #[cfg(test)]
 #[path = "weights_reader_tests.rs"]
 mod weights_reader_tests;
-
+#[cfg(test)]
+#[path = "weights_tests.rs"]
+mod weights_tests;
 include!("weights_part1.rs");
 include!("weights_part2.rs");
 include!("weights_part3.rs");

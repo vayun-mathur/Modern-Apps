@@ -149,6 +149,8 @@ pub enum Act {
     /// interpreter, so the reference and the shader are the same function by construction rather
     /// than by coincidence. The cost is comparable either way.
     Gelu,
+    /// Zipformer's DoubleSwish: `x * sigmoid(x - 1)`.
+    DoubleSwish,
 }
 
 /// One quantised `1x1` Gemma projection: kernel, per-block scale, bias.

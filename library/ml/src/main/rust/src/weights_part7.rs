@@ -85,6 +85,7 @@ impl Graph {
                 Act::Swish => Ok(6),
                 Act::Relu6 => Ok(7),
                 Act::Gelu => Ok(8),
+                Act::DoubleSwish => Ok(9),
             }
         };
         let mut nodes_bytes = Vec::new();

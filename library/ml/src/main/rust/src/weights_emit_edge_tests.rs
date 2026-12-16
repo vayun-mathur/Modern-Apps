@@ -274,11 +274,11 @@ fn lowering_refuses_unknown_activation_and_quant_codes() {
         ],
     };
     assert_eq!(lower(&graph, &conv_table).expect("sigmoid lowers").len(), 1);
-    // An activation code with no meaning.
+    // An activation code with no meaning (0..=9 are assigned; 9 is DoubleSwish).
     let graph =
-        manual(vec![conv_int8_node(9, 0, 0, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);
+        manual(vec![conv_int8_node(10, 0, 0, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);
     let err = lower(&graph, &table).expect_err("bad activation");
-    assert!(err.contains("activation code 9"), "{err}");
+    assert!(err.contains("activation code 10"), "{err}");
     // A quant code with no meaning.
     let graph =
         manual(vec![conv_int8_node(0, 7, 0, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);

@@ -63,6 +63,8 @@ mod act {
     pub const RELU6: u32 = 7;
     /// The exact GELU. See `super::super::Act::Gelu`.
     pub const GELU: u32 = 8;
+    /// Zipformer's DoubleSwish: `x * sigmoid(x - 1)`.
+    pub const DOUBLESWISH: u32 = 9;
 }
 
 /// The fused activation, mirroring `activate` in `common.glsl`.
@@ -87,6 +89,7 @@ fn activate(x: f32, kind: u32, slope: f32) -> f32 {
         // The exact GELU, not the tanh approximation: [`super::erf`] is the same A&S 7.1.26
         // series the shader uses, so the two agree well inside fp16.
         act::GELU => 0.5 * x * (1.0 + super::erf(x * std::f32::consts::FRAC_1_SQRT_2)),
+        act::DOUBLESWISH => x / (1.0 + (-(x - 1.0)).exp()),
         _ => x,
     }
 }
@@ -166,6 +169,7 @@ include!("reference_part11.rs");
 include!("reference_part3.rs");
 include!("reference_part4.rs");
 include!("reference_part12.rs");
+include!("reference_zipformer_ops.rs");
 #[cfg(test)]
 mod tests {
     use super::super::{

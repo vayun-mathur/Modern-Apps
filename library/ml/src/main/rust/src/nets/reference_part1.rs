@@ -96,6 +96,13 @@ impl Reference {
                     Kind::ConvPointInt4Dot => self.conv_int4_dot(push),
                     Kind::QuantizeBlocks => Ok(()),
                     Kind::ConvQ2K | Kind::ConvPointQ2K | Kind::ConvVecQ2K => self.conv_q2k(push),
+                    Kind::RelPosSkew => self.rel_pos_skew(push),
+                    Kind::CausalCumAvg => self.causal_cum_avg(push),
+                    Kind::SimpleDownsample => self.simple_downsample(push),
+                    Kind::SimpleUpsample => self.simple_upsample(push),
+                    Kind::TransposeHW => self.transpose_hw(push),
+                    Kind::SlicePositions => self.slice_positions(push),
+                    Kind::ConcatW => self.concat_w(push),
                 },
             };
             result.map_err(|e| format!("step {step} ({op:?}): {e}"))?;
