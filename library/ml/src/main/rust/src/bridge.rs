@@ -37,6 +37,7 @@ use jni::sys::{jfloatArray, jint, jintArray, jlong, jstring};
 use jni::{Env, EnvUnowned};
 use jni_bridge::{jni_destroy, jni_direct, jni_fn};
 
+use crate::kaldi_fbank::{self, KaldiFbank};
 use crate::nets::{
     gemma4, gemma4_audio, gemma4_vision, madlad, madlad_part1, maia, mobilefacenet, modnet, nllb,
     nnfp, ppocr_det, ppocr_rec, scrfd, selfie, supertonic_duration, supertonic_sampler,
@@ -52,6 +53,7 @@ use crate::post::sentencepiece_flavours::{GEMMA, T5};
 use crate::post::supertonic;
 use crate::post::translate;
 use crate::post::whisper as whisper_post;
+use crate::post::zipformer as zipformer_post;
 use crate::preprocess::{
     Letterbox, FACE_EMBED, IMAGENET, MODNET, PPOCR_DET, PPOCR_REC, RESCALE_ONLY, SCRFD,
 };

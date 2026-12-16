@@ -16,7 +16,7 @@
 **Gotchas:** Model files are large and versioned per consumer — never share weights across models without checking compatibility; GPU paths need device-specific testing. `TextRecognizer` is thread-safe without caller locks: passes are serialised internally and `close()` defers the native destroy until any in-flight pass returns; the Rust side enforces the same lifetime with the exclusive `OCR_LIFETIME` lock in `ocr_guard.rs` (recognise passes and `destroyOcr` take the same lock), so passes on one handle never overlap and a handle is never freed under a live `recognizeText` call.
 
 ## Rewind handles
-- `StreamingAsrHandle.kt` — streaming Zipformer en-20M handle (`inAssets()` loads `zipformer_encoder.maml`, `zipformer_decoder.maml`, `zipformer_joiner.maml` via `MlNative.createZipformer`/`transcribeZipformer`/`destroyZipformer`); Vulkan encoder + 10-layer streaming cache state are wired natively, returning empty token arrays until the transducer decoder/joiner greedy search lands.
+- `StreamingAsrHandle.kt` + `TokenTable.kt` — streaming Zipformer en-20M handle (`inAssets()` loads `zipformer_encoder.maml`, `zipformer_decoder.maml`, `zipformer_joiner.maml`, and `tokens.txt` via `MlNative.createZipformer`/`transcribeZipformer`/`acceptZipformerPcm`/`finishZipformer`/`destroyZipformer`); Vulkan encoder + 10-layer streaming caches feed Stage-D CPU decoder/joiner greedy search, with streaming Kaldi fbank 39-frame PCM chunking, 0.66 s tail flush on `finishUtterance()`, and SentencePiece `TokenTable` text delivery to `Listener.onPartial`/`onFinal`.
 - `VadHandle.kt` / `SpeakerEmbedderHandle.kt` — Rewind VAD and 192-dim 3D-Speaker ERes2Net contracts; weights not vendored yet, handles report unavailable.
 
 ## Key files

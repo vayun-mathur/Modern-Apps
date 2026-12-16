@@ -584,8 +584,8 @@ internal object MlNative {
      * after handing them off.
      *
      * Native checks all three graph ids (`28`, `29`, `30`) and tensor counts at load, builds the
-     * Vulkan encoder net with zero-initialised streaming caches, and retains the decoder/joiner
-     * streams for Stage D host-CPU transducer decoding.
+     * Vulkan encoder net with zero-initialised streaming caches, loads the Stage-D CPU decoder and
+     * joiner weights, and initialises the streaming Kaldi fbank front end and greedy search state.
      *
      * Freed by [destroyZipformer].
      */
@@ -603,12 +603,13 @@ internal object MlNative {
     ): Long
 
     /**
-     * Step streaming Zipformer over one `[39, 80]` fbank chunk and return emitted token ids, or
-     * null on failure.
+     * Step streaming Zipformer over one `[39, 80]` fbank chunk and return emitted non-blank token
+     * ids, or null on failure.
      *
-     * Runs the Vulkan encoder pass and updates the 10-layer streaming caches in place. An empty
-     * array means the chunk emitted no non-blank tokens (also returned until Stage D's transducer
-     * decoder/joiner search is wired). Not thread-safe: callers serialise calls on one handle.
+     * Runs the Vulkan encoder pass, feeds `encoder_out` (`[1, 8, 512]`) through the Stage-D
+     * transducer decoder/joiner greedy search, and advances the 10-layer streaming caches in place.
+     * An empty array means the chunk emitted only blanks. Not thread-safe: callers serialise calls
+     * on one handle.
      */
     external fun transcribeZipformer(
         handle: Long,
@@ -616,7 +617,24 @@ internal object MlNative {
     ): IntArray?
 
     /**
-     * Free Zipformer's encoder net, streaming state and retained decoder/joiner weight streams.
+     * Feed 16 kHz mono float32 PCM (`[-1, 1]`) into the streaming Kaldi fbank front end, step the
+     * Zipformer encoder and greedy search over every complete `[39, 80]` chunk (32-frame hop), and
+     * return newly emitted non-blank token ids, or null on failure.
+     */
+    external fun acceptZipformerPcm(
+        handle: Long,
+        pcm: FloatArray,
+    ): IntArray?
+
+    /**
+     * Flush trailing frames at end-of-utterance with 0.66 s zero tail padding, decode remaining
+     * `[39, 80]` chunks, reset fbank/encoder/decoder state for the next utterance, and return
+     * newly emitted non-blank token ids, or null on failure.
+     */
+    external fun finishZipformer(handle: Long): IntArray?
+
+    /**
+     * Free Zipformer's encoder net, streaming caches, fbank extractor and transducer state.
      * Exactly once per non-zero handle from [createZipformer].
      */
     external fun destroyZipformer(handle: Long)

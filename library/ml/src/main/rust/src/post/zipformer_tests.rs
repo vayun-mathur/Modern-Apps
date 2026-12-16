@@ -337,3 +337,56 @@ fn end_to_end_test_0_wav_matches_sherpa_onnx_token_for_token() {
     }
     assert_eq!(got_text, want_text);
 }
+
+#[test]
+fn incremental_pcm_chunking_tail_flush_and_reset_cycle() {
+    let dec = ZipformerDecoder::from_weights(&synthetic_decoder_weights()).expect("loads");
+    let mut bias = vec![-1.0f32; VOCAB_SIZE];
+    bias[BLANK_ID as usize] = 3.5;
+    let join = ZipformerJoiner::from_weights(&synthetic_joiner_weights(bias)).expect("loads");
+    let tokens = TokenTable::parse(&synthetic_tokens_text()).expect("parses");
+
+    let mut fe = KaldiFbank::zipformer().expect("fbank");
+    let mut search = GreedySearch::new(&dec, 0.0).expect("search");
+    let mut chunk = Vec::new();
+    let mut chunks_seen = 0usize;
+
+    // Stream 1.0 s of 16 kHz audio in 512-sample (32 ms) microphone frames.
+    let pcm: Vec<f32> = (0..16_000)
+        .map(|i| 0.25 * (2.0 * std::f32::consts::PI * 440.0 * i as f32 / 16_000.0).sin())
+        .collect();
+    for frame in pcm.chunks(512) {
+        fe.accept_waveform(frame);
+        while fe.pop_chunk(&mut chunk) {
+            assert_eq!(chunk.len(), 39 * 80);
+            let mut enc = vec![0.0f32; 8 * ENCODER_DIM];
+            enc[chunks_seen % 2] = 3.0;
+            let ids = search.decode_chunk(&enc, &dec, &join).expect("decode");
+            assert_eq!(ids.len(), 1);
+            chunks_seen += 1;
+        }
+    }
+    assert!(chunks_seen >= 2, "1.0 s PCM should emit at least two 39-frame chunks");
+
+    // Tail flush with 0.66 s zero padding drains final lookahead chunks.
+    fe.finish_with_tail_pad(DEFAULT_TAIL_PAD_SAMPLES);
+    let mut tail_chunks = 0usize;
+    while fe.pop_chunk(&mut chunk) {
+        assert_eq!(chunk.len(), 39 * 80);
+        let mut enc = vec![0.0f32; 8 * ENCODER_DIM];
+        enc[0] = 3.0;
+        search.decode_chunk(&enc, &dec, &join).expect("tail decode");
+        tail_chunks += 1;
+    }
+    assert!(tail_chunks >= 2, "tail pad should drain trailing chunks");
+    assert!(!search.text(&tokens).expect("text").is_empty());
+
+    // Reset prepares a clean second utterance.
+    fe.reset();
+    search.reset(&dec).expect("reset");
+    assert_eq!(fe.frames_queued(), 0);
+    assert!(search.emitted_ids().is_empty());
+    fe.accept_waveform(&pcm[..1024]);
+    fe.finish_with_tail_pad(DEFAULT_TAIL_PAD_SAMPLES);
+    assert!(fe.pop_chunk(&mut chunk));
+}

@@ -69,23 +69,40 @@ class HandlesUnavailableTest {
         assertFalse(handle.isAvailable)
         assertNull(
             handle.transcribeChunk(
-                FloatArray(StreamingAsrHandle.CHUNK_FRAMES * StreamingAsrHandle.FEATURE_DIM),
+                FloatArray(StreamingAsrHandle.CHUNK_FLOATS),
             ),
         )
         assertNull(handle.transcribeChunk(FloatArray(10)))
+        var finalSeen: String? = null
+        handle.listener =
+            object : StreamingAsrHandle.Listener {
+                override fun onPartial(text: String) {
+                    error("unavailable handle must not emit partials")
+                }
+
+                override fun onFinal(text: String) {
+                    finalSeen = text
+                }
+            }
         handle.acceptChunk(FloatArray(160))
+        handle.finishUtterance()
+        assertEquals("", finalSeen)
+        assertEquals("", handle.decodeTokens(intArrayOf(4, 5)))
         handle.close()
         handle.close() // idempotent
         assertTrue(handle.toString().contains("zipformer"))
         assertEquals(80, StreamingAsrHandle.FEATURE_DIM)
         assertEquals(39, StreamingAsrHandle.CHUNK_FRAMES)
+        assertEquals(32, StreamingAsrHandle.CHUNK_HOP)
+        assertEquals(3120, StreamingAsrHandle.CHUNK_FLOATS)
         assertEquals(16_000, StreamingAsrHandle.SAMPLE_RATE)
+        assertEquals("tokens.txt", StreamingAsrHandle.TOKENS_FILE)
 
         val inert = StreamingAsrHandle.create()
         assertFalse(inert.isAvailable)
         assertNull(
             inert.transcribeChunk(
-                FloatArray(StreamingAsrHandle.CHUNK_FRAMES * StreamingAsrHandle.FEATURE_DIM),
+                FloatArray(StreamingAsrHandle.CHUNK_FLOATS),
             ),
         )
         inert.close()
