@@ -27,6 +27,7 @@
 //! [`WeightSource`] rather than a [`crate::weights::Weights`], so `cargo test` builds
 //! both real networks, in full, with no device and no asset.
 
+pub mod eres2net;
 pub mod gemma4;
 pub mod gemma4_audio;
 pub mod gemma4_gather;

@@ -640,6 +640,29 @@ internal object MlNative {
     external fun destroyZipformer(handle: Long)
 
     /**
+     * Bring up 3D-Speaker ERes2Net (192-dim speaker embedding) from its bundled `.maml` asset
+     * (graph id 31). Returns 0 on failure.
+     *
+     * The descriptor must be detached (`noCompress += "maml"` in the hosting app). Native adopts
+     * and closes it on every path including failure. Freed by [destroySpeakerEmbedder].
+     */
+    external fun createSpeakerEmbedder(fd: Int, offset: Long, length: Long): Long
+
+    /**
+     * Compute the 192-dim speaker embedding for 16 kHz mono float32 [pcm] (`[-1, 1]`), or null on
+     * failure or when [pcm] is shorter than [SpeakerEmbedderHandle.MIN_SAMPLES]. Clips longer than
+     * [SpeakerEmbedderHandle.MAX_SAMPLES] are truncated to 10 s natively. Not thread-safe: callers
+     * serialise calls on one handle.
+     */
+    external fun embedSpeaker(handle: Long, pcm: FloatArray): FloatArray?
+
+    /**
+     * Free ERes2Net's Vulkan trunk, host head and fbank extractor.
+     * Exactly once per non-zero handle from [createSpeakerEmbedder].
+     */
+    external fun destroySpeakerEmbedder(handle: Long)
+
+    /**
      * Bring up Silero VAD v5 (16 kHz, CPU) from its bundled `.maml` asset (graph id 32).
      * Returns 0 on failure. Native adopts and closes [fd] on both success and failure paths.
      */

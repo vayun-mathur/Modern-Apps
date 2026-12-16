@@ -109,6 +109,27 @@ class HandlesUnavailableTest {
     }
 
     @Test
+    fun `speaker embedder without asset is unavailable and inert`() {
+        val handle = SpeakerEmbedderHandle.inAssets(context.assets)
+        assertFalse(handle.isAvailable)
+        assertNull(handle.embed(FloatArray(SpeakerEmbedderHandle.MIN_SAMPLES)))
+        assertNull(handle.embed(FloatArray(160)))
+        handle.close()
+        handle.close() // idempotent
+        assertTrue(handle.toString().contains("eres2net-192"))
+        assertEquals(192, SpeakerEmbedderHandle.EMBEDDING_DIM)
+        assertEquals(16_000, SpeakerEmbedderHandle.SAMPLE_RATE)
+        assertEquals(1_360, SpeakerEmbedderHandle.MIN_SAMPLES)
+        assertEquals(160_000, SpeakerEmbedderHandle.MAX_SAMPLES)
+        assertEquals("eres2net.maml", SpeakerEmbedderHandle.GRAPH)
+
+        val inert = SpeakerEmbedderHandle.create()
+        assertFalse(inert.isAvailable)
+        assertNull(inert.embed(FloatArray(SpeakerEmbedderHandle.MIN_SAMPLES)))
+        inert.close()
+    }
+
+    @Test
     fun `silero vad without asset is unavailable and inert`() {
         val handle = VadHandle.inAssets(context.assets)
         assertFalse(handle.isAvailable)

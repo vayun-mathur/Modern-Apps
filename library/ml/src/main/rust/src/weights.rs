@@ -236,6 +236,11 @@ pub mod graph {
     pub const ZIPFORMER_ENCODER: u32 = 28;
     pub const ZIPFORMER_DECODER: u32 = 29;
     pub const ZIPFORMER_JOINER: u32 = 30;
+    /// 3D-Speaker ERes2Net speaker embedding, 80-bin Kaldi fbank in, 192-d embedding out.
+    ///
+    /// The next free id after Zipformer's 28..30, with 7..10 and 15 staying retired.
+    /// `maml_convert.py` has `GRAPHS["eres2net"]` at the same number.
+    pub const ERES2NET: u32 = 31;
     /// Silero VAD v5 (16 kHz branch, 512-sample frame + LSTM state). See [`crate::nets::silero_vad`].
     pub const SILERO_VAD_V5: u32 = 32;
 }

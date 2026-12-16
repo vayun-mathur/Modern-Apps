@@ -249,9 +249,13 @@ GRAPHS = {
     "zipformer_encoder": 28,
     "zipformer_decoder": 29,
     "zipformer_joiner": 30,
+    # 3D-Speaker ERes2Net speaker embedding (sherpa-onnx VoxCeleb 16 kHz, 192-d output),
+    # for `:rewind` online speaker diarization. Next free id after Zipformer's 28..30,
+    # with 7..10 and 15 staying retired.
+    "eres2net": 31,
     # Silero VAD v5 (16 kHz branch, 512-sample window + 64-sample context + 128-dim LSTM),
     # for `:rewind` on-device voice activity detection. Host-CPU net (`nets::silero_vad`),
-    # graph id 32 (31 reserved for 3D-Speaker ERes2Net), with 7..10 and 15 staying retired.
+    # next free id after ERes2Net's 31, with 7..10 and 15 staying retired.
     "silero_vad_v5": 32,
 }
 
@@ -330,6 +334,9 @@ EXPECTED_DIGEST = {
     "zipformer_encoder": "79487a983eb510337d2397350f4393ec7af1b2f8ce004209154e44b71397f4ed",
     "zipformer_decoder": "b58e2a53cb69fd21a3277fe3aa07a4229c61b6c4da72685908e36116cd4b120c",
     "zipformer_joiner": "4a60cc62901ef2729d52f950a57ee757c72ddfc1b6c3668802b0256aec060409",
+    # 3D-Speaker ERes2Net speaker embedding (`3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx`),
+    # pinned against `nets::eres2net` (98 layers, 195 fp16 tensors).
+    "eres2net": "fb6ca2984bb0268653fcd7c7c846b2a613f26e238d7da42e9a135d309542aae0",
     # Silero VAD v5 16 kHz branch (`silero_vad_v5.onnx`), pinned against `nets::silero_vad`
     # (7 layers, 15 fp16 tensors).
     "silero_vad_v5": "b881c2a9a5736422933898b588c90ca767f26dbc020fec95675fb1e194fa65f8",
@@ -452,6 +459,14 @@ EXPECTED_OPS = {
     },
     "zipformer_joiner": {
         "Add": 2, "Cast": 1, "DynamicQuantizeLinear": 1, "MatMulInteger": 1, "Mul": 2, "Tanh": 1,
+    },
+    # 3D-Speaker ERes2Net speaker embedding (`3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx`).
+    "eres2net": {
+        "Add": 48, "Cast": 1, "Clip": 64, "Concat": 29, "Constant": 172,
+        "Conv": 96, "Div": 1, "Flatten": 2, "Gather": 1, "Gemm": 1,
+        "Mul": 38, "ReduceMean": 3, "ReduceProd": 1, "Relu": 1, "Shape": 1,
+        "Sigmoid": 12, "Split": 16, "Sqrt": 1, "Sub": 14, "Tanh": 12,
+        "Transpose": 1, "Unsqueeze": 1,
     },
     # Silero VAD v5 top-level dispatch graph (selects 16 kHz `then_branch` vs 8 kHz `else_branch`).
     # Subgraph structure and all 15 16 kHz weights are validated inside `collect_silero_vad_v5`.
@@ -612,6 +627,24 @@ ARCHITECTURES = {
         "vocab_size": 500,
         # output_linear verbatim int8 triple (weight, broadcast scale, bias).
         "tensors": 3,
+    },
+    "eres2net": {
+        # 3D-Speaker ERes2Net (`3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx`),
+        # 80-bin Kaldi fbank in, 192-d speaker embedding out. Mirrors `nets::eres2net`.
+        "feature_dim": 80,
+        "stem_channels": 32,
+        "stages": [
+            {"name": "layer1", "blocks": 3, "planes": 16, "out": 64, "stride": 1, "aff_mid": 0},
+            {"name": "layer2", "blocks": 4, "planes": 32, "out": 128, "stride": 2, "aff_mid": 0},
+            {"name": "layer3", "blocks": 6, "planes": 64, "out": 256, "stride": 2, "aff_mid": 16},
+            {"name": "layer4", "blocks": 3, "planes": 128, "out": 512, "stride": 2, "aff_mid": 32},
+        ],
+        "fuse_mids": [32, 64, 128],
+        "clip_bounds": [0.0, 20.0],
+        "pool_dim": 10_240,
+        "embedding_dim": 192,
+        # 1 shared Clip(0, 20) pair + 96 Conv (weight, bias) + 2 host seg_1 (weight, bias).
+        "tensors": 195,
     },
     "silero_vad_v5": {
         # Silero VAD v5 16 kHz branch (`silero_vad_v5.onnx`): reflect-pad(0, 64) over 576
@@ -4028,6 +4061,18 @@ def zipformer_joiner_inventory(spec):
     }, {}
 
 
+def eres2net_inventory(spec):
+    """Named initializers `3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx` must hold."""
+    stages = spec["stages"]
+    return {
+        "layer1_downsample.weight": [stages[1]["out"], stages[0]["out"], 3, 3],
+        "layer2_downsample.weight": [stages[2]["out"], stages[1]["out"], 3, 3],
+        "layer3_downsample.weight": [stages[3]["out"], stages[2]["out"], 3, 3],
+        "seg_1.weight": [spec["embedding_dim"], spec["pool_dim"]],
+        "seg_1.bias": [spec["embedding_dim"]],
+    }, {}
+
+
 # Which inventory `check_architecture` asserts against, for the ONNX-by-name graphs. The
 # checkpoint graphs register theirs beside their collectors above; this is the same registry.
 INVENTORIES.update(
@@ -4053,6 +4098,7 @@ INVENTORIES.update(
         "zipformer_encoder": zipformer_encoder_inventory,
         "zipformer_decoder": zipformer_decoder_inventory,
         "zipformer_joiner": zipformer_joiner_inventory,
+        "eres2net": eres2net_inventory,
         # Weights live as Constant nodes inside the 16 kHz `If_0` `then_branch` subgraph rather
         # than top-level initializers; `collect_silero_vad_v5` validates every constant and op.
         "silero_vad_v5": lambda spec: ({}, {}),
@@ -4777,6 +4823,150 @@ def collect_zipformer_joiner(model, spec):
     ]
     if len(tensors) != spec["tensors"]:
         raise SystemExit(f"zipformer_joiner: emitted {len(tensors)} tensors, expected {spec['tensors']}")
+    return layers, tensors
+
+
+def collect_eres2net(model, spec):
+    """3D-Speaker ERes2Net as the 195-tensor fp16 `.maml` table `nets::eres2net` indexes.
+
+    Order is exact forward order:
+        t0         shared Clip(0, 20) bounds `[2]` fp16
+        t1..t192   96 backbone Conv `(weight, bias)` pairs (stem, 4 Res2Net stages with AFF in
+                   stages 3-4, 3 inter-stage downsamples with synthesised zero bias, and 3
+                   inter-stage AFF fusions)
+        t193..t194 host-read output head `seg_1.weight` `[192, 10240]` and `seg_1.bias` `[192]`
+    """
+    graph = model.graph
+    inits = {i.name: numpy_helper.to_array(i) for i in graph.initializer}
+    by_name = {n.name: n for n in graph.node}
+    consts = {}
+    for n in graph.node:
+        if n.op_type == "Constant":
+            for a in n.attribute:
+                if a.name == "value":
+                    consts[n.output[0]] = numpy_helper.to_array(a.t)
+
+    # Assert every Clip uses the shared [0.0, 20.0] bounds and every Split halves axis 1.
+    lo_want, hi_want = spec["clip_bounds"]
+    for n in graph.node:
+        if n.op_type == "Clip":
+            lo = float(consts[n.input[1]])
+            hi = float(consts[n.input[2]])
+            if (lo, hi) != (lo_want, hi_want):
+                raise SystemExit(f"eres2net: {n.name} clip bounds {(lo, hi)}, expected {(lo_want, hi_want)}")
+        elif n.op_type == "Split":
+            axis = next((a.i for a in n.attribute if a.name == "axis"), 0)
+            split = consts[n.input[1]].tolist()
+            if axis != 1 or len(split) != 2 or split[0] != split[1]:
+                raise SystemExit(f"eres2net: {n.name} split axis={axis} sizes={split}")
+
+    layers = []
+    tensors = []
+    accounted = set()
+
+    def emit(op, name, key, added):
+        layers.append(Layer(len(layers), op, name, key, len(tensors) - added, added))
+
+    def emit_conv(node_name, out_c, in_c, k, stride, pad, expect_bias=True):
+        node = by_name.get(node_name)
+        if node is None or node.op_type != "Conv":
+            raise SystemExit(f"eres2net: missing Conv node {node_name}")
+        want_attrs = ([k, k], [stride, stride], [pad, pad, pad, pad], [1, 1], 1)
+        got_attrs = _zipformer_conv_attrs(node)
+        if got_attrs != want_attrs:
+            raise SystemExit(f"eres2net: {node_name} attrs {got_attrs}, expected {want_attrs}")
+        w_name = node.input[1]
+        w = np.ascontiguousarray(inits[w_name], dtype=np.float32)
+        if list(w.shape) != [out_c, in_c, k, k]:
+            raise SystemExit(f"eres2net: {node_name} weight {list(w.shape)}, expected {[out_c, in_c, k, k]}")
+        accounted.add(w_name)
+        if expect_bias:
+            if len(node.input) != 3:
+                raise SystemExit(f"eres2net: {node_name} expected bias input, got {list(node.input)}")
+            b_name = node.input[2]
+            b = np.ascontiguousarray(inits[b_name], dtype=np.float32)
+            if list(b.shape) != [out_c]:
+                raise SystemExit(f"eres2net: {node_name} bias {list(b.shape)}, expected {[out_c]}")
+            accounted.add(b_name)
+            bias_tag = ""
+        else:
+            if len(node.input) != 2:
+                raise SystemExit(f"eres2net: {node_name} expected no bias, got {list(node.input)}")
+            b = np.zeros(out_c, dtype=np.float32)
+            bias_tag = " b0=synthesised"
+        tensors.extend([w, b])
+        emit(
+            "Conv",
+            node_name.lstrip("/"),
+            f"{convolution_key(node, w, b)}{bias_tag} dtype=fp16",
+            2,
+        )
+
+    def emit_aff(prefix, channels, mid):
+        emit_conv(f"{prefix}/local_att/local_att.0/Conv", mid, channels * 2, 1, 1, 0)
+        emit_conv(f"{prefix}/local_att/local_att.3/Conv", channels, mid, 1, 1, 0)
+
+    # t0: shared Clip(0.0, 20.0) bounds.
+    tensors.append(np.array([lo_want, hi_want], dtype=np.float32))
+    emit("Clamp", "clip_0_20", f"Clamp bounds={[lo_want, hi_want]} dtype=fp16", 1)
+
+    # Stem: /conv1/Conv.
+    stem = spec["stem_channels"]
+    emit_conv("/conv1/Conv", stem, 1, 3, 1, 1)
+
+    in_c = stem
+    fuse_names = ["fuse_mode12", "fuse_mode123", "fuse_mode1234"]
+    stages = spec["stages"]
+    for s_idx, stage in enumerate(stages):
+        sname = stage["name"]
+        planes = stage["planes"]
+        out_c = stage["out"]
+        aff_mid = stage["aff_mid"]
+        for b_idx in range(stage["blocks"]):
+            prefix = f"/{sname}/{sname}.{b_idx}"
+            stride = stage["stride"] if b_idx == 0 else 1
+            block_in = in_c if b_idx == 0 else out_c
+            emit_conv(f"{prefix}/conv1/Conv", planes * 2, block_in, 1, stride, 0)
+            emit_conv(f"{prefix}/convs.0/Conv", planes, planes, 3, 1, 1)
+            if aff_mid > 0:
+                emit_aff(f"{prefix}/fuse_models.0", planes, aff_mid)
+            emit_conv(f"{prefix}/convs.1/Conv", planes, planes, 3, 1, 1)
+            emit_conv(f"{prefix}/conv3/Conv", out_c, planes * 2, 1, 1, 0)
+            if b_idx == 0:
+                emit_conv(f"{prefix}/shortcut/shortcut.0/Conv", out_c, block_in, 1, stride, 0)
+        if s_idx > 0:
+            prev_out = stages[s_idx - 1]["out"]
+            emit_conv(f"/layer{s_idx}_downsample/Conv", out_c, prev_out, 3, 2, 1, expect_bias=False)
+            emit_aff(f"/{fuse_names[s_idx - 1]}", out_c, spec["fuse_mids"][s_idx - 1])
+        in_c = out_c
+
+    # Output head: /seg_1/Gemm (host-read after unbiased temporal stats pooling).
+    gemm = by_name.get("/seg_1/Gemm")
+    if gemm is None or gemm.op_type != "Gemm" or list(gemm.input[1:]) != ["seg_1.weight", "seg_1.bias"]:
+        raise SystemExit("eres2net: missing /seg_1/Gemm")
+    g_attrs = {a.name: a for a in gemm.attribute}
+    alpha = g_attrs["alpha"].f if "alpha" in g_attrs else 1.0
+    beta = g_attrs["beta"].f if "beta" in g_attrs else 1.0
+    trans_a = g_attrs["transA"].i if "transA" in g_attrs else 0
+    trans_b = g_attrs["transB"].i if "transB" in g_attrs else 0
+    if (alpha, beta, trans_a, trans_b) != (1.0, 1.0, 0, 1):
+        raise SystemExit(f"eres2net: /seg_1/Gemm attrs {(alpha, beta, trans_a, trans_b)}, expected (1, 1, 0, 1)")
+    seg_w = np.ascontiguousarray(inits["seg_1.weight"], dtype=np.float32)
+    seg_b = np.ascontiguousarray(inits["seg_1.bias"], dtype=np.float32)
+    want_w = [spec["embedding_dim"], spec["pool_dim"]]
+    want_b = [spec["embedding_dim"]]
+    if list(seg_w.shape) != want_w or list(seg_b.shape) != want_b:
+        raise SystemExit(f"eres2net: seg_1 shapes {list(seg_w.shape)}/{list(seg_b.shape)}, expected {want_w}/{want_b}")
+    accounted.update(["seg_1.weight", "seg_1.bias"])
+    tensors.extend([seg_w, seg_b])
+    emit("Gemm", "seg_1", f"Gemm w={want_w} b={want_b} dtype=fp16", 2)
+
+    missing = sorted(set(inits) - accounted)
+    extra = sorted(accounted - set(inits))
+    if missing or extra:
+        raise SystemExit(f"eres2net: initializer coverage mismatch: missing={missing[:8]} extra={extra[:8]}")
+    if len(tensors) != spec["tensors"]:
+        raise SystemExit(f"eres2net: emitted {len(tensors)} tensors, expected {spec['tensors']}")
     return layers, tensors
 
 
@@ -5563,6 +5753,8 @@ def main():
             layers, tensors = collect_zipformer_decoder(model, ARCHITECTURES[args.graph])
         elif args.graph == "zipformer_joiner":
             layers, tensors = collect_zipformer_joiner(model, ARCHITECTURES[args.graph])
+        elif args.graph == "eres2net":
+            layers, tensors = collect_eres2net(model, ARCHITECTURES[args.graph])
         elif args.graph == "silero_vad_v5":
             layers, tensors = collect_silero_vad_v5(model, ARCHITECTURES[args.graph])
         else:

@@ -18,7 +18,7 @@
 ## Rewind handles
 - `StreamingAsrHandle.kt` + `TokenTable.kt` — streaming Zipformer en-20M handle (`inAssets()` loads `zipformer_encoder.maml`, `zipformer_decoder.maml`, `zipformer_joiner.maml`, and `tokens.txt` via `MlNative.createZipformer`/`transcribeZipformer`/`acceptZipformerPcm`/`finishZipformer`/`destroyZipformer`); Vulkan encoder + 10-layer streaming caches feed Stage-D CPU decoder/joiner greedy search, with streaming Kaldi fbank 39-frame PCM chunking, 0.66 s tail flush on `finishUtterance()`, and SentencePiece `TokenTable` text delivery to `Listener.onPartial`/`onFinal`.
 - `VadHandle.kt` — Silero VAD v5 (16 kHz, 512-sample frame + 64-sample context + 128-dim LSTM) host-CPU handle (`inAssets()` loads `silero_vad_v5.maml`, graph id 32, via `MlNative.createSileroVad`/`sileroVadStep`/`resetSileroVad`/`destroySileroVad`); runs on CPU without requiring Vulkan.
-- `SpeakerEmbedderHandle.kt` — Rewind 192-dim 3D-Speaker ERes2Net contract; weights not vendored yet, handle reports unavailable.
+- `SpeakerEmbedderHandle.kt` — per-utterance 3D-Speaker ERes2Net (192-dim) speaker embedding handle (`inAssets()` loads `eres2net.maml`, graph id 31, via `MlNative.createSpeakerEmbedder`/`embedSpeaker`/`destroySpeakerEmbedder`); variable-length Vulkan trunk (`Reshaped<u32>`) + host-CPU Kaldi fbank, global-mean CMVN, unbiased temporal statistics pooling, and `seg_1` projection.
 
 ## Key files
 - com/vayunmathur/library/ml/MlNative.kt — JNI surface to `libmodelrunner.so`
