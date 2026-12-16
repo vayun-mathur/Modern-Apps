@@ -1,0 +1,11 @@
+{
+  "asr": {
+    "name": "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17 (INT8)",
+    "encoder": {"file": "encoder.int8.onnx", "sha256": "3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3", "url": "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/resolve/main/encoder-epoch-99-avg-1.int8.onnx"},
+    "decoder": {"file": "decoder.onnx", "sha256": "45a7f940ecfb53d89fa270ad11b88b961e53a317203eb24b1c8e95ed208b0f30", "url": "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/resolve/main/decoder-epoch-99-avg-1.onnx"},
+    "joiner": {"file": "joiner.int8.onnx", "sha256": "e085d73b593cf9b0707f370dbd656d58327d3fe36d80d849202ef81df02cb01e", "url": "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/resolve/main/joiner-epoch-99-avg-1.int8.onnx"},
+    "tokens": {"file": "tokens.txt", "sha256": "49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb"}
+  },
+  "vad": {"name": "Silero VAD", "status": "pending-download"},
+  "speaker": {"name": "3D-Speaker ERes2Net (sherpa-onnx speaker embedding)", "status": "pending-download"}
+}
