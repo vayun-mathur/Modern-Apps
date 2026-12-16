@@ -46,6 +46,7 @@
 
 pub mod frame;
 pub mod gate;
+pub mod kaldi_fbank;
 pub mod knobs;
 pub mod logmel;
 pub mod logmel_extra;

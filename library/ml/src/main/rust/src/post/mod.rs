@@ -26,3 +26,4 @@ pub mod sentencepiece_unigram;
 pub mod supertonic;
 pub mod translate;
 pub mod whisper;
+pub mod zipformer;
