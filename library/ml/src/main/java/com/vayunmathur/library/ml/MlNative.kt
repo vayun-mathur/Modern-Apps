@@ -575,6 +575,53 @@ internal object MlNative {
     external fun destroyWhisper(handle: Long)
 
     /**
+     * Bring up streaming Zipformer en-20M from its three bundled `.maml` files (encoder, decoder,
+     * joiner). Returns 0 on failure.
+     *
+     * Each graph arrives as a detached **file descriptor** plus its APK range (`offset`, `length`),
+     * so `noCompress += "maml"` is required in the hosting app. Native adopts and closes every
+     * non-negative descriptor on both success and failure paths, so callers must not close them
+     * after handing them off.
+     *
+     * Native checks all three graph ids (`28`, `29`, `30`) and tensor counts at load, builds the
+     * Vulkan encoder net with zero-initialised streaming caches, and retains the decoder/joiner
+     * streams for Stage D host-CPU transducer decoding.
+     *
+     * Freed by [destroyZipformer].
+     */
+    @Suppress("LongParameterList")
+    external fun createZipformer(
+        encoderFd: Int,
+        encoderOffset: Long,
+        encoderLength: Long,
+        decoderFd: Int,
+        decoderOffset: Long,
+        decoderLength: Long,
+        joinerFd: Int,
+        joinerOffset: Long,
+        joinerLength: Long,
+    ): Long
+
+    /**
+     * Step streaming Zipformer over one `[39, 80]` fbank chunk and return emitted token ids, or
+     * null on failure.
+     *
+     * Runs the Vulkan encoder pass and updates the 10-layer streaming caches in place. An empty
+     * array means the chunk emitted no non-blank tokens (also returned until Stage D's transducer
+     * decoder/joiner search is wired). Not thread-safe: callers serialise calls on one handle.
+     */
+    external fun transcribeZipformer(
+        handle: Long,
+        fbank: FloatArray,
+    ): IntArray?
+
+    /**
+     * Free Zipformer's encoder net, streaming state and retained decoder/joiner weight streams.
+     * Exactly once per non-zero handle from [createZipformer].
+     */
+    external fun destroyZipformer(handle: Long)
+
+    /**
      * Detect faces in [pixels] and return them flattened, fifteen floats per face.
      *
      * The layout per face is `left, top, right, bottom, leftEyeX, leftEyeY, rightEyeX,

@@ -61,6 +61,36 @@ class HandlesUnavailableTest {
         assertTrue(WhisperHandle.GRAPH.endsWith(".maml"))
     }
 
+    // --- Zipformer / StreamingAsr --------------------------------------------
+
+    @Test
+    fun `streaming asr without assets is unavailable and inert`() {
+        val handle = StreamingAsrHandle.inAssets(context.assets)
+        assertFalse(handle.isAvailable)
+        assertNull(
+            handle.transcribeChunk(
+                FloatArray(StreamingAsrHandle.CHUNK_FRAMES * StreamingAsrHandle.FEATURE_DIM),
+            ),
+        )
+        assertNull(handle.transcribeChunk(FloatArray(10)))
+        handle.acceptChunk(FloatArray(160))
+        handle.close()
+        handle.close() // idempotent
+        assertTrue(handle.toString().contains("zipformer"))
+        assertEquals(80, StreamingAsrHandle.FEATURE_DIM)
+        assertEquals(39, StreamingAsrHandle.CHUNK_FRAMES)
+        assertEquals(16_000, StreamingAsrHandle.SAMPLE_RATE)
+
+        val inert = StreamingAsrHandle.create()
+        assertFalse(inert.isAvailable)
+        assertNull(
+            inert.transcribeChunk(
+                FloatArray(StreamingAsrHandle.CHUNK_FRAMES * StreamingAsrHandle.FEATURE_DIM),
+            ),
+        )
+        inert.close()
+    }
+
     // --- TinyCLIP / Maia / Nnfp ------------------------------------------------
 
     @Test
