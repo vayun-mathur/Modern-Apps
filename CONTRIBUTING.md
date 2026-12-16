@@ -462,13 +462,14 @@ Adding a new symbol means editing the allow-list in `scripts/filter_text.py`.
 Write a translator-facing comment above each string naming the screen, the widget and the
 surrounding format.
 
-**Translations happen on [Weblate](https://hosted.weblate.org/projects/modern-apps/), not in
-PRs.** Add only `values/strings.xml`; Weblate owns every `values-<lang>/strings.xml`. Empty
-per-locale skeletons are normal, which is why `MissingTranslation` is disabled. Translations
-may not even be included in a PR that adds new strings, due to the way Weblate is set up.
+**Translations happen at [git.maproj.org/translate](https://git.maproj.org/translate), not in
+PRs.** Add only `values/strings.xml`; the translation tool owns every `values-<lang>/strings.xml`
+on the `translate` branch. Empty per-locale skeletons are normal, which is why
+`MissingTranslation` is disabled. Translations are contributed separately via
+`git.maproj.org/translate` rather than inside feature PRs.
 
-After pulling Weblate translations, run `./gradlew fixStrings` — it repairs contributions where
-`<xliff:g>` markup was escaped and would otherwise render literally in the UI.
+`git.maproj.org/translate` validates and restores `<xliff:g>` placeholders automatically on save;
+`./gradlew fixStrings` remains available to repair any manually edited XML if needed.
 
 Logging goes through `android.util.Log`. Timber is not a dependency and adding one to satisfy a
 lint check would be the wrong way round.
