@@ -246,6 +246,8 @@ pub mod graph {
     /// `maml_convert.py` has `GRAPHS["modnet"]` at the same number; the file is
     /// produced by `scripts/ml/modnet_fold.py` rather than `maml_convert.py` directly.
     pub const MODNET: u32 = 27;
+
+    pub const ZIPFORMER_ENCODER: u32 = 28; pub const ZIPFORMER_DECODER: u32 = 29; pub const ZIPFORMER_JOINER: u32 = 30;
 }
 
 /// One tensor's entry in the table: where it is and what shape it is.
