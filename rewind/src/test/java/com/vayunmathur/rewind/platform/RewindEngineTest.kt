@@ -4,6 +4,7 @@ import com.vayunmathur.library.ml.SpeakerEmbedderHandle
 import com.vayunmathur.library.ml.StreamingAsrHandle
 import com.vayunmathur.library.ml.TokenTable
 import com.vayunmathur.library.ml.VadHandle
+import com.vayunmathur.rewind.domain.EnergyVad
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -12,6 +13,8 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 class RewindEngineTest {
     private class StubEngine : TranscriptionEngine {
@@ -123,5 +126,63 @@ class RewindEngineTest {
                 "THE SQUALID QUARTER OF THE BRAFFLELS",
             table.decodeIds(wantIds.split(',').map(String::toInt).toIntArray()),
         )
+    }
+
+    @Test
+    fun selectsNativeEngineWithVadWhenAsrAndVadAreAvailable() {
+        val asr = StreamingAsrHandle.create()
+        val vad = VadHandle.create()
+        val speaker = SpeakerEmbedderHandle.create()
+        val native = StubEngine()
+        var capturedVad: VadHandle? = null
+
+        val chosen =
+            RewindEngine.select(
+                asr = asr,
+                vad = vad,
+                speaker = speaker,
+                asrAvailable = true,
+                vadAvailable = true,
+                speakerAvailable = false,
+                nativeFactory = { _, v, _ ->
+                    capturedVad = v
+                    native
+                },
+                fallbackFactory = { error("must not fall back when ASR is available") },
+            )
+
+        assertSame(native, chosen)
+        assertSame(vad, capturedVad)
+        asr.close()
+        vad.close()
+    }
+
+    @Test
+    fun frameClassifierPrefersNativeVadOverEnergyVad() {
+        val energy = EnergyVad(threshold = 0.02)
+        val loud = FloatArray(VadHandle.WINDOW_SAMPLES) { 0.5f }
+        val quiet = FloatArray(VadHandle.WINDOW_SAMPLES) { 0.0f }
+
+        // Native VAD wins over EnergyVad in both directions when available.
+        assertFalse(NativeStreamingEngine.classifyFrame(loud, nativeSpeech = false, energyVad = energy))
+        assertTrue(NativeStreamingEngine.classifyFrame(quiet, nativeSpeech = true, energyVad = energy))
+
+        // Falls back to EnergyVad when native VAD is absent or unavailable.
+        assertTrue(NativeStreamingEngine.classifyFrame(loud, vad = null, energyVad = energy))
+        assertFalse(NativeStreamingEngine.classifyFrame(quiet, vad = VadHandle.create(), energyVad = energy))
+        assertTrue(NativeStreamingEngine.classifyFrame(loud, vad = VadHandle.create(), energyVad = energy))
+    }
+
+    @Test
+    fun vendoredSileroVadAssetHasValidMamlHeader() {
+        val vadFile = File("src/main/assets/rewind-models/${VadHandle.GRAPH}")
+        assertTrue("vendored silero_vad_v5.maml missing at ${vadFile.absolutePath}", vadFile.isFile)
+        val bytes = vadFile.readBytes()
+        assertTrue("silero_vad_v5.maml unexpectedly small: ${bytes.size}", bytes.size > 600_000)
+        assertEquals("MAML", String(bytes, 0, 4, Charsets.US_ASCII))
+        val hdr = ByteBuffer.wrap(bytes, 0, 64).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(1, hdr.getInt(4))
+        assertEquals(32, hdr.getInt(8))
+        assertEquals(15, hdr.getInt(12))
     }
 }

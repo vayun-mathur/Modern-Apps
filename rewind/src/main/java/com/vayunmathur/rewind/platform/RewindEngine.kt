@@ -7,15 +7,16 @@ import com.vayunmathur.library.ml.VadHandle
 
 /**
  * Engine selection for Rewind: selects [NativeStreamingEngine] as soon as the bundled Zipformer
- * ASR handle comes up via [StreamingAsrHandle.inAssets]. [VadHandle] and [SpeakerEmbedderHandle]
- * are optional: when unavailable, [NativeStreamingEngine] gates audio with [com.vayunmathur.rewind.domain.EnergyVad]
+ * ASR handle comes up via [StreamingAsrHandle.inAssets], pairing it with [VadHandle.inAssets]
+ * (Silero VAD v5) whenever available. [VadHandle] and [SpeakerEmbedderHandle] are optional: when
+ * unavailable, [NativeStreamingEngine] gates audio with [com.vayunmathur.rewind.domain.EnergyVad]
  * and [com.vayunmathur.rewind.service.CaptureService] keeps the turn-based [com.vayunmathur.rewind.domain.Diarization]
  * heuristic. Falls back to [OnDeviceTranscriber] only when native ASR itself is unavailable.
  */
 object RewindEngine {
     fun create(context: Context): TranscriptionEngine {
         val asr = StreamingAsrHandle.inAssets(context.assets)
-        val vad = VadHandle.create()
+        val vad = VadHandle.inAssets(context.assets)
         val speaker = SpeakerEmbedderHandle.create()
         return select(
             asr = asr,

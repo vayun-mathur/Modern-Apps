@@ -133,6 +133,8 @@ class NativeStreamingEngine(
         onError: (String) -> Unit,
     ) {
         val gate = StreamingFrameGate(pauseMs = pauseMs)
+        val activeVad = vad?.takeIf { it.isAvailable }
+        activeVad?.reset()
         val shortBuf = ShortArray(FRAME_SAMPLES)
         val floatBuf = FloatArray(FRAME_SAMPLES)
         var consecutiveErrors = 0
@@ -158,7 +160,7 @@ class NativeStreamingEngine(
                     } else {
                         FloatArray(read) { i -> shortBuf[i] / PCM16_SCALE }
                     }
-                val isSpeech = vad?.takeIf { it.isAvailable }?.isSpeech(frame) ?: energyVad.isSpeech(frame)
+                val isSpeech = classifyFrame(frame, activeVad, energyVad)
                 val frameMs = (read * 1000L) / SAMPLE_RATE
                 gate.accept(
                     frame = frame,
@@ -200,11 +202,32 @@ class NativeStreamingEngine(
         private const val SAMPLE_RATE = StreamingAsrHandle.SAMPLE_RATE
         private const val CHANNEL = AudioFormat.CHANNEL_IN_MONO
         private const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
-        private const val FRAME_SAMPLES = 512
+        private const val FRAME_SAMPLES = VadHandle.WINDOW_SAMPLES
         private const val PCM16_SCALE = 32768f
         private const val DEFAULT_PAUSE_MS = 500L
         private const val STOP_JOIN_MS = 1_500L
         private const val MAX_READ_ERRORS = 10
+
+        /**
+         * Prefer native [VadHandle] whenever it is available and accepts [frame]; fall back to
+         * [EnergyVad] only when native VAD is absent, unavailable, or declines a partial read.
+         */
+        internal fun classifyFrame(
+            frame: FloatArray,
+            vad: VadHandle?,
+            energyVad: EnergyVad,
+        ): Boolean =
+            classifyFrame(
+                frame = frame,
+                nativeSpeech = vad?.takeIf { it.isAvailable }?.probability(frame)?.let { it >= vad.threshold },
+                energyVad = energyVad,
+            )
+
+        internal fun classifyFrame(
+            frame: FloatArray,
+            nativeSpeech: Boolean?,
+            energyVad: EnergyVad,
+        ): Boolean = nativeSpeech ?: energyVad.isSpeech(frame)
     }
 }
 
