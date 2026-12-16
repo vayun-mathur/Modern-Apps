@@ -18,3 +18,8 @@ decision to ship the sherpa-onnx runtime; measure RTF/RAM/battery on Pixel Watch
 then wire StreamingAsrHandle/VadHandle/SpeakerEmbedderHandle to native and drop
 the EnergyVad interim. Until then handles report unavailable and Rewind keeps
 the platform-recognizer stub.
+
+## Agent results 2026-12-16 (gemini-4-neon subagents)
+- VAD/speaker acquired+verified: Silero VAD v5 2.21MiB sha256 6b99cbfd..., 3D-Speaker ERes2Net 25.26MiB 192-dim sha256 c4947caf... (rewind-models.json e72044e16).
+- Stage-D contract verified: zipformer_greedy.py transcribes real speech RTF 0.023, tokens/text documented (108862b3a).
+- Stage-B census/design: 533 .maml tensors ~21.2MB, graph IDs 28-30, folds documented in zipformer_maml_design.md (11abd90f3). Stage C step 1 (converter) in progress via subagent.
