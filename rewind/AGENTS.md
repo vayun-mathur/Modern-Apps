@@ -12,5 +12,5 @@ Phone/watch separation: watch UI never mentions the phone; sync is silent condui
 ## Verify
 ./gradlew :rewind:compileDevKotlin -PformFactor=phone ; ./gradlew :rewind:compileDevKotlin -PformFactor=watch ; ./gradlew :rewind:lint -PformFactor=phone ; ./gradlew :rewind:testDevUnitTest -PformFactor=phone
 
-## Engine phases (plan 2026-12-16)
-Phase 0 (scaffold): library/ml VadHandle, StreamingAsrHandle, SpeakerEmbedderHandle contracts (weights NOT vendored, unavailable) plus domain/OnlineSpeakerClusterer (cosine centroids, threshold 0.70, tested). Phase 1: vendor Silero VAD + Moonshine v2 Tiny (fallback sherpa Zipformer 20M) native graphs, wire CaptureService chunk pipeline. Phase 2: WeSpeaker embeddings per utterance + clusterer in Diarization. Phase 3: battery guardrails + optional phone offload. Phase 4: WER/DER fixtures. Go/no-go: RTF under 1 on watch CPU, peak RAM, battery per hour on device.
+## Engine status
+Zipformer en-20M `.maml` assets (`zipformer_encoder.maml`, `zipformer_decoder.maml`, `zipformer_joiner.maml`) ship uncompressed (`noCompress += "maml"`) in `src/main/assets/rewind-models/`, loadable via `:library:ml` `StreamingAsrHandle.inAssets()`. `VadHandle` and `SpeakerEmbedderHandle` weights are not vendored yet; `RewindEngine` stays on `OnDeviceTranscriber` until VAD, speaker embeddings, and the transducer decoder/joiner search are wired. `domain/OnlineSpeakerClusterer` provides tested cosine-centroid clustering (threshold 0.70).
