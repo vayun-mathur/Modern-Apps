@@ -11,3 +11,6 @@ Phone/watch separation: watch UI never mentions the phone; sync is silent condui
 - domain/Diarization.kt, data/Segment+RewindDatabase+RewindRepository, data/WearRewindStore, data/RewindPrefs, platform/OnDeviceTranscriber, service/CaptureService, sync/WearRewindBridge, ui/JournalScreen, ui/WearScreens
 ## Verify
 ./gradlew :rewind:compileDevKotlin -PformFactor=phone ; ./gradlew :rewind:compileDevKotlin -PformFactor=watch ; ./gradlew :rewind:lint -PformFactor=phone ; ./gradlew :rewind:testDevUnitTest -PformFactor=phone
+
+## Engine phases (plan 2026-12-16)
+Phase 0 (scaffold): library/ml VadHandle, StreamingAsrHandle, SpeakerEmbedderHandle contracts (weights NOT vendored, unavailable) plus domain/OnlineSpeakerClusterer (cosine centroids, threshold 0.70, tested). Phase 1: vendor Silero VAD + Moonshine v2 Tiny (fallback sherpa Zipformer 20M) native graphs, wire CaptureService chunk pipeline. Phase 2: WeSpeaker embeddings per utterance + clusterer in Diarization. Phase 3: battery guardrails + optional phone offload. Phase 4: WER/DER fixtures. Go/no-go: RTF under 1 on watch CPU, peak RAM, battery per hour on device.

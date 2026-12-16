@@ -15,6 +15,9 @@
 **Entry points:** The `*Handle` / segmenter / recognizer for your model → `MlHandle.kt` → `MlNative.kt`.
 **Gotchas:** Model files are large and versioned per consumer — never share weights across models without checking compatibility; GPU paths need device-specific testing. `TextRecognizer` is thread-safe without caller locks: passes are serialised internally and `close()` defers the native destroy until any in-flight pass returns; the Rust side enforces the same lifetime with the exclusive `OCR_LIFETIME` lock in `ocr_guard.rs` (recognise passes and `destroyOcr` take the same lock), so passes on one handle never overlap and a handle is never freed under a live `recognizeText` call.
 
+## Rewind Phase-0 bench handles
+- VadHandle.kt / StreamingAsrHandle.kt / SpeakerEmbedderHandle.kt — Rewind VAD/streaming-ASR/speaker-embedding contracts; weights not vendored yet, handles report unavailable (see rewind/AGENTS.md Phase 0).
+
 ## Key files
 - com/vayunmathur/library/ml/MlNative.kt — JNI surface to `libmodelrunner.so`
 - com/vayunmathur/library/ml/MlHandle.kt — shared native-handle lifetime (`handle`/`isAvailable`/idempotent `close`) plus the asset/file descriptor factories every `*Handle` and `SupertonicSynthesizer`/`MusicGate` build on
