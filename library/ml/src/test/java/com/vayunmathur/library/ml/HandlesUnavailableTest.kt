@@ -108,6 +108,29 @@ class HandlesUnavailableTest {
         inert.close()
     }
 
+    @Test
+    fun `silero vad without asset is unavailable and inert`() {
+        val handle = VadHandle.inAssets(context.assets)
+        assertFalse(handle.isAvailable)
+        assertNull(handle.probability(FloatArray(VadHandle.WINDOW_SAMPLES)))
+        assertNull(handle.probability(FloatArray(10)))
+        assertFalse(handle.isSpeech(FloatArray(VadHandle.WINDOW_SAMPLES)))
+        handle.reset()
+        handle.close()
+        handle.close() // idempotent
+        assertTrue(handle.toString().contains("silero-vad-v5"))
+        assertEquals(16_000, VadHandle.SAMPLE_RATE)
+        assertEquals(512, VadHandle.WINDOW_SAMPLES)
+        assertEquals(64, VadHandle.CONTEXT_SAMPLES)
+        assertEquals("silero_vad_v5.maml", VadHandle.GRAPH)
+
+        val inert = VadHandle.create()
+        assertFalse(inert.isAvailable)
+        assertNull(inert.probability(FloatArray(VadHandle.WINDOW_SAMPLES)))
+        assertFalse(inert.isSpeech(FloatArray(VadHandle.WINDOW_SAMPLES)))
+        inert.close()
+    }
+
     // --- TinyCLIP / Maia / Nnfp ------------------------------------------------
 
     @Test

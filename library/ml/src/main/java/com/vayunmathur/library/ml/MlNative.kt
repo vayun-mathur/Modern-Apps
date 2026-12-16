@@ -640,6 +640,24 @@ internal object MlNative {
     external fun destroyZipformer(handle: Long)
 
     /**
+     * Bring up Silero VAD v5 (16 kHz, CPU) from its bundled `.maml` asset (graph id 32).
+     * Returns 0 on failure. Native adopts and closes [fd] on both success and failure paths.
+     */
+    external fun createSileroVad(fd: Int, offset: Long, length: Long): Long
+
+    /**
+     * Step Silero VAD v5 over one 512-sample 16 kHz mono float32 frame and return speech
+     * probability in `0f..1f`, or `-1f` on failure / invalid handle / wrong frame length.
+     */
+    external fun sileroVadStep(handle: Long, pcm: FloatArray): Float
+
+    /** Reset Silero VAD v5's 64-sample audio context and LSTM hidden/cell state. */
+    external fun resetSileroVad(handle: Long)
+
+    /** Free Silero VAD v5 weights and state. Exactly once per non-zero handle from [createSileroVad]. */
+    external fun destroySileroVad(handle: Long)
+
+    /**
      * Detect faces in [pixels] and return them flattened, fifteen floats per face.
      *
      * The layout per face is `left, top, right, bottom, leftEyeX, leftEyeY, rightEyeX,

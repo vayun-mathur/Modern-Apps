@@ -54,6 +54,7 @@ pub mod reference;
 pub mod schedule;
 pub mod scrfd;
 pub mod selfie;
+pub mod silero_vad;
 pub mod supertonic_duration;
 pub mod supertonic_duration_extra;
 pub mod supertonic_sampler;

@@ -249,6 +249,10 @@ GRAPHS = {
     "zipformer_encoder": 28,
     "zipformer_decoder": 29,
     "zipformer_joiner": 30,
+    # Silero VAD v5 (16 kHz branch, 512-sample window + 64-sample context + 128-dim LSTM),
+    # for `:rewind` on-device voice activity detection. Host-CPU net (`nets::silero_vad`),
+    # graph id 32 (31 reserved for 3D-Speaker ERes2Net), with 7..10 and 15 staying retired.
+    "silero_vad_v5": 32,
 }
 
 # Graphs read from a GGUF file rather than safetensors/ONNX/TFLite. The Q2_K port reads
@@ -326,6 +330,9 @@ EXPECTED_DIGEST = {
     "zipformer_encoder": "79487a983eb510337d2397350f4393ec7af1b2f8ce004209154e44b71397f4ed",
     "zipformer_decoder": "b58e2a53cb69fd21a3277fe3aa07a4229c61b6c4da72685908e36116cd4b120c",
     "zipformer_joiner": "4a60cc62901ef2729d52f950a57ee757c72ddfc1b6c3668802b0256aec060409",
+    # Silero VAD v5 16 kHz branch (`silero_vad_v5.onnx`), pinned against `nets::silero_vad`
+    # (7 layers, 15 fp16 tensors).
+    "silero_vad_v5": "b881c2a9a5736422933898b588c90ca767f26dbc020fec95675fb1e194fa65f8",
 }
 
 # Graphs that are one **module** of a larger export, keyed by the node-name prefix that
@@ -445,6 +452,11 @@ EXPECTED_OPS = {
     },
     "zipformer_joiner": {
         "Add": 2, "Cast": 1, "DynamicQuantizeLinear": 1, "MatMulInteger": 1, "Mul": 2, "Tanh": 1,
+    },
+    # Silero VAD v5 top-level dispatch graph (selects 16 kHz `then_branch` vs 8 kHz `else_branch`).
+    # Subgraph structure and all 15 16 kHz weights are validated inside `collect_silero_vad_v5`.
+    "silero_vad_v5": {
+        "Constant": 1, "Equal": 1, "Identity": 2, "If": 1,
     },
 }
 
@@ -600,6 +612,22 @@ ARCHITECTURES = {
         "vocab_size": 500,
         # output_linear verbatim int8 triple (weight, broadcast scale, bias).
         "tensors": 3,
+    },
+    "silero_vad_v5": {
+        # Silero VAD v5 16 kHz branch (`silero_vad_v5.onnx`): reflect-pad(0, 64) over 576
+        # samples (64 context + 512 frame), 256-tap STFT (stride 128 -> 129 mag bins x 4),
+        # 4 Conv1d+ReLU encoder blocks, 128-dim LSTM cell, ReLU + 1x1 Conv + Sigmoid head.
+        "sample_rate": 16_000,
+        "window_samples": 512,
+        "context_samples": 64,
+        "stft_filter_length": 256,
+        "stft_hop_length": 128,
+        "stft_bins": 129,
+        "encoder_channels": [128, 64, 64, 128],
+        "encoder_strides": [1, 2, 2, 1],
+        "lstm_hidden": 128,
+        # 1 STFT basis + 4*(weight, bias) encoder convs + 4 LSTM tensors + 2 decoder head tensors.
+        "tensors": 15,
     },
 }
 
@@ -4025,6 +4053,9 @@ INVENTORIES.update(
         "zipformer_encoder": zipformer_encoder_inventory,
         "zipformer_decoder": zipformer_decoder_inventory,
         "zipformer_joiner": zipformer_joiner_inventory,
+        # Weights live as Constant nodes inside the 16 kHz `If_0` `then_branch` subgraph rather
+        # than top-level initializers; `collect_silero_vad_v5` validates every constant and op.
+        "silero_vad_v5": lambda spec: ({}, {}),
     }
 )
 
@@ -4749,6 +4780,161 @@ def collect_zipformer_joiner(model, spec):
     return layers, tensors
 
 
+def collect_silero_vad_v5(model, spec):
+    """Silero VAD v5 (16 kHz branch) as the 15-tensor `.maml` table `nets::silero_vad` indexes.
+
+        t0       stft.forward_basis_buffer        f16 [258, 1, 256]
+        t1..t2   encoder.0.reparam_conv           f16 [128, 129, 3] + [128]  (s=1, p=1)
+        t3..t4   encoder.1.reparam_conv           f16 [64, 128, 3]  + [64]   (s=2, p=1)
+        t5..t6   encoder.2.reparam_conv           f16 [64, 64, 3]   + [64]   (s=2, p=1)
+        t7..t8   encoder.3.reparam_conv           f16 [128, 64, 3]  + [128]  (s=1, p=1)
+        t9..t12  decoder.rnn.{weight,bias}_{ih,hh} f16 [512, 128]*2 + [512]*2 (PyTorch ifgo)
+        t13..t14 decoder.decoder.2                f16 [1, 128, 1]   + [1]    (1x1 conv head)
+    """
+    graph = model.graph
+    inputs = [i.name for i in graph.input]
+    outputs = [o.name for o in graph.output]
+    if inputs != ["input", "state", "sr"] or outputs != ["output", "stateN"]:
+        raise SystemExit(f"silero_vad_v5: unexpected I/O {inputs} -> {outputs}")
+
+    sr_consts = [n for n in graph.node if n.op_type == "Constant"]
+    if len(sr_consts) != 1:
+        raise SystemExit(f"silero_vad_v5: expected 1 top-level Constant, got {len(sr_consts)}")
+    sr_val = int(numpy_helper.to_array(sr_consts[0].attribute[0].t).item())
+    if sr_val != spec["sample_rate"]:
+        raise SystemExit(f"silero_vad_v5: top-level sr constant {sr_val}, expected {spec['sample_rate']}")
+
+    if_nodes = [n for n in graph.node if n.op_type == "If"]
+    if len(if_nodes) != 1:
+        raise SystemExit(f"silero_vad_v5: expected 1 top-level If, got {len(if_nodes)}")
+    then_graph = next((a.g for a in if_nodes[0].attribute if a.name == "then_branch"), None)
+    if then_graph is None:
+        raise SystemExit("silero_vad_v5: missing If then_branch for 16 kHz")
+
+    consts = {}
+    for node in then_graph.node:
+        if node.op_type == "Constant":
+            for attr in node.attribute:
+                if attr.name == "value":
+                    consts[node.output[0]] = numpy_helper.to_array(attr.t)
+
+    # Validate STFT reflect pad (mode=reflect, right pad = context_samples = 64).
+    pads = [n for n in then_graph.node if n.op_type == "Pad"]
+    if len(pads) != 1:
+        raise SystemExit(f"silero_vad_v5: expected 1 Pad in 16 kHz branch, got {len(pads)}")
+    pad_mode = next((a.s.decode() for a in pads[0].attribute if a.name == "mode"), "constant")
+    if pad_mode != "reflect":
+        raise SystemExit(f"silero_vad_v5: Pad mode {pad_mode!r}, expected 'reflect'")
+
+    convs = [n for n in then_graph.node if n.op_type == "Conv"]
+    if len(convs) != 6:
+        raise SystemExit(f"silero_vad_v5: expected 6 Conv nodes in 16 kHz branch, got {len(convs)}")
+
+    def find_const(suffix):
+        matches = [k for k in consts if k.endswith(suffix)]
+        if len(matches) != 1:
+            raise SystemExit(f"silero_vad_v5: expected 1 constant ending {suffix!r}, found {matches}")
+        return np.ascontiguousarray(consts[matches[0]], dtype=np.float32)
+
+    def check_conv(node, want_k, want_s, want_p):
+        got = _zipformer_conv_attrs(node)
+        want = ([want_k], [want_s], list(want_p), [1], 1)
+        if got != want:
+            raise SystemExit(f"silero_vad_v5: {node.name} attrs {got}, expected {want}")
+
+    bins = spec["stft_bins"]
+    flt = spec["stft_filter_length"]
+    hop = spec["stft_hop_length"]
+    enc_ch = spec["encoder_channels"]
+    enc_s = spec["encoder_strides"]
+    hidden = spec["lstm_hidden"]
+
+    check_conv(convs[0], flt, hop, [0, 0])
+    for i in range(4):
+        check_conv(convs[i + 1], 3, enc_s[i], [1, 1])
+    check_conv(convs[5], 1, 1, [0, 0])
+
+    # Verify LSTM hidden_size inside the decoder If subgraphs.
+    lstms = []
+    def walk_lstms(g):
+        for n in g.node:
+            if n.op_type == "LSTM":
+                lstms.append(n)
+            for a in n.attribute:
+                if a.type == onnx.AttributeProto.GRAPH:
+                    walk_lstms(a.g)
+    walk_lstms(then_graph)
+    if not lstms:
+        raise SystemExit("silero_vad_v5: no LSTM node found in 16 kHz branch")
+    for ln in lstms:
+        hs = next((a.i for a in ln.attribute if a.name == "hidden_size"), None)
+        if hs != hidden:
+            raise SystemExit(f"silero_vad_v5: LSTM {ln.name} hidden_size={hs}, expected {hidden}")
+
+    layers = []
+    tensors = []
+
+    def emit(op, name, key, added):
+        layers.append(Layer(len(layers), op, name, key, len(tensors) - added, added))
+
+    def require_shape(arr, want, label):
+        if list(arr.shape) != want:
+            raise SystemExit(f"silero_vad_v5: {label} shape {list(arr.shape)}, expected {want}")
+        return arr
+
+    # t0: STFT forward basis [258, 1, 256]
+    basis = require_shape(find_const("stft.forward_basis_buffer"), [2 * bins, 1, flt], "stft.basis")
+    tensors.append(basis)
+    emit(
+        "Conv",
+        "stft.forward_basis_buffer",
+        f"Conv1d w={[2 * bins, 1, flt]} s={[hop]} p={[0, 0]} reflect_r={spec['context_samples']} dtype=fp16",
+        1,
+    )
+
+    # t1..t8: 4 encoder Conv1d + bias
+    in_ch = bins
+    for i, (out_ch, stride) in enumerate(zip(enc_ch, enc_s)):
+        w = require_shape(find_const(f"encoder.{i}.reparam_conv.weight"), [out_ch, in_ch, 3], f"encoder.{i}.w")
+        b = require_shape(find_const(f"encoder.{i}.reparam_conv.bias"), [out_ch], f"encoder.{i}.b")
+        tensors.extend([w, b])
+        emit(
+            "Conv",
+            f"encoder.{i}.reparam_conv",
+            f"Conv1d w={[out_ch, in_ch, 3]} b={[out_ch]} s={[stride]} p={[1, 1]} act=relu dtype=fp16",
+            2,
+        )
+        in_ch = out_ch
+
+    # t9..t12: LSTM cell weights/biases in PyTorch (i, f, g, o) gate order
+    w_ih = require_shape(find_const("decoder.rnn.weight_ih"), [4 * hidden, in_ch], "decoder.rnn.weight_ih")
+    w_hh = require_shape(find_const("decoder.rnn.weight_hh"), [4 * hidden, hidden], "decoder.rnn.weight_hh")
+    b_ih = require_shape(find_const("decoder.rnn.bias_ih"), [4 * hidden], "decoder.rnn.bias_ih")
+    b_hh = require_shape(find_const("decoder.rnn.bias_hh"), [4 * hidden], "decoder.rnn.bias_hh")
+    tensors.extend([w_ih, w_hh, b_ih, b_hh])
+    emit(
+        "LSTM",
+        "decoder.rnn",
+        f"LSTMCell ih={[4 * hidden, in_ch]} hh={[4 * hidden, hidden]} b={[4 * hidden]} gates=ifgo dtype=fp16",
+        4,
+    )
+
+    # t13..t14: decoder head 1x1 conv [1, 128, 1] + [1]
+    head_w = require_shape(find_const("decoder.decoder.2.weight"), [1, hidden, 1], "decoder.decoder.2.weight")
+    head_b = require_shape(find_const("decoder.decoder.2.bias"), [1], "decoder.decoder.2.bias")
+    tensors.extend([head_w, head_b])
+    emit(
+        "Conv",
+        "decoder.decoder.2",
+        f"Conv1d w={[1, hidden, 1]} b={[1]} s={[1]} p={[0, 0]} pre=relu act=sigmoid dtype=fp16",
+        2,
+    )
+
+    if len(tensors) != spec["tensors"]:
+        raise SystemExit(f"silero_vad_v5: emitted {len(tensors)} tensors, expected {spec['tensors']}")
+    return layers, tensors
+
+
 def dequant_block_quantized(quant_t, scales_t, zp_t):
     """4-bit block-quantised `[rows, cols]` as fp32, low nibble first.
 
@@ -5377,6 +5563,8 @@ def main():
             layers, tensors = collect_zipformer_decoder(model, ARCHITECTURES[args.graph])
         elif args.graph == "zipformer_joiner":
             layers, tensors = collect_zipformer_joiner(model, ARCHITECTURES[args.graph])
+        elif args.graph == "silero_vad_v5":
+            layers, tensors = collect_silero_vad_v5(model, ARCHITECTURES[args.graph])
         else:
             layers, tensors = collect_tinyclip(model, ARCHITECTURES[args.graph])
     else:

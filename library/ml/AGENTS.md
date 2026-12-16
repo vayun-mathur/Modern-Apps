@@ -17,7 +17,8 @@
 
 ## Rewind handles
 - `StreamingAsrHandle.kt` + `TokenTable.kt` — streaming Zipformer en-20M handle (`inAssets()` loads `zipformer_encoder.maml`, `zipformer_decoder.maml`, `zipformer_joiner.maml`, and `tokens.txt` via `MlNative.createZipformer`/`transcribeZipformer`/`acceptZipformerPcm`/`finishZipformer`/`destroyZipformer`); Vulkan encoder + 10-layer streaming caches feed Stage-D CPU decoder/joiner greedy search, with streaming Kaldi fbank 39-frame PCM chunking, 0.66 s tail flush on `finishUtterance()`, and SentencePiece `TokenTable` text delivery to `Listener.onPartial`/`onFinal`.
-- `VadHandle.kt` / `SpeakerEmbedderHandle.kt` — Rewind VAD and 192-dim 3D-Speaker ERes2Net contracts; weights not vendored yet, handles report unavailable.
+- `VadHandle.kt` — Silero VAD v5 (16 kHz, 512-sample frame + 64-sample context + 128-dim LSTM) host-CPU handle (`inAssets()` loads `silero_vad_v5.maml`, graph id 32, via `MlNative.createSileroVad`/`sileroVadStep`/`resetSileroVad`/`destroySileroVad`); runs on CPU without requiring Vulkan.
+- `SpeakerEmbedderHandle.kt` — Rewind 192-dim 3D-Speaker ERes2Net contract; weights not vendored yet, handle reports unavailable.
 
 ## Key files
 - com/vayunmathur/library/ml/MlNative.kt — JNI surface to `libmodelrunner.so`
