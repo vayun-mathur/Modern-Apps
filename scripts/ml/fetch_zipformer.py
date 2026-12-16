@@ -25,6 +25,7 @@ def main():
     manifest = json.load(open(MANIFEST))
     ok = True
     for part, entry in manifest["asr"].items():
+        if not isinstance(entry, dict): continue
         url, want = entry.get("url"), entry["sha256"]
         path = os.path.join(args.work, entry["file"])
         if not os.path.exists(path) and url:
