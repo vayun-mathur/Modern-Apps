@@ -32,6 +32,46 @@ object Diarization {
     }
 }
 
+/**
+ * Online conversation and speaker assignment for live capture: splits conversations on gaps past
+ * [conversationGapMs], clusters real speaker embeddings per conversation via
+ * [OnlineSpeakerClusterer] when available, and falls back to the alternating-turn heuristic when an
+ * utterance has no embedding.
+ */
+class OnlineDiarizer(
+    threshold: Double = 0.70,
+    private val conversationGapMs: Long = Diarization.CONVERSATION_GAP_MS,
+) {
+    private val clusterer = OnlineSpeakerClusterer(threshold = threshold)
+    private var conversation = 0
+    private var turn = 0
+    private var previousAt: Long? = null
+
+    fun accept(
+        startedAt: Long,
+        text: String,
+        embedding: FloatArray?,
+    ): DiarizedSegment? {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return null
+        val prev = previousAt
+        if (prev != null && startedAt - prev > conversationGapMs) {
+            conversation++
+            turn = 0
+            clusterer.reset()
+        }
+        val speaker =
+            if (embedding != null && embedding.isNotEmpty()) {
+                clusterer.assign(embedding)
+            } else {
+                "Speaker ${turn % 2 + 1}"
+            }
+        turn++
+        previousAt = startedAt
+        return DiarizedSegment(startedAt, trimmed, speaker, "conversation-$conversation")
+    }
+}
+
 object Journal {
     fun group(segments: List<DiarizedSegment>): Map<Long, List<List<DiarizedSegment>>> =
         segments.sortedBy { it.startedAt }

@@ -14,6 +14,7 @@ import com.vayunmathur.rewind.domain.EnergyVad
 import com.vayunmathur.rewind.domain.UtteranceSplitter
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Native streaming Zipformer engine for Rewind: captures 16 kHz mono PCM from [AudioRecord],
@@ -21,9 +22,11 @@ import java.util.concurrent.atomic.AtomicLong
  * streams speech and hangover frames into [StreamingAsrHandle.acceptChunk], and flushes utterances
  * on [UtteranceSplitter] pauses via [StreamingAsrHandle.finishUtterance].
  *
- * [SpeakerEmbedderHandle] is optional; when absent/unavailable, utterances are emitted with text
- * and timestamp so [com.vayunmathur.rewind.service.CaptureService] keeps its existing diarization
- * heuristic unchanged.
+ * When [SpeakerEmbedderHandle] is available, buffers the active utterance's speech PCM in RAM (up
+ * to [SpeakerEmbedderHandle.MAX_SAMPLES], never persisted), computes one 192-dim speaker embedding
+ * at utterance end, and passes it to [onUtterance] so [com.vayunmathur.rewind.service.CaptureService]
+ * feeds [com.vayunmathur.rewind.domain.OnlineSpeakerClusterer]; when absent/unavailable or too
+ * short, emits `null` so diarization falls back to the turn-based heuristic.
  */
 class NativeStreamingEngine(
     private val context: Context,
@@ -35,6 +38,7 @@ class NativeStreamingEngine(
 ) : TranscriptionEngine {
     private val running = AtomicBoolean(false)
     private val utteranceStartedAt = AtomicLong(0L)
+    private val pendingEmbedding = AtomicReference<FloatArray?>(null)
 
     @Volatile
     private var record: AudioRecord? = null
@@ -43,7 +47,7 @@ class NativeStreamingEngine(
     private var thread: Thread? = null
 
     override fun start(
-        onUtterance: (Long, String) -> Unit,
+        onUtterance: (Long, String, FloatArray?) -> Unit,
         onError: (String) -> Unit,
         onPartial: (String) -> Unit,
     ) {
@@ -91,9 +95,10 @@ class NativeStreamingEngine(
                 override fun onFinal(text: String) {
                     val trimmed = text.trim()
                     val started = utteranceStartedAt.getAndSet(0L)
+                    val embedding = pendingEmbedding.getAndSet(null)
                     if (trimmed.isNotEmpty()) {
                         val at = if (started > 0L) started else System.currentTimeMillis()
-                        onUtterance(at, trimmed)
+                        onUtterance(at, trimmed, embedding)
                     }
                 }
             }
@@ -125,6 +130,7 @@ class NativeStreamingEngine(
         running.set(false)
         record = null
         asr.listener = null
+        pendingEmbedding.set(null)
         runCatching { rec.release() }
     }
 
@@ -134,10 +140,24 @@ class NativeStreamingEngine(
     ) {
         val gate = StreamingFrameGate(pauseMs = pauseMs)
         val activeVad = vad?.takeIf { it.isAvailable }
+        val activeSpeaker = speaker?.takeIf { it.isAvailable }
+        val speechBuffer = activeSpeaker?.let { SpeechAudioBuffer(SpeakerEmbedderHandle.MAX_SAMPLES) }
         activeVad?.reset()
         val shortBuf = ShortArray(FRAME_SAMPLES)
         val floatBuf = FloatArray(FRAME_SAMPLES)
         var consecutiveErrors = 0
+        val flushUtterance = {
+            val emb =
+                if (activeSpeaker != null && speechBuffer != null) {
+                    val pcm = speechBuffer.snapshotAndClear()
+                    if (pcm.size >= SpeakerEmbedderHandle.MIN_SAMPLES) activeSpeaker.embed(pcm) else null
+                } else {
+                    null
+                }
+            pendingEmbedding.set(emb)
+            asr.finishUtterance()
+            pendingEmbedding.set(null)
+        }
         try {
             while (running.get()) {
                 val read = rec.read(shortBuf, 0, shortBuf.size)
@@ -169,13 +189,17 @@ class NativeStreamingEngine(
                     nowMs = System.currentTimeMillis(),
                     onSpeechStart = { at -> utteranceStartedAt.compareAndSet(0L, at) },
                     onAsrFrame = { pcm -> asr.acceptChunk(pcm) },
-                    onUtteranceEnd = { asr.finishUtterance() },
+                    onUtteranceEnd = flushUtterance,
+                    onSpeechFrame = { pcm -> speechBuffer?.append(pcm) },
                 )
             }
             if (gate.inSpeech) {
-                asr.finishUtterance()
+                flushUtterance()
+            } else {
+                speechBuffer?.clear()
             }
         } finally {
+            speechBuffer?.clear()
             runCatching { rec.stop() }
             runCatching { rec.release() }
         }
@@ -192,6 +216,7 @@ class NativeStreamingEngine(
             runCatching { activeThread.join(STOP_JOIN_MS) }
         }
         asr.listener = null
+        pendingEmbedding.set(null)
         asr.close()
         vad?.close()
         speaker?.close()
@@ -232,9 +257,48 @@ class NativeStreamingEngine(
 }
 
 /**
+ * Bounded in-memory speech PCM accumulator for per-utterance speaker embedding. Never persisted;
+ * cleared immediately after each utterance snapshot.
+ */
+internal class SpeechAudioBuffer(private val maxSamples: Int) {
+    private var buf = FloatArray(minOf(INITIAL_CAPACITY, maxSamples))
+    private var size = 0
+
+    val length: Int get() = size
+
+    fun append(frame: FloatArray) {
+        val remaining = maxSamples - size
+        if (remaining <= 0 || frame.isEmpty()) return
+        val copy = minOf(frame.size, remaining)
+        val needed = size + copy
+        if (needed > buf.size) {
+            val grown = minOf(maxSamples, maxOf(needed, buf.size * 2))
+            buf = buf.copyOf(grown)
+        }
+        frame.copyInto(buf, destinationOffset = size, startIndex = 0, endIndex = copy)
+        size = needed
+    }
+
+    fun snapshotAndClear(): FloatArray {
+        val out = buf.copyOf(size)
+        size = 0
+        return out
+    }
+
+    fun clear() {
+        size = 0
+    }
+
+    companion object {
+        private const val INITIAL_CAPACITY = 16_000
+    }
+}
+
+/**
  * Pure frame-gating state machine for [NativeStreamingEngine]: buffers [preRollFrames] frames of
- * recent audio so speech onset is not clipped, forwards speech and hangover frames to ASR, and
- * flushes the utterance when [UtteranceSplitter] observes [pauseMs] of silence.
+ * recent audio so speech onset is not clipped, forwards speech and hangover frames to ASR, forwards
+ * pre-roll and speech frames (excluding trailing hangover silence) to [onSpeechFrame], and flushes
+ * the utterance when [UtteranceSplitter] observes [pauseMs] of silence.
  */
 internal class StreamingFrameGate(
     pauseMs: Long = 500L,
@@ -246,6 +310,7 @@ internal class StreamingFrameGate(
     var inSpeech: Boolean = false
         private set
 
+    @Suppress("LongParameterList")
     fun accept(
         frame: FloatArray,
         isSpeech: Boolean,
@@ -254,16 +319,20 @@ internal class StreamingFrameGate(
         onSpeechStart: (Long) -> Unit,
         onAsrFrame: (FloatArray) -> Unit,
         onUtteranceEnd: () -> Unit,
+        onSpeechFrame: (FloatArray) -> Unit = {},
     ) {
         if (isSpeech) {
             if (!inSpeech) {
                 inSpeech = true
                 onSpeechStart(nowMs)
                 while (preRoll.isNotEmpty()) {
-                    onAsrFrame(preRoll.removeFirst())
+                    val queued = preRoll.removeFirst()
+                    onAsrFrame(queued)
+                    onSpeechFrame(queued)
                 }
             }
             onAsrFrame(frame)
+            onSpeechFrame(frame)
             splitter.accept(isSpeech = true, frameMs = frameMs)
             return
         }

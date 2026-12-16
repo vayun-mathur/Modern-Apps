@@ -13,8 +13,7 @@ import com.vayunmathur.rewind.data.RewindPrefs
 import com.vayunmathur.rewind.data.RewindRepository
 import com.vayunmathur.rewind.data.Segment
 import com.vayunmathur.rewind.data.WearRewindStore
-import com.vayunmathur.rewind.domain.Diarization
-import com.vayunmathur.rewind.domain.Utterance
+import com.vayunmathur.rewind.domain.OnlineDiarizer
 import com.vayunmathur.rewind.platform.RewindEngine
 import com.vayunmathur.rewind.platform.TranscriptionEngine
 import com.vayunmathur.rewind.sync.WearRewindBridge
@@ -29,7 +28,7 @@ import kotlinx.coroutines.launch
 class CaptureService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var engine: TranscriptionEngine? = null
-    private val utterances = mutableListOf<Utterance>()
+    private val diarizer = OnlineDiarizer()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -53,10 +52,12 @@ class CaptureService : Service() {
             val created = RewindEngine.create(this)
             engine = created
             created.start(
-                { at, text ->
+                { at, text, embedding ->
                     scope.launch {
-                        utterances += Utterance(at, text)
-                        val segment = Diarization.assign(utterances).lastOrNull() ?: return@launch
+                        val segment =
+                            synchronized(diarizer) {
+                                diarizer.accept(at, text, embedding)
+                            } ?: return@launch
                         val wear = WearRewindSegment(UUID.randomUUID().toString(), segment.startedAt, segment.text, segment.speaker, segment.conversationId)
                         WearRewindStore.get(this@CaptureService).add(wear)
                         RewindRepository.get(this@CaptureService).add(

@@ -6,7 +6,7 @@ package com.vayunmathur.rewind.platform
  */
 interface TranscriptionEngine {
     fun start(
-        onUtterance: (Long, String) -> Unit,
+        onUtterance: (Long, String, FloatArray?) -> Unit,
         onError: (String) -> Unit,
         onPartial: (String) -> Unit = {},
     )

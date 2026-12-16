@@ -19,7 +19,7 @@ import java.nio.ByteOrder
 class RewindEngineTest {
     private class StubEngine : TranscriptionEngine {
         override fun start(
-            onUtterance: (Long, String) -> Unit,
+            onUtterance: (Long, String, FloatArray?) -> Unit,
             onError: (String) -> Unit,
             onPartial: (String) -> Unit,
         ) {}
@@ -89,23 +89,23 @@ class RewindEngineTest {
         var ends = 0
 
         // Silence populates pre-roll without feeding ASR.
-        gate.accept(floatArrayOf(0.1f), false, 32L, 1_000L, starts::add, { fed += it[0] }) { ends++ }
-        gate.accept(floatArrayOf(0.2f), false, 32L, 1_032L, starts::add, { fed += it[0] }) { ends++ }
-        gate.accept(floatArrayOf(0.3f), false, 32L, 1_064L, starts::add, { fed += it[0] }) { ends++ }
+        gate.accept(floatArrayOf(0.1f), false, 32L, 1_000L, starts::add, { fed += it[0] }, { ends++ })
+        gate.accept(floatArrayOf(0.2f), false, 32L, 1_032L, starts::add, { fed += it[0] }, { ends++ })
+        gate.accept(floatArrayOf(0.3f), false, 32L, 1_064L, starts::add, { fed += it[0] }, { ends++ })
         assertTrue(fed.isEmpty())
         assertFalse(gate.inSpeech)
 
         // Speech onset flushes the 2 most recent pre-roll frames plus the speech frame.
-        gate.accept(floatArrayOf(0.9f), true, 32L, 1_096L, starts::add, { fed += it[0] }) { ends++ }
+        gate.accept(floatArrayOf(0.9f), true, 32L, 1_096L, starts::add, { fed += it[0] }, { ends++ })
         assertEquals(listOf(1_096L), starts)
         assertEquals(listOf(0.2f, 0.3f, 0.9f), fed)
         assertTrue(gate.inSpeech)
 
         // Hangover silence feeds ASR until pauseMs elapses, then ends utterance.
-        gate.accept(floatArrayOf(0.0f), false, 300L, 1_396L, starts::add, { fed += it[0] }) { ends++ }
+        gate.accept(floatArrayOf(0.0f), false, 300L, 1_396L, starts::add, { fed += it[0] }, { ends++ })
         assertEquals(0, ends)
         assertTrue(gate.inSpeech)
-        gate.accept(floatArrayOf(0.0f), false, 200L, 1_596L, starts::add, { fed += it[0] }) { ends++ }
+        gate.accept(floatArrayOf(0.0f), false, 200L, 1_596L, starts::add, { fed += it[0] }, { ends++ })
         assertEquals(1, ends)
         assertFalse(gate.inSpeech)
         assertEquals(5, fed.size)
@@ -184,5 +184,69 @@ class RewindEngineTest {
         assertEquals(1, hdr.getInt(4))
         assertEquals(32, hdr.getInt(8))
         assertEquals(15, hdr.getInt(12))
+    }
+
+    @Test
+    fun selectsNativeEngineWithSpeakerEmbedderWhenAvailable() {
+        val asr = StreamingAsrHandle.create()
+        val vad = VadHandle.create()
+        val speaker = SpeakerEmbedderHandle.create()
+        val native = StubEngine()
+        var capturedSpeaker: SpeakerEmbedderHandle? = null
+
+        val chosen =
+            RewindEngine.select(
+                asr = asr,
+                vad = vad,
+                speaker = speaker,
+                asrAvailable = true,
+                vadAvailable = true,
+                speakerAvailable = true,
+                nativeFactory = { _, _, s ->
+                    capturedSpeaker = s
+                    native
+                },
+                fallbackFactory = { error("must not fall back when ASR is available") },
+            )
+
+        assertSame(native, chosen)
+        assertSame(speaker, capturedSpeaker)
+        asr.close()
+        vad.close()
+        speaker.close()
+    }
+
+    @Test
+    fun speechAudioBufferCapsAtMaxSamplesAndClearsOnSnapshot() {
+        val buffer = SpeechAudioBuffer(maxSamples = 5)
+        buffer.append(floatArrayOf(1f, 2f, 3f))
+        buffer.append(floatArrayOf(4f, 5f, 6f, 7f))
+        assertEquals(5, buffer.length)
+        val snap = buffer.snapshotAndClear()
+        assertEquals(listOf(1f, 2f, 3f, 4f, 5f), snap.toList())
+        assertEquals(0, buffer.length)
+    }
+
+    @Test
+    fun frameGateForwardsPreRollAndSpeechButExcludesHangoverFromSpeakerBuffer() {
+        val gate = StreamingFrameGate(pauseMs = 500L, preRollFrames = 1)
+        val speechFed = mutableListOf<Float>()
+        gate.accept(floatArrayOf(0.2f), false, 32L, 1_000L, {}, {}, {}, { speechFed += it[0] })
+        gate.accept(floatArrayOf(0.9f), true, 32L, 1_032L, {}, {}, {}, { speechFed += it[0] })
+        gate.accept(floatArrayOf(0.0f), false, 500L, 1_532L, {}, {}, {}, { speechFed += it[0] })
+        assertEquals(listOf(0.2f, 0.9f), speechFed)
+    }
+
+    @Test
+    fun vendoredEres2NetAssetHasValidMamlHeader() {
+        val modelFile = File("src/main/assets/rewind-models/${SpeakerEmbedderHandle.GRAPH}")
+        assertTrue("vendored eres2net.maml missing at ${modelFile.absolutePath}", modelFile.isFile)
+        val bytes = modelFile.readBytes()
+        assertTrue("eres2net.maml unexpectedly small: ${bytes.size}", bytes.size > 13_000_000)
+        assertEquals("MAML", String(bytes, 0, 4, Charsets.US_ASCII))
+        val hdr = ByteBuffer.wrap(bytes, 0, 64).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(1, hdr.getInt(4))
+        assertEquals(31, hdr.getInt(8))
+        assertEquals(195, hdr.getInt(12))
     }
 }

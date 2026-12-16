@@ -14,11 +14,11 @@ class OnDeviceTranscriber(
 ) : TranscriptionEngine {
     private var rec: SpeechRecognizer? = null
     private var running = false
-    private var cb: ((Long, String) -> Unit)? = null
+    private var cb: ((Long, String, FloatArray?) -> Unit)? = null
     private var partialCb: ((String) -> Unit)? = null
 
     override fun start(
-        onUtterance: (Long, String) -> Unit,
+        onUtterance: (Long, String, FloatArray?) -> Unit,
         onError: (String) -> Unit,
         onPartial: (String) -> Unit,
     ) {
@@ -39,7 +39,7 @@ class OnDeviceTranscriber(
             object : RecognitionListener {
                 override fun onResults(b: Bundle?) {
                     val t = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                    if (t.isNotBlank()) cb?.invoke(System.currentTimeMillis(), t)
+                    if (t.isNotBlank()) cb?.invoke(System.currentTimeMillis(), t, null)
                     if (running) listen()
                 }
 
