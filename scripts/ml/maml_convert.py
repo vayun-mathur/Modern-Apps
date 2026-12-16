@@ -242,6 +242,13 @@ GRAPHS = {
     # directly: the export's Slice-fed batch norms and SE MatMuls are folded first.
     # Next free id after MADLAD's 25, with 7..10 and 15 staying retired.
     "modnet": 27,
+    # Streaming Zipformer en-20M transducer (sherpa-onnx INT8 export), for `:rewind`
+    # on-device ASR. Split into three graphs so the host-CPU decoder + joiner stay out
+    # of the encoder's Vulkan VkBuffer upload; see `scripts/ml/zipformer_maml_design.md`.
+    # Next free ids after MODNet's 27, with 7..10 and 15 staying retired.
+    "zipformer_encoder": 28,
+    "zipformer_decoder": 29,
+    "zipformer_joiner": 30,
 }
 
 # Graphs read from a GGUF file rather than safetensors/ONNX/TFLite. The Q2_K port reads
@@ -314,6 +321,11 @@ EXPECTED_DIGEST = {
     # MODNet photographic portrait matting, folded by `modnet_fold.py`. Pinned
     # after `nets::modnet` was checked against this table layer for layer.
     "modnet": "f6ad3e1cdcf38679f89ed15891576a46a2b8c9d3cc110fbd26b746df4194da2a",
+    # Streaming Zipformer en-20M transducer (sherpa-onnx INT8 export), pinned with
+    # --print-digest against `scripts/ml/zipformer_inventory.json` (525 / 5 / 3 tensors).
+    "zipformer_encoder": "79487a983eb510337d2397350f4393ec7af1b2f8ce004209154e44b71397f4ed",
+    "zipformer_decoder": "b58e2a53cb69fd21a3277fe3aa07a4229c61b6c4da72685908e36116cd4b120c",
+    "zipformer_joiner": "4a60cc62901ef2729d52f950a57ee757c72ddfc1b6c3668802b0256aec060409",
 }
 
 # Graphs that are one **module** of a larger export, keyed by the node-name prefix that
@@ -416,6 +428,23 @@ EXPECTED_OPS = {
         "MatMul": 107, "Mul": 73, "Pow": 33, "Range": 2, "ReduceMean": 58, "ReduceSum": 2,
         "Reshape": 113, "Shape": 12, "Slice": 3, "Softmax": 13, "Sqrt": 29, "Squeeze": 1,
         "Sub": 31, "Transpose": 68, "Unsqueeze": 20, "Where": 5,
+    },
+    # Streaming Zipformer en-20M transducer (sherpa-onnx INT8 export). Census pinned by
+    # `scripts/ml/zipformer_census.py` and `scripts/ml/zipformer_inventory.json`.
+    "zipformer_encoder": {
+        "Add": 291, "Cast": 142, "Concat": 199, "Conv": 63, "CumSum": 10, "Div": 5,
+        "DynamicQuantizeLinear": 117, "Equal": 4, "Expand": 4, "Gather": 251,
+        "GatherElements": 10, "MatMul": 40, "MatMulInteger": 122, "Mul": 432, "Neg": 20,
+        "Pow": 10, "Range": 30, "Reciprocal": 10, "ReduceMean": 10, "ReduceSum": 10,
+        "Reshape": 124, "Shape": 100, "Sigmoid": 73, "Slice": 99, "Softmax": 15, "Split": 20,
+        "Sub": 83, "Tile": 10, "Transpose": 123, "Unsqueeze": 343, "Where": 4,
+    },
+    "zipformer_decoder": {
+        "Cast": 1, "Constant": 1, "Conv": 1, "Gather": 1, "Gemm": 1, "Relu": 1,
+        "Squeeze": 1, "Transpose": 2,
+    },
+    "zipformer_joiner": {
+        "Add": 2, "Cast": 1, "DynamicQuantizeLinear": 1, "MatMulInteger": 1, "Mul": 2, "Tanh": 1,
     },
 }
 
@@ -534,6 +563,43 @@ ARCHITECTURES = {
         "residual_weight": 0.5,
         # nets::gemma4_audio::TENSORS. 15 shared plus 12 layers of 61.
         "tensors": 747,
+    },
+    "zipformer_encoder": {
+        # Pinned from sherpa-onnx-streaming-zipformer-en-20M-2023-02-17 (INT8) by
+        # `scripts/ml/zipformer_census.py` and `scripts/ml/zipformer_maml_design.md`.
+        "feature_dim": 80,
+        "chunk_frames": 39,
+        "stem_out_frames": 16,
+        "encoder_out_frames": 8,
+        "downsampling_factors": [1, 2, 4, 8, 2],
+        "left_context_len": [64, 32, 16, 8, 32],
+        "layers_per_stack": 2,
+        "d_model": 256,
+        "ffn_dim": 768,
+        "attn_heads": 8,
+        "query_head_dim": 24,
+        "value_head_dim": 12,
+        "pos_head_dim": 4,
+        "cnn_module_kernel": 31,
+        "encoder_dim": 512,
+        "pe_center": 4999,
+        "pe_len": 9999,
+        # 13 shared+stem + 508 across 5 stacks (10 layers * 50 + 4 downsample + 4 upsample) + 4 out.
+        "tensors": 525,
+    },
+    "zipformer_decoder": {
+        "vocab_size": 500,
+        "context_size": 2,
+        "encoder_dim": 512,
+        "conv_groups": 128,
+        # embedding + conv (weight, zero bias) + decoder_proj (weight, bias).
+        "tensors": 5,
+    },
+    "zipformer_joiner": {
+        "encoder_dim": 512,
+        "vocab_size": 500,
+        # output_linear verbatim int8 triple (weight, broadcast scale, bias).
+        "tensors": 3,
     },
 }
 
@@ -3854,6 +3920,86 @@ def gemma4_embed_inventory(spec):
     }, {}
 
 
+def zipformer_encoder_inventory(spec):
+    """Named parameters `encoder.int8.onnx` must hold, derived from `spec`.
+
+    The 122 `MatMulInteger` weights are anonymous `onnx::MatMul_NNNN_quantized` initializers
+    paired with zero-point scalars, so they are checked by node name, shape, dtype, zero point
+    and 100% initializer coverage inside [`collect_zipformer_encoder`].
+    """
+    d = spec["d_model"]
+    ffn = spec["ffn_dim"]
+    enc_dim = spec["encoder_dim"]
+    k = spec["cnn_module_kernel"]
+    stacks = len(spec["downsampling_factors"])
+    layers_per_stack = spec["layers_per_stack"]
+    want = {
+        "onnx::Slice_459": [1, spec["pe_len"], d],
+        "encoder.encoder_embed.conv.0.weight": [8, 1, 3, 3],
+        "encoder.encoder_embed.conv.0.bias": [8],
+        "encoder.encoder_embed.conv.3.weight": [32, 8, 3, 3],
+        "encoder.encoder_embed.conv.3.bias": [32],
+        "encoder.encoder_embed.conv.6.weight": [128, 32, 3, 3],
+        "encoder.encoder_embed.conv.6.bias": [128],
+        "encoder.encoder_embed.out.bias": [d],
+        "encoder.downsample_output.query": [d],
+        "encoder_proj.bias": [enc_dim],
+    }
+    in_proj_out = (
+        2 * spec["attn_heads"] * spec["query_head_dim"]
+        + spec["attn_heads"] * spec["value_head_dim"]
+        + spec["attn_heads"] * spec["pos_head_dim"]
+    )
+    for s in range(stacks):
+        if s > 0:
+            want[f"encoder.encoders.{s}.downsample.query"] = [d]
+            base = f"encoder.encoders.{s}.encoder"
+        else:
+            base = "encoder.encoders.0"
+        for l in range(layers_per_stack):
+            at = f"{base}.layers.{l}"
+            for f in (1, 2, 3):
+                want[f"{at}.feed_forward{f}.in_proj.bias"] = [ffn]
+                want[f"{at}.feed_forward{f}.out_proj.bias"] = [d]
+            want[f"{at}.self_attn.in_proj.bias"] = [in_proj_out]
+            want[f"{at}.self_attn.out_proj.bias"] = [d]
+            want[f"{at}.self_attn.out_proj2.bias"] = [d]
+            for c in (1, 2):
+                want[f"{at}.conv_module{c}.pointwise_conv1.weight"] = [2 * d, d, 1]
+                want[f"{at}.conv_module{c}.pointwise_conv1.bias"] = [2 * d]
+                want[f"{at}.conv_module{c}.depthwise_conv.weight"] = [d, 1, k]
+                want[f"{at}.conv_module{c}.depthwise_conv.bias"] = [d]
+                want[f"{at}.conv_module{c}.pointwise_conv2.weight"] = [d, d, 1]
+                want[f"{at}.conv_module{c}.pointwise_conv2.bias"] = [d]
+    return want, {}
+
+
+def zipformer_decoder_inventory(spec):
+    """Exact named initializers `decoder.onnx` must hold, derived from `spec`."""
+    vocab = spec["vocab_size"]
+    dim = spec["encoder_dim"]
+    ctx = spec["context_size"]
+    groups = spec["conv_groups"]
+    return {
+        "decoder.embedding.weight": [vocab, dim],
+        "decoder.conv.weight": [dim, dim // groups, ctx],
+        "decoder_proj.weight": [dim, dim],
+        "decoder_proj.bias": [dim],
+    }, {}
+
+
+def zipformer_joiner_inventory(spec):
+    """Exact named initializers `joiner.int8.onnx` must hold, derived from `spec`."""
+    dim = spec["encoder_dim"]
+    vocab = spec["vocab_size"]
+    return {
+        "output_linear.weight_quantized": [dim, vocab],
+        "output_linear.weight_scale": [],
+        "output_linear.weight_zero_point": [],
+        "output_linear.bias": [vocab],
+    }, {}
+
+
 # Which inventory `check_architecture` asserts against, for the ONNX-by-name graphs. The
 # checkpoint graphs register theirs beside their collectors above; this is the same registry.
 INVENTORIES.update(
@@ -3876,6 +4022,9 @@ INVENTORIES.update(
             },
             {},
         ),
+        "zipformer_encoder": zipformer_encoder_inventory,
+        "zipformer_decoder": zipformer_decoder_inventory,
+        "zipformer_joiner": zipformer_joiner_inventory,
     }
 )
 
@@ -4070,6 +4219,533 @@ def collect_tinyclip(model, spec):
     projection("/text_projection/MatMul", "text_projection")
 
     fidelity.report()
+    return layers, tensors
+
+
+def _zipformer_conv_attrs(node):
+    """Return `(kernel_shape, strides, pads, dilations, group)` for an ONNX `Conv` node."""
+    attrs = {a.name: a for a in node.attribute}
+    return (
+        list(attrs["kernel_shape"].ints) if "kernel_shape" in attrs else [],
+        list(attrs["strides"].ints) if "strides" in attrs else [],
+        list(attrs["pads"].ints) if "pads" in attrs else [],
+        list(attrs["dilations"].ints) if "dilations" in attrs else [],
+        attrs["group"].i if "group" in attrs else 1,
+    )
+
+
+def _zipformer_mmi_bias(node, inits, consumers):
+    """Follow `MatMulInteger -> Cast -> Mul -> Add(1D f32 init)` to locate optional bias."""
+    cast_nodes = consumers.get(node.output[0], [])
+    if len(cast_nodes) != 1 or cast_nodes[0].op_type != "Cast":
+        raise SystemExit(f"{node.name}: expected single Cast consumer, got {len(cast_nodes)}")
+    mul_nodes = consumers.get(cast_nodes[0].output[0], [])
+    if len(mul_nodes) != 1 or mul_nodes[0].op_type != "Mul":
+        raise SystemExit(f"{node.name}: expected single Mul consumer after Cast, got {len(mul_nodes)}")
+    for cn in consumers.get(mul_nodes[0].output[0], []):
+        if cn.op_type == "Add":
+            for inp in cn.input:
+                if inp in inits and inits[inp].dtype == np.float32 and inits[inp].ndim == 1:
+                    return inp, cn.name
+    return None, None
+
+
+def collect_zipformer_encoder(model, spec):
+    """Streaming Zipformer en-20M INT8 encoder as the 525-tensor `.maml` table `nets::zipformer` indexes.
+
+    Follows the exact layout pinned in `scripts/ml/zipformer_maml_design.md` and
+    `scripts/ml/zipformer_inventory.json`:
+
+        t0..t3    shared/host-read tables: basic_norm.ones, basic_norm.eps, bypass.scales,
+                  combiner.scales
+        t4..t9    stem.conv{0,3,6} (fp16 weight + bias pairs)
+        t10..t12  stem.out (verbatim int8 [256, 2432, 1, 1] + broadcast scale + bias)
+        t13..t520 5 encoder stacks (s = 0..4), each with:
+                    stack.{s}.downsample.query (s > 0)
+                    2 layers (50 tensors/layer in forward order):
+                      ffn1.{in,out}_proj, pooling.proj (zero bias),
+                      self_attn.in_proj, self_attn.pos_emb (folded fp64->fp16 [8, 4, L_s]),
+                      self_attn.out_proj,
+                      conv1.{pw1 (swapped GLU halves, per-ch int8), dw (lifted fp16), pw2 (per-ch int8)},
+                      ffn2.{in,out}_proj,
+                      self_attn.{in_proj2 (zero bias), out_proj2},
+                      conv2.{pw1 (swapped GLU halves, per-ch int8), dw (lifted fp16), pw2 (per-ch int8)},
+                      ffn3.{in,out}_proj
+                    stack.{s}.upsample.bias (s > 0)
+        t521..524 downsample_output.query + encoder_proj (verbatim int8 triple)
+    """
+    graph = model.graph
+    inits = {i.name: numpy_helper.to_array(i) for i in graph.initializer}
+    by_name = {n.name: n for n in graph.node}
+    consumers = {}
+    for node in graph.node:
+        for inp in node.input:
+            consumers.setdefault(inp, []).append(node)
+
+    d_model = spec["d_model"]
+    ffn_dim = spec["ffn_dim"]
+    enc_dim = spec["encoder_dim"]
+    heads = spec["attn_heads"]
+    q_dim = heads * spec["query_head_dim"]
+    v_dim = heads * spec["value_head_dim"]
+    pos_head_dim = spec["pos_head_dim"]
+    p_dim = heads * pos_head_dim
+    in_proj_out = 2 * q_dim + v_dim + p_dim
+    cnn_k = spec["cnn_module_kernel"]
+    downsamples = spec["downsampling_factors"]
+    left_context = spec["left_context_len"]
+    layers_per_stack = spec["layers_per_stack"]
+    stem_out_frames = spec["stem_out_frames"]
+    pe_center = spec["pe_center"]
+    num_layers = len(downsamples) * layers_per_stack
+
+    accounted_inits = set()
+
+    # 1. Integer shape/index scaffolding initializers (51 int64/int32) and hardcoded math constants.
+    shape_inits = [k for k, a in inits.items() if a.dtype in (np.int64, np.int32)]
+    if len(shape_inits) != 51:
+        raise SystemExit(f"zipformer_encoder: {len(shape_inits)} int shape initializers, expected 51")
+    accounted_inits.update(shape_inits)
+
+    for cname, want in (("ortshared_5_1_0", 1.0), ("ortshared_4_1_0", -0.5)):
+        if cname not in inits or float(inits[cname]) != want:
+            raise SystemExit(f"zipformer_encoder: math constant {cname} != {want}")
+        accounted_inits.add(cname)
+
+    mmi_nodes = [n for n in graph.node if n.op_type == "MatMulInteger"]
+    conv_nodes = [n for n in graph.node if n.op_type == "Conv"]
+    if len(mmi_nodes) != 122 or len(conv_nodes) != 63:
+        raise SystemExit(
+            f"zipformer_encoder: {len(mmi_nodes)} MatMulInteger and {len(conv_nodes)} Conv, "
+            "expected 122 and 63"
+        )
+
+    # Verify every MatMulInteger is strictly symmetric int8 (zp == 0) with a positive fp16-safe scale.
+    for node in mmi_nodes:
+        w_name, zp_name = node.input[1], node.input[3]
+        s_name = w_name.replace("_quantized", "_scale")
+        if w_name not in inits or zp_name not in inits or s_name not in inits:
+            raise SystemExit(f"{node.name}: missing weight/zp/scale initializers")
+        if inits[w_name].dtype != np.int8:
+            raise SystemExit(f"{node.name}: weight {w_name} dtype is {inits[w_name].dtype}, not int8")
+        if inits[zp_name].dtype != np.int8 or int(inits[zp_name]) != 0:
+            raise SystemExit(f"{node.name}: zero_point {zp_name} is {inits[zp_name]}, expected int8 0")
+        s_val = float(inits[s_name])
+        if not math.isfinite(s_val) or s_val <= 0.0 or float(np.float16(s_val)) <= 0.0:
+            raise SystemExit(f"{node.name}: scale {s_name}={s_val} not representable as positive fp16")
+
+    def require_node(node_name, op_type):
+        node = by_name.get(node_name)
+        if node is None or node.op_type != op_type:
+            raise SystemExit(f"zipformer_encoder: missing {op_type} node {node_name}")
+        return node
+
+    def scalar_init_of(node_name, op_type):
+        node = require_node(node_name, op_type)
+        found = [i for i in node.input if i in inits and inits[i].size == 1]
+        if len(found) != 1:
+            raise SystemExit(f"{node_name}: expected 1 scalar initializer, got {found}")
+        accounted_inits.add(found[0])
+        return float(inits[found[0]])
+
+    def tensor_init_of(node_name, op_type):
+        node = require_node(node_name, op_type)
+        found = [i for i in node.input if i in inits]
+        if len(found) != 1:
+            raise SystemExit(f"{node_name}: expected 1 tensor initializer, got {found}")
+        accounted_inits.add(found[0])
+        return np.ascontiguousarray(inits[found[0]], dtype=np.float32)
+
+    layers = []
+    tensors = []
+    fidelity = Fidelity()
+
+    def emit(op, name, key, added):
+        layers.append(Layer(len(layers), op, name, key, len(tensors) - added, added))
+
+    def emit_mmi_triple(slot, node_name, expect_in, expect_out, expect_biased):
+        node = require_node(node_name, "MatMulInteger")
+        w_name, zp_name = node.input[1], node.input[3]
+        s_name = w_name.replace("_quantized", "_scale")
+        w = inits[w_name]
+        if list(w.shape) != [expect_in, expect_out]:
+            raise SystemExit(f"{node_name}: weight shape {list(w.shape)}, expected {[expect_in, expect_out]}")
+        b_name, _ = _zipformer_mmi_bias(node, inits, consumers)
+        if (b_name is not None) != expect_biased:
+            raise SystemExit(f"{node_name}: bias presence {b_name is not None}, expected {expect_biased}")
+        accounted_inits.update([w_name, s_name, zp_name])
+        kernel = np.ascontiguousarray(w.T, dtype=np.int8).reshape(expect_out, expect_in, 1, 1)
+        scale = np.full(expect_out, float(inits[s_name]), dtype=np.float32)
+        if b_name is not None:
+            accounted_inits.add(b_name)
+            bias = np.ascontiguousarray(inits[b_name], dtype=np.float32)
+            if list(bias.shape) != [expect_out]:
+                raise SystemExit(f"{node_name}: bias shape {list(bias.shape)}, expected {[expect_out]}")
+            suffix = ""
+        else:
+            bias = np.zeros(expect_out, dtype=np.float32)
+            suffix = " b0=synthesised"
+        tensors.extend([kernel, scale, bias])
+        emit(
+            "Linear8",
+            slot,
+            f"Linear8 w={[expect_out, expect_in, 1, 1]} scale={[expect_out]} b={[expect_out]} "
+            f"zp=0 dtype=int8 verbatim{suffix}",
+            3,
+        )
+
+    def emit_fp16_conv_pair(slot, node_name, expect_w_shape, expect_attrs, lift_1d=False):
+        node = require_node(node_name, "Conv")
+        if _zipformer_conv_attrs(node) != expect_attrs:
+            raise SystemExit(
+                f"{node_name}: conv attrs {_zipformer_conv_attrs(node)}, expected {expect_attrs}"
+            )
+        w_name, b_name = node.input[1], node.input[2]
+        w = np.ascontiguousarray(inits[w_name], dtype=np.float32)
+        b = np.ascontiguousarray(inits[b_name], dtype=np.float32)
+        if list(w.shape) != list(expect_w_shape) or list(b.shape) != [expect_w_shape[0]]:
+            raise SystemExit(f"{node_name}: w={list(w.shape)} b={list(b.shape)}, expected {expect_w_shape}")
+        accounted_inits.update([w_name, b_name])
+        if lift_1d:
+            w, spatial = lift_to_2d(w, node)
+        else:
+            spatial = None
+        tensors.extend([w, b])
+        emit("Conv", slot, f"{convolution_key(node, w, b, spatial)} dtype=fp16", 2)
+
+    def emit_int8_pointwise_triple(slot, node_name, expect_out, expect_in, swap_glu_halves=False):
+        node = require_node(node_name, "Conv")
+        want_attrs = ([1], [1], [0, 0], [1], 1)
+        if _zipformer_conv_attrs(node) != want_attrs:
+            raise SystemExit(
+                f"{node_name}: pointwise conv attrs {_zipformer_conv_attrs(node)}, expected {want_attrs}"
+            )
+        w_name, b_name = node.input[1], node.input[2]
+        w = np.ascontiguousarray(inits[w_name], dtype=np.float32)
+        b = np.ascontiguousarray(inits[b_name], dtype=np.float32)
+        if list(w.shape) != [expect_out, expect_in, 1] or list(b.shape) != [expect_out]:
+            raise SystemExit(f"{node_name}: w={list(w.shape)} b={list(b.shape)}")
+        accounted_inits.update([w_name, b_name])
+        if swap_glu_halves:
+            # Verify ONNX computes split[0] * sigmoid(split[1]) ([up | gate]) before swapping to
+            # [gate | up] for Builder::gated_activate(Act::Sigmoid).
+            split_nodes = consumers.get(node.output[0], [])
+            if len(split_nodes) != 1 or split_nodes[0].op_type != "Split" or len(split_nodes[0].output) != 2:
+                raise SystemExit(f"{node_name}: expected 2-way Split consumer for GLU")
+            c0 = [c.op_type for c in consumers.get(split_nodes[0].output[0], [])]
+            c1 = [c.op_type for c in consumers.get(split_nodes[0].output[1], [])]
+            if c0 != ["Mul"] or c1 != ["Sigmoid"]:
+                raise SystemExit(
+                    f"{node_name}: GLU split order {c0}/{c1}, expected ['Mul']/['Sigmoid']"
+                )
+            half = expect_out // 2
+            w = np.ascontiguousarray(np.concatenate([w[half:], w[:half]], axis=0))
+            b = np.ascontiguousarray(np.concatenate([b[half:], b[:half]], axis=0))
+        w_4d, spatial = lift_to_2d(w, node)
+        kernel, scale = fidelity.quantise(slot, w_4d)
+        tensors.extend([kernel, scale, b])
+        key = convolution_key(node, w_4d, b, spatial).replace("Conv ", "ConvInt8 ", 1)
+        key += " zp=0 dtype=int8"
+        if swap_glu_halves:
+            key += " glu_swapped=1"
+        emit("ConvInt8", slot, key, 3)
+
+    # --- Section 0: Shared / host-read scalar tables + stem (t0..t12, 13 tensors) ---
+    tensors.append(np.ones(d_model, dtype=np.float32))
+    emit("Constant", "basic_norm.ones", f"Constant t={[d_model]} ones=synthesised", 1)
+
+    norm_nodes = ["/norm_final/Add"] + [f"/norm_final_{i}/Add" for i in range(1, num_layers)]
+    norm_vals = [scalar_init_of(nn, "Add") for nn in norm_nodes]
+    tensors.append(np.array(norm_vals, dtype=np.float32))
+    emit("Host", "basic_norm.eps", f"Host t={[num_layers]} basic_norm_eps", 1)
+
+    bypass_nodes = [f"/Mul_{10 + 11 * i}" for i in range(num_layers)]
+    bypass_vals = [scalar_init_of(bn, "Mul") for bn in bypass_nodes]
+    tensors.append(np.array(bypass_vals, dtype=np.float32))
+    emit("Host", "bypass.scales", f"Host t={[num_layers]} bypass_scales", 1)
+
+    combiner_pairs = [
+        ("/out_combiner/Mul", "/out_combiner/Mul_1"),
+        ("/out_combiner_1/Mul", "/out_combiner_1/Mul_1"),
+        ("/out_combiner_2/Mul", "/out_combiner_2/Mul_1"),
+        ("/skip_modules.4/Mul", "/skip_modules.4/Mul_1"),
+        ("/out_combiner_3/Mul", "/out_combiner_3/Mul_1"),
+    ]
+    comb_vals = []
+    for a_node, b_node in combiner_pairs:
+        a_v = scalar_init_of(a_node, "Mul")
+        b_v = scalar_init_of(b_node, "Mul")
+        if abs((a_v + b_v) - 1.0) >= 1e-6:
+            raise SystemExit(f"combiner {a_node}/{b_node}: a+b={a_v + b_v} != 1")
+        comb_vals.append([a_v, b_v])
+    tensors.append(np.array(comb_vals, dtype=np.float32))
+    emit("Host", "combiner.scales", f"Host t={[len(combiner_pairs), 2]} combiner_scales", 1)
+
+    emit_fp16_conv_pair(
+        "stem.conv0", "/encoder_embed/conv/conv.0/Conv", [8, 1, 3, 3],
+        ([3, 3], [1, 1], [0, 1, 0, 1], [1, 1], 1),
+    )
+    emit_fp16_conv_pair(
+        "stem.conv3", "/encoder_embed/conv/conv.3/Conv", [32, 8, 3, 3],
+        ([3, 3], [2, 2], [0, 0, 0, 0], [1, 1], 1),
+    )
+    emit_fp16_conv_pair(
+        "stem.conv6", "/encoder_embed/conv/conv.6/Conv", [128, 32, 3, 3],
+        ([3, 3], [1, 2], [0, 0, 0, 0], [1, 1], 1),
+    )
+    emit_mmi_triple("stem.out", "/encoder_embed/out/MatMul_quant", 2432, d_model, expect_biased=True)
+
+    # --- Section 1: 5 Zipformer stacks (t13..t520, 508 tensors) ---
+    pe = inits["onnx::Slice_459"]
+    if list(pe.shape) != [1, spec["pe_len"], d_model]:
+        raise SystemExit(f"onnx::Slice_459 shape {list(pe.shape)}, expected [1, {spec['pe_len']}, {d_model}]")
+    accounted_inits.add("onnx::Slice_459")
+
+    attn_out_nodes = [f"/MatMul_{3 + 5 * i}_quant" for i in range(num_layers)]
+    ds_nodes = [None, "/downsample/Mul", "/downsample_1/Mul", "/downsample_2/Mul", "/downsample_3/Mul"]
+    us_nodes = [None, "/upsample/Add", "/upsample_1/Add", "/upsample_2/Add", "/upsample_3/Add"]
+
+    for s, (ds, lctx) in enumerate(zip(downsamples, left_context)):
+        t_chunk = (stem_out_frames + ds - 1) // ds
+        pe_start = pe_center - (t_chunk + lctx) + 1
+        pe_end = pe_center + t_chunk
+        pe_len = pe_end - pe_start
+        pe_slice = pe[0, pe_start:pe_end, :].astype(np.float64)
+
+        if s > 0:
+            q_arr = tensor_init_of(ds_nodes[s], "Mul")
+            if list(q_arr.shape) != [d_model]:
+                raise SystemExit(f"{ds_nodes[s]}: query shape {list(q_arr.shape)}, expected {[d_model]}")
+            tensors.append(q_arr)
+            emit("Constant", f"stack.{s}.downsample.query", f"Constant t={[d_model]} ds={ds}", 1)
+
+        for l in range(layers_per_stack):
+            g_idx = s * layers_per_stack + l
+            suf = "" if g_idx == 0 else f"_{g_idx}"
+            c1 = 2 * g_idx
+            c2 = 2 * g_idx + 1
+            c1_suf = "" if c1 == 0 else f"_{c1}"
+            c2_suf = f"_{c2}"
+            prefix = f"stack.{s}.layer.{l}"
+
+            emit_mmi_triple(f"{prefix}.ffn1.in_proj", f"/feed_forward1/in_proj{suf}/MatMul_quant", d_model, ffn_dim, True)
+            emit_mmi_triple(f"{prefix}.ffn1.out_proj", f"/feed_forward1/out_proj{suf}/MatMul_quant", ffn_dim, d_model, True)
+            emit_mmi_triple(f"{prefix}.pooling.proj", f"/proj{suf}/MatMul_quant", d_model, d_model, False)
+            emit_mmi_triple(f"{prefix}.self_attn.in_proj", f"/in_proj{suf}/MatMul_quant", d_model, in_proj_out, True)
+
+            # Pre-fold `pe[pe_start:pe_end] @ (W_i8.astype(f64) * scale)` -> reshape [L, 8, 4] ->
+            # transpose [8, 4, L] fp16.
+            lp_name = f"/linear_pos{suf}/MatMul_quant"
+            lp = require_node(lp_name, "MatMulInteger")
+            lp_w_name, lp_zp_name = lp.input[1], lp.input[3]
+            lp_s_name = lp_w_name.replace("_quantized", "_scale")
+            lp_w = inits[lp_w_name]
+            if list(lp_w.shape) != [d_model, p_dim]:
+                raise SystemExit(f"{lp_name}: weight shape {list(lp_w.shape)}, expected {[d_model, p_dim]}")
+            lp_b, _ = _zipformer_mmi_bias(lp, inits, consumers)
+            if lp_b is not None:
+                raise SystemExit(f"{lp_name}: unexpected bias {lp_b}")
+            accounted_inits.update([lp_w_name, lp_s_name, lp_zp_name])
+            pos_emb = pe_slice @ (lp_w.astype(np.float64) * float(inits[lp_s_name]))
+            pos_emb = pos_emb.reshape(pe_len, heads, pos_head_dim).transpose(1, 2, 0)
+            pos_emb = np.ascontiguousarray(pos_emb.astype(np.float16), dtype=np.float32)
+            tensors.append(pos_emb)
+            emit(
+                "Constant",
+                f"{prefix}.self_attn.pos_emb",
+                f"Constant t={[heads, pos_head_dim, pe_len]} folded=pe[{pe_start}:{pe_end}]@linear_pos",
+                1,
+            )
+
+            emit_mmi_triple(f"{prefix}.self_attn.out_proj", attn_out_nodes[g_idx], v_dim, d_model, True)
+            emit_int8_pointwise_triple(
+                f"{prefix}.conv1.pw1", f"/pointwise_conv1{c1_suf}/Conv", 2 * d_model, d_model, swap_glu_halves=True
+            )
+            emit_fp16_conv_pair(
+                f"{prefix}.conv1.dw", f"/depthwise_conv{c1_suf}/Conv", [d_model, 1, cnn_k],
+                ([cnn_k], [1], [0, 0], [1], d_model), lift_1d=True,
+            )
+            emit_int8_pointwise_triple(f"{prefix}.conv1.pw2", f"/pointwise_conv2{c1_suf}/Conv", d_model, d_model)
+
+            emit_mmi_triple(f"{prefix}.ffn2.in_proj", f"/feed_forward2/in_proj{suf}/MatMul_quant", d_model, ffn_dim, True)
+            emit_mmi_triple(f"{prefix}.ffn2.out_proj", f"/feed_forward2/out_proj{suf}/MatMul_quant", ffn_dim, d_model, True)
+            emit_mmi_triple(f"{prefix}.self_attn.in_proj2", f"/in_proj2{suf}/MatMul_quant", d_model, v_dim, False)
+            emit_mmi_triple(f"{prefix}.self_attn.out_proj2", f"/out_proj2{suf}/MatMul_quant", v_dim, d_model, True)
+            emit_int8_pointwise_triple(
+                f"{prefix}.conv2.pw1", f"/pointwise_conv1{c2_suf}/Conv", 2 * d_model, d_model, swap_glu_halves=True
+            )
+            emit_fp16_conv_pair(
+                f"{prefix}.conv2.dw", f"/depthwise_conv{c2_suf}/Conv", [d_model, 1, cnn_k],
+                ([cnn_k], [1], [0, 0], [1], d_model), lift_1d=True,
+            )
+            emit_int8_pointwise_triple(f"{prefix}.conv2.pw2", f"/pointwise_conv2{c2_suf}/Conv", d_model, d_model)
+
+            emit_mmi_triple(f"{prefix}.ffn3.in_proj", f"/feed_forward3/in_proj{suf}/MatMul_quant", d_model, ffn_dim, True)
+            emit_mmi_triple(f"{prefix}.ffn3.out_proj", f"/feed_forward3/out_proj{suf}/MatMul_quant", ffn_dim, d_model, True)
+
+        if s > 0:
+            ub_arr = tensor_init_of(us_nodes[s], "Add")
+            if list(ub_arr.shape) != [ds, 1, d_model]:
+                raise SystemExit(f"{us_nodes[s]}: upsample bias {list(ub_arr.shape)}, expected {[ds, 1, d_model]}")
+            tensors.append(ub_arr)
+            emit("Constant", f"stack.{s}.upsample.bias", f"Constant t={[ds, 1, d_model]} us={ds}", 1)
+
+    # --- Section 2: Output downsample + encoder_proj (t521..t524, 4 tensors) ---
+    ds_out = tensor_init_of("/downsample_output/Mul", "Mul")
+    if list(ds_out.shape) != [d_model]:
+        raise SystemExit(f"/downsample_output/Mul: query shape {list(ds_out.shape)}, expected {[d_model]}")
+    tensors.append(ds_out)
+    emit("Constant", "downsample_output.query", f"Constant t={[d_model]} ds=2", 1)
+    emit_mmi_triple("encoder_proj", "/encoder_proj/MatMul_quant", d_model, enc_dim, expect_biased=True)
+
+    missing = sorted(set(inits) - accounted_inits)
+    extra = sorted(accounted_inits - set(inits))
+    if missing or extra:
+        raise SystemExit(f"zipformer_encoder: initializer coverage mismatch: missing={missing[:8]} extra={extra[:8]}")
+    if len(tensors) != spec["tensors"]:
+        raise SystemExit(f"zipformer_encoder: emitted {len(tensors)} tensors, expected {spec['tensors']}")
+    fidelity.report()
+    return layers, tensors
+
+
+def collect_zipformer_decoder(model, spec):
+    """Streaming Zipformer en-20M decoder as the 5-tensor `.maml` table `nets::zipformer` indexes.
+
+        t0     decoder.embedding.weight  f16 [500, 512]          (host-read)
+        t1..t2 decoder.conv              f16 [512, 4, 1, 2] + 0  (group=128, lifted from 1D)
+        t3..t4 decoder_proj              f16 [512, 512, 1, 1] + bias (Gemm transB=1)
+    """
+    graph = model.graph
+    inits = {i.name: numpy_helper.to_array(i) for i in graph.initializer}
+    by_name = {n.name: n for n in graph.node}
+    want_inits = {
+        "decoder.embedding.weight",
+        "decoder.conv.weight",
+        "decoder_proj.weight",
+        "decoder_proj.bias",
+    }
+    if set(inits) != want_inits:
+        raise SystemExit(f"zipformer_decoder: initializers {sorted(inits)}, expected {sorted(want_inits)}")
+
+    vocab = spec["vocab_size"]
+    dim = spec["encoder_dim"]
+    ctx = spec["context_size"]
+    groups = spec["conv_groups"]
+
+    layers = []
+    tensors = []
+
+    def emit(op, name, key, added):
+        layers.append(Layer(len(layers), op, name, key, len(tensors) - added, added))
+
+    gather = by_name.get("/decoder/embedding/Gather")
+    if gather is None or gather.op_type != "Gather" or gather.input[0] != "decoder.embedding.weight":
+        raise SystemExit("zipformer_decoder: missing /decoder/embedding/Gather")
+    emb = np.ascontiguousarray(inits["decoder.embedding.weight"], dtype=np.float32)
+    if list(emb.shape) != [vocab, dim]:
+        raise SystemExit(f"decoder.embedding.weight is {list(emb.shape)}, expected {[vocab, dim]}")
+    tensors.append(emb)
+    emit("Embed", "decoder.embedding.weight", f"Embed t={[vocab, dim]} dtype=fp16", 1)
+
+    conv = by_name.get("/decoder/conv/Conv")
+    if conv is None or conv.op_type != "Conv" or list(conv.input[1:]) != ["decoder.conv.weight"]:
+        raise SystemExit("zipformer_decoder: missing bias-free /decoder/conv/Conv")
+    want_conv_attrs = ([ctx], [1], [0, 0], [1], groups)
+    if _zipformer_conv_attrs(conv) != want_conv_attrs:
+        raise SystemExit(
+            f"/decoder/conv/Conv attrs {_zipformer_conv_attrs(conv)}, expected {want_conv_attrs}"
+        )
+    conv_w = np.ascontiguousarray(inits["decoder.conv.weight"], dtype=np.float32)
+    conv_w, spatial = lift_to_2d(conv_w, conv)
+    conv_b = np.zeros(dim, dtype=np.float32)
+    tensors.extend([conv_w, conv_b])
+    emit(
+        "Conv",
+        "decoder.conv",
+        f"{convolution_key(conv, conv_w, conv_b, spatial)} b0=synthesised dtype=fp16",
+        2,
+    )
+
+    gemm = by_name.get("/decoder_proj/Gemm")
+    if gemm is None or gemm.op_type != "Gemm" or list(gemm.input[1:]) != ["decoder_proj.weight", "decoder_proj.bias"]:
+        raise SystemExit("zipformer_decoder: missing /decoder_proj/Gemm")
+    attrs = {a.name: a for a in gemm.attribute}
+    alpha = attrs["alpha"].f if "alpha" in attrs else 1.0
+    beta = attrs["beta"].f if "beta" in attrs else 1.0
+    trans_a = attrs["transA"].i if "transA" in attrs else 0
+    trans_b = attrs["transB"].i if "transB" in attrs else 0
+    if (alpha, beta, trans_a, trans_b) != (1.0, 1.0, 0, 1):
+        raise SystemExit(f"/decoder_proj/Gemm attrs {(alpha, beta, trans_a, trans_b)}, expected (1, 1, 0, 1)")
+    proj_w = np.ascontiguousarray(inits["decoder_proj.weight"], dtype=np.float32).reshape(dim, dim, 1, 1)
+    proj_b = np.ascontiguousarray(inits["decoder_proj.bias"], dtype=np.float32)
+    tensors.extend([proj_w, proj_b])
+    emit("Linear", "decoder_proj", f"Linear w={[dim, dim, 1, 1]} b={[dim]} dtype=fp16", 2)
+
+    if len(tensors) != spec["tensors"]:
+        raise SystemExit(f"zipformer_decoder: emitted {len(tensors)} tensors, expected {spec['tensors']}")
+    return layers, tensors
+
+
+def collect_zipformer_joiner(model, spec):
+    """Streaming Zipformer en-20M INT8 joiner as the 3-tensor `.maml` table `nets::zipformer` indexes.
+
+        t0  output_linear.weight  i8  [500, 512, 1, 1]  (verbatim transpose of [512, 500])
+        t1  output_linear.scale   f16 [500]             (broadcast scalar weight_scale)
+        t2  output_linear.bias    f16 [500]
+    """
+    graph = model.graph
+    inits = {i.name: numpy_helper.to_array(i) for i in graph.initializer}
+    by_name = {n.name: n for n in graph.node}
+    want_inits = {
+        "output_linear.weight_quantized",
+        "output_linear.weight_scale",
+        "output_linear.weight_zero_point",
+        "output_linear.bias",
+    }
+    if set(inits) != want_inits:
+        raise SystemExit(f"zipformer_joiner: initializers {sorted(inits)}, expected {sorted(want_inits)}")
+
+    dim = spec["encoder_dim"]
+    vocab = spec["vocab_size"]
+
+    mmi = by_name.get("/output_linear/Gemm_MatMul_quant")
+    if mmi is None or mmi.op_type != "MatMulInteger":
+        raise SystemExit("zipformer_joiner: missing /output_linear/Gemm_MatMul_quant")
+    if mmi.input[1] != "output_linear.weight_quantized" or mmi.input[3] != "output_linear.weight_zero_point":
+        raise SystemExit(f"zipformer_joiner: unexpected MatMulInteger inputs {list(mmi.input)}")
+    add = by_name.get("/output_linear/Gemm_Add")
+    if add is None or add.op_type != "Add" or "output_linear.bias" not in add.input:
+        raise SystemExit("zipformer_joiner: missing /output_linear/Gemm_Add")
+
+    w = inits["output_linear.weight_quantized"]
+    zp = inits["output_linear.weight_zero_point"]
+    s_val = float(inits["output_linear.weight_scale"])
+    bias = np.ascontiguousarray(inits["output_linear.bias"], dtype=np.float32)
+
+    if w.dtype != np.int8 or list(w.shape) != [dim, vocab]:
+        raise SystemExit(f"output_linear.weight_quantized: {w.dtype} {list(w.shape)}, expected int8 {[dim, vocab]}")
+    if zp.dtype != np.int8 or int(zp) != 0:
+        raise SystemExit(f"output_linear.weight_zero_point: {zp.dtype} {zp}, expected int8 0")
+    if not math.isfinite(s_val) or s_val <= 0.0 or float(np.float16(s_val)) <= 0.0:
+        raise SystemExit(f"output_linear.weight_scale={s_val} not representable as positive fp16")
+    if list(bias.shape) != [vocab]:
+        raise SystemExit(f"output_linear.bias: {list(bias.shape)}, expected {[vocab]}")
+
+    kernel = np.ascontiguousarray(w.T, dtype=np.int8).reshape(vocab, dim, 1, 1)
+    scale = np.full(vocab, s_val, dtype=np.float32)
+    tensors = [kernel, scale, bias]
+    layers = [
+        Layer(
+            0,
+            "Linear8",
+            "output_linear",
+            f"Linear8 w={[vocab, dim, 1, 1]} scale={[vocab]} b={[vocab]} zp=0 dtype=int8 verbatim",
+            0,
+            3,
+        )
+    ]
+    if len(tensors) != spec["tensors"]:
+        raise SystemExit(f"zipformer_joiner: emitted {len(tensors)} tensors, expected {spec['tensors']}")
     return layers, tensors
 
 
@@ -4695,6 +5371,12 @@ def main():
             layers, tensors = collect_gemma4_vision(model, ARCHITECTURES[args.graph])
         elif args.graph == "gemma4_audio":
             layers, tensors = collect_gemma4_audio(model, ARCHITECTURES[args.graph])
+        elif args.graph == "zipformer_encoder":
+            layers, tensors = collect_zipformer_encoder(model, ARCHITECTURES[args.graph])
+        elif args.graph == "zipformer_decoder":
+            layers, tensors = collect_zipformer_decoder(model, ARCHITECTURES[args.graph])
+        elif args.graph == "zipformer_joiner":
+            layers, tensors = collect_zipformer_joiner(model, ARCHITECTURES[args.graph])
         else:
             layers, tensors = collect_tinyclip(model, ARCHITECTURES[args.graph])
     else:
