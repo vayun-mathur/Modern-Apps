@@ -63,6 +63,7 @@ pub mod supertonic_vocoder_extra;
 pub mod tinyclip;
 pub mod u2netp;
 pub mod whisper;
+pub mod zipformer;
 
 /// A `1 x c x h x w` fp16 tensor. Batch is always 1; neither net is ever batched.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
