@@ -34,3 +34,12 @@ mod tests {
         assert_eq!(ENCODER_DIM, 512);
     }
 }
+
+/// Encoder embed: three 3x3 convs (1->8->32->128) then a linear to 256 (ONNX tensor names).
+pub const EMBED_CHANNELS: [usize; 3] = [8, 32, 128];
+/// Zipformer model dimension before the final 512-wide output projection.
+pub const MODEL_DIM: usize = 256;
+/// Layers in stack 0 (the only multi-layer stack; stacks 1-4 are single-block + downsample).
+pub const STACK0_LAYERS: usize = 2;
+/// Depthwise conv kernel in each conv module.
+pub const CONV_KERNEL: usize = 31;
