@@ -6,6 +6,6 @@
     "joiner": {"file": "joiner.int8.onnx", "sha256": "e085d73b593cf9b0707f370dbd656d58327d3fe36d80d849202ef81df02cb01e", "url": "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/resolve/main/joiner-epoch-99-avg-1.int8.onnx"},
     "tokens": {"file": "tokens.txt", "sha256": "49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb"}
   },
-  "vad": {"name": "Silero VAD", "status": "pending-download"},
-  "speaker": {"name": "3D-Speaker ERes2Net (sherpa-onnx speaker embedding)", "status": "pending-download"}
+  "vad": {"name": "Silero VAD v5 (sherpa-onnx)", "file": "silero_vad_v5.onnx", "sha256": "6b99cbfd39246b6706f98ec13c7c50c6b299181f2474fa05cbc8046acc274396", "url": "https://huggingface.co/csukuangfj/vad/resolve/main/silero_vad_v5.onnx"},
+  "speaker": {"name": "3D-Speaker ERes2Net (sherpa-onnx speaker embedding)", "file": "3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx", "sha256": "c4947caf150b8502fdd75bbe4089b971ab1ec42e90ee3ba547faca2cde44d9ee", "url": "https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx"}
 }
