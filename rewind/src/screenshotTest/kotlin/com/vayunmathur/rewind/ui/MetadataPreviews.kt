@@ -24,7 +24,7 @@ class MetadataPreviews {
     @Composable
     fun PreviewJournal() {
         DynamicTheme(darkTheme = true) {
-            JournalScreen(listOf(sample), "", {}, false, {}) {}
+            JournalScreen(listOf(sample), "", {}, false, {}, {}, {})
         }
     }
 
@@ -38,11 +38,16 @@ class MetadataPreviews {
     }
 
     @PreviewTest
+    @Preview(name = "4-watch-logs", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun PreviewWatchLogs() { DynamicTheme(darkTheme = true) { WatchLogsScreen(listOf(com.vayunmathur.library.wearlink.rewind.WearRewindLog(1_792_782_600_000L, "Capture", "segment speaker=Speaker 1 battery=80 wifi=wifi"))) } }
+
+    @PreviewTest
     @Preview(name = "3-loading", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun PreviewLoading() {
         DynamicTheme(darkTheme = true) {
-            JournalScreen(emptyList(), "", {}, false, {}) {}
+            JournalScreen(emptyList(), "", {}, false, {}, {}, {})
         }
     }
 }

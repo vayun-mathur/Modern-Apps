@@ -51,6 +51,7 @@ class CaptureService : Service() {
         if (engine == null) {
             val created = RewindEngine.create(this)
             engine = created
+            WearRewindBridge.log(this, "Capture", "engine start battery=" + batteryLevel() + " wifi=" + wifiState())
             created.start(
                 { at, text, embedding ->
                     scope.launch {
@@ -64,12 +65,31 @@ class CaptureService : Service() {
                             Segment(syncId = wear.syncId, startedAt = wear.startedAt, text = wear.text, speaker = wear.speaker, conversationId = wear.conversationId),
                         )
                         WearRewindBridge.publish(this@CaptureService)
+                        WearRewindBridge.log(this@CaptureService, "Capture", "segment speaker=${segment.speaker} chars=${segment.text.length} battery=" + batteryLevel() + " wifi=" + wifiState())
                     }
                 },
                 { scope.launch { RewindPrefs.get(this@CaptureService).setEnabled(false) } },
             )
         }
         return START_STICKY
+    }
+
+
+    private fun batteryLevel(): Int {
+        val manager = getSystemService(android.os.BatteryManager::class.java)
+        return manager?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+    }
+
+    private fun wifiState(): String {
+        val connectivity = getSystemService(android.net.ConnectivityManager::class.java) ?: return "unknown"
+        val network = connectivity.activeNetwork ?: return "none"
+        val caps = connectivity.getNetworkCapabilities(network) ?: return "unknown"
+        return when {
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_BLUETOOTH) -> "bluetooth"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+            else -> "other"
+        }
     }
 
     private fun stopCapture() {

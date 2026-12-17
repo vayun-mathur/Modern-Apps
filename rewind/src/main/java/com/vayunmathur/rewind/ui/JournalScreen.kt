@@ -31,6 +31,7 @@ fun JournalScreen(
     listening: Boolean,
     onToggle: (Boolean) -> Unit,
     onOpenDay: (Long) -> Unit,
+    onOpenLogs: () -> Unit = {},
 ) {
     LazyListScaffold(
         title = stringResource(R.string.app_name),
@@ -41,6 +42,7 @@ fun JournalScreen(
             }
         },
     ) {
+        item { androidx.compose.material3.TextButton(onClick = onOpenLogs) { Text("Watch logs") } }
         if (segments.isEmpty()) {
             item {
                 EmptyState(
