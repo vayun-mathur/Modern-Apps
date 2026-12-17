@@ -81,15 +81,19 @@ class CaptureService : Service() {
     }
 
     private fun wifiState(): String {
-        val connectivity = getSystemService(android.net.ConnectivityManager::class.java) ?: return "unknown"
-        val network = connectivity.activeNetwork ?: return "none"
-        val caps = connectivity.getNetworkCapabilities(network) ?: return "unknown"
-        return when {
-            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
-            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_BLUETOOTH) -> "bluetooth"
-            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
-            else -> "other"
-        }
+        // No ACCESS_NETWORK_STATE in this offline app: probing the active
+        // network throws SecurityException, so every failure is "unknown".
+        return runCatching {
+            val connectivity = getSystemService(android.net.ConnectivityManager::class.java) ?: return "unknown"
+            val network = connectivity.activeNetwork ?: return "none"
+            val caps = connectivity.getNetworkCapabilities(network) ?: return "unknown"
+            when {
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_BLUETOOTH) -> "bluetooth"
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+                else -> "other"
+            }
+        }.getOrDefault("unknown")
     }
 
     private fun stopCapture() {
