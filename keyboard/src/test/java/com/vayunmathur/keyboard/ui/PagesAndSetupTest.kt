@@ -192,8 +192,8 @@ class PagesAndSetupTest {
 
     @Test
     fun `punctuation alternates only for single chars`() {
-        assertEquals(";", punctuationAlternates(","))
-        assertEquals("…", punctuationAlternates("."))
+        assertEquals(";:¡!¿?", punctuationAlternates(","))
+        assertEquals(":&@\"-¡'¿;/()#!,?…", punctuationAlternates("."))
         assertEquals("", punctuationAlternates("@@"))
         assertEquals("", punctuationAlternates(""))
     }

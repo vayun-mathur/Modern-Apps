@@ -86,6 +86,9 @@
     <!-- Accessibility label for the space bar key; 'Space' is the key that inserts a blank, not outer space or room. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="key_space">Insert space</string>
+    <!-- Accessibility label for the long-press action on the symbols/letters toggle key that opens the emoji page; emoji as in the pictographs people insert into messages. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="open_emoji">Emoji</string>
     <!-- Accessibility state label for the shift key when shift is off, so the next letter will be lowercase. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="key_shift_off">Shift off</string>

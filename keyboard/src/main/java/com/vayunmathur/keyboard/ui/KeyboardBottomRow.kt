@@ -1,13 +1,19 @@
 package com.vayunmathur.keyboard.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.keyboard.R
 import com.vayunmathur.keyboard.domain.KeyboardPage
@@ -37,10 +43,28 @@ internal fun BottomRow(
     periodChar: String = ".",
 ) {
     Row(Modifier.fillMaxWidth()) {
-        SpecialKey(keyHeight, 1.5f, onClick = { actions.setPage(leftTarget) }) {
-            Text(leftLabel, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Tap switches page as the label says; holding opens emoji, the page that used
+        // to cost the bottom row a whole key. The small emoji glyph in the corner is
+        // the hint, in the same secondary-colour corner style CharKey uses for its
+        // long-press preview, so the hold is discoverable without a second key.
+        SpecialKey(
+            keyHeight,
+            1.5f,
+            onClick = { actions.setPage(leftTarget) },
+            onLongClick = { actions.setPage(KeyboardPage.EMOJI) },
+            onLongClickLabel = stringResource(R.string.open_emoji),
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(leftLabel, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                IconEmoji(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(bottom = 2.dp, end = 5.dp)
+                        .size(10.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        SpecialKey(keyHeight, 1f, onClick = { actions.setPage(KeyboardPage.EMOJI) }) { IconEmoji() }
         CharKey(
             label = commaChar,
             height = keyHeight,
@@ -51,9 +75,10 @@ internal fun BottomRow(
         )
         SpaceKey(
             height = keyHeight,
-            weight = 4f,
+            weight = 5f,
             label = state.effectiveLayout.name,
             onSpace = actions::onSpace,
+            onSpaceCursorMove = actions::onSpaceCursorMove,
         )
         CharKey(
             label = periodChar,
@@ -71,9 +96,20 @@ internal fun BottomRow(
  * Alternates for the two punctuation keys beside the space bar. A layout may put a
  * multi-character string there (or the field flavour may swap in `@`/`/`), and only a
  * single character can have alternates.
+ *
+ * The comma and period keys carry bottom-row-specific sets (#555): the punctuation
+ * a Spanish reporter asked to reach without leaving the letter page, Spanish-first
+ * (¿/¡ up front), with the keys' previous alternates kept — the comma's `;` first,
+ * the period's `…` last. These sets are deliberately not in
+ * [Layouts.SYMBOL_ALTERNATES]: the symbol pages keep their own, smaller alternates.
+ * Any other single character (the `@`/`/` a field flavour swaps in, a layout's own
+ * punctuation) falls back to the shared symbol alternates as before.
  */
-internal fun punctuationAlternates(label: String): String =
-    label.singleOrNull()?.let { Layouts.SYMBOL_ALTERNATES[it] }.orEmpty()
+internal fun punctuationAlternates(label: String): String = when (label) {
+    "," -> ";:¡!¿?"
+    "." -> ":&@\"-¡'¿;/()#!,?…"
+    else -> label.singleOrNull()?.let { Layouts.SYMBOL_ALTERNATES[it] }.orEmpty()
+}
 
 @Composable
 internal fun RowScope.EnterKey(

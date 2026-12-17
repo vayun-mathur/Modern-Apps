@@ -100,10 +100,17 @@ fun RowScope.CharKey(
     // Every entry gets its full width unless the row would run off the screen, in which case
     // they share what there is. Clamping the row's position alone is not enough: a long list
     // on a narrow phone would put the last entries past the edge, where no finger can reach.
+    // Past the single-row threshold the popup wraps to two rows instead (see KeyPopups), and
+    // there every entry keeps its full width — shrinking them is what the second row avoids.
     val itemWidth = remember(options, screenWidth, density) {
         val full = with(density) { AlternateWidth.toPx() }
-        if (options.isEmpty()) full else minOf(full, screenWidth / options.length)
+        if (options.isEmpty() || alternateRowCount(options.length) > 1) {
+            full
+        } else {
+            minOf(full, screenWidth / options.length)
+        }
     }
+    val itemHeightPx = remember(density) { with(density) { AlternateHeight.toPx() } }
     // Key tick at each commit site below — the gesture runs in pointerInput where
     // LocalHapticFeedback can't be read, so it comes through this captured lambda.
     val tick = rememberKeyHapticTick()
@@ -115,6 +122,7 @@ fun RowScope.CharKey(
     val currentOnAlternate by rememberUpdatedState(onAlternate)
     val currentOptions by rememberUpdatedState(options)
     val currentItemWidth by rememberUpdatedState(itemWidth)
+    val currentItemHeight by rememberUpdatedState(itemHeightPx)
     val currentScreenWidth by rememberUpdatedState(screenWidth)
 
     Box(
@@ -171,6 +179,7 @@ fun RowScope.CharKey(
                         val start = SystemClock.uptimeMillis()
                         var up: PointerInputChange? = null
                         var lastX = down.position.x
+                        var lastY = down.position.y
                         while (up == null && SystemClock.uptimeMillis() - start < timeout) {
                             val remaining = timeout - (SystemClock.uptimeMillis() - start)
                             val event = withTimeoutOrNull(remaining.coerceAtLeast(0L)) {
@@ -178,6 +187,7 @@ fun RowScope.CharKey(
                             } ?: break
                             val change = event.changes.firstOrNull { it.id == down.id } ?: continue
                             lastX = change.position.x
+                            lastY = change.position.y
                             if (!change.pressed) up = change
                         }
                         if (up != null) {
@@ -196,8 +206,15 @@ fun RowScope.CharKey(
                             currentOnClick()
                             return@awaitEachGesture
                         }
-                        val offset = alternatesOffset(bounds, currentItemWidth, opts.length, currentScreenWidth)
-                        var picked = indexAt(lastX, offset, currentItemWidth, opts.length)
+                        val offset = alternatesOffset(
+                            bounds,
+                            currentItemWidth,
+                            alternateColumnCount(opts.length),
+                            currentScreenWidth,
+                        )
+                        var picked = indexAt2D(
+                            lastX, lastY, offset, currentItemWidth, currentItemHeight, opts.length,
+                        )
                         selected = picked
                         while (true) {
                             val event = awaitPointerEvent()
@@ -216,7 +233,14 @@ fun RowScope.CharKey(
                                 onAlt(opts[picked].toString())
                                 break
                             }
-                            picked = indexAt(change.position.x, offset, currentItemWidth, opts.length)
+                            picked = indexAt2D(
+                                change.position.x,
+                                change.position.y,
+                                offset,
+                                currentItemWidth,
+                                currentItemHeight,
+                                opts.length,
+                            )
                             selected = picked
                         }
                     } finally {
@@ -281,7 +305,9 @@ fun RowScope.CharKey(
                 options = options,
                 selected = selected,
                 itemWidth = with(density) { itemWidth.toDp() },
-                offsetX = alternatesOffset(bounds, itemWidth, options.length, screenWidth).toInt(),
+                offsetX = alternatesOffset(
+                    bounds, itemWidth, alternateColumnCount(options.length), screenWidth,
+                ).toInt(),
             )
             // FUTO/AOSP-style preview: while held, balloon the character above the key so
             // the finger doesn't hide it. clippingEnabled=false lets it float above the

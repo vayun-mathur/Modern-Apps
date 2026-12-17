@@ -123,6 +123,86 @@ class KeyComponentsTest {
     }
 
     @Test
+    fun `alternates split into two rows only past seven entries`() {
+        assertEquals(listOf(""), splitAlternates(""))
+        assertEquals(listOf("abcdefg"), splitAlternates("abcdefg"))
+        assertEquals(listOf("abcd", "efgh"), splitAlternates("abcdefgh"))
+        // Odd counts give the top row the extra entry.
+        assertEquals(listOf("abcde", "fghi"), splitAlternates("abcdefghi"))
+        assertEquals(1, alternateRowCount(7))
+        assertEquals(2, alternateRowCount(8))
+        assertEquals(7, alternateColumnCount(7))
+        assertEquals(5, alternateColumnCount(9))
+    }
+
+    @Test
+    fun `two row index selection accounts for finger row`() {
+        // 9 entries, 44px cells, popup at the key's left edge: columns of 5 over 4.
+        assertEquals(0, indexAt2D(0f, -100f, 0f, 44f, 52f, 9))
+        assertEquals(4, indexAt2D(200f, -100f, 0f, 44f, 52f, 9))
+        assertEquals(5, indexAt2D(0f, -10f, 0f, 44f, 52f, 9))
+        // A finger still over the key counts as the bottom row.
+        assertEquals(8, indexAt2D(200f, 10f, 0f, 44f, 52f, 9))
+        // Past the short bottom row's last entry clamps to the final entry.
+        assertEquals(8, indexAt2D(500f, -10f, 0f, 44f, 52f, 9))
+        // Single-row popups match indexAt whatever the height.
+        for (x in listOf(-20f, 0f, 43f, 44f, 200f)) {
+            assertEquals(
+                indexAt(x, 0f, 44f, 5),
+                indexAt2D(x, -500f, 0f, 44f, 52f, 5),
+            )
+        }
+    }
+
+    @Test
+    fun `bottom row punctuation alternates are bottom row specific`() {
+        assertEquals(";:¡!¿?", punctuationAlternates(","))
+        assertEquals(":&@\"-¡'¿;/()#!,?…", punctuationAlternates("."))
+        // Field-flavour swaps and other characters keep the shared symbol sets.
+        assertEquals("", punctuationAlternates("@"))
+        assertEquals("…", punctuationAlternates(".").last().toString())
+        assertEquals("", punctuationAlternates(".."))
+    }
+
+    @Test
+    fun `space cursor steps truncate toward zero`() {
+        assertEquals(0, spaceCursorSteps(0f, 24f))
+        assertEquals(0, spaceCursorSteps(23f, 24f))
+        assertEquals(1, spaceCursorSteps(24f, 24f))
+        assertEquals(2, spaceCursorSteps(49f, 24f))
+        assertEquals(0, spaceCursorSteps(-23f, 24f))
+        assertEquals(-1, spaceCursorSteps(-24f, 24f))
+        assertEquals(-2, spaceCursorSteps(-49f, 24f))
+        assertEquals(0, spaceCursorSteps(100f, 0f))
+    }
+
+    @Test
+    fun `space key drag moves cursor and tap still types one space`() {
+        var spaces = 0
+        val moves = mutableListOf<Int>()
+        rule.setContent {
+            Row {
+                SpaceKey(
+                    height = 52.dp, weight = 2f, label = "English",
+                    onSpace = { spaces++ },
+                    onSpaceCursorMove = { moves += it },
+                )
+            }
+        }
+        rule.onNodeWithText("English").performTouchInput {
+            down(center)
+            moveBy(androidx.compose.ui.geometry.Offset(500f, 0f))
+            up()
+        }
+        assertEquals(0, spaces)
+        assertTrue(moves.sum() > 0)
+        val dragMoves = moves.sum()
+        rule.onNodeWithText("English").performTouchInput { down(center); up() }
+        assertEquals(1, spaces)
+        assertEquals(dragMoves, moves.sum())
+    }
+
+    @Test
     fun `haptic tick respects enabled flag`() {
         var rendered = false
         rule.setContent {

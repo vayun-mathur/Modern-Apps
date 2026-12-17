@@ -4,6 +4,7 @@ package com.vayunmathur.keyboard.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
@@ -55,42 +56,102 @@ internal fun Offset.isInside(size: IntSize): Boolean =
 internal fun indexAt(x: Float, popupOffset: Float, itemWidth: Float, count: Int): Int =
     (((x - popupOffset) / itemWidth).toInt()).coerceIn(0, count - 1)
 
-/** The row of options above a held key, with the one under the finger highlighted. */
+/** More entries than this no longer fit comfortably in one row at full width. */
+internal const val ALTERNATES_SINGLE_ROW_MAX = 7
+
+/** Rows the alternates popup needs for [count] entries: one, or two once past the single-row fit. */
+internal fun alternateRowCount(count: Int): Int = if (count > ALTERNATES_SINGLE_ROW_MAX) 2 else 1
+
+/** Columns in the widest row of the popup for [count] entries. */
+internal fun alternateColumnCount(count: Int): Int = when {
+    count <= 0 -> 0
+    count > ALTERNATES_SINGLE_ROW_MAX -> (count + 1) / 2
+    else -> count
+}
+
+/**
+ * [options] as the rows the popup draws, top row first. At most two rows, split as
+ * evenly as possible (the top row takes the extra entry when the count is odd), and
+ * a single row exactly as before while the options fit in one.
+ */
+internal fun splitAlternates(options: String): List<String> {
+    if (options.length <= ALTERNATES_SINGLE_ROW_MAX) return listOf(options)
+    val columns = alternateColumnCount(options.length)
+    return listOf(options.substring(0, columns), options.substring(columns))
+}
+
+/**
+ * The entry under a finger at ([x], [y]), where [x] is relative to the key's left
+ * edge, [y] is relative to the key's top edge (so the popup, which sits directly
+ * above the key, occupies negative [y]), [popupOffset] is the popup's left edge
+ * relative to the key's, and [itemHeight] is one popup row's height in the same
+ * units. Single-row popups behave exactly like [indexAt] whatever [y] says; in a
+ * two-row popup a finger still over the key itself counts as the bottom row, which
+ * is the row its long press opened beside it.
+ */
+internal fun indexAt2D(
+    x: Float,
+    y: Float,
+    popupOffset: Float,
+    itemWidth: Float,
+    itemHeight: Float,
+    count: Int,
+): Int {
+    if (count <= 0) return 0
+    val rows = alternateRowCount(count)
+    if (rows == 1) return indexAt(x, popupOffset, itemWidth, count)
+    val columns = alternateColumnCount(count)
+    val column = (((x - popupOffset) / itemWidth).toInt()).coerceIn(0, (columns - 1).coerceAtLeast(0))
+    val row = if (y >= 0f || itemHeight <= 0f) {
+        rows - 1
+    } else {
+        ((y + rows * itemHeight) / itemHeight).toInt().coerceIn(0, rows - 1)
+    }
+    return (row * columns + column).coerceIn(0, count - 1)
+}
+
+/** The row(s) of options above a held key, with the one under the finger highlighted. */
 @Composable
 internal fun AlternatesPopup(options: String, selected: Int, itemWidth: Dp, offsetX: Int) {
     Popup(
         popupPositionProvider = remember(offsetX) { AlternatesPositionProvider(offsetX) },
         properties = PopupProperties(focusable = false, clippingEnabled = false),
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .padding(bottom = 4.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceBright),
         ) {
-            options.forEachIndexed { index, c ->
-                Box(
-                    modifier = Modifier
-                        .width(itemWidth)
-                        .height(52.dp)
-                        .background(
-                            if (index == selected) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                Color.Transparent
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = c.toString(),
-                        color = if (index == selected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        fontSize = 22.sp,
-                    )
+            val rows = remember(options) { splitAlternates(options) }
+            rows.forEachIndexed { rowIndex, rowOptions ->
+                Row {
+                    rowOptions.forEachIndexed { columnIndex, c ->
+                        val index = rowIndex * (rows.firstOrNull()?.length ?: 0) + columnIndex
+                        Box(
+                            modifier = Modifier
+                                .width(itemWidth)
+                                .height(AlternateHeight)
+                                .background(
+                                    if (index == selected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = c.toString(),
+                                color = if (index == selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                fontSize = 22.sp,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -98,6 +159,7 @@ internal fun AlternatesPopup(options: String, selected: Int, itemWidth: Dp, offs
 }
 
 internal val AlternateWidth = 44.dp
+internal val AlternateHeight = 52.dp
 
 /** Places the alternates row directly above the key, shifted by the clamped [offsetX]. */
 internal class AlternatesPositionProvider(private val offsetX: Int) : PopupPositionProvider {

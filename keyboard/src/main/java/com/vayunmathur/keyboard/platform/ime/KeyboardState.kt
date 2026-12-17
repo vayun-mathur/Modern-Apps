@@ -165,6 +165,9 @@ interface ImeActions {
     fun onBackspace()
     fun onEnter()
     fun onSpace()
+
+    /** Slide the text cursor by [steps] characters (negative is backwards), typing nothing. */
+    fun onSpaceCursorMove(steps: Int)
     fun onShift()
     fun setPage(page: KeyboardPage)
     fun commitSuggestion(word: String)
@@ -207,6 +210,7 @@ interface ImeActions {
             override fun onBackspace() {}
             override fun onEnter() {}
             override fun onSpace() {}
+            override fun onSpaceCursorMove(steps: Int) {}
             override fun onShift() {}
             override fun setPage(page: KeyboardPage) {}
             override fun commitSuggestion(word: String) {}

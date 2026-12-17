@@ -13,6 +13,7 @@ internal class KeyboardActionHandler(private val service: KeyboardService) : Ime
     override fun onBackspace() = service.onBackspace()
     override fun onEnter() = service.onEnter()
     override fun onSpace() = service.onSpace()
+    override fun onSpaceCursorMove(steps: Int) = service.onSpaceCursorMove(steps)
     override fun onShift() = service.onShift()
     override fun setPage(page: KeyboardPage) = service.setPage(page)
     override fun commitSuggestion(word: String) = service.commitSuggestion(word)

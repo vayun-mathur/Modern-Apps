@@ -14,6 +14,7 @@ _Install: ./install <device> keyboard (release by default)._
 **Purpose:** Private offline keyboard (IME) with Material You — no network permission at all, so keystrokes cannot leave the device.
 **Key features:**
 - Full IME (`platform/ime/KeyboardService`) with letters/symbols/numeric/phone/function rows, key popups, adjustable height (adaptive on wide/landscape displays), and suggestion strip
+- Bottom row is `[page toggle][comma][space][period][enter]`: the page toggle taps to its labelled page and long-presses to emoji (small emoji corner hint; no dedicated emoji key), the space bar is five units and slides the text cursor by one character per 24dp of horizontal drag (a tap still types one space, a drag types none), and the comma/period keys long-press to bottom-row-specific punctuation sets (symbol pages keep `Layouts.SYMBOL_ALTERNATES`). Key alternates popups stay one row up to seven entries and wrap to two full-width rows (44dp cells, slide selects across both rows by finger X and Y) past that; the popup always starts with the key's own character
 - CJK + Indic composition: Han (Pinyin/Bopomofo), Kana (Romaji/JIS), Hangul, Ethiopic composers over `TextBeforeCursor`
 - Emoji pages (adaptive grid on wide displays) + inline search, clipboard strip/page with sensitive-clip blurring and TalkBack password masking, voice-input strip (gated by `VoicePermissionActivity`)
 - Password & incognito privacy: password fields, `IME_FLAG_NO_PERSONALIZED_LEARNING`, and `TYPE_TEXT_FLAG_NO_SUGGESTIONS` disable suggestions/composing; password and incognito fields skip recording recent emoji and treat captured clipboard items as sensitive (never written to disk, images refused)
@@ -31,6 +32,7 @@ _Install: ./install <device> keyboard (release by default)._
 - com/vayunmathur/keyboard/platform/ime/KeyboardActionHandler.kt — `ImeActions` delegate
 - com/vayunmathur/keyboard/platform/ime/KeyboardServiceEditorConfig.kt — `EditorInfo` mapping (field kind, password/incognito/no-suggestions flags, Enter action)
 - com/vayunmathur/keyboard/platform/ime/KeyboardServiceKeyOps.kt — char, backspace, enter, space, shift, suggestion commit
+- com/vayunmathur/keyboard/platform/ime/KeyboardServiceCursorOps.kt — space-bar cursor slide (settles composition, then `setSelection` from the field's extracted text, clamped to its bounds)
 - com/vayunmathur/keyboard/platform/ime/KeyboardServiceEditOps.kt — `InputConnection` mirror helpers, auto-cap, sound feedback
 - com/vayunmathur/keyboard/platform/ime/KeyboardServiceComposerOps.kt — composer sync, Chinese dictionary loading, composing rules
 - com/vayunmathur/keyboard/platform/ime/KeyboardServiceClipboardOps.kt — clipboard watcher, capture, image paste, wipe

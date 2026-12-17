@@ -161,7 +161,7 @@ class KeyboardAuditRegressionTest {
             }
         }
         rule.onNodeWithText("a").performClick()
-        rule.onNodeWithContentDescription("Shift").performClick()
+        rule.onNodeWithContentDescription("Shift off").performClick()
         rule.onNodeWithText("DEL").performClick()
         assertEquals(1, chars)
         assertEquals(1, shifts)
