@@ -203,6 +203,17 @@ class ReminderHolidayIntentTest {
     } }
 
     @Test
+    fun `insert intent creates the default calendar when none exists`() = runBlocking {
+        com.vayunmathur.calendar.FakeCalendarData.reset()
+        com.vayunmathur.calendar.FakeCalendarData.register()
+        val activity = Robolectric.buildActivity(InsertIntent::class.java, Intent()).create().get()
+        // No exception: the default calendar is created and the event lands in it.
+        activity.performCalculation(EventData(title = "FirstEvent", start = 1000, end = 2000, location = "Office"))
+        assertEquals(1, com.vayunmathur.calendar.FakeCalendarData.calendars.size)
+        com.vayunmathur.calendar.FakeCalendarData.reset()
+    }
+
+    @Test
     fun `insert intent succeeds with a writable visible calendar`() = runBlocking {
         com.vayunmathur.calendar.FakeCalendarData.reset()
         com.vayunmathur.calendar.FakeCalendarData.register()

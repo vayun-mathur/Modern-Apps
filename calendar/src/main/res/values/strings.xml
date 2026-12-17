@@ -201,6 +201,8 @@
     <string name="new_name">New name</string>
     <!-- Empty state when no calendars exist, prompts user to create -->
     <string name="create_a_calendar">Create a calendar</string>
+    <!-- Display name of the local calendar created automatically when no writable calendar exists -->
+    <string name="default_calendar_name">My Calendar</string>
 
     <!-- Timezone picker -->
     <!-- Dialog title to choose timezone -->

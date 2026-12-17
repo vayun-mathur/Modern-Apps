@@ -354,7 +354,11 @@ class CalendarViewModel(
             // Route.Loading -> Route.Calendar as soon as the lightweight calendars query finishes.
             val eventsJob = async { loadAllEvents(app) }
             try {
-                val loaded = Calendar.getAllCalendars(app)
+                // A device with no writable calendar gets a default local one here:
+                // without it the editor falls back to a non-existent calendar id and
+                // every save silently disappears (the reported fresh-install bug).
+                val loaded = Calendar.ensureWritableCalendars(app, app.getString(R.string.default_calendar_name))
+                    ?: emptyList()
                 _calendars.value = loaded
                 // initialize visibility from provider's VISIBLE flag
                 _calendarVisibility.value = loaded.associate { cal -> cal.id to cal.visible }
@@ -722,35 +726,10 @@ class CalendarViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             val newId = providerMutex.withLock {
                 val app = getApplication<Application>()
-
-                // To insert calendars with custom account fields we need to use the sync adapter flag
-                val uri = CalendarContract.Calendars.CONTENT_URI.buildUpon()
-                    .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
-                    .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, accountName)
-                    .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
-                    .build()
-
-                val values = ContentValues().apply {
-                    put(CalendarContract.Calendars.ACCOUNT_NAME, accountName)
-                    put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
-                    put(CalendarContract.Calendars.OWNER_ACCOUNT, accountName)
-                    put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, displayName)
-                    put(CalendarContract.Calendars.NAME, displayName)
-                    put(CalendarContract.Calendars.CALENDAR_COLOR, colorInt)
-                    put(CalendarContract.Calendars.VISIBLE, if (visible) 1 else 0)
-                    put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, accessLevel)
-                    put(CalendarContract.Calendars.SYNC_EVENTS, 1)
-                    put(CalendarContract.Calendars.CALENDAR_TIME_ZONE, TimeZone.currentSystemDefault().id)
-                }
-
-                var createdId: Long? = null
-                try {
-                    val resultUri = app.contentResolver.insert(uri, values)
-                    createdId = resultUri?.lastPathSegment?.toLongOrNull()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (expected: Exception) {
-                    Log.error("CalendarViewModel", "Error creating local calendar", expected)
+                val createdId = Calendar.insertLocalCalendar(
+                    app, accountName, displayName, colorInt, visible, accessLevel,
+                )
+                if (createdId == null) {
                     withContext(Dispatchers.Main) {
                         AppMessages.show(app.getString(R.string.calendar_create_failed))
                     }

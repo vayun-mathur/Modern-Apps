@@ -1275,4 +1275,22 @@ class TranslatePreviews {
             }
         }
     }
+
+    @PreviewTest
+    @Preview(name = "137-settings-default-calendar", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview137SettingsDefaultCalendar() {
+        DynamicTheme(darkTheme = true) {
+            val defaultCalendar = PERSONAL_CAL.copy(displayName = stringResource(R.string.default_calendar_name))
+            SettingsScreen(
+                state = SettingsUiState(
+                    calendars = listOf(defaultCalendar),
+                    calendarVisibility = mapOf(defaultCalendar.id to true),
+                    layout = CalendarViewModel.CalendarLayout.Month,
+                    themeMode = CalendarViewModel.ThemeMode.Dark,
+                ),
+                actions = SettingsActions.Noop,
+            )
+        }
+    }
 }

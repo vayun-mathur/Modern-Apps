@@ -3,6 +3,7 @@ package com.vayunmathur.calendar.intents
 import android.content.ContentValues
 import android.provider.CalendarContract
 import androidx.glance.appwidget.updateAll
+import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.data.Calendar
 import com.vayunmathur.calendar.sync.WearCalendarSync
 import com.vayunmathur.calendar.widget.CalendarGlanceWidget
@@ -28,8 +29,11 @@ class InsertIntent : AssistantIntent<EventData, Unit>(serializer<EventData>(), s
         val validated = CalendarIntentContract.validateInsertEventData(input)
         // No synthetic fallback id: inserting into a non-existent calendar either
         // fails or lands in the wrong account. Only a visible, writable calendar
-        // is acceptable; otherwise the call is rejected.
-        val calendar = Calendar.getAllCalendars(this).firstOrNull { it.visible && it.canModify }
+        // is acceptable; a device that has none gets the same automatically
+        // created default calendar as the UI, and the call is rejected only
+        // when the calendar list itself cannot be read or created.
+        val calendar = Calendar.ensureWritableCalendars(this, getString(R.string.default_calendar_name))
+            ?.firstOrNull { it.visible && it.canModify }
             ?: throw IllegalArgumentException("No writable, visible calendar available")
         val values = ContentValues().apply {
             put(CalendarContract.Events.DTSTART, validated.start)

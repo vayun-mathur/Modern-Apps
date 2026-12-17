@@ -48,6 +48,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.Route
+import com.vayunmathur.calendar.data.Calendar
 import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.calendar.ui.dialogs.COLOR_SWATCHES
 import com.vayunmathur.library.ui.AppScaffold
@@ -134,7 +135,7 @@ fun ImportIcsScreen(
                             ImportMode.New -> {
                                 // Create calendar, get ID, then import.
                                 viewModel.createLocalCalendar(
-                                    accountName = "Offline Calendar",
+                                    accountName = Calendar.LOCAL_ACCOUNT_NAME,
                                     displayName = newCalendarName.trim(),
                                     colorInt = newCalendarColor,
                                     visible = true,

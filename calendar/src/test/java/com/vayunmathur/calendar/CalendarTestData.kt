@@ -79,10 +79,10 @@ class FakeCalendarProvider : android.content.ContentProvider() {
 
     override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri {
         val id = FakeCalendarData.nextId++
-        // Holiday calendars mutate the fake rows so toggle flows can be
-        // observed end to end; other inserts keep the historical no-op shape.
+        // Calendar inserts mutate the fake rows so toggle and
+        // default-calendar flows can be observed end to end.
         val name = values?.getAsString(android.provider.CalendarContract.Calendars.NAME)
-        if (uri.pathSegments.firstOrNull() == "calendars" && name?.startsWith("holiday::") == true) {
+        if (uri.pathSegments.firstOrNull() == "calendars" && name != null) {
             val row = mutableMapOf<String, Any?>(
                 android.provider.CalendarContract.Calendars._ID to id,
             )

@@ -14,6 +14,7 @@ _Install: ./install calendar (dev by default)._
 **Purpose:** Fully offline Material You calendar — works with on-device calendars, no account; acts as the system calendar so dates/events from other apps open here.
 **Key features:**
 - Month/pager/agenda/month-agenda views, event CRUD with recurrence (`RRule`), timezones, per-calendar colors
+- A visible local default calendar (`Calendar.ensureWritableCalendars`, named from `R.string.default_calendar_name`) is created on load when no writable calendar exists, so first-launch event saves always have a real calendar to land in
 - Adaptive tablet & wide-screen layouts: `ListPage` detail placeholder (`ui/CalendarDetailPlaceholder`) on two-pane medium/expanded windows, permanent side calendar/view sidebar on wide panes (`>= 720dp`), side-by-side Month + Agenda on wide panes (`>= 600dp`), and `DesktopMaxWidthContainer` on Settings, Holiday Calendars, Import ICS, Agenda, and `DetailScaffold` event detail/editor screens
 - `.ics` import (files shared from anywhere) + export; holiday calendars via generated data (`scripts/calendar`) — the holiday screen loads bundled assets asynchronously on `Dispatchers.IO` and toggles each country: single-language countries enable/disable directly, multi-language countries open the language picker when toggled on and simply disable when toggled off
 - Exact-alarm reminders rescheduled after reboot (`ReminderScheduler` + `BootReceiver`)
@@ -62,7 +63,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/calendar/Route.kt
 - com/vayunmathur/calendar/Navigation.kt
 ### data/ — calendar/event/instance models and preferences
-- com/vayunmathur/calendar/data/Calendar.kt
+- com/vayunmathur/calendar/data/Calendar.kt — provider calendar rows plus local-calendar creation (`insertLocalCalendar`) and the no-writable-calendar default (`ensureWritableCalendars`)
 - com/vayunmathur/calendar/data/CalendarPrefs.kt — sole DataStore + SharedPreferences owner with corruption recovery
 - com/vayunmathur/calendar/data/Event.kt
 - com/vayunmathur/calendar/data/HolidayData.kt — bundled holiday assets; `languagesByCountry` resolves every country's languages in one pass

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.Route
+import com.vayunmathur.calendar.data.Calendar
 import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
@@ -49,7 +50,7 @@ fun SettingsAddCalendarDialog(viewModel: CalendarViewModel, backStack: NavBackSt
     SettingsAddCalendarDialogContent(
         onCreate = { displayName, color ->
             val accessLevel = CalendarContract.Calendars.CAL_ACCESS_EDITOR
-            viewModel.createLocalCalendar("Offline Calendar", displayName, color, true, accessLevel)
+            viewModel.createLocalCalendar(Calendar.LOCAL_ACCOUNT_NAME, displayName, color, true, accessLevel)
             backStack.pop()
         },
         onDismiss = { backStack.pop() },
