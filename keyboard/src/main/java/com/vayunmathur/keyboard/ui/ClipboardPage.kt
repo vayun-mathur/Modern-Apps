@@ -53,6 +53,9 @@ fun ClipboardPage(
     onClearAll: () -> Unit,
     onBackspace: () -> Unit,
     onBack: () -> Unit,
+    onBackspaceSwipeSelect: (Int) -> Unit = {},
+    onBackspaceSwipeDelete: () -> Unit = {},
+    onBackspaceSwipeCancel: () -> Unit = {},
 ) {
     Box(
         modifier =
@@ -95,7 +98,12 @@ fun ClipboardPage(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        RepeatKey(height = keyHeight, weight = 1.4f, onRepeat = onBackspace) {
+        RepeatKey(
+            height = keyHeight, weight = 1.4f, onRepeat = onBackspace,
+            onSwipeSelect = onBackspaceSwipeSelect,
+            onSwipeDelete = onBackspaceSwipeDelete,
+            onSwipeCancel = onBackspaceSwipeCancel,
+        ) {
             IconBackspace()
         }
     }

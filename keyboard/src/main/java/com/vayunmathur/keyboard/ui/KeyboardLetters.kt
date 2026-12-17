@@ -95,7 +95,12 @@ internal fun LetterRows(
         rows[bottom].forEachIndexed { i, c ->
             LetterKey(layout, bottom, i, c, shift, keyHeight, actions)
         }
-        RepeatKey(keyHeight, edge, actions::onBackspace) { IconBackspace() }
+        RepeatKey(
+            keyHeight, edge, actions::onBackspace,
+            onSwipeSelect = actions::onBackspaceSwipeSelect,
+            onSwipeDelete = actions::onBackspaceSwipeDelete,
+            onSwipeCancel = actions::onBackspaceSwipeCancel,
+        ) { IconBackspace() }
     }
 }
 

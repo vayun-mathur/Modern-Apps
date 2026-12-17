@@ -59,6 +59,9 @@ fun EmojiPage(
     onBackspace: () -> Unit,
     onBack: () -> Unit,
     initialCategory: Int = if (recents.isEmpty()) 1 else 0,
+    onBackspaceSwipeSelect: (Int) -> Unit = {},
+    onBackspaceSwipeDelete: () -> Unit = {},
+    onBackspaceSwipeCancel: () -> Unit = {},
 ) {
     val categories =
         remember(data, recents) {
@@ -145,7 +148,12 @@ fun EmojiPage(
                 },
             )
         }
-        RepeatKey(height = keyHeight, weight = 1.3f, onRepeat = onBackspace) {
+        RepeatKey(
+            height = keyHeight, weight = 1.3f, onRepeat = onBackspace,
+            onSwipeSelect = onBackspaceSwipeSelect,
+            onSwipeDelete = onBackspaceSwipeDelete,
+            onSwipeCancel = onBackspaceSwipeCancel,
+        ) {
             IconBackspace()
         }
     }

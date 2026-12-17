@@ -57,7 +57,12 @@ internal fun SymbolPage(
             Text(toggleLabel, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         rows[2].forEach { SymbolKey(it, keyHeight, actions, alternates = Layouts.alternatesFor(it)) }
-        RepeatKey(keyHeight, 1.5f, actions::onBackspace) { IconBackspace() }
+        RepeatKey(
+            keyHeight, 1.5f, actions::onBackspace,
+            onSwipeSelect = actions::onBackspaceSwipeSelect,
+            onSwipeDelete = actions::onBackspaceSwipeDelete,
+            onSwipeCancel = actions::onBackspaceSwipeCancel,
+        ) { IconBackspace() }
     }
     BottomRow(state, actions, keyHeight, leftLabel = stringResource(R.string.abc), leftTarget = state.basePage)
 }
@@ -107,7 +112,12 @@ internal fun NumericPage(state: KeyboardState, actions: ImeActions, keyHeight: D
         SymbolKey('7', keyHeight, actions, digit)
         SymbolKey('8', keyHeight, actions, digit)
         SymbolKey('9', keyHeight, actions, digit)
-        RepeatKey(keyHeight, side, actions::onBackspace) { IconBackspace() }
+        RepeatKey(
+            keyHeight, side, actions::onBackspace,
+            onSwipeSelect = actions::onBackspaceSwipeSelect,
+            onSwipeDelete = actions::onBackspaceSwipeDelete,
+            onSwipeCancel = actions::onBackspaceSwipeCancel,
+        ) { IconBackspace() }
     }
     Row(Modifier.fillMaxWidth()) {
         SpecialKey(keyHeight, side, onClick = { actions.setPage(KeyboardPage.LETTERS) }) {
@@ -155,7 +165,12 @@ internal fun PhonePage(state: KeyboardState, actions: ImeActions, keyHeight: Dp)
         PhoneKey('7', "PQRS", keyHeight, actions)
         PhoneKey('8', "TUV", keyHeight, actions)
         PhoneKey('9', "WXYZ", keyHeight, actions)
-        RepeatKey(keyHeight, 1f, actions::onBackspace) { IconBackspace() }
+        RepeatKey(
+            keyHeight, 1f, actions::onBackspace,
+            onSwipeSelect = actions::onBackspaceSwipeSelect,
+            onSwipeDelete = actions::onBackspaceSwipeDelete,
+            onSwipeCancel = actions::onBackspaceSwipeCancel,
+        ) { IconBackspace() }
     }
     Row(Modifier.fillMaxWidth()) {
         SpecialKey(keyHeight, 1f, onClick = { actions.setPage(KeyboardPage.PHONE_SYMBOLS) }) {
@@ -195,7 +210,12 @@ internal fun PhoneSymbolsPage(state: KeyboardState, actions: ImeActions, keyHeig
         SymbolKey('*', keyHeight, actions)
         PhoneWordKey(stringResource(R.string.phone_wait), ";", keyHeight, actions)
         SymbolKey('#', keyHeight, actions)
-        RepeatKey(keyHeight, 1f, actions::onBackspace) { IconBackspace() }
+        RepeatKey(
+            keyHeight, 1f, actions::onBackspace,
+            onSwipeSelect = actions::onBackspaceSwipeSelect,
+            onSwipeDelete = actions::onBackspaceSwipeDelete,
+            onSwipeCancel = actions::onBackspaceSwipeCancel,
+        ) { IconBackspace() }
     }
     Row(Modifier.fillMaxWidth()) {
         SpecialKey(keyHeight, 1f, onClick = { actions.setPage(KeyboardPage.PHONE) }) {

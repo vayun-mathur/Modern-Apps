@@ -177,6 +177,115 @@ class KeyComponentsTest {
     }
 
     @Test
+    fun `backspace swipe needs horizontal travel past touch slop`() {
+        assertTrue(isBackspaceSwipe(100f, 0f, 18f))
+        assertTrue(isBackspaceSwipe(-100f, 10f, 18f))
+        // Inside the slop, or more vertical than horizontal, is not a swipe.
+        assertTrue(!isBackspaceSwipe(18f, 0f, 18f))
+        assertTrue(!isBackspaceSwipe(10f, 0f, 18f))
+        assertTrue(!isBackspaceSwipe(0f, 100f, 18f))
+        assertTrue(!isBackspaceSwipe(50f, 100f, 18f))
+    }
+
+    @Test
+    fun `backspace swipe selects and release deletes without a repeat delete`() {
+        var repeats = 0
+        val selects = mutableListOf<Int>()
+        var deletes = 0
+        var cancels = 0
+        rule.setContent {
+            Row {
+                RepeatKey(
+                    height = 52.dp, weight = 1f, onRepeat = { repeats++ },
+                    onSwipeSelect = { selects += it },
+                    onSwipeDelete = { deletes++ },
+                    onSwipeCancel = { cancels++ },
+                ) { Text("DEL") }
+            }
+        }
+        rule.onNodeWithText("DEL").performTouchInput {
+            down(center)
+            moveBy(androidx.compose.ui.geometry.Offset(240f, 0f))
+            up()
+        }
+        assertEquals(0, repeats, "a swipe must not also delete character by character")
+        assertTrue(selects.isNotEmpty())
+        assertTrue(selects.last() > 0)
+        assertEquals(1, deletes)
+        assertEquals(0, cancels)
+    }
+
+    @Test
+    fun `backspace swipe back to the start cancels and deletes nothing`() {
+        var repeats = 0
+        val selects = mutableListOf<Int>()
+        var deletes = 0
+        var cancels = 0
+        rule.setContent {
+            Row {
+                RepeatKey(
+                    height = 52.dp, weight = 1f, onRepeat = { repeats++ },
+                    onSwipeSelect = { selects += it },
+                    onSwipeDelete = { deletes++ },
+                    onSwipeCancel = { cancels++ },
+                ) { Text("DEL") }
+            }
+        }
+        rule.onNodeWithText("DEL").performTouchInput {
+            down(center)
+            moveBy(androidx.compose.ui.geometry.Offset(240f, 0f))
+            moveBy(androidx.compose.ui.geometry.Offset(-240f, 0f))
+            up()
+        }
+        assertEquals(0, repeats)
+        assertEquals(0, selects.last())
+        assertEquals(0, deletes)
+        assertEquals(1, cancels)
+    }
+
+    @Test
+    fun `backspace hold still repeats and a quick tap deletes once`() {
+        var repeats = 0
+        rule.setContent {
+            Row {
+                RepeatKey(height = 52.dp, weight = 1f, onRepeat = { repeats++ }) { Text("DEL") }
+            }
+        }
+        rule.onNodeWithText("DEL").performTouchInput {
+            down(center)
+            advanceEventTime(1_000)
+            up()
+        }
+        rule.waitForIdle()
+        assertTrue(repeats > 1, "holding still should repeat, got $repeats")
+        val held = repeats
+        rule.onNodeWithText("DEL").performTouchInput { down(center); up() }
+        assertEquals(held + 1, repeats, "a tap deletes exactly once, on release")
+    }
+
+    @Test
+    fun `backspace vertical drag does not select`() {
+        var repeats = 0
+        val selects = mutableListOf<Int>()
+        rule.setContent {
+            Row {
+                RepeatKey(
+                    height = 52.dp, weight = 1f, onRepeat = { repeats++ },
+                    onSwipeSelect = { selects += it },
+                ) { Text("DEL") }
+            }
+        }
+        rule.onNodeWithText("DEL").performTouchInput {
+            down(center)
+            moveBy(androidx.compose.ui.geometry.Offset(0f, 240f))
+            up()
+        }
+        assertTrue(selects.isEmpty())
+        // No selection was started, so the release is the plain tap delete.
+        assertEquals(1, repeats)
+    }
+
+    @Test
     fun `space key drag moves cursor and tap still types one space`() {
         var spaces = 0
         val moves = mutableListOf<Int>()

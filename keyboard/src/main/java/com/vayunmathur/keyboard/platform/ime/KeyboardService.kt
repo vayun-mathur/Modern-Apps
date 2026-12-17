@@ -128,6 +128,14 @@ class KeyboardService : InputMethodService(),
     internal var lastSpaceTime = 0L
     internal var lastShiftTime = 0L
 
+    /**
+     * Where the cursor sat when the current backspace swipe began (a UTF-16 index
+     * into the field's extracted text), or null when no swipe is selecting. Set by
+     * the first swipe-select call, cleared by its delete/cancel, so an abandoned
+     * swipe can never become the next swipe's anchor.
+     */
+    internal var backspaceSwipeAnchor: Int? = null
+
     /** Enter behaviour derived from the current field. */
     internal var editorActionId = EditorInfo.IME_ACTION_UNSPECIFIED
     internal var enterSendsAction = false
@@ -247,6 +255,7 @@ class KeyboardService : InputMethodService(),
         // A new field starts a new double-space sequence: a space pressed in the
         // previous field must not turn this field's first space into ". ".
         lastSpaceTime = 0L
+        backspaceSwipeAnchor = null
         before.onStartInput(info.initialSelStart, info.initialSelEnd)
         // Open on whatever subtype the system currently has selected for us, so the app's
         // active layout tracks the framework (e.g. after a system-level switch).
@@ -329,6 +338,7 @@ class KeyboardService : InputMethodService(),
         composing.setLength(0)
         pendingComposition = ""
         before.invalidate()
+        backspaceSwipeAnchor = null
         composer?.reset()
         // There is no longer a field for a transcript to land in. A failure raised *after*
         // this (the permission prompt is what took the field away) still shows on the way back.

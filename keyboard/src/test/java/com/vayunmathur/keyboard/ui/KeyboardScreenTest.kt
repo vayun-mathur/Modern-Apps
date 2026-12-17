@@ -32,6 +32,9 @@ class RecordingActions : ImeActions {
     var enters = 0
     var spaces = 0
     val cursorMoves = mutableListOf<Int>()
+    val swipeSelects = mutableListOf<Int>()
+    var swipeDeletes = 0
+    var swipeCancels = 0
     var shifts = 0
     val pages = mutableListOf<KeyboardPage>()
     val suggestions = mutableListOf<String>()
@@ -52,6 +55,9 @@ class RecordingActions : ImeActions {
     override fun onEnter() { enters++ }
     override fun onSpace() { spaces++ }
     override fun onSpaceCursorMove(steps: Int) { cursorMoves += steps }
+    override fun onBackspaceSwipeSelect(steps: Int) { swipeSelects += steps }
+    override fun onBackspaceSwipeDelete() { swipeDeletes++ }
+    override fun onBackspaceSwipeCancel() { swipeCancels++ }
     override fun onShift() { shifts++ }
     override fun setPage(page: KeyboardPage) { pages += page }
     override fun commitSuggestion(word: String) { suggestions += word }

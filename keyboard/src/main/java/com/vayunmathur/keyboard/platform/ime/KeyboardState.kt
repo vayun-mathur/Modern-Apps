@@ -168,6 +168,20 @@ interface ImeActions {
 
     /** Slide the text cursor by [steps] characters (negative is backwards), typing nothing. */
     fun onSpaceCursorMove(steps: Int)
+
+    /**
+     * Extend the backspace-swipe selection by [steps] characters (code points,
+     * negative is backwards) from the cursor position where the swipe began.
+     * The first call of a swipe captures that anchor; later calls of the same
+     * swipe re-extend from it, so returning to 0 collapses the selection.
+     */
+    fun onBackspaceSwipeSelect(steps: Int)
+
+    /** Release of a backspace swipe: delete the selected text as one edit, if any. */
+    fun onBackspaceSwipeDelete()
+
+    /** A backspace swipe that ended without a release: collapse it, deleting nothing. */
+    fun onBackspaceSwipeCancel()
     fun onShift()
     fun setPage(page: KeyboardPage)
     fun commitSuggestion(word: String)
@@ -211,6 +225,9 @@ interface ImeActions {
             override fun onEnter() {}
             override fun onSpace() {}
             override fun onSpaceCursorMove(steps: Int) {}
+            override fun onBackspaceSwipeSelect(steps: Int) {}
+            override fun onBackspaceSwipeDelete() {}
+            override fun onBackspaceSwipeCancel() {}
             override fun onShift() {}
             override fun setPage(page: KeyboardPage) {}
             override fun commitSuggestion(word: String) {}

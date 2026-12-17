@@ -295,8 +295,9 @@ private fun KeyPage(
                 rows = 4,
                 onEmoji = actions::commitEmoji,
                 onSearch = actions::startEmojiSearch,
-                onBackspace = actions::onBackspace,
-                onBack = { actions.setPage(state.basePage) },
+                onBackspace = actions::onBackspace, onBackspaceSwipeSelect = actions::onBackspaceSwipeSelect,
+                onBackspaceSwipeDelete = actions::onBackspaceSwipeDelete, onBack = { actions.setPage(state.basePage) },
+                onBackspaceSwipeCancel = actions::onBackspaceSwipeCancel,
             )
         KeyboardPage.CLIPBOARD ->
             ClipboardPage(
@@ -306,8 +307,9 @@ private fun KeyPage(
                 onPaste = actions::pasteClip,
                 onDelete = actions::deleteClip,
                 onClearAll = actions::clearClips,
-                onBackspace = actions::onBackspace,
-                onBack = { actions.setPage(state.basePage) },
+                onBackspace = actions::onBackspace, onBackspaceSwipeSelect = actions::onBackspaceSwipeSelect,
+                onBackspaceSwipeDelete = actions::onBackspaceSwipeDelete, onBack = { actions.setPage(state.basePage) },
+                onBackspaceSwipeCancel = actions::onBackspaceSwipeCancel,
             )
     }
 }
