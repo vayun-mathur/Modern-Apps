@@ -106,6 +106,40 @@ class SimProviderPass2Test {
         assertEquals("content://icc/adn", FakeIccProvider.lastQueryUri.toString())
     }
 
+    /** ICC provider serving two content-identical rows with different raw _ids (#968). */
+    class DuplicateIccProvider : ContentProvider() {
+        override fun onCreate(): Boolean = true
+        override fun query(
+            uri: Uri, projection: Array<out String>?, selection: String?,
+            selectionArgs: Array<out String>?, sortOrder: String?,
+        ): Cursor {
+            val cursor = MatrixCursor(arrayOf("name", "number", "emails", "_id"))
+            cursor.addRow(arrayOf<Any?>("Dup Person", "+14155550111", "dup@x.com", 10L))
+            cursor.addRow(arrayOf<Any?>("Dup Person", "+14155550111", "dup@x.com", 11L))
+            return cursor
+        }
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
+        override fun getType(uri: Uri): String? = null
+    }
+
+    @Test
+    fun listSimContactsKeepsIdenticalRowsWithDifferentRawIds() {
+        ShadowContentResolver.registerProviderInternal("icc", DuplicateIccProvider())
+        val rows = SimContactsDataSource.listSimContacts(ctx)
+        // Per-entry semantics (#968): different raw _id means different SIM
+        // entries, even when every content field is identical. The old
+        // content-key dedup collapsed these into one.
+        assertEquals(listOf(10L, 11L), rows.map { it.id })
+        val projected = SimContactsDataSource.simContactsAsContacts(ctx)
+        assertEquals(2, projected.size)
+        assertNotEquals(projected[0].id, projected[1].id)
+        // Occurrence ids resolve back to their own backing row in cursor order.
+        assertEquals(10L, SimContactsDataSource.findBackingSimContact(ctx, projected[0])?.id)
+        assertEquals(11L, SimContactsDataSource.findBackingSimContact(ctx, projected[1])?.id)
+    }
+
     @Test
     fun listSimContactsUsesAliasColumnsWhenPrimaryMissing() {
         register(aliasColumns = true)

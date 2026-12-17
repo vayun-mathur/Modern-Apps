@@ -80,9 +80,9 @@ internal suspend fun ContactViewModel.updateExistingSimContact(
     subId: Int?,
 ): Boolean? {
     val app = getApplication<Application>()
-    val oldSc = SimContactsDataSource.listSimContacts(app)
-        .firstOrNull { SimContactsDataSource.syntheticIdFor(it) == contact.id }
-        ?: SimContactsDataSource.findBackingSimContact(app, contact)
+    // findBackingSimContact resolves occurrence-distinct synthetic ids
+    // (#968), so duplicated rows edit their own backing row, not the first.
+    val oldSc = SimContactsDataSource.findBackingSimContact(app, contact)
         ?: return null
     // Skip if no actual change
     val isUnchanged = oldSc.name == name &&

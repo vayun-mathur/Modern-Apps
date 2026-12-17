@@ -106,8 +106,8 @@ fun loadWearContacts(context: Context): List<WearContact> {
 internal fun deleteContactById(context: Context, contactId: Long): Boolean {
     if (contactId == 0L) return false
     if (contactId < 0L) {
-        val simContact = SimContactsDataSource.listSimContacts(context)
-            .firstOrNull { SimContactsDataSource.syntheticIdFor(it) == contactId }
+        val simRows = SimContactsDataSource.listSimContacts(context)
+        val simContact = SimContactsDataSource.simContactForSyntheticId(simRows, contactId)
             ?: return false
         return SimContactsDataSource.deleteSimContact(context, simContact)
     }

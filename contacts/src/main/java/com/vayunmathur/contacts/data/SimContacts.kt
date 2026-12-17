@@ -221,8 +221,18 @@ object SimContactsDataSource {
         } catch (e: Exception) {
             Log.status(TAG, "listSimContacts failed", e)
         }
-        // Deduplicate by (subId, name, number, emails)
-        return result.distinctBy { "${it.subscriptionId}|${it.name}|${it.number}|${it.emails}|${it.anrs}" }
+        // Per-entry display (#968): the ICC provider matches update/delete by
+        // whole record, so identical ADN rows are distinct entries. Collapse
+        // only true re-reads of the same row — same raw _id on the same SIM —
+        // and fall back to the content key only when the provider exposes no
+        // _id (_id == -1), where rows cannot be told apart.
+        return result.distinctBy { sc ->
+            if (sc.id >= 0L) {
+                "id|${sc.subscriptionId}|${sc.id}"
+            } else {
+                "content|${sc.subscriptionId}|${sc.name}|${sc.number}|${sc.emails}|${sc.anrs}"
+            }
+        }
     }
 
     // Broad catch is deliberate: OEM ICC providers throw undocumented
@@ -621,10 +631,35 @@ object SimContactsDataSource {
      * collides with real RawContacts ids and survives remove+reinsert of
      * a different row before it in the cursor. Hash is on (subId|name|number|email).
      */
-    fun syntheticIdFor(sc: SimContact): Long {
-        val h = "${sc.subscriptionId}|${sc.name}|${sc.number}|${sc.emails}|${sc.anrs}".hashCode()
+    fun syntheticIdFor(sc: SimContact, occurrence: Int = 0): Long {
+        val content = "${sc.subscriptionId}|${sc.name}|${sc.number}|${sc.emails}|${sc.anrs}"
+        val key = if (occurrence <= 0) content else "$content|occ=$occurrence"
+        val h = key.hashCode()
         // Map signed int hash into a negative Long away from -1..-N used by AutoIncrement edge.
         return SIM_SYNTHETIC_ID_BASE - (h.toLong() and ID_HASH_MASK)
+    }
+
+    /**
+     * Occurrence-distinct synthetic ids for [sims] in cursor order (#968):
+     * content-identical rows share the [syntheticIdFor] base, so the second
+     * and later such rows get occurrence 1, 2, … ids. Stable as long as the
+     * cursor order is stable, which is the order [listSimContacts] returns.
+     */
+    internal fun syntheticIdsFor(sims: List<SimContact>): List<Long> {
+        val seen = mutableMapOf<Long, Int>()
+        return sims.map { sc ->
+            val base = syntheticIdFor(sc)
+            val occurrence = seen.getOrDefault(base, 0)
+            seen[base] = occurrence + 1
+            syntheticIdFor(sc, occurrence)
+        }
+    }
+
+    /** The row in [sims] (cursor order) whose occurrence-distinct synthetic id is [id], or null. */
+    internal fun simContactForSyntheticId(sims: List<SimContact>, id: Long): SimContact? {
+        val ids = syntheticIdsFor(sims)
+        val index = ids.indexOf(id)
+        return if (index >= 0) sims[index] else null
     }
 
     /**
@@ -635,11 +670,17 @@ object SimContactsDataSource {
     fun simContactsAsContacts(context: Context): List<com.vayunmathur.contacts.data.Contact> {
         val sims = listSimContacts(context)
         if (sims.isEmpty()) return emptyList()
-        return sims.map { sc -> simContactToContact(sc) }
+        val ids = syntheticIdsFor(sims)
+        return sims.mapIndexed { index, sc -> simContactToContact(sc, ids[index]) }
     }
 
-    fun simContactToContact(sc: SimContact): com.vayunmathur.contacts.data.Contact {
-        val syntheticId = syntheticIdFor(sc)
+    fun simContactToContact(sc: SimContact): com.vayunmathur.contacts.data.Contact =
+        simContactToContact(sc, syntheticIdFor(sc))
+
+    internal fun simContactToContact(
+        sc: SimContact,
+        syntheticId: Long,
+    ): com.vayunmathur.contacts.data.Contact {
         val display = sc.name.trim()
         // Split on first space for given/family fallback; full value preserved via Name.value join.
         val first = display.substringBefore(" ").ifEmpty { display }
@@ -691,7 +732,7 @@ object SimContactsDataSource {
     fun findBackingSimContact(context: Context, contact: com.vayunmathur.contacts.data.Contact): SimContact? {
         if (!isSimAccountType(contact.accountType)) return null
         val all = listSimContacts(context)
-        val byId = all.firstOrNull { syntheticIdFor(it) == contact.id }
+        val byId = simContactForSyntheticId(all, contact.id)
         if (byId != null) return byId
         // Fallback: match on accountName (subId) + first phone + display name.
         // Never fall back to an unrelated row on the same SIM, or editing/deleting
