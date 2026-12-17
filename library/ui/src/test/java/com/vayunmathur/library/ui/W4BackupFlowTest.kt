@@ -132,11 +132,28 @@ class W4BackupFlowTest {
         assertEquals("hunter2", format.exportedWith)
     }
 
+    @Test fun importWarningCancelDoesNotLaunchImport() {
+        val format = RecordingFormat()
+        val uri = Uri.parse("content://w4.test/cancelled.zip")
+        show(format, uri)
+        rule.onNodeWithContentDescription("Restore").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Import backup?").assertExists()
+        rule.onNodeWithText(
+            "Importing a backup will overwrite all existing data in this app. " +
+                "Anything not in the backup will be lost."
+        ).assertExists()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.waitForIdle()
+        assertEquals("unset", format.importedWith)
+    }
+
     @Test fun failingImportReportsAndDoesNotRelaunch() {
         val format = RecordingFormat(failImport = true)
         val uri = Uri.parse("content://w4.test/broken.zip")
         show(format, uri)
         rule.onNodeWithContentDescription("Restore").performClick()
+        rule.onNodeWithText("Continue").performClick()
         // Import runs and fails; the failure path must complete (a success
         // would schedule a process relaunch, which never happens here).
         awaitTrue { format.importedWith != "unset" }
@@ -149,6 +166,7 @@ class W4BackupFlowTest {
         val uri = Uri.parse("content://w4.test/secret-in.zip")
         show(format, uri)
         rule.onNodeWithContentDescription("Restore").performClick()
+        rule.onNodeWithText("Continue").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Cancel").performClick()
         rule.waitForIdle()

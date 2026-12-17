@@ -1,17 +1,24 @@
 package com.vayunmathur.findfamily.ui
 
+// DIALOG LOCAL EXCEPTION: this self-contained map-overlay menu component owns its SAF export/import launchers and has no navigation back stack to push a dialog route onto; the overwrite warning must gate its own import launcher, so the confirmation is local to this file
+
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.domain.FamilyBackup
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.room.SqlCipherDbCodec
+import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.IconBackup
@@ -58,6 +65,7 @@ fun BackupMenuButton(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var showImportWarning by rememberSaveable { mutableStateOf(false) }
     val format = remember(dbPassphrase) {
         ZipBackupFormat(
             dbConfigs = FamilyBackup.dbConfigs(dbPassphrase),
@@ -92,8 +100,20 @@ fun BackupMenuButton(
             leadingIcon = { IconRestore() },
             onClick = {
                 onMenuExpandedChange(false)
-                importLauncher.launch(arrayOf(format.mimeType))
+                showImportWarning = true
             },
+        )
+    }
+
+    if (showImportWarning) {
+        ConfirmDialog(
+            title = stringResource(R.string.backup_import_warning_title),
+            message = stringResource(R.string.backup_import_warning_message),
+            confirmLabel = stringResource(R.string.backup_import_continue),
+            dismissLabel = stringResource(R.string.cancel),
+            destructive = true,
+            onConfirm = { importLauncher.launch(arrayOf(format.mimeType)) },
+            onDismiss = { showImportWarning = false },
         )
     }
 }

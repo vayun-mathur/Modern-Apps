@@ -340,6 +340,12 @@
     <string name="backup_menu_backup">Back up</string>
     <!-- BackupMenuButton: Menu item that restores a previously exported backup file. Verb phrase -->
     <string name="backup_menu_restore">Restore</string>
+    <!-- BackupMenuButton: Title of the warning shown when Restore is tapped, before any file is picked. Full question -->
+    <string name="backup_import_warning_title">Import backup?</string>
+    <!-- BackupMenuButton: Warning in the import confirmation dialog: importing replaces everything currently in the app, and anything not in the backup is lost. Full sentences -->
+    <string name="backup_import_warning_message">Importing a backup will overwrite all existing data in this app. Anything not in the backup will be lost.</string>
+    <!-- BackupMenuButton: Confirm button in the import warning dialog: continue to the file picker. Verb -->
+    <string name="backup_import_continue">Continue</string>
     <!-- MainPage: Content description for the map overlay button that starts Find Nearby (UWB) for the selected person. Verb phrase -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="find_nearby_content_description">Find nearby</string>

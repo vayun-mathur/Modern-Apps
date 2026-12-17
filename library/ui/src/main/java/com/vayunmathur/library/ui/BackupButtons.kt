@@ -65,6 +65,7 @@ fun BackupButtons(format: BackupFormat) {
     val busyState = remember { mutableStateOf(false) }
     val busy = busyState.value
     var showPasswordDialog by rememberSaveable { mutableStateOf<PasswordDialogAction?>(null) }
+    var showImportWarning by rememberSaveable { mutableStateOf(false) }
     var passwordText by remember { mutableStateOf("") }
     var pendingExportUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
     var pendingImportUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
@@ -158,6 +159,20 @@ fun BackupButtons(format: BackupFormat) {
         )
     }
 
+    if (showImportWarning) {
+        ConfirmDialog(
+            title = stringResource(R.string.backup_import_warning_title),
+            message = stringResource(R.string.backup_import_warning_message),
+            confirmLabel = stringResource(R.string.continue_label),
+            dismissLabel = stringResource(R.string.cancel),
+            destructive = true,
+            onConfirm = {
+                launchDocumentPicker(context) { importLauncher.launch(arrayOf(format.mimeType)) }
+            },
+            onDismiss = { showImportWarning = false },
+        )
+    }
+
     Row {
         IconButton(
             onClick = {
@@ -172,7 +187,7 @@ fun BackupButtons(format: BackupFormat) {
         IconButton(
             onClick = {
                 if (!busy) {
-                    launchDocumentPicker(context) { importLauncher.launch(arrayOf(format.mimeType)) }
+                    showImportWarning = true
                 }
             },
             enabled = !busy,

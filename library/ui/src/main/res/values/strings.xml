@@ -13,6 +13,10 @@
     <string name="backup_import_success">Backup imported. Restarting…</string>
     <!-- Shared library: UI – BackupButtons: Toast when import fails. {error} = raw exception message, do not translate placeholder content -->
     <string name="backup_import_failed_format">Backup import failed: <xliff:g id="error" example="invalid file">%1$s</xliff:g></string>
+    <!-- Shared library: UI – BackupButtons: Title of the warning shown when the import (restore) button is tapped, before any file is picked. Full question -->
+    <string name="backup_import_warning_title">Import backup?</string>
+    <!-- Shared library: UI – BackupButtons: Warning in the import confirmation dialog: importing replaces everything currently in the app, and anything not in the backup is lost. Full sentences -->
+    <string name="backup_import_warning_message">Importing a backup will overwrite all existing data in this app. Anything not in the backup will be lost.</string>
     <!-- Shared library: UI – TimePickerDialog: Dialog title for time picker, shown in top of picker. Noun phrase, keep short -->
     <string name="time_picker_title">Select time</string>
     <!-- Shared library: UI – HistoryScrubber: FilterChip label that jumps timeline/slider to present (nowMode). Short noun, chip label -->

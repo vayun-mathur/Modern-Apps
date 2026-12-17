@@ -60,6 +60,7 @@ import com.vayunmathur.findfamily.ui.dialogs.OutdatedPeerDialog
 import com.vayunmathur.findfamily.ui.dialogs.SecurityCodeContent
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -791,6 +792,23 @@ class TranslatePreviews {
                     Snackbar { Text(stringResource(R.string.backup_import_failed_format, "invalid file")) }
                 }
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "924-backup-import-warning", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview924BackupImportWarning() {
+        DynamicTheme(darkTheme = true) {
+            ConfirmDialog(
+                title = stringResource(R.string.backup_import_warning_title),
+                message = stringResource(R.string.backup_import_warning_message),
+                confirmLabel = stringResource(R.string.backup_import_continue),
+                dismissLabel = stringResource(R.string.cancel),
+                destructive = true,
+                onConfirm = {},
+                onDismiss = {},
+            )
         }
     }
 

@@ -107,7 +107,7 @@
 - com/vayunmathur/library/ui/DailyReminderSettingsSection.kt
 - com/vayunmathur/library/ui/MultiCategoryPicker.kt
 - com/vayunmathur/library/ui/RingtonePicker.kt
-- com/vayunmathur/library/ui/BackupButtons.kt — shared backup destination picker buttons
+- com/vayunmathur/library/ui/BackupButtons.kt — shared backup export/import buttons; tapping import first shows a warning that importing overwrites all existing data in the app, then the file picker (and password prompt when the format needs one)
 - com/vayunmathur/library/ui/ShareVaultDialog.kt — everysync vault share dialog
 ### Reorderable grids
 - com/vayunmathur/library/ui/ReorderableGrid.kt
