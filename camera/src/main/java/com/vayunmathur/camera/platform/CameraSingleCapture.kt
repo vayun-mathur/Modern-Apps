@@ -88,6 +88,7 @@ private fun CameraViewModel.runSingleCapture(session: Camera2Session, plan: Sing
     }
 
     session.capture(
+        displayRotationDegrees = captureDisplayRotationSnapshot(),
         mirrored = plan.mirror,
         jpegQuality = captureJpegQuality(),
         callback = object : Camera2Session.StillCallback {
@@ -200,6 +201,7 @@ internal fun CameraViewModel.capturePhotoForResultInternal(onSaved: (Bitmap?) ->
     }
 
     session.capture(
+        displayRotationDegrees = captureDisplayRotationSnapshot(),
         mirrored = mirrorCaptures,
         callback = object : Camera2Session.StillCallback {
             override fun onStillCaptured(still: CapturedStill) {
@@ -297,6 +299,7 @@ internal fun CameraViewModel.capturePhotoForResultProcessed(
     val strength = blurStrengthMutable.value
 
     session.capture(
+        displayRotationDegrees = captureDisplayRotationSnapshot(),
         mirrored = mirror,
         callback = object : Camera2Session.StillCallback {
             override fun onStillCaptured(still: CapturedStill) {

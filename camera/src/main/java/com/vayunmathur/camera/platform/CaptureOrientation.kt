@@ -11,6 +11,16 @@ import com.vayunmathur.camera.domain.LensFacing
  */
 
 /**
+ * The capture display rotation at this instant, read synchronously on
+ * the caller's thread. Every still-capture entry snapshots this once,
+ * at shutter time, and threads the value explicitly into the session
+ * capture (and from there to `StillCapturePlanner`), so the session
+ * executor can never re-read a newer listener update for a shot that
+ * was pressed in the previous quadrant.
+ */
+internal fun CameraViewModel.captureDisplayRotationSnapshot(): Int = captureDisplayRotationDegrees
+
+/**
  * Records the physical display rotation (degrees, any value — it is
  * normalised here) and forwards it to the live still/extension
  * sessions. No-op when the quadrant has not changed, so the

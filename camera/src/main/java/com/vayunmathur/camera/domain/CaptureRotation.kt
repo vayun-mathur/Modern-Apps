@@ -74,6 +74,43 @@ object CaptureRotation {
         else -> 0
     }
 
+    /**
+     * How far past a quadrant boundary (degrees) the device must rotate
+     * before the committed display quadrant follows it. Quadrant
+     * boundaries sit at 45/135/225/315; with this hysteresis a switch
+     * needs the angle at least this far inside the new quadrant, so the
+     * effective switch points are 55/125, 145/215, 235/305 and 325/35.
+     */
+    const val QUADRANT_HYSTERESIS_DEGREES = 10
+
+    /**
+     * The committed display quadrant after an
+     * `OrientationEventListener` angle, with hysteresis: an unknown
+     * angle (or a known angle with nothing committed yet) keeps
+     * [currentDisplayRotationDegrees], a first known angle commits its
+     * hard quadrant immediately, and a different quadrant commits only
+     * once the angle is at least [QUADRANT_HYSTERESIS_DEGREES] past the
+     * boundary into it (equivalently, within `45 - hysteresis` of the
+     * new quadrant's centre). A hold straddling a boundary therefore
+     * cannot flip the committed quadrant back and forth — in
+     * particular the two vertical quadrants (0 and 180) cannot swap
+     * between preview and shutter.
+     */
+    fun stableDisplayRotationForOrientationAngle(
+        orientation: Int,
+        currentDisplayRotationDegrees: Int?,
+    ): Int? {
+        if (orientation < 0) return currentDisplayRotationDegrees?.let { normalize(it) }
+        val candidate = displayRotationForOrientationAngle(orientation) ?: return null
+        val current = currentDisplayRotationDegrees?.let { normalize(it) } ?: return candidate
+        if (candidate == current) return candidate
+        // Signed shortest distance from the angle to the candidate
+        // quadrant's centre, in -180..180.
+        val centreOffset = ((normalize(orientation - candidate) + 540) % 360) - 180
+        val centreDistance = if (centreOffset < 0) -centreOffset else centreOffset
+        return if (centreDistance <= 45 - QUADRANT_HYSTERESIS_DEGREES) candidate else current
+    }
+
     // EXIF Orientation values (mirroring androidx.exifinterface constants,
     // kept as plain ints so this file stays Android-free).
     const val EXIF_NORMAL = 1

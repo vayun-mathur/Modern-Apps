@@ -503,6 +503,7 @@ fun CameraViewModel.captureVideoSnapshot() {
     val session = activeCamera2Session ?: return
     isCapturingMutable.value = true
     session.capture(
+        displayRotationDegrees = captureDisplayRotationSnapshot(),
         mirrored = mirrorCaptures,
         callback = object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
             override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {

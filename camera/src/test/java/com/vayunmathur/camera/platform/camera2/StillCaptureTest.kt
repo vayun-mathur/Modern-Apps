@@ -357,6 +357,30 @@ class StillCaptureTest {
         }
     }
 
+    @Test fun explicitShutterSnapshotWinsOverLaterListenerUpdate() {
+        val executor = Camera2Executor("StillCaptureTest-snapshot")
+        try {
+            val handle = FakeSessionHandle()
+            val session = streamingSession(executor, handle, FakeStillOutput())
+            // The session's live field says portrait when the shutter is
+            // pressed with an explicit upside-down snapshot...
+            session.setCaptureDisplayRotationDegrees(0)
+            val callback = RecordingStillCallback()
+            session.capture(callback, displayRotationDegrees = 180, mirrored = false)
+            // ...and a listener update lands before the executor runs
+            // the capture. The explicit snapshot must still win: back
+            // sensor 90 at display 180 is rotation 270, not 90.
+            session.setCaptureDisplayRotationDegrees(90)
+            executor.drain()
+            assertEquals(1, handle.stillRequests.size)
+            assertEquals(270, handle.stillRequests.single().jpegOrientationDegrees)
+            session.close()
+            executor.drain()
+        } finally {
+            executor.shutdown()
+        }
+    }
+
     @Test fun sessionCaptureRejectsSecondInFlightAndMissingOutput() {
         val executor = Camera2Executor("StillCaptureTest-guards")
         try {

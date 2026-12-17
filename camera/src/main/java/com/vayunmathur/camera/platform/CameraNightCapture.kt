@@ -175,6 +175,9 @@ internal fun CameraViewModel.captureNightBurst(
         }
         onDone(collected.toList())
     }
+    // One shutter-time snapshot for the whole burst.
+    val burstDisplayRotation = captureDisplayRotationSnapshot()
+
     fun takeNext() {
         if (attempted >= NightCaptureEngine.NIGHT_BURST_COUNT) {
             finish()
@@ -182,6 +185,7 @@ internal fun CameraViewModel.captureNightBurst(
         }
         attempted++
         session.capture(
+            displayRotationDegrees = burstDisplayRotation,
             mirrored = mirrorCaptures,
             callback = object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
                 override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {

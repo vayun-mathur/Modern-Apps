@@ -87,6 +87,73 @@ class CaptureRotationTest {
         assertNull(CaptureRotation.displayRotationForOrientationAngle(-1))
     }
 
+    // -- Quadrant hysteresis (#932) ----------------------------------------
+
+    /** Folds listener angles through the stabiliser from [start]. */
+    private fun committedQuadrants(start: Int?, angles: List<Int>): List<Int?> =
+        angles.runningFold(start) { current, angle ->
+            CaptureRotation.stableDisplayRotationForOrientationAngle(angle, current)
+        }.drop(1)
+
+    @Test fun oscillatingVerticalHoldsCannotFlipCommittedQuadrant() {
+        // Holds centred on the two vertical quadrants, jittering either
+        // side of their centres, never leave the committed quadrant.
+        assertEquals(
+            listOf(0, 0, 0, 0),
+            committedQuadrants(0, listOf(350, 10, 355, 5)),
+        )
+        assertEquals(
+            listOf(180, 180, 180, 180),
+            committedQuadrants(180, listOf(170, 190, 175, 185)),
+        )
+    }
+
+    @Test fun boundaryStraddlingHoldCannotFlipQuadrant() {
+        // 40/50 straddles the 45 boundary: neither angle is 10 degrees
+        // inside the 90 quadrant, so the committed 0 never flips.
+        assertEquals(
+            listOf(0, 0, 0, 0),
+            committedQuadrants(0, listOf(40, 50, 42, 48)),
+        )
+        // Same at the 135 boundary from the 90 quadrant.
+        assertEquals(
+            listOf(90, 90, 90, 90),
+            committedQuadrants(90, listOf(130, 140, 132, 138)),
+        )
+        // And at the 180 quadrant's far boundary from 180 itself.
+        assertEquals(
+            listOf(180, 180, 180, 180),
+            committedQuadrants(180, listOf(220, 230, 222, 228)),
+        )
+    }
+
+    @Test fun quadrantCommitsOnlyWellInsideTheNewQuadrant() {
+        // 55 is 10 past the 45 boundary (35 from the 90 centre): commit.
+        assertEquals(90, CaptureRotation.stableDisplayRotationForOrientationAngle(55, 0))
+        assertEquals(90, CaptureRotation.stableDisplayRotationForOrientationAngle(54, 90))
+        // Back across: 40 still holds 90, 35 (10 past the boundary) commits 0.
+        assertEquals(90, CaptureRotation.stableDisplayRotationForOrientationAngle(40, 90))
+        assertEquals(0, CaptureRotation.stableDisplayRotationForOrientationAngle(35, 90))
+        // A genuine upside-down hold commits 180 directly.
+        assertEquals(180, CaptureRotation.stableDisplayRotationForOrientationAngle(180, 0))
+        assertEquals(180, CaptureRotation.stableDisplayRotationForOrientationAngle(145, 90))
+    }
+
+    @Test fun unknownAngleHoldsCommittedQuadrant() {
+        assertEquals(180, CaptureRotation.stableDisplayRotationForOrientationAngle(-1, 180))
+        assertEquals(0, CaptureRotation.stableDisplayRotationForOrientationAngle(-1, 0))
+        assertNull(CaptureRotation.stableDisplayRotationForOrientationAngle(-1, null))
+        // A first known angle commits its hard quadrant immediately, so
+        // a shot after the first listener event needs no warm-up.
+        assertEquals(180, CaptureRotation.stableDisplayRotationForOrientationAngle(200, null))
+        assertEquals(0, CaptureRotation.stableDisplayRotationForOrientationAngle(10, null))
+        // Unknown events in a stream never move the committed quadrant.
+        assertEquals(
+            listOf(90, 90, 90),
+            committedQuadrants(90, listOf(-1, -1, 100)),
+        )
+    }
+
     // -- Per-format metadata convention ------------------------------------
 
     @Test fun jpegExifCarriesPureRotationForUnmirroredPixels() {

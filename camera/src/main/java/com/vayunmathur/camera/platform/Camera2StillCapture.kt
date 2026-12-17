@@ -94,10 +94,17 @@ internal fun CameraViewModel.tryCaptureCamera2Still(): Boolean {
     }
     val ultraHdrRequested = UltraHdrIntentPolicy.wantsUltraHdr(session.ultraHdrSupportedJpegR)
     val jpegQuality = captureJpegQuality()
+    // Shutter-time snapshot: read synchronously here so the session
+    // executor cannot plan this shot with a later listener quadrant.
+    val displayRotation = captureDisplayRotationSnapshot()
     if (StillEnginePolicy.usesRing(ringInput)) {
-        session.captureFromRing(callback = stillCallback, mirrored = mirrored, jpegQuality = jpegQuality)
+        session.captureFromRing(
+            callback = stillCallback, displayRotationDegrees = displayRotation,
+            mirrored = mirrored, jpegQuality = jpegQuality,
+        )
     } else {
         session.capture(
+            displayRotationDegrees = displayRotation,
             mirrored = mirrored,
             callback = stillCallback,
             ultraHdrRequested = ultraHdrRequested,

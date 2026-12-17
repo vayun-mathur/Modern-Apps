@@ -206,6 +206,21 @@ object StillCapturePlanner {
                 CameraMetadata.CONTROL_AE_MODE_ON_ALWAYS_FLASH to CameraMetadata.FLASH_MODE_SINGLE
             else -> CameraMetadata.CONTROL_AE_MODE_ON to CameraMetadata.FLASH_MODE_OFF
         }
+        val rotationDegrees = jpegRotationDegrees(
+            snapshot.sensorOrientationDegrees, displayRotationDegrees, facing,
+        )
+        // One line per shot: the orientation inputs this capture was
+        // planned with (no image data, no paths), so a mis-rotated
+        // still can be matched to the exact quadrant that produced it.
+        com.vayunmathur.library.log.Log.debug(
+            "StillCapturePlanner",
+            "still sensor=${snapshot.sensorOrientationDegrees} " +
+                "display=${com.vayunmathur.camera.domain.CaptureRotation.normalize(displayRotationDegrees)} " +
+                "facing=$facing mirrored=$mirrored rotation=$rotationDegrees " +
+                "exif=${com.vayunmathur.camera.domain.CaptureRotation.exifOrientation(
+                    rotationDegrees, mirrored, pixelsAlreadyMirrored = false,
+                )}",
+        )
         return ResolvedStillParams(
             zoomRatio = preview.zoomRatio,
             cropRegion = preview.cropRegion,
@@ -217,9 +232,7 @@ object StillCapturePlanner {
             meteringActive = preview.meteringActive,
             flashResolution = resolution,
             requiresScreenFlash = resolution == FlashResolution.SCREEN,
-            jpegOrientationDegrees = jpegRotationDegrees(
-                snapshot.sensorOrientationDegrees, displayRotationDegrees, facing,
-            ),
+            jpegOrientationDegrees = rotationDegrees,
             mirrored = mirrored,
             manualExposureTimeNs = preview.manualExposureTimeNs,
             manualSensitivityIso = preview.manualSensitivityIso,

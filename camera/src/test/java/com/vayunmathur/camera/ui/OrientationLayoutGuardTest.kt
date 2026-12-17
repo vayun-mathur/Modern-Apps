@@ -62,6 +62,25 @@ class OrientationLayoutGuardTest {
     }
 
     @Test
+    fun stableIconRotationHoldsQuadrantAcrossBoundaryAndUnknown() {
+        // Icon 0 is the upright (display 0) quadrant: a 40/50 hold
+        // straddling the 45 boundary and unknown angles never flip it.
+        var icon = 0
+        for (angle in listOf(40, 50, -1, 42, 48)) {
+            icon = stableDeviceRotationForOrientation(angle, icon)!!
+            assertEquals(0, icon, "angle=$angle")
+        }
+        // Well inside the next quadrant it commits (icon 270 = display
+        // 90), and a straddle back across 45 holds it there.
+        icon = stableDeviceRotationForOrientation(55, icon)!!
+        assertEquals(270, icon)
+        icon = stableDeviceRotationForOrientation(40, icon)!!
+        assertEquals(270, icon)
+        icon = stableDeviceRotationForOrientation(-1, icon)!!
+        assertEquals(270, icon)
+    }
+
+    @Test
     fun viewfinderAddsNoRotationOnTopOfTheStreamTransform() {
         // Owner report 2026-12-05: rotating the phone must not rotate
         // the viewfinder again. The icons still follow the physical

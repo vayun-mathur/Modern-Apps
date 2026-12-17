@@ -86,8 +86,12 @@ internal fun CameraScreenEffects(
     DisposableEffect(Unit) {
         val listener = object : OrientationEventListener(context) {
             override fun onOrientationChanged(orientation: Int) {
-                // Unknown angle keeps the last rotation (helper returns null).
-                val iconRotation = deviceRotationForOrientation(orientation) ?: return
+                // Unknown angle keeps the last rotation (helper returns
+                // null); a boundary-straddling angle keeps the committed
+                // quadrant until the device is well inside the next one.
+                val iconRotation = stableDeviceRotationForOrientation(
+                    orientation, state.deviceRotation,
+                ) ?: return
                 state.deviceRotation = iconRotation
                 viewModel.setCaptureDisplayRotationDegrees(
                     com.vayunmathur.camera.domain.CaptureRotation

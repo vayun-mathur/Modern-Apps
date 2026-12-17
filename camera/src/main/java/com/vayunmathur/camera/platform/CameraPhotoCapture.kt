@@ -224,6 +224,10 @@ fun CameraViewModel.startBurst() {
         }
     }
 
+    // One shutter-time snapshot for the whole burst: every frame is
+    // planned with the quadrant the press started in.
+    val burstDisplayRotation = captureDisplayRotationSnapshot()
+
     fun shootNext(n: Int) {
         if (!burstActiveMutable.value || n > CameraViewModel.BURST_MAX) {
             finishBurst()
@@ -233,6 +237,7 @@ fun CameraViewModel.startBurst() {
         // selected format (AVIF via the processed encoder, JPEG/JPEG_R
         // as bytes) exactly like a plain single.
         session.capture(
+            displayRotationDegrees = burstDisplayRotation,
             mirrored = mirrorCaptures,
             jpegQuality = captureJpegQuality(),
             callback = object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
@@ -356,6 +361,7 @@ internal fun CameraViewModel.captureMotionPhoto() {
         session.ultraHdrSupportedJpegR,
     )
     session.capture(
+        displayRotationDegrees = captureDisplayRotationSnapshot(),
         mirrored = mirrored,
         ultraHdrRequested = ultraHdrRequested,
         jpegQuality = captureJpegQuality(),

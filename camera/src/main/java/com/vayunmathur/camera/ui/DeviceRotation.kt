@@ -32,6 +32,30 @@ internal fun deviceRotationForOrientation(orientation: Int): Int? = when {
 }
 
 /**
+ * The committed icon rotation after an `OrientationEventListener`
+ * angle, stabilised by
+ * [com.vayunmathur.camera.domain.CaptureRotation.stableDisplayRotationForOrientationAngle]:
+ * unknown angles keep [currentIconRotation] and a new quadrant
+ * commits only once the device is well inside it, so a
+ * boundary-straddling hold cannot flip the icons (or, through the
+ * inverse conversion, the capture quadrant) between preview and
+ * shutter. Icon and display rotations are mutual inverses under
+ * [com.vayunmathur.camera.domain.CaptureRotation.displayRotationDegrees],
+ * so the decision is made once, in display space.
+ */
+internal fun stableDeviceRotationForOrientation(
+    orientation: Int,
+    currentIconRotation: Int,
+): Int? {
+    val currentDisplay = com.vayunmathur.camera.domain.CaptureRotation
+        .displayRotationDegrees(currentIconRotation)
+    val stableDisplay = com.vayunmathur.camera.domain.CaptureRotation
+        .stableDisplayRotationForOrientationAngle(orientation, currentDisplay)
+        ?: return null
+    return com.vayunmathur.camera.domain.CaptureRotation.displayRotationDegrees(stableDisplay)
+}
+
+/**
  * Whether the capture controls (shutter row + mode/bottom rows) rearrange
  * side-by-side for [deviceRotation]. Always false: rotating the phone must
  * never move a control — the shutter stays centred at the bottom, the mode
