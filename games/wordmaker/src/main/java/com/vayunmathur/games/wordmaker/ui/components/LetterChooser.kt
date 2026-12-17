@@ -59,7 +59,6 @@ import com.vayunmathur.library.ui.IconBackspace
 import com.vayunmathur.library.ui.IconReturn
 import com.vayunmathur.library.ui.IconShuffle
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.animatedDp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -267,19 +266,13 @@ fun LetterChooser(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    // Drawn back-to-front in WHEEL_LAYERS_IN_DRAW_ORDER: circle background,
-                    // then the connection lines, then the letter tiles (their background
-                    // chips and glyphs). Lines stay visible in the gaps between tiles and
-                    // on the circle background, but never cross over a letter.
+                    // Drawn back-to-front in WHEEL_LAYERS_IN_DRAW_ORDER: the connection
+                    // lines, then the letter tiles (their background chips and glyphs).
+                    // No filled background is drawn behind the wheel, so the board
+                    // behind it shows through; lines stay visible in the gaps between
+                    // tiles, but never cross over a letter.
                     for (layer in WHEEL_LAYERS_IN_DRAW_ORDER) {
                         when (layer) {
-                            WheelLayer.CIRCLE_BACKGROUND ->
-                                Surface(
-                                    Modifier.fillMaxSize(0.9f),
-                                    CircleShape,
-                                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                                ) {}
-
                             WheelLayer.CONNECTION_LINES -> {
                                 val primaryColor = MaterialTheme.colorScheme.primary
                                 Canvas(modifier = Modifier.fillMaxSize()) {
