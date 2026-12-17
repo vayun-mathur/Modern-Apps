@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Deliberately does NOT declare com.vayunmathur.permission.SENSORS_OPTOUT
+         and declares NO other permissions (no INTERNET, no READ_LOGS, etc.).
+         On MAOS this standalone headless app is the sole holder of the
+         GrapheneOS Sensors (OTHER_SENSORS) permission for shake-to-report so
+         every other Modern App can opt out of Sensors completely. -->
+
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.General">
+
+        <!-- ExportedService: intentionally bindable by any foreground app without
+             a custom permission. Clients never receive raw sensor samples, timestamps
+             or orientation — only a single debounced empty MSG_SHAKE notification
+             when a firm shake pattern completes while bound. -->
+        <service
+            android:name=".service.RageshakeService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="com.vayunmathur.maos.action.RAGESHAKE_SERVICE" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

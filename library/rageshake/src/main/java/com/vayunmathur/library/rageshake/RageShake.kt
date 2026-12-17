@@ -1,11 +1,10 @@
 package com.vayunmathur.library.rageshake
 
-import com.vayunmathur.library.log.CrashCapture
-import com.vayunmathur.library.log.LogBuffer
-
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import com.vayunmathur.library.log.CrashCapture
+import com.vayunmathur.library.log.LogBuffer
 import java.io.File
 import java.io.OutputStream
 import java.text.SimpleDateFormat

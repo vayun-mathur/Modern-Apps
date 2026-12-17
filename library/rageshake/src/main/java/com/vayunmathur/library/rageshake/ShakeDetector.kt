@@ -73,22 +73,35 @@ class ShakePatternDetector {
 }
 
 /**
- * Accelerometer binding for [ShakePatternDetector]. Registration is explicit
- * ([start]/[stop]) so the host (the shared activity shell in `:library:ui`)
- * only samples while resumed; a device with no accelerometer makes [start]
- * return false and shake reporting simply never triggers.
+ * Shake-gesture binding for [ShakePatternDetector].
+ *
+ * Registration is explicit ([start]/[stop]) so the host (the shared activity
+ * shell in `:library:ui`) only listens while resumed. On MAOS, where apps opt
+ * out of GrapheneOS's `OTHER_SENSORS` permission, [start] binds to the
+ * preinstalled headless rageshake system app via [SystemRageshakeClient] and
+ * never touches [SensorManager]. On non-MAOS devices where that system service
+ * is absent, it falls back to the local accelerometer; a device with no
+ * accelerometer makes [start] return false and shake reporting simply never
+ * triggers.
  */
 class ShakeSensor(
     context: Context,
     private val onShake: () -> Unit,
 ) : SensorEventListener {
-    private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+    private val appContext = context.applicationContext
+    private val sensorManager = appContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+    private val systemClient = SystemRageshakeClient(appContext, onShake)
     private val detector = ShakePatternDetector()
+    private var usingSystemService = false
     private var registered = false
 
-    /** Start sampling. False when the device has no accelerometer. */
+    /** Start listening (system service on MAOS, else local accelerometer). */
     fun start(): Boolean {
-        if (registered) return true
+        if (usingSystemService || registered) return true
+        if (systemClient.start()) {
+            usingSystemService = true
+            return true
+        }
         val manager = sensorManager ?: return false
         val accelerometer = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return false
         registered = manager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME)
@@ -96,8 +109,12 @@ class ShakeSensor(
         return registered
     }
 
-    /** Stop sampling and drop any half-finished pattern. */
+    /** Stop listening and drop any half-finished pattern. */
     fun stop() {
+        if (usingSystemService) {
+            usingSystemService = false
+            systemClient.stop()
+        }
         if (!registered) return
         registered = false
         sensorManager?.unregisterListener(this)
@@ -105,7 +122,7 @@ class ShakeSensor(
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        if (event.values.size < 3) return
+        if (event.values.size < ACCELEROMETER_AXES) return
         val nowMillis = System.currentTimeMillis()
         if (detector.onSample(event.values[0], event.values[1], event.values[2], nowMillis)) {
             onShake()
@@ -116,4 +133,8 @@ class ShakeSensor(
         sensor: Sensor?,
         accuracy: Int,
     ) = Unit
+
+    private companion object {
+        const val ACCELEROMETER_AXES = 3
+    }
 }

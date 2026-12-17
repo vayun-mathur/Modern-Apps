@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- STRING SCREENSHOT EXCEPTION: headless system service with no UI; manifest app label only -->
+    <string name="app_name">Rageshake</string>
+</resources>

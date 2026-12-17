@@ -1,19 +1,18 @@
 package com.vayunmathur.library.rageshake
 
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.util.zip.ZipInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipInputStream
 
 class RageShakeTest {
-
     @Test
     fun shakeRequiresThreeSpacedJolts() {
         val detector = ShakePatternDetector()
-        val jolt = SensorManagerGravity * 3f
+        val jolt = SENSOR_MANAGER_GRAVITY * 3f
         assertFalse(detector.onSample(jolt, 0f, 0f, 0L))
         // An immediate re-crossing is the same swing, not a second jolt.
         assertFalse(detector.onSample(jolt, 0f, 0f, 50L))
@@ -24,8 +23,8 @@ class RageShakeTest {
     @Test
     fun shakeIgnoresRestingAndSlowJolts() {
         val detector = ShakePatternDetector()
-        assertFalse(detector.onSample(0f, 0f, SensorManagerGravity, 0L))
-        val jolt = SensorManagerGravity * 3f
+        assertFalse(detector.onSample(0f, 0f, SENSOR_MANAGER_GRAVITY, 0L))
+        val jolt = SENSOR_MANAGER_GRAVITY * 3f
         assertFalse(detector.onSample(jolt, 0f, 0f, 0L))
         // Second jolt falls outside the window: the pattern restarts.
         assertFalse(detector.onSample(jolt, 0f, 0f, 5_000L))
@@ -35,7 +34,7 @@ class RageShakeTest {
     @Test
     fun shakeCooldownSuppressesImmediateRetrigger() {
         val detector = ShakePatternDetector()
-        val jolt = SensorManagerGravity * 3f
+        val jolt = SENSOR_MANAGER_GRAVITY * 3f
         detector.onSample(jolt, 0f, 0f, 0L)
         detector.onSample(jolt, 0f, 0f, 300L)
         assertTrue(detector.onSample(jolt, 0f, 0f, 600L))
@@ -67,6 +66,6 @@ class RageShakeTest {
     }
 
     private companion object {
-        const val SensorManagerGravity = 9.80665f
+        const val SENSOR_MANAGER_GRAVITY = 9.80665f
     }
 }
