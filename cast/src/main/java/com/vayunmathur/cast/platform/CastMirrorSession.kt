@@ -133,8 +133,8 @@ private suspend fun CastController.chooseSessionCodec(
 ): CodecOutcome {
     // The codec comes first, because everything else is chosen against it: the frame size fits
     // *that* codec's envelope on the TV, and the bitrate is that codec's efficiency applied to
-    // the H.264 reference. There is no H.264 fallback behind this - a phone or a TV without one
-    // of the two hardware codecs is told which were missing and mirroring stops here.
+    // the H.264 reference. H.264 itself is the last resort behind AV1 and H.265 - a phone or a
+    // TV offering none of the three is told which were missing and mirroring stops here.
     val (screenWidth, screenHeight) = MirrorGeometry.screenSize(appContext)
     // Mirroring encodes the phone's screen, so the codec is chosen for that size. A desktop
     // is composed at the TV's panel resolution, so choose the codec for the TV's largest

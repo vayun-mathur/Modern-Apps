@@ -32,9 +32,12 @@ class EncoderBackedTest {
     @After fun reset() = FakeEncoders.reset()
 
     @Test
-    fun `support reports both codecs in preference order with envelopes`() {
+    fun `support reports every codec in preference order with envelopes`() {
         val codecs = EncoderSupport.videoCodecs(1280, 720)
-        assertEquals(listOf(VideoCodec.Av1, VideoCodec.Hevc), codecs.map { it.codec })
+        assertEquals(
+            listOf(VideoCodec.Av1, VideoCodec.Hevc, VideoCodec.H264),
+            codecs.map { it.codec },
+        )
         val hevc = codecs.first { it.codec == VideoCodec.Hevc }
         assertEquals(3840, hevc.maxWidth)
         assertEquals(2160, hevc.maxHeight)

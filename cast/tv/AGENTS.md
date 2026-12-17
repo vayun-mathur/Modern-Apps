@@ -21,7 +21,7 @@ _Install: ./install cast/tv (dev by default)._
 **Entry points + reading order:** `MainActivity.kt` → `service/ReceiverService.kt` → `platform/ReceiverController.kt` → `platform/ReceiverMediaLoop.kt` → `platform/ContentPlayer.kt`.
 **Gotchas:**
 - TV-only: no edge-to-edge phone chrome, D-pad focus matters, no touch assumptions
-- Decoder capabilities feed back to the sender's codec negotiation — receiver bugs surface as sender quality drops
+- Decoder capabilities feed back to the sender's codec negotiation — receiver bugs surface as sender quality drops; AV1/H.265 advertisement requires a hardware decoder, while H.264 (the sender's last-resort fallback) may be advertised from the software AVC decoder when no hardware H.264 decoder exists, so a TV with no AV1/H.265 hardware still gets a session
 - Pairing store persists trust with `android:allowBackup="false"` and `data_extraction_rules.xml` exclusions; clearing it force-drops all senders
 - The advertiser re-registers when the default network changes and notifies `ReceiverController` to refresh network/blocked UI state; `stop()` closes the control, server, and UDP media sockets and cancels jobs without blocking the main thread, while `endMediaSuspending()` and `startStreaming()` join prior media teardown under `NonCancellable` before starting new decoders; peer-supplied `StreamConfig`, `VideoCodecConfig`, `ContentSession`, and `PlayMedia` inputs are bounds-checked before reaching codecs, surfaces, or HTTPS proxy requests; the playout queue holds at most 90 frames and the media loop drains up to 64 datagrams per tick
 

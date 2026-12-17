@@ -385,6 +385,9 @@ object MirrorGeometry {
     private fun efficiencyFactor(codec: VideoCodec): Double = when (codec) {
         VideoCodec.Hevc -> HEVC_EFFICIENCY
         VideoCodec.Av1 -> AV1_EFFICIENCY
+        // The reference itself: an H.264 session spends the full measured rate, which is the
+        // price of reaching a television with no H.265 or AV1 decoder at all.
+        VideoCodec.H264 -> 1.0
     }
 
     private fun bitRateFor(

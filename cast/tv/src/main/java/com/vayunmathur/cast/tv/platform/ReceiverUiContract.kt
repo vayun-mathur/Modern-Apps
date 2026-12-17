@@ -74,7 +74,7 @@ sealed interface ReceiverPhase {
 
 /** The failures worth distinguishing, because each has a different answer. */
 enum class ReceiverFailure {
-    /** No hardware H.265 or AV1 decoder. Nothing about the phone or the network will help. */
+    /** No usable video decoder, H.264 included. Nothing about the phone or the network will help. */
     NoDecoder,
 
     /**

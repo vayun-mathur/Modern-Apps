@@ -155,12 +155,34 @@ class HandshakeTest {
             )
             .toString(Charsets.UTF_8)
         assertTrue(body.contains("\"videoCodec\":\"H265\""), body)
+
+        // The fallback codec's name is pinned the same way: a receiver that advertised H.264 and
+        // a sender that chose it have to agree on this string, or the session it exists to save
+        // decodes to null at the television.
+        val h264Body = ControlCodec()
+            .encode(
+                StreamConfig(
+                    width = 1920,
+                    height = 1080,
+                    frameRate = 30f,
+                    bitRate = 12_000_000,
+                    audio = false,
+                    video = true,
+                    audioSsrc = 1,
+                    videoSsrc = 50_001,
+                    videoCodec = VideoCodec.H264,
+                ),
+            )
+            .toString(Charsets.UTF_8)
+        assertTrue(h264Body.contains("\"videoCodec\":\"H264\""), h264Body)
     }
 
     @Test
     fun `a TV that can decode nothing advertises an empty list rather than a guess`() {
-        // The deleted FALLBACK_LIMITS. Guessing "1080p30 H.264" was defensible while H.264 was
-        // universal; it would now be a fabrication, and the phone has to be able to see the absence.
+        // The deleted FALLBACK_LIMITS. Guessing "1080p30 H.264" at a receiver that enumerated
+        // nothing would be a fabrication even now H.264 is back as a negotiated fallback - it
+        // may be an older build that cannot name the codec - and the phone has to be able to
+        // see the absence.
         val empty = DecoderLimits()
         assertTrue(empty.videoCodecs.isEmpty())
         assertNull(empty.forCodec(VideoCodec.Av1))

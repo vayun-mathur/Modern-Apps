@@ -23,8 +23,8 @@ sealed interface CodecSelection {
     /**
      * Nothing fitted, with both offers named so the failure can say *which* end was short.
      *
-     * An empty [senderOffered] is a phone with no hardware encoder for either codec; an empty
-     * [receiverOffered] is a TV with no hardware decoder for either. Two non-empty lists with nothing
+     * An empty [senderOffered] is a phone with no hardware encoder for any codec; an empty
+     * [receiverOffered] is a TV with no decoder for any. Two non-empty lists with nothing
      * in common is a third thing again, and all three read differently to a user - so the lists are
      * carried rather than collapsed into one reason here.
      *
@@ -51,14 +51,21 @@ sealed interface CodecSelection {
 object CodecNegotiation {
 
     /**
-     * AV1 first.
+     * AV1 first, H.264 last.
      *
-     * It reaches the same quality at roughly half H.264's bitrate against H.265's ~0.6, and on a link
-     * that answered 24 Mbit/s with 8.5% packet loss the bitrate is the constraint that matters. It is
-     * also the codec with the unknowns, which is the argument for preferring it as soon as both ends
-     * claim it: the first session is the experiment, and there is a persisted demotion behind it.
+     * AV1 reaches the same quality at roughly half H.264's bitrate against H.265's ~0.6, and on a
+     * link that answered 24 Mbit/s with 8.5% packet loss the bitrate is the constraint that
+     * matters. It is also the codec with the unknowns, which is the argument for preferring it as
+     * soon as both ends claim it: the first session is the experiment, and there is a persisted
+     * demotion behind it.
+     *
+     * H.264 sits behind both, so a television that can decode either of them is never silently
+     * downgraded to it. It exists for the television that can decode neither - cheap Google TV
+     * hardware with no H.265 or AV1 decoder - where the choice is H.264 at a higher bitrate or
+     * no session at all. Both ends still have to offer it: the sender intersects this list with
+     * what the receiver actually advertised, never with an assumption about a silent peer.
      */
-    val PREFERENCE: List<VideoCodec> = listOf(VideoCodec.Av1, VideoCodec.Hevc)
+    val PREFERENCE: List<VideoCodec> = listOf(VideoCodec.Av1, VideoCodec.Hevc, VideoCodec.H264)
 
     /**
      * The best codec both ends can do at [width] x [height] and [frameRate].

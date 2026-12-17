@@ -155,7 +155,7 @@ class FeatureGapE2eTest {
         const val READY_TITLE = "Ready to receive"
         const val PAIR_TITLE = "Enter this code on your phone"
         const val STREAM_FAILED = "Stream stopped"
-        const val NO_DECODER = "No H.265 or AV1 video decoder"
+        const val NO_DECODER = "No H.264, H.265 or AV1 video decoder"
         const val CONNECTED_PREFIX = "Connected to"
         const val RECEIVING_PREFIX = "Receiving from"
         const val HOWTO_STEP1 = "Open Cast on the same Wi-Fi"

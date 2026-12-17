@@ -7,6 +7,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private fun addDecoderForTest(name: String, mime: String, size: Pair<Int, Int>, hardware: Boolean) {
@@ -57,6 +58,7 @@ class PlayersDeepTest {
         }
         assertEquals("fake.hevc.decoder", VideoDecoder.decoderName(VideoCodec.Hevc))
         assertEquals("fake.av1.decoder", VideoDecoder.decoderName(VideoCodec.Av1))
+        assertEquals("fake.avc.decoder", VideoDecoder.decoderName(VideoCodec.H264))
         assertEquals(listOf(com.vayunmathur.cast.protocol.AudioCodec.Opus), AudioPlayer.limits())
         assertEquals("fake.opus.decoder", AudioPlayer.decoderName())
     }
@@ -119,6 +121,20 @@ class PlayersDeepTest {
         val limits = VideoDecoder.limits()
         val hevc = limits.videoCodecs.single { it.codec == VideoCodec.Hevc }
         assertEquals(3840, hevc.maxWidth)
+        FakeDecoders.reset()
+    }
+
+    @Test fun softwareAvcDecoderIsTheH264FallbackButNotAnAv1OrHevcOne() {
+        // A TV with no H.265/AV1 hardware and only the platform's software AVC decoder:
+        // H.264 must still be advertised (it is the fallback that keeps such a TV usable),
+        // while a software AV1/HEVC decoder must not be - its envelope is not a promise.
+        org.robolectric.shadows.ShadowMediaCodecList.reset()
+        addDecoderForTest("fake.avc.software", VideoCodec.H264.mimeType, 1920 to 1080, hardware = false)
+        addDecoderForTest("fake.hevc.software", VideoCodec.Hevc.mimeType, 3840 to 2160, hardware = false)
+        assertEquals("fake.avc.software", VideoDecoder.decoderName(VideoCodec.H264))
+        assertNull(VideoDecoder.decoderName(VideoCodec.Hevc))
+        val limits = VideoDecoder.limits()
+        assertEquals(listOf(VideoCodec.H264), limits.videoCodecs.map { it.codec })
         FakeDecoders.reset()
     }
 

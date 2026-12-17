@@ -86,6 +86,10 @@ class MirrorGeometryTest {
         val av1 = MirrorGeometry.forContent(1920, 1080, chosen(codec = VideoCodec.Av1))
         val hevc = MirrorGeometry.forContent(1920, 1080, chosen(codec = VideoCodec.Hevc))
         assertTrue(av1.bitRate < hevc.bitRate, "AV1 ${av1.bitRate} should be below HEVC ${hevc.bitRate}")
+        // H.264 is the reference the other two are discounted from: the fallback spends the
+        // full rate, which is the price of reaching a TV with no AV1 or H.265 decoder.
+        val h264 = MirrorGeometry.forContent(1920, 1080, chosen(codec = VideoCodec.H264))
+        assertTrue(hevc.bitRate < h264.bitRate, "HEVC ${hevc.bitRate} should be below H.264 ${h264.bitRate}")
     }
 
     @Test

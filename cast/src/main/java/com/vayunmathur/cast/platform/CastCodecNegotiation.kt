@@ -18,8 +18,8 @@ private const val TAG = "CastController"
  * The codec a session will use, or why it will not run.
  *
  * A two-case result rather than a nullable codec, because the refusal carries a sentence the user has
- * to read: with no H.264 fallback, "this phone cannot encode H.265 or AV1" is the whole answer and
- * there is nothing else to try.
+ * to read: once AV1, H.265 and the H.264 fallback have all been intersected against what the TV
+ * advertised, a refusal is the whole answer and there is nothing else to try.
  */
 internal sealed interface CodecOutcome {
 
@@ -79,8 +79,9 @@ internal suspend fun chooseCodec(
 /**
  * Which end was short, named.
  *
- * The reason there is no H.264 fallback is the reason this has to be specific: "mirroring failed"
- * would leave a user with a device that will never work and no way to find out why. The demotion
+ * A refusal only arrives after the H.264 fallback has been tried too, which is the reason this
+ * has to be specific: "mirroring failed" would leave a user with a device that will never work
+ * and no way to find out why. The demotion
  * case gets its own sentence for the same reason - the two ends *do* share a codec there, and a
  * message built from the offers alone would deny it.
  */

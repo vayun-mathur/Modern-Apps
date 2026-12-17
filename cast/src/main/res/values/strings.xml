@@ -87,8 +87,8 @@
     <string name="cast_mirror_receiver_gone">The TV stopped accepting the stream</string>
     <!-- Error naming the missing phone encoder; {codec} = codec name such as H.265 or AV1, kept literal. -->
     <string name="cast_mirror_phone_no_codec">No hardware <xliff:g id="codec" example="H.265">%1$s</xliff:g> encoder on this device</string>
-    <!-- Error naming the missing TV decoder; {codec} = codec name such as H.265 or AV1, kept literal. -->
-    <string name="cast_mirror_tv_no_codec">This TV has no hardware <xliff:g id="codec" example="AV1">%1$s</xliff:g> decoder</string>
+    <!-- Error naming the missing TV decoder; {codec} = codec names such as AV1, H.265 or H.264, kept literal. -->
+    <string name="cast_mirror_tv_no_codec">This TV has no <xliff:g id="codec" example="AV1">%1$s</xliff:g> decoder</string>
     <!-- Error when phone and TV share no video codec; {device_codecs} = phone codecs, {tv_codecs} = TV codecs, kept literal. -->
     <string name="cast_mirror_no_common_codec">No shared video codec (device: <xliff:g id="device_codecs" example="H.264, H.265">%1$s</xliff:g>, TV: <xliff:g id="tv_codecs" example="AV1">%2$s</xliff:g>)</string>
     <!-- Error after a codec failed on this TV; {codec} = codec name. Re-pair = pair with the TV again to retry it. -->

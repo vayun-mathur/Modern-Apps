@@ -63,6 +63,53 @@ class CodecNegotiationTest {
     }
 
     @Test
+    fun `H264 is chosen when the TV can decode neither AV1 nor H265`() {
+        // The reported television: no H.265 or AV1 hardware decoder, H.264 only. That is a
+        // session, not a refusal - at H.264's higher bitrate, which `MirrorGeometry` prices in.
+        val chosen = assertIs<CodecSelection.Chosen>(
+            choose(
+                sender = listOf(
+                    limits(VideoCodec.Av1),
+                    limits(VideoCodec.Hevc),
+                    limits(VideoCodec.H264),
+                ),
+                receiver = listOf(limits(VideoCodec.H264)),
+            ),
+        )
+        assertEquals(VideoCodec.H264, chosen.codec)
+    }
+
+    @Test
+    fun `H264 is not chosen when AV1 or H265 is shared`() {
+        // No silent downgrade: with every codec on both ends the preference still lands on AV1,
+        // and with AV1 demoted it lands on H.265, never dropping past it to H.264.
+        val all = listOf(limits(VideoCodec.Av1), limits(VideoCodec.Hevc), limits(VideoCodec.H264))
+        assertEquals(VideoCodec.Av1, assertIs<CodecSelection.Chosen>(choose(all, all)).codec)
+        assertEquals(
+            VideoCodec.Hevc,
+            assertIs<CodecSelection.Chosen>(choose(all, all, demoted = setOf(VideoCodec.Av1))).codec,
+        )
+        assertEquals(
+            VideoCodec.H264,
+            assertIs<CodecSelection.Chosen>(
+                choose(all, all, demoted = setOf(VideoCodec.Av1, VideoCodec.Hevc)),
+            ).codec,
+        )
+    }
+
+    @Test
+    fun `a TV that advertised nothing is not assumed to decode H264`() {
+        // The fallback is capability-driven, not a guess: an empty advertisement may be an older
+        // receiver that cannot even name H.264 on the wire, so it is refused by name instead of
+        // being sent a codec it never offered to decode.
+        val none = assertIs<CodecSelection.None>(
+            choose(sender = listOf(limits(VideoCodec.H264)), receiver = emptyList()),
+        )
+        assertEquals(listOf(VideoCodec.H264), none.senderOffered)
+        assertEquals(emptyList<VideoCodec>(), none.receiverOffered)
+    }
+
+    @Test
     fun `the receiver's envelope is what comes back, and the ceiling is the tighter of the two`() {
         // Load-bearing: the frame size and the frame rate are both taken from the receiver's envelope,
         // and taking the phone's instead would send a TV more than it said it could decode. The bitrate
@@ -100,7 +147,7 @@ class CodecNegotiationTest {
 
     @Test
     fun `a phone with no hardware encoder refuses, and says so was the phone`() {
-        // No H.264 to fall back to, so this is a terminal answer - which is why the two lists are
+        // Not even H.264 to fall back to, so this is a terminal answer - which is why the two lists are
         // carried out: an empty sender list is a different sentence from an empty receiver one.
         val none = assertIs<CodecSelection.None>(choose(emptyList(), bothCodecs))
         assertEquals(emptyList<VideoCodec>(), none.senderOffered)

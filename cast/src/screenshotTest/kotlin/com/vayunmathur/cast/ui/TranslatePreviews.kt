@@ -373,7 +373,7 @@ class TranslatePreviews {
                     connectedDevice = LivingRoomTv,
                     connection = CastConnection.Connected,
                     mirrorPhase = MirrorPhase.Failed,
-                    failure = stringResource(R.string.cast_mirror_phone_no_codec, "H.265 or AV1"),
+                    failure = stringResource(R.string.cast_mirror_phone_no_codec, "AV1, H.265 or H.264"),
                 ),
                 actions = CastActions.Noop,
             )
@@ -391,7 +391,7 @@ class TranslatePreviews {
                     connectedDevice = LivingRoomTv,
                     connection = CastConnection.Connected,
                     mirrorPhase = MirrorPhase.Failed,
-                    failure = stringResource(R.string.cast_mirror_tv_no_codec, "H.265 or AV1"),
+                    failure = stringResource(R.string.cast_mirror_tv_no_codec, "AV1, H.265 or H.264"),
                 ),
                 actions = CastActions.Noop,
             )

@@ -18,14 +18,14 @@ private const val TAG = "VideoDecoder"
 private const val TIMEOUT_US = 10_000L
 
 /**
- * H.265 or AV1 access units in, pixels on a `Surface` out.
+ * H.264, H.265 or AV1 access units in, pixels on a `Surface` out.
  *
  * The mirror of `:cast`'s `VideoEncoder`, and its `KEY_LOW_LATENCY` twin: without it a decoder is
  * entitled to buffer several frames before emitting the first, which for mirroring shows up as a
  * screen that lags the phone by a visible fraction of a second for no reason.
  *
- * **Where the codec configuration comes from depends on the codec.** For H.265 it is in-band, at the
- * front of the first key frame, exactly as H.264's SPS/PPS were - the sender caches the codec-config
+ * **Where the codec configuration comes from depends on the codec.** For H.265 and H.264 it is
+ * in-band, at the front of the first key frame - the sender caches the codec-config
  * buffer and prepends it, so nothing has to be passed to [start]. AV1's sequence header is not
  * expressible that way: `MediaCodec` wants it as `csd-0` at configure time, which is *before* any frame
  * has arrived, so it comes over the control channel and is handed in here instead. A decoder handed a
@@ -59,7 +59,7 @@ class VideoDecoder(private val surface: Surface, private val codec: VideoCodec) 
     fun start(width: Int, height: Int, codecConfig: ByteArray? = null): Boolean {
         val name = decoderName(codec)
         if (name == null) {
-            Log.status(TAG, "no hardware ${codec.mimeType} decoder on this TV")
+            Log.status(TAG, "no usable ${codec.mimeType} decoder on this TV")
             return false
         }
         return try {
@@ -187,7 +187,7 @@ class VideoDecoder(private val surface: Surface, private val codec: VideoCodec) 
         mediaCodec = null
     }
 
-    /** Stateless decoder discovery: the hardware decoders this TV can advertise to a sender. */
+    /** Stateless decoder discovery: the decoders this TV can advertise to a sender. */
     companion object {
 
         /** Bit rate per Mbit/s, for the human-readable line in `limits`. */
@@ -202,16 +202,19 @@ class VideoDecoder(private val surface: Surface, private val codec: VideoCodec) 
          * apply here: a TV that reports 4K gets 4K-shaped frames, subject to what the phone can
          * encode.
          *
-         * **One entry per codec, and no fallback.** Guessing "1080p30 H.264" was defensible while
-         * H.264 was universal; with H.264 gone it would be a fabrication - so a TV that can enumerate
-         * nothing advertises an empty list and the phone refuses with a named failure. Every codec
-         * listed is logged with the decoder it came from, because "which codec was chosen, and why" is
-         * a question that can only be answered on hardware and only from these two log lines.
+         * **One entry per codec, each one probed rather than assumed.** H.264 is advertised only
+         * when this TV actually enumerated an H.264 decoder - which, as the fallback of last
+         * resort, it may do in software (see [decoderName]). A TV that can enumerate nothing
+         * advertises an empty list and the phone refuses with a named failure, rather than the
+         * sender guessing "1080p30 H.264" at a receiver that never said it could take it. Every
+         * codec listed is logged with the decoder it came from, because "which codec was chosen,
+         * and why" is a question that can only be answered on hardware and only from these two
+         * log lines.
          */
         fun limits(): DecoderLimits = DecoderLimits(
             videoCodecs = CodecNegotiation.PREFERENCE.mapNotNull { codec ->
                 val name = decoderName(codec) ?: run {
-                    Log.status(TAG, "no hardware decoder for ${codec.label} (${codec.mimeType})")
+                    Log.status(TAG, "no usable decoder for ${codec.label} (${codec.mimeType})")
                     return@mapNotNull null
                 }
                 val video = runCatching {
@@ -236,35 +239,50 @@ class VideoDecoder(private val surface: Surface, private val codec: VideoCodec) 
                     TAG,
                     "advertising ${codec.label} up to ${advertised.maxWidth}x" +
                         "${advertised.maxHeight} @ ${advertised.maxFrameRate}fps, " +
-                        "${advertised.maxBitRate / MICROS_PER_UNIT} Mbit/s from $name (hardware)",
+                        "${advertised.maxBitRate / MICROS_PER_UNIT} Mbit/s from $name",
                 )
                 advertised
             },
         )
 
         /**
-         * The hardware decoder for [codec], or null.
+         * The decoder for [codec], or null.
          *
-         * **Hardware is required rather than preferred, and the platform's list order is not trusted.**
-         * This used to take the first match and justify it with "the platform lists hardware first",
-         * which held only because every device has a hardware H.264 decoder. On a Google TV box AV1
-         * arrives as `c2.android.av1.decoder` - a software codec that publishes a large envelope - and
-         * an ordering assumption would advertise that envelope to a phone that then believes it.
-         * `REGULAR_CODECS` so the list matches what an ordinary app may instantiate, and the largest
-         * advertised frame wins among the survivors.
+         * **Hardware is required rather than preferred for AV1 and H.265, and the platform's list
+         * order is not trusted.** This used to take the first match and justify it with "the
+         * platform lists hardware first", which held only because every device has a hardware
+         * H.264 decoder. On a Google TV box AV1 arrives as `c2.android.av1.decoder` - a software
+         * codec that publishes a large envelope - and an ordering assumption would advertise
+         * that envelope to a phone that then believes it.
+         *
+         * **H.264 is the one exception, because it is the fallback of last resort.** A hardware
+         * H.264 decoder still wins when there is one; only when there is none may the platform's
+         * software AVC decoder be named, so a television with no H.265 or AV1 hardware - the
+         * device this fallback exists for - can still be mirrored to instead of refused. Its
+         * advertised envelope is its own, so the sender fits the frame to what it claimed.
+         *
+         * `REGULAR_CODECS` so the list matches what an ordinary app may instantiate, and the
+         * largest advertised frame wins among the survivors.
          */
         fun decoderName(codec: VideoCodec): String? {
             val codecs = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
-            return codecs.filter { info ->
+            val candidates = codecs.filter { info ->
                 !info.isEncoder &&
-                    info.isHardwareAccelerated &&
-                    !info.isSoftwareOnly &&
                     info.supportedTypes.any { it.equals(codec.mimeType, ignoreCase = true) } &&
                     runCatching {
                         info.getCapabilitiesForType(codec.mimeType).videoCapabilities != null
                     }.onFailure { Log.debug(TAG, "could not inspect capabilities for ${info.name}", it) }
                         .getOrDefault(false)
-            }.maxByOrNull { info -> info.advertisedArea(codec) }?.name
+            }
+            val hardware = candidates.filter { info ->
+                info.isHardwareAccelerated && !info.isSoftwareOnly
+            }
+            val pool = if (hardware.isNotEmpty() || codec != VideoCodec.H264) {
+                hardware
+            } else {
+                candidates
+            }
+            return pool.maxByOrNull { info -> info.advertisedArea(codec) }?.name
         }
 
         private fun MediaCodecInfo.advertisedArea(codec: VideoCodec): Long = runCatching {

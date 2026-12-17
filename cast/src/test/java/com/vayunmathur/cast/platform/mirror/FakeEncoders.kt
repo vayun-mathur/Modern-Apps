@@ -23,6 +23,7 @@ object FakeEncoders {
         ShadowMediaCodecList.reset()
         addVideo("fake.hevc.encoder", VideoCodec.Hevc.mimeType, hevcSize)
         addVideo("fake.av1.encoder", VideoCodec.Av1.mimeType, av1Size)
+        addVideo("fake.avc.encoder", VideoCodec.H264.mimeType, av1Size)
         if (opus) addAudio("fake.opus.encoder")
     }
 

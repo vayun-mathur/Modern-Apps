@@ -28,8 +28,8 @@
     <!-- ReceiverService notification text during screen mirroring; {device_name} = source phone name, receiving = showing its mirrored screen. -->
     <!-- STRING SCREENSHOT EXCEPTION: ReceiverService foreground notification text during mirroring, never rendered in Compose UI -->
     <string name="tv_mirroring">Receiving from <xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g></string>
-    <!-- FailedScreen error when no suitable video codec exists; decoder = H.265/AV1 hardware video decoder, not a cipher decoder. -->
-    <string name="tv_no_decoder">No H.265 or AV1 video decoder</string>
+    <!-- FailedScreen error when no suitable video codec exists; decoder = H.264/H.265/AV1 video decoder, not a cipher decoder. -->
+    <string name="tv_no_decoder">No H.264, H.265 or AV1 video decoder</string>
     <!-- FailedScreen error when no Opus audio codec exists; decoder = Opus audio decoder for the mirrored/cast audio stream. -->
     <string name="tv_no_audio_decoder">No Opus audio decoder</string>
     <!-- FailedScreen error when the phone sent no video configuration; missing video settings = codec config, try again = retry from phone. -->

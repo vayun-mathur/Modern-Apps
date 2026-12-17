@@ -19,6 +19,7 @@ object FakeDecoders {
         ShadowMediaCodecList.reset()
         addVideo("fake.hevc.decoder", VideoCodec.Hevc.mimeType, 3840 to 2160)
         addVideo("fake.av1.decoder", VideoCodec.Av1.mimeType, 1920 to 1080)
+        addVideo("fake.avc.decoder", VideoCodec.H264.mimeType, 1920 to 1080)
         addAudio("fake.opus.decoder")
     }
 

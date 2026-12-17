@@ -11,7 +11,7 @@
 
 ## Overview
 **Purpose:** Pure-Kotlin cast wire protocol shared by the `cast/` sender and `cast/tv` receiver — pairing, E2EE handshake, control framing, RTP media. No Android, no UI.
-**Covers:** Pairing + handshake messages, ephemeral-TLS key schedule, secret sealing, control framing + frame assembly, streaming sessions + receiver sessions, RTP packetize/depacketize + RTCP, media proxy, codec negotiation, stream multiplexing.
+**Covers:** Pairing + handshake messages, ephemeral-TLS key schedule, secret sealing, control framing + frame assembly, streaming sessions + receiver sessions, RTP packetize/depacketize + RTCP, media proxy, codec negotiation (receiver-advertised limits intersected in AV1 → H.265 → H.264 preference order; H.264 is sent only to a receiver that advertised it), stream multiplexing.
 **Entry points + reading order:** `Pairing.kt` → `HandshakeMessages.kt` → `KeySchedule.kt` → `StreamingSession.kt` → `RtpPacketizer.kt`/`RtpDepacketizer.kt`.
 **Gotchas:**
 - Sender and receiver must upgrade in lockstep — wire changes touch `cast/` + `cast/tv` together

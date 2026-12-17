@@ -65,8 +65,15 @@ import kotlinx.serialization.json.Json
  * mode per resolution, so the distinction had nowhere to show; now that every native mode is
  * offered and the receiver switches its panel to match the stream, the rate has to survive the
  * trip exactly or the mode it names cannot be found again on the other side.
+ *
+ * 10 restores H.264 as the last-resort video codec. [VideoCodec] gains a value an older build's
+ * decoder cannot parse - an unknown enum collapses the whole `TV_IDENTITY` to null, before the
+ * version inside it can even be read - so this cannot ride in as an additive field on version 9.
+ * The bump is the honest signal, and the mDNS `pv` check refuses the mix before a socket opens.
+ * A new sender still only ever sends H.264 to a receiver that advertised it, so the fallback is
+ * capability-driven rather than a guess about what a silent peer might accept.
  */
-const val PROTOCOL_VERSION = 9
+const val PROTOCOL_VERSION = 10
 
 /** The mDNS service type the TV registers and the phone browses for. */
 const val MACAST_SERVICE_TYPE = "_macast._tcp"
@@ -202,9 +209,11 @@ data class DisplayMode(
  * whatever size fits and let the TV pad it.
  *
  * **One envelope per codec, and no flat AVC-shaped fields.** Those four numbers were
- * `getCapabilitiesForType(AVC)` output; with AVC gone they would be a lie, and an H.265 decoder's
- * ceiling is not an AV1 decoder's. An empty list is a receiver that could enumerate no hardware
- * decoder at all, and the phone refuses with a named failure rather than guessing.
+ * `getCapabilitiesForType(AVC)` output for the one codec there was; an H.265 decoder's ceiling
+ * is not an AV1 decoder's, and neither is an H.264 decoder's. An empty list is a receiver that
+ * could enumerate no decoder at all, and the phone refuses with a named failure rather than
+ * guessing - in particular it does not assume H.264, because a receiver that advertised nothing
+ * may be an older build that cannot even name that codec on the wire.
  */
 @Serializable
 data class DecoderLimits(
@@ -253,10 +262,13 @@ enum class AudioCodec(val mimeType: String, val label: String) {
  * The video codecs this protocol carries, in no particular order - [CodecNegotiation] holds the
  * preference.
  *
- * **H.264 is deliberately absent.** H.265 and AV1 reach the same quality at roughly half the
- * bitrate, and on a link that answered 24 Mbit/s with 8.5% packet loss the codec is what buys back
- * the headroom. A device with neither hardware codec refuses to mirror and says which were missing,
- * rather than falling back to the thing that caused the problem.
+ * **H.264 is the fallback, never the preference.** H.265 and AV1 reach the same quality at
+ * roughly half the bitrate, and on a link that answered 24 Mbit/s with 8.5% packet loss the
+ * codec is what buys back the headroom - so H.264 is tried only when neither of the other two
+ * is shared by both ends. What it buys is reach: a television with no H.265 or AV1 hardware
+ * decoder still decodes H.264, and a session at the higher bitrate is worth more than a named
+ * refusal. It is only ever sent to a receiver that advertised it in [DecoderLimits]; a
+ * receiver that advertised nothing is refused by name rather than assumed to accept it.
  *
  * [mimeType] is spelled out rather than taken from `MediaFormat`: this module is an Android library
  * only because [SecretSealing] needs one, and every test in it runs on a plain JVM.
@@ -268,14 +280,18 @@ enum class VideoCodec(val mimeType: String, val label: String) {
 
     @SerialName("AV1")
     Av1("video/av01", "AV1"),
+
+    @SerialName("H264")
+    H264("video/avc", "H.264"),
     ;
 
     /**
      * Whether the decoder must be handed its codec configuration out of band, through
      * [VideoCodecConfig], before it can be configured at all.
      *
-     * H.265 inherits the H.264 contract unchanged: VPS/SPS/PPS are Annex-B start-code units, so the
-     * sender prepends them to the first IDR and the receiver finds them in the stream. AV1's
+     * H.265 and H.264 share the in-band contract: their parameter sets are Annex-B start-code
+     * units, so the sender prepends them to the first IDR and the receiver finds them in the
+     * stream. AV1's
      * sequence header is an OBU that `MediaCodec` expects as `csd-0`, and the receiver configures its
      * decoder *before* any frame arrives - so for AV1 there is nowhere in the stream to read it from.
      */

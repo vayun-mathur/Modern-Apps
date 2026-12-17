@@ -21,7 +21,7 @@ private const val BITS_PER_MEGABIT = 1_000_000.0
  * questions only look alike.
  *
  * Both answers gate real behaviour rather than being informational: without a hardware surface
- * encoder for H.265 or AV1 there is nothing to mirror, and `audio/opus` encoders are genuinely absent
+ * encoder for any negotiated codec there is nothing to mirror, and `audio/opus` encoders are genuinely absent
  * on some devices, which the UI has to be able to explain.
  *
  * **Hardware is a requirement, not a preference.** This used to take the first `MediaCodecList` match
@@ -55,8 +55,9 @@ object EncoderSupport {
      * **for [width] x [height]** rather than for the easiest frame in its envelope.
      *
      * This is one half of what [CodecNegotiation.choose] intersects; the other comes off the wire.
-     * An empty list means this device cannot mirror at all, which is a named refusal rather than a
-     * fallback - there is no H.264 to drop back to any more.
+     * An empty list means this device cannot mirror at all, which is a named refusal. H.264 is in
+     * the list it walks, behind AV1 and H.265, so a phone with only a hardware H.264 encoder -
+     * and a television that advertised only H.264 - still mirrors, at H.264's higher bitrate.
      *
      * **The geometry is a parameter because a rate without one means nothing.**
      * `supportedFrameRates` is the ceiling for the *smallest* frame the encoder accepts: on the

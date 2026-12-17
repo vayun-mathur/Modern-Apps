@@ -45,7 +45,7 @@ data class EncodedChunk(
 }
 
 /**
- * An H.265 or AV1 encoder fed by a `Surface`, producing raw access units.
+ * An H.264, H.265 or AV1 encoder fed by a `Surface`, producing raw access units.
  *
  * The drain-loop shape is borrowed from `camera/.../MotionPhotoEncoder.kt`, with two inversions
  * that matter:
@@ -58,7 +58,7 @@ data class EncodedChunk(
  *    silently.
  *
  * **Where those cached bytes go depends on the codec, and that is the one genuinely per-codec branch
- * in this class.** H.265's VPS/SPS/PPS are Annex-B units, so they are prepended to the first key
+ * in this class.** H.265's VPS/SPS/PPS and H.264's SPS/PPS are Annex-B units, so they are prepended to the first key
  * frame exactly as H.264's were. AV1's are a sequence header the decoder wants as `csd-0` before it
  * is configured at all, so they cannot ride in the stream - they go out through [onCodecConfig] on the
  * control channel instead.
@@ -90,7 +90,7 @@ class VideoEncoder(
     /**
      * Whether the current key-frame generation has had its parameter sets prepended already.
      *
-     * **Meaningful only for a codec that carries them in-band**, i.e. H.265. For AV1 nothing reads it,
+     * **Meaningful only for a codec that carries them in-band**, i.e. H.265 or H.264. For AV1 nothing reads it,
      * because the bytes never travel with a frame; it is left alone rather than special-cased so the
      * latch has one meaning. Volatile because [requestKeyFrame] runs on the RTCP loop while [drain]
      * runs on the encoder loop.
