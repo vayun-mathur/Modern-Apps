@@ -671,7 +671,14 @@ object SimContactsDataSource {
         val sims = listSimContacts(context)
         if (sims.isEmpty()) return emptyList()
         val ids = syntheticIdsFor(sims)
-        return sims.mapIndexed { index, sc -> simContactToContact(sc, ids[index]) }
+        // ADN has no STARRED: favourites come from the local overlay (#970).
+        val favoriteKeys = ContactsPrefs(context).favoriteSimKeys()
+        return sims.mapIndexed { index, sc ->
+            simContactToContact(
+                sc, ids[index],
+                isFavorite = ContactsPrefs.favoriteKeyFor(sc) in favoriteKeys,
+            )
+        }
     }
 
     fun simContactToContact(sc: SimContact): com.vayunmathur.contacts.data.Contact =
@@ -680,6 +687,7 @@ object SimContactsDataSource {
     internal fun simContactToContact(
         sc: SimContact,
         syntheticId: Long,
+        isFavorite: Boolean = false,
     ): com.vayunmathur.contacts.data.Contact {
         val display = sc.name.trim()
         // Split on first space for given/family fallback; full value preserved via Name.value join.
@@ -720,7 +728,7 @@ object SimContactsDataSource {
             id = syntheticId,
             accountType = SIM_ACCOUNT_TYPE,
             accountName = accountNameForSimContact(sc),
-            isFavorite = false,
+            isFavorite = isFavorite,
             details = details,
             simIndex = sc.id.takeIf { it >= 0L },
         )

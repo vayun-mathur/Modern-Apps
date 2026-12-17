@@ -56,7 +56,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - SIM contacts are per-entry: `data/SimContacts` deduplicates only re-reads of the same raw ICC `_id` on the same subscription (content key only when `_id` is absent), and `simContactsAsContacts` assigns occurrence-distinct synthetic ids in cursor order so content-identical rows display, edit and delete separately; `findBackingSimContact` resolves those occurrence ids to their own backing row. SIM projections carry the raw ICC `_id` as `Contact.simIndex` (null otherwise), shown as a labelled row in `ContactDetailsScreen` via `SimIndexSection`
 - SIM email rows in the contacts provider hold the ICC delimited string verbatim (trailing `,` separator, possibly EF padding); `data/SimContacts` normalisation decodes them on read and re-encodes them on write for SIM accounts only (the app's virtual ADN account and provider-registered SIM accounts), never for device/cloud accounts
 - SIM sync triggers: ContactsContract and ADN content observers, the subscription (SIM swap) listener, a foreground re-read on resume (`refreshOnForeground` — external SIM edits fire no observer, so without it only a SIM swap refreshed them), pull-to-refresh on the list, and a delayed convergence re-read after every SIM write path (save, delete, move, VCF import, add-phone); there is no polling
-- Write paths go through the contacts provider + account (`platform/`), not a local DB — account picker dialogs matter
+- Write paths go through the contacts provider + account (`platform/`), not a local DB — account picker dialogs matter. The one local store is `data/ContactsPrefs` (SharedPreferences): SIM favourites only, since ADN has no STARRED; editing a SIM row may change its content-fallback key and keys are not migrated
 - `MainActivity` + `intents/MainActivityIntentHelpers` validate incoming VIEW/EDIT/INSERT/PICK/VCF intents (restricting contacts lookup URIs to the system contacts provider and rejecting private-storage or non-local VCF URIs) before routing to `ImportVcfScreen`, `ContactListPick`/`ContactItemPick`, or detail/edit flows
 - Shared VCF exports are written under `cacheDir/shared_vcf/` and exposed via `FileProvider` (`res/xml/provider_paths.xml` scoped strictly to `shared_vcf/`)
 
@@ -92,6 +92,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/contacts/data/ContactGroup.kt
 - com/vayunmathur/contacts/data/ContactPrefill.kt
 - com/vayunmathur/contacts/data/SimContacts.kt
+- com/vayunmathur/contacts/data/ContactsPrefs.kt — the module's single preferences owner (SharedPreferences); holds the favourite-SIM overlay keyed by subscription + raw ICC `_id` (content fallback when no `_id`), applied in `simContactsAsContacts` and persisted in the SIM save path since ADN has no STARRED
 - com/vayunmathur/contacts/data/VcfUtils.kt
 - com/vayunmathur/contacts/data/VcfParser.kt
 ### sync/ — calendar sync and Watch conduit bridge

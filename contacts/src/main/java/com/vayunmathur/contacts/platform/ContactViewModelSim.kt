@@ -32,6 +32,16 @@ internal suspend fun ContactViewModel.persistSimContact(
     }
     val ok = SimContactsDataSource.insertSimContact(getApplication(), name, number, email, subId)
     if (!ok) Log.error("ContactViewModel", "Failed to insert SIM contact")
+    if (ok) {
+        // New SIM row: record its favourite flag in the local overlay (#970).
+        com.vayunmathur.contacts.data.ContactsPrefs(getApplication<Application>())
+            .setFavoriteSimContact(
+                com.vayunmathur.contacts.data.SimContact(
+                    name = name, number = number, emails = email, subscriptionId = subId,
+                ),
+                contact.isFavorite,
+            )
+    }
     syncFromSystem()
     if (ok) scheduleSimConvergenceSync()
     return ok
@@ -84,12 +94,19 @@ internal suspend fun ContactViewModel.updateExistingSimContact(
     // (#968), so duplicated rows edit their own backing row, not the first.
     val oldSc = SimContactsDataSource.findBackingSimContact(app, contact)
         ?: return null
-    // Skip if no actual change
+    // Skip if no actual change — but a favourite toggle is a real change even
+    // when name/number/email are untouched: ADN cannot store it, so persist
+    // it in the local overlay first (#970). Previously this unchanged-check
+    // reported success and the star silently did nothing.
     val isUnchanged = oldSc.name == name &&
         oldSc.number == number &&
         oldSc.emails == email &&
         oldSc.subscriptionId == subId
-    if (isUnchanged) return true
+    if (isUnchanged) {
+        com.vayunmathur.contacts.data.ContactsPrefs(app)
+            .setFavoriteSimContact(oldSc, contact.isFavorite)
+        return true
+    }
     // Edit in place where possible. Moving a contact to a different SIM is not an
     // in-place edit, so that still falls through to delete-then-insert.
     val canEditInPlace = subId == null || subId == oldSc.subscriptionId
@@ -105,6 +122,14 @@ internal suspend fun ContactViewModel.updateExistingSimContact(
                 Log.error("ContactViewModel", "SIM edit aborted: could not remove the duplicated old SIM row")
                 return false
             }
+            // Favourite lives in the local overlay (#970); key it by the
+            // edited row (same raw _id, new content) so the flag follows
+            // this save rather than the pre-edit record.
+            com.vayunmathur.contacts.data.ContactsPrefs(app)
+                .setFavoriteSimContact(
+                    oldSc.copy(name = name, number = number, emails = email),
+                    contact.isFavorite,
+                )
             syncFromSystem()
             scheduleSimConvergenceSync()
             return true

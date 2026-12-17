@@ -209,6 +209,35 @@ class SimProviderPass2Test {
     }
 
     @Test
+    fun favoriteSimOverlayStoreApplyToggleRoundTrip() {
+        register()
+        val rows = SimContactsDataSource.listSimContacts(ctx)
+        val aishaRow = rows.first { it.name == "Aisha Rahman" }
+        val prefs = ContactsPrefs(ctx)
+        // No stored favourite: projection stays unfavourited (keeps
+        // simContactsAsContactsProjectsIntoUnifiedModel's assertFalse valid).
+        assertFalse(SimContactsDataSource.simContactsAsContacts(ctx).first { it.name.firstName == "Aisha" }.isFavorite)
+        prefs.setFavoriteSimContact(aishaRow, true)
+        assertTrue(prefs.isFavoriteSimContact(aishaRow))
+        val projected = SimContactsDataSource.simContactsAsContacts(ctx)
+        assertTrue(projected.first { it.name.firstName == "Aisha" }.isFavorite)
+        assertFalse(projected.first { it.name.firstName == "Bob" }.isFavorite)
+        // Toggle off removes the key again.
+        prefs.setFavoriteSimContact(aishaRow, false)
+        assertFalse(prefs.isFavoriteSimContact(aishaRow))
+        assertFalse(SimContactsDataSource.simContactsAsContacts(ctx).first { it.name.firstName == "Aisha" }.isFavorite)
+        // Keys distinguish rows by raw _id, and fall back to content without one.
+        assertNotEquals(
+            ContactsPrefs.favoriteKeyFor(aishaRow),
+            ContactsPrefs.favoriteKeyFor(aishaRow.copy(id = 99L)),
+        )
+        assertEquals(
+            ContactsPrefs.favoriteKeyFor(aishaRow.copy(id = -1L)),
+            ContactsPrefs.favoriteKeyFor(aishaRow.copy(id = -1L, name = aishaRow.name)),
+        )
+    }
+
+    @Test
     fun insertSimContactWritesTagAndNumber() {
         register()
         assertTrue(SimContactsDataSource.insertSimContact(ctx, "New Person", "+14155550199", "new@x.com", subscriptionId = 5))
