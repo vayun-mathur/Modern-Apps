@@ -9,7 +9,7 @@
 #   - previews declared as top-level functions instead of class members (same symptom)
 #   - preview functions not named Preview<N>… (listing order comes from sorting the
 #     generated filenames, so a stray name silently reshuffles the store listing)
-#   - a @Preview without group = "phone|tablet|large-tablet|tv|wear" (the
+#   - a @Preview without group = "phone|tablet|large-tablet|tv|wear|translate" (the
 #     form-factor bucket the collector routes it to; Triple-T spellings verbatim)
 #   - duplicate Preview<N> numbers inside one bucket (per-bucket 1.png… order
 #     comes from the function-name sort, so a clash reshuffles that bucket)
@@ -162,9 +162,9 @@ for gradle_file in $(app_modules); do
             show; fail "$((p - n_grouped)) of $p @Preview(s) in ${f#"$module"/} have no group = \"...\"; the collector routes everything ungrouped to phone/"
         fi
         bad_group=$(printf '%s\n' "$groups_in_file" \
-            | grep -vE '^(phone|tablet|large-tablet|tv|wear)$' || true)
+            | grep -vE '^(phone|tablet|large-tablet|tv|wear|translate)$' || true)
         for g in $bad_group; do
-            show; fail "unknown screenshot bucket \"$g\" in ${f#"$module"/}; expected phone, tablet, large-tablet, tv or wear"
+            show; fail "unknown screenshot bucket \"$g\" in ${f#"$module"/}; expected phone, tablet, large-tablet, tv, wear or translate"
         done
 
         # Preview functions must be class members; a top-level one lands in a synthetic

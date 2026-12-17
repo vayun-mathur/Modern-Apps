@@ -76,6 +76,13 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=420"
  * Each preview needs @PreviewTest as well as @Preview: @Preview alone renders in Studio but
  * is not collected as a screenshot test. Previews must also be class members, not top-level
  * functions. Order comes from the function names (Preview1…, Preview2…).
+ *
+ * Only the screens a prospective user should judge the app by carry `group = "phone"` —
+ * the map, a person, Find Nearby, a saved place, history and finding a watch — because
+ * that bucket is the store / website carousel verbatim. Dialogs, the first-run and
+ * loading sheets and the other non-store states render under `group = "translate"`
+ * instead: they still get string captures for translators, but they never reach the
+ * listing, where a cropped dialog card reads as a broken screenshot.
  */
 class MetadataPreviews {
 
@@ -281,7 +288,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "5-first-run-sheet", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "5-first-run-sheet", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview5FirstRunSheet() {
         DynamicTheme(darkTheme = true) {
@@ -326,7 +333,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "7-user-page-history-date-picker", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "7-user-page-history-date-picker", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview7HistoryDatePicker() {
         DynamicTheme(darkTheme = true) {
@@ -345,7 +352,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "8-add-person-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "8-add-person-dialog", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview8AddPersonDialog() {
         DynamicTheme(darkTheme = true) {
@@ -353,7 +360,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "9-add-link-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "9-add-link-dialog", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview9AddLinkDialog() {
         DynamicTheme(darkTheme = true) {
@@ -370,7 +377,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "10-add-tracker-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "10-add-tracker-dialog", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview10AddTrackerDialog() {
         DynamicTheme(darkTheme = true) {
@@ -387,7 +394,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "11-missing-features-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "11-missing-features-dialog", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview11MissingFeaturesDialog() {
         DynamicTheme(darkTheme = true) {
@@ -433,7 +440,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "13-no-show-alert-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "13-no-show-alert-dialog", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview13NoShowAlertDialog() {
         DynamicTheme(darkTheme = true) {
@@ -456,7 +463,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "14-permission-upgrade-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "14-permission-upgrade-dialog", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview14PermissionUpgradeDialog() {
         DynamicTheme(darkTheme = true) {
@@ -472,7 +479,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "16-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "16-loading", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview16Loading() {
         DynamicTheme(darkTheme = true) {
@@ -488,7 +495,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "17-security-code-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "17-security-code-dialog", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview17SecurityCodeDialog() {
         DynamicTheme(darkTheme = true) {

@@ -88,8 +88,12 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
   honestly). Person/member panels never offer ring or UWB finding.
 - Watch listing screenshots are the `group = "wear"` previews in
   `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by
-  `:findfamily:metadata` into `metadata_data/photos/findfamily/wear/`;
-  phone shots use the `phone` bucket.
+  `:findfamily:metadata` into `metadata_data/photos/findfamily/wear/`.
+  Phone listing screenshots are only the curated `group = "phone"` previews
+  in `MetadataPreviews.kt` (map, person, Find Nearby, saved place, history,
+  find-my-watch); dialogs, first-run/loading sheets and other non-store
+  states are `group = "translate"` so they get translator captures without
+  reaching the store / website carousel.
 
 ## Key files
 ### Root — entry + navigation

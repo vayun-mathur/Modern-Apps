@@ -176,7 +176,8 @@ abstract class CollectPreviewScreenshots : DefaultTask() {
         // Deduplicated by content: the same preview can render more than once (e.g. a
         // stale reference image from an older plugin version sitting next to the fresh
         // render), and the store listing must not show the same shot twice.
-        val allPngs = source.walkTopDown().filter { it.isFile && it.extension == "png" }.sortedBy { it.name }.toList()
+        val allPngs = source.walkTopDown().filter { it.isFile && it.extension == "png" }
+            .sortedWith(compareBy({ previewNumber(it.name) }, { it.name })).toList()
         val seen = mutableSetOf<String>()
         val images = allPngs.filter { png ->
             seen.add(sha256Hex(png.readBytes()))
@@ -202,7 +203,7 @@ abstract class CollectPreviewScreenshots : DefaultTask() {
             // along with the destination.
             bucketDir.deleteRecursively()
             bucketDir.mkdirs()
-            bucketImages.sortedBy { it.name }.forEachIndexed { index, png ->
+            bucketImages.sortedWith(compareBy({ previewNumber(it.name) }, { it.name })).forEachIndexed { index, png ->
                 val outFile = File(bucketDir, "${index + 1}.png")
                 png.copyTo(outFile, overwrite = true)
                 val fn = functionNameOf(png)
@@ -231,6 +232,15 @@ abstract class CollectPreviewScreenshots : DefaultTask() {
 
     /** Rendered filenames look like `Preview1Keypad_1-keypad_<hash>_0.png` — the leading segment is the function name. */
     private fun functionNameOf(png: File): String = png.nameWithoutExtension.substringBefore('_')
+
+    /**
+     * Listing order is the numeric `Preview<N>` order, not lexicographic file-name
+     * order: sorting names as strings puts `Preview10…` before `Preview1…`, which is
+     * how a module with ten or more previews used to open its store listing on its
+     * tenth screenshot.
+     */
+    private fun previewNumber(name: String): Int =
+        Regex("^Preview(\\d+)").find(name)?.groupValues?.get(1)?.toIntOrNull() ?: Int.MAX_VALUE
 
     /** Content hash for duplicate detection (a few small PNGs per module — cheap). */
     private fun sha256Hex(bytes: ByteArray): String {
