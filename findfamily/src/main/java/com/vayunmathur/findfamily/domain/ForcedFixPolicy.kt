@@ -44,18 +44,10 @@ object ForcedFixPolicy {
 
     /**
      * When the ceiling check becomes due: one minute ahead of the ceiling, so
-     * alarm delivery latency and the 30 s heartbeat granularity still land the
-     * request inside [ACTIVE_CHECK_MAX_GAP_MS].
+     * the 30 s heartbeat granularity still lands the request inside
+     * [ACTIVE_CHECK_MAX_GAP_MS] on the next tick.
      */
     const val ACTIVE_CHECK_DUE_MS = ACTIVE_CHECK_MAX_GAP_MS - 60_000L
-
-    /**
-     * AlarmManager's inexact batching window: an inexact alarm set `d` ms ahead
-     * may fire as late as `1.75 * d` after it was set (a 75 % window). The
-     * inexact fallback arms early enough that even the end of that window is
-     * inside the ceiling.
-     */
-    private const val INEXACT_WINDOW_FACTOR = 1.75
 
     /** The forced-fix interval for the current power state. Charging wins over power-save. */
     fun intervalMs(charging: Boolean, powerSave: Boolean): Long = when {
@@ -102,25 +94,6 @@ object ForcedFixPolicy {
         ceilingEnabled && isCeilingDue(nowMs, lastAttemptMs) -> ForcedFixReason.ACTIVE_CHECK_CEILING
         isDue(nowMs, heldFixElapsedMs, lastAttemptMs, intervalMs) -> ForcedFixReason.STALE_HELD_FIX
         else -> null
-    }
-
-    /**
-     * How far ahead to arm the Doze-proof ceiling alarm.
-     *
-     * Exact alarms fire on time, so they are set for the moment the check becomes
-     * due. An inexact alarm may fire anywhere in its window, so it is set at
-     * (time left before the ceiling) / [INEXACT_WINDOW_FACTOR]: even its latest
-     * delivery is inside the ceiling. When it fires before the check is due the
-     * caller just re-arms; the remaining time shrinks geometrically, so the chain
-     * reaches a due check in a handful of cheap wake-ups.
-     */
-    fun ceilingAlarmDelayMs(nowMs: Long, lastAttemptMs: Long?, exact: Boolean): Long {
-        if (lastAttemptMs == null) return 0L
-        val untilDue = lastAttemptMs + ACTIVE_CHECK_DUE_MS - nowMs
-        if (untilDue <= 0L) return 0L
-        if (exact) return untilDue
-        val untilCeiling = lastAttemptMs + ACTIVE_CHECK_MAX_GAP_MS - nowMs
-        return (untilCeiling / INEXACT_WINDOW_FACTOR).toLong()
     }
 
     /**

@@ -40,7 +40,7 @@ rustNativeTests {
         listOf(
             "com.vayunmathur.findfamily.Y3FinalReportTest",
             "com.vayunmathur.findfamily.intents.AssistantIntentsRealRepoTest",
-            "com.vayunmathur.findfamily.platform.FixCeilingAlarmTest",
+            "com.vayunmathur.findfamily.platform.FixCeilingHeartbeatTest",
             "com.vayunmathur.findfamily.platform.PoweredOffBeaconArmTest",
             "com.vayunmathur.findfamily.platform.PoweredOffBeaconRealRepoTest",
             "com.vayunmathur.findfamily.platform.UwbHandshakeSdk36Test",

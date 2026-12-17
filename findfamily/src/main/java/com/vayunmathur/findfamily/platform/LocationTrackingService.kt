@@ -60,8 +60,6 @@ import com.vayunmathur.findfamily.domain.MotionTransition
 import com.vayunmathur.findfamily.domain.MovementDetector
 import com.vayunmathur.findfamily.platform.CurrentLocationSource
 import com.vayunmathur.findfamily.platform.FinalLocationReporter
-import com.vayunmathur.findfamily.platform.FixCeilingAlarm
-import com.vayunmathur.findfamily.platform.onFixCeilingAlarm
 import com.vayunmathur.findfamily.platform.refreshFixCeiling
 import com.vayunmathur.findfamily.platform.onLocationFix
 import com.vayunmathur.findfamily.platform.keepAliveTick
@@ -165,8 +163,8 @@ class LocationTrackingService : Service(), SensorEventListener {
     internal var forcedFixJob: Job? = null
 
     /**
-     * True while the phone shares with someone: the 15-minute active-check ceiling applies
-     * and its Doze-proof alarm is armed (platform/FixCeilingAlarm.kt). Main thread writes.
+     * True while the phone shares with someone: the 15-minute active-check ceiling
+     * applies and is evaluated on every heartbeat tick. Main thread writes.
      */
     @Volatile
     internal var fixCeilingEnabled = false
@@ -332,16 +330,6 @@ class LocationTrackingService : Service(), SensorEventListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // The 15-minute ceiling alarm (#895 follow-up). Only meaningful for a service that
-        // is already tracking in the foreground; anything else takes the normal start path.
-        if (intent?.action == FixCeilingAlarm.ACTION_CHECK) {
-            val tracking = trackingInitialized || directBootJob?.isActive == true
-            if (tracking && LocationServiceController.hasFineLocationPermission(this)) {
-                onFixCeilingAlarm()
-                return START_STICKY
-            }
-            FixCeilingAlarm.releaseWakeLock()
-        }
         // Defensive: never run location tracking without fine-location permission.
         // The service can be (re)started by the OS, WorkManager, or BootReceiver,
         // and the permission may have been revoked since it was scheduled
@@ -454,7 +442,7 @@ class LocationTrackingService : Service(), SensorEventListener {
                         withContext(Dispatchers.Main) { stopSelf() }
                         break
                     }
-                    // Arm or cancel the 15-minute ceiling as sharing changes, then the
+                    // Refresh whether the 15-minute ceiling applies as sharing changes, then the
                     // stillness re-check, low-power request upkeep and the periodic
                     // forced fix (#895). Main thread: it owns the motion state.
                     refreshFixCeiling()
@@ -695,8 +683,6 @@ class LocationTrackingService : Service(), SensorEventListener {
     override fun onDestroy() {
         super.onDestroy()
         FinalLocationReporter.stop(this)
-        FixCeilingAlarm.cancel(this)
-        FixCeilingAlarm.releaseWakeLock()
         if (unlockReceiverRegistered) {
             runCatching { unregisterReceiver(unlockReceiver) }
             unlockReceiverRegistered = false

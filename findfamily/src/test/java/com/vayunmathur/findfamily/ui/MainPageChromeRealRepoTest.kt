@@ -231,12 +231,6 @@ class MainPageChromeRealRepoTest {
         service.repositoryOverride = repo
         val result = service.onStartCommand(Intent(app, LocationTrackingService::class.java), 0, 1)
         assertEquals(android.app.Service.START_NOT_STICKY, result)
-        // The ceiling-check action on a non-tracking service also settles.
-        val ceiling = Intent(app, LocationTrackingService::class.java)
-            .setAction(com.vayunmathur.findfamily.platform.FixCeilingAlarm.ACTION_CHECK)
-        val ceilingResult = service.onStartCommand(ceiling, 0, 2)
-        assertTrue(ceilingResult == android.app.Service.START_NOT_STICKY ||
-            ceilingResult == android.app.Service.START_STICKY)
         assertNull(service.onBind(Intent(app, LocationTrackingService::class.java)))
         controller.destroy()
     }

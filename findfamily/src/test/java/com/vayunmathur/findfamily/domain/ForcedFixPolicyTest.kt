@@ -96,33 +96,6 @@ class ForcedFixPolicyTest {
     }
 
     @Test
-    fun exactAlarmIsArmedForTheMomentTheCheckIsDue() {
-        assertEquals(0L, ForcedFixPolicy.ceilingAlarmDelayMs(t0, lastAttemptMs = null, exact = true))
-        assertEquals(ACTIVE_CHECK_DUE_MS, ForcedFixPolicy.ceilingAlarmDelayMs(t0, lastAttemptMs = t0, exact = true))
-        assertEquals(minute, ForcedFixPolicy.ceilingAlarmDelayMs(t0 + 13 * minute, lastAttemptMs = t0, exact = true))
-        assertEquals(0L, ForcedFixPolicy.ceilingAlarmDelayMs(t0 + 20 * minute, lastAttemptMs = t0, exact = true))
-    }
-
-    @Test
-    fun inexactAlarmChainAlwaysLandsInsideTheCeiling() {
-        // Inexact alarms may fire up to 1.75x their delay after being set. Simulate the
-        // worst case (every alarm fires at the very end of its window) and the best case
-        // (on time) and check the chain reaches a due check before the ceiling.
-        for (worstCase in listOf(true, false)) {
-            var now = t0
-            var wakeUps = 0
-            while (!ForcedFixPolicy.isCeilingDue(now, lastAttemptMs = t0)) {
-                val delay = ForcedFixPolicy.ceilingAlarmDelayMs(now, lastAttemptMs = t0, exact = false)
-                assertTrue(delay > 0L)
-                now += if (worstCase) (delay * 1.75).toLong() else delay
-                wakeUps++
-                assertTrue(now <= t0 + ACTIVE_CHECK_MAX_GAP_MS, "alarm landed after the ceiling (worst=$worstCase)")
-                assertTrue(wakeUps < 20, "chain does not converge (worst=$worstCase)")
-            }
-        }
-    }
-
-    @Test
     fun powerSaveUsesGpsOnlyForTheCeiling() {
         // Network answer too coarse to display (500 m > 100 m gate).
         assertFalse(ForcedFixPolicy.shouldFallBackToGps(true, true, 500.0, powerSave = true, ceiling = false))

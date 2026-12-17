@@ -8,7 +8,7 @@ import android.os.BatteryManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.findfamily.data.TestFindFamilyRepository
-import com.vayunmathur.findfamily.platform.onFixCeilingAlarm
+import com.vayunmathur.findfamily.platform.refreshFixCeiling
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -69,21 +69,20 @@ class LocationTrackingLifecycleRealTest {
         controller.destroy()
     }
 
-    @Test fun fixCeilingAlarmEntryRuns() = runBlocking {
+    @Test fun fixCeilingHeartbeatEntryRuns() = runBlocking {
         val repo = TestFindFamilyRepository.install(ctx)
         val controller = Robolectric.buildService(LocationTrackingService::class.java)
         val service = controller.create().get()
         service.repositoryOverride = repo
         service.bm = ctx.getSystemService(android.content.Context.BATTERY_SERVICE) as BatteryManager
-        // No tracking session and no fix: the ceiling tick must settle quietly.
-        service.onFixCeilingAlarm()
+        // No tracking session and no fix: the heartbeat ceiling evaluation settles quietly.
+        service.refreshFixCeiling()
         delay(200)
         // Granted permission changes the start-command branch taken.
         Shadows.shadowOf(ctx as android.app.Application).grantPermissions(
             android.Manifest.permission.ACCESS_FINE_LOCATION,
         )
         val intent = Intent(ctx, LocationTrackingService::class.java)
-            .setAction(com.vayunmathur.findfamily.platform.FixCeilingAlarm.ACTION_CHECK)
         val result = service.onStartCommand(intent, 0, 3)
         assertTrue(
             result == android.app.Service.START_STICKY ||

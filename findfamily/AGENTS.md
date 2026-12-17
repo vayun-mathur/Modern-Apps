@@ -41,9 +41,8 @@ phones and watches alike. `platform/FormFactor.kt` reads
 `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the sole
 launcher entry) forwards watches to `ui/WearMainActivity` before any
 phone state loads; phones get the map UI. Phone-only receivers gate
-on the same signal — `platform/BootReceiver` and
-`platform/FixCeilingReceiver` return early on a watch, so phone
-location sharing never starts there.
+on the same signal — `platform/BootReceiver` returns early on a
+watch, so phone location sharing never starts there.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps the whole phone root (`OfflineAware`, the permission gate and the `Navigation` host with its persistent map host) in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the map and overlay sheet render in a spatial panel; everywhere else they render directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this, so the watch experience is untouched. A 3D map in space is a follow-up; the headset experience is the panel only.
@@ -171,7 +170,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/findfamily/platform/LocationTrackingCrowdFinding.kt
 - com/vayunmathur/findfamily/platform/LocationProviderStatus.kt
 - com/vayunmathur/findfamily/platform/FinalLocationReporter.kt
-- com/vayunmathur/findfamily/platform/FixCeilingAlarm.kt
+- com/vayunmathur/findfamily/platform/LocationKeepAlive.kt — heartbeat-driven sender keep-alive; the 15-minute ceiling check runs on the heartbeat (no exact-alarm permission)
 - com/vayunmathur/findfamily/platform/NoShowCheckScheduler.kt
 - com/vayunmathur/findfamily/platform/PoweredOffBeacon.kt
 - com/vayunmathur/findfamily/platform/PoweredOffBle.kt

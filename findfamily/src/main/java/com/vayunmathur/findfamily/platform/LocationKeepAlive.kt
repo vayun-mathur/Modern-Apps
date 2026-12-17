@@ -3,14 +3,17 @@ package com.vayunmathur.findfamily.platform
 import android.location.Location
 import android.location.LocationManager
 import android.os.CancellationSignal
+import android.os.PowerManager
 import android.os.SystemClock
 import com.vayunmathur.findfamily.domain.FixSample
 import com.vayunmathur.findfamily.domain.ForcedFixPolicy
 import com.vayunmathur.findfamily.domain.ForcedFixReason
 import com.vayunmathur.findfamily.domain.NoShowPolicy
+import com.vayunmathur.findfamily.network.Networking
 import com.vayunmathur.findfamily.platform.LocationTrackingService
 import com.vayunmathur.findfamily.platform.recordFix
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -19,6 +22,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
+import kotlin.time.Clock
 
 /*
  * Sender keep-alive for GitHub #895 ("the locations of loved ones aren't updating").
@@ -32,8 +36,10 @@ import kotlin.coroutines.resume
  *    PASSIVE request, so leaving by any means delivers a fix that flips the phone back to
  *    moving through [onLocationFix].
  * 2. A periodic forced fix ([ForcedFixPolicy]) when the held fix gets old, plus a 15-minute
- *    ceiling on active current-location requests while sharing, kept alive through Doze by
- *    an AlarmManager wake-up (FixCeilingAlarm.kt).
+ *    ceiling on active current-location requests while sharing, evaluated on every
+ *    heartbeat tick of the tracking service. No alarm wakes the CPU for the ceiling:
+ *    no exact-alarm permission is declared, so in Doze the check runs on the next
+ *    heartbeat after the CPU wakes.
  * 3. A single fix intake that lets every fix, however coarse, reach the movement detector
  *    before the display accuracy gate in [recordFix] decides whether it is held.
  *
@@ -118,14 +124,16 @@ internal fun LocationTrackingService.onLocationFix(location: Location) {
 }
 
 /**
- * Runs on every heartbeat tick (30 s while the CPU is awake) and on every ceiling alarm
- * (which also wakes a dozing CPU), on the main thread: re-checks stillness, keeps the
- * low-power requests registered, and starts a forced fix when one is due.
+ * Runs on every heartbeat tick (30 s, both the unlocked heartbeat loop and the
+ * direct-boot loop), on the main thread: re-checks stillness, keeps the
+ * low-power requests registered, and starts a forced fix when one is due
+ * (including the 15-minute ceiling while sharing). Returns the forced fix
+ * in flight, if any.
  */
-internal fun LocationTrackingService.keepAliveTick() {
+internal fun LocationTrackingService.keepAliveTick(): Job? {
     applyMotionTransition(motion.onTick(SystemClock.elapsedRealtime()))
     refreshLowPowerUpdates()
-    maybeRequestForcedFix()
+    return maybeRequestForcedFix()
 }
 
 /**
@@ -199,15 +207,16 @@ internal fun LocationTrackingService.forcedFixDue(nowMs: Long): ForcedFixReason?
 }
 
 /**
- * Starts a forced fix in the background when [forcedFixDue], and moves the ceiling alarm
- * to one ceiling after this attempt. Returns the forced fix in flight, if any.
+ * Starts a forced fix in the background when [forcedFixDue]. The attempt is
+ * stamped in [forcedFixDue], so the next ceiling check is due one ceiling
+ * after this attempt, evaluated on a later heartbeat tick. Returns the
+ * forced fix in flight, if any.
  */
 internal fun LocationTrackingService.maybeRequestForcedFix(): Job? {
     val reason = forcedFixDue(SystemClock.elapsedRealtime())
         ?: return forcedFixJob?.takeIf { it.isActive }
     val job = serviceScope.launch { runForcedFix(reason) }
     forcedFixJob = job
-    rearmFixCeiling()
     return job
 }
 
@@ -263,4 +272,61 @@ private suspend fun LocationTrackingService.requestCurrentFix(reason: ForcedFixR
 
 private suspend fun LocationTrackingService.deliverForcedFix(location: Location) {
     withContext(Dispatchers.Main.immediate) { onLocationFix(location) }
+}
+
+private const val TAG_FIX_CEILING = "FF-FixCeiling"
+
+/**
+ * Re-evaluates whether the phone is sharing and updates [fixCeilingEnabled] to match.
+ * Called from every heartbeat tick (and the pre-unlock publish loop): the 15-minute
+ * ceiling is only worth active current-location requests while someone would see them.
+ */
+// Broad catch is deliberate: a DAO failure here must not kill the heartbeat loop.
+@Suppress("TooGenericExceptionCaught")
+internal suspend fun LocationTrackingService.refreshFixCeiling() {
+    val sharing = try {
+        isSharingOut()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.status(TAG_FIX_CEILING, "sharing check failed; ceiling left as is", e)
+        return
+    }
+    withContext(Dispatchers.Main.immediate) { updateFixCeiling(sharing) }
+}
+
+/**
+ * True when a publish right now would reach someone: global sharing on and at least one
+ * person with sending enabled or one live temporary link. Before first unlock only the
+ * device-protected roster is readable, so that decides.
+ */
+internal suspend fun LocationTrackingService.isSharingOut(): Boolean {
+    if (directBootJob?.isActive == true) return publishRoster.isNotEmpty()
+    if (!LocationServiceController.isGlobalSharingEnabled(this)) return false
+    val self = Networking.userid
+    if (repository.getAllUsers().any { it.id != self && it.sendingEnabled }) return true
+    val now = Clock.System.now()
+    return repository.temporaryLinkStore.getAll().any { now < it.deleteAt }
+}
+
+/** Main thread. Turns the heartbeat-driven ceiling check on or off when sharing changes. */
+internal fun LocationTrackingService.updateFixCeiling(sharing: Boolean) {
+    if (fixCeilingEnabled == sharing) return
+    fixCeilingEnabled = sharing
+    Log.status(TAG_FIX_CEILING, if (sharing) "sharing: 15-min check ceiling on" else "not sharing: ceiling off")
+}
+
+/** The forced fix's own partial wake lock, created once per service. */
+internal fun LocationTrackingService.forcedFixWakeLock(): PowerManager.WakeLock? =
+    forcedFixWakeLockHolder ?: getSystemService(PowerManager::class.java)
+        ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "findfamily:forced-fix")
+        ?.apply { setReferenceCounted(false) }
+        ?.also { forcedFixWakeLockHolder = it }
+
+/**
+ * Publishes the held fix now through the normal path: the heartbeat after unlock, the
+ * device-protected publish before it. Both stamp the publish with the current time.
+ */
+internal suspend fun LocationTrackingService.publishCheckedFix() {
+    if (directBootJob?.isActive == true) publishDirectBoot(publishRoster) else syncHeartbeat()
 }
