@@ -12,7 +12,7 @@ import com.vayunmathur.library.wearlink.rewind.WearRewindLog
 import java.time.Instant
 import java.time.ZoneId
 
-/** Phone-side watch diagnostics: logs forwarded from the watch over the conduit (may ride Wi-Fi). */
+/** Phone-side watch diagnostics: logs forwarded from the watch over the conduit (Bluetooth). */
 @Composable
 fun WatchLogsScreen(logs: List<WearRewindLog>) {
     LazyListScaffold(title = "Watch logs") {
