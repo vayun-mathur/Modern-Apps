@@ -51,7 +51,7 @@ class CaptureService : Service() {
         if (engine == null) {
             val created = RewindEngine.create(this)
             engine = created
-            WearRewindBridge.log(this, "Capture", "engine start battery=" + batteryLevel() + " wifi=" + wifiState())
+            WearRewindBridge.log(this, "Capture", "engine start battery=" + batteryLevel())
             created.start(
                 { at, text, embedding ->
                     scope.launch {
@@ -65,7 +65,7 @@ class CaptureService : Service() {
                             Segment(syncId = wear.syncId, startedAt = wear.startedAt, text = wear.text, speaker = wear.speaker, conversationId = wear.conversationId),
                         )
                         WearRewindBridge.publish(this@CaptureService)
-                        WearRewindBridge.log(this@CaptureService, "Capture", "segment speaker=${segment.speaker} chars=${segment.text.length} battery=" + batteryLevel() + " wifi=" + wifiState())
+                        WearRewindBridge.log(this@CaptureService, "Capture", "segment speaker=${segment.speaker} chars=${segment.text.length} battery=" + batteryLevel())
                     }
                 },
                 { scope.launch { RewindPrefs.get(this@CaptureService).setEnabled(false) } },
@@ -78,22 +78,6 @@ class CaptureService : Service() {
     private fun batteryLevel(): Int {
         val manager = getSystemService(android.os.BatteryManager::class.java)
         return manager?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
-    }
-
-    private fun wifiState(): String {
-        // No ACCESS_NETWORK_STATE in this offline app: probing the active
-        // network throws SecurityException, so every failure is "unknown".
-        return runCatching {
-            val connectivity = getSystemService(android.net.ConnectivityManager::class.java) ?: return "unknown"
-            val network = connectivity.activeNetwork ?: return "none"
-            val caps = connectivity.getNetworkCapabilities(network) ?: return "unknown"
-            when {
-                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
-                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_BLUETOOTH) -> "bluetooth"
-                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
-                else -> "other"
-            }
-        }.getOrDefault("unknown")
     }
 
     private fun stopCapture() {
