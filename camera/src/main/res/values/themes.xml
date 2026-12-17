@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Camera-only no-logo splash: like Theme.General (generated per app
+         from Theme.General.Base with this app's launcher icon as the splash
+         icon), but with the transparent empty splash icon, so opening Camera
+         shows only the theme background until the first frame — no dated
+         boot logo. Applied only to MainActivity in the manifest; every other
+         activity and app keeps Theme.General. minSdk is 31, so the splash
+         attribute is safe in values/. -->
+    <style name="Theme.Camera" parent="Theme.General.Base">
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
+    </style>
+</resources>
