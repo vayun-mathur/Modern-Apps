@@ -179,6 +179,12 @@ fun ContactDetailsScreen(
                 }
             }
 
+            if (isSimAccountType(contact.accountType) && contact.simIndex != null) {
+                item {
+                    DetailMaxWidthItem { SimIndexSection(contact) }
+                }
+            }
+
             // A SIM's address book has nowhere to keep a ringtone.
             if (!isSimAccountType(contact.accountType)) {
                 item {

@@ -138,6 +138,7 @@ private fun sampleContact(
     email: String? = null,
     dates: List<Event> = emptyList(),
     genders: List<Gender> = emptyList(),
+    simIndex: Long? = null,
 ) = Contact(
     id = id,
     accountType = accountType,
@@ -156,6 +157,7 @@ private fun sampleContact(
         groups = emptyList(),
         genders = genders,
     ),
+    simIndex = simIndex,
 )
 
 private fun syntheticAvatarBitmap(): Bitmap =
@@ -1140,6 +1142,32 @@ class TranslatePreviews {
                     Snackbar { Text(stringResource(R.string.photo_load_failed)) }
                 }
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "123-sim-contact-detail", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview123SimContactDetail() {
+        DynamicTheme(darkTheme = true) {
+            val contact = sampleContact(
+                id = -1_000_000_011L,
+                firstName = "Sim",
+                lastName = "Person",
+                accountType = SIM_ACCOUNT_TYPE,
+                accountName = "1",
+                phone = "+1 415 555 0111",
+                simIndex = 11L,
+            )
+            ContactDetailsScreen(
+                state = ContactDetailsUiState(
+                    contact = contact,
+                    groups = emptyList(),
+                    platforms = ContactPlatforms(),
+                    isGoogleMeetInstalled = false,
+                ),
+                actions = ContactsActions.Noop,
+            )
         }
     }
 }

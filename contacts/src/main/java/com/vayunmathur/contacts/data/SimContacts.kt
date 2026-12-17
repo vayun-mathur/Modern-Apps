@@ -721,7 +721,8 @@ object SimContactsDataSource {
             accountType = SIM_ACCOUNT_TYPE,
             accountName = accountNameForSimContact(sc),
             isFavorite = false,
-            details = details
+            details = details,
+            simIndex = sc.id.takeIf { it >= 0L },
         )
     }
 

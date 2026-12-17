@@ -38,6 +38,7 @@ import com.vayunmathur.library.ui.IconGroup
 import com.vayunmathur.library.ui.IconLocationOn
 import com.vayunmathur.library.ui.IconMail
 import com.vayunmathur.library.ui.IconPerson
+import com.vayunmathur.library.ui.IconSim
 import com.vayunmathur.library.ui.IconVolumeUp
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
@@ -250,6 +251,17 @@ internal fun GroupsSection(contact: Contact, groups: List<com.vayunmathur.contac
             }
         }
     }
+}
+
+/** Raw ICC index row for physical SIM contacts (#890), so duplicated entries can be told apart. */
+@Composable
+internal fun SimIndexSection(contact: Contact) {
+    val index = contact.simIndex?.takeIf { it >= 0L } ?: return
+    DetailItem(
+        icon = { IconSim() },
+        data = index.toString(),
+        label = stringResource(R.string.sim_index),
+    )
 }
 
 @Composable

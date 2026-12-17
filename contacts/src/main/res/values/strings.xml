@@ -325,6 +325,9 @@
     <!-- Contact rows and account picker in SimContacts: storage label naming the SIM card slot. {slot} is the 1-based slot number. -->
     <string name="sim_slot_label">SIM <xliff:g id="slot" example="1">%1$d</xliff:g></string>
 
+    <!-- Contact details for SIM contacts: label for the raw SIM record index row. Index means the record number on the SIM card. -->
+    <string name="sim_index">SIM index</string>
+
     <!-- EditContactPage: error toast when saving the contact (person entry) fails. Save means store the changes. -->
     <string name="save_failed">Save failed</string>
 

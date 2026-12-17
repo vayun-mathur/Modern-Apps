@@ -337,6 +337,12 @@ data class Contact(
      * favourite, thumbnail URI) before background hydration populates full details and photos.
      */
     val hasFullDetails: Boolean = true,
+    /**
+     * Raw ICC `_id` of the backing SIM record, set only for SIM projections
+     * (#890); null for non-SIM contacts and when the provider exposes no _id.
+     * Distinguishes content-identical SIM entries from each other.
+     */
+    val simIndex: Long? = null,
 ) {
     val name: Name
         get() = details.names.firstOrNull() ?: Name(0, "", "", "", "", "")

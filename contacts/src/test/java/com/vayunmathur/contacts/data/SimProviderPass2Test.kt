@@ -162,6 +162,11 @@ class SimProviderPass2Test {
         assertEquals(listOf("+14155550102"), aisha.details.phoneNumbers.map { it.number })
         assertEquals(listOf("aisha@x.com"), aisha.details.emails.map { it.address })
         assertFalse(aisha.isFavorite)
+        // #890: the projection carries the raw ICC _id so duplicated entries
+        // can be told apart in the detail view.
+        assertEquals(1L, aisha.simIndex)
+        assertEquals(2L, contacts.first { it.details.phoneNumbers.firstOrNull()?.number == "+442071234567" }.simIndex)
+        assertEquals(null, SimContactsDataSource.simContactToContact(SimContact(-1, "NoId", "+1")).simIndex)
     }
 
     @Test
