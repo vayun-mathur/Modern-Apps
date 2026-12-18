@@ -1,9 +1,6 @@
 package com.vayunmathur.rewind
 
-import android.Manifest
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import com.vayunmathur.library.ui.rememberPermissionRequest
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -29,8 +26,6 @@ fun Navigation(vm: RewindViewModel) {
     val filtered = remember(segs, query) {
         if (query.isBlank()) segs else segs.filter { it.text.contains(query, true) || it.speaker.contains(query, true) }
     }
-    val requestMic = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) { granted -> if (granted) vm.setCapture(true) }
-    LaunchedEffect(Unit) { requestMic() }
     val stack = rememberLoadingNavBackStack<Route>(Route.Loading, loaded, { Route.Journal })
     MainNavigation(stack) {
         entry<Route.Loading>(metadata = LoadingPage()) { JournalScreen(emptyList(), "", {}, listening, vm::setCapture, {}, {}) }
