@@ -59,6 +59,8 @@ class WearAssistantSync private constructor(
 
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val handledQueryLock = Any()
+    private val handledQueryIds = LinkedHashSet<String>()
 
     private val listener =
         object : WearLinkListener {
@@ -67,14 +69,34 @@ class WearAssistantSync private constructor(
                 body: ByteArray,
             ) {
                 if (path != WearAssistantProtocol.QUERY_PATH) return
-                val query = decodeWearAssistantQuery(body)
-                if (query == null) {
-                    Log.status(TAG, "ignoring malformed wear query")
-                    return
-                }
-                scope.launch { answerQuery(query.id, query.text) }
+                handleQueryPayload(body)
             }
         }
+
+    internal fun handleQueryPayload(body: ByteArray) {
+        val query = decodeWearAssistantQuery(body)
+        if (query == null) {
+            Log.status(TAG, "ignoring malformed wear query")
+            return
+        }
+        val accepted =
+            synchronized(handledQueryLock) {
+                if (query.id.isNotEmpty() && !handledQueryIds.add(query.id)) {
+                    false
+                } else {
+                    while (handledQueryIds.size > 64) {
+                        handledQueryIds.remove(handledQueryIds.first())
+                    }
+                    true
+                }
+            }
+        if (!accepted) return
+        start()
+        scope.launch {
+            node.awaitBound(5_000L)
+            answerQuery(query.id, query.text)
+        }
+    }
 
     // Conduit appId = first path segment of the assistant paths (the
     // ConduitProtocol route key), not an RFCOMM handshake capability.

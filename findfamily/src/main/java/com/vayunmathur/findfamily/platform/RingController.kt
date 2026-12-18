@@ -10,7 +10,9 @@ import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -56,6 +58,7 @@ class AndroidRingAudioPlayer(
             val candidateUris = listOfNotNull(
                 runCatching { ringtoneUriProvider(RingtoneManager.TYPE_RINGTONE) }.getOrNull(),
                 runCatching { ringtoneUriProvider(RingtoneManager.TYPE_ALARM) }.getOrNull(),
+                runCatching { ringtoneUriProvider(RingtoneManager.TYPE_NOTIFICATION) }.getOrNull(),
             ).distinct()
             for (uri in candidateUris) {
                 val started = tryStartMediaPlayer(uri)
@@ -116,7 +119,16 @@ class AndroidRingAudioPlayer(
     private fun vibrateLocked() {
         runCatching {
             val v = vibrator() ?: return
-            v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400, 600, 400), 0))
+            val effect = VibrationEffect.createWaveform(longArrayOf(0, 600, 400, 600, 400), 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val attrs = VibrationAttributes.Builder()
+                    .setUsage(VibrationAttributes.USAGE_ALARM)
+                    .build()
+                v.vibrate(effect, attrs)
+            } else {
+                @Suppress("DEPRECATION")
+                v.vibrate(effect)
+            }
             vibrating = true
         }
     }
@@ -148,27 +160,53 @@ object RingController {
     internal var elapsedRealtimeProvider: () -> Long = { SystemClock.elapsedRealtime() }
     internal var autoStopDelayMs: Long = RingPolicy.AUTO_STOP_MS
 
+    private const val WAKE_LOCK_TAG = "findfamily:device_ring"
+    private const val WAKE_LOCK_GRACE_MS = 5_000L
+
     private val lock = Any()
     private var player: RingAudioPlayer? = null
     private var autoStopJob: Job? = null
     private var ringToken: Long = 0L
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var lastHandledRingId: String? = null
+    private var lastHandledRingAtElapsedMs: Long = 0L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Volatile
     var startedAtElapsedMs: Long = 0L
         private set
 
-    fun start(context: Context) {
+    internal fun clearHandledRingIdForTest() {
+        synchronized(lock) {
+            lastHandledRingId = null
+            lastHandledRingAtElapsedMs = 0L
+        }
+    }
+
+    fun start(context: Context, ringId: String = "") {
         val appContext = context.applicationContext
         synchronized(lock) {
+            val nowElapsed = elapsedRealtimeProvider()
+            if (ringId.isNotEmpty() &&
+                ringId == lastHandledRingId &&
+                nowElapsed - lastHandledRingAtElapsedMs in 0L..RingPolicy.TTL_MS
+            ) {
+                return
+            }
+            if (ringId.isNotEmpty()) {
+                lastHandledRingId = ringId
+                lastHandledRingAtElapsedMs = nowElapsed
+            }
             autoStopJob?.cancel()
             autoStopJob = null
             runCatching { player?.stop() }
+            releaseWakeLockLocked()
             val token = ++ringToken
+            acquireWakeLockLocked(appContext, autoStopDelayMs + WAKE_LOCK_GRACE_MS)
             val newPlayer = audioPlayerFactory(appContext)
             player = newPlayer
             runCatching { newPlayer.start() }.onFailure { Log.status(TAG, "ring start failed", it) }
-            startedAtElapsedMs = elapsedRealtimeProvider()
+            startedAtElapsedMs = nowElapsed
             _ringing.value = true
             showNotification(appContext)
             autoStopJob = scope.launch {
@@ -198,11 +236,31 @@ object RingController {
         autoStopJob = null
         runCatching { player?.stop() }
         player = null
+        releaseWakeLockLocked()
         startedAtElapsedMs = 0L
         _ringing.value = false
         runCatching {
             (appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
                 ?.cancel(NOTIFICATION_ID)
+        }
+    }
+
+    private fun acquireWakeLockLocked(context: Context, timeoutMs: Long) {
+        runCatching {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+            val wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG).apply {
+                setReferenceCounted(false)
+                acquire(timeoutMs.coerceAtLeast(1_000L))
+            }
+            wakeLock = wl
+        }
+    }
+
+    private fun releaseWakeLockLocked() {
+        val current = wakeLock
+        wakeLock = null
+        if (current != null) {
+            runCatching { if (current.isHeld) current.release() }
         }
     }
 

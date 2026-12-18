@@ -8,6 +8,8 @@ import android.provider.Telephony
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateLine
+import com.vayunmathur.communicate.data.WearCommunicateSync
+import kotlinx.coroutines.runBlocking
 import com.vayunmathur.communicate.notifications.ConversationSpace
 import com.vayunmathur.communicate.notifications.ConversationTarget
 import com.vayunmathur.communicate.ui.FormFactor
@@ -35,8 +37,18 @@ class SmsDeliverReceiver : BroadcastReceiver() {
         val subscriptionId = intent.getIntExtra("subscription", -1)
         val pending = goAsync()
         Thread {
-            runCatching { insertInboundSms(context, parts, subscriptionId) }
-                .onFailure { Log.error(TAG, "failed to store inbound SMS", it) }
+            val stored = runCatching {
+                insertInboundSms(context, parts, subscriptionId)
+                true
+            }.onFailure { Log.error(TAG, "failed to store inbound SMS", it) }.getOrDefault(false)
+            if (stored) {
+                runCatching {
+                    runBlocking {
+                        WearCommunicateSync.get(context.applicationContext)
+                            .syncNowSuspending(timeoutMillis = WEAR_SYNC_TIMEOUT_MS)
+                    }
+                }.onFailure { Log.status(TAG, "wear SMS push failed: ${it.message}") }
+            }
             pending.finish()
         }.start()
     }
@@ -97,5 +109,6 @@ class SmsDeliverReceiver : BroadcastReceiver() {
     /** Logging tag for [SmsDeliverReceiver]. */
     companion object {
         private const val TAG = "SmsDeliverReceiver"
+        private const val WEAR_SYNC_TIMEOUT_MS = 3_000L
     }
 }

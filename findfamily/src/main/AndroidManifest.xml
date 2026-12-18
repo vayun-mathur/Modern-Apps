@@ -232,6 +232,16 @@
                 <action android:name="com.vayunmathur.watch.action.OPEN_ON_PHONE" />
             </intent-filter>
         </receiver>
+        <!-- Urgent conduit wake (device ring + UWB find) on both phone and watch,
+             so a dead or cached-frozen process rings or answers UWB promptly. -->
+        <receiver
+            android:name=".sync.ConduitWakeReceiver"
+            android:exported="true"
+            android:permission="com.vayunmathur.watch.permissions.CONDUIT">
+            <intent-filter>
+                <action android:name="com.vayunmathur.watch.action.WAKE_MESSAGE" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

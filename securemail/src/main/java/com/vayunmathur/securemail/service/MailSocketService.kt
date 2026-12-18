@@ -11,6 +11,8 @@ import com.vayunmathur.library.util.ensureNotificationChannel
 import com.vayunmathur.securemail.data.Identities
 import com.vayunmathur.securemail.data.InboundStore
 import com.vayunmathur.securemail.network.MailSocket
+import com.vayunmathur.securemail.platform.FormFactor
+import com.vayunmathur.securemail.sync.WearSecureMailSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,6 +51,9 @@ class MailSocketService : Service() {
             buildNotification(),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
         )
+        if (!FormFactor.isWatch(this)) {
+            WearSecureMailSync.get(this).start()
+        }
         val ctx = this
         // Ensure first-party TLS pins are installed even when started by
         // BootReceiver before MainActivity has ever run in this process.

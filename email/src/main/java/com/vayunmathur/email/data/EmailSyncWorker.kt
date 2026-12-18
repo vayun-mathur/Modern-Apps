@@ -17,6 +17,7 @@ import com.vayunmathur.email.platform.EmailManager
 import com.vayunmathur.email.platform.imapServer
 import com.vayunmathur.email.platform.loginUser
 import com.vayunmathur.email.platform.resolveAuth
+import com.vayunmathur.email.sync.WearEmailSync
 import com.vayunmathur.email.widget.EmailWidget
 import androidx.glance.appwidget.updateAll
 import java.util.concurrent.TimeUnit
@@ -73,6 +74,13 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
                     throw cancelled
                 } catch (ignored: Exception) {
                     Log.status("EmailSync", "Widget update failed: ${ignored.message}", ignored)
+                }
+                try {
+                    WearEmailSync.get(applicationContext).awaitBoundAndPublish()
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (ignored: Exception) {
+                    Log.status("EmailSync", "Wear snapshot publish failed: ${ignored.message}", ignored)
                 }
             }
         } finally {

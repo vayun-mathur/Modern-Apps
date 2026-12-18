@@ -434,12 +434,11 @@ class ConduitRouter(
         if (client != null && client.deliverMessage(path, body)) {
             return true
         }
-        if (OpenOnPhoneContract.isOpenRequest(path, body)) {
-            // An open-on-phone request is a momentary ask, not sync data:
-            // the conduit host wakes the target app with a manifest
-            // broadcast instead (see OpenOnPhoneContract). Queueing it here
-            // would launch the app stale on some later registration, long
-            // after the wearer tapped the button.
+        if (OpenOnPhoneContract.isOpenRequest(path, body) || ConduitWakeContract.isMomentaryMessage(path, body)) {
+            // Open-on-phone and device-ring requests are momentary asks, not
+            // sync data: the conduit host wakes the target app with a manifest
+            // broadcast instead. Queueing them here would fire stale on some
+            // later registration, long after the tap.
             bump(appId) { it.copy(queuedDropped = it.queuedDropped + 1) }
         } else {
             enqueue(appId, QueuedMessage(path, body))

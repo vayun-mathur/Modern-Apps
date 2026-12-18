@@ -123,7 +123,8 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - com/vayunmathur/openassistant/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 - com/vayunmathur/openassistant/platform/WearVoiceInput.kt — system SpeechRecognizer wrapper (availability-checked, partial results)
 - com/vayunmathur/openassistant/platform/WearVoiceOutput.kt — system TextToSpeech wrapper (availability-checked, tap-to-stop)
-- com/vayunmathur/openassistant/sync/WearAssistantSync.kt — phone conduit client node; query -> InferenceService wear entry -> answer message
+- com/vayunmathur/openassistant/sync/WearAssistantSync.kt — phone conduit client node; query -> InferenceService wear entry -> answer message (query-id deduplicated)
+- com/vayunmathur/openassistant/sync/ConduitWakeReceiver.kt — phone-only urgent conduit wake receiver (`CONDUIT` permission) waking a dead or cached-frozen phone process on `/openassistant/query`
 - com/vayunmathur/openassistant/sync/WearLinkBridge.kt — watch conduit client node; query send, answer receive into the store
 
 ## Verify (this module only)

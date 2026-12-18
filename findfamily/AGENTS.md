@@ -118,7 +118,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/findfamily/domain/MovementDetector.kt — sender moving/still state machine (acceleration + fix speed + displacement)
 - com/vayunmathur/findfamily/domain/ForcedFixPolicy.kt — when a "still" sender forces a one-off fix
 ### device/ companion features (in sync/ + platform/ + domain/)
-- com/vayunmathur/findfamily/sync/WatchLocationPublisher.kt — watch-location acquisition (LocationManager, permission-gated, cadence-gated)
+- com/vayunmathur/findfamily/sync/WatchLocationPublisher.kt — watch-location acquisition (`LocationManager` preferring `FUSED_PROVIDER` -> `NETWORK_PROVIDER` -> `GPS_PROVIDER` plus `PASSIVE_PROVIDER` last-known fallback, permission-gated, cadence-gated)
+- com/vayunmathur/findfamily/sync/ConduitWakeReceiver.kt — urgent conduit wake receiver (`CONDUIT` permission) for `/findfamily/ring` and `/findfamily/device-uwb` on both phone and watch, waking dead or cached-frozen processes
 - com/vayunmathur/findfamily/sync/WatchLocationWorker.kt — 15-min periodic watch-location publish (watch only)
 - com/vayunmathur/findfamily/data/WatchDeviceLocationStore.kt — phone-side latest watch-companion fix (local only)
 - com/vayunmathur/findfamily/platform/RingController.kt — ring audio seam (`RingAudioPlayer`) + Android alarm-stream player, auto-stop, Stop notification

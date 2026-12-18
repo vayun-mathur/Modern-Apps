@@ -89,18 +89,33 @@ class WearLinkClientNode(
             ) {
                 val target = service?.let { Messenger(it) } ?: return
                 val reply: Messenger
+                val generation: Long
                 synchronized(lifecycleLock) {
                     if (!bound || !desiredStarted) return
+                    reply = incoming ?: return
+                    generation = lifecycleGeneration
+                }
+                // Submit MSG_REGISTER on the binder strictly BEFORE publishing
+                // `conduit` or completing `boundDeferred`: otherwise an
+                // `awaitBound()` caller on another thread can send MSG_PUT_DATA
+                // or MSG_SEND_MESSAGE ahead of MSG_REGISTER, and ConduitHost
+                // silently drops messages from unregistered binders.
+                val registered =
+                    sendMessageWith(target, reply, ConduitProtocol.MSG_REGISTER) {
+                        putString(ConduitProtocol.KEY_APP_ID, appId)
+                        putString(ConduitProtocol.KEY_CALLER_PACKAGE, appContext.packageName)
+                    }
+                if (!registered) {
+                    handleDeadBinding("register IPC failed")
+                    return
+                }
+                synchronized(lifecycleLock) {
+                    if (!bound || !desiredStarted || lifecycleGeneration != generation) return
                     conduit = target
                     rebindAttempt = 0
                     pendingRebind?.let { handler?.removeCallbacks(it) }
                     pendingRebind = null
-                    reply = incoming ?: return
                     boundDeferred.complete(true)
-                }
-                sendMessageWith(target, reply, ConduitProtocol.MSG_REGISTER) {
-                    putString(ConduitProtocol.KEY_APP_ID, appId)
-                    putString(ConduitProtocol.KEY_CALLER_PACKAGE, appContext.packageName)
                 }
             }
 

@@ -207,4 +207,30 @@ class RingControllerTest {
         player.stop()
         assertFalse(shadowVibrator.isVibrating)
     }
+
+    @Test
+    fun duplicateRingIdWithinTtlDoesNotRestartPlayer() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val fake = FakePlayer()
+        val prevFactory = RingController.audioPlayerFactory
+        val prevClock = RingController.elapsedRealtimeProvider
+        var nowElapsed = 50_000L
+        RingController.audioPlayerFactory = { fake }
+        RingController.elapsedRealtimeProvider = { nowElapsed }
+        RingController.clearHandledRingIdForTest()
+        try {
+            RingController.start(context, ringId = "watch-1")
+            assertEquals(1, fake.started)
+            nowElapsed += 1_000L
+            RingController.start(context, ringId = "watch-1")
+            assertEquals(1, fake.started)
+            RingController.start(context, ringId = "watch-2")
+            assertEquals(2, fake.started)
+        } finally {
+            RingController.audioPlayerFactory = prevFactory
+            RingController.elapsedRealtimeProvider = prevClock
+            RingController.clearHandledRingIdForTest()
+            RingController.stop(context)
+        }
+    }
 }

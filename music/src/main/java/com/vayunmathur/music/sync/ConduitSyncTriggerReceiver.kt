@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.music.platform.FormFactor
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.music.WearMusicProtocol
 import kotlinx.coroutines.CancellationException
@@ -53,6 +54,7 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
+        if (FormFactor.isWatch(context)) return
         val handled =
             ConduitSyncTriggerHandler.handle(
                 intent.action,

@@ -115,10 +115,18 @@ object WatchLocationPublisher {
     }
 
     internal fun allowedProviders(lm: LocationManager, hasFine: Boolean): List<String> {
-        val candidates = if (hasFine) {
-            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        // Prefer FUSED_PROVIDER (API 31+, combines phone-proxied/Wi-Fi/GPS on Wear OS)
+        // and NETWORK_PROVIDER before GPS_PROVIDER so indoor watch fixes do not stall
+        // waiting 15 s for a satellite lock before trying fast providers.
+        val fused = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            listOf(LocationManager.FUSED_PROVIDER)
         } else {
-            listOf(LocationManager.NETWORK_PROVIDER)
+            emptyList()
+        }
+        val candidates = if (hasFine) {
+            fused + listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+        } else {
+            fused + listOf(LocationManager.NETWORK_PROVIDER)
         }
         return candidates.filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
     }
@@ -126,9 +134,17 @@ object WatchLocationPublisher {
     internal suspend fun currentLocation(context: Context, hasFine: Boolean = true): Location? {
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
         val providers = allowedProviders(lm, hasFine)
-        if (providers.isEmpty()) return null
+        val lastKnownProviders = if (hasFine) {
+            providers + LocationManager.PASSIVE_PROVIDER
+        } else {
+            providers
+        }.distinct()
+        if (lastKnownProviders.isEmpty()) {
+            Log.status(TAG, "no enabled location providers on watch")
+            return null
+        }
         // Prefer a recent last-known fix before paying for an active fix.
-        val lastKnown = providers.mapNotNull { provider ->
+        val lastKnown = lastKnownProviders.mapNotNull { provider ->
             runCatching {
                 @Suppress("MissingPermission")
                 lm.getLastKnownLocation(provider)
@@ -140,6 +156,9 @@ object WatchLocationPublisher {
         for (provider in providers) {
             val active = requestSingleFix(context, lm, provider)
             if (active != null) return active
+        }
+        if (lastKnown == null) {
+            Log.status(TAG, "no watch location fix from providers=$providers")
         }
         return lastKnown
     }

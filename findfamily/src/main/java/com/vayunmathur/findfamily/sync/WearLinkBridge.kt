@@ -69,7 +69,7 @@ object WearLinkBridge {
                 }.getOrNull() ?: return
                 if (request.target != WearDeviceKind.WATCH) return
                 if (!RingPolicy.isFresh(request.requestedAtMillis, System.currentTimeMillis())) return
-                RingController.start(context)
+                RingController.start(context, ringId = request.ringId)
             }
 
             override fun onData(path: String, body: ByteArray) {
@@ -99,6 +99,9 @@ object WearLinkBridge {
                 if (connected && !wasConnected) {
                     publishWatchStateWith(created, store)
                     WatchLocationPublisher.publishNow(context, force = false)
+                    runCatching {
+                        created.sendMessage(WearFindFamilyProtocol.REQUEST_SYNC_PATH, ByteArray(0))
+                    }
                 }
                 wasConnected = connected
             }
@@ -166,6 +169,18 @@ object WearLinkBridge {
     /** Ask the phone for a fresh snapshot; false when no session is live. */
     suspend fun requestSync(context: Context): Boolean =
         get(context).sendMessage(WearFindFamilyProtocol.REQUEST_SYNC_PATH, ByteArray(0))
+
+    /** Non-blocking sync request used on watch resume (waits for conduit bind first). */
+    fun requestSyncAsync(context: Context) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val client = get(appContext)
+            if (!client.awaitBound()) return@launch
+            runCatching {
+                client.sendMessage(WearFindFamilyProtocol.REQUEST_SYNC_PATH, ByteArray(0))
+            }
+        }
+    }
 
     /** Stop sharing now on the phone (same switch as its Quick Settings tile). */
     suspend fun stopSharingNow(context: Context): Boolean = sendOp(context, WearOpKind.STOP_SHARING_NOW)

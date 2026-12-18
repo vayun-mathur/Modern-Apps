@@ -204,6 +204,15 @@
                 android:name="android.speech"
                 android:resource="@xml/recognition_service" />
         </service>
+        <!-- Urgent conduit wake for watch voice queries when phone app is dead/frozen. -->
+        <receiver
+            android:name=".sync.ConduitWakeReceiver"
+            android:exported="true"
+            android:permission="com.vayunmathur.watch.permissions.CONDUIT">
+            <intent-filter>
+                <action android:name="com.vayunmathur.watch.action.WAKE_MESSAGE" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

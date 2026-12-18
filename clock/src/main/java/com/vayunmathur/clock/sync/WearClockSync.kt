@@ -189,6 +189,7 @@ class WearClockSync private constructor(
      * so the broadcast does not finish before the snapshot reaches the conduit.
      */
     suspend fun awaitBoundAndPublish(timeoutMs: Long = 7_000L): Boolean {
+        start()
         if (!node.awaitBound(timeoutMs)) {
             Log.status(TAG, "conduit did not bind within ${timeoutMs}ms")
             return false

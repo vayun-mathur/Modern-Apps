@@ -41,6 +41,12 @@ class WearMainActivity : WearShellActivity<WearRoute, WearFindFamilyStore>(WearR
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        WatchLocationPublisher.publishNow(this, force = false)
+        WearLinkBridge.requestSyncAsync(this)
+    }
+
     override fun createStore() = WearFindFamilyStore.get(this).also {
         WearLinkBridge.get(this)
         WearLinkBridge.publishWatchState(this)

@@ -128,7 +128,7 @@ class WearFindFamilySync private constructor(context: Context) {
                     }.getOrNull() ?: return
                     if (request.target != WearDeviceKind.PHONE) return
                     if (!RingPolicy.isFresh(request.requestedAtMillis, System.currentTimeMillis())) return
-                    RingController.start(appContext)
+                    RingController.start(appContext, ringId = request.ringId)
                 }
                 WearFindFamilyProtocol.DEVICE_UWB_PATH -> {
                     val message = runCatching {
@@ -228,11 +228,27 @@ class WearFindFamilySync private constructor(context: Context) {
      * `pending.finish()`.
      */
     suspend fun awaitBoundAndPublish(timeoutMs: Long = 7_000L): Boolean {
+        start()
         if (!node.awaitBound(timeoutMs)) {
             Log.status(TAG, "conduit not bound within ${timeoutMs}ms; skipping push")
             return false
         }
         return publishSnapshot()
+    }
+
+    internal suspend fun handleWakeUwbMessage(
+        message: WearDeviceUwbMessage,
+        timeoutMs: Long = 5_000L,
+    ) {
+        if (!node.awaitBound(timeoutMs)) return
+        val sender: suspend (WearDeviceUwbMessage) -> Boolean = { out ->
+            node.sendMessage(
+                WearFindFamilyProtocol.DEVICE_UWB_PATH,
+                WearFindFamilyProtocol.json.encodeToString(out).encodeToByteArray(),
+                requireAck = true,
+            )
+        }
+        DeviceUwbCoordinator.handleMessage(appContext, message, sender)
     }
 
     fun triggerPush() {

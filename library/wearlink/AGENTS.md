@@ -111,7 +111,16 @@ the action with the registered appId->package registry — deduped by
 package, the persisted registry a supplement, not the source of
 truth — tolerating absent apps); (2) a phone app's own data changing (immediate publish
 by that app); (3) a watch app's own data changing (immediate publish
-over its conduit client, watch->phone). `ConduitDataStore` is the
+over its conduit client, watch->phone). `ConduitWakeContract` (`ConduitWake.kt`) is the urgent-message wake
+contract (`com.vayunmathur.watch.action.WAKE_MESSAGE`, `CONDUIT` signature
+permission, `FLAG_INCLUDE_STOPPED_PACKAGES | FLAG_RECEIVER_FOREGROUND`)
+that starts dead processes and unfreezes Android cached-frozen processes
+for momentary/urgent traffic (`/findfamily/ring`, `/findfamily/device-uwb`
+`FIND_REQUEST`, `/openassistant/query`), while watch `*/request-sync` and
+`/maps/request-region` messages arriving on the phone host also fire
+`ConduitSync.ACTION` so dead/frozen phone apps wake to publish fresh
+snapshots. `PendingOutboundDataCache` retains failed outbound `putData`
+items and flushes them on peer `Connected`. `ConduitDataStore` is the
 persistent latest-wins, size-capped mirror of the router data cache
 (one store per conduit host, keyed by appId+path, restored at host
 start), so data pushed while the receiving app is not running is

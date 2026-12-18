@@ -90,34 +90,59 @@ class WatchLocationPublisherTest {
     }
 
     @Test
-    fun gpsFailureFallsBackToNetworkProvider() = runBlocking {
+    fun fusedAndNetworkProvidersPreferredBeforeGpsWithFallback() = runBlocking {
         Shadows.shadowOf(app).grantPermissions(
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_COARSE_LOCATION,
         )
         val lm = ctx.getSystemService(LocationManager::class.java)
         val shadowLm = Shadows.shadowOf(lm)
-        shadowLm.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        shadowLm.setProviderEnabled(LocationManager.FUSED_PROVIDER, true)
         shadowLm.setProviderEnabled(LocationManager.NETWORK_PROVIDER, true)
+        shadowLm.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
 
         val attempted = mutableListOf<String>()
         WatchLocationPublisher.singleFixOverride = { _, _, provider ->
             attempted.add(provider)
             if (provider == LocationManager.GPS_PROVIDER) {
-                null
-            } else {
                 Location(provider).apply {
                     latitude = 40.7128
                     longitude = -74.0060
-                    accuracy = 25f
+                    accuracy = 15f
                     time = fixedNow
                 }
+            } else {
+                null
             }
         }
         val loc = WatchLocationPublisher.currentLocation(ctx, hasFine = true)
         assertNotNull(loc)
-        assertEquals(listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER), attempted)
-        assertEquals(LocationManager.NETWORK_PROVIDER, loc.provider)
+        assertEquals(
+            listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER),
+            attempted,
+        )
+        assertEquals(LocationManager.GPS_PROVIDER, loc.provider)
+    }
+
+    @Test
+    fun passiveLastKnownLocationUsedWhenRecent() = runBlocking {
+        Shadows.shadowOf(app).grantPermissions(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        )
+        val lm = ctx.getSystemService(LocationManager::class.java)
+        val shadowLm = Shadows.shadowOf(lm)
+        val passiveFix = Location(LocationManager.PASSIVE_PROVIDER).apply {
+            latitude = 37.5887
+            longitude = -122.3601
+            accuracy = 20f
+            time = fixedNow - 60_000L
+        }
+        shadowLm.setLastKnownLocation(LocationManager.PASSIVE_PROVIDER, passiveFix)
+
+        val loc = WatchLocationPublisher.currentLocation(ctx, hasFine = true)
+        assertNotNull(loc)
+        assertEquals(37.5887, loc.latitude, 1e-6)
     }
 
     @Test

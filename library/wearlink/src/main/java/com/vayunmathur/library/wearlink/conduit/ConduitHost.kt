@@ -222,10 +222,16 @@ class ConduitHost(
     private val streamIds = AtomicLong(1)
     private val registrations = mutableMapOf<IBinder, ClientRegistration>()
 
+    private val pendingOutboundData = PendingOutboundDataCache()
+
     private val outboundQueue =
         ConduitOutboundQueue(
             sendMessage = { path, body, requireAck -> node.sendMessage(path, body, requireAck) },
-            putData = { path, body -> node.putData(path, body) },
+            putData = { path, body ->
+                val ok = node.putData(path, body)
+                if (ok) pendingOutboundData.recordSuccess(path, body) else pendingOutboundData.recordFailure(path, body)
+                ok
+            },
             sendStreamFile = { path, header, file ->
                 node.sendStream(path, FileStreamSource(file, header.sha256))
             },
@@ -288,6 +294,7 @@ class ConduitHost(
                 path: String,
                 body: ByteArray,
             ) {
+                val appId = ConduitProtocol.routeKey(path)
                 val openAppId =
                     if (OpenOnPhoneContract.isOpenRequest(path, body)) {
                         OpenOnPhoneContract.appIdForPath(path)
@@ -296,6 +303,11 @@ class ConduitHost(
                     }
                 val delivered = router.onPeerMessage(path, body)
                 if (openAppId != null && !delivered) dispatchOpenOnPhone(openAppId, path, body)
+                if (ConduitWakeContract.isUrgentWakeMessage(path, body)) {
+                    dispatchWakeMessage(appId, path, body)
+                } else if (role == WearLinkRole.PHONE && ConduitWakeContract.isSyncRequestMessage(path)) {
+                    dispatchSyncRequestWake(appId)
+                }
                 publishSnapshot()
             }
 
@@ -494,6 +506,11 @@ class ConduitHost(
                         node.state.collectLatest { state ->
                             val (status, peer, reason) = mapNodeState(state)
                             router.setLinkStatus(status, peer, reason)
+                            if (state is WearLinkState.Connected) {
+                                for ((path, body) in pendingOutboundData.snapshot()) {
+                                    outboundQueue.enqueueData(path, body)
+                                }
+                            }
                             publishSnapshot(status, peer, reason)
                         }
                     }
@@ -586,6 +603,39 @@ class ConduitHost(
             }
         runCatching { context.sendBroadcast(intent, OpenOnPhoneContract.PERMISSION) }
             .onFailure { Log.status(TAG, "open-on-phone wake for $appId failed: ${it.message}") }
+    }
+
+    private fun dispatchWakeMessage(
+        appId: String,
+        path: String,
+        body: ByteArray,
+    ) {
+        if (appId.isEmpty()) return
+        val targetPackage = ConduitWakeContract.targetPackage(appId, router.registeredPackages())
+        val intent =
+            Intent(ConduitWakeContract.ACTION).apply {
+                setPackage(targetPackage)
+                addFlags(ConduitWakeContract.broadcastFlags())
+                putExtra(ConduitWakeContract.EXTRA_APP_ID, appId)
+                putExtra(ConduitWakeContract.EXTRA_PATH, path)
+                putExtra(ConduitWakeContract.EXTRA_BODY, body)
+            }
+        runCatching { context.sendBroadcast(intent, ConduitWakeContract.PERMISSION) }
+            .onFailure { Log.status(TAG, "urgent wake for $appId ($path) failed: ${it.message}") }
+    }
+
+    private fun dispatchSyncRequestWake(appId: String) {
+        if (appId.isEmpty()) return
+        val targetPackage = ConduitWakeContract.targetPackage(appId, router.registeredPackages())
+        if (targetPackage == ConduitSync.SENDER_PACKAGE) return
+        val intent =
+            Intent(ConduitSync.ACTION).apply {
+                setPackage(targetPackage)
+                addFlags(ConduitWakeContract.broadcastFlags())
+                putExtra(ConduitSync.EXTRA_APP_ID, appId)
+            }
+        runCatching { context.sendBroadcast(intent, ConduitSync.PERMISSION) }
+            .onFailure { Log.status(TAG, "sync-request wake for $appId failed: ${it.message}") }
     }
 
     private fun handleRegister(
