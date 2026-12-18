@@ -158,7 +158,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/camera/platform/camera2/Camera2ExtensionSession.kt
 - com/vayunmathur/camera/platform/camera2/Camera2HighSpeedSession.kt
 - com/vayunmathur/camera/platform/camera2/StillCapture.kt
-- com/vayunmathur/camera/platform/camera2/StreamSelection.kt
+- com/vayunmathur/camera/platform/camera2/StreamSelection.kt — deterministic Camera2 stream planning: still sizes (`JPEG`/`JPEG_R`) include `getHighResolutionOutputSizes` (kept out of preview/analysis/ring streams, with a standard-rate degrade rung) and prefer the sensor's native aspect ratio (active array or 4:3) over wider height-capped screen ratios
 ### Watch experience (ui/ + data/ + sync/)
 - com/vayunmathur/camera/ui/WearMainActivity.kt — watch entry (WearShellActivity)
 - com/vayunmathur/camera/ui/WearRoute.kt, WearOpenOnPhoneScreen.kt, WearViewfinderScreen.kt

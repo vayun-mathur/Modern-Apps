@@ -259,4 +259,103 @@ class StreamSelectionTest {
             StreamSelection.supportedPreviewSizes(privateOnly.snapshot),
         )
     }
+
+    @Test fun selectJpegSizeIncludesHighResolutionSizesAndPrefersNativeAspect() {
+        // Galaxy A15 / MediaTek (#988): standard getOutputSizes(JPEG) is capped at 1080p-height
+        // burst sizes (where 2336x1080 has the largest area), while 12 MP lives in
+        // getHighResolutionOutputSizes(JPEG).
+        val snapshot = CharacteristicsFacade.fromFakeMap(
+            cameraId = "0",
+            hardwareLevel = android.hardware.camera2.CameraMetadata
+                .INFO_SUPPORTED_HARDWARE_LEVEL_LIMITED,
+            activeArrayWidth = 4080,
+            activeArrayHeight = 3060,
+            sizesByFormat = mapOf(
+                ImageFormat.JPEG to listOf(
+                    Size(2336, 1080), Size(1920, 1080), Size(1440, 1080), Size(1080, 1080),
+                ),
+                ImageFormat.YUV_420_888 to listOf(
+                    Size(1920, 1080), Size(1280, 960), Size(1080, 1080),
+                ),
+            ),
+            highResolutionSizesByFormat = mapOf(
+                ImageFormat.JPEG to listOf(
+                    Size(4080, 3060), Size(4080, 2296), Size(4080, 1884), Size(3056, 3056),
+                ),
+                ImageFormat.YUV_420_888 to listOf(Size(4080, 3060)),
+            ),
+        ).snapshot
+
+        // Still picks 12 MP 4:3 from high-res sizes.
+        assertEquals(FrameSize(4080, 3060), StreamSelection.selectJpegSize(snapshot))
+        // Degraded fallback (no high-res) picks native 4:3 1440x1080, never 2336x1080.
+        assertEquals(
+            FrameSize(1440, 1080),
+            StreamSelection.selectJpegSize(snapshot, includeHighResolution = false),
+        )
+        // High-res YUV must never leak into fast analysis/ring streams.
+        assertFalse(FrameSize(4080, 3060) in StreamSelection.supportedYuvSizes(snapshot))
+        assertEquals(FrameSize(1280, 960), StreamSelection.selectAnalysisSize(snapshot))
+
+        val highResPlan = StreamSelection.planSessionStreams(
+            snapshot, ringEnabled = false, rawEnabled = false,
+            ultraHdrEnabled = false, hasAnalysisConsumer = true,
+            allowHighResolutionStill = true,
+        )
+        assertEquals(FrameSize(4080, 3060), highResPlan.jpeg)
+        val fallbackPlan = StreamSelection.planSessionStreams(
+            snapshot, ringEnabled = false, rawEnabled = false,
+            ultraHdrEnabled = false, hasAnalysisConsumer = true,
+            allowHighResolutionStill = false,
+        )
+        assertEquals(FrameSize(1440, 1080), fallbackPlan.jpeg)
+    }
+
+    @Test fun selectJpegSizeOnHeightCappedListPrefersNativeFourThreeOverWiderScreenRatio() {
+        // Even with 16px macroblock rounding on a wider size (2400x1088), native 4:3 (1440x1080)
+        // wins over full-screen ratios when high-res sizes are absent.
+        val snapshot = CharacteristicsFacade.fromFakeMap(
+            cameraId = "0",
+            sizesByFormat = mapOf(
+                ImageFormat.JPEG to listOf(
+                    Size(2400, 1088), Size(2336, 1080), Size(1920, 1080), Size(1440, 1080), Size(1080, 1080),
+                ),
+            ),
+        ).snapshot
+        assertEquals(FrameSize(1440, 1080), StreamSelection.selectJpegSize(snapshot))
+    }
+
+    @Test fun selectBestStillSizeHandlesActiveArrayAspectAndTinyNativeFallback() {
+        val wideSensor = CharacteristicsFacade.fromFakeMap(
+            cameraId = "0",
+            activeArrayWidth = 3840,
+            activeArrayHeight = 2160,
+            sizesByFormat = mapOf(
+                ImageFormat.JPEG to listOf(Size(3840, 2160), Size(1440, 1080)),
+            ),
+        ).snapshot
+        assertEquals(FrameSize(3840, 2160), StreamSelection.selectJpegSize(wideSensor))
+
+        // If the only 4:3 entry is tiny VGA while 16:9 offers >2x usable pixels after cropping,
+        // pick the larger size rather than downgrading to VGA.
+        val tinyNative = CharacteristicsFacade.fromFakeMap(
+            cameraId = "0",
+            sizesByFormat = mapOf(
+                ImageFormat.JPEG to listOf(Size(640, 480), Size(3840, 2160)),
+            ),
+        ).snapshot
+        assertEquals(FrameSize(3840, 2160), StreamSelection.selectJpegSize(tinyNative))
+
+        // JPEG_R also reads high-res sizes and prefers native aspect.
+        val jpegR = CharacteristicsFacade.fromFakeMap(
+            cameraId = "0",
+            sizesByFormat = mapOf(ImageFormat.JPEG_R to listOf(Size(2336, 1080), Size(1440, 1080))),
+            highResolutionSizesByFormat = mapOf(ImageFormat.JPEG_R to listOf(Size(4080, 3060))),
+        ).snapshot
+        assertEquals(FrameSize(4080, 3060), StreamSelection.selectJpegRSize(jpegR))
+        assertEquals(
+            FrameSize(1440, 1080),
+            StreamSelection.selectJpegRSize(jpegR, includeHighResolution = false),
+        )
+    }
 }

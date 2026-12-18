@@ -53,6 +53,8 @@ class Camera2Session(
     internal val analysisConsumer: AnalysisConsumer? = null,
     /** Whether the JPEG_R (Ultra HDR) output may be configured at all. */
     internal val ultraHdrEnabled: Boolean = true,
+    /** Whether `getHighResolutionOutputSizes` still sizes may be configured. */
+    internal val highResolutionStillEnabled: Boolean = true,
 ) {
 
     /** Session lifecycle notifications; all fire on the executor thread. */

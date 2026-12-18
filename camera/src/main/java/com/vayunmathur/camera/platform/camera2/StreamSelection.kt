@@ -43,6 +43,12 @@ object StreamSelection {
     /** Aspect ratios within this absolute tolerance count as the same shape. */
     const val ASPECT_TOLERANCE = 0.02f
 
+    /** Fallback native still aspect ratio (4:3) when active array is unavailable. */
+    const val NATIVE_STILL_ASPECT = 4f / 3f
+
+    /** Aspect-ratio tolerance for matching a still size to the sensor's native shape. */
+    const val STILL_ASPECT_TOLERANCE = 0.03f
+
     /** Pixel cap for the RAW ring stream (see [selectRawRingSize]). */
     const val MAX_RAW_RING_PIXELS: Long = 12_000_000L
 
@@ -124,35 +130,120 @@ object StreamSelection {
         return Result.success(selected)
     }
 
-    /** Supported JPEG still sizes in facade order (empty = no still output). */
-    fun supportedJpegSizes(snapshot: LensCharacteristicsSnapshot): List<FrameSize> =
-        snapshot.streamConfig.sizesFor(ImageFormat.JPEG)
-            .map { FrameSize.from(it) }.distinct()
+    /**
+     * Supported JPEG still sizes in facade order (empty = no still output).
+     * When [includeHighResolution] is true (default), appends slower (<20 fps)
+     * high-resolution still sizes from `getHighResolutionOutputSizes(JPEG)`
+     * where `BURST_CAPTURE` HALs place full-sensor still sizes.
+     */
+    fun supportedJpegSizes(
+        snapshot: LensCharacteristicsSnapshot,
+        includeHighResolution: Boolean = true,
+    ): List<FrameSize> {
+        val standard = snapshot.streamConfig.sizesFor(ImageFormat.JPEG)
+        val highRes = if (includeHighResolution) {
+            snapshot.streamConfig.highResolutionSizesFor(ImageFormat.JPEG)
+        } else {
+            emptyList()
+        }
+        return (standard + highRes).map { FrameSize.from(it) }.distinct()
+    }
 
     /**
-     * The JPEG still size to configure: the largest the HAL offers (ties on
-     * width, then height), matching CameraX's default highest-resolution
-     * still. Null when the lens reports no JPEG sizes — preview still
-     * works, still capture is unavailable ([StillEnginePolicy] excludes it).
+     * Picks the best still size from [sizes] for [snapshot]: prefers the
+     * largest size matching the sensor's native aspect ratio (active array,
+     * defaulting to 4:3) so height-capped stream lists do not pick a wider
+     * screen-aspect crop (e.g. 2336x1080 over 1440x1080), unless another
+     * aspect yields more than 2x the usable pixels after cropping to native.
      */
-    fun selectJpegSize(snapshot: LensCharacteristicsSnapshot): FrameSize? =
-        supportedJpegSizes(snapshot)
-            .maxWithOrNull(compareBy({ it.area }, { it.width }, { it.height }))
+    fun selectBestStillSize(
+        sizes: List<FrameSize>,
+        snapshot: LensCharacteristicsSnapshot,
+    ): FrameSize? {
+        if (sizes.isEmpty()) return null
+        val nativeAspect = if (snapshot.activeArrayWidth > 0 && snapshot.activeArrayHeight > 0) {
+            snapshot.activeArrayWidth.toFloat() / snapshot.activeArrayHeight.toFloat()
+        } else {
+            NATIVE_STILL_ASPECT
+        }
+        val bestNative = sizes
+            .filter { abs(it.aspect - nativeAspect) <= STILL_ASPECT_TOLERANCE }
+            .maxWithOrNull(
+                compareBy({ it.width.toLong() * it.height.toLong() }, { it.width }, { it.height }),
+            )
+        val bestCropped = sizes.maxWithOrNull(
+            compareBy(
+                { usableStillArea(it, nativeAspect) },
+                { -abs(it.aspect - nativeAspect) },
+                { it.width.toLong() * it.height.toLong() },
+                { it.width },
+                { it.height },
+            ),
+        )
+        if (bestNative == null) return bestCropped
+        if (bestCropped == null) return bestNative
+        val nativePixels = bestNative.width.toLong() * bestNative.height.toLong()
+        return if (usableStillArea(bestCropped, nativeAspect) > nativePixels * 2L) {
+            bestCropped
+        } else {
+            bestNative
+        }
+    }
+
+    private fun usableStillArea(size: FrameSize, targetAspect: Float): Long {
+        if (size.width <= 0 || size.height <= 0 || targetAspect <= 0f) return 0L
+        val w = size.width.toDouble()
+        val h = size.height.toDouble()
+        val target = targetAspect.toDouble()
+        return if (w / h > target) {
+            (h * target).toLong() * size.height.toLong()
+        } else {
+            size.width.toLong() * (w / target).toLong()
+        }
+    }
+
+    /**
+     * The JPEG still size to configure: largest native-aspect still size
+     * (including `getHighResolutionOutputSizes(JPEG)` when
+     * [includeHighResolution] is true). Null when the lens reports no JPEG
+     * sizes — preview still works, still capture is unavailable
+     * ([StillEnginePolicy] excludes it).
+     */
+    fun selectJpegSize(
+        snapshot: LensCharacteristicsSnapshot,
+        includeHighResolution: Boolean = true,
+    ): FrameSize? = selectBestStillSize(
+        supportedJpegSizes(snapshot, includeHighResolution),
+        snapshot,
+    )
 
     /** Supported JPEG_R (Ultra HDR) still sizes in facade order. */
-    fun supportedJpegRSizes(snapshot: LensCharacteristicsSnapshot): List<FrameSize> =
-        snapshot.streamConfig.sizesFor(ImageFormat.JPEG_R)
-            .map { FrameSize.from(it) }.distinct()
+    fun supportedJpegRSizes(
+        snapshot: LensCharacteristicsSnapshot,
+        includeHighResolution: Boolean = true,
+    ): List<FrameSize> {
+        val standard = snapshot.streamConfig.sizesFor(ImageFormat.JPEG_R)
+        val highRes = if (includeHighResolution) {
+            snapshot.streamConfig.highResolutionSizesFor(ImageFormat.JPEG_R)
+        } else {
+            emptyList()
+        }
+        return (standard + highRes).map { FrameSize.from(it) }.distinct()
+    }
 
     /**
-     * The JPEG_R still size to configure: the largest advertised, matching
-     * [selectJpegSize]. Null when the lens reports no JPEG_R sizes (pre-API 34
-     * or no Ultra HDR output) — the session then has no Ultra HDR output and
-     * still capture falls back to plain JPEG.
+     * The JPEG_R still size to configure, matching [selectJpegSize]. Null
+     * when the lens reports no JPEG_R sizes (pre-API 34 or no Ultra HDR
+     * output) — the session then has no Ultra HDR output and still capture
+     * falls back to plain JPEG.
      */
-    fun selectJpegRSize(snapshot: LensCharacteristicsSnapshot): FrameSize? =
-        supportedJpegRSizes(snapshot)
-            .maxWithOrNull(compareBy({ it.area }, { it.width }, { it.height }))
+    fun selectJpegRSize(
+        snapshot: LensCharacteristicsSnapshot,
+        includeHighResolution: Boolean = true,
+    ): FrameSize? = selectBestStillSize(
+        supportedJpegRSizes(snapshot, includeHighResolution),
+        snapshot,
+    )
 
     /** Supported YUV_420_888 sizes in facade order (empty = no ring). */
     fun supportedYuvSizes(snapshot: LensCharacteristicsSnapshot): List<FrameSize> =
@@ -280,8 +371,9 @@ object StreamSelection {
         rawEnabled: Boolean,
         ultraHdrEnabled: Boolean,
         hasAnalysisConsumer: Boolean,
+        allowHighResolutionStill: Boolean = true,
     ): SessionStreamPlan {
-        val jpeg = selectJpegSize(snapshot)
+        val jpeg = selectJpegSize(snapshot, includeHighResolution = allowHighResolutionStill)
         if (isLimitedOrLower(snapshot)) {
             return SessionStreamPlan(
                 jpeg = jpeg,
@@ -303,7 +395,11 @@ object StreamSelection {
         }
         return SessionStreamPlan(
             jpeg = jpeg,
-            jpegR = if (ultraHdrEnabled && snapshot.supportsJpegR) selectJpegRSize(snapshot) else null,
+            jpegR = if (ultraHdrEnabled && snapshot.supportsJpegR) {
+                selectJpegRSize(snapshot, includeHighResolution = allowHighResolutionStill)
+            } else {
+                null
+            },
             ring = if (ringEnabled) selectRingSize(snapshot) else null,
             raw = if (rawEnabled) selectRawRingSize(snapshot) else null,
             analysis = if (hasAnalysisConsumer) selectAnalysisSize(snapshot) else null,

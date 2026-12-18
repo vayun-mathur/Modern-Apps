@@ -85,7 +85,10 @@ enum class CameraAspectRatio(val widthRatio: Int, val heightRatio: Int) {
 
     /**
      * True when centre-cropping a frame of [frameDimensions] at [orientation]
-     * actually trims pixels relative to the full frame.
+     * materially trims pixels relative to the full frame. Minor macroblock-
+     * alignment rounding on native sensor outputs (e.g. 4080x3072 vs exact 4:3,
+     * <1% aspect delta) is treated as already matching so HAL pass-through and
+     * Ultra HDR gain maps are preserved.
      */
     fun requiresCrop(frameDimensions: StillDimensions, orientation: PixelOrientation): Boolean {
         val rect = AspectCrop.centerCropRect(
@@ -95,7 +98,17 @@ enum class CameraAspectRatio(val widthRatio: Int, val heightRatio: Int) {
             displayRatioWidth = widthRatio,
             displayRatioHeight = heightRatio,
         ) ?: return false
-        return !rect.isFullFrame(frameDimensions.width, frameDimensions.height)
+        if (rect.isFullFrame(frameDimensions.width, frameDimensions.height)) return false
+        val displayW = if (orientation.isQuarterTurn) frameDimensions.height else frameDimensions.width
+        val displayH = if (orientation.isQuarterTurn) frameDimensions.width else frameDimensions.height
+        val actualAspect = displayW.toFloat() / displayH.toFloat()
+        val targetAspect = widthRatio.toFloat() / heightRatio.toFloat()
+        return kotlin.math.abs(actualAspect - targetAspect) > ASPECT_MATCH_TOLERANCE
+    }
+
+    /** Tolerance separating macroblock-rounded native outputs from distinct ratios. */
+    companion object {
+        private const val ASPECT_MATCH_TOLERANCE = 0.01f
     }
 }
 

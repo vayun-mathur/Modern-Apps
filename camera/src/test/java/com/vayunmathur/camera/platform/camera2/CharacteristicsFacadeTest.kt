@@ -177,4 +177,41 @@ class CharacteristicsFacadeTest {
     @Test fun streamConfigSummaryFromNullMapIsEmpty() {
         assertEquals(StreamConfigSummary.EMPTY, StreamConfigSummary.fromMap(null as StreamConfigurationMap?))
     }
+
+    @Test fun streamConfigSummaryFromMapCapturesHighResolutionOutputSizesSeparately() {
+        val map = org.mockito.Mockito.mock(StreamConfigurationMap::class.java)
+        org.mockito.Mockito.`when`(map.outputFormats)
+            .thenReturn(intArrayOf(ImageFormat.JPEG, ImageFormat.YUV_420_888))
+        org.mockito.Mockito.`when`(map.getOutputSizes(ImageFormat.JPEG))
+            .thenReturn(arrayOf(Size(2336, 1080), Size(1920, 1080), Size(1440, 1080)))
+        org.mockito.Mockito.`when`(map.getHighResolutionOutputSizes(ImageFormat.JPEG))
+            .thenReturn(arrayOf(Size(4080, 3060), Size(4080, 2296)))
+        org.mockito.Mockito.`when`(map.getOutputSizes(ImageFormat.YUV_420_888))
+            .thenReturn(arrayOf(Size(1920, 1080), Size(1280, 960)))
+        org.mockito.Mockito.`when`(map.getHighResolutionOutputSizes(ImageFormat.YUV_420_888))
+            .thenReturn(null)
+        org.mockito.Mockito.`when`(map.getOutputSizes(android.graphics.SurfaceTexture::class.java))
+            .thenReturn(arrayOf(Size(1920, 1080), Size(1440, 1080)))
+
+        val summary = StreamConfigSummary.fromMap(map)
+        assertEquals(
+            listOf(Size(2336, 1080), Size(1920, 1080), Size(1440, 1080)),
+            summary.sizesFor(ImageFormat.JPEG),
+        )
+        assertEquals(
+            listOf(Size(4080, 3060), Size(4080, 2296)),
+            summary.highResolutionSizesFor(ImageFormat.JPEG),
+        )
+        assertEquals(emptyList(), summary.highResolutionSizesFor(ImageFormat.YUV_420_888))
+    }
+
+    @Test fun ultraHdrSupportedJpegRFromHighResolutionSizes() {
+        val facade = CharacteristicsFacade.fromFakeMap(
+            cameraId = "0",
+            sizesByFormat = mapOf(ImageFormat.JPEG to listOf(Size(1440, 1080))),
+            highResolutionSizesByFormat = mapOf(ImageFormat.JPEG_R to listOf(Size(4080, 3060))),
+        )
+        assertTrue(facade.snapshot.supportsJpegR)
+        assertTrue(facade.ultraHdrSupportedJpegR("0"))
+    }
 }

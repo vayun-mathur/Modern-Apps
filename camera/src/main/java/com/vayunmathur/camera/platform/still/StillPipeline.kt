@@ -749,7 +749,7 @@ internal fun CameraViewModel.buildStillProcessingSpec(
     formatOverride: StillFormat? = null,
 ): StillProcessingSpec = StillProcessingSpec(
     format = formatOverride ?: requestedStillFormat(),
-    cropAspect = if (motionPhotoEnabled) null else selectedStillCropAspect(),
+    cropAspect = selectedStillCropAspect(),
     colorAdjustments = colorAdjustments,
     portraitBokeh = portraitBokeh,
     isUltraHdrSource = isUltraHdrSource,

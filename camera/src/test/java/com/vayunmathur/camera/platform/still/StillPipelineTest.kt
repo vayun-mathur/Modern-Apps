@@ -353,6 +353,71 @@ class StillPipelineTest {
         assertFalse(processed.orientationBaked)
     }
 
+    @Test
+    fun processStillMotionPhotoCropsNonFourThreeStillAndPreservesTrailer() {
+        val vm = CameraViewModel(appContext.applicationContext as Application)
+        // Sensor-oriented 19.5:9 frame (234x108 ~ 2336x1080) at 90° portrait with Motion Photo + 4:3.
+        val wideJpeg = testJpeg(234, 108)
+        val fakeMp4 = byteArrayOf(0, 0, 0, 12, 'f'.code.toByte(), 't'.code.toByte(), 'y'.code.toByte(), 'p'.code.toByte(), 1, 2, 3, 4)
+        val processed =
+            StillPipeline.processStill(
+                vm,
+                StillProcessRequest(
+                    sourceJpeg = wideJpeg,
+                    orientation = PixelOrientation.Sensor(rotationDegrees = 90, mirrored = false),
+                    spec =
+                        StillProcessingSpec(
+                            format = StillFormat.JPEG,
+                            cropAspect = CameraAspectRatio.RATIO_4_3,
+                            motionPhotoEnabled = true,
+                        ),
+                    meta = CapturedStillMeta(timestampMs = FIXED_CAPTURE_TS_MS),
+                    motionMp4 = fakeMp4,
+                ),
+            )
+        assertNotNull(processed)
+        assertEquals(StillFormat.JPEG, processed.format)
+        assertTrue(processed.orientationBaked)
+        // Cropped upright to 3:4 (108x144) instead of remaining 108x234.
+        assertEquals(StillDimensions(108, 144), StillDimensionParser.jpeg(processed.bytes))
+        assertTrue(processed.bytes.copyOfRange(processed.bytes.size - fakeMp4.size, processed.bytes.size).contentEquals(fakeMp4))
+    }
+
+    @Test
+    fun processStillMotionPhotoKeepsPassThroughForNativeFourThree() {
+        val vm = CameraViewModel(appContext.applicationContext as Application)
+        val nativeJpeg = testJpeg(40, 30)
+        val fakeMp4 = byteArrayOf(0, 0, 0, 12, 'f'.code.toByte(), 't'.code.toByte(), 'y'.code.toByte(), 'p'.code.toByte(), 5, 6, 7, 8)
+        val processed =
+            StillPipeline.processStill(
+                vm,
+                StillProcessRequest(
+                    sourceJpeg = nativeJpeg,
+                    orientation = PixelOrientation.Sensor(rotationDegrees = 90, mirrored = false),
+                    spec =
+                        StillProcessingSpec(
+                            format = StillFormat.JPEG,
+                            cropAspect = CameraAspectRatio.RATIO_4_3,
+                            motionPhotoEnabled = true,
+                        ),
+                    meta = CapturedStillMeta(timestampMs = FIXED_CAPTURE_TS_MS),
+                    motionMp4 = fakeMp4,
+                ),
+            )
+        assertNotNull(processed)
+        assertEquals(StillFormat.JPEG, processed.format)
+        assertFalse(processed.orientationBaked)
+        assertEquals(StillDimensions(40, 30), StillDimensionParser.jpeg(processed.bytes))
+        assertTrue(processed.bytes.copyOfRange(processed.bytes.size - fakeMp4.size, processed.bytes.size).contentEquals(fakeMp4))
+    }
+
+    @Test
+    fun buildStillProcessingSpecPreservesCropAspectForMotionPhoto() {
+        val vm = CameraViewModel(appContext.applicationContext as Application)
+        val spec = vm.buildStillProcessingSpec(motionPhotoEnabled = true)
+        assertEquals(CameraAspectRatio.RATIO_4_3, spec.cropAspect)
+    }
+
     private companion object {
         // 2025-12-11T04:01:40Z (deterministic fixture timestamp).
         const val FIXED_CAPTURE_TS_MS = 1_765_425_700_000L

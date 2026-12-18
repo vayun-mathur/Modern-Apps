@@ -199,6 +199,7 @@ internal class Camera2PreviewSession(
             rawRingConfig = RawRingConfig(enabled = profileIndex < 1 && RawRingGate.ENABLED),
             analysisConsumer = if (profileIndex < 3) analysisConsumer else null,
             ultraHdrEnabled = profileIndex < 1,
+            highResolutionStillEnabled = profileIndex < 4,
             listener = object : Camera2Session.Listener {
                 override fun onStreaming(previewSize: com.vayunmathur.camera.platform.camera2.FrameSize) {
                     streamed = true
@@ -299,7 +300,7 @@ internal class Camera2PreviewSession(
     }
 
     private companion object {
-        /** Last degrade rung (preview + JPEG only). */
-        const val MAX_PROFILE_INDEX = 3
+        /** Last degrade rung (preview + standard-rate JPEG only). */
+        const val MAX_PROFILE_INDEX = 4
     }
 }

@@ -41,8 +41,16 @@ data class StreamConfigSummary(
      * sizes (tests) — preview selection then falls back to the format lists.
      */
     val surfaceTextureSizes: List<Size> = emptyList(),
+    /**
+     * High-resolution (<20 fps) still sizes from
+     * `StreamConfigurationMap.getHighResolutionOutputSizes(format)`.
+     * Kept separate from [formats] so preview/analysis/ring streams stay on
+     * fast standard sizes while still capture includes high-res sizes.
+     */
+    val highResolutionFormats: Map<Int, FormatSummary> = emptyMap(),
 ) {
     fun sizesFor(format: Int): List<Size> = formats[format]?.sizes.orEmpty()
+    fun highResolutionSizesFor(format: Int): List<Size> = highResolutionFormats[format]?.sizes.orEmpty()
     fun maxSizeFor(format: Int): Size? = formats[format]?.maxSize
     val supportsRawSensor: Boolean get() = ImageFormat.RAW_SENSOR in formats
 
@@ -53,20 +61,33 @@ data class StreamConfigSummary(
         fun fromSizes(
             sizesByFormat: Map<Int, List<Size>>,
             surfaceTextureSizes: List<Size> = emptyList(),
+            highResolutionSizesByFormat: Map<Int, List<Size>> = emptyMap(),
         ): StreamConfigSummary = StreamConfigSummary(
             sizesByFormat.mapValues { (format, sizes) -> FormatSummary(format, sizes) },
             surfaceTextureSizes,
+            highResolutionSizesByFormat
+                .filterValues { it.isNotEmpty() }
+                .mapValues { (format, sizes) -> FormatSummary(format, sizes) },
         )
 
         fun fromMap(map: StreamConfigurationMap?): StreamConfigSummary {
             if (map == null) return EMPTY
-            val byFormat = map.outputFormats.associateWith { format ->
+            val outputFormats = runCatching { map.outputFormats.toList() }.getOrDefault(emptyList())
+            val byFormat = outputFormats.associateWith { format ->
                 runCatching { map.getOutputSizes(format)?.toList().orEmpty() }.getOrDefault(emptyList())
+            }
+            val highResByFormat = buildMap {
+                for (format in outputFormats) {
+                    val sizes = runCatching {
+                        map.getHighResolutionOutputSizes(format)?.toList().orEmpty()
+                    }.getOrDefault(emptyList())
+                    if (sizes.isNotEmpty()) put(format, sizes)
+                }
             }
             val textureSizes = runCatching {
                 map.getOutputSizes(android.graphics.SurfaceTexture::class.java)?.toList().orEmpty()
             }.getOrDefault(emptyList())
-            return fromSizes(byFormat, textureSizes)
+            return fromSizes(byFormat, textureSizes, highResByFormat)
         }
     }
 }
@@ -198,7 +219,8 @@ data class LensCharacteristicsSnapshot(
      * JPEG_R; the advertised format/size list is the whole contract.
      */
     val supportsJpegR: Boolean
-        get() = streamConfig.sizesFor(ImageFormat.JPEG_R).isNotEmpty()
+        get() = streamConfig.sizesFor(ImageFormat.JPEG_R).isNotEmpty() ||
+            streamConfig.highResolutionSizesFor(ImageFormat.JPEG_R).isNotEmpty()
     val supportsRaw: Boolean
         get() = CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_RAW in availableCapabilities
     val supportsReprocess: Boolean
@@ -303,6 +325,7 @@ class CharacteristicsFacade private constructor(
             opticalStabilizationModes: List<Int> = emptyList(),
             aeTargetFpsRanges: List<Range<Int>> = emptyList(),
             sizesByFormat: Map<Int, List<Size>> = emptyMap(),
+            highResolutionSizesByFormat: Map<Int, List<Size>> = emptyMap(),
             hardwareLevel: Int? = null,
             availableCapabilities: Set<Int> = emptySet(),
             availableExtensionModes: List<Int> = emptyList(),
@@ -345,7 +368,11 @@ class CharacteristicsFacade private constructor(
                 videoStabilizationModes = videoStabilizationModes,
                 opticalStabilizationModes = opticalStabilizationModes,
                 aeTargetFpsRanges = aeTargetFpsRanges,
-                streamConfig = StreamConfigSummary.fromSizes(sizesByFormat, surfaceTextureSizes),
+                streamConfig = StreamConfigSummary.fromSizes(
+                    sizesByFormat,
+                    surfaceTextureSizes,
+                    highResolutionSizesByFormat,
+                ),
                 hardwareLevel = hardwareLevel,
                 availableCapabilities = availableCapabilities,
                 availableExtensionModes = availableExtensionModes,

@@ -88,6 +88,11 @@ class StillModelsTest {
         assertTrue(CameraAspectRatio.RATIO_1_1.requiresCrop(sensor4x3, portrait90))
 
         assertTrue(CameraAspectRatio.RATIO_4_3.requiresCrop(sensor4x3, PixelOrientation.Sensor(0, false)))
+
+        // 16px macroblock-aligned 4:3 sensor (e.g. Pixel 4080x3072) stays pass-through (<1% delta).
+        assertFalse(CameraAspectRatio.RATIO_4_3.requiresCrop(StillDimensions(4080, 3072), portrait90))
+        // Full-screen 19.5:9 HAL output (2336x1080) must be cropped to 4:3.
+        assertTrue(CameraAspectRatio.RATIO_4_3.requiresCrop(StillDimensions(2336, 1080), portrait90))
     }
 
     @Test

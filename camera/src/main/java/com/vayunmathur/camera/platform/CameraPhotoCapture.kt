@@ -18,6 +18,7 @@ import com.vayunmathur.camera.domain.still.StillSourceTag
 import com.vayunmathur.camera.platform.still.StillPipeline
 import com.vayunmathur.camera.platform.still.StillProcessRequest
 import com.vayunmathur.camera.platform.still.captureStillMeta
+import com.vayunmathur.camera.platform.still.selectedStillCropAspect
 
 /** Shutter-timer countdown tick (1s). */
 internal const val TIMER_TICK_MS = 1000L
@@ -423,7 +424,7 @@ internal fun CameraViewModel.assembleAndSaveMotionPhoto(request: MotionSaveReque
         ),
         spec = StillProcessingSpec(
             format = requestedStillFormat(),
-            cropAspect = null,
+            cropAspect = selectedStillCropAspect(),
             isUltraHdrSource = ultraHdrSource,
             motionPhotoEnabled = true,
         ),

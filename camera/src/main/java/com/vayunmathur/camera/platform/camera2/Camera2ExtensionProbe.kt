@@ -97,11 +97,9 @@ object Camera2ExtensionProbe {
                     "(preview=${previewSizes.size}, jpeg=${jpegSizes.size})",
             )
         }
-        // Still: largest advertised JPEG (extension stills are the saved
-        // image; CameraX's ImageCapture likewise takes the max still size).
-        val still = jpegSizes.maxWithOrNull(
-            compareBy({ it.area }, { it.width }, { it.height }),
-        )
+        // Still: largest native-aspect advertised JPEG (avoids picking
+        // wider screen-aspect sizes on height-capped lists).
+        val still = StreamSelection.selectBestStillSize(jpegSizes, snapshot)
         // Preview: largest advertised preview size; the session re-selects
         // against the actual surface size at open time.
         val preview = previewSizes.maxWithOrNull(

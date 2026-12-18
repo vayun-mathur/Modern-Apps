@@ -35,6 +35,7 @@ internal fun Camera2Session.configureSession(opened: DeviceHandle, gen: Long, re
         rawEnabled = rawRingConfig.enabled,
         ultraHdrEnabled = ultraHdrEnabled,
         hasAnalysisConsumer = consumer != null && !analysisComboDropped,
+        allowHighResolutionStill = highResolutionStillEnabled,
     )
     // Second output: the JPEG still reader, when the lens reports JPEG
     // sizes and the driver can create it. Failure degrades to
