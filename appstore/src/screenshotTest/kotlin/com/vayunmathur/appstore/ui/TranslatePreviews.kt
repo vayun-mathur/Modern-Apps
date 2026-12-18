@@ -36,12 +36,14 @@ import com.vayunmathur.appstore.platform.SearchUiState
 import com.vayunmathur.appstore.platform.SectionLayout
 import com.vayunmathur.appstore.platform.TvDetailUiState
 import com.vayunmathur.appstore.platform.TvSearchUiState
+import com.vayunmathur.appstore.platform.SourceFilter
+import com.vayunmathur.appstore.platform.TvLibraryUiState
 import com.vayunmathur.appstore.platform.TvUpdatesUiState
 import com.vayunmathur.appstore.platform.UpdateCheckStatus
-import com.vayunmathur.appstore.platform.UpdatesActions
-import com.vayunmathur.appstore.platform.UpdatesUiState
+
 import com.vayunmathur.appstore.ui.tv.TvStoreDetailScreen
 import com.vayunmathur.appstore.ui.tv.TvStoreSearchScreen
+import com.vayunmathur.appstore.ui.tv.TvStoreLibraryScreen
 import com.vayunmathur.appstore.ui.tv.TvStoreUpdatesScreen
 import com.vayunmathur.library.tv.MaTvTheme
 import com.vayunmathur.library.tv.TvAccent
@@ -302,24 +304,14 @@ class TranslatePreviews {
     fun Preview99LibraryEmpty() {
         DynamicTheme(darkTheme = true) {
             LibraryScreen(
-                state = LibraryUiState(apps = emptyList(), hasLoaded = true),
-                actions = LibraryActions.Noop,
-            )
-        }
-    }
-
-    @PreviewTest
-    @Preview(name = "100-updates-empty", device = PHONE, group = "translate", showSystemUi = true)
-    @Composable
-    fun Preview100UpdatesEmpty() {
-        DynamicTheme(darkTheme = true) {
-            UpdatesScreen(
-                state = UpdatesUiState(
+                state = LibraryUiState(
                     updates = emptyList(),
                     foreignUpdates = emptyList(),
+                    upToDateApps = emptyList(),
                     isChecking = false,
+                    hasLoaded = true,
                 ),
-                actions = UpdatesActions.Noop,
+                actions = LibraryActions.Noop,
             )
         }
     }
@@ -329,12 +321,12 @@ class TranslatePreviews {
     @Composable
     fun Preview101UpdatesChecking() {
         DynamicTheme(darkTheme = true) {
-            UpdatesScreen(
-                state = UpdatesUiState(
+            LibraryScreen(
+                state = LibraryUiState(
                     isChecking = true,
                     statusMessage = "",
                 ),
-                actions = UpdatesActions.Noop,
+                actions = LibraryActions.Noop,
             )
         }
     }
@@ -345,8 +337,8 @@ class TranslatePreviews {
     fun Preview102UpdatesForeign() {
         DynamicTheme(darkTheme = true) {
             val noNameApp = SAMPLE_CALC.copy(versionName = null, versionCode = 181)
-            UpdatesScreen(
-                state = UpdatesUiState(
+            LibraryScreen(
+                state = LibraryUiState(
                     statusMessage = stringResource(R.string.updates_progress, "Calculator", 1, 3),
                     updates = listOf(noNameApp),
                     foreignUpdates = listOf(SAMPLE_AEGIS.copy(versionName = "3.4.1", versionCode = 341)),
@@ -366,7 +358,7 @@ class TranslatePreviews {
                         ),
                     ),
                 ),
-                actions = UpdatesActions.Noop,
+                actions = LibraryActions.Noop,
             )
         }
     }
@@ -715,6 +707,52 @@ class TranslatePreviews {
                                 versionCode = 341,
                             ),
                             installedIcon = SAMPLE_ICONS[SAMPLE_AEGIS.packageName],
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "117-tv-library-empty", device = TV, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview117TvLibraryEmpty() {
+        PreviewStringCapture {
+            MaTvTheme(TvAccent.Blue) {
+                Box(Modifier.fillMaxSize().background(TvMaterialTheme.colorScheme.background)) {
+                    TvStoreLibraryScreen(
+                        state = TvLibraryUiState(
+                            apps = emptyList(),
+                            filter = SourceFilter.FDROID,
+                            counts = mapOf(SourceFilter.ALL to 1, SourceFilter.FDROID to 0),
+                            hasLoaded = true,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "118-tv-updates-list", device = TV, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview118TvUpdatesList() {
+        PreviewStringCapture {
+            MaTvTheme(TvAccent.Blue) {
+                Box(Modifier.fillMaxSize().background(TvMaterialTheme.colorScheme.background)) {
+                    TvStoreUpdatesScreen(
+                        state = TvUpdatesUiState(
+                            updates = listOf(SAMPLE_AEGIS.copy(versionName = "3.4.1", versionCode = 341)),
+                            installedIcons = SAMPLE_ICONS,
+                            installedInfos = mapOf(
+                                SAMPLE_AEGIS.packageName to InstalledInfo(
+                                    packageName = SAMPLE_AEGIS.packageName,
+                                    name = SAMPLE_AEGIS.name,
+                                    versionName = "3.4.0",
+                                    versionCode = 340,
+                                ),
+                            ),
                         ),
                     )
                 }

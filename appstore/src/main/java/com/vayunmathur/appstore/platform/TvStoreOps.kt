@@ -3,6 +3,7 @@ import com.vayunmathur.appstore.R
 import com.vayunmathur.library.ui.friendlyErrorMessage
 
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.appstore.data.AppProvider
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.installer.InstallFailureBatch
@@ -163,10 +164,12 @@ internal fun TvStoreViewModel.checkForUpdatesImpl() {
                 val remote = play.detailsOrNull(playCandidates)
                 if (remote != null) {
                     val byPackage = remote.associateBy { it.packageName }
-                    playUpdatesFlow.value = installed.mapNotNull { inst ->
-                        byPackage[inst.packageName]?.takeIf { it.versionCode > inst.versionCode }
-                    }
-                    if (byPackage.isNotEmpty()) playInstalledPackagesFlow.value = byPackage.keys.toSet()
+                    playUpdatesFlow.value = AppProvider.filterTargetSdk(
+                        installed.mapNotNull { inst ->
+                            byPackage[inst.packageName]?.takeIf { it.versionCode > inst.versionCode }
+                        },
+                    )
+                    playInstalledPackagesFlow.value = byPackage.keys.toSet()
                 }
             } else {
                 // A check with Play off must not leave a stale snapshot behind (#845).

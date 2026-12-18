@@ -74,7 +74,7 @@ class AppStoreViewModel(
     playOverride: PlayRepository? = null,
     accrescentOverride: AccrescentRepository? = null,
     internal val savedStateHandle: SavedStateHandle = SavedStateHandle(),
-) : ViewModel(), HomeActions, SearchActions, AppDetailActions, UpdatesActions, LibraryActions {
+) : ViewModel(), HomeActions, SearchActions, AppDetailActions, LibraryActions {
 
     internal val catalog = CatalogRepository(context, db, viewModelScope)
     internal val play = playOverride ?: PlayRepository(context)
@@ -172,9 +172,6 @@ class AppStoreViewModel(
     internal val playUpdatesFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
     internal val accrescentUpdatesFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
 
-    private val libraryFilterFlow =
-        MutableStateFlow(savedStateHandle.get<String>(KEY_LIBRARY_FILTER).toSourceFilter())
-
     internal val hasLoadedFlow = MutableStateFlow(false)
 
     /** Flips true once initial local catalogue, categories, and installed-app state load. */
@@ -225,36 +222,28 @@ class AppStoreViewModel(
             if (throttled) context.getString(R.string.play_rate_limited) else message
         }.stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
-    val updates: StateFlow<List<UnifiedApp>> = combine(
-        combine(
-            catalogUpdatesFlow,
-            playUpdatesFlow,
-            accrescentUpdatesFlow,
-        ) { catalogUpdates, playUpdates, accrescentUpdates ->
-            catalogUpdates + playUpdates + accrescentUpdates
-        },
-        installedRepo.apps,
-        enabledSources,
-    ) { pending, installed, enabled ->
-        partitionUpdates(
-            pending = pending,
-            installed = installed.associateBy { it.packageName },
-            enabled = enabled,
-            ownPackage = context.packageName,
-        ).actionable
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
     val partitionedUpdates: StateFlow<PartitionedUpdates> = combine(
         combine(
             catalogUpdatesFlow,
             playUpdatesFlow,
             accrescentUpdatesFlow,
         ) { catalogUpdates, playUpdates, accrescentUpdates ->
-            catalogUpdates + playUpdates + accrescentUpdates
+            Triple(catalogUpdates, playUpdates, accrescentUpdates)
         },
+        catalog.packageIndex,
         installedRepo.apps,
         enabledSources,
-    ) { pending, installed, enabled ->
+    ) { (catalogUpdates, playUpdates, accrescentUpdates), index, installed, enabled ->
+        // Any package owned by an enabled offline catalogue (Modern Apps, Proprietary,
+        // F-Droid, Izzy, Watch Faces) takes precedence over Play even when Play's
+        // in-memory update snapshot still holds an entry from before a sync completed
+        // or when the mirror is momentarily behind Play's newest build.
+        val offlineOwned = index.filterValues { row ->
+            runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
+        }.keys
+        val pending = catalogUpdates +
+            playUpdates.filterNot { it.packageName in offlineOwned } +
+            accrescentUpdates
         partitionUpdates(
             pending = pending,
             installed = installed.associateBy { it.packageName },
@@ -262,6 +251,13 @@ class AppStoreViewModel(
             ownPackage = context.packageName,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, PartitionedUpdates())
+
+    val updates: StateFlow<List<UnifiedApp>> = combine(
+        partitionedUpdates,
+        enabledSources,
+    ) { partitioned, _ ->
+        partitioned.actionable
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     internal val recentRowsFlow: StateFlow<RecentRows> = combine(
         modernRecentFlow,
@@ -402,41 +398,28 @@ class AppStoreViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppDetailUiState())
 
-    val updatesUi: StateFlow<UpdatesUiState> = combine(
-        partitionedUpdates,
-        chrome,
-        isCheckingUpdatesFlow,
-        lastUpdateCheckFlow,
-        statusLine,
-    ) { partitioned, rows, checking, checkedAt, message ->
-        UpdatesUiState(
-            updates = partitioned.eligible,
-            foreignUpdates = partitioned.foreign,
-            installedIcons = rows.icons,
-            installedInfos = rows.installed.associateBy { it.packageName },
-            stages = rows.stages,
-            isChecking = checking,
-            lastCheckedAt = checkedAt,
-            statusMessage = message,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, UpdatesUiState())
-
     val library: StateFlow<LibraryUiState> = combine(
+        partitionedUpdates,
         chrome,
         combine(
             catalog.packageIndex,
             playInstalledPackagesFlow,
             accrescentPackagesFlow,
-            combine(libraryFilterFlow, enabledSources, wearSync.watchConnected) { filter, enabled, connected ->
-                Triple(filter, enabled, connected)
-            },
-        ) { index, playPackages, accrescentPackages, (filter, enabled, connected) ->
-            LibraryInputs(index, playPackages, accrescentPackages, filter, enabled, connected)
+            enabledSources,
+        ) { index, playPackages, accrescentPackages, enabled ->
+            LibraryInputs(index, playPackages, accrescentPackages, enabled)
         },
-        hasLoadedLibraryFlow,
-    ) { rows, inputs, hasLoaded ->
+        combine(
+            isCheckingUpdatesFlow,
+            lastUpdateCheckFlow,
+            statusLine,
+            hasLoadedLibraryFlow,
+        ) { checking, checkedAt, message, hasLoaded ->
+            LibraryStatus(checking, checkedAt, message, hasLoaded)
+        },
+    ) { partitioned, rows, inputs, status ->
         // Source attribution, highest priority first:
-        //  1. Whatever the offline catalogue (F-Droid / Modern Apps / Proprietary) recorded.
+        //  1. Whatever the offline catalogue (Modern Apps / Proprietary / F-Droid / Izzy) recorded.
         //  2. Accrescent, for packages its signed allowlist vouches for.
         //  3. Play, but only for packages Play confirmed it hosts (see playInstalledPackagesFlow).
         // A package no source vouches for — sideloaded, or from a store we don't track — is
@@ -457,18 +440,22 @@ class AppStoreViewModel(
             return null
         }
 
-        val all = rows.installed.mapNotNull { info ->
-            sourceOf(info.packageName)?.let { info.toUnifiedApp(it) }
-        }
+        val updatingPackages = (partitioned.eligible + partitioned.foreign)
+            .mapTo(mutableSetOf()) { it.packageName }
+        val upToDate = rows.installed
+            .filterNot { it.packageName in updatingPackages }
+            .mapNotNull { info -> sourceOf(info.packageName)?.let { info.toUnifiedApp(it) } }
         LibraryUiState(
-            hasLoaded = hasLoaded,
-            watchConnected = inputs.watchConnected,
-            apps = all.filter { inputs.filter.source == null || it.source == inputs.filter.source },
-            filter = inputs.filter,
-            counts = SourceFilter.entries.associateWith { f ->
-                if (f.source == null) all.size else all.count { it.source == f.source }
-            },
+            updates = partitioned.eligible,
+            foreignUpdates = partitioned.foreign,
+            upToDateApps = upToDate,
             installedIcons = rows.icons,
+            installedInfos = rows.installed.associateBy { it.packageName },
+            stages = rows.stages,
+            isChecking = status.isChecking,
+            lastCheckedAt = status.lastCheckedAt,
+            statusMessage = status.statusMessage,
+            hasLoaded = status.hasLoaded,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, LibraryUiState())
 
@@ -659,13 +646,6 @@ class AppStoreViewModel(
         }
     }
 
-    // --- Library ------------------------------------------------------------------------
-
-    override fun setLibraryFilter(filter: SourceFilter) {
-        libraryFilterFlow.value = filter
-        savedStateHandle[KEY_LIBRARY_FILTER] = filter.name
-    }
-
     private data class RowChrome(
         val installed: List<InstalledInfo> = emptyList(),
         val installedPackages: Set<String> = emptySet(),
@@ -685,9 +665,14 @@ class AppStoreViewModel(
         val index: Map<String, com.vayunmathur.appstore.data.PackageIndexRow> = emptyMap(),
         val playPackages: Set<String> = emptySet(),
         val accrescentPackages: Set<String> = emptySet(),
-        val filter: SourceFilter = SourceFilter.ALL,
         val enabled: Set<AppSource> = emptySet(),
-        val watchConnected: Boolean = false,
+    )
+
+    private data class LibraryStatus(
+        val isChecking: Boolean = false,
+        val lastCheckedAt: Long = 0L,
+        val statusMessage: String = "",
+        val hasLoaded: Boolean = false,
     )
 
     private data class HomeChrome(
@@ -714,7 +699,6 @@ class AppStoreViewModel(
         internal const val KEY_SELECTED_CATEGORY = "selected_category"
         internal const val KEY_SEARCH_QUERY = "search_query"
         internal const val KEY_SEARCH_FILTER = "search_filter"
-        internal const val KEY_LIBRARY_FILTER = "library_filter"
     }
 }
 

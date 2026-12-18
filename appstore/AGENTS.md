@@ -6,7 +6,7 @@ _Install: ./install appstore (dev by default)._
 - TV banner: `android:banner="@drawable/tv_banner"` on the application and on `ui.tv.TvMainActivity` (Modern-Apps banner family PNGs in `drawable-xhdpi`/`drawable-xxhdpi`: shared #17191F background, indigo accent chip with the `store` launcher-icon symbol, white "App Store" wordmark); TV rows load that art, phone/watch icons are unchanged.
 - Gradle: :appstore / dir: appstore/
 - Package roots present: ui, data, domain, platform, intents, sync
-- Entry files: MainActivity.kt (sole phone/TV launcher; routes watches to WearMainActivity), Route.kt (Loading startup route + home/library/search/sources/updates tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes), ui/WearMainActivity.kt
+- Entry files: MainActivity.kt (sole phone/TV launcher; routes watches to WearMainActivity), Route.kt (Loading startup route + home/search/library/sources tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes), ui/WearMainActivity.kt
 - Deps: :library:room, :library:network, :library:work, :library:image, :library:tv, :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/appstore.md (present)
 - Rust: yes / screenshotTest: yes
@@ -15,8 +15,8 @@ _Install: ./install appstore (dev by default)._
 **Purpose:** Security-first app store — seven sources (own repo, curated mirror, F-Droid, GrapheneOS, Accrescent, Play, Watch Faces) with every download signature-checked and a plain-language security tier per app (who could push a malicious update). Watch Faces is a first-party signed repo like the other two, but its listings install only on a watch, so the source — option and listings alike — is shown only while a watch is connected; it is on by default like the other first-party sources.
 **Key features:**
 - Multi-source catalogs: F-Droid (developer-signed reproducible builds only — apps signed with an F-Droid-held per-app key are never imported), Accrescent (Signify trust), anonymous Play (no Google account), GrapheneOS bundle one-tap
-- Top filters filter by source (search/library) or category (home); there is no TV filter chip — catalogue results are limited to TV-compatible apps only when the device itself is a TV (`DeviceAttributesProvider.isTv`, applied by `CatalogRepository` on every read)
-- Wide-screen / tablet layouts: phone screens adapt via `:library:ui`'s `WindowWidthClass` (`isMediumWidth`/`isExpandedWidth`), `adaptiveGridCells`, and `DesktopMaxWidthContainer` — multi-column app grids on Home, Search, Library, Updates, and Browse, `DesktopMaxWidthContainer` on Sources and empty states, and a balanced two-column `AppDetailScreen` on `Expanded` screens (phone `Compact`, Wear, and TV layouts stay distinct)
+- Top filters filter by source (search) or category (home); there is no TV filter chip — catalogue results are limited to TV-compatible apps only when the device itself is a TV (`DeviceAttributesProvider.isTv`, applied by `CatalogRepository` on every read)
+- Wide-screen / tablet layouts: phone screens adapt via `:library:ui`'s `WindowWidthClass` (`isMediumWidth`/`isExpandedWidth`), `adaptiveGridCells`, and `DesktopMaxWidthContainer` — multi-column app grids on Home, Search, Library, and Browse, `DesktopMaxWidthContainer` on Sources and empty states, and a balanced two-column `AppDetailScreen` on `Expanded` screens (phone `Compact`, Wear, and TV layouts stay distinct)
 - Deep links (`market://details`, `play.google.com/store/apps/details`, `f-droid.org/.../packages/...`, `accrescent.app/app/...`) validate scheme, host, path, and Android package syntax in `data/ExternalLinks.kt`; the system Settings app-info Store link (`ACTION_SHOW_APP_INFO` on `MainActivity`, package in `EXTRA_PACKAGE_NAME` with no data URI, validated by `ExternalLinks.parseShowAppInfoPackage`) opens the same detail page and is what makes Settings' "App details — App installed from App Store" row enabled for apps this store installed; `AppStoreViewModel` preserves search query, source filters, and selected category across process death via `SavedStateHandle`
 - Install pipeline: `InstallCoordinator` → `SessionInstaller` → `InstallStatusReceiver`, verified by `InstallVerifier` (APK certs, signed-jar index, source stamps) before the system installer sees anything
 - App archiving (API 35+): `platform/AppArchiving` is the only seam onto the archiving APIs (all gated on API 35, no reflection); `data/installer/UnarchiveReceiver` (exported, provenance-checked against the OS installer record and archived state) answers the system's `ACTION_UNARCHIVE_PACKAGE` by reporting `UNARCHIVAL_OK` and reinstalling through the ordinary verified pipeline with `SessionParams.setUnarchiveId`, so the system restores archived user data — the platform supplies no APK. Archived apps appear in the installed sweep (`InstalledInfo.isArchived`, restored not updated) and the detail page offers Restore (and Archive for an installed app) instead of Open/Install
@@ -155,8 +155,7 @@ stays outside it, so the watch and TV experiences are untouched.
 - com/vayunmathur/appstore/ui/AppTile.kt
 - com/vayunmathur/appstore/ui/AppComponents.kt
 - com/vayunmathur/appstore/ui/AppMeta.kt
-- com/vayunmathur/appstore/ui/LibraryPage.kt
-- com/vayunmathur/appstore/ui/UpdatesPage.kt
+- com/vayunmathur/appstore/ui/LibraryPage.kt — merged Updates + installed-apps Library page (pending updates above up-to-date installed apps)
 - com/vayunmathur/appstore/ui/SourcesPage.kt
 - com/vayunmathur/appstore/ui/SourcesScreen.kt — stateless sources screen (previews/tests)
 - com/vayunmathur/appstore/ui/dialogs/UninstallDialog.kt — `Route.UninstallDialog` content

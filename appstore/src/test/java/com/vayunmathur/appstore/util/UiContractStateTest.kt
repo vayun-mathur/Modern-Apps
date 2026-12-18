@@ -11,9 +11,7 @@ import com.vayunmathur.appstore.platform.SearchActions
 import com.vayunmathur.appstore.platform.SearchUiState
 import com.vayunmathur.appstore.platform.SectionLayout
 import com.vayunmathur.appstore.platform.SourceFilter
-import com.vayunmathur.appstore.platform.UpdatesActions
-import com.vayunmathur.appstore.platform.UpdatesUiState
-import com.vayunmathur.appstore.platform.setLibraryFilter
+
 
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.InstalledInfo
@@ -83,37 +81,24 @@ class UiContractStateTest {
         assertEquals(AppSource.ACCRESCENT, SourceFilter.ACCRESCENT.source)
     }
 
-    // --- UpdatesUiState / LibraryUiState shapes ---
+    // --- LibraryUiState shape ---
 
     @Test
-    fun `updates state separates eligible from foreign by construction`() {
+    fun `library state separates eligible, foreign updates, and up-to-date apps`() {
         val eligible = app("com.example.a")
         val foreign = app("com.example.b")
-        val state = UpdatesUiState(
+        val upToDate = app("com.example.c").copy(source = AppSource.PROPRIETARY)
+        val state = LibraryUiState(
             updates = listOf(eligible),
             foreignUpdates = listOf(foreign),
+            upToDateApps = listOf(upToDate),
             installedInfos = mapOf("com.example.a" to installed("com.example.a")),
         )
 
         assertEquals(listOf(eligible), state.updates)
         assertEquals(listOf(foreign), state.foreignUpdates)
+        assertEquals(listOf(upToDate), state.upToDateApps)
         assertEquals(1, state.installedInfos.size)
-    }
-
-    @Test
-    fun `library state counts per filter`() {
-        val state = LibraryUiState(
-            apps = listOf(
-                app("com.example.a").copy(source = AppSource.FDROID),
-                app("com.example.b").copy(source = AppSource.PLAYSTORE),
-            ),
-            filter = SourceFilter.ALL,
-            counts = mapOf(SourceFilter.ALL to 2, SourceFilter.FDROID to 1),
-        )
-
-        assertEquals(2, state.apps.size)
-        assertEquals(2, state.counts[SourceFilter.ALL])
-        assertEquals(1, state.counts[SourceFilter.FDROID])
     }
 
     @Test
@@ -148,8 +133,7 @@ class UiContractStateTest {
         AppDetailActions.Noop.openInBrowser("https://example.org")
         AppDetailActions.Noop.shareApp(app())
         AppDetailActions.Noop.dismissInstallFailure("com.example.app")
-        UpdatesActions.Noop.checkForUpdates()
-        UpdatesActions.Noop.updateAll()
-        LibraryActions.Noop.setLibraryFilter(SourceFilter.PLAYSTORE)
+        LibraryActions.Noop.checkForUpdates()
+        LibraryActions.Noop.updateAll()
     }
 }

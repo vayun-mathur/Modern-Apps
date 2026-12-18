@@ -2,6 +2,7 @@ package com.vayunmathur.appstore.platform
 import com.vayunmathur.appstore.R
 
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.appstore.data.AppProvider
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.installer.InstallFailureBatch
@@ -48,13 +49,19 @@ internal fun AppStoreViewModel.checkForUpdatesImpl() {
                 val remote = play.detailsOrNull(playCandidates)
                 if (remote != null) {
                     val byPackage = remote.associateBy { it.packageName }
-                    playUpdatesFlow.value = installed.mapNotNull { inst ->
-                        byPackage[inst.packageName]?.takeIf { it.versionCode > inst.versionCode }
-                    }
+                    // Match FDroidRepository's targetSdk floor so an app dropped from an
+                    // offline catalogue (e.g. Proprietary) for targeting < MIN_TARGET_SDK
+                    // is never offered as a Play update that InstallVerifier would reject.
+                    playUpdatesFlow.value = AppProvider.filterTargetSdk(
+                        installed.mapNotNull { inst ->
+                            byPackage[inst.packageName]?.takeIf { it.versionCode > inst.versionCode }
+                        },
+                    )
                     // The same response tells us which of these packages Play actually
                     // hosts, which the library uses to tell a genuine Play app from a
-                    // sideloaded one.
-                    if (byPackage.isNotEmpty()) playInstalledPackagesFlow.value = byPackage.keys.toSet()
+                    // sideloaded one. Updating unconditionally clears stale Play rows
+                    // once every installed package is owned by offline catalogues.
+                    playInstalledPackagesFlow.value = byPackage.keys.toSet()
                 }
             } else {
                 // A cold-start check with Play off must not leave a stale snapshot behind.

@@ -246,9 +246,9 @@ class AccrescentVmOpsW5Test {
         // The store's own package is installed and vouched for by Accrescent
         // with a much newer build, so it must surface as an update.
         assertTrue(
-            vm.updatesUi.value.updates.any { it.packageName == ownPackage } ||
+            vm.library.value.updates.any { it.packageName == ownPackage } ||
                 vm.updates.value.any { it.packageName == ownPackage },
-            "expected an Accrescent update for $ownPackage, updates=${vm.updatesUi.value}",
+            "expected an Accrescent update for $ownPackage, library=${vm.library.value}",
         )
         vm.updateAll()
         await("updateAll settles") { !vm.isCheckingUpdatesFlow.value }

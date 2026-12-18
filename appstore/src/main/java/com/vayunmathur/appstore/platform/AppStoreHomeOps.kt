@@ -322,14 +322,15 @@ private fun AppStoreViewModel.recentSection(
  * be a poor trade for data that is at most a few hours stale.
  */
 internal fun AppStoreViewModel.syncIfNeverSynced(enabled: Set<AppSource>) {
-    if (recentlyUpdatedFlow.value.isNotEmpty()) return
-    // Nothing to fetch if all four offline sources are switched off; syncSources() would only
-    // report "all sources off" at someone who never asked for a sync.
-    val offlineSources = setOf(
-        DefaultRepos.FDROID.source, DefaultRepos.MODERN_APPS.source, DefaultRepos.PROPRIETARY.source,
-        DefaultRepos.IZZY.source,
-    )
-    if (enabled.intersect(offlineSources).isEmpty()) return
+    // Sync if any enabled offline source has an empty cache (e.g. fresh install,
+    // repo URL migration, or a source that previously failed to sync), not only when
+    // every offline source is empty together.
+    val missingEnabledOffline =
+        (AppSource.MODERN_APPS in enabled && modernRecentFlow.value.isEmpty()) ||
+        (AppSource.PROPRIETARY in enabled && proprietaryRecentFlow.value.isEmpty()) ||
+        (AppSource.FDROID in enabled && fdroidRecentFlow.value.isEmpty()) ||
+        (AppSource.IZZY in enabled && izzyRecentFlow.value.isEmpty())
+    if (!missingEnabledOffline) return
     syncSources()
 }
 
@@ -435,6 +436,13 @@ fun AppStoreViewModel.syncSources() {
             isSyncingFlow.value = false
         }
         AppMessages.show(syncReportMessage(report, enabled))
+
+        // Prune stale Play attribution/updates for packages now owned by an offline repo.
+        val syncedIndex = catalog.indexSnapshot()
+        playUpdatesFlow.value = playUpdatesFlow.value.filterNot { it.packageName in syncedIndex }
+        playInstalledPackagesFlow.value = playInstalledPackagesFlow.value.filterNotTo(mutableSetOf()) {
+            it in syncedIndex
+        }
 
         categoriesFlow.value = catalog.categories()
         loadHome(enabled)

@@ -80,10 +80,10 @@ class UpdateCheckPlayBranchTest {
     fun `check with play enabled keeps play rows when play cannot answer`() {
         vm.checkForUpdates()
         pumpUntil("check settled", stepMs = 400L) {
-            !vm.updatesUi.value.isChecking && vm.updatesUi.value.lastCheckedAt > 0L
+            !vm.library.value.isChecking && vm.library.value.lastCheckedAt > 0L
         }
         assertTrue(vm.playUpdatesFlow.value.isEmpty())
-        val all = vm.updatesUi.value.updates + vm.updatesUi.value.foreignUpdates
+        val all = vm.library.value.updates + vm.library.value.foreignUpdates
         assertTrue(
             all.any { it.packageName == ownPackage },
             "catalogue update missing from $all",

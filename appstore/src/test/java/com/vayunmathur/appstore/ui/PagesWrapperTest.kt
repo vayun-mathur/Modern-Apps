@@ -79,25 +79,22 @@ class PagesWrapperTest {
         // the paused looper and yield a CPU slice per step, then let
         // the assertions below judge the terminal state.
         var steps = 0
-        while (vm.library.value.apps.none { it.packageName == ownPackage } && steps++ < 6_000) {
+        while (vm.library.value.upToDateApps.none { it.packageName == ownPackage } && steps++ < 6_000) {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
                 .idleFor(100, java.util.concurrent.TimeUnit.MILLISECONDS)
-            if (vm.library.value.apps.any { it.packageName == ownPackage }) break
+            if (vm.library.value.upToDateApps.any { it.packageName == ownPackage }) break
             java.util.concurrent.locks.LockSupport.parkNanos(
                 java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(10),
             )
         }
-        assertTrue(exists("App Store"), "library apps were ${vm.library.value.apps.map { it.name to it.packageName }}")
         assertTrue(
-            vm.library.value.apps.first { it.packageName == ownPackage }.source ==
+            exists("App Store"),
+            "library apps were ${vm.library.value.upToDateApps.map { it.name to it.packageName }}",
+        )
+        assertTrue(
+            vm.library.value.upToDateApps.first { it.packageName == ownPackage }.source ==
                 AppSource.MODERN_APPS,
         )
-    }
-
-    @Test
-    fun `updates page renders`() {
-        rule.setContent { UpdatesPage(viewModel = vm, onAppClick = {}) }
-        rule.waitForIdle()
     }
 
     @Test

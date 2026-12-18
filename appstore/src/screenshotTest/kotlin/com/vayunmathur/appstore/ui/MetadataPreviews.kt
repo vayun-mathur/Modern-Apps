@@ -11,8 +11,6 @@ import com.vayunmathur.appstore.platform.SearchUiState
 import com.vayunmathur.appstore.platform.SectionLayout
 import com.vayunmathur.appstore.platform.BrowseUiState
 import com.vayunmathur.appstore.platform.UpdateCheckStatus
-import com.vayunmathur.appstore.platform.UpdatesActions
-import com.vayunmathur.appstore.platform.UpdatesUiState
 import com.vayunmathur.appstore.ui.dialogs.UninstallDialog
 
 import android.graphics.drawable.Drawable
@@ -26,7 +24,6 @@ import com.vayunmathur.appstore.data.InstalledInfo
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.library.ui.DynamicTheme
-import com.vayunmathur.library.ui.IconDownload
 import com.vayunmathur.library.ui.IconHome
 import com.vayunmathur.library.ui.IconPackage
 import com.vayunmathur.library.ui.IconProvider
@@ -143,17 +140,10 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "5-updates", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "5-library", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview5Updates() {
+    fun Preview5Library() {
         ChromePreview(selectedTab = 2)
-    }
-
-    @PreviewTest
-    @Preview(name = "6-library", device = PHONE, group = "phone", showSystemUi = true)
-    @Composable
-    fun Preview6Library() {
-        ChromePreview(selectedTab = 3)
     }
 
     @PreviewTest
@@ -231,7 +221,6 @@ class MetadataPreviews {
             val tabs = listOf(
                 PagerTab("Home", { IconHome() }) { AppStoreLoadingScreen() },
                 PagerTab("Search", { IconSearch() }) { },
-                PagerTab("Updates", { IconDownload() }) { },
                 PagerTab("Library", { IconPackage() }) { },
                 PagerTab("Sources", { IconProvider() }) { },
             )
@@ -296,12 +285,13 @@ private fun SearchContent() {
 }
 
 @Composable
-private fun UpdatesContent() {
-    UpdatesScreen(
-        state = UpdatesUiState(
+private fun LibraryContent() {
+    LibraryScreen(
+        state = LibraryUiState(
             updates = listOf(
                 AEGIS.copy(versionName = "3.4.1", versionCode = 341),
             ),
+            upToDateApps = MODERN + FDROID.filterNot { it.packageName == AEGIS.packageName },
             installedIcons = ICONS,
             installedInfos = mapOf(
                 "com.beemdevelopment.aegis" to InstalledInfo(
@@ -313,24 +303,13 @@ private fun UpdatesContent() {
             ),
             lastCheckedAt = 1_785_566_534_600,
         ),
-        actions = UpdatesActions.Noop,
-    )
-}
-
-@Composable
-private fun LibraryContent() {
-    LibraryScreen(
-        state = LibraryUiState(
-            apps = MODERN + FDROID,
-            installedIcons = ICONS,
-        ),
         actions = LibraryActions.Noop,
     )
 }
 
 /**
  * The app's real tab chrome around preview screen content: the same
- * [TabbedPagerScaffold] in [TabStyle.BottomNav] with the same five tabs that
+ * [TabbedPagerScaffold] in [TabStyle.BottomNav] with the same four tabs that
  * `AppTabs` declares — the pager starts on [selectedTab], so the bar highlights
  * the shown screen. The Sources tab needs the ViewModel, so it shows an empty
  * page (never visible — only the selected tab renders); everything else is the
@@ -342,7 +321,6 @@ private fun ChromePreview(selectedTab: Int) {
         val tabs = listOf(
             PagerTab("Home", { IconHome() }) { HomeContent() },
             PagerTab("Search", { IconSearch() }) { SearchContent() },
-            PagerTab("Updates", { IconDownload() }) { UpdatesContent() },
             PagerTab("Library", { IconPackage() }) { LibraryContent() },
             PagerTab("Sources", { IconProvider() }) { },
         )

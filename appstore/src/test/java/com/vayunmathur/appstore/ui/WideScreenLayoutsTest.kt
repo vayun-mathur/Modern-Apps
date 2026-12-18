@@ -22,8 +22,7 @@ import com.vayunmathur.appstore.platform.SearchActions
 import com.vayunmathur.appstore.platform.SearchUiState
 import com.vayunmathur.appstore.platform.SectionLayout
 import com.vayunmathur.appstore.platform.SourceFilter
-import com.vayunmathur.appstore.platform.UpdatesActions
-import com.vayunmathur.appstore.platform.UpdatesUiState
+
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -101,13 +100,18 @@ class WideScreenLayoutsTest {
     }
 
     @Test
-    fun `expanded library renders installed apps in grid`() {
-        val apps = listOf(sampleApp("com.example.a", "Alpha"), sampleApp("com.example.b", "Beta"))
+    fun `expanded library renders updates and installed apps in grid`() {
+        val apps = listOf(
+            sampleApp("com.example.a", "Alpha"),
+            sampleApp("com.example.b", "Beta"),
+            sampleApp("com.example.c", "Gamma"),
+        )
         rule.setContent {
             LibraryScreen(
                 state = LibraryUiState(
-                    apps = apps,
-                    counts = mapOf(SourceFilter.ALL to 2),
+                    updates = listOf(apps[0]),
+                    foreignUpdates = listOf(apps[1]),
+                    upToDateApps = listOf(apps[2]),
                     hasLoaded = true,
                 ),
                 actions = LibraryActions.Noop,
@@ -115,19 +119,7 @@ class WideScreenLayoutsTest {
         }
         rule.onNodeWithText("Alpha").assertIsDisplayed()
         rule.onNodeWithText("Beta").assertIsDisplayed()
-    }
-
-    @Test
-    fun `expanded updates and browse render all items`() {
-        val apps = listOf(sampleApp("com.example.a", "Alpha"), sampleApp("com.example.b", "Beta"))
-        rule.setContent {
-            UpdatesScreen(
-                state = UpdatesUiState(updates = listOf(apps[0]), foreignUpdates = listOf(apps[1])),
-                actions = UpdatesActions.Noop,
-            )
-        }
-        rule.onNodeWithText("Alpha").assertIsDisplayed()
-        rule.onNodeWithText("Beta").assertIsDisplayed()
+        rule.onNodeWithText("Gamma").assertIsDisplayed()
     }
 
     @Test

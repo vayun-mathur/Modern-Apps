@@ -12,9 +12,7 @@ sealed interface Route : NavKey {
     @Serializable data object Home : Route
     /** Tab destination showing store search. */
     @Serializable data object Search : Route
-    /** Tab destination showing available updates. */
-    @Serializable data object Updates : Route
-    /** Tab destination showing the installed-app library. */
+    /** Tab destination showing pending updates above up-to-date installed apps. */
     @Serializable data object Library : Route
     /** Tab destination showing store sources. */
     @Serializable data object Sources : Route
@@ -34,12 +32,3 @@ sealed interface Route : NavKey {
     @Serializable
     data class UninstallDialog(val packageName: String, val appName: String) : Route
 }
-
-/**
- * Five tabs and two pushed screens.
- *
- * Sources used to be behind the gear on the home bar, which spent a settings icon on a
- * screen opened perhaps once. It is now a tab of its own, and search — previously a text
- * field wedged above the browse list — has its own tab so browsing and searching no
- * longer fight over the same screen.
- */

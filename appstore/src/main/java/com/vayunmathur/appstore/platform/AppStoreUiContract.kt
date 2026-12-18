@@ -128,25 +128,6 @@ data class AppDetailUiState(
             (app?.versionCode ?: 0L) > installedInfo.versionCode
 }
 
-/** Everything the updates screen draws. */
-data class UpdatesUiState(
-    val updates: List<UnifiedApp> = emptyList(),
-    /**
-     * Newer versions of packages another store (or adb) installed. Listed under
-     * their own header — each still updatable by an explicit tap — but never
-     * part of an Update All run (#885).
-     */
-    val foreignUpdates: List<UnifiedApp> = emptyList(),
-    val installedIcons: Map<String, Drawable> = emptyMap(),
-    /** Currently-installed info per package, so the row can show old → new versions. */
-    val installedInfos: Map<String, InstalledInfo> = emptyMap(),
-    val stages: Map<String, InstallStage> = emptyMap(),
-    val isChecking: Boolean = false,
-    /** ms since epoch of the last completed check, 0 if never. */
-    val lastCheckedAt: Long = 0L,
-    val statusMessage: String = "",
-)
-
 /**
  * Background update-check health, shown on the settings screen.
  *
@@ -167,16 +148,27 @@ data class UpdateCheckStatus(
     val backgroundRestricted: Boolean = false,
 )
 
-/** Everything the library (installed apps) screen draws. */
+/** Everything the library screen draws: pending updates on top, up-to-date installed apps below. */
 data class LibraryUiState(
-    val apps: List<UnifiedApp> = emptyList(),
-    val filter: SourceFilter = SourceFilter.ALL,
-    val counts: Map<SourceFilter, Int> = emptyMap(),
+    val updates: List<UnifiedApp> = emptyList(),
+    /**
+     * Newer versions of packages another store (or adb) installed. Listed under
+     * their own header — each still updatable by an explicit tap — but never
+     * part of an Update All run (#885).
+     */
+    val foreignUpdates: List<UnifiedApp> = emptyList(),
+    /** Installed apps from enabled sources that have no pending update. */
+    val upToDateApps: List<UnifiedApp> = emptyList(),
     val installedIcons: Map<String, Drawable> = emptyMap(),
-    /** False until the first installed-apps sweep lands, so an empty library can show a spinner. */
+    /** Currently-installed info per package, so update rows can show old → new version names. */
+    val installedInfos: Map<String, InstalledInfo> = emptyMap(),
+    val stages: Map<String, InstallStage> = emptyMap(),
+    val isChecking: Boolean = false,
+    /** ms since epoch of the last completed check, 0 if never. */
+    val lastCheckedAt: Long = 0L,
+    val statusMessage: String = "",
+    /** False until the first installed-apps sweep lands. */
     val hasLoaded: Boolean = true,
-    /** True while a watch is connected; gates the Watch Faces filter chip. */
-    val watchConnected: Boolean = false,
 )
 
 /**
@@ -239,20 +231,10 @@ interface AppDetailActions : AppActions {
     }
 }
 
-/** Updates-screen callbacks. */
-interface UpdatesActions : AppActions {
-    fun checkForUpdates() {}
-    fun updateAll() {}
-
-    /** Provides a no-op UpdatesActions for previews and defaults. */
-    companion object {
-        val Noop: UpdatesActions = object : UpdatesActions {}
-    }
-}
-
 /** Library-screen callbacks. */
 interface LibraryActions : AppActions {
-    fun setLibraryFilter(filter: SourceFilter) {}
+    fun checkForUpdates() {}
+    fun updateAll() {}
 
     /** Provides a no-op LibraryActions for previews and defaults. */
     companion object {

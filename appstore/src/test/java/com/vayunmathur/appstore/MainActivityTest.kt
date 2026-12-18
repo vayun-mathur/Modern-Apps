@@ -71,9 +71,9 @@ class MainActivityTest {
         composeRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun `five tabs render and can be selected`() {
+    fun `four tabs render and can be selected`() {
         composeRule.waitForIdle()
-        for (label in listOf("Home", "Search", "Updates", "Library", "Sources")) {
+        for (label in listOf("Home", "Search", "Library", "Sources")) {
             composeRule.onNodeWithText(label).assertIsDisplayed()
         }
         composeRule.onNodeWithText("Search").performClick()

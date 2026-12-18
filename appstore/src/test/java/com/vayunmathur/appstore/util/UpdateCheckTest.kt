@@ -75,11 +75,11 @@ class UpdateCheckTest {
         }
         vm.checkForUpdates()
         pumpUntil("check settled") {
-            !vm.updatesUi.value.isChecking && vm.updatesUi.value.lastCheckedAt > 0L
+            !vm.library.value.isChecking && vm.library.value.lastCheckedAt > 0L
         }
         // The test app was not installed by this store, so its update is
         // listed as foreign (shown, never bulk-run) rather than eligible.
-        val all = vm.updatesUi.value.updates + vm.updatesUi.value.foreignUpdates
+        val all = vm.library.value.updates + vm.library.value.foreignUpdates
         assertTrue(
             all.any { it.packageName == ownPackage },
             "own update missing from ${all.map { it.packageName }}; catalog=${vm.catalogUpdatesFlow.value.map { it.packageName to it.versionCode }}",
@@ -95,8 +95,8 @@ class UpdateCheckTest {
         vm.checkForUpdates()
         vm.checkForUpdates()
         pumpUntil("check settled") {
-            !vm.updatesUi.value.isChecking && vm.updatesUi.value.lastCheckedAt > 0L
+            !vm.library.value.isChecking && vm.library.value.lastCheckedAt > 0L
         }
-        assertFalse(vm.updatesUi.value.isChecking)
+        assertFalse(vm.library.value.isChecking)
     }
 }

@@ -42,6 +42,7 @@ fun AppRow(
     stage: InstallStage? = null,
     installedIcon: Drawable? = null,
     versionLabel: String? = null,
+    showSummary: Boolean = true,
     /**
      * Non-null makes this row the origin of the [sharedCrop] container transform into the app's
      * detail page. Null for a row that is a second copy of an app already shown elsewhere on
@@ -70,7 +71,7 @@ fun AppRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val subtitle = app.summary.ifBlank { app.author.orEmpty() }
+                val subtitle = if (showSummary) app.summary.ifBlank { app.author.orEmpty() } else ""
                 if (subtitle.isNotBlank()) {
                     Text(
                         subtitle,

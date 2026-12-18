@@ -1,27 +1,17 @@
 package com.vayunmathur.appstore.ui
-import com.vayunmathur.appstore.R
-import com.vayunmathur.appstore.Route
 
-import com.vayunmathur.appstore.platform.AppSection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.appstore.R
+import com.vayunmathur.appstore.Route
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.ui.AppDetailPage
-import com.vayunmathur.appstore.ui.AppStoreLoadingScreen
-import com.vayunmathur.appstore.ui.BrowsePage
-import com.vayunmathur.appstore.ui.HomePage
-import com.vayunmathur.appstore.ui.LibraryPage
-import com.vayunmathur.appstore.ui.ScreenshotViewerScreen
-import com.vayunmathur.appstore.ui.SearchPage
-import com.vayunmathur.appstore.ui.SourcesPage
-import com.vayunmathur.appstore.ui.UpdatesPage
-import com.vayunmathur.appstore.ui.dialogs.UninstallDialog
+import com.vayunmathur.appstore.platform.AppSection
 import com.vayunmathur.appstore.platform.AppStoreViewModel
-import com.vayunmathur.library.ui.IconDownload
+import com.vayunmathur.appstore.ui.dialogs.UninstallDialog
 import com.vayunmathur.library.ui.IconHome
 import com.vayunmathur.library.ui.IconPackage
 import com.vayunmathur.library.ui.IconProvider
@@ -84,7 +74,7 @@ fun AppRoot(
 }
 
 /**
- * The five bottom-nav tabs as sibling routes (see [TabbedPagerScaffold]'s
+ * The four bottom-nav tabs as sibling routes (see [TabbedPagerScaffold]'s
  * route-backed overload). Selecting a tab resets the stack to that tab, so
  * tab state is the back stack itself — visible to back, deep links and
  * process restore — and each tab entry below is registered [SiblingPage]
@@ -103,7 +93,6 @@ private fun AppTabs(
     val tabs = listOf<RouteTab<Route>>(
         RouteTab(Route.Home, stringResource(R.string.nav_home), { IconHome() }),
         RouteTab(Route.Search, stringResource(R.string.nav_search), { IconSearch() }),
-        RouteTab(Route.Updates, stringResource(R.string.nav_updates), { IconDownload() }),
         RouteTab(Route.Library, stringResource(R.string.nav_library), { IconPackage() }),
         RouteTab(Route.Sources, stringResource(R.string.nav_sources), { IconProvider() }),
     )
@@ -121,7 +110,7 @@ private fun AppTabs(
                     viewModel = viewModel,
                     onAppClick = onAppClick,
                     // Cross-tab jump: a sibling switch, not a push.
-                    onOpenUpdates = { backStack.reset(Route.Updates) },
+                    onOpenUpdates = { backStack.reset(Route.Library) },
                     onOpenBrowse = onOpenBrowse,
                 )
             }
@@ -134,9 +123,6 @@ private fun AppTabs(
                     onAppClick = onAppClick,
                     isActive = true,
                 )
-            }
-            entry<Route.Updates>(metadata = SiblingPage()) {
-                UpdatesPage(viewModel = viewModel, onAppClick = onAppClick)
             }
             entry<Route.Library>(metadata = SiblingPage()) {
                 LibraryPage(viewModel = viewModel, onAppClick = onAppClick)

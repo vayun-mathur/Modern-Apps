@@ -162,9 +162,9 @@ class PhoneSourceToggleTest {
     fun `refreshInstalled republishes the device apps`() {
         vm.refreshInstalled()
         await("library contains this app") {
-            vm.library.value.apps.any { it.packageName == app.packageName }
+            vm.library.value.upToDateApps.any { it.packageName == app.packageName }
         }
-        val mine = vm.library.value.apps.first { it.packageName == app.packageName }
+        val mine = vm.library.value.upToDateApps.first { it.packageName == app.packageName }
         assertEquals(app.packageName, mine.packageName)
     }
 

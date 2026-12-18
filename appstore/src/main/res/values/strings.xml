@@ -311,8 +311,8 @@
     <string name="fact_rated">Rated</string>
     <!-- App detail fact label for the app version name. -->
     <string name="fact_version">Version</string>
-    <!-- Updates list: shows the currently-installed version and the new one, e.g. "1.2 (3) → 1.3 (4)" -->
-    <string name="version_update"><xliff:g id="current_version" example="1.2 (3)">%1$s</xliff:g> → <xliff:g id="new_version" example="1.3 (4)">%2$s</xliff:g></string>
+    <!-- Library updates list: shows the currently-installed version name and the new one, e.g. "1.2 → 1.3" -->
+    <string name="version_update"><xliff:g id="current_version" example="1.2">%1$s</xliff:g> → <xliff:g id="new_version" example="1.3">%2$s</xliff:g></string>
     <!-- App detail section heading for the changelog. "What's new" here means what changed in this version. -->
     <string name="detail_whats_new">What\'s new</string>
     <!-- App detail fact label. "Package" here means the Android package ID, not a parcel or bundle. -->

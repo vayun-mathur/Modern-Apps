@@ -177,7 +177,8 @@ class UpdateCheckWorker(
         // Null (lookup failed) reads as no Play contribution here rather than wiping:
         // the worker diffs the merged set against the last notification, so a failed
         // lookup returning rows would silently cancel a standing notification.
-        val remote = env.play.detailsOrNull(unknown).orEmpty().associateBy { it.packageName }
+        val remote = AppProvider.filterTargetSdk(env.play.detailsOrNull(unknown).orEmpty())
+            .associateBy { it.packageName }
         return installed.mapNotNull { inst ->
             remote[inst.packageName]?.takeIf { it.versionCode > inst.versionCode }
         }

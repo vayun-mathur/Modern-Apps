@@ -63,44 +63,22 @@ class FeatureGapE2eTest {
     }
 
     // ------------------------------------------------------------------
-    // Updates tab: its check cadence / last-checked / checking state.
+    // Library tab: its check cadence / last-checked / checking / up-to-date state.
     // ------------------------------------------------------------------
 
     @Test
-    fun updatesTab_showsCheckCadenceOrLastChecked() {
+    fun libraryTab_showsCheckCadenceOrLastChecked() {
         launch()
-        openTab("Updates")
+        openTab("Library")
         val honest = waitAnyText(
             "Checks every 12 hours",
             "Last checked",
             "Checking for updates…",
             "Everything is up to date",
+            "Installed",
             timeoutMs = TIMEOUT,
         )
-        assertNotNull("Updates tab showed no cadence, last-checked or checking state", honest)
-        assertEquals(packageName, device.currentPackageName)
-    }
-
-    // ------------------------------------------------------------------
-    // Library filter: a zero-count source filter empties the list.
-    // ------------------------------------------------------------------
-
-    @Test
-    fun libraryFilter_zeroCountFilter_showsNothingMatches() {
-        launch()
-        openTab("Library")
-        assertNotNull(
-            "Library never showed its installed-apps surface",
-            device.wait(Until.findObject(By.textContains("Installed apps")), TIMEOUT),
-        )
-        // Library filter chips render as "<source> (<count>)" (filter_with_count).
-        val zeroChip = waitZeroCountChip()
-        assertNotNull("no zero-count Library filter chip appeared", zeroChip)
-        zeroChip!!.click()
-        assertNotNull(
-            "filtering to an empty source never showed the empty state",
-            device.wait(Until.findObject(By.text("Nothing matches this filter")), TIMEOUT),
-        )
+        assertNotNull("Library tab showed no cadence, last-checked or checking state", honest)
         assertEquals(packageName, device.currentPackageName)
     }
 

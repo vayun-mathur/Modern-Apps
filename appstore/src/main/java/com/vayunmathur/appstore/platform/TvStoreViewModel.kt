@@ -185,8 +185,9 @@ class TvStoreViewModel(
             catalogUpdatesFlow,
             playUpdatesFlow,
             accrescentUpdatesFlow,
-        ) { catalogUpdates, playUpdates, accrescentUpdates ->
-            catalogUpdates + playUpdates + accrescentUpdates
+            catalog.packageIndex,
+        ) { catalogUpdates, playUpdates, accrescentUpdates, index ->
+            Pair(Triple(catalogUpdates, playUpdates, accrescentUpdates), index)
         },
         combine(installedRepo.apps, installedRepo.icons, installer.stages) { installed, icons, stages ->
             Triple(installed, icons, stages)
@@ -195,9 +196,16 @@ class TvStoreViewModel(
             Triple(checking, checkedAt, message)
         },
         enabledSourcesFlow,
-    ) { pending, installedTriple, statusTriple, enabled ->
+    ) { (rawUpdates, index), installedTriple, statusTriple, enabled ->
+        val (catalogUpdates, playUpdates, accrescentUpdates) = rawUpdates
         val (installed, icons, stages) = installedTriple
         val (checking, checkedAt, message) = statusTriple
+        val offlineOwned = index.filterValues { row ->
+            runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
+        }.keys
+        val pending = catalogUpdates +
+            playUpdates.filterNot { it.packageName in offlineOwned } +
+            accrescentUpdates
         val partitioned = partitionUpdates(
             pending = pending,
             installed = installed.associateBy { it.packageName },

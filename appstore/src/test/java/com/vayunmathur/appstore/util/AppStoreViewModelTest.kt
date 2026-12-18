@@ -183,22 +183,54 @@ class AppStoreViewModelTest {
     }
 
     @Test
-    fun `updates ui starts idle with no pending updates`() {
-        await("updates state") { !vm.updatesUi.value.isChecking }
-        assertTrue(vm.updatesUi.value.updates.isEmpty())
+    fun `library ui starts idle with no pending updates`() {
+        await("library state") { !vm.library.value.isChecking }
+        assertTrue(vm.library.value.updates.isEmpty())
         assertFalse(vm.autoInstallUpdates.value)
         assertTrue(vm.enabledSources.value.isNotEmpty())
     }
 
     @Test
-    fun `search query, filters, and category survive process death via SavedStateHandle`() {
+    fun `proprietary catalogue entry suppresses stale play update for the same package`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val ownPackage = context.packageName
+        runBlocking {
+            vm.settings.setSourceEnabled(AppSource.PROPRIETARY, true)
+            vm.settings.setSourceEnabled(AppSource.PLAYSTORE, true)
+            db.cachedAppDao().upsert(
+                UnifiedApp(
+                    packageName = ownPackage,
+                    source = AppSource.PROPRIETARY,
+                    name = "Proprietary App",
+                    versionName = "1.0",
+                    versionCode = 1L,
+                    repoUrl = com.vayunmathur.appstore.data.DefaultRepos.PROPRIETARY.url,
+                ).toEntity(),
+            )
+        }
+        vm.playUpdatesFlow.value = listOf(
+            UnifiedApp(
+                packageName = ownPackage,
+                source = AppSource.PLAYSTORE,
+                name = "Play App",
+                versionName = "99.0",
+                versionCode = Long.MAX_VALUE,
+            ),
+        )
+        await("proprietary catalogue row indexed and play update suppressed") {
+            vm.catalog.packageIndex.value[ownPackage]?.source == AppSource.PROPRIETARY.name &&
+                vm.partitionedUpdates.value.actionable.none { it.packageName == ownPackage }
+        }
+    }
+
+    @Test
+    fun `search query, filter, and category survive process death via SavedStateHandle`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val handle = androidx.lifecycle.SavedStateHandle()
         val first = AppStoreViewModel(context, db, savedStateHandle = handle)
         try {
             first.setSearch("notes")
             first.setSearchFilter(SourceFilter.FDROID)
-            first.setLibraryFilter(SourceFilter.MODERN_APPS)
             first.selectCategory("Tools")
         } finally {
             first.viewModelScope.cancel()
@@ -209,9 +241,6 @@ class AppStoreViewModelTest {
             assertEquals("notes", restored.queryFlow.value)
             assertEquals(SourceFilter.FDROID, restored.searchFilterFlow.value)
             assertEquals("Tools", restored.selectedCategoryFlow.value)
-            await("restored library filter") {
-                restored.library.value.filter == SourceFilter.MODERN_APPS
-            }
         } finally {
             restored.viewModelScope.cancel()
         }

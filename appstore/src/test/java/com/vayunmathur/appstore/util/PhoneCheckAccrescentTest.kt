@@ -83,7 +83,7 @@ class PhoneCheckAccrescentTest {
     fun `check with accrescent enabled consults the allowlist and settles`() {
         vm.checkForUpdates()
         pumpUntil("check settled") {
-            !vm.updatesUi.value.isChecking && vm.updatesUi.value.lastCheckedAt > 0L
+            !vm.library.value.isChecking && vm.library.value.lastCheckedAt > 0L
         }
         assertTrue(
             ownPackage in vm.accrescentPackagesFlow.value,
