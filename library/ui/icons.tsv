@@ -343,3 +343,8 @@ IconOpenInNew	S	Filled.OpenInNew	Open in browser
 IconMobileArrowRight	S	Filled.Smartphone	Open on phone	Open on phone - hand off to the phone app.
 IconWatch	S	Filled.Watch	Your watch	Your watch - the paired watch companion device.
 IconRingDevice	S	Filled.RingVolume	Ring device	Ring device - make the paired phone or watch ring.
+IconPower	S	Filled.PowerSettingsNew	Power	Power toggle - turn a connected device on or off.
+IconVolumeDown	S	AutoMirrored.Filled.VolumeDown	Volume down	Decrease volume.
+IconFastRewind	S	Filled.FastRewind	Rewind	Rewind playback.
+IconFastForward	S	Filled.FastForward	Fast forward	Fast-forward playback.
+IconRemote	S	Filled.SettingsRemote	Remote	TV remote control.

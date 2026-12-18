@@ -73,6 +73,7 @@ faces are one grouped row. See *Coverage* below.
 | passwords | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | pdf | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
 | photos | ✅ | ✅ | ❌ | 🚧 | ✅ | ❌ |
+| remote | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | rewind | ✅ | 🚧 | ✅ | ❌ | ✅ | ❌ |
 | screentime | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | securemail | ✅ | 🚧 | ✅ | ❌ | ✅ | ❌ |

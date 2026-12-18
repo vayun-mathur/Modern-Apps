@@ -1,0 +1,418 @@
+{
+  "a11y_dpad_down": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [456, 872, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [456, 872, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [456, 956, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [456, 956, 168, 168], "img_size": [1079, 2339]}
+  ],
+  "a11y_dpad_left": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [256, 673, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [256, 673, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [256, 757, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [256, 757, 168, 168], "img_size": [1079, 2339]}
+  ],
+  "a11y_dpad_right": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [655, 673, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [655, 673, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [655, 757, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [655, 757, 168, 168], "img_size": [1079, 2339]}
+  ],
+  "a11y_dpad_select": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [429, 646, 221, 221], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [429, 646, 221, 221], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [429, 730, 221, 221], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [429, 730, 221, 221], "img_size": [1079, 2339]}
+  ],
+  "a11y_dpad_up": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [456, 473, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [456, 473, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [456, 557, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [456, 557, 168, 168], "img_size": [1079, 2339]}
+  ],
+  "a11y_fast_forward": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [634, 1377, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [634, 1377, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [634, 1377, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [634, 1461, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [634, 1461, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "a11y_forget_tv": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "a11y_play_pause": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [466, 1366, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [466, 1366, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [466, 1366, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [466, 1450, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [466, 1450, 147, 147], "img_size": [1079, 2339]}
+  ],
+  "a11y_refresh": [
+    {"shot": "phone/1.png", "preview": "1-device-list", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "16-empty-list", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "17-scanning-list", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "18-local-network-blocked", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "a11y_rewind": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [319, 1377, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [319, 1377, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [319, 1377, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [319, 1461, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [319, 1461, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "a11y_volume_down": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [84, 1597, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [84, 1597, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [84, 1597, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [84, 1681, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [84, 1681, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "a11y_volume_up": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [84, 1313, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [84, 1313, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [84, 1313, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [84, 1397, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [84, 1397, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "action_cancel": [
+    {"shot": "translate/2.png", "preview": "11-pair-dialog", "box": [658, 531, 113, 53], "img_size": [1079, 683]},
+    {"shot": "translate/3.png", "preview": "12-manual-add-dialog", "box": [464, 835, 113, 53], "img_size": [1079, 987]},
+    {"shot": "translate/6.png", "preview": "15-forget-device-dialog", "box": [404, 342, 113, 53], "img_size": [865, 494]},
+    {"shot": "translate/14.png", "preview": "24-pair-failed-and-keyboard-fallback", "box": [385, 342, 113, 53], "img_size": [828, 494]}
+  ],
+  "action_close": [
+    {"shot": "translate/4.png", "preview": "13-keyboard-dialog", "box": [660, 667, 94, 53], "img_size": [1079, 819]},
+    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [657, 909, 94, 53], "img_size": [1079, 1061]},
+    {"shot": "translate/15.png", "preview": "25-keyboard-fallback", "box": [660, 667, 94, 53], "img_size": [1079, 819]}
+  ],
+  "app_name": [
+    {"shot": "phone/1.png", "preview": "1-device-list", "box": [43, 47, 282, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "10-loading", "box": [43, 47, 282, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "16-empty-list", "box": [43, 47, 282, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "17-scanning-list", "box": [43, 47, 282, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "18-local-network-blocked", "box": [43, 47, 282, 74], "img_size": [1079, 2339]}
+  ],
+  "apps_action_open": [
+    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [867, 909, 86, 53], "img_size": [1079, 1061]}
+  ],
+  "apps_custom_label": [
+    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [105, 704, 465, 63], "img_size": [1079, 1061]}
+  ],
+  "apps_custom_placeholder": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 993, 515, 63], "img_size": [1079, 2339]}
+  ],
+  "apps_dialog_title": [
+    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [63, 63, 388, 84], "img_size": [1079, 1061]}
+  ],
+  "control_apps": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [561, 1545, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [561, 1545, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [561, 1545, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [561, 1629, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [561, 1629, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "control_back": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [191, 1103, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [191, 1103, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "20-remote-missing", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [191, 1103, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [191, 1187, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [191, 1187, 147, 147], "img_size": [1079, 2339]}
+  ],
+  "control_captions": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [74, 1797, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [74, 1797, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [74, 1797, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [74, 1881, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [74, 1881, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "control_channel_down": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [896, 1634, 72, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [896, 1634, 72, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [896, 1634, 72, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [896, 1718, 72, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [896, 1718, 72, 53], "img_size": [1079, 2339]}
+  ],
+  "control_channel_up": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [896, 1350, 72, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [896, 1350, 72, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [896, 1350, 72, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [896, 1434, 72, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [896, 1434, 72, 53], "img_size": [1079, 2339]}
+  ],
+  "control_home": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [466, 1103, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [466, 1103, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [466, 1103, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [466, 1187, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [466, 1187, 147, 147], "img_size": [1079, 2339]}
+  ],
+  "control_hw_volume_off": [
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [757, 1823, 217, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [757, 1823, 217, 53], "img_size": [1079, 2339]}
+  ],
+  "control_hw_volume_on": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [813, 1823, 161, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [813, 1907, 161, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [813, 1907, 161, 53], "img_size": [1079, 2339]}
+  ],
+  "control_input": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [874, 1460, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [874, 1460, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [874, 1460, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [874, 1544, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [874, 1544, 116, 116], "img_size": [1079, 2339]}
+  ],
+  "control_keyboard": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [393, 1545, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [393, 1545, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [393, 1545, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [393, 1629, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [393, 1629, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "control_mute": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [89, 1460, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [89, 1460, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [89, 1460, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [89, 1544, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [89, 1544, 116, 116], "img_size": [1079, 2339]}
+  ],
+  "control_ok": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [515, 730, 50, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [515, 730, 50, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [515, 814, 50, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [515, 814, 50, 53], "img_size": [1079, 2339]}
+  ],
+  "control_power": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [827, 32, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "control_search": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [741, 1103, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [741, 1103, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [741, 1103, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [741, 1187, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [741, 1187, 147, 147], "img_size": [1079, 2339]}
+  ],
+  "control_settings": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [221, 1797, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [221, 1797, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [221, 1797, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [221, 1881, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [221, 1881, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "control_volume_level": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [856, 200, 149, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [856, 200, 149, 42], "img_size": [1079, 2339]}
+  ],
+  "control_volume_muted": [
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [910, 200, 95, 42], "img_size": [1079, 2339]}
+  ],
+  "device_action_add_manual": [
+    {"shot": "phone/1.png", "preview": "1-device-list", "box": [890, 2150, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "16-empty-list", "box": [462, 701, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "17-scanning-list", "box": [462, 701, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "18-local-network-blocked", "box": [890, 2150, 147, 147], "img_size": [1079, 2339]}
+  ],
+  "device_action_pair": [
+    {"shot": "phone/1.png", "preview": "1-device-list", "box": [928, 576, 66, 53], "img_size": [1079, 2339]}
+  ],
+  "device_list_empty_body": [
+    {"shot": "translate/7.png", "preview": "16-empty-list", "box": [63, 526, 953, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "17-scanning-list", "box": [63, 526, 953, 106], "img_size": [1079, 2339]}
+  ],
+  "device_list_empty_title": [
+    {"shot": "translate/7.png", "preview": "16-empty-list", "box": [333, 431, 414, 63], "img_size": [1079, 2339]}
+  ],
+  "device_list_scanning": [
+    {"shot": "translate/8.png", "preview": "17-scanning-list", "box": [328, 431, 423, 63], "img_size": [1079, 2339]}
+  ],
+  "device_paired_host": [
+    {"shot": "phone/1.png", "preview": "1-device-list", "box": [147, 357, 443, 53], "img_size": [1079, 2339]}
+  ],
+  "forget_action_confirm": [
+    {"shot": "translate/6.png", "preview": "15-forget-device-dialog", "box": [633, 342, 106, 53], "img_size": [865, 494]}
+  ],
+  "forget_dialog_body": [
+    {"shot": "translate/6.png", "preview": "15-forget-device-dialog", "box": [63, 189, 739, 53], "img_size": [865, 494]}
+  ],
+  "forget_dialog_title": [
+    {"shot": "translate/6.png", "preview": "15-forget-device-dialog", "box": [63, 63, 668, 84], "img_size": [865, 494]}
+  ],
+  "keyboard_action_backspace": [
+    {"shot": "translate/4.png", "preview": "13-keyboard-dialog", "box": [206, 478, 180, 53], "img_size": [1079, 819]},
+    {"shot": "translate/15.png", "preview": "25-keyboard-fallback", "box": [206, 478, 180, 53], "img_size": [1079, 819]}
+  ],
+  "keyboard_action_enter": [
+    {"shot": "translate/4.png", "preview": "13-keyboard-dialog", "box": [740, 478, 87, 53], "img_size": [1079, 819]},
+    {"shot": "translate/15.png", "preview": "25-keyboard-fallback", "box": [740, 478, 87, 53], "img_size": [1079, 819]}
+  ],
+  "keyboard_action_send": [
+    {"shot": "translate/4.png", "preview": "13-keyboard-dialog", "box": [870, 667, 83, 53], "img_size": [1079, 819]},
+    {"shot": "translate/15.png", "preview": "25-keyboard-fallback", "box": [870, 667, 83, 53], "img_size": [1079, 819]}
+  ],
+  "keyboard_dialog_title": [
+    {"shot": "translate/4.png", "preview": "13-keyboard-dialog", "box": [63, 63, 358, 84], "img_size": [1079, 819]},
+    {"shot": "translate/15.png", "preview": "25-keyboard-fallback", "box": [63, 63, 358, 84], "img_size": [1079, 819]}
+  ],
+  "keyboard_field_active": [
+    {"shot": "translate/4.png", "preview": "13-keyboard-dialog", "box": [63, 189, 335, 42], "img_size": [1079, 819]}
+  ],
+  "keyboard_field_fallback": [
+    {"shot": "translate/15.png", "preview": "25-keyboard-fallback", "box": [63, 189, 853, 42], "img_size": [1079, 819]}
+  ],
+  "keyboard_input_label": [
+    {"shot": "translate/4.png", "preview": "13-keyboard-dialog", "box": [105, 315, 244, 63], "img_size": [1079, 819]},
+    {"shot": "translate/15.png", "preview": "25-keyboard-fallback", "box": [105, 315, 244, 63], "img_size": [1079, 819]}
+  ],
+  "local_network_body": [
+    {"shot": "translate/9.png", "preview": "18-local-network-blocked", "box": [84, 336, 911, 106], "img_size": [1079, 2339]}
+  ],
+  "local_network_grant": [
+    {"shot": "translate/9.png", "preview": "18-local-network-blocked", "box": [147, 500, 319, 53], "img_size": [1079, 2339]}
+  ],
+  "local_network_title": [
+    {"shot": "translate/9.png", "preview": "18-local-network-blocked", "box": [168, 257, 564, 53], "img_size": [1079, 2339]}
+  ],
+  "manual_action_continue": [
+    {"shot": "translate/3.png", "preview": "12-manual-add-dialog", "box": [693, 835, 260, 53], "img_size": [1079, 987]}
+  ],
+  "manual_dialog_title": [
+    {"shot": "translate/3.png", "preview": "12-manual-add-dialog", "box": [63, 63, 362, 84], "img_size": [1079, 987]}
+  ],
+  "manual_error_invalid_host": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 845, 741, 63], "img_size": [1079, 2339]}
+  ],
+  "manual_error_invalid_port": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 919, 709, 63], "img_size": [1079, 2339]}
+  ],
+  "manual_host_label": [
+    {"shot": "translate/3.png", "preview": "12-manual-add-dialog", "box": [105, 441, 474, 63], "img_size": [1079, 987]}
+  ],
+  "manual_host_placeholder": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 771, 265, 63], "img_size": [1079, 2339]}
+  ],
+  "manual_name_label": [
+    {"shot": "translate/3.png", "preview": "12-manual-add-dialog", "box": [105, 252, 323, 63], "img_size": [1079, 987]}
+  ],
+  "manual_name_placeholder": [
+    {"shot": "phone/1.png", "preview": "1-device-list", "box": [147, 294, 312, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [148, 47, 400, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [148, 47, 400, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [148, 47, 400, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [148, 47, 400, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [148, 47, 400, 74], "img_size": [1079, 2339]}
+  ],
+  "manual_port_label": [
+    {"shot": "translate/3.png", "preview": "12-manual-add-dialog", "box": [105, 567, 64, 42], "img_size": [1079, 987]}
+  ],
+  "mode_dpad": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [358, 321, 98, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [358, 321, 98, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [358, 321, 98, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [358, 405, 98, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [358, 405, 98, 53], "img_size": [1079, 2339]}
+  ],
+  "mode_touchpad": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [561, 321, 161, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [561, 321, 161, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [561, 321, 161, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [561, 405, 161, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [561, 405, 161, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_app_launched": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 1289, 348, 63], "img_size": [1079, 2339]}
+  ],
+  "msg_paired": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 1067, 546, 63], "img_size": [1079, 2339]}
+  ],
+  "msg_text_sent": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 1215, 207, 63], "img_size": [1079, 2339]}
+  ],
+  "msg_tv_forgotten": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 1141, 507, 63], "img_size": [1079, 2339]}
+  ],
+  "pair_action_confirm": [
+    {"shot": "translate/2.png", "preview": "11-pair-dialog", "box": [887, 531, 66, 53], "img_size": [1079, 683]}
+  ],
+  "pair_action_retry": [
+    {"shot": "translate/14.png", "preview": "24-pair-failed-and-keyboard-fallback", "box": [614, 342, 88, 53], "img_size": [828, 494]}
+  ],
+  "pair_code_invalid": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 560, 682, 63], "img_size": [1079, 2339]}
+  ],
+  "pair_code_label": [
+    {"shot": "translate/2.png", "preview": "11-pair-dialog", "box": [105, 326, 249, 63], "img_size": [1079, 683]}
+  ],
+  "pair_code_placeholder": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 486, 160, 63], "img_size": [1079, 2339]}
+  ],
+  "pair_dialog_title": [
+    {"shot": "translate/2.png", "preview": "11-pair-dialog", "box": [63, 63, 702, 84], "img_size": [1079, 683]},
+    {"shot": "translate/14.png", "preview": "24-pair-failed-and-keyboard-fallback", "box": [63, 63, 702, 84], "img_size": [828, 494]}
+  ],
+  "pair_error_bad_code": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 634, 995, 126], "img_size": [1079, 2339]}
+  ],
+  "pair_error_failed": [
+    {"shot": "translate/14.png", "preview": "24-pair-failed-and-keyboard-fallback", "box": [63, 189, 563, 53], "img_size": [828, 494]}
+  ],
+  "pair_status_connecting": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 338, 556, 63], "img_size": [1079, 2339]}
+  ],
+  "pair_status_verifying": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 412, 314, 63], "img_size": [1079, 2339]}
+  ],
+  "pair_status_waiting_code": [
+    {"shot": "translate/2.png", "preview": "11-pair-dialog", "box": [63, 189, 750, 53], "img_size": [1079, 683]}
+  ],
+  "remote_active_app": [
+    {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [74, 200, 203, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [74, 200, 203, 42], "img_size": [1079, 2339]}
+  ],
+  "remote_reconnect": [
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [798, 237, 175, 53], "img_size": [1079, 2339]}
+  ],
+  "remote_repair": [
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [809, 237, 164, 53], "img_size": [1079, 2339]}
+  ],
+  "remote_tv_not_found": [
+    {"shot": "translate/10.png", "preview": "20-remote-missing", "box": [414, 1222, 251, 63], "img_size": [1079, 2339]}
+  ],
+  "section_nearby_tvs": [
+    {"shot": "phone/1.png", "preview": "1-device-list", "box": [42, 455, 240, 42], "img_size": [1079, 2339]}
+  ],
+  "section_saved_tvs": [
+    {"shot": "phone/1.png", "preview": "1-device-list", "box": [42, 210, 160, 42], "img_size": [1079, 2339]}
+  ],
+  "status_cert_mismatch": [
+    {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [74, 242, 526, 42], "img_size": [1079, 2339]}
+  ],
+  "status_connected": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 42, 213, 63], "img_size": [1079, 2339]}
+  ],
+  "status_connecting": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 116, 255, 63], "img_size": [1079, 2339]}
+  ],
+  "status_disconnected": [
+    {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [74, 242, 200, 42], "img_size": [1079, 2339]}
+  ],
+  "status_pairing_required": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 264, 551, 63], "img_size": [1079, 2339]}
+  ],
+  "status_reconnecting": [
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 190, 300, 63], "img_size": [1079, 2339]}
+  ],
+  "status_standby": [
+    {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [74, 200, 119, 42], "img_size": [1079, 2339]}
+  ],
+  "touchpad_hint": [
+    {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [301, 788, 478, 42], "img_size": [1079, 2339]}
+  ]
+}

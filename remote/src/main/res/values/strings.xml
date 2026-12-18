@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- App name; top-bar title on TV list and loading screen. -->
+    <string name="app_name">TV Remote</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Quick Settings tile label shown only by System UI shade. -->
+    <string name="tile_remote_label">TV Remote</string>
+
+    <!-- Device list sections and empty states. -->
+    <string name="section_saved_tvs">Saved TVs</string>
+    <string name="section_nearby_tvs">Nearby on Wi-Fi</string>
+    <string name="device_list_empty_title">No Google TVs found</string>
+    <string name="device_list_empty_body">Make sure your phone and Google TV are on the same Wi-Fi network, or add a TV by IP address.</string>
+    <string name="device_list_scanning">Scanning local Wi-Fi…</string>
+    <string name="device_action_add_manual">Add by IP</string>
+    <string name="device_action_pair">Pair</string>
+    <string name="device_paired_host">Paired · <xliff:g id="host" example="192.168.1.42">%1$s</xliff:g>:<xliff:g id="port" example="6466">%2$d</xliff:g></string>
+
+    <!-- API 37+ Local Network Protection banner. -->
+    <string name="local_network_title">Local network permission required</string>
+    <string name="local_network_body">Allow local network access so TV Remote can discover and connect to your Google TV over Wi-Fi.</string>
+    <string name="local_network_grant">Allow local network</string>
+
+    <!-- Remote screen status and header. -->
+    <string name="status_connected">Connected</string>
+    <string name="status_standby">Standby</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_reconnecting">Reconnecting…</string>
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_pairing_required">Pairing expired — pair again</string>
+    <string name="status_cert_mismatch">TV certificate changed — pair again</string>
+    <string name="remote_reconnect">Reconnect</string>
+    <string name="remote_repair">Pair again</string>
+    <string name="remote_tv_not_found">TV not found</string>
+    <string name="remote_active_app">App: <xliff:g id="app" example="YouTube">%1$s</xliff:g></string>
+
+    <!-- Input mode switcher. -->
+    <string name="mode_dpad">D-pad</string>
+    <string name="mode_touchpad">Touchpad</string>
+    <string name="touchpad_hint">Swipe to navigate · Tap to select</string>
+
+    <!-- Remote buttons and controls. -->
+    <string name="control_ok">OK</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="control_back">Back</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="control_home">Home</string>
+    <string name="control_search">Search</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="control_power">Power</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="control_input">Input</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="control_mute">Mute</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="control_captions">Captions</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="control_settings">Settings</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="control_keyboard">Keyboard</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="control_apps">Apps</string>
+    <string name="control_channel_down">CH−</string>
+    <string name="control_channel_up">CH+</string>
+    <string name="control_volume_level">Vol <xliff:g id="level" example="14">%1$d</xliff:g>/<xliff:g id="max" example="25">%2$d</xliff:g></string>
+    <string name="control_volume_muted">Muted</string>
+    <string name="control_hw_volume_on">Phone vol</string>
+    <string name="control_hw_volume_off">Phone vol off</string>
+
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_dpad_up">Navigate up</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_dpad_down">Navigate down</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_dpad_left">Navigate left</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_dpad_right">Navigate right</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_dpad_select">Select</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_volume_up">Volume up</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_volume_down">Volume down</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_rewind">Rewind</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_play_pause">Play or pause</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_fast_forward">Fast forward</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_refresh">Scan for TVs</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_forget_tv">Forget TV</string>
+
+    <!-- Pairing dialog. -->
+    <string name="pair_dialog_title">Pair with <xliff:g id="name" example="Living Room TV">%1$s</xliff:g></string>
+    <string name="pair_status_connecting">Starting pairing on your TV…</string>
+    <string name="pair_status_waiting_code">Enter the 6-character code shown on your TV.</string>
+    <string name="pair_status_verifying">Verifying code…</string>
+    <string name="pair_code_label">Pairing code</string>
+    <string name="pair_code_placeholder">A1B2C3</string>
+    <string name="pair_code_invalid">Enter 6 hex characters (0–9, A–F).</string>
+    <string name="pair_error_bad_code">Wrong pairing code. Check the code on your TV and try again.</string>
+    <string name="pair_error_failed">Pairing failed: <xliff:g id="reason" example="Connection refused">%1$s</xliff:g></string>
+    <string name="pair_action_confirm">Pair</string>
+    <string name="pair_action_retry">Retry</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+
+    <!-- Manual add dialog. -->
+    <string name="manual_dialog_title">Add TV by IP</string>
+    <string name="manual_name_label">Name (optional)</string>
+    <string name="manual_name_placeholder">Living Room TV</string>
+    <string name="manual_host_label">IP address or hostname</string>
+    <string name="manual_host_placeholder">192.168.1.42</string>
+    <string name="manual_port_label">Port</string>
+    <string name="manual_error_invalid_host">Enter a valid IP address or hostname.</string>
+    <string name="manual_error_invalid_port">Port must be between 1 and 65535.</string>
+    <string name="manual_action_continue">Continue to pair</string>
+
+    <!-- Keyboard dialog. -->
+    <string name="keyboard_dialog_title">TV Keyboard</string>
+    <string name="keyboard_field_active">Active TV field: <xliff:g id="label" example="Search">%1$s</xliff:g></string>
+    <string name="keyboard_field_fallback">No text box detected — letters will be sent as key presses.</string>
+    <string name="keyboard_input_label">Text to send</string>
+    <string name="keyboard_action_send">Send</string>
+    <string name="keyboard_action_backspace">Backspace</string>
+    <string name="keyboard_action_enter">Enter</string>
+
+    <!-- Apps launcher dialog. -->
+    <string name="apps_dialog_title">Launch on TV</string>
+    <string name="apps_custom_label">Custom app link or URL</string>
+    <string name="apps_custom_placeholder">https://www.youtube.com</string>
+    <string name="apps_action_open">Open</string>
+
+    <!-- Forget TV dialog. -->
+    <string name="forget_dialog_title">Forget <xliff:g id="name" example="Living Room TV">%1$s</xliff:g>?</string>
+    <string name="forget_dialog_body">You will need to pair again to control this TV.</string>
+    <string name="forget_action_confirm">Forget</string>
+
+    <!-- Transient messenger feedback. -->
+    <string name="msg_paired">Paired with <xliff:g id="name" example="Living Room TV">%1$s</xliff:g></string>
+    <string name="msg_tv_forgotten">Removed <xliff:g id="name" example="Living Room TV">%1$s</xliff:g></string>
+    <string name="msg_text_sent">Sent to TV</string>
+    <string name="msg_app_launched">Opening <xliff:g id="app" example="YouTube">%1$s</xliff:g></string>
+
+</resources>
