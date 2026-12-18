@@ -81,7 +81,7 @@
         <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> kontaktów gotowych do zaimportowania</item>
     </plurals>
     <plurals name="delete_selected_contacts_confirm">
-        <item quantity="one">Czy na pewno chcesz usunąć <xliff:g id="count" example="5">%1$d</xliff:g> zaznaczony kontakt? Tej czynności nie można cofnąć.</item>
+        <item quantity="one">Czy na pewno chcesz usunąć <xliff:g id="count" example="1">%1$d</xliff:g> zaznaczony kontakt? Tej czynności nie można cofnąć.</item>
         <item quantity="few">Czy na pewno chcesz usunąć <xliff:g id="count" example="5">%1$d</xliff:g> zaznaczone kontakty? Tej czynności nie można cofnąć.</item>
         <item quantity="many">Czy na pewno chcesz usunąć <xliff:g id="count" example="5">%1$d</xliff:g> zaznaczonych kontaktów? Tej czynności nie można cofnąć.</item>
         <item quantity="other">Czy na pewno chcesz usunąć <xliff:g id="count" example="5">%1$d</xliff:g> zaznaczonych kontaktów? Tej czynności nie można cofnąć.</item>
@@ -109,14 +109,14 @@
     <string name="name_prefix">Zwrot grzecznościowy</string>
     <string name="name_suffix">Tytuł pokoleniowy</string>
     <string name="sim_name_or_phone_required">Wprowadź nazwę lub numer telefonu</string>
-    <string name="sim_slot_label">SIM %1$d</string>
+    <string name="sim_slot_label">SIM <xliff:g id="slot" example="1">%1$d</xliff:g></string>
     <string name="move_to_account">Przenieś do konta</string>
     <string name="move">Przenieś</string>
     <plurals name="move_to_account_subtitle">
         <item quantity="one">Wybierz, dokąd przenieść <xliff:g id="count" example="1">%1$d</xliff:g> kontakt</item>
         <item quantity="few">Wybierz, dokąd przenieść <xliff:g id="count" example="3">%1$d</xliff:g> kontakty</item>
-        <item quantity="many">Wybierz, dokąd przenieść <xliff:g id="count" example="5">%1$d</xliff:g> kontaktów</item>
-        <item quantity="other">Wybierz, dokąd przenieść <xliff:g id="count" example="5">%1$d</xliff:g> kontaktów</item>
+        <item quantity="many">Wybierz, dokąd przenieść <xliff:g id="count" example="3">%1$d</xliff:g> kontaktów</item>
+        <item quantity="other">Wybierz, dokąd przenieść <xliff:g id="count" example="3">%1$d</xliff:g> kontaktów</item>
     </plurals>
     <string name="move_to_sim_warning_title">Niektóre informacje nie zmieszczą się na karcie SIM</string>
     <string name="move_to_sim_warning_body">Na karcie <xliff:g id="sim_label" example="SIM 1">%1$s</xliff:g> są zapisywane tylko nazwa, telefon i e-mail. Następujące dane zostaną utracone: <xliff:g id="dropped" example="photo, addresses">%2$s</xliff:g>.</string>
@@ -135,8 +135,8 @@
     <plurals name="move_success">
         <item quantity="one">Przeniesiono <xliff:g id="count" example="1">%1$d</xliff:g> kontakt</item>
         <item quantity="few">Przeniesiono <xliff:g id="count" example="3">%1$d</xliff:g> kontakty</item>
-        <item quantity="many">Przeniesiono <xliff:g id="count" example="5">%1$d</xliff:g> kontaktów</item>
-        <item quantity="other">Przeniesiono <xliff:g id="count" example="5">%1$d</xliff:g> kontaktów</item>
+        <item quantity="many">Przeniesiono <xliff:g id="count" example="3">%1$d</xliff:g> kontaktów</item>
+        <item quantity="other">Przeniesiono <xliff:g id="count" example="3">%1$d</xliff:g> kontaktów</item>
     </plurals>
     <plurals name="move_partial_failure">
         <item quantity="one">Przeniesiono: <xliff:g id="moved" example="2">%1$d</xliff:g>, nie przeniesiono: <xliff:g id="failed" example="1">%2$d</xliff:g></item>
@@ -168,4 +168,9 @@
     <string name="save">Zapisz</string>
     <string name="search">Szukaj</string>
     <string name="settings">Ustawienia</string>
+    <string name="group_expanded">Rozwinięte</string>
+    <string name="group_collapsed">Zwinięta</string>
+    <string name="clear_date">Usuń datę</string>
+    <string name="add_to_favorites">Dodaj do ulubionych</string>
+    <string name="remove_from_favorites">Usuń z ulubionuch</string>
 </resources>
