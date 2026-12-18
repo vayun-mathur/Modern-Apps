@@ -13,7 +13,6 @@ import com.vayunmathur.clock.ui.dialogs.NewTimerDialog
 import com.vayunmathur.clock.ui.dialogs.SelectTimeZonesDialog
 import com.vayunmathur.library.ui.IconAccessTime
 import com.vayunmathur.library.ui.IconAlarm
-import com.vayunmathur.library.ui.IconGlobe
 import com.vayunmathur.library.ui.IconHourglass
 import com.vayunmathur.library.ui.IconTimer
 import com.vayunmathur.library.ui.RouteTab
@@ -29,24 +28,24 @@ import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.library.util.navigateToSiblingOffset
 
 /**
- * The swipeable phone Clock pages, in swipe order: the main clock face,
- * world clock and alarms. A horizontal swipe on the content region moves
- * between exactly these three sibling routes; [Route.Timer] and
+ * The swipeable phone Clock pages, in swipe order: the clock tab (main clock
+ * face above world clocks) and alarms. A horizontal swipe on the content
+ * region moves between these two sibling routes; [Route.Timer] and
  * [Route.Stopwatch] are sibling tabs outside the group, so a swipe while
  * either is on top does nothing.
  */
-internal val CLOCK_SWIPE_PAGES: List<Route> = listOf(Route.Clock, Route.WorldClock, Route.Alarm)
+internal val CLOCK_SWIPE_PAGES: List<Route> = listOf(Route.Clock, Route.Alarm)
 
 /**
- * The five bottom-nav tabs as sibling [Route] destinations: the route-backed
+ * The four bottom-nav tabs as sibling [Route] destinations: the route-backed
  * [TabbedPagerScaffold] owns the chrome (bottom bar / rail, rendered outside
  * the navigation host so it stays still while content transitions) and resets
  * the stack on tab select, while [MainNavigation] hosted in its content slot
  * renders the tab on top (and any dialog/settings destination pushed over it,
  * with no tab selected). The content region carries
  * [swipeBetweenRoutes] over [CLOCK_SWIPE_PAGES]: a swipe and a bottom-bar
- * tap between the clock face, world clock and alarms are the same sibling
- * switch (replace, never push), so Back and deep links see the real route.
+ * tap between clock and alarms are the same sibling switch (replace, never
+ * push), so Back and deep links see the real route.
  */
 @Composable
 fun ClockTabs(
@@ -58,7 +57,6 @@ fun ClockTabs(
     val tabs =
         listOf<RouteTab<Route>>(
             RouteTab(Route.Clock, stringResource(R.string.app_name)) { IconAccessTime() },
-            RouteTab(Route.WorldClock, stringResource(R.string.label_world_clock)) { IconGlobe() },
             RouteTab(Route.Alarm, stringResource(R.string.label_alarm)) { IconAlarm() },
             RouteTab(Route.Timer, stringResource(R.string.label_timer)) { IconHourglass() },
             RouteTab(Route.Stopwatch, stringResource(R.string.channel_stopwatch_name)) { IconTimer() },
@@ -84,10 +82,7 @@ fun ClockTabs(
                     )
                 }
                 entry<Route.Clock>(metadata = SiblingPage()) {
-                    ClockPage()
-                }
-                entry<Route.WorldClock>(metadata = SiblingPage()) {
-                    WorldClockPage(backStack, ds, clockViewModel)
+                    ClockPage(backStack, ds, clockViewModel)
                 }
                 entry<Route.Alarm>(metadata = SiblingPage()) {
                     AlarmPage(backStack, clockViewModel)

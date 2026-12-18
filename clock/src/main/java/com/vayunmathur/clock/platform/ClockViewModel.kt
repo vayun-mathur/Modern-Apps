@@ -156,14 +156,14 @@ class ClockViewModel internal constructor(
 
     /**
      * Returns the readiness flow for [startTab]: [hasLoadedAlarms] for [Route.Alarm],
-     * [hasLoadedTimers] for [Route.Timer], [hasLoadedWorldClock] for [Route.WorldClock],
+     * [hasLoadedTimers] for [Route.Timer], [hasLoadedWorldClock] for [Route.Clock],
      * and an immediately-true flow for tabs that need no initial load.
      */
     fun readinessForTab(startTab: Route): StateFlow<Boolean> =
         when (startTab) {
             Route.Alarm -> hasLoadedAlarms
             Route.Timer -> hasLoadedTimers
-            Route.WorldClock -> hasLoadedWorldClock
+            Route.Clock -> hasLoadedWorldClock
             else -> ALWAYS_READY
         }
 

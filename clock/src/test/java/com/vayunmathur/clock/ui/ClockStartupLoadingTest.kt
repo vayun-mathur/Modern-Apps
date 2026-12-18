@@ -180,32 +180,30 @@ class ClockStartupLoadingTest {
     }
 
     @Test
-    fun worldClockTabWaitsForBothWorldClockCitiesAndCitiesBin() {
+    fun clockTabWaitsForBothWorldClockCitiesAndCitiesBin() {
         val sources = ControllableSources()
         val vm = createViewModel(sources)
 
-        rule.setContent { Navigation(ds(), vm, initialRoute = Route.WorldClock) }
+        rule.setContent { Navigation(ds(), vm, initialRoute = Route.Clock) }
         rule.waitForIdle()
 
         assertFalse(vm.hasLoadedWorldClock.value)
         assertEquals(0, sources.alarmsSubscriptions.get())
         assertEquals(0, sources.timersSubscriptions.get())
-        rule.onNodeWithText("Add city").assertDoesNotExist()
 
         // Selected city list arrives before cities.bin finishes parsing: must stay on Route.Loading.
         sources.worldClockCities.tryEmit(listOf("Tokyo"))
         rule.waitForIdle()
         assertFalse(vm.hasLoadedWorldClock.value)
-        rule.onNodeWithText("Add city").assertDoesNotExist()
         rule.onNodeWithText("Tokyo").assertDoesNotExist()
 
-        // Once cities.bin resolves, WorldClock resolves directly to Tokyo without an empty flash.
+        // Once cities.bin resolves, Clock resolves directly with Tokyo without an empty flash.
         sources.citiesDeferred.complete(mapOf("Tokyo" to "Asia/Tokyo"))
         rule.awaitSemantics("world clock city rendered once both sources emit") {
             rule.onNodeWithText("Tokyo").runCatching { assertExists() }.isSuccess
         }
         assertTrue(vm.hasLoadedWorldClock.value)
-        assertTrue(vm.isReadyForTab(Route.WorldClock))
+        assertTrue(vm.isReadyForTab(Route.Clock))
         assertEquals(1, sources.citiesLoadCalls.get())
         assertFalse(vm.hasLoadedAlarms.value)
         assertFalse(vm.hasLoadedTimers.value)
@@ -213,18 +211,17 @@ class ClockStartupLoadingTest {
     }
 
     @Test
-    fun worldClockTabWaitsForWorldClockCitiesWhenCitiesBinResolvesFirst() {
+    fun clockTabWaitsForWorldClockCitiesWhenCitiesBinResolvesFirst() {
         val sources = ControllableSources()
         val vm = createViewModel(sources)
 
-        rule.setContent { Navigation(ds(), vm, initialRoute = Route.WorldClock) }
+        rule.setContent { Navigation(ds(), vm, initialRoute = Route.Clock) }
         rule.waitForIdle()
 
         sources.citiesDeferred.complete(mapOf("London" to "Europe/London"))
         awaitValueBlocking(vm.cities) { it != null }
         rule.waitForIdle()
         assertFalse(vm.hasLoadedWorldClock.value)
-        rule.onNodeWithText("Add city").assertDoesNotExist()
 
         sources.worldClockCities.tryEmit(listOf("London"))
         rule.awaitSemantics("London rendered after selected cities emit") {
@@ -234,7 +231,7 @@ class ClockStartupLoadingTest {
     }
 
     @Test
-    fun switchingFromAlarmToWorldClockAndTimerSuppressesEmptyFlashUntilLoaded() {
+    fun switchingFromAlarmToClockAndTimerSuppressesEmptyFlashUntilLoaded() {
         val sources = ControllableSources()
         val vm = createViewModel(sources)
 
@@ -245,14 +242,13 @@ class ClockStartupLoadingTest {
         }
         assertEquals(0, sources.citiesLoadCalls.get())
 
-        // Switch to World Clock: triggers lazy cities.bin load and hides empty CTA until ready.
-        rule.onNodeWithText("World clock").performClick()
+        // Switch to Clock: triggers lazy cities.bin load and resolves world clocks.
+        rule.onNodeWithText("Clock").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Add city").assertDoesNotExist()
 
         sources.worldClockCities.tryEmit(listOf("London"))
         sources.citiesDeferred.complete(mapOf("London" to "Europe/London"))
-        rule.awaitSemantics("world clock tab renders London") {
+        rule.awaitSemantics("clock tab renders London") {
             rule.onNodeWithText("London").runCatching { assertExists() }.isSuccess
         }
         assertEquals(1, sources.citiesLoadCalls.get())
@@ -274,11 +270,10 @@ class ClockStartupLoadingTest {
         val sources = ControllableSources()
         val vm = createViewModel(sources)
 
-        assertTrue(vm.isReadyForTab(Route.Clock))
         assertTrue(vm.isReadyForTab(Route.Stopwatch))
+        assertFalse(vm.isReadyForTab(Route.Clock))
         assertFalse(vm.isReadyForTab(Route.Alarm))
         assertFalse(vm.isReadyForTab(Route.Timer))
-        assertFalse(vm.isReadyForTab(Route.WorldClock))
         assertEquals(0, sources.citiesLoadCalls.get())
 
         vm.ensureCitiesLoaded()

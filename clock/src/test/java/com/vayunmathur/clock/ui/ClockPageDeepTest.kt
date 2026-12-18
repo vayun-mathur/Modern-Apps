@@ -47,7 +47,7 @@ class ClockPageDeepTest {
         runBlocking { WorldClockCities.set(ds(), picked) }
 
         val backStack = NavBackStack(arrayOf<Route>(Route.Alarm))
-        rule.setContent { WorldClockPage(backStack, ds(), vm) }
+        rule.setContent { ClockPage(backStack, ds(), vm) }
         rule.waitForIdle()
         for (city in picked) rule.onNodeWithText(city).assertExists()
 

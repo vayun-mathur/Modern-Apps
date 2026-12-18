@@ -178,7 +178,7 @@ class ScreensDirectTest {
                 WorldClock("London", TimeZone.of("Europe/London")),
             ),
         )
-        rule.setContent { WorldClockScreen(stack, state) }
+        rule.setContent { ClockScreen(stack, state) }
         rule.waitForIdle()
         rule.onNodeWithText("Tokyo").assertExists()
         rule.onNodeWithText("London").assertExists()
@@ -198,7 +198,7 @@ class ScreensDirectTest {
                 WorldClock("London", TimeZone.of("Europe/London")),
             ),
         )
-        rule.setContent { WorldClockScreen(stack, state) { reordered = it } }
+        rule.setContent { ClockScreen(stack, state, onReorder = { reordered = it }) }
         rule.waitForIdle()
         // Long-press the first city's drag handle and pull it below the second.
         val handles = rule.onAllNodesWithContentDescription("Reorder").fetchSemanticsNodes()

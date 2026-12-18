@@ -5,8 +5,6 @@
     <string name="label_alarm">Alarm</string>
     <!-- Timer tab/top-bar label and fallback name for unnamed timers. “Timer” noun: countdown, not stopwatch. -->
     <string name="label_timer">Timer</string>
-    <!-- World-clock tab/top-bar label. “World clock” noun: local times in other time zones. -->
-    <string name="label_world_clock">World clock</string>
     <!-- Empty alarm list/loading-screen button. “Set” verb: create and schedule a new alarm. -->
     <string name="set_an_alarm">Set an alarm</string>
     <!-- AlarmRingingScreen button, all caps. “Stop” verb: dismiss the ringing alarm, not pause it. -->
@@ -91,7 +89,9 @@
     <string name="select_cities_title">Select Cities</string>
     <!-- SelectTimeZonesDialog empty state: the city search matched no cities. -->
     <string name="no_matching_cities">No matching cities</string>
-    <!-- WorldClockScreen empty-state button. “Add city”: add a city to the world clock. -->
+    <!-- ClockScreen FAB accessibility click-action label. “Add city”: add a city to the world clock. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <!-- STRING SCREENSHOT EXCEPTION: TalkBack onClick action label on Clock FAB, not rendered visually -->
     <string name="add_city">Add city</string>
     <!-- 12-hour clock suffix on clock/world-clock for 00:00–11:59. Keep the AM abbreviation. -->
     <string name="time_am">AM</string>

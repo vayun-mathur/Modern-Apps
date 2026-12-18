@@ -23,15 +23,14 @@ import com.vayunmathur.clock.ui.dialogs.NewAlarmDialogContent
 import com.vayunmathur.clock.ui.dialogs.NewTimerDialogContent
 import com.vayunmathur.clock.ui.dialogs.SelectTimeZonesDialogContent
 import com.vayunmathur.library.ui.DynamicTheme
-import com.vayunmathur.library.ui.dialog.TimePickerDialogContent
 import com.vayunmathur.library.ui.IconAccessTime
-import com.vayunmathur.library.ui.IconGlobe
 import com.vayunmathur.library.ui.IconAlarm
 import com.vayunmathur.library.ui.IconHourglass
 import com.vayunmathur.library.ui.IconTimer
 import com.vayunmathur.library.ui.PagerTab
 import com.vayunmathur.library.ui.TabStyle
 import com.vayunmathur.library.ui.TabbedPagerScaffold
+import com.vayunmathur.library.ui.dialog.TimePickerDialogContent
 import com.vayunmathur.library.util.LocalNavResultRegistry
 import com.vayunmathur.library.util.NavResultRegistry
 import com.vayunmathur.library.util.rememberNavBackStack
@@ -61,7 +60,7 @@ private val MORNING = Instant.parse("2026-02-13T17:41:09Z")
  * Store listing images for `:clock`, rendered from Compose previews instead of from an
  * instrumented test on a device. See `common-conventions-preview-metadata`.
  *
- * One image per bottom-nav tab, in tab order (clock face, world clock,
+ * One image per bottom-nav tab, in tab order (clock + world clocks,
  * alarms, timer, stopwatch). Each preview needs @PreviewTest as well as
  * @Preview (@Preview alone renders in Studio but is not collected as a screenshot test),
  * previews must be members of a class rather than top-level functions, and listing order
@@ -72,8 +71,8 @@ private val MORNING = Instant.parse("2026-02-13T17:41:09Z")
  * app's real tabs — not bare screens, so the bottom bar users see is in the shot.
  * Only the selected tab is literal.
  *
- * Coverage beyond the five tabs: `Loading` (`ClockLoadingScreen` inside the
- * real 5-tab bottom bar), `AlarmSettings` from its stateless
+ * Coverage beyond the four tabs: `Loading` (`ClockLoadingScreen` inside the
+ * real 4-tab bottom bar), `AlarmSettings` from its stateless
  * [AlarmSettingsContent] slice, and the four dialog routes
  * (`SelectTimeZonesDialog`, `NewTimerDialog`, `NewAlarmDialog`,
  * `AlarmSetTimeDialog`) from their stateless dialog contents, all on phone.
@@ -90,37 +89,30 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "2-world-clock", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-alarm", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview2WorldClock() {
+    fun Preview2Alarm() {
         ChromePreview(selectedTab = 1)
     }
 
     @PreviewTest
-    @Preview(name = "3-alarm", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "3-timer", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview3Alarm() {
+    fun Preview3Timer() {
         ChromePreview(selectedTab = 2)
     }
 
     @PreviewTest
-    @Preview(name = "4-timer", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "4-stopwatch", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview4Timer() {
+    fun Preview4Stopwatch() {
         ChromePreview(selectedTab = 3)
     }
 
     @PreviewTest
-    @Preview(name = "5-stopwatch", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "5-alarm-settings", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview5Stopwatch() {
-        ChromePreview(selectedTab = 4)
-    }
-
-    @PreviewTest
-    @Preview(name = "6-alarm-settings", device = PHONE, group = "phone", showSystemUi = true)
-    @Composable
-    fun Preview6AlarmSettings() {
+    fun Preview5AlarmSettings() {
         DynamicTheme(darkTheme = true) {
             AlarmSettingsContent(
                 ringtoneUri = null,
@@ -137,9 +129,9 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "7-select-time-zones-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "6-select-time-zones-dialog", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview7SelectTimeZonesDialog() {
+    fun Preview6SelectTimeZonesDialog() {
         DynamicTheme(darkTheme = true) {
             SelectTimeZonesDialogContent(
                 options = listOf(
@@ -160,9 +152,9 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "8-new-timer-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "7-new-timer-dialog", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview8NewTimerDialog() {
+    fun Preview7NewTimerDialog() {
         DynamicTheme(darkTheme = true) {
             NewTimerDialogContent(
                 initialName = "Tea",
@@ -174,9 +166,9 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "9-new-alarm-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "8-new-alarm-dialog", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview9NewAlarmDialog() {
+    fun Preview8NewAlarmDialog() {
         DynamicTheme(darkTheme = true) {
             NewAlarmDialogContent(
                 initialHour = 7,
@@ -190,9 +182,9 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "10-alarm-set-time-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "9-alarm-set-time-dialog", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview10AlarmSetTimeDialog() {
+    fun Preview9AlarmSetTimeDialog() {
         DynamicTheme(darkTheme = true) {
             // The shared time picker dispatches through LocalNavResultRegistry,
             // so hand it a throwaway one like AlarmContent — no preview confirms.
@@ -207,13 +199,12 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "11-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "10-loading", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview11Loading() {
+    fun Preview10Loading() {
         DynamicTheme(darkTheme = true) {
             val tabs = listOf(
                 PagerTab("Clock", { IconAccessTime() }) { Box(Modifier.fillMaxSize()) },
-                PagerTab("World clock", { IconGlobe() }) { Box(Modifier.fillMaxSize()) },
                 PagerTab("Alarm", { IconAlarm() }) {
                     ClockLoadingScreen(onOpenSettings = {}, onAddAlarm = {})
                 },
@@ -222,7 +213,7 @@ class MetadataPreviews {
             )
             TabbedPagerScaffold(
                 tabs = tabs,
-                pagerState = rememberPagerState(initialPage = 2, pageCount = { tabs.size }),
+                pagerState = rememberPagerState(initialPage = 1, pageCount = { tabs.size }),
                 tabStyle = TabStyle.BottomNav,
             )
         }
@@ -253,17 +244,7 @@ private fun AlarmContent() {
 @Composable
 private fun ClockContent() {
     ClockScreen(
-        state = ClockUiState(
-            now = { MORNING },
-            zone = TimeZone.of("America/Los_Angeles"),
-        ),
-    )
-}
-
-@Composable
-private fun WorldClockContent() {
-    WorldClockScreen(
-        backStack = rememberNavBackStack<Route>(Route.WorldClock),
+        backStack = rememberNavBackStack<Route>(Route.Clock),
         state = ClockUiState(
             now = { MORNING },
             zone = TimeZone.of("America/Los_Angeles"),
@@ -309,7 +290,7 @@ private fun StopwatchContent() {
 /**
  * The app's real tab chrome around preview screen content: the same
  * [TabbedPagerScaffold] in [TabStyle.BottomNav] that `ClockTabs` uses, with the
- * same five tabs in the same order — the pager starts on [selectedTab], so the
+ * same four tabs in the same order — the pager starts on [selectedTab], so the
  * bar highlights the shown screen. Labels/icons are the app's own.
  */
 @Composable
@@ -319,7 +300,6 @@ private fun ChromePreview(selectedTab: Int) {
         // dispatcher owner is needed — unlike MainNavigation-based chrome.
         val tabs = listOf(
             PagerTab("Clock", { IconAccessTime() }) { ClockContent() },
-            PagerTab("World clock", { IconGlobe() }) { WorldClockContent() },
             PagerTab("Alarm", { IconAlarm() }) { AlarmContent() },
             PagerTab("Timer", { IconHourglass() }) { TimerContent() },
             PagerTab("Stopwatch", { IconTimer() }) { StopwatchContent() },

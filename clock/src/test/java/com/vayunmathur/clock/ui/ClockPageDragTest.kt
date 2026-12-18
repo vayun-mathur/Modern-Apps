@@ -61,7 +61,7 @@ class ClockPageDragTest {
         runBlocking { WorldClockCities.set(ds, listOf("Tokyo", "London")) }
         val vm = ClockViewModel(ctx, ClockRepository.get(ctx))
         val stack = NavBackStack(arrayOf<Route>(Route.Alarm))
-        rule.setContent { WorldClockPage(stack, ds, vm) }
+        rule.setContent { ClockPage(stack, ds, vm) }
         // Cities load from the VM's asset parse; wait for both rows to compose.
         rule.awaitSemantics("both world-clock rows composed") {
             rule.onAllNodesWithContentDescription("Reorder").fetchSemanticsNodes().size == 2

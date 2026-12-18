@@ -192,23 +192,6 @@ class TranslatePreviews {
     }
 
     @PreviewTest
-    @Preview(name = "95-world-clock-empty", device = PHONE, group = "translate", showSystemUi = true)
-    @Composable
-    fun Preview95WorldClockEmpty() {
-        DynamicTheme(darkTheme = true) {
-            WorldClockScreen(
-                backStack = rememberNavBackStack<Route>(Route.WorldClock),
-                state =
-                    ClockUiState(
-                        now = { MORNING },
-                        zone = TimeZone.of("America/Los_Angeles"),
-                        worldClocks = emptyList(),
-                    ),
-            )
-        }
-    }
-
-    @PreviewTest
     @Preview(name = "96-select-cities-no-match", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview96SelectCitiesNoMatch() {

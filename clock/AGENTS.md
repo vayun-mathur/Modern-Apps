@@ -16,8 +16,8 @@ _Install: ./install clock (dev by default)._
 - Alarms with full-screen lockscreen surface + sound service; timer + stopwatch controllable from notifications
 - World-clock city picker; analog Glance widget (`AnalogClockGlanceWidget` + `AnalogClockWidgetProvider` receiver)
 - Assistant `intents/` (`SetAlarm` / `SetTimer`) wired to the same schedulers as the UI
-**Architecture / data-flow:** `ui/` tab pages (phone: five sibling tabs — clock face / world clock / alarms / timer / stopwatch — with a horizontal swipe on the content region switching between the clock-face, world-clock and alarm routes only, the bottom bar staying still) → `platform/ClockViewModel` (+ `ClockUiContract`) → `data/ClockRepository` over Room; scheduling via `platform/AlarmScheduler` → `AlarmReceiver` → `AlarmActivity` + `service/AlarmSoundService`, re-armed by `BootReceiver`. Timer/stopwatch actions arrive from notifications via `*ActionReceiver`s.
-**Entry points + reading order:** `Route` (clock-face/world-clock/alarm swipe group plus timer/stopwatch tabs) → `MainActivity.kt` → `Navigation.kt` → `ui/ClockTabs.kt` → `platform/ClockViewModel.kt` → `platform/AlarmScheduler.kt`.
+**Architecture / data-flow:** `ui/` tab pages (phone: four sibling tabs — clock (main clock face above world clocks) / alarms / timer / stopwatch — with a horizontal swipe on the content region switching between the clock and alarm routes only, the bottom bar staying still) → `platform/ClockViewModel` (+ `ClockUiContract`) → `data/ClockRepository` over Room; scheduling via `platform/AlarmScheduler` → `AlarmReceiver` → `AlarmActivity` + `service/AlarmSoundService`, re-armed by `BootReceiver`. Timer/stopwatch actions arrive from notifications via `*ActionReceiver`s.
+**Entry points + reading order:** `Route` (clock/alarm swipe group plus timer/stopwatch tabs) → `MainActivity.kt` → `Navigation.kt` → `ui/ClockTabs.kt` → `platform/ClockViewModel.kt` → `platform/AlarmScheduler.kt`.
 
 ## One APK, two form factors (phone + watch)
 This module is the single Clock APK for phones and watches: same
@@ -58,8 +58,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Key files
 ### Root — entry + navigation
 - com/vayunmathur/clock/MainActivity.kt
-- com/vayunmathur/clock/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated per active start tab (`ClockViewModel.readinessForTab`: alarms for Alarm, timers for Timer, `worldClockCities` + `cities.bin` for WorldClock) while preserving tab and dialog/settings deep links
-- com/vayunmathur/clock/Route.kt — `Loading` startup route, five tab routes, settings, and dialog destinations
+- com/vayunmathur/clock/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated per active start tab (`ClockViewModel.readinessForTab`: alarms for Alarm, timers for Timer, `worldClockCities` + `cities.bin` for Clock) while preserving tab and dialog/settings deep links
+- com/vayunmathur/clock/Route.kt — `Loading` startup route, four tab routes, settings, and dialog destinations
 ### data/ — Room store & preferences
 - com/vayunmathur/clock/data/ClockDatabase.kt
 - com/vayunmathur/clock/data/ClockRepository.kt
@@ -81,12 +81,10 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/clock/service/AlarmSoundService.kt
 - com/vayunmathur/clock/service/WearRingService.kt — watch ringing foreground service (mediaPlayback, Direct Boot aware)
 ### ui/ + ui/components/ + ui/dialogs/ — tab pages and controls
-- com/vayunmathur/clock/ui/ClockTabs.kt — five route tabs (`TabbedPagerScaffold(loadingRoute = Route.Loading, loadingTabRoute = ...)`) and `LoadingPage()` entry; `CLOCK_SWIPE_PAGES` (clock face, world clock, alarms) is the swipe-between-routes group on its content region
+- com/vayunmathur/clock/ui/ClockTabs.kt — four route tabs (`TabbedPagerScaffold(loadingRoute = Route.Loading, loadingTabRoute = ...)`) and `LoadingPage()` entry; `CLOCK_SWIPE_PAGES` (clock, alarms) is the swipe-between-routes group on its content region
 - com/vayunmathur/clock/ui/ClockLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (`LazyListScaffold` with `isRefreshing = true`, `refreshEnabled = false`, settings action, add-alarm FAB, and clean empty content)
 - com/vayunmathur/clock/ui/ClockPage.kt
 - com/vayunmathur/clock/ui/ClockScreen.kt
-- com/vayunmathur/clock/ui/WorldClockPage.kt
-- com/vayunmathur/clock/ui/WorldClockScreen.kt
 - com/vayunmathur/clock/ui/AlarmPage.kt
 - com/vayunmathur/clock/ui/AlarmScreen.kt
 - com/vayunmathur/clock/ui/AlarmSettingsPage.kt
