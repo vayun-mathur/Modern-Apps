@@ -22,8 +22,11 @@ class FormFieldCommitTest {
     }
 
     @Test fun nonTextTypesDoNotCommitText() {
-        assertEquals(FormFieldCommit.NONE, formFieldCommit(1)) // checkbox / button
-        assertEquals(FormFieldCommit.NONE, formFieldCommit(3)) // signature / other
+        assertEquals(FormFieldCommit.NONE, formFieldCommit(1)) // checkbox
+        assertEquals(FormFieldCommit.NONE, formFieldCommit(3)) // other
+        assertEquals(FormFieldCommit.NONE, formFieldCommit(4)) // signature
+        assertEquals(FormFieldCommit.NONE, formFieldCommit(5)) // radio
+        assertEquals(FormFieldCommit.NONE, formFieldCommit(6)) // pushbutton
         assertEquals(FormFieldCommit.NONE, formFieldCommit(-1))
         assertEquals(FormFieldCommit.NONE, formFieldCommit(99))
     }

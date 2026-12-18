@@ -2,131 +2,171 @@ pub(crate) fn font_info(doc: &Document, font: &lopdf::Dictionary) -> FontInfo {
     // Every one of these may be an indirect reference. An unresolved `/Subtype`
     // silently makes a Type0 font parse as a simple one — 2-byte codes read as
     // single bytes, so the whole string decodes to garbage.
-    let subtype = font.get(b"Subtype").ok().and_then(|o| deref(doc, o)).and_then(|o| o.as_name().ok());
-    let two_byte = matches!(subtype, Some(b"Type0"));
+    let subtype =
+        font.get(b"Subtype").ok().and_then(|o| deref(doc, o)).and_then(|o| o.as_name().ok());
+    let mut two_byte = matches!(subtype, Some(b"Type0"));
     let is_type3 = subtype == Some(b"Type3");
-    let to_unicode = font
-        .get(b"ToUnicode")
+    let mut to_unicode: Option<HashMap<u32, String>> =
+        font.get(b"ToUnicode").ok().and_then(|o| deref(doc, o)).and_then(|o| match o {
+            Object::Stream(s) => Some(cmap::parse(&stream_data(s))),
+            Object::Name(n) => {
+                let name = String::from_utf8_lossy(n);
+                if name == "Identity-H" || name == "Identity-V" {
+                    None
+                } else {
+                    bcmap::load_ucs2_map(&name).map(|m| (*m).clone())
+                }
+            }
+            _ => None,
+        });
+
+    // Descendant font dictionary (for Type0 fonts).
+    let descendant_dict = font
+        .get(b"DescendantFonts")
         .ok()
         .and_then(|o| deref(doc, o))
         .and_then(|o| match o {
-            Object::Stream(s) => Some(stream_data(s)),
+            Object::Array(a) => a.first(),
             _ => None,
         })
-        .map(|data| cmap::parse(&data));
+        .and_then(|o| deref(doc, o))
+        .and_then(|o| o.as_dict().ok())
+        .cloned();
 
-    // Type0 /Encoding CMap: Identity-H/V need no code->CID map (code == CID); a
-    // named predefined CMap can't be embedded here (best-effort identity), but an
-    // embedded CMap stream is parsed for real code->CID mapping and WMode.
-    let mut encoding_cmap: Option<cmap::EncodingCMap> = None;
+    // Check for non-embedded Chinese fonts misdeclared as /WinAnsiEncoding with
+    // GBK-encoded BaseFont names (pdf.js evaluator.js:3243-3282, issue #20489).
+    let raw_base_font_bytes: Option<Vec<u8>> = font
+        .get(b"BaseFont")
+        .ok()
+        .and_then(|o| deref(doc, o))
+        .and_then(|o| o.as_name().ok())
+        .map(|n| n.to_vec());
+    let fd_preview =
+        font.get(b"FontDescriptor").ok().and_then(|o| deref(doc, o)).and_then(|o| o.as_dict().ok());
+    let has_font_file = fd_preview.is_some_and(|d| {
+        d.get(b"FontFile").is_ok() || d.get(b"FontFile2").is_ok() || d.get(b"FontFile3").is_ok()
+    });
+    let mut promoted_gbk = false;
+    if !two_byte
+        && !is_type3
+        && is_misdeclared_gbk_chinese_font(doc, font, raw_base_font_bytes.as_deref(), has_font_file)
+    {
+        two_byte = true;
+        promoted_gbk = true;
+    }
+
+    // Type0 /Encoding CMap: Identity-H/V need no code->CID map (code == CID);
+    // predefined CMaps load full binary CMap tables from `bcmap` (fonts_part9/10.rs);
+    // embedded CMap streams are parsed for code->CID mapping and WMode.
+    let mut encoding_cmap: Option<Arc<cmap::EncodingCMap>> = None;
     let mut cmap_wmode: u8 = 0;
-    if two_byte {
+    let mut is_identity_encoding = false;
+    if promoted_gbk {
+        if let Some(cm) = bcmap::load_predefined_cmap("GBK-EUC-H") {
+            cmap_wmode = cm.wmode;
+            encoding_cmap = Some(cm);
+        }
+    } else if two_byte {
         match font.get(b"Encoding").ok().and_then(|o| deref(doc, o)) {
             Some(Object::Name(n)) => {
                 let name = String::from_utf8_lossy(n);
-                if name.ends_with("-V") { cmap_wmode = 1; }
-                // A predefined CMap cannot be embedded, so its code->CID table is
-                // unavailable and CID lookups stay identity. For the mixed-width
-                // families we can still install the codespace ranges, which is what
-                // determines how many bytes each code consumes -- without them a
-                // 1-byte ASCII code inside a Shift-JIS/GBK/Big5/UHC string is read
-                // as half of a 2-byte code and the whole rest of the string
-                // desynchronizes. Identity-H/V and the Uni*-UCS2-* families are
-                // pure 2-byte and need no CMap at all.
-                if let Some(codespace) = cmap::predefined_codespace(&name) {
-                    encoding_cmap = Some(cmap::EncodingCMap {
+                if name.ends_with("-V") {
+                    cmap_wmode = 1;
+                }
+                if name == "Identity-H" || name == "Identity-V" {
+                    is_identity_encoding = true;
+                } else if let Some(cm) = bcmap::load_predefined_cmap(&name) {
+                    cmap_wmode = cmap_wmode.max(cm.wmode);
+                    encoding_cmap = Some(cm);
+                } else if let Some(codespace) = cmap::predefined_codespace(&name) {
+                    encoding_cmap = Some(Arc::new(cmap::EncodingCMap {
                         codespace,
                         wmode: cmap_wmode,
                         ..Default::default()
-                    });
+                    }));
                 }
             }
             Some(Object::Stream(s)) => {
                 let cm = cmap::parse_encoding_cmap(&stream_data(s));
                 cmap_wmode = cm.wmode;
-                encoding_cmap = Some(cm);
+                encoding_cmap = Some(Arc::new(cm));
             }
-            _ => {}
+            _ => {
+                is_identity_encoding = true;
+            }
+        }
+    }
+
+    // Adobe-{GB1,CNS1,Japan1,Korea1}-UCS2 CID->Unicode fallback when /ToUnicode is absent.
+    if two_byte && to_unicode.as_ref().is_none_or(|m| m.is_empty()) {
+        let ucs2_name: Option<String> = descendant_dict
+            .as_ref()
+            .and_then(|df| df.get(b"CIDSystemInfo").ok())
+            .and_then(|o| deref(doc, o))
+            .and_then(|o| o.as_dict().ok())
+            .and_then(|csi| {
+                let reg = csi
+                    .get(b"Registry")
+                    .ok()
+                    .and_then(|o| deref(doc, o))
+                    .and_then(|o| o.as_str().ok())
+                    .map(|b| String::from_utf8_lossy(b).into_owned())?;
+                let ord = csi
+                    .get(b"Ordering")
+                    .ok()
+                    .and_then(|o| deref(doc, o))
+                    .and_then(|o| o.as_str().ok())
+                    .map(|b| String::from_utf8_lossy(b).into_owned())?;
+                if reg == "Adobe" && matches!(ord.as_str(), "GB1" | "CNS1" | "Japan1" | "Korea1") {
+                    Some(format!("Adobe-{ord}-UCS2"))
+                } else {
+                    None
+                }
+            });
+        if let Some(ref uname) = ucs2_name {
+            if let Some(ucs2) = bcmap::load_ucs2_map(uname) {
+                if is_identity_encoding && encoding_cmap.is_none() {
+                    // For Identity-H/V, code == CID, so UCS2 maps code -> Unicode directly.
+                    to_unicode = Some((*ucs2).clone());
+                } else if let Some(ref cm) = encoding_cmap {
+                    if cm.cid_to_unicode.is_none() {
+                        let mut cloned = (**cm).clone();
+                        cloned.cid_to_unicode = Some(ucs2);
+                        encoding_cmap = Some(Arc::new(cloned));
+                    }
+                }
+            }
         }
     }
 
     // WMode: 0 horizontal (default), 1 vertical. Detect from Type0 font dict and descendant.
-    let wmode: u8 = font.get(b"WMode").ok().and_then(|o| deref(doc, o)).and_then(num).map(|v| if v >= 1.0 { 1 } else { 0 }).unwrap_or(0) as u8;
-    let desc_wmode: u8 = font.get(b"DescendantFonts").ok().and_then(|o| deref(doc, o)).and_then(|o| match o { Object::Array(a) => a.first(), _ => None }).and_then(|o| deref(doc, o)).and_then(|o| o.as_dict().ok()).and_then(|d| d.get(b"WMode").ok()).and_then(|o| deref(doc, o)).and_then(num).map(|v| if v >= 1.0 { 1 } else { 0 }).unwrap_or(wmode);
+    let wmode: u8 = font
+        .get(b"WMode")
+        .ok()
+        .and_then(|o| deref(doc, o))
+        .and_then(num)
+        .map(|v| if v >= 1.0 { 1 } else { 0 })
+        .unwrap_or(0) as u8;
+    let desc_wmode: u8 = font
+        .get(b"DescendantFonts")
+        .ok()
+        .and_then(|o| deref(doc, o))
+        .and_then(|o| match o {
+            Object::Array(a) => a.first(),
+            _ => None,
+        })
+        .and_then(|o| deref(doc, o))
+        .and_then(|o| o.as_dict().ok())
+        .and_then(|d| d.get(b"WMode").ok())
+        .and_then(|o| deref(doc, o))
+        .and_then(num)
+        .map(|v| if v >= 1.0 { 1 } else { 0 })
+        .unwrap_or(wmode);
     let effective_wmode = desc_wmode.max(wmode).max(cmap_wmode);
 
-    // CIDToGIDMap
-    let cid_to_gid: Option<HashMap<u32, u16>> = {
-        font.get(b"DescendantFonts").ok().and_then(|o| deref(doc, o)).and_then(|o| match o { Object::Array(a) => a.first(), _ => None }).and_then(|o| deref(doc, o)).and_then(|o| o.as_dict().ok()).and_then(|df| {
-            match df.get(b"CIDToGIDMap").ok().and_then(|o| deref(doc, o)).or_else(|| df.get(b"CIDToGIDMap").ok()) {
-                Some(Object::Stream(s)) => {
-                    let data = stream_data(s);
-                    let mut map = HashMap::new();
-                    for (i, chunk) in data.chunks(2).enumerate() {
-                        if chunk.len() < 2 { break; }
-                        let gid = ((chunk[0] as u16) << 8) | chunk[1] as u16;
-                        // Zeros are deliberately NOT inserted. Do not "fix" this:
-                        // outlines.rs treats an explicit map as authoritative and
-                        // returns .notdef for a miss, so an absent entry and a
-                        // present 0 already mean the same thing (PDF 9.7.4.2). If
-                        // zeros were inserted here while that lookup fell back to
-                        // identity, a CID mapped to .notdef would instead select the
-                        // glyph at index == cid; if they were inserted and the
-                        // lookup drew GID 0, every such glyph would render as a
-                        // visible hollow .notdef box.
-                        if gid != 0 {
-                            map.insert(i as u32, gid);
-                        }
-                    }
-                    // A zero-length or undecodable stream must not yield an empty
-                    // map: `Some` means "an explicit mapping exists", and callers
-                    // treat it as authoritative. Returning `Some(empty)` would send
-                    // every CID of the font to .notdef.
-                    if map.is_empty() { None } else { Some(map) }
-                }
-                Some(Object::Name(n)) if n == b"Identity" => None, // identity = no remap
-                _ => None,
-            }
-        })
-    };
-
-    // Type 3 glyph data (parsed before widths so the FontMatrix scale is known).
-    let t3 = if is_type3 {
-        type3::parse_type3_font(doc, font).map(|info| {
-            let mut char_procs = HashMap::new();
-            for (code, name) in info.encoding.iter() {
-                if let Some(id) = info.char_procs.get(name) {
-                    char_procs.insert(*code as u32, *id);
-                }
-            }
-            // §9.6.5 requires a Type 3 `/Encoding` to be a dictionary whose
-            // `/Differences` gives the COMPLETE encoding, so a name `/Encoding` (or
-            // a dictionary carrying only `/BaseEncoding`) is non-conformant. But the
-            // failure was total and silent: no code mapped to any CharProc, so the
-            // whole text block painted nothing while the pen still advanced — layout
-            // looked right and only the ink was missing. Recover through the simple
-            // font's own §9.6.6.2 order, base encoding then StandardEncoding, which
-            // can only ever match a CharProc that is already named for a standard
-            // glyph. Gated on an empty map so a real `/Differences` stays
-            // authoritative and a partial one is not silently padded.
-            if char_procs.is_empty() {
-                let mut names = named_base_encoding_names(doc, font);
-                if names.is_empty() {
-                    for (code, name) in crate::type1::STANDARD_ENCODING {
-                        names.insert(*code as u32, (*name).to_string());
-                    }
-                }
-                for (code, name) in names {
-                    if let Some(id) = info.char_procs.get(name.as_bytes()) {
-                        char_procs.insert(code, *id);
-                    }
-                }
-            }
-            Type3Font { font_matrix: info.font_matrix, char_procs, resources: info.resources }
-        })
-    } else {
-        None
-    };
+    // CIDToGIDMap & Type 3 glyph data.
+    let cid_to_gid = parse_cid_to_gid_map(doc, descendant_dict.as_ref());
+    let t3 = if is_type3 { build_type3_font_data(doc, font) } else { None };
 
     let (mut widths, default_width) = if two_byte {
         cid_widths(doc, font)
@@ -137,71 +177,20 @@ pub(crate) fn font_info(doc: &Document, font: &lopdf::Dictionary) -> FontInfo {
         simple_widths(doc, font)
     };
 
-    // Vertical metrics /W2 + /DW2 for WMode 1 (PDF 9.7.4.3), consumed by the
-    // vertical branch of `show_string`.
-    let vert_desc = font.get(b"DescendantFonts").ok().and_then(|o| deref(doc, o)).and_then(|o| match o { Object::Array(a) => a.first(), _ => None }).and_then(|o| deref(doc, o)).and_then(|o| o.as_dict().ok()).cloned();
-    let (vert_map, default_vert): (HashMap<u32, (f64, f64)>, (f64, f64)) = {
-        let mut vm = HashMap::new();
-        // /DW2 is [v_y, w1_y]; the spec default is [880 -1000].
-        let mut dw2 = (0.880, -1.0);
-        if let Some(ref df) = vert_desc {
-            if let Some(Object::Array(arr)) = df.get(b"DW2").ok().and_then(|o| deref(doc, o)) {
-                let v: Vec<f64> = arr.iter().filter_map(|o| deref(doc, o).and_then(num).or_else(|| num(o))).collect();
-                if v.len() >= 2 {
-                    dw2 = (v[0] / 1000.0, v[1] / 1000.0);
-                }
-            }
-            // /W2 has two forms:
-            //   c [w1y v1x v1y  w1y v1x v1y ...]   consecutive CIDs from c
-            //   cFirst cLast w1y v1x v1y           one entry for the whole range
-            // Per-CID v_y is not retained (the map holds `(w1_y, v_x)` and v_y
-            // comes from /DW2); a CID-specific v_y is vanishingly rare and the
-            // struct shape is shared with fixtures outside this module.
-            if let Some(Object::Array(w2)) = df.get(b"W2").ok().and_then(|o| deref(doc, o)) {
-                let mut i = 0;
-                while i < w2.len() {
-                    let c0 = match w2.get(i).and_then(|o| deref(doc, o)).and_then(num) {
-                        Some(v) => v.max(0.0) as u32,
-                        None => break,
-                    };
-                    match w2.get(i + 1).and_then(|o| deref(doc, o)) {
-                        Some(Object::Array(list)) => {
-                            let vals: Vec<f64> =
-                                list.iter().filter_map(|o| deref(doc, o).and_then(num)).collect();
-                            for (j, t) in vals.chunks(3).enumerate() {
-                                if t.len() < 3 { break; }
-                                // Same file-controlled overflow as /W's array form.
-                                vm.insert(
-                                    c0.saturating_add(j as u32).min(MAX_CID),
-                                    (t[0] / 1000.0, t[1] / 1000.0),
-                                );
-                            }
-                            i += 2;
-                        }
-                        _ => {
-                            let c1 = w2.get(i + 1).and_then(|o| deref(doc, o)).and_then(num);
-                            let w1y = w2.get(i + 2).and_then(|o| deref(doc, o)).and_then(num);
-                            let v1x = w2.get(i + 3).and_then(|o| deref(doc, o)).and_then(num);
-                            if let (Some(c1), Some(w1y), Some(v1x)) = (c1, w1y, v1x) {
-                                let c1 = (c1.max(0.0) as u32).min(MAX_CID);
-                                for cid in c0..=c1 {
-                                    vm.insert(cid, (w1y / 1000.0, v1x / 1000.0));
-                                }
-                            }
-                            i += 5;
-                        }
-                    }
-                }
-            }
-        }
-        (vm, dw2)
-    };
+    // Vertical metrics /W2 + /DW2 for WMode 1 (PDF 9.7.4.3).
+    let (vert_map, vert_vy, default_vert) = parse_vertical_metrics(doc, descendant_dict.as_ref());
+    if !vert_vy.is_empty() {
+        let mut cm = encoding_cmap.as_deref().cloned().unwrap_or_else(|| cmap::EncodingCMap {
+            wmode: effective_wmode,
+            identity_two_byte: true,
+            ..Default::default()
+        });
+        cm.vertical_vy = vert_vy;
+        encoding_cmap = Some(Arc::new(cm));
+    }
 
-    let (encoding, builtin_first) = if two_byte {
-        (HashMap::new(), false)
-    } else {
-        encoding::build(doc, font)
-    };
+    let (encoding, builtin_first) =
+        if two_byte { (HashMap::new(), false) } else { encoding::build(doc, font) };
     let cmap_uni = if two_byte || is_type3 {
         HashMap::new()
     } else {
@@ -239,12 +228,21 @@ pub(crate) fn font_info(doc: &Document, font: &lopdf::Dictionary) -> FontInfo {
     }
 
     // --- Font style detection for bold/italic synthesis ---
-    let base_font_name = font.get(b"BaseFont").ok().and_then(|o| deref(doc, o)).and_then(|o| o.as_name().ok())
+    let base_font_name = font
+        .get(b"BaseFont")
+        .ok()
+        .and_then(|o| deref(doc, o))
+        .and_then(|o| o.as_name().ok())
         .map(|n| String::from_utf8_lossy(n).to_string())
         .or_else(|| {
             // Try descendant for Type0
-            font.get(b"DescendantFonts").ok().and_then(|o| deref(doc, o))
-                .and_then(|o| match o { Object::Array(a) => a.first(), _ => None })
+            font.get(b"DescendantFonts")
+                .ok()
+                .and_then(|o| deref(doc, o))
+                .and_then(|o| match o {
+                    Object::Array(a) => a.first(),
+                    _ => None,
+                })
                 .and_then(|o| deref(doc, o))
                 .and_then(|o| o.as_dict().ok())
                 .and_then(|d| d.get(b"BaseFont").ok())
@@ -254,12 +252,21 @@ pub(crate) fn font_info(doc: &Document, font: &lopdf::Dictionary) -> FontInfo {
         })
         .unwrap_or_default();
 
-    let fd = font.get(b"FontDescriptor").ok().and_then(|o| deref(doc, o))
-        .and_then(|o| o.as_dict().ok()).cloned()
+    let fd = font
+        .get(b"FontDescriptor")
+        .ok()
+        .and_then(|o| deref(doc, o))
+        .and_then(|o| o.as_dict().ok())
+        .cloned()
         .or_else(|| {
             // For Type0, try descendant's FontDescriptor
-            font.get(b"DescendantFonts").ok().and_then(|o| deref(doc, o))
-                .and_then(|o| match o { Object::Array(a) => a.first(), _ => None })
+            font.get(b"DescendantFonts")
+                .ok()
+                .and_then(|o| deref(doc, o))
+                .and_then(|o| match o {
+                    Object::Array(a) => a.first(),
+                    _ => None,
+                })
                 .and_then(|o| deref(doc, o))
                 .and_then(|o| o.as_dict().ok())
                 .and_then(|d| d.get(b"FontDescriptor").ok())
@@ -268,173 +275,103 @@ pub(crate) fn font_info(doc: &Document, font: &lopdf::Dictionary) -> FontInfo {
                 .cloned()
         });
 
-    let mut bold = false;
-    let mut italic = false;
     let lower = base_font_name.to_lowercase();
-    if lower.contains("bold") || lower.contains("black") || lower.contains("heavy") {
-        bold = true;
-    }
-    if lower.contains("italic") || lower.contains("oblique") || lower.contains("slanted") {
-        italic = true;
-    }
-    if let Some(ref desc) = fd {
-        if let Some(flags) = desc.get(b"Flags").ok().and_then(|o| deref(doc, o)).and_then(num) {
-            let f = flags as i64;
-            // Bit 18 (1<<18 = 262144) = Italic per PDF spec 9.8.2
-            if f & (1<<18) != 0 || f & 64 != 0 { italic = true; } // 64 is common non-spec but some generators
-            // There is no bold flag but some files use bit 6? Actually force bold is 18? We'll rely on StemV/Weight
-        }
-        if let Some(angle) = desc.get(b"ItalicAngle").ok().and_then(|o| deref(doc, o)).and_then(num) {
-            if angle.abs() > 0.5 { italic = true; }
-        }
-        if let Some(weight) = desc.get(b"FontWeight").ok().and_then(|o| deref(doc, o)).and_then(num) {
-            if weight >= 600.0 { bold = true; }
-        } else if let Some(name) = desc.get(b"FontWeight").ok().and_then(|o| deref(doc, o)).and_then(|o| o.as_name().ok()) {
-            if String::from_utf8_lossy(name).to_lowercase().contains("bold") { bold = true; }
-        }
-        if let Some(stemv) = desc.get(b"StemV").ok().and_then(|o| deref(doc, o)).and_then(num) {
-            if stemv.abs() > 140.0 { bold = true; }
-        }
-        if desc.get(b"FontName").ok().and_then(|o| o.as_name().ok())
-            .map(|n| String::from_utf8_lossy(n).to_lowercase().contains("bold")).unwrap_or(false) { bold = true; }
-    }
+    let (bold, italic, family) = detect_style_and_family(doc, fd.as_ref(), &lower);
 
     // --- Embedded glyph outline program (real font rendering) ---
+    let enc_obj_for_prog = font.get(b"Encoding").ok().and_then(|o| deref(doc, o));
+    let base_enc_name = match &enc_obj_for_prog {
+        Some(Object::Name(n)) => Some(String::from_utf8_lossy(n).into_owned()),
+        Some(Object::Dictionary(d)) => d
+            .get(b"BaseEncoding")
+            .ok()
+            .and_then(|o| deref(doc, o))
+            .and_then(|o| o.as_name().ok())
+            .map(|n| String::from_utf8_lossy(n).into_owned()),
+        _ => None,
+    };
+    let enc_diffs_map = if two_byte || is_type3 {
+        HashMap::new()
+    } else {
+        crate::outlines::encoding_differences(doc, font)
+    };
+    let has_encoding = base_enc_name.is_some() || !enc_diffs_map.is_empty();
+    let (sym_flag, nonsym_flag) = encoding::font_symbolic_flags(doc, font);
+    let effective_symbolic =
+        if subtype == Some(b"TrueType") && sym_flag && nonsym_flag && !enc_diffs_map.is_empty() {
+            false
+        } else {
+            sym_flag
+        };
+
     // Type 3 fonts draw via CharProc streams, not outline programs.
     let glyph_program = if is_type3 {
         None
     } else {
-        crate::outlines::build_glyph_program(doc, fd.as_ref())
+        crate::outlines::build_glyph_program_for_font(
+            doc,
+            font,
+            fd.as_ref(),
+            &base_font_name,
+            effective_symbolic,
+            has_encoding,
+            base_enc_name.clone(),
+        )
     };
+
+    // Non-embedded CIDFontType2 + Identity-H/V standard fonts without /ToUnicode:
+    // synthesize standard-font GID -> Unicode map (pdf.js fonts.js:1413-1536).
+    if two_byte
+        && glyph_program.is_none()
+        && is_identity_encoding
+        && to_unicode.as_ref().is_none_or(|m| m.is_empty())
+    {
+        let desc_is_cid2 = descendant_dict
+            .as_ref()
+            .and_then(|df| df.get(b"Subtype").ok())
+            .and_then(|o| deref(doc, o))
+            .and_then(|o| o.as_name().ok())
+            == Some(b"CIDFontType2");
+        if desc_is_cid2 {
+            if let Some(std_map) =
+                crate::glyphlist::standard_font_cid_to_unicode(&base_font_name, cid_to_gid.as_ref())
+            {
+                to_unicode = Some(std_map);
+            }
+        }
+    }
+
     let glyph_names = if two_byte || is_type3 {
         HashMap::new()
     } else {
-        // A Type 1 or bare-CFF program selects glyphs BY NAME, so a named base
-        // encoding has to be resolved to names here or 9.6.6.2's priority is
-        // silently inverted and the program's built-in encoding wins: a font
-        // whose built-in encoding is Standard, used with /WinAnsiEncoding, then
-        // draws Oslash for eacute, ae for ntilde and germandbls for ucircumflex
-        // — wrong glyphs rather than missing ones.
-        //
-        // Sfnt programs are excluded on purpose. 9.6.6.4 routes those through the
-        // cmap and treats `post`-table names as a fallback, so seeding a name for
-        // every code would put a subset font's often-garbage `post` table ahead
-        // of its cmap.
-        let mut m = match glyph_program.as_ref() {
-            Some(crate::outlines::GlyphProgram::Type1(_))
-            | Some(crate::outlines::GlyphProgram::Cff { .. }) => named_base_encoding_names(doc, font),
-            _ => HashMap::new(),
+        let mut m = if glyph_program.as_ref().is_some_and(|p| p.is_name_keyed()) {
+            named_base_encoding_names(doc, font)
+        } else {
+            HashMap::new()
         };
-        m.extend(crate::outlines::encoding_differences(doc, font));
+        m.extend(enc_diffs_map);
         m
     };
 
-    // --- Standard-14 metrics fallback ---
-    // A non-embedded standard font (Helvetica/Times/Courier/Symbol/ZapfDingbats)
-    // may omit /Widths; use the Core-14 AFM widths (keyed by glyph name) so text
-    // is spaced correctly instead of at a flat 0.5 em. Resolve code -> glyph name
-    // via /Differences, falling back to StandardEncoding.
+    // --- Standard-14 & non-embedded metrics fallback ---
     if !two_byte && !is_type3 && widths.is_empty() {
-        if let Some(afm) = crate::afm::standard_14_widths(&base_font_name) {
-            // AFM metrics are keyed by GLYPH NAME, so the code -> name step has to
-            // follow the font's real encoding (9.6.6.2), not StandardEncoding
-            // unconditionally: for /WinAnsiEncoding, Standard names code 233
-            // "Oslash" (611 units) where WinAnsi names it "eacute" (556), so every
-            // accented character came out with another glyph's advance.
-            let base_names = named_base_encoding_names(doc, font);
-            // Symbol and ZapfDingbats have their own built-in encodings, whose AFM
-            // names ("alpha", "a12") are in neither table. Their metrics are still
-            // reachable by resolving the AFM name to Unicode and matching the
-            // encoding's code -> Unicode map. Built in sorted-name order so a
-            // Unicode collision resolves deterministically.
-            //
-            // Deterministic is NOT the same as correct, and the difference is worth
-            // knowing before trusting a width that came from here. This map is keyed
-            // by Unicode, so when several AFM glyphs share one character the code's
-            // OWN glyph is not necessarily the one that wins — the alphabetically
-            // first name does. Symbol's bracket build-up pieces are the live case:
-            // if the encoding maps `parenlefttp` to '(' then that code inherits
-            // `parenleft`'s advance. It stays a strictly better estimate than the
-            // invented default this path exists to avoid, but a code whose true
-            // advance is known should reach the exact-name lookup above instead of
-            // arriving here.
-            let by_char: HashMap<char, f64> = {
-                let mut names: Vec<&String> = afm.keys().collect();
-                names.sort();
-                let mut m = HashMap::new();
-                for n in names {
-                    if let Some(c) = encoding::glyph_to_char(n) {
-                        m.entry(c).or_insert(afm[n]);
-                    }
-                }
-                m
-            };
-            for code in 0u32..=255 {
-                let name = glyph_names
-                    .get(&code)
-                    .cloned()
-                    .or_else(|| base_names.get(&code).cloned())
-                    .or_else(|| {
-                        // Last resort, and it runs for EVERY face — including Symbol
-                        // and ZapfDingbats, whose built-in encodings have nothing to
-                        // do with StandardEncoding. That makes this a cross-file
-                        // invariant with afm.rs, not a local choice: a Standard name
-                        // that an AFM table also defines AT A DIFFERENT CODE would be
-                        // charged here, silently, in preference to the encoding-derived
-                        // match below. r5-fontprog enumerated the collision set for
-                        // Symbol in R5 and it is EMPTY — Standard and Symbol share only
-                        // fraction, florin, bullet and ellipsis, at the same code in
-                        // both — so the guess is safe today. It is afm.rs's table
-                        // contents that keep it safe, so anyone ADDING rows there has
-                        // to re-check against `STANDARD_ENCODING`'s 0xA0-0xFF names,
-                        // and anyone reordering this chain has to re-check the reverse.
-                        crate::type1::STANDARD_ENCODING
-                            .iter()
-                            .find(|(c, _)| *c as u32 == code)
-                            .map(|(_, n)| (*n).to_string())
-                    });
-                if let Some(w) = name.as_deref().and_then(|n| afm.get(n)) {
-                    widths.insert(code, *w);
-                    continue;
-                }
-                // ZapfDingbats is the one face this cannot reach: its `aNNN` AFM
-                // names carry no Unicode, so its codes stay on `default_width`.
-                // Left as a known gap rather than approximated, because a wrong
-                // advance for every dingbat is worse than one uniform one.
-                if let Some(w) = encoding.get(&code).and_then(|c| by_char.get(c)) {
-                    widths.insert(code, *w);
-                }
-            }
-        }
+        populate_fallback_afm_widths(
+            doc,
+            font,
+            fd.as_ref(),
+            &base_font_name,
+            &lower,
+            family,
+            bold,
+            italic,
+            glyph_program.is_some(),
+            &glyph_names,
+            &encoding,
+            &mut widths,
+        );
     }
 
-    // --- Generic family detection for substitute shaping (0 sans, 1 serif, 2 mono) ---
-    // The embedded base font is not rendered directly; Kotlin picks a matching
-    // system typeface, so we only need the broad family. BaseFont names (including
-    // subset prefixes like `BCFRDE+Times-Roman`) give the strongest signal; the
-    // FontDescriptor `/Flags` (PDF 9.8.2, Table 121: bit 1 FixedPitch, bit 2 Serif)
-    // is authoritative when the name is generic.
-    let is_mono_name = lower.contains("courier") || lower.contains("mono") || lower.contains("consol");
-    let is_sans_name = lower.contains("arial") || lower.contains("helvetica")
-        || lower.contains("verdana") || lower.contains("tahoma") || lower.contains("calibri")
-        || lower.contains("segoe") || lower.contains("sans");
-    let is_serif_name = !is_sans_name && (lower.contains("times") || lower.contains("georgia")
-        || lower.contains("garamond") || lower.contains("minion") || lower.contains("palatino")
-        || lower.contains("cambria") || lower.contains("antiqua") || lower.contains("serif")
-        || lower.contains("roman"));
-    let mut family: u8 = if is_mono_name { 2 } else if is_serif_name { 1 } else { 0 };
-    if let Some(ref desc) = fd {
-        if let Some(flags) = desc.get(b"Flags").ok().and_then(|o| deref(doc, o)).and_then(num) {
-            let f = flags as i64;
-            if f & 1 != 0 {
-                family = 2; // FixedPitch -> monospace
-            } else if f & 2 != 0 && !is_sans_name && !is_mono_name {
-                family = 1; // Serif
-            }
-        }
-    }
-
-    FontInfo {
+    let mut fi = FontInfo {
         two_byte,
         wmode: effective_wmode,
         vertical_metrics: Arc::new(vert_map),
@@ -443,7 +380,7 @@ pub(crate) fn font_info(doc: &Document, font: &lopdf::Dictionary) -> FontInfo {
         to_unicode: to_unicode.map(Arc::new),
         encoding: Arc::new(encoding),
         cmap_uni: Arc::new(cmap_uni),
-        cmap: encoding_cmap.map(Arc::new),
+        cmap: encoding_cmap,
         widths: Arc::new(widths),
         default_width,
         t3,
@@ -452,5 +389,16 @@ pub(crate) fn font_info(doc: &Document, font: &lopdf::Dictionary) -> FontInfo {
         base_font: base_font_name,
         glyph_program: glyph_program.map(Arc::new),
         glyph_names: Arc::new(glyph_names),
+    };
+
+    // Embedded font missing `/Widths`: recover advance widths from embedded
+    // `hmtx` (Sfnt) or `hsbw`/`sbw` (Type 1) so spacing matches the font program.
+    if !fi.two_byte && !is_type3 && fi.widths.is_empty() && fi.glyph_program.is_some() {
+        let embedded_w = crate::outlines::extract_embedded_widths(&fi);
+        if !embedded_w.is_empty() {
+            fi.widths = Arc::new(embedded_w);
+        }
     }
+
+    fi
 }

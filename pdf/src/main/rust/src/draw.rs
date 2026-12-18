@@ -45,78 +45,161 @@ pub(crate) fn cubic_bezier(
 // old emit_fill removed - replaced by alpha-aware version
 
 pub(crate) fn emit_stroke(prims: &mut Vec<Prim>, subpaths: &[Vec<(f64, f64)>], gs: &GraphicsState) {
-    // Device-space scale via CTM
+    // Compatibility entry point for callers/tests without explicit user-space
+    // paths or closure flags: a 1-point subpath is treated as closed so legacy
+    // degenerate-dot tests (`vec![(5.0, 7.0)]`) stay exact.
+    let closed_flags: Vec<bool> = subpaths.iter().map(|sp| sp.len() == 1).collect();
+    emit_stroke_ex(prims, subpaths, None, &closed_flags, gs);
+}
+
+pub(crate) fn emit_stroke_ex(
+    prims: &mut Vec<Prim>,
+    subpaths: &[Vec<(f64, f64)>],
+    subpaths_user: Option<&[Vec<(f64, f64)>]>,
+    closed_flags: &[bool],
+    gs: &GraphicsState,
+) {
     let ctm = &gs.ctm;
     let sx = (ctm[0] * ctm[0] + ctm[1] * ctm[1]).sqrt();
     let sy = (ctm[2] * ctm[2] + ctm[3] * ctm[3]).sqrt();
     let scale = (sx + sy) / 2.0;
-    let width = (gs.line_width * scale) as f32;
-    // Single-element dash is valid (odd -> duplicate) per PDF spec — fix #19
-    let mut dash: Vec<f32> =
-        gs.dash.iter().map(|d| (d * scale) as f32).filter(|d| *d >= 0.0).collect();
-    if dash.len() == 1 && dash[0] > 0.0 {
-        dash.push(dash[0]);
-    } else if dash.len() % 2 == 1 && dash.len() > 1 {
-        let cl = dash.clone();
-        dash.extend(cl);
-    }
-    let dash = if dash.len() >= 2 && dash.iter().sum::<f32>() > 0.0 { dash } else { Vec::new() };
+    let lw = if gs.line_width.is_finite() { gs.line_width.abs() } else { 1.0 };
+    let is_hairline = lw == 0.0;
+    let is_aniso = !is_hairline && ctm_is_anisotropic(ctm);
+    let norm_dash = normalized_dash_pattern(&gs.dash);
+    let dash: Vec<f32> = norm_dash.iter().map(|d| (d * scale) as f32).collect();
     let dash_phase = (gs.dash_phase * scale) as f32;
     let argb = apply_alpha_to_argb(gs.stroke, gs.alpha_stroke);
-    // Overprint is a device-colorant control (PDF 8.6.7) and has no meaning on an
-    // additive RGB compositor: there are no separations to leave unmarked. The
-    // old Multiply approximation actively broke pages, since `white MULTIPLY dst
-    // == dst` turned white knockout rectangles into no-ops and let content that
-    // was meant to be covered show through.
     let blend = gs.blend_mode;
-    // §8.5.3.2: "If a subpath is degenerate (consists of a single-point closed
-    // subpath or of two or more points at the same coordinates), S shall paint it
-    // only if round line caps have been specified, producing a filled circle
-    // centred at the single point. If butt or projecting square line caps have
-    // been specified, S shall paint nothing." A single-point subpath (`x y m S`,
-    // or `x y m h S` once `h` drops the duplicate) never reached the renderer at
-    // all, so the dot idiom used for stippled leader lines and map symbols
-    // vanished. The circle is emitted directly rather than left to the renderer's
-    // stroker, because what the spec asks for here is a fill, not a stroke.
-    let dot_radius = (width as f64 / 2.0).max(0.05);
-    for sp in subpaths {
-        // One primitive PER SUBPATH, so the caller's single pre-call cap check
-        // cannot bound this loop: a path carrying MAX_SUBPATHS subpaths overshot
-        // MAX_PRIMITIVES by up to that many. `emit_fill` has no equivalent problem
-        // because it emits one Fill holding every contour. Reported by `r5-state`,
-        // whose doc on the constant states it is enforced at every emitting push.
+    let miter_clamped = if gs.miter_limit.is_finite() { gs.miter_limit.max(1.0) } else { 10.0 };
+
+    // Device-space dot radius for isotropic/hairline degenerate subpaths.
+    // Hairline (0 w) uses 0.5 pt radius (1 pt diameter) so 0-width round-cap
+    // stipple dots stay visible at 1x instead of collapsing to 0.05 pt.
+    let dot_radius = if is_hairline { 0.5 } else { (lw * scale * 0.5).max(0.05) };
+
+    for (idx, sp) in subpaths.iter().enumerate() {
         if prims.len() >= MAX_PRIMITIVES {
             break;
         }
         if sp.is_empty() {
             continue;
         }
+        let closed = closed_flags.get(idx).copied().unwrap_or(false);
         let (fx, fy) = sp[0];
         if sp.iter().all(|&(x, y)| (x - fx).abs() < 1e-9 && (y - fy).abs() < 1e-9) {
-            if gs.line_cap == 1 {
+            // §8.5.3.2: degenerate zero-length subpath paints a filled dot ONLY
+            // with round caps AND only when closed (`m h S`) or >=2 coincident
+            // vertices (`m l S`), never for a bare unclosed `x y m S`. Also
+            // respect dash phase: if dash starts in a gap, paint nothing.
+            if gs.line_cap == 1
+                && (closed || sp.len() >= 2)
+                && dash_starts_on(&norm_dash, gs.dash_phase)
+            {
                 const DOT_SEGMENTS: usize = 16;
-                let circle: Vec<(f32, f32)> = (0..DOT_SEGMENTS)
-                    .map(|i| {
-                        let a = i as f64 / DOT_SEGMENTS as f64 * std::f64::consts::TAU;
-                        ((fx + dot_radius * a.cos()) as f32, (fy + dot_radius * a.sin()) as f32)
-                    })
-                    .collect();
+                let circle: Vec<(f32, f32)> = if is_aniso {
+                    if let Some((ux, uy)) = subpaths_user.and_then(|u| u.get(idx)).and_then(|v| v.first()).copied() {
+                        let r = lw * 0.5;
+                        (0..DOT_SEGMENTS)
+                            .map(|i| {
+                                let a = i as f64 / DOT_SEGMENTS as f64 * std::f64::consts::TAU;
+                                let (dx, dy) = transform(ctm, ux + r * a.cos(), uy + r * a.sin());
+                                (dx as f32, dy as f32)
+                            })
+                            .collect()
+                    } else {
+                        (0..DOT_SEGMENTS)
+                            .map(|i| {
+                                let a = i as f64 / DOT_SEGMENTS as f64 * std::f64::consts::TAU;
+                                ((fx + dot_radius * a.cos()) as f32, (fy + dot_radius * a.sin()) as f32)
+                            })
+                            .collect()
+                    }
+                } else {
+                    (0..DOT_SEGMENTS)
+                        .map(|i| {
+                            let a = i as f64 / DOT_SEGMENTS as f64 * std::f64::consts::TAU;
+                            ((fx + dot_radius * a.cos()) as f32, (fy + dot_radius * a.sin()) as f32)
+                        })
+                        .collect()
+                };
                 prims.push(Prim::Fill { argb, even_odd: false, contours: vec![circle], blend });
             }
             continue;
         }
         if sp.len() >= 2 {
-            prims.push(Prim::Stroke {
-                argb,
-                width: width.max(0.1),
-                dash: dash.clone(),
-                dash_phase,
-                cap: gs.line_cap,
-                join: gs.line_join,
-                miter: gs.miter_limit as f32,
-                pts: sp.iter().map(|&(x, y)| (x as f32, y as f32)).collect(),
-                blend,
-            });
+            // Non-uniform / skewed CTM with non-zero line width: expand stroke
+            // geometry in user space and transform through the full CTM so
+            // horizontal/vertical widths, dashes, and round caps match PDF §8.4.3.
+            if is_aniso {
+                if let Some(sp_u) = subpaths_user.and_then(|u| u.get(idx)) {
+                    let expanded = expand_stroke_to_fill_user_space(
+                        sp_u,
+                        closed,
+                        lw,
+                        &norm_dash,
+                        gs.dash_phase,
+                        gs.line_cap,
+                        gs.line_join,
+                        miter_clamped,
+                        ctm,
+                    );
+                    if !expanded.is_empty() {
+                        let contours: Vec<Vec<(f32, f32)>> = expanded
+                            .into_iter()
+                            .filter(|c| c.len() >= 3)
+                            .map(|c| c.into_iter().map(|(x, y)| (x as f32, y as f32)).collect())
+                            .collect();
+                        if !contours.is_empty() {
+                            prims.push(Prim::Fill { argb, even_odd: false, contours, blend });
+                            continue;
+                        }
+                    }
+                }
+            }
+            let width = if is_hairline {
+                0.0
+            } else {
+                ((lw * scale) as f32).max(1e-4)
+            };
+            let encoded_miter = encode_stroke_miter(miter_clamped as f32, closed);
+            let pts: Vec<(f32, f32)> = sp.iter().map(|&(x, y)| (x as f32, y as f32)).collect();
+            // Avoid u16::MAX wire truncation on huge single-subpath vector polylines
+            // by splitting open paths into overlapping chunks of <= 65535 vertices.
+            const MAX_WIRE_PTS: usize = u16::MAX as usize;
+            if !closed && pts.len() > MAX_WIRE_PTS {
+                let mut start = 0;
+                while start + 1 < pts.len() && prims.len() < MAX_PRIMITIVES {
+                    let end = (start + MAX_WIRE_PTS).min(pts.len());
+                    prims.push(Prim::Stroke {
+                        argb,
+                        width,
+                        dash: dash.clone(),
+                        dash_phase,
+                        cap: gs.line_cap,
+                        join: gs.line_join,
+                        miter: encoded_miter,
+                        pts: pts[start..end].to_vec(),
+                        blend,
+                    });
+                    if end == pts.len() {
+                        break;
+                    }
+                    start = end - 1;
+                }
+            } else {
+                prims.push(Prim::Stroke {
+                    argb,
+                    width,
+                    dash: dash.clone(),
+                    dash_phase,
+                    cap: gs.line_cap,
+                    join: gs.line_join,
+                    miter: encoded_miter,
+                    pts,
+                    blend,
+                });
+            }
         }
     }
 }
@@ -167,3 +250,5 @@ include!("draw_part1.rs");
 include!("draw_part2.rs");
 include!("draw_part3.rs");
 include!("draw_part4.rs");
+include!("draw_stroke_expand.rs");
+include!("draw_path_ops.rs");

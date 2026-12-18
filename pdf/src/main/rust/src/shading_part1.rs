@@ -1,13 +1,153 @@
-/// Type 6 (Coons) / Type 7 (tensor-product) patch mesh. Patches are subdivided
-/// on a grid using the real boundary Bézier curves and bilinear corner-color
-/// interpolation.
+/// Lightweight bounds-only pre-pass over Type 4-7 mesh data: returns tight
+/// `[min_x, min_y, max_x, max_y]` of actual decoded vertices / patch control
+/// points so rasterization spends its pixels on the mesh itself instead of the
+/// full `/Decode` range. Zero-allocation streaming.
+fn mesh_vertex_bounds(
+    shading_type: i64,
+    data: &[u8],
+    vpr: usize,
+    bps: (u32, u32, u32),
+    ncomp: usize,
+    decode: &[f64],
+) -> Option<[f64; 4]> {
+    let (bps_flag, bps_coord, bps_comp) = bps;
+    let (mut min_x, mut min_y) = (f64::INFINITY, f64::INFINITY);
+    let (mut max_x, mut max_y) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+    let mut add_pt = |x: f64, y: f64| {
+        if x.is_finite() && y.is_finite() {
+            min_x = min_x.min(x);
+            min_y = min_y.min(y);
+            max_x = max_x.max(x);
+            max_y = max_y.max(y);
+        }
+    };
+    match shading_type {
+        4 => {
+            let mut sink = |a: &Vertex, b: &Vertex, c: &Vertex| {
+                add_pt(a.x, a.y);
+                add_pt(b.x, b.y);
+                add_pt(c.x, c.y);
+            };
+            parse_type4(data, bps_flag, bps_coord, bps_comp, ncomp, decode, &mut sink);
+        }
+        5 => {
+            let mut sink = |a: &Vertex, b: &Vertex, c: &Vertex| {
+                add_pt(a.x, a.y);
+                add_pt(b.x, b.y);
+                add_pt(c.x, c.y);
+            };
+            parse_type5(data, vpr, bps_coord, bps_comp, ncomp, decode, &mut sink);
+        }
+        6 | 7 => {
+            let n_pts = if shading_type == 6 { 12 } else { 16 };
+            let mut br = BitReader::new(data);
+            let mut has_prev = false;
+            let mut patches = 0usize;
+            while patches < MAX_SHADING_PATCHES && br.remaining_bits() >= bps_flag as usize {
+                let Some(flag) = br.read(bps_flag) else { break };
+                let (cnt_pts, cnt_cols) = if flag == 0 || !has_prev {
+                    (n_pts, 4)
+                } else {
+                    (if shading_type == 6 { 8 } else { 12 }, 2)
+                };
+                let mut ok = true;
+                for _ in 0..cnt_pts {
+                    let (Some(rx), Some(ry)) = (br.read(bps_coord), br.read(bps_coord)) else {
+                        ok = false;
+                        break;
+                    };
+                    add_pt(
+                        map_val(rx, decode[0], decode[1], bps_coord),
+                        map_val(ry, decode[2], decode[3], bps_coord),
+                    );
+                }
+                if !ok {
+                    break;
+                }
+                for _ in 0..cnt_cols * ncomp {
+                    if br.read(bps_comp).is_none() {
+                        ok = false;
+                        break;
+                    }
+                }
+                if !ok {
+                    break;
+                }
+                br.align();
+                has_prev = true;
+                patches += 1;
+            }
+        }
+        _ => return None,
+    }
+    if min_x.is_finite() && max_x.is_finite() && min_y.is_finite() && max_y.is_finite() {
+        Some([min_x, min_y, max_x, max_y])
+    } else {
+        None
+    }
+}
+
+/// Type 6 (Coons) / Type 7 (tensor-product) patch mesh.
+#[cfg(test)]
 fn parse_type6_7(
+    data: &[u8],
+    shading_type: i64,
+    bps: (u32, u32, u32),
+    ncomp: usize,
+    decode: &[f64],
+    emit: Emit,
+) {
+    let bounds = [
+        decode[0].min(decode[1]),
+        decode[2].min(decode[3]),
+        decode[0].max(decode[1]),
+        decode[2].max(decode[3]),
+    ];
+    parse_type6_7_with_bounds(data, shading_type, bps, ncomp, decode, &bounds, emit);
+}
+
+/// Adaptive subdivision count along a patch axis (4..=16) based on the patch's
+/// size relative to `mesh_bounds` and cubic Bézier control-point flatness.
+fn adaptive_patch_steps(
+    pts: &[(f64, f64)],
+    mesh_bounds: &[f64; 4],
+    patches_so_far: usize,
+) -> (usize, usize) {
+    if patches_so_far >= 1000 {
+        return (6, 6);
+    }
+    let mw = (mesh_bounds[2] - mesh_bounds[0]).abs().max(1e-6);
+    let mh = (mesh_bounds[3] - mesh_bounds[1]).abs().max(1e-6);
+    let dist = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).hypot(a.1 - b.1);
+    // Measure edge chord lengths and Bézier control-point deviation along u (top/bottom) and v (left/right).
+    let curve_dev = |p0: (f64, f64), p1: (f64, f64), p2: (f64, f64), p3: (f64, f64)| -> f64 {
+        let l1x = p0.0 + (p3.0 - p0.0) / 3.0;
+        let l1y = p0.1 + (p3.1 - p0.1) / 3.0;
+        let l2x = p0.0 + (p3.0 - p0.0) * (2.0 / 3.0);
+        let l2y = p0.1 + (p3.1 - p0.1) * (2.0 / 3.0);
+        dist(p1, (l1x, l1y)).max(dist(p2, (l2x, l2y)))
+    };
+    let u_len = dist(pts[3], pts[6]).max(dist(pts[9], pts[0]));
+    let v_len = dist(pts[0], pts[3]).max(dist(pts[6], pts[9]));
+    let u_dev = curve_dev(pts[3], pts[4], pts[5], pts[6]).max(curve_dev(pts[9], pts[10], pts[11], pts[0]));
+    let v_dev = curve_dev(pts[0], pts[1], pts[2], pts[3]).max(curve_dev(pts[6], pts[7], pts[8], pts[9]));
+    let m_diag = mw.hypot(mh).max(1e-6);
+    let steps_for = |len: f64, dev: f64| -> usize {
+        let size_s = ((len / m_diag) * 20.0).ceil() as usize;
+        let curv_s = ((dev / m_diag) * 160.0).sqrt().ceil() as usize * 2;
+        size_s.max(curv_s).clamp(4, 16)
+    };
+    (steps_for(u_len, u_dev), steps_for(v_len, v_dev))
+}
+
+fn parse_type6_7_with_bounds(
     data: &[u8],
     shading_type: i64,
     // (bits per flag, bits per coordinate, bits per component)
     bps: (u32, u32, u32),
     ncomp: usize,
     decode: &[f64],
+    mesh_bounds: &[f64; 4],
     emit: Emit,
 ) {
     let (bps_flag, bps_coord, bps_comp) = bps;
@@ -110,14 +250,12 @@ fn parse_type6_7(
             if pts.len() < 12 {
                 break;
             }
-            let c2;
-            let c3;
-            if let Some(c) = read_color(&mut br) { c2 = Some(c); } else { break; }
-            if let Some(c) = read_color(&mut br) { c3 = Some(c); } else { break; }
+            let Some(c2) = read_color(&mut br) else { break; };
+            let Some(c3) = read_color(&mut br) else { break; };
             cols.push(shared_c0);
             cols.push(shared_c1);
-            cols.push(c2.unwrap());
-            cols.push(c3.unwrap());
+            cols.push(c2);
+            cols.push(c3);
         }
 
         // Each patch's data occupies a whole number of bytes; trailing padding
@@ -134,10 +272,9 @@ fn parse_type6_7(
         let c11 = cols.get(2).cloned().unwrap_or_default();
         let c10 = cols.get(3).cloned().unwrap_or_default();
 
-        // Subdivide the patch surface on an N×N grid. Coons (Type 6) uses the
-        // bilinearly-blended boundary surface; tensor (Type 7) uses the full
-        // bicubic Bézier defined by the 12 boundary + 4 interior control points.
-        const N: usize = 8;
+        // Adaptively subdivide the patch surface on an NU×NV grid (4..=16) based on
+        // patch size and Bézier curvature.
+        let (nu, nv) = adaptive_patch_steps(&pts, mesh_bounds, patches);
         // Build the 4×4 tensor control grid P[i][j] from the PDF point ordering.
         let tensor_grid: Option<[[(f64, f64); 4]; 4]> = if shading_type == 7 && interior.len() == 4 {
             let mut p = [[(0.0, 0.0); 4]; 4];
@@ -202,19 +339,22 @@ fn parse_type6_7(
                 })
                 .collect()
         };
-        let mut grid: Vec<Vec<Vertex>> = Vec::with_capacity(N + 1);
-        for iv in 0..=N {
-            let v = iv as f64 / N as f64;
-            let mut row = Vec::with_capacity(N + 1);
-            for iu in 0..=N {
-                let u = iu as f64 / N as f64;
+        let mut grid: Vec<Vec<Vertex>> = Vec::with_capacity(nv + 1);
+        for iv in 0..=nv {
+            let v = iv as f64 / nv as f64;
+            let mut row = Vec::with_capacity(nu + 1);
+            for iu in 0..=nu {
+                let u = iu as f64 / nu as f64;
                 let (x, y) = surf(u, v);
                 row.push(Vertex { x, y, color: color_at(u, v) });
             }
             grid.push(row);
         }
-        for iv in 0..N {
-            for iu in 0..N {
+        'tri_emit: for iv in 0..nv {
+            for iu in 0..nu {
+                if emitted >= MAX_SHADING_TRIANGLES {
+                    break 'tri_emit;
+                }
                 let a = &grid[iv][iu];
                 let b = &grid[iv][iu + 1];
                 let c = &grid[iv + 1][iu];
@@ -307,6 +447,10 @@ fn fill_tri(
             // `.round()`, not truncation: `c` is formed as `1 - a - b`, so a+b+c can be
             // 0.9999999999999999 and a flat white triangle summed to 254.99999999999997,
             // which `as u8` truncated to 254. The clamp covers the -1e-6 slack above.
+            let alpha = ((((c0 >> 24) & 0xFF) as f64 * a + ((c1 >> 24) & 0xFF) as f64 * b + ((c2 >> 24) & 0xFF) as f64 * c).round()).clamp(0.0, 255.0) as u8;
+            if alpha == 0 {
+                continue;
+            }
             let r = ((((c0 >> 16) & 0xFF) as f64 * a + ((c1 >> 16) & 0xFF) as f64 * b + ((c2 >> 16) & 0xFF) as f64 * c).round()).clamp(0.0, 255.0) as u8;
             let g = ((((c0 >> 8) & 0xFF) as f64 * a + ((c1 >> 8) & 0xFF) as f64 * b + ((c2 >> 8) & 0xFF) as f64 * c).round()).clamp(0.0, 255.0) as u8;
             let bl = (((c0 & 0xFF) as f64 * a + (c1 & 0xFF) as f64 * b + (c2 & 0xFF) as f64 * c).round()).clamp(0.0, 255.0) as u8;
@@ -314,7 +458,7 @@ fn fill_tri(
             rgba[idx] = r;
             rgba[idx + 1] = g;
             rgba[idx + 2] = bl;
-            rgba[idx + 3] = 255;
+            rgba[idx + 3] = alpha;
         }
     }
 }

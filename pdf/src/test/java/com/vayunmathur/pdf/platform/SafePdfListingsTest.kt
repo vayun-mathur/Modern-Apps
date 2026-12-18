@@ -113,6 +113,39 @@ class SafePdfListingsTest {
         assertEquals(2, links[2].destPage)
     }
 
+    @Test
+    fun parseFormFieldsDecodesExtendedFlagsMaxLenAndOptions() {
+        val name = "country".toByteArray(Charsets.UTF_8)
+        val value = "United States".toByteArray(Charsets.UTF_8)
+        val opt1 = "United States".toByteArray(Charsets.UTF_8)
+        val opt2 = "Canada".toByteArray(Charsets.UTF_8)
+        val flags = SafeFormFieldMeta.FLAG_COMBO or SafeFormFieldMeta.FLAG_READ_ONLY
+        val buf = java.nio.ByteBuffer.allocate(256)
+            .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            .putInt(1)
+            .putLong(777L)
+            .put(2) // Choice
+            .putFloat(10f).putFloat(20f).putFloat(200f).putFloat(44f)
+            .putShort(name.size.toShort()).put(name)
+            .putShort(value.size.toShort()).put(value)
+            .put(0) // checked
+            // Trailing FFX2 extended section
+            .putInt(0x46465832)
+            .putInt(flags)
+            .putInt(32) // maxLen
+            .putShort(2) // optCount
+            .putShort(opt1.size.toShort()).put(opt1)
+            .putShort(opt2.size.toShort()).put(opt2)
+        val fields = SafePdfListings.parseFormFields(buf.array().copyOf(buf.position()))
+        assertEquals(1, fields.size)
+        assertEquals(777L, fields[0].id)
+        val meta = SafePdfListings.formFieldMeta(777L)
+        assertTrue(meta.isCombo)
+        assertTrue(meta.isReadOnly)
+        assertEquals(32, meta.maxLen)
+        assertEquals(listOf("United States", "Canada"), meta.options)
+    }
+
     // ---- the cross-language seam ----
 
     /**

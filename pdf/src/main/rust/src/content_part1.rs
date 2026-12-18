@@ -103,6 +103,7 @@ impl<'a> Lexer<'a> {
                 }
             }
         }
+        repair_nested_operands(&mut ops);
         ops
     }
 
@@ -369,105 +370,33 @@ impl<'a> Lexer<'a> {
     }
 
     /// §7.3.2 / §7.3.3 numeric object, accepting the malformed forms real files
-    /// contain: `.5`, `4.`, `+3`, `--5`, and stray extra decimal points.
+    /// contain: `.5`, `4.`, `+3`, `--5`, and splitting glued decimals like
+    /// `100.5.25` into `100.5` and `0.25` per pdf.js (`parser.js:1011-1017`).
     fn number(&mut self) -> Object {
-        let tok = self.keyword();
-        Object::from(parse_number(&tok))
-    }
-
-    // -- Inline images (§8.9.7) --------------------------------------------
-
-    /// Parse `BI <dict> ID <binary> EI`, with `BI` already consumed.
-    fn inline_image(&mut self) -> InlineResult {
-        // 1. Key/value pairs up to the `ID` keyword. They are NOT wrapped in `<< >>`.
-        let mut dict = Dictionary::new();
-        loop {
-            self.skip_ws();
-            let Some(b) = self.peek() else {
-                return InlineResult::Abort;
-            };
-            if b == b'/' {
-                let key = self.name();
-                let before = self.p;
-                match self.object(0) {
-                    Some(v) => {
-                        if dict.len() < MAX_DICT_ENTRIES {
-                            dict.set(key, v);
-                        }
-                    }
-                    None => {
-                        if self.p == before {
-                            self.p += 1;
-                        }
-                    }
-                }
-                continue;
+        let s = self.p;
+        let mut seen_dot = false;
+        let mut seen_digit = false;
+        while let Some(b) = self.peek() {
+            if !is_regular(b) {
+                break;
             }
-            if is_regular(b) {
-                let before = self.p;
-                let tok = self.keyword();
-                match tok.as_slice() {
-                    b"ID" => break,
-                    // `EI` with no `ID`: a degenerate but harmless empty image.
-                    b"EI" => return InlineResult::Image(Stream::new(dict, Vec::new())),
-                    b"true" | b"false" | b"null" => continue,
-                    _ if tok.is_empty() => {
-                        self.p = before + 1;
-                        continue;
-                    }
-                    // Stray token in the dictionary: ignore and carry on.
-                    _ => continue,
+            if b == b'.' {
+                if seen_dot {
+                    // Second decimal point starts the next glued number (e.g. `100.5.25`).
+                    break;
                 }
+                seen_dot = true;
+            } else if b.is_ascii_digit() {
+                seen_digit = true;
+            } else if (b == b'+' || b == b'-') && (seen_digit || seen_dot) {
+                // Sign after digits starts the next glued number (e.g. `100-50`).
+                break;
             }
-            // Any other byte (a stray delimiter): step over it.
             self.p += 1;
-        }
-
-        // 2. §8.9.7: exactly ONE whitespace byte separates `ID` from the data.
-        if self.peek().is_some_and(is_ws) {
-            self.p += 1;
-        }
-        let data_start = self.p;
-        let remaining = self.d.len() - data_start;
-
-        // 3. Prefer a COMPUTED length over scanning for `EI`.
-        //
-        // `extra` covers producers that write CRLF after `ID` even though the spec
-        // allows a single byte: the second candidate treats the LF as a separator
-        // rather than as the first pixel byte. Whichever candidate lands on a
-        // verified `EI` wins, so this cannot silently shift the data.
-        for len in inline_len_candidates(&dict, remaining) {
-            for extra in [0usize, 1usize] {
-                if extra == 1 && !self.d.get(data_start).copied().is_some_and(is_ws) {
-                    continue;
-                }
-                let s = data_start + extra;
-                let Some(end) = s.checked_add(len) else { continue };
-                if end > self.d.len() {
-                    continue;
-                }
-                if let Some(after) = ei_at(self.d, end) {
-                    let data = self.d[s..end].to_vec();
-                    self.p = after;
-                    return InlineResult::Image(Stream::new(dict, data));
-                }
+            if self.p - s >= MAX_NAME {
+                break;
             }
         }
-
-        // 4. A computable length whose `EI` did not verify, or no computable length
-        //    at all (a filtered image without `/L`). Scan — but validate.
-        if let Some((data_end, after)) = scan_for_ei(self.d, data_start) {
-            let data = self.d[data_start..data_end].to_vec();
-            self.p = after;
-            return InlineResult::Image(Stream::new(dict, data));
-        }
-
-        // 5. No credible `EI` anywhere. The stream is very likely truncated inside
-        //    the image. Keep the data we have and stop: resuming here would mean
-        //    tokenizing pixel data.
-        let end = self.d.len().min(data_start.saturating_add(MAX_INLINE_DATA));
-        let data = self.d[data_start.min(end)..end].to_vec();
-        self.p = self.d.len();
-        InlineResult::Image(Stream::new(dict, data))
+        Object::from(parse_number(&self.d[s..self.p]))
     }
 }

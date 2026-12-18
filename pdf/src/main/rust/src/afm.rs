@@ -74,12 +74,26 @@ fn resolve_face(base_font: &str) -> Option<Face> {
     }
     // "monotype" is a foundry name, not a monospaced face: Monotype Corsiva is a
     // script font and must not be given Courier's uniform 600-unit advance.
-    if n.contains("courier") || (n.contains("mono") && !n.contains("monotype")) {
+    if n.contains("courier")
+        || n.contains("lucidaconsole")
+        || n.contains("consolas")
+        || (n.contains("mono") && !n.contains("monotype"))
+    {
         return Some(Face::Courier);
     }
     // "sans" wins over "serif" because "sans-serif" contains both, and this test
     // runs first: without the exclusion every sans-serif face took Times metrics.
-    if n.contains("times") || (n.contains("serif") && !n.contains("sans")) {
+    if n.contains("times")
+        || n.contains("cambria")
+        || n.contains("georgia")
+        || n.contains("garamond")
+        || n.contains("palatino")
+        || n.contains("antiqua")
+        || n.contains("minion")
+        || n.contains("bookman")
+        || n.contains("century") && !n.contains("gothic")
+        || (n.contains("serif") && !n.contains("sans"))
+    {
         return Some(match (bold, italic) {
             (true, true) => Face::TimesBoldItalic,
             (true, false) => Face::TimesBold,
@@ -87,7 +101,20 @@ fn resolve_face(base_font: &str) -> Option<Face> {
             (false, false) => Face::TimesRoman,
         });
     }
-    if n.contains("helvetica") || n.contains("arial") || n.contains("sans") {
+    if n.contains("helvetica")
+        || n.contains("arial")
+        || n.contains("calibri")
+        || n.contains("trebuchet")
+        || n.contains("verdana")
+        || n.contains("tahoma")
+        || n.contains("impact")
+        || n.contains("centurygothic")
+        || n.contains("gillsans")
+        || n.contains("segoe")
+        || n.contains("lucida")
+        || n.contains("roboto")
+        || n.contains("sans")
+    {
         return Some(match (bold, italic) {
             (true, true) => Face::HelveticaBoldOblique,
             (true, false) => Face::HelveticaBold,
@@ -96,6 +123,27 @@ fn resolve_face(base_font: &str) -> Option<Face> {
         });
     }
     None
+}
+
+/// Fallback AFM width table by generic family (`0`=sans, `1`=serif, `2`=mono)
+/// and style when a non-embedded font has no `/Widths` and isn't a known face.
+pub(crate) fn fallback_family_widths(family: u8, bold: bool, italic: bool) -> HashMap<String, f64> {
+    match family {
+        2 => build_courier(),
+        1 => match (bold, italic) {
+            (true, true) => build(TIMES_BOLD_ITALIC),
+            (true, false) => build(TIMES_BOLD),
+            (false, true) => build(TIMES_ITALIC),
+            (false, false) => build(TIMES_ROMAN),
+        },
+        _ => {
+            if bold {
+                build(HELVETICA_BOLD)
+            } else {
+                build(HELVETICA)
+            }
+        }
+    }
 }
 
 /// Builds a glyph-name -> text-space-width map from an AFM `(name, WX)` slice.

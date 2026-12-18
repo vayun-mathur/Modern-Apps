@@ -354,4 +354,65 @@ mod tests {
         // Unlimited decoding of the same input is unchanged.
         assert_eq!(decode_runlength(&data).len(), 8192);
     }
+
+    #[test]
+    fn ascii_hex_and_ascii85_handle_nul_stray_bytes_lone_tilde_and_mid_z() {
+        // NUL (0x00) and stray non-hex bytes ignored in ASCIIHex.
+        assert_eq!(decode_ascii_hex(b"48\x0065!6C>"), b"Hel");
+        // NUL whitespace, lone '~' EOD (with space before '>'), and mid-group 'z' tolerated in ASCII85.
+        assert_eq!(decode_ascii85(b"9jqo^\x00~ >trailing").unwrap(), b"Man ");
+        assert_eq!(decode_ascii85(b"9jzqo^~>").unwrap(), b"Man ");
+    }
+
+    #[test]
+    fn tiff_predictor2_handles_short_final_row_and_png_pads_truncated_single_row() {
+        // TIFF Predictor 2: row_bytes=4, second row has only 3 bytes [10, 5, 2] -> [10, 15, 17].
+        let tiff_in = vec![1, 2, 3, 4, 10, 5, 2];
+        assert_eq!(apply_tiff_predictor2(tiff_in, 4, 1, 8), vec![1, 3, 6, 10, 10, 15, 17]);
+        // PNG Predictor: 1 row of 4 cols, 8bpc, filter=1 (Sub), only 2 bytes supplied -> zero-padded to 4.
+        let png_in = vec![1, 10, 5];
+        assert_eq!(apply_png_predictor(png_in, 4, 1, 8), vec![10, 15, 15, 15]);
+        // Default EndOfBlock is true per PDF §7.4.6 Table 11.
+        assert!(CcittParams::default().end_of_block);
+    }
+
+    #[test]
+    fn ccitt_encoded_byte_align_and_k_gt_0_mr() {
+        // Encode two 8-col lines with K=0 1-D MH, byte-aligned per line:
+        // White 4 ("1011") + Black 4 ("011") = 7 bits -> padded to 1 byte: 0b1011_0110 (0xB6).
+        // Row 2: White 8 ("10011") = 5 bits -> padded to 1 byte: 0b1001_1000 (0x98).
+        let aligned_data = vec![0xB6, 0x98];
+        let params = CcittParams {
+            k: 0,
+            columns: 8,
+            columns_explicit: true,
+            rows: 2,
+            encoded_byte_align: true,
+            end_of_block: false,
+            ..CcittParams::default()
+        };
+        let packed = decode_ccitt(&aligned_data, 8, 2, &params).expect("byte-aligned G3 decodes");
+        // /BlackIs1 false => white=1, black=0: row0=11110000 (0xF0), row1=11111111 (0xFF).
+        assert_eq!(packed, vec![0xF0, 0xFF]);
+
+        // K > 0 (2-D Group 3 MR):
+        // Line 0: EOL (000000000001) + tag 1 (1-D) + White 4 (1011) + Black 4 (011)
+        // Line 1: EOL (000000000001) + tag 0 (2-D) + V(0) (1) + V(0) (1) (copies row 0 exactly!)
+        let mut bw = BitWriter::new();
+        bw.put(0b0000_0000_0001, 12); bw.put(1, 1); // EOL + 1-D
+        bw.put(0b1011, 4); bw.put(0b011, 3);        // W4 B4
+        bw.put(0b0000_0000_0001, 12); bw.put(0, 1); // EOL + 2-D
+        bw.put(1, 1); bw.put(1, 1);                 // V(0) at x=4, V(0) at x=8
+        let mr_params = CcittParams {
+            k: 2,
+            columns: 8,
+            columns_explicit: true,
+            rows: 2,
+            end_of_line: true,
+            end_of_block: false,
+            ..CcittParams::default()
+        };
+        let packed_mr = decode_ccitt(&bw.finish(), 8, 2, &mr_params).expect("K>0 MR decodes");
+        assert_eq!(packed_mr, vec![0xF0, 0xF0]);
+    }
 }

@@ -185,4 +185,243 @@ class DrawSafePageStrokeTest {
         val page = render(rule(dash = floatArrayOf(5f)), rule(width = 1f))
         assertEquals(2, page.strokePaints.size, "a one-entry dash array took the page down")
     }
+
+    /** Closed stroked paths (`re S`, `h S`, `s`, `b`) call `path.close()` for a true miter join. */
+    @Test
+    fun closedStrokedPathProducesCornerJoinAtStartEndVertex() {
+        val pts = listOf(
+            Offset(20f, 5f),
+            Offset(80f, 5f),
+            Offset(80f, 15f),
+            Offset(20f, 15f),
+            Offset(20f, 5f),
+        )
+        val closed = render(
+            PdfPrimitive.StrokePath(
+                color = 0xFF000000.toInt(),
+                width = 4f,
+                dash = FloatArray(0),
+                dashPhase = 0f,
+                points = pts,
+                cap = 0, // butt
+                join = 0, // miter
+                miter = 10f,
+                closed = true,
+            )
+        )
+        val open = render(
+            PdfPrimitive.StrokePath(
+                color = 0xFF000000.toInt(),
+                width = 4f,
+                dash = FloatArray(0),
+                dashPhase = 0f,
+                points = pts,
+                cap = 0, // butt
+                join = 0, // miter
+                miter = 10f,
+                closed = false,
+            )
+        )
+        // Outer corner outside bottom-left vertex (20,5) -> canvas (80, 60).
+        // Stroke half-width = 2 * 4 = 8px, so (75, 65) lies inside the miter corner
+        // for a closed path and outside both butt caps for an open path.
+        val cx = (20f * scale - 5f).toInt()
+        val cy = (canvasHeight - 5f * scale + 5f).toInt()
+        assertTrue(
+            closed.bitmap.getPixel(cx, cy) != android.graphics.Color.WHITE,
+            "closed stroke must fill the miter outer corner at start/end vertex",
+        )
+        assertEquals(
+            android.graphics.Color.WHITE,
+            open.bitmap.getPixel(cx, cy),
+            "open stroke with butt caps leaves a notch at start/end vertex",
+        )
+    }
+
+    /** Hairline (`0 w`) stays 1 device pixel thick (Skia Stroke.HairlineWidth == 0f) even at zoom. */
+    @Test
+    fun hairlineStrokeRemainsOneDevicePixelAtHighScale() {
+        val rendered = render(
+            PdfPrimitive.StrokePath(
+                color = 0xFF000000.toInt(),
+                width = 0f,
+                dash = FloatArray(0),
+                dashPhase = 0f,
+                points = listOf(Offset(0f, 10f), Offset(pageWidth, 10f)),
+                hairline = true,
+            )
+        )
+        assertEquals(0f, rendered.strokePaints.single().strokeWidth, 1e-4f)
+        // Count inked pixels vertically at mid-x: hairline must be <= 2px tall, not 4*scale!
+        val midX = (canvasWidth / 2f).toInt()
+        var inkedRows = 0
+        for (y in 0 until rendered.bitmap.height) {
+            if (rendered.bitmap.getPixel(midX, y) != android.graphics.Color.WHITE) inkedRows++
+        }
+        assertTrue(inkedRows in 1..2, "hairline must stay ~1 device px tall, got $inkedRows rows")
+    }
+
+    /** Luminosity soft mask uses PDF/Rec.601 (0.30/0.59/0.11) and non-linear /TR step LUT works. */
+    @Test
+    fun luminositySoftMaskUsesRec601AndNonLinearTransferLutWorks() {
+        val fullRect = listOf(
+            Offset(0f, 0f), Offset(pageWidth, 0f), Offset(pageWidth, pageHeight), Offset(0f, pageHeight),
+        )
+        // Pure red mask over white page, masking black fill:
+        // Rec.601 luma(red) = 0.30 -> white*(1-0.30) + black*0.30 => gray ~ 178 (vs Rec.709 ~ 201).
+        val rec601 = render(
+            PdfPrimitive.SoftMaskPush(maskType = 1),
+            PdfPrimitive.FillPath(0xFF000000.toInt(), false, listOf(fullRect)),
+            PdfPrimitive.SoftMaskContent,
+            PdfPrimitive.FillPath(0xFFFF0000.toInt(), false, listOf(fullRect)),
+            PdfPrimitive.SoftMaskPop,
+        )
+        val px = rec601.bitmap.getPixel(50, 40)
+        val r = android.graphics.Color.red(px)
+        assertTrue(r in 172..185, "Rec.601 red luminosity mask should yield ~178, got $r")
+
+        // Non-linear step LUT: mask < 128 -> 0 (transparent), mask >= 128 -> 255 (opaque).
+        // Red luma ~ 77 < 128 -> completely masked out (stays white)!
+        val stepLut = ByteArray(256) { if (it < 128) 0 else 255.toByte() }
+        val stepped = render(
+            PdfPrimitive.SoftMaskPush(maskType = 1),
+            PdfPrimitive.SoftMaskTransfer(gain = 1f, bias = 0f, affine = false, lut = stepLut),
+            PdfPrimitive.FillPath(0xFF000000.toInt(), false, listOf(fullRect)),
+            PdfPrimitive.SoftMaskContent,
+            PdfPrimitive.FillPath(0xFFFF0000.toInt(), false, listOf(fullRect)),
+            PdfPrimitive.SoftMaskPop,
+        )
+        assertEquals(
+            android.graphics.Color.WHITE,
+            stepped.bitmap.getPixel(50, 40),
+            "non-linear step /TR LUT must zero mask values below threshold 128",
+        )
+    }
+
+    /** Non-isolated opaque Normal group blends inner Multiply against backdrop; isolated KO prevents double-darken. */
+    @Test
+    fun nonIsolatedGroupInheritsBackdropAndIsolatedKnockoutPreventsDoubleDarken() {
+        val fullRect = listOf(
+            Offset(0f, 0f), Offset(pageWidth, 0f), Offset(pageWidth, pageHeight), Offset(0f, pageHeight),
+        )
+        // Red backdrop + non-isolated group containing green Multiply -> black (R*0, 0*G, 0*0).
+        val nonIso = render(
+            PdfPrimitive.FillPath(0xFFFF0000.toInt(), false, listOf(fullRect)),
+            PdfPrimitive.GroupPush(isolated = false, knockout = false, alpha = 1f, blend = com.vayunmathur.pdf.platform.BlendMode.Normal),
+            PdfPrimitive.FillPath(0xFF00FF00.toInt(), false, listOf(fullRect), blend = com.vayunmathur.pdf.platform.BlendMode.Multiply),
+            PdfPrimitive.GroupPop,
+        )
+        val nonIsoPx = nonIso.bitmap.getPixel(50, 40)
+        assertEquals(0, android.graphics.Color.red(nonIsoPx), "Multiply inside non-isolated group must see red backdrop")
+        assertEquals(0, android.graphics.Color.green(nonIsoPx), "Multiply inside non-isolated group must produce black")
+
+        // Two overlapping 50%-alpha black rects inside an isolated knockout group:
+        // Knockout keeps alpha = 0.50 (gray ~ 128 over white) instead of double-darkening to 0.75 (~64).
+        val ko = render(
+            PdfPrimitive.GroupPush(isolated = true, knockout = true, alpha = 1f, blend = com.vayunmathur.pdf.platform.BlendMode.Normal),
+            PdfPrimitive.FillPath(0x80000000.toInt(), false, listOf(fullRect)),
+            PdfPrimitive.FillPath(0x80000000.toInt(), false, listOf(fullRect)),
+            PdfPrimitive.GroupPop,
+        )
+        val koR = android.graphics.Color.red(ko.bitmap.getPixel(50, 40))
+        assertTrue(koR in 118..138, "isolated knockout group must not double-darken overlapping 50% fills (got $koR)")
+    }
+
+    /** True Bezier FillPath renders smooth cubic arcs and cuts out even-odd curved holes. */
+    @Test
+    fun bezierFillPathDrawsSmoothCurveAndEvenOddHole() {
+        val ops = listOf(
+            // Outer rounded-top arch: bottom y=2, cubic arch peaking around y=18.
+            com.vayunmathur.pdf.platform.PathOp.Move(10f, 2f),
+            com.vayunmathur.pdf.platform.PathOp.Line(90f, 2f),
+            com.vayunmathur.pdf.platform.PathOp.Cubic(90f, 18f, 10f, 18f, 10f, 2f),
+            com.vayunmathur.pdf.platform.PathOp.Close,
+            // Inner cubic oval hole centered at (50, 8), cut out by even-odd rule.
+            com.vayunmathur.pdf.platform.PathOp.Move(40f, 8f),
+            com.vayunmathur.pdf.platform.PathOp.Cubic(40f, 12f, 60f, 12f, 60f, 8f),
+            com.vayunmathur.pdf.platform.PathOp.Cubic(60f, 4f, 40f, 4f, 40f, 8f),
+            com.vayunmathur.pdf.platform.PathOp.Close,
+        )
+        val rendered = render(
+            PdfPrimitive.FillPath(
+                color = 0xFF000000.toInt(),
+                evenOdd = true,
+                contours = emptyList(),
+                pathOps = ops,
+            )
+        )
+        fun pxAt(pageX: Float, pageY: Float): Int =
+            rendered.bitmap.getPixel((pageX * scale).toInt(), (canvasHeight - pageY * scale).toInt())
+
+        // Inside the outer arch but outside the hole -> inked!
+        assertTrue(pxAt(25f, 6f) != android.graphics.Color.WHITE, "outer cubic arch body must be filled")
+        assertTrue(pxAt(50f, 13f) != android.graphics.Color.WHITE, "cubic arch crown above hole must be filled")
+        // Center of the even-odd cubic hole -> punched out to white!
+        assertEquals(android.graphics.Color.WHITE, pxAt(50f, 8f), "even-odd cubic hole must stay white")
+        // Outside the cubic arch corner -> white!
+        assertEquals(android.graphics.Color.WHITE, pxAt(12f, 17f), "outside cubic arch must stay white")
+    }
+
+    /** True Bezier StrokePath renders smooth cubics, closed miter joins, hairlines, and dashes. */
+    @Test
+    fun bezierStrokePathDrawsSmoothCubicClosedMiterAndHairline() {
+        // 1. Closed cubic + line path: miter corner at (20, 5) must fill outer miter corner.
+        val closedOps = listOf(
+            com.vayunmathur.pdf.platform.PathOp.Move(20f, 5f),
+            com.vayunmathur.pdf.platform.PathOp.Line(80f, 5f),
+            com.vayunmathur.pdf.platform.PathOp.Cubic(80f, 15f, 20f, 15f, 20f, 15f),
+            com.vayunmathur.pdf.platform.PathOp.Line(20f, 5f),
+            com.vayunmathur.pdf.platform.PathOp.Close,
+        )
+        val closed = render(
+            PdfPrimitive.StrokePath(
+                color = 0xFF000000.toInt(),
+                width = 4f,
+                dash = FloatArray(0),
+                dashPhase = 0f,
+                points = emptyList(),
+                cap = 0,
+                join = 0,
+                miter = 10f,
+                pathOps = closedOps,
+            )
+        )
+        val cx = (20f * scale - 5f).toInt()
+        val cy = (canvasHeight - 5f * scale + 5f).toInt()
+        assertTrue(
+            closed.bitmap.getPixel(cx, cy) != android.graphics.Color.WHITE,
+            "closed Bezier StrokePath must render miter join at Move/Close corner",
+        )
+        // Crown of cubic at x=50, y~12.5 must be inked (smooth curve, not a chord from (80,5) to (20,15)).
+        val crownX = (50f * scale).toInt()
+        val crownY = (canvasHeight - 13f * scale).toInt()
+        assertTrue(
+            closed.bitmap.getPixel(crownX, crownY) != android.graphics.Color.WHITE,
+            "cubic curve crown must be stroked smoothly",
+        )
+
+        // 2. Hairline cubic stroke stays 1 device px tall at 4x zoom.
+        val hairOps = listOf(
+            com.vayunmathur.pdf.platform.PathOp.Move(0f, 10f),
+            com.vayunmathur.pdf.platform.PathOp.Cubic(33f, 10f, 66f, 10f, 100f, 10f),
+        )
+        val hair = render(
+            PdfPrimitive.StrokePath(
+                color = 0xFF000000.toInt(),
+                width = 0f,
+                dash = FloatArray(0),
+                dashPhase = 0f,
+                points = emptyList(),
+                hairline = true,
+                pathOps = hairOps,
+            )
+        )
+        assertEquals(0f, hair.strokePaints.single().strokeWidth, 1e-4f)
+        val midX = (canvasWidth / 2f).toInt()
+        var inkedRows = 0
+        for (y in 0 until hair.bitmap.height) {
+            if (hair.bitmap.getPixel(midX, y) != android.graphics.Color.WHITE) inkedRows++
+        }
+        assertTrue(inkedRows in 1..2, "hairline Bezier stroke must be ~1px tall, got $inkedRows")
+    }
 }

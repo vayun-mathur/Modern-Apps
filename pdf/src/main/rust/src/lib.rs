@@ -71,6 +71,7 @@ pub(crate) use interpret::*;
 mod annotations;
 pub(crate) use annotations::*;
 mod forms;
+mod xfa;
 pub(crate) use forms::*;
 mod search;
 pub(crate) use search::*;

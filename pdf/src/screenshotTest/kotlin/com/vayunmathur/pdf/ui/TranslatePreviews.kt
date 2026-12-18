@@ -371,7 +371,7 @@ class TranslatePreviews {
             val bundle = remember { SafePdfDocumentBundle(LoadState.Loading, null, TranslateOutline, false, null) }
             PreviewViewerShell(state = state, bundle = bundle) { mod ->
                 Box(mod.background(MaterialTheme.colorScheme.surface)) {
-                    SafePdfPageCanvas(page = SamplePage)
+                    SafePdfPageCanvas(page = SamplePage.copy(truncated = true))
                     PreviewMenuCard(modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp)) {
                         DropdownMenuItem(
                             text = {

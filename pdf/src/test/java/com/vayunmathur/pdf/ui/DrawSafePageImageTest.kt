@@ -90,4 +90,26 @@ class DrawSafePageImageTest {
         ))
         assertTrue(nonWhite(rasterize(page)) > 100)
     }
+
+    @Test fun adjacentSubpixelStripsSnapWithoutSeamAndHairlineSurvives() {
+        // Two adjacent solid-red strips meeting at fractional y = 49.4 must snap to
+        // a shared integer pixel boundary with zero white seam pixels between them.
+        val page = SafePdfPage(200f, 100f, listOf(
+            PdfPrimitive.Image(floatArrayOf(100f, 0f, 0f, 29.4f, 20f, 20f), solidBitmap(Color.RED), alpha = 1f),
+            PdfPrimitive.Image(floatArrayOf(100f, 0f, 0f, 30.6f, 20f, 49.4f), solidBitmap(Color.RED), alpha = 1f),
+            // A 0.3px hairline strip must clamp to 1 pixel instead of disappearing.
+            PdfPrimitive.Image(floatArrayOf(50f, 0f, 0f, 0.3f, 130f, 50f), solidBitmap(Color.BLUE), alpha = 1f),
+        ))
+        val out = rasterize(page)
+        for (y in 21..78) {
+            assertEquals(Color.RED, out.getPixel(60, y), "unexpected seam at y=$y")
+        }
+        var blueCount = 0
+        for (y in 0 until out.height) {
+            for (x in 130 until 180) {
+                if (out.getPixel(x, y) == Color.BLUE) blueCount++
+            }
+        }
+        assertTrue(blueCount >= 40, "hairline image strip should paint >=40 blue pixels, got $blueCount")
+    }
 }

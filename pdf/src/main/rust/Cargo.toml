@@ -30,6 +30,9 @@ sha2 = { workspace = true, features = ["oid"] }
 indexmap.workspace = true
 getrandom.workspace = true
 memmap2.workspace = true
+brotli-decompressor = { version = "5.0.0", default-features = false, features = ["std"] }
+skrifa = { version = "0.46.2", default-features = false, features = ["std"] }
+quick-xml.workspace = true
 
 # Signing (features preserved per no-feature-loss)
 # PDF signature *creation* removed as a feature – dropped rsa/cms/x509-cert/spki/const-oid

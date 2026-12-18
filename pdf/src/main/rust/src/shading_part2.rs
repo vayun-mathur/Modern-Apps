@@ -186,17 +186,14 @@ mod tests {
 
         let decode = [0.0, 255.0, 0.0, 255.0, 0.0, 255.0];
         let tris = collect(|e| parse_type6_7(&data, 6, (8, 8, 8), 1, &decode, e));
-        assert!(!tris.is_empty());
+        // Adaptive subdivision produces >= 2*4*4 triangles per patch.
+        assert!(tris.len() >= 2 * 2 * 4 * 4, "two patches tessellated, got {}", tris.len());
 
-        // The second patch's tessellation starts after the first's (2*8*8 triangles).
-        let per_patch = 2 * 8 * 8;
-        assert_eq!(tris.len(), 2 * per_patch, "two patches tessellated");
-
-        // grid[0][0] of a patch is its C00 corner = p1 with colour c1. For patch 2
-        // that inherits patch 1's p4 = (0,100) and patch 1's c2 = 20.
-        let corner = &tris[per_patch].0;
-        assert_eq!((corner.x as i32, corner.y as i32), (0, 100), "p1 = previous p4");
-        assert!((corner.color[0] - 20.0).abs() < 1e-6, "c1 = previous c2");
+        // Patch 2's C00 corner inherits patch 1's p4 = (0,100) and patch 1's c2 = 20.
+        let has_inherited = tris.iter().any(|(v0, _, _)| {
+            (v0.x - 0.0).abs() < 1e-6 && (v0.y - 100.0).abs() < 1e-6 && (v0.color[0] - 20.0).abs() < 1e-6
+        });
+        assert!(has_inherited, "patch 2 must inherit p4=(0,100) with c2=20");
     }
 
     // §8.7.4.5.6: a lattice mesh is row-major with `/VerticesPerRow` vertices per row,
@@ -258,13 +255,13 @@ mod tests {
         // 1-bit components, so /Decode maps raw 0 -> 0.0 and raw 1 -> 1.0.
         let decode = [0.0, 255.0, 0.0, 255.0, 0.0, 1.0];
         let tris = collect(|e| parse_type6_7(&data, 6, (8, 8, 1), 1, &decode, e));
-        let per_patch = 2 * 8 * 8;
-        assert_eq!(tris.len(), 2 * per_patch, "both patches decode");
+        assert!(tris.len() >= 2 * 2 * 4 * 4, "both patches decode, got {}", tris.len());
 
         // Patch 2 inherits patch 1's p4 = (0,100) and patch 1's c2 = 0 (Table 85).
-        let corner = &tris[per_patch].0;
-        assert_eq!((corner.x as i32, corner.y as i32), (0, 100), "p1 = previous p4");
-        assert!(corner.color[0].abs() < 1e-9, "c1 = previous c2 = 0");
+        let has_inherited = tris.iter().any(|(v0, _, _)| {
+            (v0.x - 0.0).abs() < 1e-6 && (v0.y - 100.0).abs() < 1e-6 && v0.color[0].abs() < 1e-9
+        });
+        assert!(has_inherited, "patch 2 must inherit p4=(0,100) with c2=0");
         // Patch 1's own C00 carries c1 = 1, so the colours are not all collapsing to 0.
         assert!((tris[0].0.color[0] - 1.0).abs() < 1e-9);
     }
@@ -430,5 +427,65 @@ mod tests {
                 .is_none(),
             "an infinite /Decode extent must be refused, not rasterized as NaN geometry"
         );
+    }
+
+    #[test]
+    fn type4_ignores_edge_flags_on_2nd_and_3rd_vertices_of_flag0_triangle() {
+        // v0 has flag=0, v1 has flag=2 (must be ignored!), v2 has flag=3 (must be ignored!).
+        let data: Vec<u8> = vec![
+            0, 0, 0, 255, 0, 0,
+            2, 255, 0, 0, 255, 0,
+            3, 0, 255, 0, 0, 255,
+        ];
+        let decode = [0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0];
+        let tris = collect(|e| parse_type4(&data, 8, 8, 8, 3, &decode, e));
+        assert_eq!(tris.len(), 1, "non-zero flags on vb/vc of flag-0 triangle must be ignored");
+    }
+
+    #[test]
+    fn mesh_raster_uses_tight_vertex_bounds_not_huge_decode() {
+        let doc = Document::with_version("1.7");
+        // /Decode spans [0, 65535], while actual triangle lies in [0, 256] (raw 0..1 at 8-bit).
+        let dict = dictionary! {
+            "ShadingType" => 4,
+            "ColorSpace" => "DeviceRGB",
+            "BitsPerFlag" => 8, "BitsPerCoordinate" => 16, "BitsPerComponent" => 8,
+            "Decode" => vec![0.into(), 65535.into(), 0.into(), 65535.into(),
+                             0.into(), 1.into(), 0.into(), 1.into(), 0.into(), 1.into()],
+        };
+        let mut verts = Vec::new();
+        for (x, y) in [(100u16, 100u16), (200u16, 100u16), (100u16, 200u16)] {
+            verts.push(0u8);
+            verts.extend_from_slice(&x.to_be_bytes());
+            verts.extend_from_slice(&y.to_be_bytes());
+            verts.extend_from_slice(&[255, 0, 0]);
+        }
+        let (ctm, w, h, rgba) =
+            rasterize_shading_mesh(&doc, &dict, Some(&verts), &IDENTITY, &HashMap::new(), 64)
+                .expect("tight mesh rasterizes");
+        assert!((ctm[0] - 100.0).abs() < 1.0, "ctm width should match tight vertex extent ~100, got {}", ctm[0]);
+        let opaque = rgba.chunks(4).filter(|p| p[3] == 255).count();
+        assert!(opaque > (w as usize * h as usize) / 4, "mesh fills tight raster instead of 1 pixel");
+    }
+
+    #[test]
+    fn separation_none_mesh_paints_transparent_not_opaque_black() {
+        let doc = Document::with_version("1.7");
+        let dict = dictionary! {
+            "ShadingType" => 4,
+            "ColorSpace" => vec![
+                Object::Name(b"Separation".to_vec()),
+                Object::Name(b"None".to_vec()),
+                Object::Name(b"DeviceGray".to_vec()),
+                Object::Dictionary(dictionary! { "FunctionType" => 2, "Domain" => vec![0.into(), 1.into()], "N" => 1 }),
+            ],
+            "BitsPerFlag" => 8, "BitsPerCoordinate" => 8, "BitsPerComponent" => 8,
+            "Decode" => vec![0.into(), 100.into(), 0.into(), 100.into(), 0.into(), 1.into()],
+        };
+        let verts: Vec<u8> = vec![0, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255];
+        let (_, _, _, rgba) =
+            rasterize_shading_mesh(&doc, &dict, Some(&verts), &IDENTITY, &HashMap::new(), 32)
+                .expect("mesh decodes");
+        assert!(rgba.chunks(4).all(|p| p[3] == 0), "Separation /None must stay transparent");
     }
 }

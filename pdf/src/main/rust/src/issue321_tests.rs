@@ -482,14 +482,14 @@ mod issue321 {
         let unopened: Vec<&str> =
             reports.iter().filter(|r| !r.opened).map(|r| r.name.as_str()).collect();
         if !unopened.is_empty() {
-            // Every fixture opening is a round-1 acceptance criterion (that is what
-            // `doesntopenexample` is), but this harness cannot see the files in a
-            // normal run, so it is only enforced when the caller asked for proof.
             println!("WARNING: these fixtures did not open: {unopened:?}");
-            assert!(
-                std::env::var_os("ISSUE321_REQUIRE_FIXTURES").is_none(),
-                "ISSUE321_REQUIRE_FIXTURES is set and these fixtures do not open: {unopened:?}"
-            );
+            assert!(std::env::var_os("ISSUE321_REQUIRE_FIXTURES").is_none(), "unopened: {unopened:?}");
+        }
+        if std::env::var_os("ISSUE321_REQUIRE_FIXTURES").is_some() {
+            for crash_name in ["crashexample", "crasheshalfway"] {
+                let r = reports.iter().find(|r| r.name == crash_name).expect("crash fixture present");
+                assert!(r.opened && r.panics.is_empty(), "{crash_name} panics={:?}", r.panics);
+            }
         }
     }
 }

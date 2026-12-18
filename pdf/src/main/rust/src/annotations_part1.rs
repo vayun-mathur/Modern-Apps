@@ -1,3 +1,194 @@
+/// Recover the page rotation (0/90/180/270) encoded in `base` (`page_base_matrix`).
+#[cfg_attr(not(test), allow(dead_code))]
+fn rotation_from_base(base: &Mat) -> i64 {
+    if base[0].abs() < 1e-6 && base[1] < -0.5 && base[2] > 0.5 {
+        90
+    } else if base[0] < -0.5 && base[3] < -0.5 {
+        180
+    } else if base[0].abs() < 1e-6 && base[1] > 0.5 && base[2] < -0.5 {
+        270
+    } else {
+        0
+    }
+}
+
+/// Counter-rotation matrix around the upper-left corner `(rx0, ry1)` of `rect`
+/// in page space for `NoRotate` annotations on rotated pages (§12.5.3 / pdf.js).
+fn norotate_transform(rect: [f64; 4], page_rot: i64) -> Mat {
+    let r = normalize_rect(rect);
+    let (px, py) = (r[0], r[3]);
+    let rot: Mat = match page_rot {
+        90 => [0.0, 1.0, -1.0, 0.0, 0.0, 0.0],
+        180 => [-1.0, 0.0, 0.0, -1.0, 0.0, 0.0],
+        270 => [0.0, -1.0, 1.0, 0.0, 0.0, 0.0],
+        _ => return IDENTITY,
+    };
+    mat_mul(&mat_mul(&translate(-px, -py), &rot), &translate(px, py))
+}
+
+/// Resolve an annotation's `/Rect`, or synthesize a fallback `/Rect` from `/L`,
+/// `/Vertices`, or `/InkList` when `/Rect` is absent or zero-sized (Item 19).
+pub(crate) fn annot_rect_with_fallback(doc: &Document, dict: &lopdf::Dictionary) -> Option<[f64; 4]> {
+    if let Some(r) = dict.get(b"Rect").ok().and_then(|o| read_rect(doc, o)) {
+        let nr = normalize_rect(r);
+        if nr[2] - nr[0] > 0.0 || nr[3] - nr[1] > 0.0 {
+            return Some(r);
+        }
+        if let Some(fb) = fallback_rect_from_geometry(doc, dict) {
+            return Some(fb);
+        }
+        return Some(r);
+    }
+    fallback_rect_from_geometry(doc, dict)
+}
+
+fn fallback_rect_from_geometry(doc: &Document, dict: &lopdf::Dictionary) -> Option<[f64; 4]> {
+    let mut minx = f64::INFINITY;
+    let mut miny = f64::INFINITY;
+    let mut maxx = f64::NEG_INFINITY;
+    let mut maxy = f64::NEG_INFINITY;
+    let mut add_pts = |coords: &[f64]| {
+        for pair in coords.chunks_exact(2) {
+            minx = minx.min(pair[0]);
+            miny = miny.min(pair[1]);
+            maxx = maxx.max(pair[0]);
+            maxy = maxy.max(pair[1]);
+        }
+    };
+    if let Some(l) = dict.get(b"L").ok().and_then(|o| finite_coords(doc, o)) {
+        if l.len() >= 4 {
+            add_pts(&l[..4]);
+        }
+    } else if let Some(v) = dict.get(b"Vertices").ok().and_then(|o| finite_coords(doc, o)) {
+        if v.len() >= 4 {
+            add_pts(&v);
+        }
+    } else if let Some(Object::Array(paths)) = dict.get(b"InkList").ok().and_then(|o| deref(doc, o)) {
+        for p in paths {
+            if let Some(coords) = finite_coords(doc, p) {
+                add_pts(&coords);
+            }
+        }
+    }
+    if minx.is_finite() && miny.is_finite() && maxx.is_finite() && maxy.is_finite() {
+        let pad = 2.0;
+        Some([minx - pad, miny - pad, maxx + pad, maxy + pad])
+    } else {
+        None
+    }
+}
+
+/// Explicit border width from `/BS /W` or `/Border` `[rx, ry, w]`, capped
+/// against half the rect dimensions (Item 19 / pdf.js `annotation.js:1648-1662`).
+fn annot_border_width_opt(doc: &Document, dict: &lopdf::Dictionary, rect: [f64; 4]) -> Option<f64> {
+    let raw = if let Some(bs) = dict
+        .get(b"BS")
+        .ok()
+        .and_then(|o| deref(doc, o))
+        .and_then(|o| o.as_dict().ok())
+    {
+        Some(bs.get(b"W").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(num).unwrap_or(1.0))
+    } else if let Some(Object::Array(b)) = dict.get(b"Border").ok().and_then(|o| deref(doc, o)) {
+        if b.is_empty() {
+            Some(0.0)
+        } else {
+            b.get(2).and_then(|o| deref(doc, o).or(Some(o))).and_then(num)
+        }
+    } else {
+        None
+    };
+    raw.map(|mut w| {
+        if !w.is_finite() || w < 0.0 {
+            w = 0.0;
+        }
+        if w > 0.0 {
+            let nr = normalize_rect(rect);
+            let max_w = (nr[2] - nr[0]) / 2.0;
+            let max_h = (nr[3] - nr[1]) / 2.0;
+            if max_w > 0.0 && max_h > 0.0 && (w > max_w || w > max_h) {
+                w = 1.0;
+            }
+        }
+        w
+    })
+}
+
+/// Legacy `/Border [rx, ry, w]` horizontal and vertical corner radii (Item 19).
+fn annot_border_radii(doc: &Document, dict: &lopdf::Dictionary) -> (f64, f64) {
+    if let Some(Object::Array(b)) = dict.get(b"Border").ok().and_then(|o| deref(doc, o)) {
+        if b.len() >= 3 {
+            let rx = b[0].as_float().map(|v| v as f64).or_else(|_| b[0].as_i64().map(|v| v as f64)).unwrap_or(0.0);
+            let ry = b[1].as_float().map(|v| v as f64).or_else(|_| b[1].as_i64().map(|v| v as f64)).unwrap_or(0.0);
+            if rx.is_finite() && ry.is_finite() && rx > 0.0 && ry > 0.0 {
+                return (rx, ry);
+            }
+        }
+    }
+    (0.0, 0.0)
+}
+
+/// Normalize a 4-point `/QuadPoints` quad into `[ul, ur, ll, lr]` order
+/// regardless of producer ordering, while preserving rotated/vertical baselines.
+fn normalize_quad_for_markup(q: [(f64, f64); 4]) -> [(f64, f64); 4] {
+    let e01 = (q[1].0 - q[0].0, q[1].1 - q[0].1);
+    let e23 = (q[3].0 - q[2].0, q[3].1 - q[2].1);
+    let dot = e01.0 * e23.0 + e01.1 * e23.1;
+    let (a, b) = if dot < 0.0 {
+        ((q[0], q[1]), (q[3], q[2]))
+    } else {
+        ((q[0], q[1]), (q[2], q[3]))
+    };
+    let ay = (a.0.1 + a.1.1) * 0.5;
+    let by = (b.0.1 + b.1.1) * 0.5;
+    if (ay - by).abs() > 1e-4 && ay < by {
+        [b.0, b.1, a.0, a.1]
+    } else {
+        [a.0, a.1, b.0, b.1]
+    }
+}
+
+/// Order a 4-point quad as a non-self-intersecting convex polygon ring around its centroid.
+fn highlight_quad_ring(q: [(f64, f64); 4]) -> [(f64, f64); 4] {
+    let cx = (q[0].0 + q[1].0 + q[2].0 + q[3].0) * 0.25;
+    let cy = (q[0].1 + q[1].1 + q[2].1 + q[3].1) * 0.25;
+    let mut pts = q;
+    pts.sort_by(|a, b| {
+        let aa = (a.1 - cy).atan2(a.0 - cx);
+        let ba = (b.1 - cy).atan2(b.0 - cx);
+        aa.partial_cmp(&ba).unwrap_or(std::cmp::Ordering::Equal)
+    });
+    pts
+}
+
+/// Build a rounded-rectangle polygon when `/Border [rx, ry, w]` supplies positive corner radii.
+fn rounded_rect_poly(
+    r: [f64; 4],
+    rx: f64,
+    ry: f64,
+    dev: &impl Fn(f64, f64) -> (f64, f64),
+) -> Vec<(f64, f64)> {
+    let rx = rx.min((r[2] - r[0]) * 0.5);
+    let ry = ry.min((r[3] - r[1]) * 0.5);
+    if rx <= 1e-3 || ry <= 1e-3 {
+        return vec![dev(r[0], r[1]), dev(r[2], r[1]), dev(r[2], r[3]), dev(r[0], r[3])];
+    }
+    const SEG: usize = 6;
+    let corners = [
+        (r[2] - rx, r[1] + ry, -std::f64::consts::FRAC_PI_2, 0.0),
+        (r[2] - rx, r[3] - ry, 0.0, std::f64::consts::FRAC_PI_2),
+        (r[0] + rx, r[3] - ry, std::f64::consts::FRAC_PI_2, std::f64::consts::PI),
+        (r[0] + rx, r[1] + ry, std::f64::consts::PI, 3.0 * std::f64::consts::FRAC_PI_2),
+    ];
+    let mut pts = Vec::with_capacity(4 * (SEG + 1));
+    for (cx, cy, a0, a1) in corners {
+        for i in 0..=SEG {
+            let t = a0 + (a1 - a0) * (i as f64 / SEG as f64);
+            pts.push(dev(cx + rx * t.cos(), cy + ry * t.sin()));
+        }
+    }
+    pts
+}
+
 /// Synthesize a basic appearance for annotation types that lack an `/AP` stream.
 ///
 /// Only shapes the file actually specifies are drawn: Square/Circle from `/Rect`,

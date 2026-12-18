@@ -1,5 +1,5 @@
 impl MaskKey {
-    fn of(mask: &SoftMask) -> Self {
+    fn of(mask: &SoftMask, blend: BlendMode) -> Self {
         let mut ctm = [0u64; 6];
         for (dst, src) in ctm.iter_mut().zip(mask.ctm.iter()) {
             *dst = src.to_bits();
@@ -13,12 +13,14 @@ impl MaskKey {
                 .as_ref()
                 .map(|b| b.iter().map(|v| v.to_bits()).collect()),
             tr: mask.tr,
+            blend,
         }
     }
 }
 
 /// The soft-mask bracket most recently emitted into `prims`, so a following
-/// painting operation under the same mask can extend it.
+/// NON-OVERLAPPING painting operation under the same Normal-blend mask can
+/// extend it without re-expanding the mask group (`color` #20).
 pub(crate) struct MaskBracket {
     key: MaskKey,
     /// Index of the `SoftMaskPush`.
@@ -28,6 +30,12 @@ pub(crate) struct MaskBracket {
     /// `prims.len()` when the bracket was closed. Coalescing is only sound while
     /// the bracket is still the tail of `prims`.
     end: usize,
+    /// Device-space bounding boxes of every operation already inside this
+    /// bracket. A new operation coalesces ONLY when its bbox is disjoint from
+    /// all of these so overlapping shapes under a partial-opacity soft mask are
+    /// masked per-operation per ISO 32000-1 §11.6.5.1.
+    content_bboxes: Vec<[f64; 4]>,
+    union_bbox: Option<[f64; 4]>,
 }
 
 /// Render an ExtGState soft-mask group into `prims` as the mask content of a
@@ -87,13 +95,26 @@ pub(crate) fn render_soft_mask_group(
     // premultiplied alpha the two already agree, so this is a no-op there and a
     // fix under straight alpha; it cannot make either worse.
     if mask.mask_type == 1 {
+        let mres_for_cs = mres.as_ref().or(resources);
+        let bc_cs_map = mres_for_cs
+            .map(|r| colorspaces_from_resources(doc, r))
+            .unwrap_or_default();
         let argb = match &mask.backdrop {
             Some(bc) => {
-                let cs = mstream.dict.get(b"Group").ok().and_then(|o| deref(doc, o))
+                let cs = mstream
+                    .dict
+                    .get(b"Group")
+                    .ok()
+                    .and_then(|o| deref(doc, o).or(Some(o)))
                     .and_then(|o| o.as_dict().ok())
-                    .and_then(|gd| gd.get(b"CS").ok().and_then(|o| parse_cs_kind(doc, Some(o), &HashMap::new())));
+                    .and_then(|gd| {
+                        gd.get(b"CS").ok().and_then(|o| {
+                            parse_named_cs(doc, o, mres_for_cs, &bc_cs_map)
+                                .or_else(|| parse_cs_kind(doc, Some(o), &bc_cs_map))
+                        })
+                    });
                 cs.as_ref()
-                    .and_then(|k| eval_cs_to_rgb(doc, k, bc, &HashMap::new()))
+                    .and_then(|k| eval_cs_to_rgb(doc, k, bc, &bc_cs_map))
                     .unwrap_or_else(|| match bc.len() {
                         1 => gray_to_argb(bc[0]),
                         3 => rgb_to_argb(bc[0], bc[1], bc[2]),
@@ -101,8 +122,6 @@ pub(crate) fn render_soft_mask_group(
                         _ => 0xFF00_0000,
                     })
             }
-            // Zero luminosity is black in every colour space this renders
-            // through, so the default needs no `/CS` round trip.
             None => 0xFF00_0000,
         };
         // The backdrop covers everything the mask is applied to, not just the
@@ -229,9 +248,11 @@ pub(crate) struct SoftMaskWrap<'a> {
     pub depth: u32,
     pub bracket: &'a mut Option<MaskBracket>,
     pub masked_extent: Option<[f64; 4]>,
+    pub blend: BlendMode,
 }
 
-/// Everything needed to fill a region with a pattern.
+/// Everything needed to fill a region with a pattern (indirect ObjectId).
+#[allow(dead_code)]
 pub(crate) struct PatternFill<'a> {
     pub doc: &'a Document,
     pub pattern_id: ObjectId,
@@ -241,8 +262,23 @@ pub(crate) struct PatternFill<'a> {
     pub base_argb: u32,
     pub alpha_fill: f32,
     pub blend: BlendMode,
-    // The invoking stream's `/Resources /ColorSpace` map: a shading whose
-    // `/ColorSpace` is a NAME resolves against it (see PatternStroke).
+    pub cs_resources: &'a HashMap<Vec<u8>, ObjectId>,
+    pub prims: &'a mut Vec<Prim>,
+    pub depth: u32,
+    pub clip_depth: usize,
+}
+
+/// Everything needed to fill a region with a pattern by ObjectId or inline Object.
+pub(crate) struct PatternFillAny<'a> {
+    pub doc: &'a Document,
+    pub pattern_id: Option<ObjectId>,
+    pub pattern_obj: Option<&'a Object>,
+    pub polys: &'a [Vec<(f64, f64)>],
+    pub even_odd: bool,
+    pub pattern_base_ctm: &'a Mat,
+    pub base_argb: u32,
+    pub alpha_fill: f32,
+    pub blend: BlendMode,
     pub cs_resources: &'a HashMap<Vec<u8>, ObjectId>,
     pub prims: &'a mut Vec<Prim>,
     pub depth: u32,
@@ -252,17 +288,13 @@ pub(crate) struct PatternFill<'a> {
 /// Everything needed to stroke subpaths with a pattern.
 pub(crate) struct PatternStroke<'a> {
     pub doc: &'a Document,
-    pub pattern_id: ObjectId,
+    pub pattern_id: Option<ObjectId>,
+    pub pattern_obj: Option<&'a Object>,
     pub subpaths: &'a [Vec<(f64, f64)>],
+    pub subpaths_user: Option<&'a [Vec<(f64, f64)>]>,
+    pub closed_flags: &'a [bool],
     pub gs: &'a GraphicsState,
     pub pattern_base_ctm: &'a Mat,
-    // The invoking stream's `/Resources /ColorSpace` map. §8.6.1 lets any
-    // non-device colour space be written as a NAME, and Table 78 puts no
-    // restriction on the form a shading's `/ColorSpace` takes — a PatternType 2
-    // dictionary has no `/Resources` of its own (only tiling patterns do), so a
-    // name in its shading resolves against the stream that invoked the pattern.
-    // Passing an empty map made every such lookup miss and silently substitute
-    // DeviceRGB. Found by `r5-color`.
     pub cs_resources: &'a HashMap<Vec<u8>, ObjectId>,
     pub prims: &'a mut Vec<Prim>,
     pub depth: u32,
@@ -303,61 +335,108 @@ pub(crate) struct TilingPattern<'a> {
 /// of shapes under one mask is in practice — and differ only in the alpha
 /// arithmetic where partially-masked content overlaps itself.
 pub(crate) fn wrap_with_soft_mask(wrap: SoftMaskWrap<'_>) {
-    let SoftMaskWrap { prims, start, doc, resources, mask, depth, bracket, masked_extent } = wrap;
+    let SoftMaskWrap { prims, start, doc, resources, mask, depth, bracket, masked_extent, blend } = wrap;
     if start >= prims.len() || prims.len() >= MAX_PRIMITIVES {
         return;
     }
-    let key = MaskKey::of(mask);
-    // Structural re-validation rather than invalidating on every other push: the
-    // recorded indices must still name the bracket's own prims, and the bracket
-    // must end exactly where this operation began.
-    if let Some(b) = bracket.as_mut() {
-        if b.key == key
-            && b.end == start
-            && b.push < b.content
-            && b.content < b.end
-            && matches!(prims.get(b.push), Some(Prim::SoftMaskPush { .. }))
-            && matches!(prims.get(b.content), Some(Prim::SoftMaskContent))
-            && matches!(prims.get(b.end - 1), Some(Prim::SoftMaskPop))
-        {
-            let added: Vec<Prim> = prims.drain(start..).collect();
-            let n = added.len();
-            prims.splice(b.content..b.content, added);
-            b.content += n;
-            b.end += n;
-            return;
+    let key = MaskKey::of(mask, blend);
+    let new_bbox = prims_device_bbox(&prims[start..]);
+    // Coalesce consecutive operations under the same mask ONLY when blend is
+    // Normal AND the new operation's bbox is disjoint from every operation
+    // already inside the bracket (`color` #20): overlapping shapes under a
+    // partial-opacity mask MUST mask per operation per ISO 32000-1 §11.6.5.1.
+    if blend == BlendMode::Normal {
+        if let (Some(b), Some(nb)) = (bracket.as_mut(), new_bbox) {
+            let disjoint = match b.union_bbox {
+                Some(ub) if !bboxes_overlap(&ub, &nb) => true,
+                _ => {
+                    b.content_bboxes.len() < 64
+                        && b.content_bboxes.iter().all(|eb| !bboxes_overlap(eb, &nb))
+                }
+            };
+            if disjoint
+                && b.key == key
+                && b.end == start
+                && b.push < b.content
+                && b.content < b.end
+                && matches!(prims.get(b.push), Some(Prim::SoftMaskPush { .. }))
+                && matches!(prims.get(b.content), Some(Prim::SoftMaskContent))
+                && matches!(prims.get(b.end - 1), Some(Prim::SoftMaskPop))
+            {
+                let added: Vec<Prim> = prims.drain(start..).collect();
+                let n = added.len();
+                prims.splice(b.content..b.content, added);
+                b.content += n;
+                b.end += n;
+                if b.content_bboxes.len() < 64 {
+                    b.content_bboxes.push(nb);
+                }
+                b.union_bbox = Some(match b.union_bbox {
+                    Some(u) => [u[0].min(nb[0]), u[1].min(nb[1]), u[2].max(nb[2]), u[3].max(nb[3])],
+                    None => nb,
+                });
+                return;
+            }
         }
     }
-    prims.insert(start, Prim::SoftMaskPush { mask_type: mask.mask_type });
-    // §11.6.5.2: the mask value is passed through `/TR` before use. `model.rs`
-    // specifies this immediately after the push, and it is `None` for `/Identity`.
+
+    // Color #6: when a non-Normal blend mode is combined with an ExtGState
+    // `/SMask`, draw the masked content into the transparent mask layer as
+    // Normal (`SRC_OVER`), apply the mask, and composite the masked result
+    // onto the page backdrop with `blend` via an outer isolated GroupPush.
+    let saved_blends = if blend != BlendMode::Normal {
+        reset_top_level_blends(&mut prims[start..])
+    } else {
+        Vec::new()
+    };
+    let wrapped_blend = blend != BlendMode::Normal;
+    let mut push_idx = start;
+    if wrapped_blend {
+        prims.insert(
+            start,
+            Prim::GroupPush { isolated: true, knockout: false, alpha: 1.0, blend },
+        );
+        push_idx = start + 1;
+    }
+    prims.insert(push_idx, Prim::SoftMaskPush { mask_type: mask.mask_type });
     let tr_inserted = mask.tr.is_some();
     if let Some(lut) = mask.tr {
-        prims.insert(start + 1, Prim::SoftMaskTransfer(Box::new(lut)));
+        prims.insert(push_idx + 1, Prim::SoftMaskTransfer(Box::new(lut)));
     }
     let content = prims.len();
     prims.push(Prim::SoftMaskContent);
     if !render_soft_mask_group(doc, resources, mask, prims, depth, masked_extent) {
-        // The group could not be expanded (recursion cap, primitive cap, or a `/G`
-        // that is missing or not a stream). Leaving the bracket in place would ship
-        // an EMPTY mask, and an empty mask is not "no mask": the renderer's mask
-        // layer composites with `DST_IN`, so mask alpha 0 everywhere DELETES every
-        // primitive between the push and the separator. Unwind instead and paint the
-        // content unmasked, which is the §11.6.5.1 no-mask default and the direction
-        // that loses an effect rather than the artwork.
-        //
-        // A group that legitimately paints nothing is NOT this case — it returns
-        // true, keeps its bracket, and correctly hides the content.
         prims.truncate(content);
-        prims.remove(start);
         if tr_inserted {
+            prims.remove(push_idx + 1);
+        }
+        prims.remove(push_idx);
+        if wrapped_blend {
             prims.remove(start);
+            restore_blends(&mut prims[start..], &saved_blends);
         }
         *bracket = None;
         return;
     }
     prims.push(Prim::SoftMaskPop);
-    *bracket = Some(MaskBracket { key, push: start, content, end: prims.len() });
+    if wrapped_blend {
+        prims.push(Prim::GroupPop);
+        // Non-Normal blend brackets never coalesce.
+        *bracket = None;
+    } else {
+        let mut content_bboxes = Vec::new();
+        if let Some(nb) = new_bbox {
+            content_bboxes.push(nb);
+        }
+        *bracket = Some(MaskBracket {
+            key,
+            push: push_idx,
+            content,
+            end: prims.len(),
+            content_bboxes,
+            union_bbox: new_bbox,
+        });
+    }
 }
 
 /// Axis-aligned device-space bbox of a transformed `/BBox` quad, or `None` when the
@@ -394,90 +473,4 @@ fn polys_device_bbox(polys: &[Vec<(f64, f64)>]) -> Option<[f64;4]> {
         }
     }
     if x1 > x0 && y1 > y0 { Some([x0, y0, x1, y1]) } else { None }
-}
-
-/// the segments (matching how a real stroke covers the path).
-pub(crate) fn paint_pattern_stroke(stroke: PatternStroke<'_>) {
-    let PatternStroke { doc, pattern_id, subpaths, gs, pattern_base_ctm, cs_resources, prims, depth, clip_depth } = stroke;
-    // These clips are pushed and popped inside this function, so they never
-    // unbalance the stream — but they DO consume renderer clip levels, so they
-    // have to respect the same ceiling as `emit_one_clip`.
-    if clip_depth >= MAX_CLIP_DEPTH {
-        return;
-    }
-    if depth >= MAX_PATTERN_RECURSION || prims.len() >= MAX_PRIMITIVES {
-        return;
-    }
-    let obj = match doc.get_object(pattern_id) {
-        Ok(o) => o,
-        Err(_) => return,
-    };
-    let dict = match obj {
-        Object::Dictionary(d) => d,
-        Object::Stream(s) => &s.dict,
-        _ => return,
-    };
-    let ptype = dict.get(b"PatternType").ok().and_then(num).unwrap_or(0.0) as i64;
-    let matrix = dict.get(b"Matrix").ok().and_then(|o| read_matrix_obj(deref(doc, o).unwrap_or(o))).unwrap_or(IDENTITY);
-    let pmat = mat_mul(&matrix, pattern_base_ctm);
-
-    // Half stroke width in device space (CTM average axis scale).
-    let ctm = &gs.ctm;
-    let sx = (ctm[0]*ctm[0] + ctm[1]*ctm[1]).sqrt();
-    let sy = (ctm[2]*ctm[2] + ctm[3]*ctm[3]).sqrt();
-    let scale = (sx + sy) / 2.0;
-    // P0 fix medium #23: don't enlarge hairlines via min 0.35 – keep true width, Kotlin handles 1 device px hairline
-    let hw = (gs.line_width * scale) / 2.0;
-
-    // Build ONE clip covering every stroke quad, then paint the pattern ONCE.
-    // Rasterizing the shading per quad allocated a full bbox-sized image for each
-    // of the ~2N quads of an N-point path (up to ~4 MB each), i.e. multi-GB on any
-    // gradient-stroked curve.
-    const MAX_STROKE_QUADS: usize = 4096;
-    let mut quads = stroke_outline_quads(subpaths, hw);
-    if quads.len() > MAX_STROKE_QUADS {
-        quads.truncate(MAX_STROKE_QUADS);
-    }
-    let stroke_bbox = polys_device_bbox(subpaths);
-    let mut path_ops: Vec<PathOp> = Vec::new();
-    for quad in &quads {
-        if quad.len() < 3 || shoelace_area(quad).abs() < 1e-3 { continue; }
-        // The quads deliberately overlap (segment bodies plus vertex squares).
-        // Normalize each to positive winding so they UNION under the nonzero rule
-        // rather than cancelling each other into holes.
-        let mut q: Vec<(f64, f64)> = quad.clone();
-        if shoelace_area(&q) < 0.0 {
-            q.reverse();
-        }
-        path_ops.push(PathOp::Move(q[0].0 as f32, q[0].1 as f32));
-        for &(x, y) in &q[1..] {
-            path_ops.push(PathOp::Line(x as f32, y as f32));
-        }
-        path_ops.push(PathOp::Close);
-    }
-    if path_ops.is_empty() || prims.len() >= MAX_PRIMITIVES {
-        return;
-    }
-    let pts: Vec<(f32, f32)> = quads
-        .first()
-        .map(|q| q.iter().map(|&(x, y)| (x as f32, y as f32)).collect())
-        .unwrap_or_default();
-    prims.push(Prim::ClipPush { even_odd: false, pts, path_ops: Some(path_ops) });
-    if ptype == 2 {
-        if let Some(shobj) = dict.get(b"Shading").ok().and_then(|o| deref(doc, o)) {
-            // §8.7.4.3 Table 78: `/Background` fills the parts of the painted area
-            // outside the shading's own extent, and applies ONLY when the shading is
-            // painted as a shading pattern — it "shall be ignored by the `sh`
-            // operator". This is PatternType 2, so it opts in; the `sh` arm keeps the
-            // plain entry point.
-            if let Some((ctm, w, h, data)) = rasterize_shading_as_pattern(doc, shobj, &pmat, cs_resources, 0, stroke_bbox) {
-                if prims.len() < MAX_PRIMITIVES {
-                    prims.push(Prim::Image { ctm, w, h, format: 0, data, alpha: gs.alpha_stroke as f32, blend: gs.blend_mode, interpolate: true });
-                }
-            }
-        }
-    } else if ptype == 1 {
-        paint_tiling_pattern(TilingPattern { doc, obj, dict, pmat: &pmat, base_argb: gs.stroke, polys: &quads, prims, depth, alpha: gs.alpha_stroke as f32, blend: gs.blend_mode });
-    }
-    prims.push(Prim::ClipPop);
 }

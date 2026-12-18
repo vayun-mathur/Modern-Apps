@@ -24,7 +24,7 @@ const WIRE_MAGIC: u32 = 0x50444657; // 'PDFW'
 /// `Prim::Image` carries the value from `images::image_should_interpolate` and this
 /// serializer writes it, so bilevel art is no longer smoothed by the parser's
 /// pre-v11 default.
-const WIRE_VERSION: u32 = 11;
+const WIRE_VERSION: u32 = 14;
 #[allow(dead_code)]
 const WIRE_VERSION_V2: u32 = 2;
 #[allow(dead_code)]
@@ -65,6 +65,15 @@ pub(crate) const TRANSFER_LUT_SIZE: usize = 256;
 /// assert that. Rust only emits this for non-overlapping patterns, because a periodic
 /// repeat cannot express §8.7.3.1 overlap; see `images::rasterize_pattern_cell`.
 const TAG_IMAGE_TILED: u8 = 14;
+/// True Bezier filled path (wire v14): u32 argb, u8 evenOdd, u8 blend,
+/// u32 nPathOps, [u8 kind, coords]...
+const TAG_FILL_PATH: u8 = 15;
+/// True Bezier stroked path (wire v14): u32 argb, f32 width, u8 nDash,
+/// [f32 dash]..., f32 phase, u8 cap, u8 join, f32 miter, u8 blend,
+/// u8 hairline, u32 nPathOps, [u8 kind, coords]...
+const TAG_STROKE_PATH: u8 = 16;
+/// Hard cap on PathOps serialized in a single v14 FillPath/StrokePath primitive.
+const MAX_WIRE_PATH_OPS: usize = 2_000_000;
 /// Wire format byte for a raw raster as little-endian ARGB words (tag 4 only;
 /// tag 14 carries no format byte and stays RGBA8888). Twin of
 /// `SafePdfImages.FORMAT_ARGB_WORDS` in Kotlin. Words, not bitmap-memory
@@ -147,6 +156,7 @@ pub fn serialize(page: &PageData) -> Vec<u8> {
     // Primitive count truncated to u32 (page prims will never exceed u32::MAX in practice, but guard anyway)
     let prim_count = u32::try_from(page.prims.len()).unwrap_or(u32::MAX);
     buf.extend_from_slice(&prim_count.to_le_bytes());
+    buf.push(if page.truncated { 1 } else { 0 }); // v12: page cut short by a cap
     for prim in &page.prims {
         match prim {
             Prim::Text {
@@ -165,6 +175,7 @@ pub fn serialize(page: &PageData) -> Vec<u8> {
                 font_family,
                 outline,
                 h_scale,
+                angle,
             } => {
                 buf.push(TAG_TEXT);
                 buf.extend_from_slice(&x.to_le_bytes());
@@ -205,6 +216,7 @@ pub fn serialize(page: &PageData) -> Vec<u8> {
                 }
                 buf.push(font_flags); // v8: bold/italic + family + outline
                 buf.extend_from_slice(&h_scale.to_le_bytes()); // v8
+                buf.extend_from_slice(&angle.to_le_bytes()); // v12: baseline angle, degrees
             }
             Prim::Fill { argb, even_odd, contours, blend } => {
                 buf.push(TAG_FILL);
@@ -234,9 +246,52 @@ pub fn serialize(page: &PageData) -> Vec<u8> {
                 buf.extend_from_slice(&dash_phase.to_le_bytes());
                 buf.push(*cap);
                 buf.push(*join);
-                buf.extend_from_slice(&miter.to_le_bytes());
+                let (miter_val, closed) = decode_stroke_miter(*miter);
+                buf.extend_from_slice(&miter_val.to_le_bytes());
                 write_points(&mut buf, pts);
                 buf.push(*blend as u8); // v5
+                // v13 strokeFlags: bit 0 = closed subpath (call path.close() for join),
+                // bit 1 = hairline (0 w -> 1 device pixel regardless of zoom).
+                let stroke_flags = (if closed { 1u8 } else { 0u8 })
+                    | (if *width == 0.0 { 2u8 } else { 0u8 });
+                buf.push(stroke_flags);
+            }
+            Prim::FillPath { ops, argb, even_odd, blend_mode } => {
+                buf.push(TAG_FILL_PATH);
+                buf.extend_from_slice(&argb.to_le_bytes());
+                buf.push(if *even_odd { 1 } else { 0 });
+                buf.push(*blend_mode);
+                write_path_ops_u32(&mut buf, ops);
+            }
+            Prim::StrokePath {
+                ops,
+                argb,
+                width,
+                line_cap,
+                line_join,
+                miter_limit,
+                dash_array,
+                dash_phase,
+                blend_mode,
+                hairline,
+            } => {
+                buf.push(TAG_STROKE_PATH);
+                buf.extend_from_slice(&argb.to_le_bytes());
+                buf.extend_from_slice(&width.to_le_bytes());
+                let n = dash_array.len().min(u8::MAX as usize);
+                let n_u8 = u8::try_from(n).unwrap_or(u8::MAX);
+                buf.push(n_u8);
+                for d in &dash_array[..n] {
+                    buf.extend_from_slice(&d.to_le_bytes());
+                }
+                buf.extend_from_slice(&dash_phase.to_le_bytes());
+                buf.push(*line_cap);
+                buf.push(*line_join);
+                let miter_val = if miter_limit.is_finite() { miter_limit.max(1.0) } else { 10.0 };
+                buf.extend_from_slice(&miter_val.to_le_bytes());
+                buf.push(*blend_mode);
+                buf.push(if *hairline || *width == 0.0 { 1 } else { 0 });
+                write_path_ops_u32(&mut buf, ops);
             }
             Prim::Image { ctm, w, h, format, data, alpha, blend, interpolate } => {
                 buf.push(TAG_IMAGE);
@@ -364,6 +419,30 @@ pub fn serialize(page: &PageData) -> Vec<u8> {
     buf
 }
 
+fn write_one_path_op(buf: &mut Vec<u8>, op: &PathOp) {
+    match op {
+        PathOp::Move(x, y) => {
+            buf.push(PATHOP_MOVE);
+            buf.extend_from_slice(&x.to_le_bytes());
+            buf.extend_from_slice(&y.to_le_bytes());
+        }
+        PathOp::Line(x, y) => {
+            buf.push(PATHOP_LINE);
+            buf.extend_from_slice(&x.to_le_bytes());
+            buf.extend_from_slice(&y.to_le_bytes());
+        }
+        PathOp::Cubic(x1, y1, x2, y2, x3, y3) => {
+            buf.push(PATHOP_CUBIC);
+            for v in [x1, y1, x2, y2, x3, y3] {
+                buf.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+        PathOp::Close => {
+            buf.push(PATHOP_CLOSE);
+        }
+    }
+}
+
 /// Serialize an optional bezier-retentive clip path (v4): u16 count then
 /// tagged Move/Line/Cubic/Close records. Empty count when absent.
 fn write_path_ops(buf: &mut Vec<u8>, ops: Option<&[PathOp]>) {
@@ -378,27 +457,17 @@ fn write_path_ops(buf: &mut Vec<u8>, ops: Option<&[PathOp]>) {
     let n_u16 = u16::try_from(n).unwrap_or(u16::MAX);
     buf.extend_from_slice(&n_u16.to_le_bytes());
     for op in &ops[..n] {
-        match op {
-            PathOp::Move(x, y) => {
-                buf.push(PATHOP_MOVE);
-                buf.extend_from_slice(&x.to_le_bytes());
-                buf.extend_from_slice(&y.to_le_bytes());
-            }
-            PathOp::Line(x, y) => {
-                buf.push(PATHOP_LINE);
-                buf.extend_from_slice(&x.to_le_bytes());
-                buf.extend_from_slice(&y.to_le_bytes());
-            }
-            PathOp::Cubic(x1, y1, x2, y2, x3, y3) => {
-                buf.push(PATHOP_CUBIC);
-                for v in [x1, y1, x2, y2, x3, y3] {
-                    buf.extend_from_slice(&v.to_le_bytes());
-                }
-            }
-            PathOp::Close => {
-                buf.push(PATHOP_CLOSE);
-            }
-        }
+        write_one_path_op(buf, op);
+    }
+}
+
+/// Serialize a v14 Bezier path with a bounded u32 op count (no u16::MAX truncation).
+fn write_path_ops_u32(buf: &mut Vec<u8>, ops: &[PathOp]) {
+    let n = ops.len().min(MAX_WIRE_PATH_OPS);
+    let n_u32 = u32::try_from(n).unwrap_or(u32::MAX);
+    buf.extend_from_slice(&n_u32.to_le_bytes());
+    for op in &ops[..n] {
+        write_one_path_op(buf, op);
     }
 }
 
@@ -413,3 +482,4 @@ fn write_points(buf: &mut Vec<u8>, pts: &[(f32, f32)]) {
 }
 
 include!("wire_part1.rs");
+include!("wire_part2.rs");

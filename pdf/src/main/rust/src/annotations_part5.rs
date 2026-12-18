@@ -227,7 +227,7 @@ pub(crate) fn update_free_text(handle: i64, annot_id: i64, text: &str) -> bool {
         let fallback = (rect[2] - rect[0], rect[3] - rect[1]);
         match existing {
             Some(s) => {
-                let m = s.dict.get(b"Matrix").ok().and_then(read_matrix_obj).unwrap_or(IDENTITY);
+                let m = s.dict.get(b"Matrix").ok().and_then(|o| read_matrix_deref(doc, o)).unwrap_or(IDENTITY);
                 let (bw, bh) = s
                     .dict
                     .get(b"BBox")
@@ -255,15 +255,18 @@ pub(crate) fn update_free_text(handle: i64, annot_id: i64, text: &str) -> bool {
     }
 }
 
-/// Extract the font size preceding `Tf` in a `/DA` string.
+/// Extract the font size preceding `Tf` in a `/DA` string using a real PDF
+/// content-stream lexer so compact syntax like `0 g/Helv 12 Tf` parses cleanly (Item 15).
 pub(crate) fn parse_da_size(da: &[u8]) -> Option<f64> {
-    let s = String::from_utf8_lossy(da);
-    let toks: Vec<&str> = s.split_whitespace().collect();
-    let tf = toks.iter().position(|t| *t == "Tf")?;
-    if tf == 0 {
-        return None;
+    let ops = crate::content::parse_operations_lenient(da);
+    for op in ops.iter().rev() {
+        if op.operator == "Tf" && op.operands.len() >= 2 {
+            if let Some(v) = num(&op.operands[1]).filter(|v| v.is_finite()) {
+                return Some(v);
+            }
+        }
     }
-    toks[tf - 1].parse::<f64>().ok()
+    None
 }
 
 /// Remove an annotation reference from a page's `/Annots` (inline or indirect).

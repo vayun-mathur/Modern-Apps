@@ -4058,6 +4058,7 @@ name = "pdf_render"
 version = "0.1.0"
 dependencies = [
  "aes 0.9.3",
+ "brotli-decompressor",
  "der 0.8.3",
  "fax",
  "flate2",
@@ -4072,9 +4073,11 @@ dependencies = [
  "md-5 0.11.0",
  "memmap2",
  "openjp2",
+ "quick-xml",
  "rand 0.10.4",
  "rand_core 0.10.1",
  "sha2 0.11.1",
+ "skrifa 0.46.2",
  "ttf-parser",
 ]
 

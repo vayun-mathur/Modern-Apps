@@ -225,11 +225,22 @@ pub(crate) fn shoelace_area(pts: &[(f64, f64)]) -> f64 {
 /// `Prim::Stroke.dash`; a NaN phase reaches `dash_phase`, and NaN survives every clamp
 /// on the way to the renderer because comparisons against it are false.
 pub(crate) fn parse_dash_d_array(doc: &Document, arr: &[Object]) -> (Vec<f64>, f64) {
-    // Derived from the shared cap, not a local literal: Kotlin's wire decoder
-    // rejects a page outright when the dash array exceeds its own bound, so the
-    // parser must not allow a longer one.
     const MAX_DASH: usize = MAX_DASH_LEN;
-    let ok = |v: &f64| v.is_finite() && *v >= 0.0;
+    // §8.4.3.6 / Canvas2D: a dash array with any negative or non-finite entry is
+    // invalid — reject the whole array (solid) rather than silently filtering out
+    // the bad entries and shifting on/off phase.
+    let collect_valid = |vals: &[Object]| -> Vec<f64> {
+        let mut out = Vec::new();
+        for o in vals.iter().take(MAX_DASH) {
+            if let Some(v) = deref(doc, o).and_then(num).or_else(|| num(o)) {
+                if !v.is_finite() || v < 0.0 {
+                    return Vec::new();
+                }
+                out.push(v);
+            }
+        }
+        out
+    };
     if arr.is_empty() {
         return (Vec::new(), 0.0);
     }
@@ -249,12 +260,7 @@ pub(crate) fn parse_dash_d_array(doc: &Document, arr: &[Object]) -> (Vec<f64>, f
                 .or_else(|| num(&arr[1]))
                 .filter(|v| v.is_finite())
                 .unwrap_or(0.0);
-            let dashes: Vec<f64> = inner
-                .iter()
-                .filter_map(|o| deref(doc, o).and_then(num).or_else(|| num(o)))
-                .filter(ok)
-                .take(MAX_DASH)
-                .collect();
+            let dashes = collect_valid(&inner);
             return (dashes, phase);
         }
     }
@@ -267,31 +273,33 @@ pub(crate) fn parse_dash_d_array(doc: &Document, arr: &[Object]) -> (Vec<f64>, f
     if has_nested {
         let mut dashes = Vec::new();
         for o in arr {
-            match o {
-                Object::Array(inner) => {
-                    dashes.extend(
-                        inner
-                            .iter()
-                            .filter_map(|x| deref(doc, x).and_then(num).or_else(|| num(x)))
-                            .filter(ok),
-                    );
-                }
-                _ => {
-                    if let Some(Object::Array(inner)) = deref(doc, o) {
-                        dashes.extend(
-                            inner
-                                .iter()
-                                .filter_map(|x| deref(doc, x).and_then(num).or_else(|| num(x)))
-                                .filter(ok),
-                        );
+            let inner_opt = match o {
+                Object::Array(inner) => Some(inner),
+                _ => match deref(doc, o) {
+                    Some(Object::Array(inner)) => Some(inner),
+                    _ => None,
+                },
+            };
+            if let Some(inner) = inner_opt {
+                for x in inner {
+                    if let Some(v) = deref(doc, x).and_then(num).or_else(|| num(x)) {
+                        if !v.is_finite() || v < 0.0 {
+                            return (Vec::new(), 0.0);
+                        }
+                        if dashes.len() < MAX_DASH {
+                            dashes.push(v);
+                        }
                     }
                 }
             }
         }
-        if dashes.is_empty() {
-            dashes = nums;
+        if dashes.is_empty() && !nums.is_empty() {
+            if nums.iter().any(|v| !v.is_finite() || *v < 0.0) {
+                return (Vec::new(), 0.0);
+            }
+            dashes = nums.into_iter().take(MAX_DASH).collect();
         }
-        return (dashes.into_iter().filter(|v| ok(v)).take(MAX_DASH).collect(), 0.0);
+        return (dashes, 0.0);
     }
     if nums.is_empty() {
         return (Vec::new(), 0.0);
@@ -299,11 +307,16 @@ pub(crate) fn parse_dash_d_array(doc: &Document, arr: &[Object]) -> (Vec<f64>, f
     // Lenient flat [dashes..., phase] only for len>=3 to avoid [3 3] bug
     if nums.len() >= 3 {
         let phase = nums.last().copied().filter(|v| v.is_finite()).unwrap_or(0.0);
-        let dashes: Vec<f64> =
-            nums[..nums.len() - 1].iter().copied().filter(|v| ok(v)).take(MAX_DASH).collect();
-        (dashes, phase)
+        let slice = &nums[..nums.len() - 1];
+        if slice.iter().any(|v| !v.is_finite() || *v < 0.0) {
+            return (Vec::new(), phase);
+        }
+        (slice.iter().copied().take(MAX_DASH).collect(), phase)
     } else {
-        (nums.into_iter().filter(|v| ok(v)).take(MAX_DASH).collect(), 0.0)
+        if nums.iter().any(|v| !v.is_finite() || *v < 0.0) {
+            return (Vec::new(), 0.0);
+        }
+        (nums.into_iter().take(MAX_DASH).collect(), 0.0)
     }
 }
 
@@ -340,3 +353,6 @@ include!("interpret_part11.rs");
 include!("interpret_part12.rs");
 include!("interpret_part13.rs");
 include!("interpret_part14.rs");
+include!("interpret_part15.rs");
+include!("interpret_part16.rs");
+include!("interpret_part17.rs");

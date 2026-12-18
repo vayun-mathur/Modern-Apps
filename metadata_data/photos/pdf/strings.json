@@ -267,6 +267,9 @@
   "pdf_page_failed": [
     {"shot": "translate/4.png", "preview": "93-viewer-search-no-matches", "box": [268, 837, 544, 53], "img_size": [1079, 2339]}
   ],
+  "pdf_page_truncated": [
+    {"shot": "translate/5.png", "preview": "94-viewer-edit-mode", "box": [363, 211, 353, 42], "img_size": [1079, 2339]}
+  ],
   "pdf_save": [
     {"shot": "phone/6.png", "preview": "6-cut-glue", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/5.png", "preview": "94-viewer-edit-mode", "box": [407, 247, 80, 53], "img_size": [1079, 2339]},
@@ -292,10 +295,10 @@
     {"shot": "phone/3.png", "preview": "3-capture", "box": [429, 1149, 222, 53], "img_size": [1079, 2339]}
   ],
   "safe_pdf_error": [
-    {"shot": "translate/6.png", "preview": "95-viewer-error", "box": [322, 2308, 435, 31], "img_size": [1079, 2339]}
+    {"shot": "translate/6.png", "preview": "95-viewer-error", "box": [322, 1222, 435, 63], "img_size": [1079, 2339]}
   ],
   "safe_pdf_not_a_pdf": [
-    {"shot": "translate/7.png", "preview": "96-viewer-not-pdf", "box": [356, 2308, 368, 31], "img_size": [1079, 2339]}
+    {"shot": "translate/7.png", "preview": "96-viewer-not-pdf", "box": [356, 1222, 368, 63], "img_size": [1079, 2339]}
   ],
   "save_as_u2026": [
     {"shot": "translate/5.png", "preview": "94-viewer-edit-mode", "box": [407, 373, 153, 53], "img_size": [1079, 2339]}

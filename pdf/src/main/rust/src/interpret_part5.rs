@@ -8,6 +8,7 @@ impl SeededInterp {
                         self.gs.fill = rgb_to_argb(n[0], n[1], n[2]);
                         self.gs.non_stroke_cs = CsKind::DeviceRGB;
                         self.gs.fill_pattern = None;
+                        self.gs.fill_pattern_obj = None;
                     }
                 }
                 "RG" => {
@@ -16,6 +17,7 @@ impl SeededInterp {
                         self.gs.stroke = rgb_to_argb(n[0], n[1], n[2]);
                         self.gs.stroke_cs = CsKind::DeviceRGB;
                         self.gs.stroke_pattern = None;
+                        self.gs.stroke_pattern_obj = None;
                     }
                 }
                 "g" => {
@@ -23,6 +25,7 @@ impl SeededInterp {
                         self.gs.fill = gray_to_argb(v);
                         self.gs.non_stroke_cs = CsKind::DeviceGray;
                         self.gs.fill_pattern = None;
+                        self.gs.fill_pattern_obj = None;
                     }
                 }
                 "G" => {
@@ -30,6 +33,7 @@ impl SeededInterp {
                         self.gs.stroke = gray_to_argb(v);
                         self.gs.stroke_cs = CsKind::DeviceGray;
                         self.gs.stroke_pattern = None;
+                        self.gs.stroke_pattern_obj = None;
                     }
                 }
                 "k" => {
@@ -38,6 +42,7 @@ impl SeededInterp {
                         self.gs.fill = cmyk_to_argb(n[0], n[1], n[2], n[3]);
                         self.gs.non_stroke_cs = CsKind::DeviceCMYK;
                         self.gs.fill_pattern = None;
+                        self.gs.fill_pattern_obj = None;
                     }
                 }
                 "K" => {
@@ -46,6 +51,7 @@ impl SeededInterp {
                         self.gs.stroke = cmyk_to_argb(n[0], n[1], n[2], n[3]);
                         self.gs.stroke_cs = CsKind::DeviceCMYK;
                         self.gs.stroke_pattern = None;
+                        self.gs.stroke_pattern_obj = None;
                     }
                 }
                 "CS" => {
@@ -57,6 +63,7 @@ impl SeededInterp {
                             self.gs.stroke_cs = kind;
                         }
                         self.gs.stroke_pattern = None;
+                        self.gs.stroke_pattern_obj = None;
                     }
                 }
                 "cs" => {
@@ -66,6 +73,7 @@ impl SeededInterp {
                             self.gs.non_stroke_cs = kind;
                         }
                         self.gs.fill_pattern = None;
+                        self.gs.fill_pattern_obj = None;
                     }
                 }
                 "SC" => {
@@ -83,7 +91,13 @@ impl SeededInterp {
                 "SCN" => {
                     let comps: Vec<f64> = o.iter().filter_map(num).collect();
                     if matches!(self.gs.stroke_cs, CsKind::Pattern { .. }) {
-                        self.gs.stroke_pattern = o.last().and_then(|obj| obj.as_name().ok()).and_then(|pn| self.patterns.get(pn).copied());
+                        let pname = o.last().and_then(|obj| obj.as_name().ok());
+                        self.gs.stroke_pattern = pname.and_then(|pn| self.patterns.get(pn).copied());
+                        self.gs.stroke_pattern_obj = if self.gs.stroke_pattern.is_none() {
+                            pname.and_then(|pn| resolve_named_resource(doc, resources, b"Pattern", pn).cloned())
+                        } else {
+                            None
+                        };
                         if !comps.is_empty() {
                             self.gs.stroke = uncolored_pattern_argb(doc, &self.gs.stroke_cs, &comps, &self.colorspaces);
                         }
@@ -96,7 +110,13 @@ impl SeededInterp {
                 "scn" => {
                     let comps: Vec<f64> = o.iter().filter_map(num).collect();
                     if matches!(self.gs.non_stroke_cs, CsKind::Pattern { .. }) {
-                        self.gs.fill_pattern = o.last().and_then(|obj| obj.as_name().ok()).and_then(|pn| self.patterns.get(pn).copied());
+                        let pname = o.last().and_then(|obj| obj.as_name().ok());
+                        self.gs.fill_pattern = pname.and_then(|pn| self.patterns.get(pn).copied());
+                        self.gs.fill_pattern_obj = if self.gs.fill_pattern.is_none() {
+                            pname.and_then(|pn| resolve_named_resource(doc, resources, b"Pattern", pn).cloned())
+                        } else {
+                            None
+                        };
                         if !comps.is_empty() {
                             self.gs.fill = uncolored_pattern_argb(doc, &self.gs.non_stroke_cs, &comps, &self.colorspaces);
                         }
@@ -107,32 +127,11 @@ impl SeededInterp {
                     }
                 }
                 "sh" => {
-                    // Capture the clip extent (device space) that bounds this shading
-                    // so it can be rasterized at device resolution and, when the
-                    // shading has no /BBox, cover the whole clip.
-                    let clip_bbox_device: Option<[f64;4]> = self.pending_clip.as_ref().map(|pc| {
-                        let mut x0 = f64::INFINITY; let mut y0 = f64::INFINITY;
-                        let mut x1 = f64::NEG_INFINITY; let mut y1 = f64::NEG_INFINITY;
-                        for poly in pc.polys.iter() {
-                            for &(x,y) in poly.iter() {
-                                x0 = x0.min(x); y0 = y0.min(y); x1 = x1.max(x); y1 = y1.max(y);
-                            }
-                        }
-                        [x0, y0, x1, y1]
-                    }).filter(|b| b[2] > b[0] && b[3] > b[1])
-                    // Fall back to the already-committed clip region (the common
-                    // `re W n /Sh sh` case, where pending_clip is None by now).
-                    .or(self.current_clip_bbox);
-                    if let Some(pc) = self.pending_clip.take() {
-                        emit_one_clip(prims, pc, &mut self.clip_depth, &mut self.current_clip_bbox, text_only);
-                    }
+                    // §8.5.4: non-path operator `sh` must NOT flush pending_clip; use
+                    // the already-committed clip extent directly.
+                    let clip_bbox_device = self.current_clip_bbox.filter(|b| b[2] > b[0] && b[3] > b[1]);
                     if !text_only {
                         if let Some(Object::Name(name)) = o.first() {
-                            // §8.7.4.2: a /Shading resource is "a dictionary or a
-                            // stream", and §7.3.8.1 requires only the stream form to
-                            // be indirect — so ShadingTypes 1-3 are legally written
-                            // DIRECTLY in the resource dictionary and never reach the
-                            // reference-only `shadings` map.
                             let shading = self.shadings
                                 .get(name)
                                 .and_then(|&id| doc.get_object(id).ok())
@@ -142,7 +141,7 @@ impl SeededInterp {
                                     if prims.len() < MAX_PRIMITIVES && !self.oc_stack.last().copied().unwrap_or(false) {
                                         let sm_start = prims.len();
                                         prims.push(Prim::Image { ctm, w, h, format: 0, data, alpha: self.gs.alpha_fill as f32, blend: self.gs.blend_mode, interpolate: true });
-                                        if let Some(m) = self.gs.soft_mask.clone() { wrap_with_soft_mask(SoftMaskWrap { prims: &mut *prims, start: sm_start, doc, resources, mask: &m, depth, bracket: &mut self.mask_bracket, masked_extent: self.current_clip_bbox }); }
+                                        if let Some(m) = self.gs.soft_mask.clone() { wrap_with_soft_mask(SoftMaskWrap { prims: &mut *prims, start: sm_start, doc, resources, mask: &m, depth, bracket: &mut self.mask_bracket, masked_extent: self.current_clip_bbox, blend: self.gs.blend_mode }); }
                                     }
                                 }
                             }
@@ -208,17 +207,49 @@ impl SeededInterp {
                     // Exactly one frame per EMC (§14.6). Unmatched EMCs are ignored.
                     if self.oc_overflow > 0 { self.oc_overflow -= 1; } else { self.oc_stack.pop(); }
                 }
-                "d0" | "d1" => {
-                    // §9.6.5 Table 113: `wx wy d0` and `wx wy llx lly urx ury d1` declare
-                    // the glyph's advance (and, for `d1`, its bbox). The advance comes
-                    // from the font's /Widths array, which §9.6.5 requires to agree, so
-                    // there is nothing to apply here — but `d1` additionally makes the
-                    // glyph SHAPE ONLY, which `type3_shape_only` above acts on.
-                    //
-                    // Reachable only since `content::repair_d0_d1`: lopdf 0.36 ends an
-                    // operator token at the first digit, so this arm was dead code and
-                    // the `"d"` arm ran instead, clearing the dash pattern the glyph
-                    // inherits.
+                "d0" => {}
+                "d1" => {
+                    // §9.6.5 Table 113: `wx wy llx lly urx ury d1` makes the glyph
+                    // SHAPE ONLY (ignore colour operators) and declares its bounding
+                    // box `[llx lly urx ury]` in glyph space — clip CharProc artwork
+                    // to that bounding box so overflowing marks stay bounded.
+                    self.type3_shape_only = true;
+                    if !text_only && self.clip_depth < MAX_CLIP_DEPTH && prims.len() < MAX_PRIMITIVES {
+                        let nums: Vec<f64> = o
+                            .iter()
+                            .filter_map(|x| deref(doc, x).and_then(num).or_else(|| num(x)))
+                            .collect();
+                        if nums.len() >= 6 && nums[2..6].iter().all(|v| v.is_finite()) {
+                            let bb = normalize_rect([nums[2], nums[3], nums[4], nums[5]]);
+                            if bb[2] > bb[0] && bb[3] > bb[1] {
+                                let c = [
+                                    dev(&self.gs, bb[0], bb[1]),
+                                    dev(&self.gs, bb[2], bb[1]),
+                                    dev(&self.gs, bb[2], bb[3]),
+                                    dev(&self.gs, bb[0], bb[3]),
+                                ];
+                                if c.iter().all(|&(x, y)| x.is_finite() && y.is_finite()) {
+                                    let poly = vec![c[0], c[1], c[2], c[3]];
+                                    let po = vec![
+                                        PathOp::Move(c[0].0 as f32, c[0].1 as f32),
+                                        PathOp::Line(c[1].0 as f32, c[1].1 as f32),
+                                        PathOp::Line(c[2].0 as f32, c[2].1 as f32),
+                                        PathOp::Line(c[3].0 as f32, c[3].1 as f32),
+                                        PathOp::Close,
+                                    ];
+                                    emit_one_clip(
+                                        prims,
+                                        false,
+                                        std::slice::from_ref(&poly),
+                                        &po,
+                                        &mut self.clip_depth,
+                                        &mut self.current_clip_bbox,
+                                        text_only,
+                                    );
+                                }
+                            }
+                        }
+                    }
                 }
                 _ => {}
         }

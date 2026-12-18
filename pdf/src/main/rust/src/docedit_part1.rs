@@ -174,8 +174,10 @@ pub(crate) fn flatten_document(handle: i64) -> bool {
             };
             let (bbox, matrix) = match doc.get_object(ap_id).ok().and_then(|o| o.as_stream().ok()) {
                 Some(s) => {
-                    let bbox = s.dict.get(b"BBox").ok().and_then(|o| read_rect(doc, o)).unwrap_or([0.0, 0.0, 1.0, 1.0]);
-                    let matrix = s.dict.get(b"Matrix").ok().and_then(read_matrix_obj).unwrap_or(IDENTITY);
+                    let nr = normalize_rect(rect);
+                    let default_bbox = [0.0, 0.0, (nr[2] - nr[0]).max(1.0), (nr[3] - nr[1]).max(1.0)];
+                    let bbox = s.dict.get(b"BBox").ok().and_then(|o| read_rect(doc, o)).unwrap_or(default_bbox);
+                    let matrix = s.dict.get(b"Matrix").ok().and_then(|o| read_matrix_deref(doc, o)).unwrap_or(IDENTITY);
                     (bbox, matrix)
                 }
                 None => continue,

@@ -43,11 +43,21 @@ pub(crate) struct ContourBuilder {
     contours: Vec<Vec<(f64, f64)>>,
     cur: Vec<(f64, f64)>,
     pos: (f64, f64),
+    /// When `Some(tol)`, Bezier segments adaptively subdivide until chord
+    /// deviation is below `tol` (in font units), clamped to 4..=32 steps.
+    /// `None` uses the fixed `CURVE_STEPS` (10) count.
+    adaptive_tol: Option<f64>,
 }
 
 impl ContourBuilder {
     pub(crate) fn new() -> Self {
-        Self { contours: Vec::new(), cur: Vec::new(), pos: (0.0, 0.0) }
+        Self { contours: Vec::new(), cur: Vec::new(), pos: (0.0, 0.0), adaptive_tol: None }
+    }
+
+    /// Adaptive flattening scaled to `upm` (sub-0.05%-em flatness, 4..=32 steps).
+    pub(crate) fn adaptive(upm: f64) -> Self {
+        let tol = (upm.abs() * 0.0005).max(0.25);
+        Self { contours: Vec::new(), cur: Vec::new(), pos: (0.0, 0.0), adaptive_tol: Some(tol) }
     }
 
     pub(crate) fn move_to(&mut self, x: f64, y: f64) {
@@ -63,8 +73,15 @@ impl ContourBuilder {
 
     pub(crate) fn quad_to(&mut self, cx: f64, cy: f64, x: f64, y: f64) {
         let (x0, y0) = self.pos;
-        for k in 1..=CURVE_STEPS {
-            let t = k as f64 / CURVE_STEPS as f64;
+        let steps = match self.adaptive_tol {
+            Some(tol) => {
+                let d = 0.25 * (x0 - 2.0 * cx + x).hypot(y0 - 2.0 * cy + y);
+                ((d / tol).sqrt().ceil() as usize).clamp(4, 32)
+            }
+            None => CURVE_STEPS,
+        };
+        for k in 1..=steps {
+            let t = k as f64 / steps as f64;
             let u = 1.0 - t;
             let px = u * u * x0 + 2.0 * u * t * cx + t * t * x;
             let py = u * u * y0 + 2.0 * u * t * cy + t * t * y;
@@ -75,8 +92,17 @@ impl ContourBuilder {
 
     pub(crate) fn curve_to(&mut self, c1x: f64, c1y: f64, c2x: f64, c2y: f64, x: f64, y: f64) {
         let (x0, y0) = self.pos;
-        for k in 1..=CURVE_STEPS {
-            let t = k as f64 / CURVE_STEPS as f64;
+        let steps = match self.adaptive_tol {
+            Some(tol) => {
+                let d1 = (x0 - 2.0 * c1x + c2x).hypot(y0 - 2.0 * c1y + c2y);
+                let d2 = (c1x - 2.0 * c2x + x).hypot(c1y - 2.0 * c2y + y);
+                let d = 0.75 * d1.max(d2);
+                ((d / tol).sqrt().ceil() as usize).clamp(4, 32)
+            }
+            None => CURVE_STEPS,
+        };
+        for k in 1..=steps {
+            let t = k as f64 / steps as f64;
             let u = 1.0 - t;
             let w0 = u * u * u;
             let w1 = 3.0 * u * u * t;
@@ -166,6 +192,10 @@ pub(crate) enum GlyphProgram {
     Cff { data: Vec<u8>, upm: f64, cid_to_gid: Option<HashMap<u32, u16>> },
     /// Bare Type 1 font, pre-interpreted to name -> contours.
     Type1(Type1Font),
+    /// Production cached font program with per-glyph outline cache, full
+    /// `FontMatrix` (incl. CID CFF per-FDArray matrices), `ttcf` face index,
+    /// and PDF §9.6.6.4 symbolic/encoding metadata.
+    Cached(Box<CachedGlyphProgram>),
 }
 
 impl GlyphProgram {
@@ -174,11 +204,33 @@ impl GlyphProgram {
             GlyphProgram::Sfnt { upm, .. } | GlyphProgram::Cff { upm, .. } => *upm,
             GlyphProgram::Type1(t1) => {
                 if t1.font_matrix[0].abs() > 1e-9 {
-                    1.0 / t1.font_matrix[0]
+                    (1.0 / t1.font_matrix[0]).abs()
                 } else {
                     1000.0
                 }
             }
+            GlyphProgram::Cached(cp) => match &cp.kind {
+                CachedKind::Sfnt { upm, .. } | CachedKind::Cff { upm, .. } => *upm,
+                CachedKind::Type1Lazy(t1) => {
+                    if t1.font_matrix[0].abs() > 1e-9 {
+                        (1.0 / t1.font_matrix[0]).abs()
+                    } else {
+                        1000.0
+                    }
+                }
+            },
+        }
+    }
+
+    /// True when glyph selection is name-based (Type 1 or bare CFF), so
+    /// `glyph_names` should be seeded with `named_base_encoding_names`.
+    pub(crate) fn is_name_keyed(&self) -> bool {
+        match self {
+            GlyphProgram::Type1(_) | GlyphProgram::Cff { .. } => true,
+            GlyphProgram::Cached(cp) => {
+                matches!(cp.kind, CachedKind::Type1Lazy(_) | CachedKind::Cff { .. })
+            }
+            GlyphProgram::Sfnt { .. } => false,
         }
     }
 }
@@ -229,61 +281,6 @@ fn font_file_stream(doc: &lopdf::Document, fd: &lopdf::Dictionary, key: &[u8]) -
     match fd.get(key).ok().and_then(|o| crate::deref(doc, o)) {
         Some(lopdf::Object::Stream(s)) => Some(crate::stream_data(s)),
         _ => None,
-    }
-}
-
-/// Flattened glyph contours in font units, paired with the font's units-per-em.
-pub(crate) type GlyphContours = (Vec<Vec<(f64, f64)>>, f64);
-
-/// Return the flattened outline (font-unit contours) and units-per-em for `code`.
-/// `code` is the raw content-stream code (CID for Type0, byte for simple fonts).
-pub(crate) fn glyph_outline(fi: &FontInfo, code: u32) -> Option<GlyphContours> {
-    let program = fi.glyph_program.as_deref()?;
-    match program {
-        GlyphProgram::Type1(t1) => {
-            // PDF 32000-1 9.6.6.2 order: /Differences and a named base encoding
-            // (both already folded into `glyph_names`) outrank the program's own
-            // built-in /Encoding, which is consulted next.
-            //
-            // A base-encoding name the program does not actually define falls
-            // THROUGH to the built-in rather than giving up: the base encoding
-            // says what the code means, the built-in says what this particular
-            // subset calls it, and dropping to the substitute face when the two
-            // disagree would lose an outline the font does contain.
-            let contours = fi
-                .glyph_names
-                .get(&code)
-                .and_then(|n| t1.glyphs.get(n))
-                .or_else(|| t1.encoding.get(&code).and_then(|n| t1.glyphs.get(n)))?;
-            if contours.is_empty() {
-                return None;
-            }
-            Some((contours.clone(), program.units_per_em()))
-        }
-        GlyphProgram::Sfnt { data, upm } => {
-            let face = ttf_parser::Face::parse(data, 0).ok()?;
-            let gid = resolve_gid(fi, &face, code)?;
-            let mut cb = ContourBuilder::new();
-            let mut sink = TtfSink(&mut cb);
-            face.outline_glyph(gid, &mut sink)?;
-            let contours = cb.finish();
-            if contours.is_empty() {
-                return None;
-            }
-            Some((contours, *upm))
-        }
-        GlyphProgram::Cff { data, upm, cid_to_gid } => {
-            let table = ttf_parser::cff::Table::parse(data)?;
-            let gid = resolve_cff_gid(fi, &table, code, cid_to_gid.as_ref())?;
-            let mut cb = ContourBuilder::new();
-            let mut sink = TtfSink(&mut cb);
-            table.outline(gid, &mut sink).ok()?;
-            let contours = cb.finish();
-            if contours.is_empty() {
-                return None;
-            }
-            Some((contours, *upm))
-        }
     }
 }
 
@@ -369,3 +366,9 @@ fn resolve_cff_gid(
 }
 
 include!("outlines_part1.rs");
+include!("outlines_part2.rs");
+include!("outlines_part3.rs");
+include!("outlines_part4.rs");
+include!("outlines_part5.rs");
+include!("outlines_part6.rs");
+include!("outlines_part7.rs");

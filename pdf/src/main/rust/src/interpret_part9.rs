@@ -130,42 +130,42 @@ fn paint_tiling_pattern(tiling: TilingPattern<'_>) {
         && cell_prims.iter().all(|p| matches!(p, Prim::Fill { .. } | Prim::Stroke { .. }))
         && prims.len() < MAX_PRIMITIVES
     {
-        // Pattern-space -> device scale, so the cell is rasterized at display
-        // resolution instead of an arbitrary fixed size.
-        let sx = (pmat[0] * pmat[0] + pmat[1] * pmat[1]).sqrt();
-        let sy = (pmat[2] * pmat[2] + pmat[3] * pmat[3]).sqrt();
-        if let Some((cw, ch, data)) =
-            rasterize_pattern_cell(&cell_prims, bbox, xstep, ystep, sx.max(sy))
-        {
-            // The unit square maps onto ONE CELL — one period of the lattice —
-            // anchored at the bbox origin, matching `rasterize_pattern_cell`'s
-            // step rect.
-            let cell_mat: Mat = [xstep, 0.0, 0.0, ystep, bbox[0], bbox[1]];
-            // For a PERIODIC bitmap the extent is counted in whole periods
-            // relative to the region: cell `i` spans pattern x in
-            // [bbox[0] + i*xstep, bbox[0] + (i+1)*xstep). That differs from the
-            // per-tile loop's `i0`/`i1`, which are in bbox-overlap terms and
-            // deliberately start a cell early — here that would report an extent
-            // a period wider than the region on every side.
-            let ti0 = ((pminx - bbox[0]) / xstep).floor();
-            let tj0 = ((pminy - bbox[1]) / ystep).floor();
-            let tnx = (((pmaxx - bbox[0]) / xstep).ceil() - ti0).max(1.0);
-            let tny = (((pmaxy - bbox[1]) / ystep).ceil() - tj0).max(1.0);
-            prims.push(Prim::ImageTiled {
-                ctm: mat_mul(&cell_mat, pmat),
-                w: cw,
-                h: ch,
-                data,
-                xstep: xstep as f32,
-                ystep: ystep as f32,
-                i0: ti0.clamp(i32::MIN as f64, i32::MAX as f64) as i32,
-                j0: tj0.clamp(i32::MIN as f64, i32::MAX as f64) as i32,
-                nx: tnx.clamp(1.0, u32::MAX as f64) as u32,
-                ny: tny.clamp(1.0, u32::MAX as f64) as u32,
-                alpha,
-                blend,
-            });
-            return;
+        // Clip fills & expanded strokes (with full dashes/caps/joins/miter) to
+        // the pattern `/BBox` before periodic rasterization so geometry outside
+        // `/BBox` never bleeds into gaps (`color` #16). Returns None on non-Normal
+        // blend modes inside the cell, routing those to the per-tile fallback.
+        if let Some(clipped_cell) = clip_tiling_cell_prims_to_bbox(&cell_prims, bbox) {
+            if !clipped_cell.is_empty() {
+                let sx = (pmat[0] * pmat[0] + pmat[1] * pmat[1]).sqrt();
+                let sy = (pmat[2] * pmat[2] + pmat[3] * pmat[3]).sqrt();
+                if let Some((cw, ch, data)) =
+                    rasterize_pattern_cell(&clipped_cell, bbox, xstep, ystep, sx.max(sy))
+                {
+                    let cell_mat: Mat = [xstep, 0.0, 0.0, ystep, bbox[0], bbox[1]];
+                    let ti0 = ((pminx - bbox[0]) / xstep).floor();
+                    let tj0 = ((pminy - bbox[1]) / ystep).floor();
+                    let tnx = (((pmaxx - bbox[0]) / xstep).ceil() - ti0).max(1.0);
+                    let tny = (((pmaxy - bbox[1]) / ystep).ceil() - tj0).max(1.0);
+                    prims.push(Prim::ImageTiled {
+                        ctm: mat_mul(&cell_mat, pmat),
+                        w: cw,
+                        h: ch,
+                        data,
+                        xstep: xstep as f32,
+                        ystep: ystep as f32,
+                        i0: ti0.clamp(i32::MIN as f64, i32::MAX as f64) as i32,
+                        j0: tj0.clamp(i32::MIN as f64, i32::MAX as f64) as i32,
+                        nx: tnx.clamp(1.0, u32::MAX as f64) as u32,
+                        ny: tny.clamp(1.0, u32::MAX as f64) as u32,
+                        alpha,
+                        blend,
+                    });
+                    return;
+                }
+            } else {
+                // Cell geometry was completely outside `/BBox` -> paints nothing.
+                return;
+            }
         }
     }
 
@@ -194,6 +194,17 @@ fn paint_tiling_pattern(tiling: TilingPattern<'_>) {
     } else {
         1
     };
+    // §11.6.7 / color #16: when the tiling pattern is painted with constant
+    // alpha < 1 or non-Normal blend, isolate the tiled pattern in one group
+    // layer so overlapping shapes inside a translucent tile do not double-apply alpha.
+    let isolate_tiles = (alpha < 0.999 || blend != BlendMode::Normal) && prims.len() < MAX_PRIMITIVES;
+    let tile_group_guard = if isolate_tiles { GlobalGroupGuard::try_enter() } else { None };
+    let pushed_tile_group = tile_group_guard.is_some();
+    if pushed_tile_group {
+        prims.push(Prim::GroupPush { isolated: true, knockout: false, alpha, blend });
+    }
+    let tile_alpha = if pushed_tile_group { 1.0 } else { alpha as f64 };
+    let tile_blend = if pushed_tile_group { BlendMode::Normal } else { blend };
     let mut count = 0i64;
     'outer: for j in (j0..=j1).step_by(stride as usize) {
         for i in (i0..=i1).step_by(stride as usize) {
@@ -203,9 +214,6 @@ fn paint_tiling_pattern(tiling: TilingPattern<'_>) {
             count += 1;
             let translate: Mat = [1.0, 0.0, 0.0, 1.0, i as f64 * xstep, j as f64 * ystep];
             let tile_ctm = mat_mul(&translate, pmat);
-            // Clip each cell to the pattern /BBox (PDF 8.7.3.1) so content that
-            // overflows the cell — or a cell smaller than XStep/YStep — cannot
-            // bleed into neighboring cells.
             let bc = [
                 transform(&tile_ctm, bbox[0], bbox[1]),
                 transform(&tile_ctm, bbox[2], bbox[1]),
@@ -221,19 +229,19 @@ fn paint_tiling_pattern(tiling: TilingPattern<'_>) {
                 PathOp::Close,
             ];
             prims.push(Prim::ClipPush { even_odd: false, pts: cell_pts, path_ops: Some(cell_po) });
-            let mut tile_gs = GraphicsState { ctm: tile_ctm, alpha_fill: alpha as f64, alpha_stroke: alpha as f64, blend_mode: blend, ..GraphicsState::default() };
+            let mut tile_gs = GraphicsState { ctm: tile_ctm, alpha_fill: tile_alpha, alpha_stroke: tile_alpha, blend_mode: tile_blend, ..GraphicsState::default() };
             if paint_type == 2 {
                 tile_gs.fill = base_argb;
                 tile_gs.stroke = base_argb;
             }
-            // §8.7.3.1 clips the cell to the pattern `/BBox`, which is therefore the
-            // clip extent a `sh` inside the cell must fill (§8.7.4.1). Without it
-            // `rasterize_shading` declines and a gradient-filled hatch cell paints
-            // nothing — the `bc` corners just used for the ClipPush are that extent.
             let cell_clip = quad_device_bbox(&bc);
             interpret_content_seeded(doc, &content_ops, res.as_ref(), tile_gs, prims, depth + 1, false, cell_clip);
             prims.push(Prim::ClipPop);
         }
+    }
+    if pushed_tile_group {
+        prims.push(Prim::GroupPop);
+        drop(tile_group_guard);
     }
 }
 

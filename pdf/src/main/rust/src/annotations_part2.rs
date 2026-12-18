@@ -1,3 +1,4 @@
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn synthesize_annotation_appearance(
     doc: &Document,
     dict: &lopdf::Dictionary,
@@ -5,10 +6,26 @@ pub(crate) fn synthesize_annotation_appearance(
     base: &Mat,
     prims: &mut Vec<Prim>,
 ) {
-    // Dereferenced per §7.3.10: an indirect /Subtype read as a plain name gives
-    // None and returns here, so the annotation synthesizes NOTHING — the same
-    // total loss the arms below exist to prevent. `annot_visible_on_screen_with`
-    // already derefs this key.
+    synthesize_annotation_appearance_on_page(
+        doc,
+        dict,
+        rect,
+        base,
+        rotation_from_base(base),
+        false,
+        prims,
+    );
+}
+
+fn synthesize_annotation_appearance_on_page(
+    doc: &Document,
+    dict: &lopdf::Dictionary,
+    rect: [f64; 4],
+    base: &Mat,
+    page_rot: i64,
+    text_only: bool,
+    prims: &mut Vec<Prim>,
+) {
     let subtype = match dict.get(b"Subtype").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(|o| o.as_name().ok()) {
         Some(s) => s.to_vec(),
         None => return,
@@ -22,21 +39,15 @@ pub(crate) fn synthesize_annotation_appearance(
         .clamp(0.0, 1.0);
     let stroke = markup_color(doc, dict, b"C");
     let fill = markup_color(doc, dict, b"IC");
-    let bw = annot_border_width(doc, dict);
-    // §12.5.4 Table 166: "/W ... the border width in points. If this value is 0,
-    // no border shall be drawn." `gs.line_width` floors at 0.5, so a shape whose
-    // file says W=0 would otherwise come out ringed in a hairline it never asked
-    // for — most visibly around a filled Square/Circle, which is exactly how
-    // this codebase's own `set_shape_border` marks a filled shape.
-    //
-    // Applied only to shapes whose content survives losing the border: the
-    // Square/Circle interior (/IC) and the FreeText /Contents. For Line,
-    // PolyLine and Ink the stroke IS the whole annotation, and dropping it on a
-    // producer that wrote W=0 by accident would erase the annotation outright,
-    // which is the larger risk of the two.
+    let bw_opt = annot_border_width_opt(doc, dict, rect);
+    // Item 19: FreeText/Widget/general annotations default missing /BS+/Border to 0
+    // (Acrobat/pdf.js), while geometric stroke shapes default to 1.0.
+    let bw = match subtype.as_slice() {
+        b"FreeText" | b"Widget" => bw_opt.unwrap_or(0.0),
+        _ => bw_opt.unwrap_or(1.0),
+    };
     let has_border = bw > 0.0;
     let dev = |x: f64, y: f64| -> (f64, f64) { transform(base, x, y) };
-    // Device half-width for strokes (approx via base scale).
     let scale = ((base[0]*base[0]+base[1]*base[1]).sqrt() + (base[2]*base[2]+base[3]*base[3]).sqrt()) / 2.0;
 
     let gs = GraphicsState {
@@ -47,6 +58,10 @@ pub(crate) fn synthesize_annotation_appearance(
         ..Default::default()
     };
 
+    if text_only && !matches!(subtype.as_slice(), b"FreeText" | b"Stamp" | b"Widget") {
+        return;
+    }
+
     // QuadPoints (text markup): 8 numbers per quad.
     let quads: Vec<[(f64,f64);4]> = dict.get(b"QuadPoints").ok()
         .and_then(|o| finite_coords(doc, o))
@@ -56,10 +71,9 @@ pub(crate) fn synthesize_annotation_appearance(
 
     match subtype.as_slice() {
         b"Square" => {
-            // §12.5.6.8: the square is /Rect inset by /RD, or by half the border
-            // width when /RD is absent — not /Rect itself.
             let sr = shape_rect(doc, dict, rect, bw);
-            let poly = vec![dev(sr[0],sr[1]), dev(sr[2],sr[1]), dev(sr[2],sr[3]), dev(sr[0],sr[3])];
+            let (rx, ry) = annot_border_radii(doc, dict);
+            let poly = rounded_rect_poly(sr, rx, ry, &dev);
             if let Some(f) = fill { emit_fill(prims, std::slice::from_ref(&poly), apply_alpha_to_argb(f, ca), false, 1.0, BlendMode::Normal); }
             if let Some(s) = stroke.filter(|_| has_border) {
                 let mut ring = poly.clone(); ring.push(poly[0]);
@@ -165,7 +179,8 @@ pub(crate) fn synthesize_annotation_appearance(
                     if prims.len() >= MAX_PRIMITIVES {
                         break;
                     }
-                    let poly: Vec<(f64,f64)> = [q[0], q[1], q[3], q[2]].iter().map(|&(x,y)| dev(x,y)).collect();
+                    let ring = highlight_quad_ring(*q);
+                    let poly: Vec<(f64,f64)> = ring.iter().map(|&(x,y)| dev(x,y)).collect();
                     emit_fill(prims, std::slice::from_ref(&poly), apply_alpha_to_argb(color, ca), false, 1.0, BlendMode::Multiply);
                 }
             }
@@ -175,22 +190,16 @@ pub(crate) fn synthesize_annotation_appearance(
             let mut sgs = gs.clone(); sgs.stroke = color;
             let d = annot_border_dash(doc, dict);
             if !d.is_empty() { sgs.dash = d; }
-            // §12.5.6.10 quad order is UL, UR, LL, LR. Work along the quad's own
-            // edges in PAGE space and map each point through `base`, instead of
-            // taking the device-space bbox: the bbox is axis-aligned, so on a
-            // rotated page (or over rotated text) it drew a horizontal rule
-            // across the glyphs rather than a rule following the baseline.
             if subtype != b"Squiggly" {
                 sgs.line_width = (bw.max(1.0)) / scale.max(1e-6); // ~1px device
             }
-            // Fraction of the quad height at which the rule sits, measured from
-            // the bottom edge towards the top.
             let t = if subtype == b"StrikeOut" { 0.5 } else { 0.10 };
             for q in &quads {
                 if prims.len() >= MAX_PRIMITIVES {
                     break;
                 }
-                let (ul, ur, ll, lr) = (q[0], q[1], q[2], q[3]);
+                let nq = normalize_quad_for_markup(*q);
+                let (ul, ur, ll, lr) = (nq[0], nq[1], nq[2], nq[3]);
                 // Baseline-parallel start/end, lifted off the bottom edge.
                 let a = (ll.0 + (ul.0 - ll.0) * t, ll.1 + (ul.1 - ll.1) * t);
                 let b = (lr.0 + (ur.0 - lr.0) * t, lr.1 + (ur.1 - lr.1) * t);
@@ -283,43 +292,89 @@ pub(crate) fn synthesize_annotation_appearance(
             }
         }
         b"FreeText" => {
-            // Border/background box plus the /Contents text (no /AP fallback).
-            //
-            // Normalized up front, and every read below goes through `r`: the
-            // box quad survives any corner ordering (inverting only reverses the
-            // winding) but the text layout does NOT, and mixing raw and
-            // normalized reads in one arm is what hid that. §7.9.5 lets /Rect be
-            // given by any two diagonally opposite corners and `read_rect` does
-            // not reorder them, so on an inverted rect `rect[3]` is the BOTTOM:
-            // the first line started below the box and the `y < rect[1]` guard
-            // — comparing against what is actually the TOP — broke the loop
-            // immediately, painting the box with none of its text inside.
+            // Item 8b (§12.5.6.6): /C is the FreeText background fill color (with
+            // /IC fallback), /DA provides font size & text/border color, and /Q
+            // controls alignment (0 left, 1 center, 2 right) with word-wrapping.
             let r = border_inset_rect(rect, bw);
-            let poly = vec![dev(r[0],r[1]), dev(r[2],r[1]), dev(r[2],r[3]), dev(r[0],r[3])];
-            if let Some(f) = fill { emit_fill(prims, std::slice::from_ref(&poly), apply_alpha_to_argb(f, ca), false, 1.0, BlendMode::Normal); }
-            if let Some(s) = stroke.filter(|_| has_border) {
-                let mut ring = poly.clone(); ring.push(poly[0]);
-                let mut sgs = gs.clone(); sgs.stroke = s;
-                let d = annot_border_dash(doc, dict);
-                if !d.is_empty() { sgs.dash = d; }
-                emit_stroke(prims, std::slice::from_ref(&ring), &sgs);
+            let da_raw = dict
+                .get(b"DA")
+                .ok()
+                .and_then(|o| deref(doc, o).or(Some(o)))
+                .and_then(|o| o.as_str().ok());
+            let da = da_raw.map(crate::forms::parse_da).unwrap_or_default();
+            let bg_color = stroke.or(fill);
+            let border_color = if da_raw.is_some() { Some(da.argb) } else { stroke.or(Some(0xFF00_0000)) };
+            if !text_only {
+                let poly = vec![dev(r[0],r[1]), dev(r[2],r[1]), dev(r[2],r[3]), dev(r[0],r[3])];
+                if let Some(f) = bg_color {
+                    emit_fill(prims, std::slice::from_ref(&poly), apply_alpha_to_argb(f, ca), false, 1.0, BlendMode::Normal);
+                }
+                if let Some(s) = border_color.filter(|_| has_border) {
+                    let mut ring = poly.clone(); ring.push(poly[0]);
+                    let mut sgs = gs.clone(); sgs.stroke = s;
+                    let d = annot_border_dash(doc, dict);
+                    if !d.is_empty() { sgs.dash = d; }
+                    emit_stroke(prims, std::slice::from_ref(&ring), &sgs);
+                }
             }
-            let text = dict.get(b"Contents").ok().and_then(|o| deref(doc, o)).and_then(|o| match o { Object::String(b,_) => Some(decode_pdf_text(b)), _ => None }).unwrap_or_default();
+            let text = dict
+                .get(b"Contents")
+                .ok()
+                .and_then(|o| deref(doc, o).or(Some(o)))
+                .and_then(|o| match o { Object::String(b, _) => Some(decode_pdf_text(b)), _ => None })
+                .unwrap_or_default();
             if !text.is_empty() {
-                // §12.5.6.6 Table 174 gives FreeText its OWN /RD: the inner
-                // rectangle "is where the annotation's text should be
-                // displayed". Different meaning from Table 177's shape-bounding
-                // /RD, so this must not go through `shape_rect` — but ignoring
-                // it entirely runs the text under a thick border, which is the
-                // case /RD exists to describe.
                 let t = free_text_rect(doc, dict, r);
-                let size = 12.0_f64;
+                let box_w = (t[2] - t[0]).max(1.0);
+                let box_h = (t[3] - t[1]).max(1.0);
+                let size = if da.size > 0.0 {
+                    da.size
+                } else if da_raw.is_some() {
+                    // Explicit `0 Tf` auto-size: fit box height cleanly.
+                    (box_h * 0.6).clamp(6.0, 14.0)
+                } else {
+                    12.0
+                };
+                let quadding = dict
+                    .get(b"Q")
+                    .ok()
+                    .and_then(|o| deref(doc, o).or(Some(o)))
+                    .and_then(num)
+                    .unwrap_or(0.0) as i64;
+                let char_w = size * 0.5;
+                let max_chars = ((box_w - 4.0) / char_w).floor().max(1.0) as usize;
+                let normalized = text.replace("\r\n", "\n");
+                let mut lines: Vec<String> = Vec::new();
+                for para in normalized.split(['\n', '\r']).filter(|l| !l.is_empty()) {
+                    let mut cur = String::new();
+                    for word in para.split(' ') {
+                        if cur.is_empty() {
+                            cur.push_str(word);
+                        } else if cur.chars().count() + 1 + word.chars().count() <= max_chars {
+                            cur.push(' ');
+                            cur.push_str(word);
+                        } else {
+                            lines.push(std::mem::take(&mut cur));
+                            cur.push_str(word);
+                        }
+                    }
+                    if !cur.is_empty() {
+                        lines.push(cur);
+                    }
+                }
+                let text_argb = apply_alpha_to_argb(da.argb, ca);
                 let dsize = (size * scale) as f32;
                 let mut y = t[3] - size; // top-down in page space
-                for line in text.split(['\n', '\r']).filter(|l| !l.is_empty()) {
+                for line in lines {
                     if prims.len() >= MAX_PRIMITIVES || y < t[1] { break; }
-                    let (px, py) = dev(t[0] + 2.0, y);
-                    emit_annot_text(prims, px as f32, py as f32, dsize, 0xFF00_0000, line);
+                    let line_w = line.chars().count() as f64 * char_w;
+                    let lx = match quadding {
+                        1 => t[0] + ((box_w - line_w) * 0.5).max(2.0),
+                        2 => t[0] + (box_w - line_w - 2.0).max(2.0),
+                        _ => t[0] + 2.0,
+                    };
+                    let (px, py) = dev(lx, y);
+                    emit_annot_text(prims, px as f32, py as f32, dsize, text_argb, &line);
                     y -= size * 1.2;
                 }
             }
@@ -394,12 +449,7 @@ pub(crate) fn synthesize_annotation_appearance(
             emit_stroke(prims, std::slice::from_ref(&ring), &sgs);
         }
         b"Widget" => {
-            // A form field with no usable /AP: §12.7.2 Table 218 makes /V and
-            // /DA sufficient to rebuild the appearance, and without doing so a
-            // form the user filled in — or received filled in — renders
-            // completely blank. Unlike the shape types above this asserts no
-            // geometry the file did not give: the value is the file's own.
-            render_widget_value(doc, dict, rect, base, prims);
+            render_widget_value(doc, dict, rect, base, page_rot, text_only, prims);
         }
         _ => {}
     }

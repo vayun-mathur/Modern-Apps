@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.FadeVisibility
@@ -38,6 +39,88 @@ import kotlin.math.roundToInt
 internal const val PDF_SCROLLER_HIDE_DELAY_MS = 1500L
 
 /**
+ * Return the trimmed custom `/PageLabels` entry for 0-based [pageIndex0] when
+ * non-blank and distinct from physical 1-based numbering, or `null` otherwise.
+ */
+internal fun customPageLabel(
+    pageIndex0: Int,
+    pageLabels: List<String>,
+): String? {
+    val label = pageLabels.getOrNull(pageIndex0)?.trim().orEmpty()
+    if (label.isEmpty() || label == (pageIndex0 + 1).toString()) return null
+    return label
+}
+
+/**
+ * Format the page indicator for top-bar chrome and accessibility.
+ *
+ * When a custom PDF `/PageLabels` entry applies (e.g. Roman front-matter `"iv"`
+ * or section prefix `"A-1"`), returns `"$label (${pageIndex0 + 1}/$pageCount)"`.
+ * Otherwise preserves the physical `"${pageIndex0 + 1} / $pageCount"` output.
+ */
+internal fun formatPageLabelBadge(
+    pageIndex0: Int,
+    pageCount: Int,
+    pageLabels: List<String>,
+): String {
+    val physical = pageIndex0 + 1
+    val label = customPageLabel(pageIndex0, pageLabels)
+    return if (label != null) "$label ($physical/$pageCount)" else "$physical / $pageCount"
+}
+
+/**
+ * Format the slim right-edge scrubber badge in [PdfPageScroller].
+ *
+ * Shows `"$label · ${pageIndex0 + 1}/$pageCount"` when a custom label applies,
+ * or `"${pageIndex0 + 1} / $pageCount"` on standard PDFs (zero regression).
+ */
+internal fun formatScrollerPageBadge(
+    pageIndex0: Int,
+    pageCount: Int,
+    pageLabels: List<String>,
+): String {
+    val physical = pageIndex0 + 1
+    val label = customPageLabel(pageIndex0, pageLabels)
+    return if (label != null) "$label · $physical/$pageCount" else "$physical / $pageCount"
+}
+
+/** 0-based page index currently visible in [scroll]. */
+internal fun currentScrollPageIndex(
+    scroll: SafePdfScrollState,
+    pageCount: Int,
+): Int {
+    val maxIdx = (pageCount - 1).coerceAtLeast(0)
+    val pageH = scroll.contentHeightPx() / pageCount.coerceAtLeast(1)
+    return if (pageH > 0f) {
+        (scroll.scrollPx / pageH).toInt().coerceIn(0, maxIdx)
+    } else {
+        scroll.currentPage().coerceIn(0, maxIdx)
+    }
+}
+
+/** Compact top-bar page-label badge shown when the PDF defines custom `/PageLabels`. */
+@Composable
+internal fun PdfTopBarPageLabel(
+    scroll: SafePdfScrollState,
+    pageCount: Int,
+    pageLabels: List<String>,
+) {
+    if (pageCount <= 0 || pageLabels.isEmpty()) return
+    val pageIndex = currentScrollPageIndex(scroll, pageCount)
+    val badge = formatPageLabelBadge(pageIndex, pageCount, pageLabels)
+    val custom = customPageLabel(pageIndex, pageLabels)
+    val baseDesc = stringResource(R.string.page_indicator, pageIndex + 1, pageCount)
+    val desc = if (custom != null) "$custom, $baseDesc" else baseDesc
+    Text(
+        text = badge,
+        style = MaterialTheme.typography.titleSmall,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.semantics { contentDescription = desc },
+    )
+}
+
+/**
  * Draggable page-number scrubber for the right edge. The pill's y position tracks
  * the scroll fraction of the single [SafePdfScrollState] offset, and dragging it
  * moves that same offset — no list scroll to fight. Auto-hides after
@@ -49,6 +132,7 @@ internal fun PdfPageScroller(
     scroll: SafePdfScrollState,
     zoom: SafePdfZoomState,
     pageCount: Int,
+    pageLabels: List<String> = emptyList(),
 ) {
     var trackHeightPx by remember { mutableIntStateOf(0) }
     var thumbHeightPx by remember { mutableIntStateOf(0) }
@@ -71,14 +155,12 @@ internal fun PdfPageScroller(
     val latestTravelPx = rememberUpdatedState(travelPx)
     val latestZoom = rememberUpdatedState(zoom.zoom)
     val thumbOffsetPx = scroll.progress(zoom.zoom) * travelPx
-    val pageH = scroll.contentHeightPx() / pageCount.coerceAtLeast(1)
-    val currentPage =
-        if (pageH > 0f) {
-            (scroll.scrollPx / pageH).toInt().coerceIn(0, pageCount - 1) + 1
-        } else {
-            scroll.currentPage() + 1
-        }
-    val pageDesc = stringResource(R.string.page_indicator, currentPage, pageCount)
+    val currentPageIndex = currentScrollPageIndex(scroll, pageCount)
+    val currentPage = currentPageIndex + 1
+    val badgeText = formatScrollerPageBadge(currentPageIndex, pageCount, pageLabels)
+    val customLabel = customPageLabel(currentPageIndex, pageLabels)
+    val basePageDesc = stringResource(R.string.page_indicator, currentPage, pageCount)
+    val pageDesc = if (customLabel != null) "$customLabel, $basePageDesc" else basePageDesc
 
     Box(
         Modifier
@@ -125,7 +207,7 @@ internal fun PdfPageScroller(
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
                     Text(
-                        text = "$currentPage / $pageCount",
+                        text = badgeText,
                         color = Color.White,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,

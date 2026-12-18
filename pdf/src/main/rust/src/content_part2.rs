@@ -98,21 +98,27 @@ fn ei_at(d: &[u8], from: usize) -> Option<usize> {
 
 /// Search for the `EI` that terminates inline-image data starting at `from`.
 ///
-/// Returns `(end of image data, offset just past EI)`. A candidate must be
-/// whitespace-delimited on both sides. The first pass additionally requires the
-/// bytes after it to look like resumed content-stream operators, which is what
-/// stops a chance `EI` inside pixel data from being accepted; only if no candidate
-/// passes that test does a second pass take the first merely well-delimited one.
+/// Returns `(end of image data, offset just past EI)`. Pass 1 looks for a
+/// whitespace-preceded `EI` followed by plausible content-stream syntax; Pass 2
+/// relaxes the whitespace-before-`EI` requirement (for producers where binary
+/// data abuts `EI` directly, matching pdf.js `parser.js:334`) while still
+/// requiring plausible syntax after `EI`; Pass 3 falls back to the first
+/// whitespace-delimited `EI`.
 fn scan_for_ei(d: &[u8], from: usize) -> Option<(usize, usize)> {
-    for strict in [true, false] {
+    // Pass 1: ws + EI + !regular + plausible_resume
+    // Pass 2: (any) + EI + !regular + plausible_resume
+    // Pass 3: ws + EI + !regular (unvalidated fallback)
+    for (need_ws_before, strict) in [(true, true), (false, true), (true, false)] {
         let mut i = from;
         while i + 1 < d.len() {
             if d[i] == b'E' && d[i + 1] == b'I' {
-                let preceded = i > from && is_ws(d[i - 1]);
+                let has_ws_before = i > from && is_ws(d[i - 1]);
+                let preceded = !need_ws_before || has_ws_before;
                 let after = i + 2;
                 let followed = after == d.len() || !is_regular(d[after]);
                 if preceded && followed && (!strict || plausible_resume(&d[after..])) {
-                    return Some((i - 1, after));
+                    let data_end = if has_ws_before { i - 1 } else { i };
+                    return Some((data_end, after));
                 }
             }
             i += 1;
@@ -121,12 +127,11 @@ fn scan_for_ei(d: &[u8], from: usize) -> Option<(usize, usize)> {
     None
 }
 
-/// Whether `d` (the bytes right after a candidate `EI`) looks like a content stream
-/// resuming, rather than more binary pixel data.
-///
-/// Accepts when a known operator turns up within [`EI_LOOKAHEAD`] bytes, or the
-/// stream simply ends. Rejects as soon as a byte appears that could not occur in
-/// content-stream syntax at this point, since binary data is dense in such bytes.
+/// Syntax-aware lookahead: whether `d` (the bytes right after a candidate `EI`)
+/// looks like a PDF content stream resuming rather than more binary pixel data.
+/// Properly skips `/Names`, `(literal strings)`, `<hex>`, `<< >>`, `[ ]`,
+/// numbers, and `% comments` so valid streams like `EI /GS1 gs`, `EI (Hi) Tj`,
+/// or `EI % comment` pass cleanly (`interp` #7).
 fn plausible_resume(d: &[u8]) -> bool {
     if d.is_empty() {
         return true;
@@ -139,25 +144,86 @@ fn plausible_resume(d: &[u8]) -> bool {
             i += 1;
             continue;
         }
-        // Content-stream syntax at this point is printable ASCII. A control byte or
-        // a byte with the high bit set is the signature of pixel data.
-        if !(0x20..=0x7e).contains(&b) {
-            return false;
-        }
-        if b.is_ascii_alphabetic() || b == b'\'' || b == b'"' {
-            let s = i;
-            while i < d.len() && is_regular(d[i]) {
-                i += 1;
+        match b {
+            // Comment: skip to EOL.
+            b'%' => {
+                while i < d.len() && d[i] != b'\n' && d[i] != b'\r' {
+                    i += 1;
+                }
             }
-            // A keyword here is either an operator (good) or noise (bad).
-            return is_known_operator(&d[s..i]);
+            // Name token: skip `/NameChars`.
+            b'/' => {
+                i += 1;
+                while i < d.len() && is_regular(d[i]) {
+                    if !(0x20..=0x7e).contains(&d[i]) {
+                        return false;
+                    }
+                    i += 1;
+                }
+            }
+            // Literal string: skip balanced parens + escapes.
+            b'(' => {
+                i += 1;
+                let mut nest = 1usize;
+                while i < d.len() && nest > 0 {
+                    match d[i] {
+                        b'\\' => i += 2,
+                        b'(' => {
+                            nest += 1;
+                            i += 1;
+                        }
+                        b')' => {
+                            nest -= 1;
+                            i += 1;
+                        }
+                        _ => i += 1,
+                    }
+                }
+            }
+            // Dict `<<` or hex string `<...>`.
+            b'<' => {
+                if d.get(i + 1) == Some(&b'<') {
+                    i += 2;
+                } else {
+                    i += 1;
+                    while i < d.len() && d[i] != b'>' {
+                        if !d[i].is_ascii_hexdigit() && !is_ws(d[i]) {
+                            return false;
+                        }
+                        i += 1;
+                    }
+                    if i < d.len() {
+                        i += 1;
+                    }
+                }
+            }
+            b'>' if d.get(i + 1) == Some(&b'>') => i += 2,
+            b'[' | b']' => i += 1,
+            b'+' | b'-' | b'.' | b'0'..=b'9' => {
+                i += 1;
+                while i < d.len() && (d[i].is_ascii_digit() || d[i] == b'.') {
+                    i += 1;
+                }
+            }
+            b'\'' | b'"' => return true,
+            _ if b.is_ascii_alphabetic() => {
+                let s = i;
+                while i < d.len() && is_regular(d[i]) {
+                    i += 1;
+                }
+                let tok = &d[s..i];
+                if matches!(tok, b"true" | b"false" | b"null") {
+                    continue;
+                }
+                return is_known_operator(tok);
+            }
+            _ => {
+                // Non-printable or unexpected byte outside strings/comments:
+                // strong signature of binary image data.
+                return false;
+            }
         }
-        // An operand or a delimiter: legitimate, but not yet proof. Keep looking for
-        // the operator that must follow.
-        i += 1;
     }
-    // Ran out of look-ahead having seen only plausible bytes. Everything scanned was
-    // printable ASCII, which binary pixel data essentially never is for 64 bytes.
     true
 }
 

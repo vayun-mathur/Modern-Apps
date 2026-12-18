@@ -100,14 +100,17 @@ fn refdiff_flatness_operator_amplifies_faceting() {
         let doc = load_document_lenient(&bytes).expect("load");
         let pid = nth_page_id(&doc, 0).expect("page");
         let page = interpret_page(&doc, pid).expect("interpret");
-        let pts = page
+        let (pts, is_bezier) = page
             .prims
             .iter()
             .find_map(|p| match p {
-                Prim::Fill { contours, .. } => Some(contours.iter().map(|c| c.len()).sum::<usize>()),
+                Prim::Fill { contours, .. } => {
+                    Some((contours.iter().map(|c| c.len()).sum::<usize>(), false))
+                }
+                Prim::FillPath { ops, .. } => Some((ops.len(), true)),
                 _ => None,
             })
-            .unwrap_or(0);
+            .unwrap_or((0, false));
         let (canvas, skipped) = rasterize(&page, ZOOM);
         assert_eq!(skipped, Skipped::default());
         let ours = canvas.to_rgb8();
@@ -115,8 +118,12 @@ fn refdiff_flatness_operator_amplifies_faceting() {
         assert_eq!((canvas.w, canvas.h), (w, h));
         let rep = fuzzy_diff(&ours, &theirs, w, h);
         let perim = 2.0 * std::f64::consts::PI * r * ZOOM as f64;
-        let theta = std::f64::consts::TAU / (pts.max(3) as f64);
-        let sag = r * (1.0 - (theta / 2.0).cos()) * ZOOM as f64;
+        let sag = if is_bezier {
+            0.0
+        } else {
+            let theta = std::f64::consts::TAU / (pts.max(3) as f64);
+            r * (1.0 - (theta / 2.0).cos()) * ZOOM as f64
+        };
         worst_sagitta = worst_sagitta.max(sag);
         println!(
             "  {label:8}: {pts:3} pts  flagged {:6} ({:.4}%)  per rim-px {:.3}  sagitta {sag:.2} device px",

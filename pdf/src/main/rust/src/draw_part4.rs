@@ -20,13 +20,17 @@ mod type3_cap_tests {
             let mut doc = Document::with_version("1.7");
             let proc_id = doc.add_object(Stream::new(
                 dictionary! {},
-                Content { operations: vec![
-                    // §9.6.5 makes d0/d1 mandatory as the CharProc's first operator,
-                    // so a fixture without one is not a shape the renderer ever sees.
-                    Operation::new("d0", vec![1000.into(), 0.into()]),
-                    Operation::new("re", vec![0.into(), 0.into(), 750.into(), 750.into()]),
-                    Operation::new("f", vec![]),
-                ]}.encode().unwrap(),
+                Content {
+                    operations: vec![
+                        // §9.6.5 makes d0/d1 mandatory as the CharProc's first operator,
+                        // so a fixture without one is not a shape the renderer ever sees.
+                        Operation::new("d0", vec![1000.into(), 0.into()]),
+                        Operation::new("re", vec![0.into(), 0.into(), 750.into(), 750.into()]),
+                        Operation::new("f", vec![]),
+                    ],
+                }
+                .encode()
+                .unwrap(),
             ));
             let font = dictionary! {
                 "Type" => "Font", "Subtype" => "Type3",
@@ -100,13 +104,17 @@ mod type3_cap_tests {
             let mut doc = Document::with_version("1.7");
             let proc_id = doc.add_object(Stream::new(
                 dictionary! {},
-                Content { operations: vec![
-                    // §9.6.5 makes d0/d1 mandatory as the CharProc's first operator,
-                    // so a fixture without one is not a shape the renderer ever sees.
-                    Operation::new("d0", vec![1000.into(), 0.into()]),
-                    Operation::new("re", vec![0.into(), 0.into(), 750.into(), 750.into()]),
-                    Operation::new("f", vec![]),
-                ]}.encode().unwrap(),
+                Content {
+                    operations: vec![
+                        // §9.6.5 makes d0/d1 mandatory as the CharProc's first operator,
+                        // so a fixture without one is not a shape the renderer ever sees.
+                        Operation::new("d0", vec![1000.into(), 0.into()]),
+                        Operation::new("re", vec![0.into(), 0.into(), 750.into(), 750.into()]),
+                        Operation::new("f", vec![]),
+                    ],
+                }
+                .encode()
+                .unwrap(),
             ));
             let font = dictionary! {
                 "Type" => "Font", "Subtype" => "Type3",
@@ -131,15 +139,26 @@ mod type3_cap_tests {
             prims
         };
 
-        // Control: a pure paint mode must emit the CharProc's ink and NO clip record.
+        // Control: a pure paint mode emits the CharProc's ink PLUS a non-painting
+        // `outline: true` Text record for search/selection (and NO clip record).
         let prims = build(0);
         assert!(
             prims.iter().any(|p| matches!(p, Prim::Fill { .. })),
             "precondition: mode 0 must paint the CharProc, or this test proves nothing"
         );
-        assert!(
-            !prims.iter().any(|p| matches!(p, Prim::Text { .. })),
-            "mode 0 needs no clip record"
+        let mode0_texts: Vec<_> = prims
+            .iter()
+            .filter_map(|p| match p {
+                Prim::Text { render_mode, outline, text, .. } => {
+                    Some((*render_mode, *outline, text.as_str()))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            mode0_texts,
+            vec![(0, true, "a")],
+            "mode 0 must emit a non-painting outline:true Text record for search/selection"
         );
 
         for rm in [4u8, 5, 6, 7] {
@@ -195,11 +214,15 @@ mod type3_cap_tests {
                 "BBox" => vec![0.into(), 0.into(), 1000.into(), 1000.into()],
                 "Group" => dictionary! { "S" => "Transparency" },
             },
-            Content { operations: vec![
-                Operation::new("rg", vec![1.0.into(), 1.0.into(), 1.0.into()]),
-                Operation::new("re", vec![0.into(), 0.into(), 1000.into(), 1000.into()]),
-                Operation::new("f", vec![]),
-            ]}.encode().unwrap(),
+            Content {
+                operations: vec![
+                    Operation::new("rg", vec![1.0.into(), 1.0.into(), 1.0.into()]),
+                    Operation::new("re", vec![0.into(), 0.into(), 1000.into(), 1000.into()]),
+                    Operation::new("f", vec![]),
+                ],
+            }
+            .encode()
+            .unwrap(),
         ));
         let gs_id = doc.add_object(dictionary! {
             "SMask" => dictionary! { "S" => "Luminosity", "G" => Object::Reference(mask_id) },

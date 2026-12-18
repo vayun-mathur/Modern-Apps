@@ -144,29 +144,19 @@ mod dct_decode_tests {
 
         let (w, h, plain) = decode_jpeg_rgba_decoded(&jpeg, false).expect("fixture must decode");
         assert_eq!((w, h), (1, 1));
-        assert_eq!(&plain[0..3], &[0, 255, 255], "baseline must be cyan");
+        let (cr, cg, cb) = cmyk_to_rgb_u8(1.0, 0.0, 0.0, 0.0);
+        assert_eq!(&plain[0..3], &[cr, cg, cb], "baseline must be SWOP cyan");
 
         let (_, _, inverted) = decode_jpeg_rgba_decoded(&jpeg, true).expect("fixture must decode");
+        let (kr, kg, kb) = cmyk_to_rgb_u8(0.0, 1.0, 1.0, 1.0);
         assert_eq!(
-            &inverted[0..3], &[0, 0, 0],
-            "complementing C,M,Y,K gives (0,255,255,255), which is black; \
-             (255,0,0) would mean the inversion was applied to the converted RGB"
+            &inverted[0..3], &[kr, kg, kb],
+            "complementing C,M,Y,K gives (0,1,1,1), which is dark SWOP black; \
+             (255,70,13) would mean the inversion was applied to the converted RGB"
         );
         assert_eq!(inverted[3], 255, "alpha is untouched by /Decode");
     }
 
-    /// Issue #924: an Adobe YCCK (APP14 transform 2) CMYK JPEG reaches the CMYK arm
-    /// with ALL FOUR samples in inverted-ink polarity (verified against the real
-    /// DeviceCMYK/DCTDecode images in the reported PETA certificate, whose
-    /// jpeg-decoder samples match libjpeg's inverted Adobe output byte for byte).
-    /// The old code inverted CMY but not K, so each channel came out as
-    /// A*(255-A_K)/255 instead of A*A_K/255 and dark colours solarised.
-    ///
-    /// Reuses the cyan fixture's entropy (raw planes 0,255,255,255) with the
-    /// transform byte patched to 2: jpeg-decoder's YCCK conversion yields
-    /// (178, 0, 225, 0) — inverted ink for a pixel whose true ink is
-    /// (77, 255, 30, 255), i.e. full-strength K, i.e. black. Without the K
-    /// inversion the same pixel renders (178, 0, 225), a bright magenta.
     #[test]
     fn ycck_k_is_inverted_with_the_other_components() {
         let mut jpeg = cyan_cmyk_jpeg();
@@ -176,14 +166,15 @@ mod dct_decode_tests {
 
         let (w, h, rgba) = decode_jpeg_rgba_decoded(&jpeg, false).expect("fixture must decode");
         assert_eq!((w, h), (1, 1));
-        assert_eq!(
-            &rgba[0..3], &[0, 0, 0],
-            "full K in a YCCK JPEG is black; (178, 0, 225) would mean K kept the wrong polarity"
+        assert!(
+            rgba[0] <= 24 && rgba[1] <= 10 && rgba[2] <= 10,
+            "full K in a YCCK JPEG is dark black, got {:?}; magenta would mean K kept wrong polarity",
+            &rgba[0..3]
         );
 
         // The gray (soft-mask) path shares the polarity rule.
         let (_, _, gray) = decode_jpeg_gray(&jpeg).expect("fixture must decode");
-        assert_eq!(gray, vec![0], "a black YCCK pixel has zero luminance in the mask path too");
+        assert!(gray[0] <= 16, "a black YCCK pixel has near-zero luminance in the mask path too, got {}", gray[0]);
 
         // End to end through the image XObject path used for the reported file.
         let doc = Document::with_version("1.7");
@@ -196,7 +187,7 @@ mod dct_decode_tests {
         let out = extract_image(&doc, &Stream::new(dict, jpeg), 0xFF00_0000, &HashMap::new())
             .expect("a YCCK image must not be dropped");
         assert_eq!(out.format, 0, "a CMYK JPEG belongs on the Rust decode path, not the passthrough");
-        assert_eq!(&out.data[0..3], &[0, 0, 0]);
+        assert!(out.data[0] <= 24 && out.data[1] <= 10 && out.data[2] <= 10);
     }
 
     /// End to end: the same JPEG in an image XObject with `/Decode [1 0 1 0 1 0 1 0]`
@@ -216,12 +207,14 @@ mod dct_decode_tests {
         let out = extract_image(&doc, &Stream::new(inverted, cyan_cmyk_jpeg()), 0xFF00_0000, &HashMap::new())
             .expect("image must not be dropped");
         assert_eq!(out.format, 0, "an inverted /Decode must take the Rust decode path");
-        assert_eq!(&out.data[0..3], &[0, 0, 0], "cyan complemented through CMYK is black");
+        let (kr, kg, kb) = cmyk_to_rgb_u8(0.0, 1.0, 1.0, 1.0);
+        assert_eq!(&out.data[0..3], &[kr, kg, kb], "cyan complemented through CMYK is dark SWOP black");
 
         // Without /Decode the same bytes stay cyan: the fix is scoped to the array.
         let plain = extract_image(&doc, &Stream::new(base, cyan_cmyk_jpeg()), 0xFF00_0000, &HashMap::new())
             .expect("image must not be dropped");
-        assert_eq!(&plain.data[0..3], &[0, 255, 255]);
+        let (cr, cg, cb) = cmyk_to_rgb_u8(1.0, 0.0, 0.0, 0.0);
+        assert_eq!(&plain.data[0..3], &[cr, cg, cb]);
     }
 
     /// Finding 3: the short-buffer fallback used to write opaque black, so a
@@ -330,7 +323,8 @@ mod pixel_budget_tests {
         let jpeg = super::dct_decode_tests::cyan_cmyk_jpeg();
         let (w, h, rgba) = decode_jpeg_rgba_decoded(&jpeg, false).expect("must decode");
         assert_eq!((w, h), (1, 1), "step 1 must not resize");
-        assert_eq!(&rgba[0..3], &[0, 255, 255]);
+        let (cr, cg, cb) = cmyk_to_rgb_u8(1.0, 0.0, 0.0, 0.0);
+        assert_eq!(&rgba[0..3], &[cr, cg, cb]);
         let (gw, gh, gray) = decode_jpeg_gray(&jpeg).expect("must decode");
         assert_eq!((gw, gh), (1, 1));
         assert_eq!(gray.len(), 1);

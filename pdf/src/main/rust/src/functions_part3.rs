@@ -337,7 +337,7 @@ mod tests {
     #[test]
     fn sampled_rejects_absurd_input_arity() {
         let mut doc = Document::with_version("1.7");
-        let size: Vec<Object> = (0..32).map(|_| Object::Integer(2)).collect();
+        let size: Vec<Object> = (0..64).map(|_| Object::Integer(2)).collect();
         let id = doc.add_object(Stream::new(
             dictionary! {
                 "FunctionType" => 0,
@@ -350,7 +350,7 @@ mod tests {
         ));
         assert!(
             PdfFunction::parse(&doc, &Object::Reference(id)).is_none(),
-            "32 input dimensions would mean 2^32 corner evaluations per call"
+            "64 input dimensions exceeds MAX_SAMPLED_INPUTS (32)"
         );
     }
 
@@ -450,6 +450,51 @@ mod tests {
         });
         let f3 = PdfFunction::parse(&doc, &Object::Reference(t3)).expect("parses");
         assert!(f3.eval(&[0.5])[0].is_finite());
+    }
+
+    #[test]
+    fn type4_ps_boolean_numeric_32bit_comments_nul_and_sin_mod360() {
+        let eval_raw = |code: &[u8]| -> Vec<f64> {
+            let prog = parse_ps_program(code).expect("parse ps");
+            eval_ps(&prog, &[]).expect("eval ps")
+        };
+        // Boolean vs Numeric: `true 1 eq` is false; `0 not` is -1; `1 not` is -2.
+        assert_eq!(eval_raw(b"{ true 1 eq { 1 } { 0 } ifelse }"), vec![0.0]);
+        assert_eq!(eval_raw(b"{ 0 not }"), vec![-1.0]);
+        assert_eq!(eval_raw(b"{ 1 not }"), vec![-2.0]);
+        assert_eq!(eval_raw(b"{ true not { 1 } { 0 } ifelse }"), vec![0.0]);
+        // Comment containing `{` before outer `{`, plus NUL whitespace inside block.
+        assert_eq!(eval_raw(b"% header { brace\n{\0 2 \0 3 \0 add }"), vec![5.0]);
+        // Large-angle sin/cos mod 360 precision.
+        let s = eval_raw(b"{ 36000090 sin }")[0];
+        assert!((s - 1.0).abs() < 1e-9, "sin(36000090) should be 1.0, got {s}");
+    }
+
+    #[test]
+    fn sampled_over_8_inputs_uses_simplex_interpolation() {
+        let mut doc = Document::with_version("1.7");
+        // 10-input sampled function (2^10 = 1024 samples) where sample[k] = popcount(k) / 10.
+        let n_in = 10usize;
+        let size: Vec<Object> = (0..n_in).map(|_| Object::Integer(2)).collect();
+        let domain: Vec<Object> = (0..n_in).flat_map(|_| [0.into(), 1.into()]).collect();
+        let samples: Vec<u8> = (0..(1usize << n_in))
+            .map(|k| ((k.count_ones() as f64 / n_in as f64) * 255.0).round() as u8)
+            .collect();
+        let id = doc.add_object(Stream::new(
+            dictionary! {
+                "FunctionType" => 0,
+                "Domain" => domain,
+                "Range" => vec![0.into(), 1.into()],
+                "Size" => size,
+                "BitsPerSample" => 8,
+            },
+            samples,
+        ));
+        let f = PdfFunction::parse(&doc, &Object::Reference(id)).expect("10-input sampled parses");
+        let mid = f.eval(&[0.5; 10])[0];
+        assert!((mid - 0.5).abs() < 0.02, "10-input simplex midpoint should be ~0.5, got {mid}");
+        assert!(f.eval(&[0.0; 10])[0] < 0.01);
+        assert!(f.eval(&[1.0; 10])[0] > 0.99);
     }
 
 }

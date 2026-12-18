@@ -21,6 +21,14 @@ mod blind_reaudit_r5_tests {
             .iter()
             .find_map(|p| match p {
                 Prim::Fill { contours, .. } => Some(contours.clone()),
+                Prim::FillPath { ops, .. } => {
+                    let (sps, _) = flatten_path_ops_to_polys(ops);
+                    Some(
+                        sps.into_iter()
+                            .map(|c| c.into_iter().map(|(x, y)| (x as f32, y as f32)).collect())
+                            .collect(),
+                    )
+                }
                 _ => None,
             })
             .expect("a fill must be emitted")
@@ -307,7 +315,7 @@ mod blind_reaudit_r5_tests {
                 blend: BlendMode::Normal,
             }];
             let mut bracket = None;
-            wrap_with_soft_mask(SoftMaskWrap { prims: &mut prims, start: 0, doc: &doc, resources: None, mask: &mask, depth, bracket: &mut bracket, masked_extent: None });
+            wrap_with_soft_mask(SoftMaskWrap { prims: &mut prims, start: 0, doc: &doc, resources: None, mask: &mask, depth, bracket: &mut bracket, masked_extent: None, blend: BlendMode::Normal });
             prims
         };
         let good = SoftMask {

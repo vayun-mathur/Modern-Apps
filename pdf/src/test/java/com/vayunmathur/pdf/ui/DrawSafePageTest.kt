@@ -460,4 +460,47 @@ class DrawSafePageTest {
         val spy = render(ink())
         assertEquals(1, spy.drawPaths)
     }
+
+    /** True Bezier FillPath and StrokePath issue drawPath calls and skip Move-only pathOps cleanly. */
+    @Test
+    fun bezierPathOpsDrawAndSkipDegenerateMoveOnlyOps() {
+        val bezierFill = PdfPrimitive.FillPath(
+            color = 0xFF123456.toInt(),
+            evenOdd = true,
+            contours = emptyList(),
+            pathOps = listOf(
+                com.vayunmathur.pdf.platform.PathOp.Move(0f, 0f),
+                com.vayunmathur.pdf.platform.PathOp.Cubic(10f, 20f, 30f, 20f, 40f, 0f),
+                com.vayunmathur.pdf.platform.PathOp.Close,
+            ),
+        )
+        val bezierStroke = PdfPrimitive.StrokePath(
+            color = 0xFF000000.toInt(),
+            width = 2f,
+            dash = FloatArray(0),
+            dashPhase = 0f,
+            points = emptyList(),
+            pathOps = listOf(
+                com.vayunmathur.pdf.platform.PathOp.Move(0f, 0f),
+                com.vayunmathur.pdf.platform.PathOp.Cubic(10f, 20f, 30f, 20f, 40f, 0f),
+            ),
+        )
+        val moveOnlyFill = PdfPrimitive.FillPath(
+            color = 0xFF000000.toInt(),
+            evenOdd = false,
+            contours = emptyList(),
+            pathOps = listOf(com.vayunmathur.pdf.platform.PathOp.Move(5f, 5f)),
+        )
+        val moveOnlyStroke = PdfPrimitive.StrokePath(
+            color = 0xFF000000.toInt(),
+            width = 1f,
+            dash = FloatArray(0),
+            dashPhase = 0f,
+            points = emptyList(),
+            pathOps = listOf(com.vayunmathur.pdf.platform.PathOp.Move(5f, 5f)),
+        )
+        val spy = render(bezierFill, bezierStroke, moveOnlyFill, moveOnlyStroke)
+        assertEquals(2, spy.drawPaths)
+        assertEquals(0, spy.depth)
+    }
 }

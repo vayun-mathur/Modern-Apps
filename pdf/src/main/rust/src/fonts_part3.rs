@@ -85,33 +85,32 @@ pub(crate) mod ttf {
                     let key_raw = u16b(b, sub_keys_off + sbyte as usize * 2) as usize;
                     let sh_idx = key_raw / 8;
                     if sh_idx == 0 {
-                        // Single-byte code maps via one entry
-                        let sh_off = sub_header_off + sh_idx * 8;
+                        // Single-byte code: OpenType cmap Format 2 (pdf.js fonts.js:1959-1966).
+                        let sh_off = sub_header_off;
                         if sh_off + 8 > b.len() {
                             continue;
                         }
-                        let first = u16b(b, sh_off) as u32;
-                        // Only attempt when high byte matches etc — best-effort
-                        // For format2, single-byte glyphs: range 0x00..0xFF
-                        if sbyte == first {
-                            let range_off = u16b(b, sh_off + 6) as usize;
-                            let glyph: u16 = if range_off == 0 {
+                        let range_off = u16b(b, sh_off + 6) as usize;
+                        let glyph: u16 = if range_off == 0 {
+                            let first = u16b(b, sh_off) as u32;
+                            let entry_count = u16b(b, sh_off + 2) as u32;
+                            if sbyte >= first && sbyte < first.saturating_add(entry_count) {
                                 let delta = u16b(b, sh_off + 4) as i16;
-                                // idDelta is modulo-65536 arithmetic (OpenType `cmap`,
-                                // format 2/4). A plain `+` panics in debug on a crafted
-                                // delta; format 4 below already wraps.
                                 (sbyte as i16).wrapping_add(delta) as u16
                             } else {
-                                let addr = ghi_off + range_off;
-                                u16b(b, addr)
-                            };
-                            if glyph != 0 {
-                                out.push((sbyte, glyph));
+                                0
                             }
+                        } else {
+                            let id_range_pos = sh_off + 6 + range_off;
+                            let addr = id_range_pos + (sbyte as usize) * 2;
+                            u16b(b, addr)
+                        };
+                        if glyph != 0 {
+                            out.push((sbyte, glyph));
                         }
                     }
                 }
-                // Two-byte sequence handling simplified: high byte groups
+                // Two-byte sequence handling: high byte groups
                 for hi in 0u32..256 {
                     let key_raw = u16b(b, sub_keys_off + hi as usize * 2) as usize;
                     let sh_idx = key_raw / 8;
@@ -131,8 +130,13 @@ pub(crate) mod ttf {
                         let gid = if range_off == 0 {
                             ((first_code + low) as i16).wrapping_add(delta) as u16
                         } else {
-                            let addr = sub_header_off + sh_idx * 8 + 6 + range_off + (low as usize * 2);
-                            u16b(b, addr)
+                            let addr = sh_off + 6 + range_off + (low as usize * 2);
+                            let g = u16b(b, addr);
+                            if g != 0 {
+                                g.wrapping_add(delta as u16)
+                            } else {
+                                0
+                            }
                         };
                         if gid != 0 {
                             out.push((code, gid));
@@ -273,20 +277,11 @@ pub(crate) mod ttf {
                 }
             }
             14 => {
-                // Format 14: variation selectors — produces no direct code->gid mapping
-                // for basic text extraction; skip but parse best-effort: if present,
-                // treat first 3 tables? For extraction we ignore selectors and only
-                // map base unicode via defaultUVS -> uVS. The cmap recovery composes
-                // code->glyph and gid->uni anyway; variation tables provide alt uni for
-                // <base, selector>. We produce base uni mapping ignoring selector for now.
-                // Parse top [format 2byte][length 4][numVarSelectorRecords 4]
+                // Format 14: variation selectors — map defaultUVS base codepoints best-effort.
                 if b.len() < off + 10 {
                     return out;
                 }
                 let num_recs = u32b(b, off + 6) as usize;
-                // Each record: varSelector 3 byte, defaultUVS off 4, nonDefault off 4.
-                // If defaultUVS non-zero, it contains ranges mapping base unicode -> selector maps to default glyph.
-                // This logic is complex, for robustness we only handle defaultUVS path to map base uni to default glyph
                 for i in 0..num_recs.min(1000) {
                     let rec_off = off + 10 + i * 11;
                     if rec_off + 11 > b.len() {
@@ -307,12 +302,11 @@ pub(crate) mod ttf {
                             let start = (b[ro] as u32) << 16 | u16b(b, ro + 1) as u32;
                             let addl = b[ro + 3] as u32;
                             for u in start..=start + addl {
-                                out.push((u, 0)); // marker, will be filtered via uni mapping fallback?
+                                out.push((u, 0));
                             }
                         }
                     }
                 }
-                // No gid mapping for format 14; fallback to other subtable
             }
             _ => {}
         }
@@ -347,21 +341,39 @@ pub(crate) mod ttf {
         };
         let n = u16b(b, cmap + 2) as usize;
 
-        let mut uni_sub: Option<usize> = None;
+        // Prefer (3,10) > (0,4) > (3,1) > (0,3) > (0,1) > (0,0), keeping the
+        // first occurrence of each rank instead of letting a later subtable win.
+        let mut uni_sub: Option<(u8, usize)> = None;
         let mut mac_sub: Option<usize> = None;
         let mut sym_sub: Option<usize> = None;
         for i in 0..n {
             let r = cmap + 4 + i * 8;
+            if r + 8 > b.len() {
+                break;
+            }
             let pid = u16b(b, r);
             let eid = u16b(b, r + 2);
             let so = cmap + u32b(b, r + 4) as usize;
-            match (pid, eid) {
-                (3, 1) | (0, 3) | (3, 10) | (0, 4) => uni_sub = Some(so),
-                (1, 0) => mac_sub = Some(so),
-                (3, 0) => sym_sub = Some(so),
-                _ => {}
+            let uni_rank = match (pid, eid) {
+                (3, 10) => Some(0u8),
+                (0, 4) => Some(1),
+                (3, 1) => Some(2),
+                (0, 3) => Some(3),
+                (0, 1) => Some(4),
+                (0, 0) => Some(5),
+                _ => None,
+            };
+            if let Some(rank) = uni_rank {
+                if uni_sub.is_none_or(|(best, _)| rank < best) {
+                    uni_sub = Some((rank, so));
+                }
+            } else if (pid, eid) == (1, 0) && mac_sub.is_none() {
+                mac_sub = Some(so);
+            } else if (pid, eid) == (3, 0) && sym_sub.is_none() {
+                sym_sub = Some(so);
             }
         }
+        let uni_sub = uni_sub.map(|(_, so)| so);
 
         // glyph -> unicode (from the Unicode subtable).
         let gid_to_uni: HashMap<u16, u32> = match uni_sub {
@@ -372,14 +384,7 @@ pub(crate) mod ttf {
                 }
                 m
             }
-            // A symbolic font may carry only a (3,0) Symbol and/or (1,0)
-            // Macintosh subtable and no Unicode subtable at all. Bailing here left
-            // the whole map empty, so such a font contributed nothing to selection
-            // or search even though its glyph names say exactly what the glyphs
-            // are. Recover `gid -> unicode` from the `post` table's glyph names
-            // through the Adobe Glyph List: names are an authoritative Unicode
-            // source, unlike guessing Unicode from the raw character code, which
-            // is what would actually pollute the text index.
+            // Fallback to post-table glyph names when no Unicode cmap exists.
             None => gid_names_to_unicode(b),
         };
         if gid_to_uni.is_empty() {
@@ -411,20 +416,24 @@ pub(crate) mod ttf {
     mod tests {
         use super::parse_subtable;
 
-        fn be16(v: u16) -> [u8; 2] { v.to_be_bytes() }
-        fn be32(v: u32) -> [u8; 4] { v.to_be_bytes() }
+        fn be16(v: u16) -> [u8; 2] {
+            v.to_be_bytes()
+        }
+        fn be32(v: u32) -> [u8; 4] {
+            v.to_be_bytes()
+        }
 
         #[test]
         fn format13_maps_range_to_single_glyph() {
             let mut b = Vec::new();
-            b.extend_from_slice(&be16(13));      // format
-            b.extend_from_slice(&be16(0));       // reserved
-            b.extend_from_slice(&be32(0));       // length
-            b.extend_from_slice(&be32(0));       // language
-            b.extend_from_slice(&be32(1));       // nGroups
-            b.extend_from_slice(&be32(0x41));    // startChar
-            b.extend_from_slice(&be32(0x43));    // endChar
-            b.extend_from_slice(&be32(5));       // glyphID
+            b.extend_from_slice(&be16(13)); // format
+            b.extend_from_slice(&be16(0)); // reserved
+            b.extend_from_slice(&be32(0)); // length
+            b.extend_from_slice(&be32(0)); // language
+            b.extend_from_slice(&be32(1)); // nGroups
+            b.extend_from_slice(&be32(0x41)); // startChar
+            b.extend_from_slice(&be32(0x43)); // endChar
+            b.extend_from_slice(&be32(5)); // glyphID
             let pairs = parse_subtable(&b, 0);
             assert!(pairs.contains(&(0x41, 5)));
             assert!(pairs.contains(&(0x42, 5)));
@@ -434,24 +443,20 @@ pub(crate) mod ttf {
         #[test]
         fn format10_trimmed_array() {
             let mut b = Vec::new();
-            b.extend_from_slice(&be16(10));      // format
-            b.extend_from_slice(&be16(0));       // reserved
-            b.extend_from_slice(&be32(0));       // length
-            b.extend_from_slice(&be32(0));       // language
-            b.extend_from_slice(&be32(0x41));    // startCharCode
-            b.extend_from_slice(&be32(2));       // numChars
-            b.extend_from_slice(&be16(7));       // glyph for 0x41
-            b.extend_from_slice(&be16(8));       // glyph for 0x42
+            b.extend_from_slice(&be16(10)); // format
+            b.extend_from_slice(&be16(0)); // reserved
+            b.extend_from_slice(&be32(0)); // length
+            b.extend_from_slice(&be32(0)); // language
+            b.extend_from_slice(&be32(0x41)); // startCharCode
+            b.extend_from_slice(&be32(2)); // numChars
+            b.extend_from_slice(&be16(7)); // glyph for 0x41
+            b.extend_from_slice(&be16(8)); // glyph for 0x42
             let pairs = parse_subtable(&b, 0);
             assert!(pairs.contains(&(0x41, 7)));
             assert!(pairs.contains(&(0x42, 8)));
         }
 
-        /// A `cmap` comes from an untrusted embedded font program, and the code
-        /// arithmetic in formats 2, 10 and 12 is all file-supplied. Debug builds
-        /// panic on integer overflow, so an unchecked `+` here is reachable by a
-        /// crafted (or merely corrupt) /FontFile2. Format 4 was already hardened
-        /// with `wrapping_add`; these three were not.
+        // Hardened arithmetic on file-supplied cmap fields (formats 2, 10, 12).
         #[test]
         fn hostile_cmap_subtables_do_not_overflow() {
             // Format 10 with startCharCode = u32::MAX.
@@ -483,11 +488,11 @@ pub(crate) mod ttf {
             let mut b = vec![0u8; 6];
             b[0..2].copy_from_slice(&be16(2));
             b.extend_from_slice(&[0u8; 512]); // subHeaderKeys: all single-byte
-            b.extend_from_slice(&be16(0));    // firstCode 0
-            b.extend_from_slice(&be16(0));    // entryCount
+            b.extend_from_slice(&be16(0)); // firstCode 0
+            b.extend_from_slice(&be16(0)); // entryCount
             b.extend_from_slice(&be16(0x7FFF)); // idDelta
-            b.extend_from_slice(&be16(0));    // idRangeOffset
-            b.extend_from_slice(&[0u8; 8]);   // glyphIndexArray
+            b.extend_from_slice(&be16(0)); // idRangeOffset
+            b.extend_from_slice(&[0u8; 8]); // glyphIndexArray
             let _ = parse_subtable(&b, 0);
         }
     }

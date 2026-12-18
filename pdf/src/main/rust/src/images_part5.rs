@@ -24,17 +24,7 @@ fn rasterize_shading_inner(doc: &Document, shading_obj: &Object, base_ctm: &Mat,
         return Some(out);
     }
     if shading_type==1 {
-        // NO `fill_background_outside` here, unlike the mesh types above. Table 78
-        // scopes /Background to "those portions of the area to be painted that lie
-        // OUTSIDE the bounds of the shading object", and a function-based raster has no
-        // such portions: it covers exactly the /Domain rect, so every pixel in it is
-        // in-domain by construction. The only way one stays at alpha 0 is
-        // `eval_cs_to_rgb` failing, which is a colour we could not compute for a point
-        // that IS inside the extent — the same distinction the axial/radial loop below
-        // already draws. Filling those with /Background paints an opaque rectangle of
-        // background colour over the page content, which is the failure direction this
-        // file consistently refuses. (r5-color, task 5.)
-        return rasterize_shading_function_based(doc, dict, base_ctm, cs_resources, size);
+        return rasterize_shading_function_based(doc, dict, base_ctm, cs_resources, size, clip_bbox_device, apply_background);
     }
     if shading_type!=2 && shading_type!=3 { return None; }
 
@@ -54,27 +44,44 @@ fn rasterize_shading_inner(doc: &Document, shading_obj: &Object, base_ctm: &Mat,
     // cover the entire clipping region, so a guessed box is always wrong; returning
     // None pushes no Image prim at all. audit-b seeds current_clip_bbox from the page
     // device box, so the None arm should be unreachable in practice.
+    let clip_shading_box = clip_bbox_device.and_then(|cb| {
+        let inv = mat_inverse(base_ctm);
+        if !mat_is_finite(&inv) {
+            return None;
+        }
+        let corners = [
+            transform(&inv, cb[0], cb[1]), transform(&inv, cb[2], cb[1]),
+            transform(&inv, cb[2], cb[3]), transform(&inv, cb[0], cb[3]),
+        ];
+        let x0 = corners.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+        let x1 = corners.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max);
+        let y0 = corners.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
+        let y1 = corners.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+        if x0.is_finite() && x1.is_finite() && y0.is_finite() && y1.is_finite() && x1 > x0 && y1 > y0 {
+            Some([x0, y0, x1, y1])
+        } else {
+            None
+        }
+    });
     let bbox = match dict.get(b"BBox").ok().and_then(|o| read_rect(doc, o)) {
-        Some(b) => b,
-        None => {
-            let cb = clip_bbox_device?;
-            let inv = mat_inverse(base_ctm);
-            let corners = [
-                transform(&inv, cb[0], cb[1]), transform(&inv, cb[2], cb[1]),
-                transform(&inv, cb[2], cb[3]), transform(&inv, cb[0], cb[3]),
+        Some(raw_b) => {
+            let mut b = [
+                raw_b[0].min(raw_b[2]),
+                raw_b[1].min(raw_b[3]),
+                raw_b[0].max(raw_b[2]),
+                raw_b[1].max(raw_b[3]),
             ];
-            let xs = corners.iter().map(|p| p.0);
-            let ys = corners.iter().map(|p| p.1);
-            let x0 = xs.clone().fold(f64::INFINITY, f64::min);
-            let x1 = xs.fold(f64::NEG_INFINITY, f64::max);
-            let y0 = ys.clone().fold(f64::INFINITY, f64::min);
-            let y1 = ys.fold(f64::NEG_INFINITY, f64::max);
-            if x1 > x0 && y1 > y0 {
-                [x0, y0, x1, y1]
-            } else {
+            // Intersect /BBox with the current clip bbox in shading space so
+            // raster resolution focuses on the visible clipped region.
+            if let Some(cb) = clip_shading_box {
+                b = [b[0].max(cb[0]), b[1].max(cb[1]), b[2].min(cb[2]), b[3].min(cb[3])];
+            }
+            if b[2] - b[0] < 1e-9 || b[3] - b[1] < 1e-9 {
                 return None;
             }
+            b
         }
+        None => clip_shading_box?,
     };
 
     let color_space_obj = dict.get(b"ColorSpace").ok().and_then(|o| parse_cs_kind(doc, Some(o), cs_resources));
@@ -249,7 +256,7 @@ fn rasterize_shading_inner(doc: &Document, shading_obj: &Object, base_ctm: &Mat,
                     rgba[idx] = ((argb >> 16) & 0xFF) as u8;
                     rgba[idx + 1] = ((argb >> 8) & 0xFF) as u8;
                     rgba[idx + 2] = (argb & 0xFF) as u8;
-                    rgba[idx + 3] = 255;
+                    rgba[idx + 3] = ((argb >> 24) & 0xFF) as u8;
                 }
                 continue;
             }
@@ -264,7 +271,7 @@ fn rasterize_shading_inner(doc: &Document, shading_obj: &Object, base_ctm: &Mat,
                         rgba[idx] = ((argb >> 16) & 0xFF) as u8;
                         rgba[idx + 1] = ((argb >> 8) & 0xFF) as u8;
                         rgba[idx + 2] = (argb & 0xFF) as u8;
-                        rgba[idx + 3] = 255;
+                        rgba[idx + 3] = ((argb >> 24) & 0xFF) as u8;
                     }
                     continue;
                 }
@@ -276,7 +283,7 @@ fn rasterize_shading_inner(doc: &Document, shading_obj: &Object, base_ctm: &Mat,
                         rgba[idx] = ((argb >> 16) & 0xFF) as u8;
                         rgba[idx + 1] = ((argb >> 8) & 0xFF) as u8;
                         rgba[idx + 2] = (argb & 0xFF) as u8;
-                        rgba[idx + 3] = 255;
+                        rgba[idx + 3] = ((argb >> 24) & 0xFF) as u8;
                     }
                     continue;
                 }
@@ -290,7 +297,7 @@ fn rasterize_shading_inner(doc: &Document, shading_obj: &Object, base_ctm: &Mat,
                 rgba[idx] = ((argb >> 16) & 0xFF) as u8;
                 rgba[idx + 1] = ((argb >> 8) & 0xFF) as u8;
                 rgba[idx + 2] = (argb & 0xFF) as u8;
-                rgba[idx + 3] = 255;
+                rgba[idx + 3] = ((argb >> 24) & 0xFF) as u8;
             } else if let Some(px) = lut_fallback[li] {
                 rgba[idx] = px[0];
                 rgba[idx + 1] = px[1];

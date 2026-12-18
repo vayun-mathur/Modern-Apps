@@ -29,6 +29,8 @@ internal class PrimitiveDecoder(
     val isV9: Boolean = wireVersion >= SafePdfParser.WIRE_VERSION_V9
     val isV10: Boolean = wireVersion >= SafePdfParser.WIRE_VERSION_V10
     val isV11: Boolean = wireVersion >= SafePdfParser.WIRE_VERSION_V11
+    val isV12: Boolean = wireVersion >= SafePdfParser.WIRE_VERSION_V12
+    val isV13: Boolean = wireVersion >= SafePdfParser.WIRE_VERSION_V13
 
     var softMaskDepth: Int = 0
     var outermostSoftMaskStart: Int = -1
@@ -43,6 +45,8 @@ internal class PrimitiveDecoder(
             SafePdfParser.TAG_TEXT -> readText(buf)
             SafePdfParser.TAG_FILL -> readFill(buf)
             SafePdfParser.TAG_STROKE -> readStroke(buf)
+            SafePdfParser.TAG_FILL_PATH -> readFillPath(buf)
+            SafePdfParser.TAG_STROKE_PATH -> readStrokePath(buf)
             SafePdfParser.TAG_IMAGE -> readImage(buf)
             SafePdfParser.TAG_IMAGE_TILED -> readImageTiled(buf)
             SafePdfParser.TAG_CLIP_PUSH,
@@ -59,11 +63,7 @@ internal class PrimitiveDecoder(
                 if (!readSmask(buf, tag)) return false
             }
             else -> {
-                // The payload length of an unknown tag is unknowable, so the read
-                // position is now inside a payload and every later tag byte would be
-                // random data — which decodes into plausible-looking garbage primitives.
-                // Kotlin knows all 14 tags Rust emits, so an unknown tag means the stream
-                // has desynced: keep what decoded cleanly and stop.
+                // Unknown tag means the stream has desynced; keep clean prefix and stop.
                 Log.status(
                     TAG,
                     "unknown tag $tag at offset ${buf.position()} (wire v$wireVersion), " +
@@ -132,20 +132,8 @@ internal class PrimitiveDecoder(
         }
         out.add(
             PdfPrimitive.Text(
-                origin = Offset(x, y),
-                size = size,
-                color = argb,
-                text = txt,
-                strokeColor = strokeColor,
-                strokeWidth = strokeWidth,
-                advance = adv,
-                renderMode = renderMode,
-                blend = blend,
-                isBold = font.isBold,
-                isItalic = font.isItalic,
-                fontFamily = font.family,
-                outline = font.outline,
-                hScale = font.hScale,
+                Offset(x, y), size, argb, txt, strokeColor, strokeWidth, adv, renderMode, blend,
+                font.isBold, font.isItalic, font.family, font.outline, font.hScale, font.angleDegrees,
             )
         )
     }
@@ -178,6 +166,7 @@ internal class PrimitiveDecoder(
         val family: Int,
         val outline: Boolean,
         val hScale: Float,
+        val angleDegrees: Float = 0f,
     )
 
     private fun readFontFlags(buf: ByteBuffer): FontFlags {
@@ -195,7 +184,14 @@ internal class PrimitiveDecoder(
         // `aniso.clamp`) but the Tz half is a bare `v / 100.0` at
         // interpret.rs, and these bytes are the trust boundary regardless.
         val hScale = buf.float.orIfNonFinite(1f)
-        return FontFlags(isBold, isItalic, family, outline, hScale)
+        // v12: baseline angle in degrees; a non-finite angle paints upright.
+        val angle = if (isV12) {
+            requireBytes(buf, FLOAT_BYTES, "Text v12 angle truncated")
+            buf.float.orIfNonFinite(0f)
+        } else {
+            0f
+        }
+        return FontFlags(isBold, isItalic, family, outline, hScale, angle)
     }
 
     fun readFill(buf: ByteBuffer) {
@@ -230,8 +226,44 @@ internal class PrimitiveDecoder(
         val (cap, join, miter) = readCapJoin(buf)
         val points = SafePdfParser.readPoints(buf)
         val blend = readBlend(buf, isV5, "Stroke v5 blend truncated")
+        val strokeFlags = readVersionedByte(buf, isV13, "Stroke v13 flags truncated")
+        val closed = (strokeFlags and STROKE_CLOSED_BIT) != 0
+        val hairline = (strokeFlags and STROKE_HAIRLINE_BIT) != 0 || strokeWidth == 0f
         out.add(
-            PdfPrimitive.StrokePath(argb, strokeWidth, dash, dashPhase, points, cap, join, miter, blend)
+            PdfPrimitive.StrokePath(
+                argb, strokeWidth, dash, dashPhase, points, cap, join, miter, blend, closed, hairline,
+            )
+        )
+    }
+
+    fun readFillPath(buf: ByteBuffer) {
+        requireBytes(buf, FILL_PATH_FIXED_BYTES, "FillPath header truncated")
+        val argb = buf.int
+        val evenOdd = buf.get().toInt() != 0
+        val blend = BlendMode.fromCode(buf.get().toInt() and BYTE_MASK)
+        val ops = SafePdfParser.readPathOpsU32(buf)
+        out.add(PdfPrimitive.FillPath(argb, evenOdd, emptyList(), blend, pathOps = ops))
+    }
+
+    fun readStrokePath(buf: ByteBuffer) {
+        requireBytes(buf, STROKE_PATH_HEAD_BYTES, "StrokePath header truncated")
+        val argb = buf.int
+        val strokeWidth = buf.float.orIfNonFinite(1f)
+        val nDash = buf.get().toInt() and BYTE_MASK
+        requireBytes(buf, nDash * FLOAT_BYTES + STROKE_PATH_TAIL_BYTES, "StrokePath payload truncated")
+        val dash = FloatArray(nDash) { buf.float.orIfNonFinite(0f) }
+        val dashPhase = buf.float.orIfNonFinite(0f)
+        val cap = buf.get().toInt() and BYTE_MASK
+        val join = buf.get().toInt() and BYTE_MASK
+        val miter = buf.float.orIfNonFinite(DEFAULT_MITER)
+        val blend = BlendMode.fromCode(buf.get().toInt() and BYTE_MASK)
+        val hairline = buf.get().toInt() != 0 || strokeWidth == 0f
+        val ops = SafePdfParser.readPathOpsU32(buf)
+        out.add(
+            PdfPrimitive.StrokePath(
+                argb, strokeWidth, dash, dashPhase, emptyList(), cap, join, miter, blend,
+                closed = false, hairline = hairline, pathOps = ops,
+            )
         )
     }
 
@@ -261,14 +293,14 @@ internal class PrimitiveDecoder(
         val len = buf.int
         if (len < 0) throw IllegalArgumentException("Negative image data length $len")
         if (buf.remaining() < len) throw IllegalArgumentException("Image data truncated")
-        if (SafePdfImages.imageTooLarge(len)) {
+        if (SafePdfImages.payloadTooLarge(format, len)) {
             // The buffer is intact here — the length field is exactly how many
-            // bytes to step over — so this resyncs. Throwing instead would break
-            // out of the loop and discard every LATER primitive too, blanking the
-            // rest of the page below a single over-sized JPEG or inline image.
+            // bytes to step over — so this resyncs. JPEGs up to 64 MB pass
+            // through to decodeBitmap where they are subsampled; raw rasters
+            // stay capped at 16 MB.
             Log.status(
                 TAG,
-                "image payload $len exceeds ${SafePdfImages.MAX_IMAGE_DATA_BYTES}, dropping this " +
+                "image payload $len exceeds budget for format $format, dropping this " +
                     "image and continuing the page",
             )
             buf.position(buf.position() + len)
@@ -455,6 +487,11 @@ internal class PrimitiveDecoder(
         private const val CTM_SIZE = 6
         private const val DEFAULT_MITER = 10f
         private const val CAP_JOIN_BYTES = 6
+        private const val STROKE_CLOSED_BIT = 1
+        private const val STROKE_HAIRLINE_BIT = 2
+        private const val FILL_PATH_FIXED_BYTES = 6
+        private const val STROKE_PATH_HEAD_BYTES = 9
+        private const val STROKE_PATH_TAIL_BYTES = 12
         private const val GROUP_PUSH_BYTES = 7
         private const val TILE_TAIL_BYTES = 5
     }

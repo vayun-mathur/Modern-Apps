@@ -29,6 +29,7 @@ internal class SafePdfDocumentBundle(
     val outline: List<SafeOutlineItem>,
     val hasRedactions: Boolean,
     val ocrEngine: OcrEngine?,
+    val pageLabels: List<String> = emptyList(),
 )
 
 /**
@@ -116,11 +117,14 @@ internal fun rememberSafePdfDocument(
         if (redactionsProbed) value = document?.hasRedactions() ?: false
     }
 
+    val pageLabels = document?.pageLabels ?: emptyList()
+
     LaunchedEffect(document) {
         state.pageCount = document?.pageCount ?: 0
+        state.pageLabels = document?.pageLabels ?: emptyList()
     }
 
-    return SafePdfDocumentBundle(loadState, document, outline, hasRedactions, ocrEngine)
+    return SafePdfDocumentBundle(loadState, document, outline, hasRedactions, ocrEngine, pageLabels)
 }
 
 /** Search debounce + last-read-page restore/persist effects. */

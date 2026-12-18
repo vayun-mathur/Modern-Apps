@@ -23,6 +23,7 @@ pub(crate) struct FontInfo {
     pub(crate) wmode: u8,
     /// CID -> `(w1_y, v_x)` from `/W2`: the vertical displacement and the x
     /// component of the position vector, in text-space units (glyph units/1000).
+    /// Per-CID `v_y` overrides live on `cmap.vertical_vy` (see [`Self::vertical_vy`]).
     pub(crate) vertical_metrics: Arc<HashMap<u32, (f64, f64)>>,
     /// `(v_y, w1_y)` from `/DW2`, text-space units. Spec default `[880 -1000]`.
     pub(crate) default_vertical: (f64, f64),
@@ -108,7 +109,7 @@ impl FontInfo {
                 // Non-Identity CMap: segment bytes by the codespace (variable
                 // length) and yield the raw character code. Width/glyph lookups
                 // map code -> CID via `to_cid`.
-                Some(cm) => {
+                Some(cm) if !cm.identity_two_byte => {
                     let mut i = 0;
                     while i < bytes.len() {
                         let n = cm.code_len_at(&bytes[i..]).clamp(1, 4).min(bytes.len() - i);
@@ -121,8 +122,9 @@ impl FontInfo {
                         i += n;
                     }
                 }
-                // Identity-H/V: fixed 2-byte codes, code == CID.
-                None => {
+                // Identity-H/V (including identity CMaps carrying per-CID `/W2` `v_y`):
+                // fixed 2-byte codes, code == CID.
+                _ => {
                     let mut i = 0;
                     while i + 1 < bytes.len() {
                         let code = ((bytes[i] as u32) << 8) | bytes[i + 1] as u32;
@@ -152,6 +154,15 @@ impl FontInfo {
         }
     }
 
+    /// Per-CID vertical position vector `v_y` (text-space units) from `/W2`,
+    /// falling back to `/DW2`'s `v_y`.
+    pub(crate) fn vertical_vy(&self, cid: u32) -> f64 {
+        self.cmap
+            .as_ref()
+            .and_then(|cm| cm.vertical_vy.get(&cid).copied())
+            .unwrap_or(self.default_vertical.0)
+    }
+
     /// Width of `code` in text-space units (glyph units / 1000). Widths (`/W`)
     /// are keyed by CID, so the code is mapped through the CMap first.
     pub(crate) fn width(&self, code: u32) -> f64 {
@@ -163,6 +174,24 @@ impl FontInfo {
         if let Some(map) = &self.to_unicode {
             if let Some(s) = map.get(&code) {
                 out.push_str(s);
+                return;
+            }
+        }
+        // Predefined CJK / CID CMap fallback (Adobe-*-UCS2 or Uni* Unicode CMap).
+        if let Some(cm) = &self.cmap {
+            if let Some(s) = cm.to_unicode(code) {
+                out.push_str(&s);
+                return;
+            }
+        }
+        // Multi-codepoint / full-AGL glyph names from `/Differences` or named base
+        // encoding (e.g. `uniXXXXYYYY`, `f_h`, `f_t`, `T_h`, PUA smallcaps/oldstyle).
+        if let Some(name) = self.glyph_names.get(&code) {
+            if name == ".notdef" {
+                return;
+            }
+            if let Some(s) = encoding::glyph_to_str(name, &self.base_font) {
+                out.push_str(&s);
                 return;
             }
         }
@@ -178,8 +207,10 @@ impl FontInfo {
             return;
         }
         // Last resort: Latin-1 for single-byte codes; best-effort otherwise.
-        if let Some(c) = char::from_u32(code) {
-            out.push(c);
+        if code != 0 {
+            if let Some(c) = char::from_u32(code) {
+                out.push(c);
+            }
         }
     }
 }
@@ -423,6 +454,9 @@ fn named_base_encoding_names(doc: &Document, font: &lopdf::Dictionary) -> HashMa
     let table: &[(u8, &str)] = match base.as_deref() {
         Some("WinAnsiEncoding") => encoding::WIN_ANSI_NAMES,
         Some("StandardEncoding") => crate::type1::STANDARD_ENCODING,
+        Some("MacRomanEncoding") => crate::glyphlist::MAC_ROMAN_NAMES,
+        Some("MacExpertEncoding") => crate::glyphlist::MAC_EXPERT_NAMES,
+        Some("ExpertEncoding") => crate::glyphlist::EXPERT_NAMES,
         _ => return names,
     };
     for (code, name) in table {
@@ -439,3 +473,7 @@ include!("fonts_part5.rs");
 include!("fonts_part6.rs");
 include!("fonts_part7.rs");
 include!("fonts_part8.rs");
+include!("fonts_part9.rs");
+include!("fonts_part10.rs");
+include!("fonts_part11.rs");
+include!("fonts_part14.rs");

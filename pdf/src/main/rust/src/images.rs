@@ -166,30 +166,90 @@ pub(crate) mod jp2 {
         }
     }
 
+    /// Raw decoded JPX image with full component precision (before PDF `/Decode`
+    /// and `/ColorSpace` conversion).
+    pub struct JpxDecoded {
+        pub w: u32,
+        pub h: u32,
+        pub ncolour: usize,
+        pub comps: Vec<u16>,
+        pub bpc: u32,
+        pub max_val: u32,
+        pub alpha: Option<Vec<u8>>,
+        pub unpremultiply: bool,
+        pub interp: Interp,
+    }
+
     /// Decode JP2/J2K bytes to `(width, height, RGBA8888)`, or `None`.
     ///
     /// Alpha is DISCARDED (`/SMaskInData` 0, the spec default). Callers that have the
-    /// image dictionary should use [`decode_with_opts`].
+    /// image dictionary should use [`decode_with_opts`] or [`decode_raw_with_opts`].
     pub fn decode(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
         decode_with_opts(bytes, JpxOpts::default())
     }
 
-    /// Decode JP2/J2K bytes honouring `/SMaskInData` and a `/ColorSpace` override.
-    pub fn decode_with_opts(bytes: &[u8], opts: JpxOpts) -> Option<(u32, u32, Vec<u8>)> {
-        // JP2 signature box vs raw codestream.
-        // `bytes.len() > 4` is not enough to slice 4..8: a 5..7-byte stream panicked
-        // with "range end index 8 out of range", and a panic at the JNI boundary
-        // takes the whole document down for one short image.
+    /// Decode JP2/J2K bytes into raw components honoring `/SMaskInData` and a `/ColorSpace` hint.
+    pub fn decode_raw_with_opts(bytes: &[u8], opts: JpxOpts) -> Option<JpxDecoded> {
         let fmt =
             if bytes.len() >= 8 && &bytes[4..8] == b"jP  " { OPJ_CODEC_JP2 } else { OPJ_CODEC_J2K };
-        unsafe { decode_with(bytes, fmt, opts).or_else(|| decode_with(bytes, OPJ_CODEC_JP2, opts)) }
+        unsafe {
+            decode_raw_with(bytes, fmt, opts)
+                .or_else(|| decode_raw_with(bytes, OPJ_CODEC_JP2, opts))
+        }
     }
 
-    unsafe fn decode_with(
+    /// Decode JP2/J2K bytes honouring `/SMaskInData` and a `/ColorSpace` override.
+    pub fn decode_with_opts(bytes: &[u8], opts: JpxOpts) -> Option<(u32, u32, Vec<u8>)> {
+        let raw = decode_raw_with_opts(bytes, opts)?;
+        let px_count = (raw.w as usize) * (raw.h as usize);
+        let mut rgba = vec![0u8; px_count * 4];
+        let mv = raw.max_val.max(1) as f64;
+        let to_u8 = |v: u16| -> u8 { ((v as f64 / mv) * 255.0).round().clamp(0.0, 255.0) as u8 };
+        for i in 0..px_count {
+            let base = i * raw.ncolour;
+            let (r, g, b) = match raw.interp {
+                Interp::Gray => {
+                    let v = to_u8(raw.comps[base]);
+                    (v, v, v)
+                }
+                Interp::Rgb | Interp::Ycc if raw.ncolour >= 3 => (
+                    to_u8(raw.comps[base]),
+                    to_u8(raw.comps[base + 1]),
+                    to_u8(raw.comps[base + 2]),
+                ),
+                Interp::Cmyk if raw.ncolour >= 4 => crate::cmyk_to_rgb_u8(
+                    raw.comps[base] as f64 / mv,
+                    raw.comps[base + 1] as f64 / mv,
+                    raw.comps[base + 2] as f64 / mv,
+                    raw.comps[base + 3] as f64 / mv,
+                ),
+                _ => {
+                    let v = to_u8(raw.comps[base]);
+                    (v, v, v)
+                }
+            };
+            let a = raw.alpha.as_ref().map(|al| al[i]).unwrap_or(255);
+            let (r, g, b) = if raw.unpremultiply && a > 0 && a < 255 {
+                let s = 255.0 / a as f32;
+                let un = |v: u8| (v as f32 * s).round().clamp(0.0, 255.0) as u8;
+                (un(r), un(g), un(b))
+            } else {
+                (r, g, b)
+            };
+            let idx = i * 4;
+            rgba[idx] = r;
+            rgba[idx + 1] = g;
+            rgba[idx + 2] = b;
+            rgba[idx + 3] = a;
+        }
+        Some((raw.w, raw.h, rgba))
+    }
+
+    unsafe fn decode_raw_with(
         bytes: &[u8],
         fmt: OPJ_CODEC_FORMAT,
         opts: JpxOpts,
-    ) -> Option<(u32, u32, Vec<u8>)> {
+    ) -> Option<JpxDecoded> {
         let data = Box::new(Slice { off: 0, buf: bytes });
         let stream = opj_stream_default_create(1);
         if stream.is_null() {
@@ -212,14 +272,29 @@ pub(crate) mod jp2 {
         let mut out = None;
         if opj_setup_decoder(codec, &mut params) != 0 {
             let mut image = std::ptr::null_mut() as *mut opj_image_t;
-            if opj_read_header(stream, codec, &mut image) != 0
-                && opj_decode(codec, stream, image) != 0
-                && opj_end_decompress(codec, stream) != 0
-                && !image.is_null()
-            {
-                // Null-checked deref via as_ref() (image is non-null here).
-                if let Some(img) = image.as_ref() {
-                    out = image_to_rgba(img, opts);
+            if opj_read_header(stream, codec, &mut image) != 0 && !image.is_null() {
+                // Compute DWT resolution reduction factor for oversized JPX images
+                // before decoding so >50 MP JP2 scans don't OOM inside OpenJPEG.
+                if let Some(hdr) = image.as_ref() {
+                    if let (Some(hw), Some(hh)) = (hdr.x1.checked_sub(hdr.x0), hdr.y1.checked_sub(hdr.y0)) {
+                        let mut reduce = 0u32;
+                        while reduce < 6
+                            && ((hw as usize >> reduce).saturating_mul(hh as usize >> reduce))
+                                > crate::MAX_IMAGE_PIXELS
+                        {
+                            reduce += 1;
+                        }
+                        if reduce > 0 {
+                            let _ = opj_set_decoded_resolution_factor(codec, reduce);
+                        }
+                    }
+                }
+                if opj_decode(codec, stream, image) != 0
+                    && opj_end_decompress(codec, stream) != 0
+                {
+                    if let Some(img) = image.as_ref() {
+                        out = image_to_raw(img, opts);
+                    }
                 }
             }
             if !image.is_null() {
@@ -231,59 +306,65 @@ pub(crate) mod jp2 {
         out
     }
 
-    unsafe fn image_to_rgba(img: &opj_image_t, opts: JpxOpts) -> Option<(u32, u32, Vec<u8>)> {
-        // x1-x0 / y1-y0 are unsigned: a malformed header with x1 < x0 underflows to a
-        // huge value. Release builds have no overflow checks, so this wrapped silently.
+    unsafe fn image_to_raw(img: &opj_image_t, opts: JpxOpts) -> Option<JpxDecoded> {
         let w = (img.x1.checked_sub(img.x0)?) as usize;
         let h = (img.y1.checked_sub(img.y0)?) as usize;
         if w == 0 || h == 0 || w > 20000 || h > 20000 || img.numcomps == 0 {
             return None;
         }
-        // A dimension-only cap still permits 20000x20000 = 1.6 GB. `opj_decode` has
-        // already committed the component buffers by the time we get here, so refusing
-        // spent the memory and rendered nothing; decimate the RGBA instead. `sample`
-        // below already maps an output coordinate onto each component's own grid, so
-        // sampling every `step`th pixel needs no other change.
-        let step = super::decimation_step(w as u32, h as u32);
-        let (dw, dh) = (w.div_ceil(step), h.div_ceil(step));
         if img.comps.is_null() {
             return None;
         }
         let comps = std::slice::from_raw_parts(img.comps, img.numcomps as usize);
         let n = img.numcomps as usize;
-        // Sample a component's value at (x,y) scaled to 8-bit.
-        let sample = |c: &opj_image_comp_t, x: usize, y: usize| -> u8 {
+        // If `opj_set_decoded_resolution_factor` reduced the components, size the
+        // output raster to the primary component's decoded dimensions.
+        let (eff_w, eff_h, reduced) = if comps[0].factor > 0 && comps[0].w > 0 && comps[0].h > 0 {
+            (comps[0].w as usize, comps[0].h as usize, true)
+        } else {
+            (w, h, false)
+        };
+        let step = super::decimation_step(eff_w as u32, eff_h as u32);
+        let (dw, dh) = (eff_w.div_ceil(step), eff_h.div_ceil(step));
+
+        // Sample component at output pixel `(x, y)` in `0..eff_w, 0..eff_h`,
+        // returning `(raw_value_clamped, max_value_for_prec)`.
+        let sample_raw = |c: &opj_image_comp_t, x: usize, y: usize| -> (u32, u32) {
             let cw = c.w as usize;
             let ch = c.h as usize;
             if cw == 0 || ch == 0 || c.data.is_null() {
-                return 0;
+                return (0, 255);
             }
-            let sx = (x * cw / w).min(cw - 1);
-            let sy = (y * ch / h).min(ch - 1);
-            let mut v = *c.data.add(sy * cw + sx);
-            // prec == 0 underflows `1 << (prec-1)`, and prec >= 40 makes the shift
-            // below panic (or wrap in release). Clamp to the representable range.
-            // The bias itself is a saturating add: a 32-bit signed component whose
-            // value is already near i32::MAX overflows, which PANICS in a debug build
-            // and takes the whole document down at the JNI boundary.
-            let prec = (c.prec as i32).clamp(1, 31);
-            if c.sgnd != 0 {
-                v = v.saturating_add(1 << (prec - 1));
-            }
-            let v = if prec > 8 {
-                v >> (prec - 8)
-            } else if prec < 8 {
-                v << (8 - prec)
+            let (sx, sy) = if !reduced && c.dx > 0 && c.dy > 0 {
+                let gx = img.x0.saturating_add(x as u32);
+                let gy = img.y0.saturating_add(y as u32);
+                (
+                    ((gx / c.dx).saturating_sub(c.x0) as usize).min(cw - 1),
+                    ((gy / c.dy).saturating_sub(c.y0) as usize).min(ch - 1),
+                )
             } else {
-                v
+                ((x * cw / eff_w).min(cw - 1), (y * ch / eff_h).min(ch - 1))
             };
-            v.clamp(0, 255) as u8
+            let mut v = *c.data.add(sy * cw + sx);
+            let prec = (c.prec as u32).clamp(1, 31);
+            if c.sgnd != 0 {
+                v = v.saturating_add(1i32 << (prec - 1));
+            }
+            let max_v = ((1u64 << prec) - 1) as i64;
+            let clamped = (v as i64).clamp(0, max_v) as u32;
+            (clamped, max_v as u32)
+        };
+        let sample_u8 = |c: &opj_image_comp_t, x: usize, y: usize| -> u8 {
+            let (v, max_v) = sample_raw(c, x, y);
+            if max_v == 255 {
+                v as u8
+            } else if max_v == 0 {
+                0
+            } else {
+                ((v as u64 * 255 + max_v as u64 / 2) / max_v as u64).min(255) as u8
+            }
         };
 
-        // Decide how to interpret components. §7.4.9: the PDF image dictionary's own
-        // /ColorSpace, when present, OVERRIDES the colour space in the JPEG2000 data;
-        // only when the PDF is silent do we consult the codestream, and only then fall
-        // back to the channel count.
         let codestream_interp = match img.color_space {
             OPJ_CLRSPC_GRAY => Some(Interp::Gray),
             OPJ_CLRSPC_CMYK => Some(Interp::Cmyk),
@@ -292,81 +373,68 @@ pub(crate) mod jp2 {
             _ => None,
         };
         let interp = resolve_interp(codestream_interp, opts.cs_hint, n);
-
-        // A JP2 `cdef` box names the opacity channel explicitly and openjp2 surfaces
-        // that as `comp.alpha != 0`; without one, a channel past the colour channels is
-        // the conventional place for it.
         let cdef_alpha = comps.iter().position(|c| c.alpha != 0);
+        let ncolour = interp.ncolour().min(n);
         let (alpha_comp, unpremultiply) =
-            resolve_alpha(opts.smask_in_data, n, interp.ncolour(), cdef_alpha);
+            resolve_alpha(opts.smask_in_data, n, ncolour, cdef_alpha);
 
-        let mut rgba = vec![0u8; dw * dh * 4];
+        // Determine output bit precision (up to 16 bits, 8 for YCC->RGB).
+        let raw_prec = (comps[0].prec as u32).clamp(1, 16);
+        let all_same_prec = comps[..ncolour].iter().all(|c| (c.prec as u32).clamp(1, 31) == raw_prec);
+        let (out_bpc, out_max): (u32, u32) = if interp == Interp::Ycc {
+            (8, 255)
+        } else if all_same_prec {
+            (raw_prec, ((1u32 << raw_prec) - 1).max(1))
+        } else {
+            (8, 255)
+        };
+
+        let mut out_comps = vec![0u16; dw * dh * ncolour];
+        let mut out_alpha = alpha_comp.map(|_| vec![255u8; dw * dh]);
+
         for dy in 0..dh {
             let y = dy * step;
             for dx in 0..dw {
                 let x = dx * step;
-                let idx = (dy * dw + dx) * 4;
-                let (r, g, b) = match interp {
-                    Interp::Gray => {
-                        let v = sample(&comps[0], x, y);
-                        (v, v, v)
-                    }
-                    Interp::Rgb => (
-                        sample(&comps[0], x, y),
-                        sample(comps.get(1).unwrap_or(&comps[0]), x, y),
-                        sample(comps.get(2).unwrap_or(&comps[0]), x, y),
-                    ),
-                    Interp::Ycc if n >= 3 => {
-                        let yy = sample(&comps[0], x, y) as f32;
-                        let cb = sample(&comps[1], x, y) as f32 - 128.0;
-                        let cr = sample(&comps[2], x, y) as f32 - 128.0;
-                        let r = (yy + 1.402 * cr).round().clamp(0.0, 255.0) as u8;
-                        let g =
-                            (yy - 0.344136 * cb - 0.714136 * cr).round().clamp(0.0, 255.0) as u8;
-                        let b = (yy + 1.772 * cb).round().clamp(0.0, 255.0) as u8;
-                        (r, g, b)
-                    }
-                    Interp::Ycc => {
-                        let v = sample(&comps[0], x, y);
-                        (v, v, v)
-                    }
-                    Interp::Cmyk if n >= 4 => {
-                        let c = sample(&comps[0], x, y) as f32 / 255.0;
-                        let m = sample(&comps[1], x, y) as f32 / 255.0;
-                        let ye = sample(&comps[2], x, y) as f32 / 255.0;
-                        let k = sample(&comps[3], x, y) as f32 / 255.0;
-                        let r = ((1.0 - c) * (1.0 - k) * 255.0).round() as u8;
-                        let g = ((1.0 - m) * (1.0 - k) * 255.0).round() as u8;
-                        let b = ((1.0 - ye) * (1.0 - k) * 255.0).round() as u8;
-                        (r, g, b)
-                    }
-                    Interp::Cmyk => {
-                        let v = sample(&comps[0], x, y);
-                        (v, v, v)
-                    }
-                };
-                let a = match alpha_comp {
-                    Some(ai) => sample(&comps[ai], x, y),
-                    None => 255,
-                };
-                let (r, g, b) = if unpremultiply && a > 0 && a < 255 {
-                    // §7.4.9 /SMaskInData 2: c' = c * a, so recover c = c' / a. Doing this
-                    // in RGB after conversion is exact for the gray and sRGB codestreams
-                    // that actually use premultiplied alpha; without it every soft edge
-                    // keeps the black it was multiplied towards, which is the dark fringe.
-                    let s = 255.0 / a as f32;
-                    let un = |v: u8| (v as f32 * s).round().clamp(0.0, 255.0) as u8;
-                    (un(r), un(g), un(b))
+                let pix = dy * dw + dx;
+                let base = pix * ncolour;
+                if interp == Interp::Ycc && n >= 3 {
+                    let yy = sample_u8(&comps[0], x, y) as f32;
+                    let cb = sample_u8(&comps[1], x, y) as f32 - 128.0;
+                    let cr = sample_u8(&comps[2], x, y) as f32 - 128.0;
+                    out_comps[base] = (yy + 1.402 * cr).round().clamp(0.0, 255.0) as u16;
+                    out_comps[base + 1] =
+                        (yy - 0.344136 * cb - 0.714136 * cr).round().clamp(0.0, 255.0) as u16;
+                    out_comps[base + 2] = (yy + 1.772 * cb).round().clamp(0.0, 255.0) as u16;
                 } else {
-                    (r, g, b)
-                };
-                rgba[idx] = r;
-                rgba[idx + 1] = g;
-                rgba[idx + 2] = b;
-                rgba[idx + 3] = a;
+                    for ci in 0..ncolour {
+                        let (v, mv) = sample_raw(&comps[ci], x, y);
+                        out_comps[base + ci] = if mv == out_max {
+                            v as u16
+                        } else if mv == 0 {
+                            0
+                        } else {
+                            ((v as u64 * out_max as u64 + mv as u64 / 2) / mv as u64)
+                                .min(out_max as u64) as u16
+                        };
+                    }
+                }
+                if let (Some(ai), Some(al)) = (alpha_comp, out_alpha.as_mut()) {
+                    al[pix] = sample_u8(&comps[ai], x, y);
+                }
             }
         }
-        Some((dw as u32, dh as u32, rgba))
+        Some(JpxDecoded {
+            w: dw as u32,
+            h: dh as u32,
+            ncolour,
+            comps: out_comps,
+            bpc: out_bpc,
+            max_val: out_max,
+            alpha: out_alpha,
+            unpremultiply,
+            interp,
+        })
     }
 }
 
@@ -376,66 +444,6 @@ pub(crate) struct ImageData {
     /// 0 = raw RGBA8888, 1 = JPEG bytes.
     pub(crate) format: u8,
     pub(crate) data: Vec<u8>,
-}
-
-/// Map of XObject resource name -> object id from a resources dictionary.
-pub(crate) fn xobjects_from_resources(
-    doc: &Document,
-    res_dict: &lopdf::Dictionary,
-) -> HashMap<Vec<u8>, ObjectId> {
-    let mut out = HashMap::new();
-    if let Some(Object::Dictionary(xo)) = res_dict.get(b"XObject").ok().and_then(|o| deref(doc, o))
-    {
-        for (name, v) in xo.iter() {
-            if let Ok(id) = v.as_reference() {
-                out.insert(name.clone(), id);
-            }
-        }
-    }
-    out
-}
-
-/// Map of ExtGState resource name -> object id
-pub(crate) fn extgstates_from_resources(
-    doc: &Document,
-    res_dict: &lopdf::Dictionary,
-) -> HashMap<Vec<u8>, ObjectId> {
-    let mut out = HashMap::new();
-    if let Some(Object::Dictionary(eg)) =
-        res_dict.get(b"ExtGState").ok().and_then(|o| deref(doc, o))
-    {
-        for (name, v) in eg.iter() {
-            if let Ok(id) = v.as_reference() {
-                out.insert(name.clone(), id);
-            } else if let Object::Dictionary(_) = v {
-                // A DIRECT ExtGState dictionary has no object id, so it cannot go in this
-                // name -> ObjectId map. It is not lost: the `gs` operator resolves the
-                // named entry straight out of `/Resources /ExtGState` itself, which
-                // handles the direct and indirect forms alike.
-            }
-        }
-    }
-    out
-}
-
-/// The document's default optional-content configuration (`/OCProperties /D`,
-/// §8.11.4.3) resolved into set membership, so a query is O(1).
-///
-/// Built ONCE per caller. Reading membership out of the arrays instead costs
-/// O(|/ON| + |/OFF|) per query and a `BDC` asks per marked-content section, so a
-/// document whose N layers are each opened once — a CAD or map export — paid
-/// O(N²): 6400 distinct groups measured 57.8 ms against 40.7 ms for 6400
-/// sections sharing one group, where the call-site memo absorbs every repeat.
-///
-/// `/ON` and `/OFF` hold indirect references; a group that is a direct
-/// dictionary has no id to match, so a group absent from both sets falls back to
-/// `/BaseState` exactly as scanning the arrays for it did.
-pub(crate) struct OcConfig {
-    on: std::collections::HashSet<ObjectId>,
-    off: std::collections::HashSet<ObjectId>,
-    /// `/BaseState`, defaulting to ON (§8.11.4.3). Also the answer for a
-    /// document with no usable `/OCProperties /D`, where everything is visible.
-    base_on: bool,
 }
 
 include!("images_part1.rs");
@@ -454,3 +462,8 @@ include!("images_part13.rs");
 include!("images_part14.rs");
 include!("images_part15.rs");
 include!("images_part16.rs");
+include!("images_part17.rs");
+include!("images_part18.rs");
+include!("images_part19.rs");
+include!("images_part20.rs");
+include!("images_part21.rs");

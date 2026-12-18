@@ -105,6 +105,24 @@ fun SafePdfPageCanvas(
             }
         }
 
+        // Honest truncation notice: a page cut short by a rendering cap
+        // (wire v12) says so on the page, instead of presenting its
+        // truncated tail as the complete page.
+        if (decoded.truncated) {
+            Text(
+                text = stringResource(R.string.pdf_page_truncated),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(8.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+
         val cw = constraints.maxWidth.toFloat()
         overlays(cw, constraints.maxHeight.toFloat(), cw / decoded.width)
     }

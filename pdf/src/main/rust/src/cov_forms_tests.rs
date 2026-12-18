@@ -182,14 +182,14 @@ fn choice_field_non_ascii_value_round_trips_without_mojibake() {
 fn comps_to_rgb_all_arities_and_short_input() {
     assert_eq!(comps_to_rgb(&[10, 20, 30], 3), (10, 20, 30));
     assert_eq!(comps_to_rgb(&[0, 0, 0, 0], 4), (255, 255, 255));
-    assert_eq!(comps_to_rgb(&[0, 0, 0, 255], 4), (0, 0, 0));
-    assert_eq!(comps_to_rgb(&[255, 0, 0, 0], 4), (0, 255, 255));
+    assert_eq!(comps_to_rgb(&[0, 0, 0, 255], 4), (44, 46, 53));
+    assert_eq!(comps_to_rgb(&[255, 0, 0, 0], 4), (0, 185, 242));
     assert_eq!(comps_to_rgb(&[128], 1), (128, 128, 128));
     assert_eq!(comps_to_rgb(&[], 1), (0, 0, 0));
     assert_eq!(comps_to_rgb(&[77, 99], 9), (77, 77, 77), "DeviceN fallback uses first comp");
     // Truncated component slices must never panic (decoder robustness).
     assert_eq!(comps_to_rgb(&[10], 3), (10, 0, 0));
-    assert_eq!(comps_to_rgb(&[10, 20], 4), (245, 235, 255));
+    assert_eq!(comps_to_rgb(&[10, 20], 4), (244, 237, 246));
     assert_eq!(comps_to_rgb(&[], 3), (0, 0, 0));
     assert_eq!(comps_to_rgb(&[], 4), (255, 255, 255));
 }

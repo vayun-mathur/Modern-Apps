@@ -91,7 +91,7 @@ mod blind_reaudit_r5_text_tests {
             prims
                 .iter()
                 .find_map(|p| match p {
-                    Prim::Stroke { width, .. } => Some(*width),
+                    Prim::Stroke { width, .. } | Prim::StrokePath { width, .. } => Some(*width),
                     _ => None,
                 })
                 .expect("mode 1 with an embedded program must emit a Prim::Stroke")
@@ -196,7 +196,7 @@ mod blind_reaudit_r5_text_tests {
     ///     have to disagree with what modes 0-2 set.
     #[test]
     fn an_embedded_font_paints_its_own_outline_in_clip_modes() {
-        let ink = |ps: &[Prim]| ps.iter().filter(|p| matches!(p, Prim::Fill { .. } | Prim::Stroke { .. })).count();
+        let ink = |ps: &[Prim]| ps.iter().filter(|p| matches!(p, Prim::Fill { .. } | Prim::FillPath { .. } | Prim::Stroke { .. } | Prim::StrokePath { .. })).count();
         let text_rec = |ps: &[Prim]| -> Option<(u8, u32, bool)> {
             ps.iter().find_map(|p| match p {
                 Prim::Text { render_mode, argb, outline, .. } => Some((*render_mode, *argb, *outline)),
@@ -256,7 +256,7 @@ mod blind_reaudit_r5_text_tests {
     /// HERE or not at all.
     #[test]
     fn render_mode_3_and_7_emit_no_ink_even_with_an_embedded_program() {
-        let ink = |p: &Prim| matches!(p, Prim::Fill { .. } | Prim::Stroke { .. });
+        let ink = |p: &Prim| matches!(p, Prim::Fill { .. } | Prim::FillPath { .. } | Prim::Stroke { .. } | Prim::StrokePath { .. });
 
         // Precondition: this font really does paint in a painting mode.
         assert!(
@@ -296,6 +296,10 @@ mod blind_reaudit_r5_text_tests {
             .iter()
             .find_map(|p| match p {
                 Prim::Fill { contours, .. } => Some(contours.clone()),
+                Prim::FillPath { ops, .. } => {
+                    let (polys, _) = crate::draw::flatten_path_ops_to_polys(ops);
+                    Some(polys.into_iter().map(|c| c.into_iter().map(|(x, y)| (x as f32, y as f32)).collect()).collect())
+                }
                 _ => None,
             })
             .expect("mode 0 with an embedded program must emit outline fills");
@@ -317,6 +321,10 @@ mod blind_reaudit_r5_text_tests {
             .iter()
             .find_map(|p| match p {
                 Prim::Fill { contours, .. } => Some(contours.clone()),
+                Prim::FillPath { ops, .. } => {
+                    let (polys, _) = crate::draw::flatten_path_ops_to_polys(ops);
+                    Some(polys.into_iter().map(|c| c.into_iter().map(|(x, y)| (x as f32, y as f32)).collect()).collect())
+                }
                 _ => None,
             })
             .expect("outline fill");

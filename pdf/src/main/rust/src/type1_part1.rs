@@ -1,12 +1,70 @@
+trait Type1Sink: Sized {
+    fn sink_move_to(&mut self, x: f64, y: f64);
+    fn sink_line_to(&mut self, x: f64, y: f64);
+    fn sink_curve_to(&mut self, c1x: f64, c1y: f64, c2x: f64, c2y: f64, x: f64, y: f64);
+    fn sink_close(&mut self);
+    fn new_sub(&self) -> Self;
+    fn add_translated(&mut self, other: Self, dx: f64, dy: f64);
+}
+
+impl Type1Sink for ContourBuilder {
+    fn sink_move_to(&mut self, x: f64, y: f64) {
+        self.move_to(x, y);
+    }
+    fn sink_line_to(&mut self, x: f64, y: f64) {
+        self.line_to(x, y);
+    }
+    fn sink_curve_to(&mut self, c1x: f64, c1y: f64, c2x: f64, c2y: f64, x: f64, y: f64) {
+        self.curve_to(c1x, c1y, c2x, c2y, x, y);
+    }
+    fn sink_close(&mut self) {
+        self.close();
+    }
+    fn new_sub(&self) -> Self {
+        ContourBuilder::new()
+    }
+    fn add_translated(&mut self, other: Self, dx: f64, dy: f64) {
+        for c in other.finish() {
+            self.add_contour(c.into_iter().map(|(px, py)| (px + dx, py + dy)).collect());
+        }
+    }
+}
+
+impl Type1Sink for crate::outlines::PathOpBuilder {
+    fn sink_move_to(&mut self, x: f64, y: f64) {
+        self.move_to_f64(x, y);
+    }
+    fn sink_line_to(&mut self, x: f64, y: f64) {
+        self.line_to_f64(x, y);
+    }
+    fn sink_curve_to(&mut self, c1x: f64, c1y: f64, c2x: f64, c2y: f64, x: f64, y: f64) {
+        self.curve_to_f64(c1x, c1y, c2x, c2y, x, y);
+    }
+    fn sink_close(&mut self) {
+        self.close_subpath();
+    }
+    fn new_sub(&self) -> Self {
+        crate::outlines::PathOpBuilder::new()
+    }
+    fn add_translated(&mut self, other: Self, dx: f64, dy: f64) {
+        self.append_translated(other, dx, dy);
+    }
+}
+
 impl<'a> Interp<'a> {
     /// Returns true if an endchar/seac terminated the whole glyph.
-    fn exec(&mut self, cs: &[u8], out: &mut ContourBuilder) -> bool {
-        if self.depth > 30 {
+    fn exec<S: Type1Sink>(&mut self, cs: &[u8], out: &mut S) -> bool {
+        if self.depth > 30 || self.steps >= MAX_CHARSTRING_STEPS {
             return true;
         }
         self.depth += 1;
         let mut i = 0;
         while i < cs.len() {
+            self.steps += 1;
+            if self.steps >= MAX_CHARSTRING_STEPS {
+                self.depth -= 1;
+                return true;
+            }
             let b = cs[i];
             i += 1;
             if b >= 32 {
@@ -38,6 +96,7 @@ impl<'a> Interp<'a> {
                     // hsbw: sbx wx
                     if self.stack.len() >= 2 {
                         self.sbx = self.stack[0];
+                        self.width = Some(self.stack[1]);
                         self.x = self.stack[0];
                         self.y = 0.0;
                     }
@@ -45,7 +104,7 @@ impl<'a> Interp<'a> {
                 }
                 9 => {
                     // closepath
-                    out.close();
+                    out.sink_close();
                     self.stack.clear();
                 }
                 21 => {
@@ -80,7 +139,7 @@ impl<'a> Interp<'a> {
                     if n >= 2 {
                         self.x += self.stack[n - 2];
                         self.y += self.stack[n - 1];
-                        out.line_to(self.x, self.y);
+                        out.sink_line_to(self.x, self.y);
                     }
                     self.stack.clear();
                 }
@@ -88,7 +147,7 @@ impl<'a> Interp<'a> {
                     // hlineto
                     if let Some(&dx) = self.stack.last() {
                         self.x += dx;
-                        out.line_to(self.x, self.y);
+                        out.sink_line_to(self.x, self.y);
                     }
                     self.stack.clear();
                 }
@@ -96,7 +155,7 @@ impl<'a> Interp<'a> {
                     // vlineto
                     if let Some(&dy) = self.stack.last() {
                         self.y += dy;
-                        out.line_to(self.x, self.y);
+                        out.sink_line_to(self.x, self.y);
                     }
                     self.stack.clear();
                 }
@@ -148,7 +207,7 @@ impl<'a> Interp<'a> {
                 }
                 14 => {
                     // endchar
-                    out.close();
+                    out.sink_close();
                     self.depth -= 1;
                     return true;
                 }
@@ -166,16 +225,24 @@ impl<'a> Interp<'a> {
                             if self.stack.len() >= 5 {
                                 let s = self.stack.clone();
                                 let n = s.len();
-                                self.seac(out, s[n - 5], s[n - 4], s[n - 3], s[n - 2] as i32, s[n - 1] as i32);
+                                self.seac(
+                                    out,
+                                    s[n - 5],
+                                    s[n - 4],
+                                    s[n - 3],
+                                    s[n - 2] as i32,
+                                    s[n - 1] as i32,
+                                );
                             }
                             self.stack.clear();
                             self.depth -= 1;
                             return true;
                         }
                         7 => {
-                            // sbw
+                            // sbw: sbx sby wx wy
                             if self.stack.len() >= 4 {
                                 self.sbx = self.stack[0];
+                                self.width = Some(self.stack[2]);
                                 self.x = self.stack[0];
                                 self.y = self.stack[1];
                             }
@@ -222,15 +289,15 @@ impl<'a> Interp<'a> {
         false
     }
 
-    fn moveto(&mut self, out: &mut ContourBuilder) {
+    fn moveto<S: Type1Sink>(&mut self, out: &mut S) {
         if self.in_flex {
             self.flex_pts.push((self.x, self.y));
         } else {
-            out.move_to(self.x, self.y);
+            out.sink_move_to(self.x, self.y);
         }
     }
 
-    fn curve(&mut self, out: &mut ContourBuilder, deltas: [(f64, f64); 3]) {
+    fn curve<S: Type1Sink>(&mut self, out: &mut S, deltas: [(f64, f64); 3]) {
         let (dx1, dy1) = deltas[0];
         let (dx2, dy2) = deltas[1];
         let (dx3, dy3) = deltas[2];
@@ -240,14 +307,14 @@ impl<'a> Interp<'a> {
         let y2 = y1 + dy2;
         let x3 = x2 + dx3;
         let y3 = y2 + dy3;
-        out.curve_to(x1, y1, x2, y2, x3, y3);
+        out.sink_curve_to(x1, y1, x2, y2, x3, y3);
         self.x = x3;
         self.y = y3;
     }
 
     /// Handle `callothersubr`: flex (0/1/2) and hint replacement (3). Others push
     /// their args back for subsequent `pop`s.
-    fn callothersubr(&mut self, out: &mut ContourBuilder) {
+    fn callothersubr<S: Type1Sink>(&mut self, out: &mut S) {
         let othersubr = self.stack.pop().unwrap_or(-1.0) as i64;
         let nargs = self.stack.pop().unwrap_or(0.0) as i64;
         let nargs = nargs.max(0) as usize;
@@ -272,8 +339,8 @@ impl<'a> Interp<'a> {
                 self.in_flex = false;
                 if self.flex_pts.len() >= 7 {
                     let p = self.flex_pts.clone();
-                    out.curve_to(p[1].0, p[1].1, p[2].0, p[2].1, p[3].0, p[3].1);
-                    out.curve_to(p[4].0, p[4].1, p[5].0, p[5].1, p[6].0, p[6].1);
+                    out.sink_curve_to(p[1].0, p[1].1, p[2].0, p[2].1, p[3].0, p[3].1);
+                    out.sink_curve_to(p[4].0, p[4].1, p[5].0, p[5].1, p[6].0, p[6].1);
                     self.x = p[6].0;
                     self.y = p[6].1;
                 }
@@ -297,7 +364,15 @@ impl<'a> Interp<'a> {
 
     /// seac: compose an accented glyph from base `bchar` + accent `achar`, both
     /// referenced by StandardEncoding code.
-    fn seac(&mut self, out: &mut ContourBuilder, asb: f64, adx: f64, ady: f64, bchar: i32, achar: i32) {
+    fn seac<S: Type1Sink>(
+        &mut self,
+        out: &mut S,
+        asb: f64,
+        adx: f64,
+        ady: f64,
+        bchar: i32,
+        achar: i32,
+    ) {
         let bname = std_name(bchar);
         let aname = std_name(achar);
         if let Some(name) = bname {
@@ -308,41 +383,39 @@ impl<'a> Interp<'a> {
                     x: 0.0,
                     y: 0.0,
                     sbx: 0.0,
+                    width: None,
                     flex_pts: Vec::new(),
                     in_flex: false,
                     subrs: self.subrs,
                     glyphs: self.glyphs,
                     depth: self.depth,
+                    steps: self.steps,
                 };
                 sub.exec(&cs, out);
+                self.steps = sub.steps;
             }
         }
         if let Some(name) = aname {
             if let Some(cs) = self.glyphs.get(name).cloned() {
-                // The accent's own `hsbw` resets the current point to its side
-                // bearing, so seeding x/y here cannot place it. Interpret the
-                // accent at its natural origin, then translate the finished
-                // contours by `sbx + adx - asb` / `ady`: per TN #5015 `asb` is the
-                // accent's own side bearing, which its `hsbw` re-applies, so it
-                // must be subtracted out.
                 let dx = self.sbx + adx - asb;
-                let mut acc = ContourBuilder::new();
+                let mut acc = out.new_sub();
                 let mut sub = Interp {
                     stack: Vec::new(),
                     ps_stack: Vec::new(),
                     x: 0.0,
                     y: 0.0,
                     sbx: 0.0,
+                    width: None,
                     flex_pts: Vec::new(),
                     in_flex: false,
                     subrs: self.subrs,
                     glyphs: self.glyphs,
                     depth: self.depth,
+                    steps: self.steps,
                 };
                 sub.exec(&cs, &mut acc);
-                for c in acc.finish() {
-                    out.add_contour(c.into_iter().map(|(px, py)| (px + dx, py + ady)).collect());
-                }
+                self.steps = sub.steps;
+                out.add_translated(acc, dx, ady);
             }
         }
     }
@@ -355,31 +428,9 @@ fn std_name(code: i32) -> Option<&'static str> {
     STANDARD_ENCODING.iter().find(|(c, _)| *c as i32 == code).map(|(_, n)| *n)
 }
 
-pub(crate) fn parse(data: &[u8]) -> Option<Type1Font> {
-    // The cleartext portion precedes `eexec`.
-    let clear_end = find(data, b"eexec").unwrap_or(data.len());
-    let cleartext = &data[..clear_end];
-    let encoding = parse_encoding(cleartext);
-    let font_matrix = parse_font_matrix(cleartext);
-
-    let dec = extract_eexec(data)?;
-    let (subrs, raw_glyphs) = parse_private(&dec);
-    if raw_glyphs.is_empty() {
-        return None;
-    }
-
-    let mut glyphs = HashMap::with_capacity(raw_glyphs.len());
-    for (name, cs) in &raw_glyphs {
-        let mut cb = ContourBuilder::new();
-        run_charstring(cs, &subrs, &raw_glyphs, &mut cb);
-        glyphs.insert(name.clone(), cb.finish());
-    }
-
-    Some(Type1Font { glyphs, encoding, font_matrix })
-}
-
 /// Adobe StandardEncoding: code -> glyph name (used for the `StandardEncoding`
 /// shorthand and seac accent composition). Covers the printable Latin range.
+#[rustfmt::skip]
 pub(crate) static STANDARD_ENCODING: &[(u8, &str)] = &[
     (32, "space"), (33, "exclam"), (34, "quotedbl"), (35, "numbersign"), (36, "dollar"),
     (37, "percent"), (38, "ampersand"), (39, "quoteright"), (40, "parenleft"), (41, "parenright"),

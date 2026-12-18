@@ -62,8 +62,21 @@ fn downscale_rgba(data: &[u8], w: u32, h: u32, max_dim: u32, smooth: bool) -> Op
 /// Decode an image XObject to [`ImageData`], downscaling oversized decoded
 /// rasters (format 0) so a single image cannot blow the device bitmap budget.
 /// JPEG passthrough (format 1) is left untouched; Kotlin subsamples it on decode.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn extract_image(doc: &Document, stream: &lopdf::Stream, fill_argb: u32, cs_resources: &HashMap<Vec<u8>, ObjectId>) -> Option<ImageData> {
-    let mut img = extract_image_inner(doc, stream, fill_argb, cs_resources)?;
+    extract_image_with_resources(doc, stream, fill_argb, None, cs_resources)
+}
+
+/// As [`extract_image`], also accepting the page/form `/Resources` dictionary so
+/// named `/ColorSpace` entries stored as direct arrays resolve on Image XObjects.
+pub(crate) fn extract_image_with_resources(
+    doc: &Document,
+    stream: &lopdf::Stream,
+    fill_argb: u32,
+    resources: Option<&lopdf::Dictionary>,
+    cs_resources: &HashMap<Vec<u8>, ObjectId>,
+) -> Option<ImageData> {
+    let mut img = extract_image_inner_res(doc, stream, fill_argb, resources, cs_resources)?;
     if img.format == 0 {
         let bilevel = is_bilevel(doc, &stream.dict);
         if let Some((nw, nh, ndata)) =
@@ -75,6 +88,16 @@ pub(crate) fn extract_image(doc: &Document, stream: &lopdf::Stream, fill_argb: u
         }
     }
     Some(img)
+}
+
+#[allow(dead_code)]
+fn extract_image_inner(
+    doc: &Document,
+    stream: &lopdf::Stream,
+    fill_argb: u32,
+    cs_resources: &HashMap<Vec<u8>, ObjectId>,
+) -> Option<ImageData> {
+    extract_image_inner_res(doc, stream, fill_argb, None, cs_resources)
 }
 
 /// Whether the renderer should SMOOTH this image when it MAGNIFIES it.

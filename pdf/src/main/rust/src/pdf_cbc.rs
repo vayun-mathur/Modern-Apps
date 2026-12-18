@@ -18,6 +18,7 @@ pub enum CbcError {
     IvLen(usize),
     NotBlockAligned(usize),
     TooShort(usize),
+    #[cfg_attr(not(test), allow(dead_code))]
     BadPadding,
 }
 
@@ -138,6 +139,7 @@ pub fn cbc_enc(key: &[u8], iv: &[u8; BLOCK], data: &[u8]) -> Result<Vec<u8>, Cbc
     Ok(res)
 }
 
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn cbc_dec(key: &[u8], data: &[u8]) -> Result<Vec<u8>, CbcError> {
     if data.len() < BLOCK {
         return Err(CbcError::TooShort(data.len()));
@@ -157,6 +159,33 @@ pub fn cbc_dec(key: &[u8], data: &[u8]) -> Result<Vec<u8>, CbcError> {
         }
     }
     out.truncate(out.len() - pad);
+    Ok(out)
+}
+
+/// Lenient AES-CBC decrypt matching pdf.js (`crypto.js:433-443`): strips valid
+/// PKCS#7 padding, and on invalid padding keeps the decrypted blocks intact
+/// (`psLen = 0`) instead of discarding the object. Also tolerates trailing
+/// unaligned bytes after complete 16-byte blocks.
+pub fn cbc_dec_lenient(key: &[u8], data: &[u8]) -> Result<Vec<u8>, CbcError> {
+    if data.len() < BLOCK {
+        return Err(CbcError::TooShort(data.len()));
+    }
+    let (iv, ct) = data.split_at(BLOCK);
+    let aligned = ct.len() - (ct.len() % BLOCK);
+    if aligned == 0 {
+        return Ok(Vec::new());
+    }
+    let mut out = decrypt_any(key, iv_block(iv)?, &ct[..aligned])?;
+    if out.is_empty() {
+        return Ok(out);
+    }
+    let pad = out[out.len() - 1] as usize;
+    if (1..=BLOCK).contains(&pad)
+        && pad <= out.len()
+        && out[out.len() - pad..].iter().all(|&b| b as usize == pad)
+    {
+        out.truncate(out.len() - pad);
+    }
     Ok(out)
 }
 

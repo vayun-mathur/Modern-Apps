@@ -1,6 +1,5 @@
-/// Bradford chromatic adaptation of an XYZ triple from `src_white` to the D65
-/// white used by the sRGB matrix. Used for CalRGB/CalGray with non-D65 whites.
-fn adapt_to_d65(x: f64, y: f64, z: f64, src_white: [f64; 3]) -> (f64, f64, f64) {
+/// Bradford chromatic adaptation of an XYZ triple from `src_white` to `dst_white`.
+fn adapt_xyz(x: f64, y: f64, z: f64, src_white: [f64; 3], dst_white: [f64; 3]) -> (f64, f64, f64) {
     const B: [[f64; 3]; 3] = [
         [0.8951, 0.2664, -0.1614],
         [-0.7502, 1.7135, 0.0367],
@@ -18,9 +17,8 @@ fn adapt_to_d65(x: f64, y: f64, z: f64, src_white: [f64; 3]) -> (f64, f64, f64) 
             m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2],
         ]
     };
-    let d65 = [0.95047, 1.0, 1.08883];
     let s = mul(&B, src_white);
-    let d = mul(&B, d65);
+    let d = mul(&B, dst_white);
     let lms = mul(&B, [x, y, z]);
     let scaled = [
         lms[0] * d[0] / s[0].abs().max(1e-9),
@@ -29,6 +27,45 @@ fn adapt_to_d65(x: f64, y: f64, z: f64, src_white: [f64; 3]) -> (f64, f64, f64) 
     ];
     let out = mul(&BINV, scaled);
     (out[0], out[1], out[2])
+}
+
+/// Bradford chromatic adaptation of an XYZ triple from `src_white` to the D65
+/// white used by the sRGB matrix. Used for CalRGB/CalGray/Lab/ICC with non-D65 whites.
+fn adapt_to_d65(x: f64, y: f64, z: f64, src_white: [f64; 3]) -> (f64, f64, f64) {
+    adapt_xyz(x, y, z, src_white, [0.95047, 1.0, 1.08883])
+}
+
+/// Adobe Black Point Compensation helper (`colorspace.js:986-1034`).
+fn cal_decode_l(l: f64) -> f64 {
+    if l < 0.0 {
+        return -cal_decode_l(-l);
+    }
+    const DECODE_L_CONST: f64 = (24.0 / 116.0) * (24.0 / 116.0) * (24.0 / 116.0) / 8.0;
+    if l > 8.0 {
+        ((l + 16.0) / 116.0).powi(3)
+    } else {
+        l * DECODE_L_CONST
+    }
+}
+
+fn compensate_black_point(xyz_flat: (f64, f64, f64), black: [f64; 3]) -> (f64, f64, f64) {
+    if black[0] == 0.0 && black[1] == 0.0 && black[2] == 0.0 {
+        return xyz_flat;
+    }
+    let scale = |src_b: f64| -> (f64, f64) {
+        let s = cal_decode_l(src_b);
+        let denom = 1.0 - s;
+        if denom.abs() < 1e-9 {
+            (1.0, 0.0)
+        } else {
+            let sc = 1.0 / denom;
+            (sc, 1.0 - sc)
+        }
+    };
+    let (sx, ox) = scale(black[0]);
+    let (sy, oy) = scale(black[1]);
+    let (sz, oz) = scale(black[2]);
+    (xyz_flat.0 * sx + ox, xyz_flat.1 * sy + oy, xyz_flat.2 * sz + oz)
 }
 
 pub(crate) fn eval_cs_to_rgb(_doc: &Document, kind: &CsKind, comps: &[f64], _cs_resources: &HashMap<Vec<u8>, ObjectId>) -> Option<u32> {
@@ -70,101 +107,44 @@ pub(crate) fn eval_cs_to_rgb(_doc: &Document, kind: &CsKind, comps: &[f64], _cs_
             let xr = if fx3 > eps { fx3 } else { (fx - 16.0/116.0)/7.787 };
             let yr = if l > kappa*eps { fy3 } else { l/kappa };
             let zr = if fz3 > eps { fz3 } else { (fz - 16.0/116.0)/7.787 };
-            let wx = white[0];
-            let wy = white[1];
-            let wz = white[2];
-            let mut x = xr * wx;
-            let mut y = yr * wy;
-            let mut z = zr * wz;
-            // Bradford D50->D65 adaptation (approximate)
-            // Src WP approx D50 [0.96422,1.0,0.82521] is already `white` per spec; dest D65 0.95047,1.0,1.08883
-            // Using fixed Bradford matrices for XYZ D50->D65 to improve sRGB fidelity.
-            const BRAD: [[f64;3];3] = [
-                [ 0.8951,  0.2664, -0.1614],
-                [-0.7502,  1.7135,  0.0367],
-                [ 0.0389, -0.0685,  1.0296],
-            ];
-            const BRAD_INV: [[f64;3];3] = [
-                [ 0.9869929, -0.1470543,  0.1599627],
-                [ 0.4323053,  0.5183603,  0.0492912],
-                [-0.0085287,  0.0400428,  0.9684867],
-            ];
-            // CIE reference white point of the DESTINATION. The Lab source white is the
-            // space's own /WhitePoint (`white`) per §8.6.5.4, not a fixed D50, which is
-            // why only the D65 trio is needed here.
-            const LMS_D65_X: f64 = 0.95047;
-            const LMS_D65_Y: f64 = 1.0;
-            const LMS_D65_Z: f64 = 1.08883;
-            // LMS = BRAD * XYZ
-            let lms_src = [
-                BRAD[0][0]*x + BRAD[0][1]*y + BRAD[0][2]*z,
-                BRAD[1][0]*x + BRAD[1][1]*y + BRAD[1][2]*z,
-                BRAD[2][0]*x + BRAD[2][1]*y + BRAD[2][2]*z,
-            ];
-            // White in LMS
-            let src_wp_lms = [
-                BRAD[0][0]*wx + BRAD[0][1]*wy + BRAD[0][2]*wz,
-                BRAD[1][0]*wx + BRAD[1][1]*wy + BRAD[1][2]*wz,
-                BRAD[2][0]*wx + BRAD[2][1]*wy + BRAD[2][2]*wz,
-            ];
-            let dst_wp_lms = [
-                BRAD[0][0]*LMS_D65_X + BRAD[0][1]*LMS_D65_Y + BRAD[0][2]*LMS_D65_Z,
-                BRAD[1][0]*LMS_D65_X + BRAD[1][1]*LMS_D65_Y + BRAD[1][2]*LMS_D65_Z,
-                BRAD[2][0]*LMS_D65_X + BRAD[2][1]*LMS_D65_Y + BRAD[2][2]*LMS_D65_Z,
-            ];
-            let scale = [
-                if src_wp_lms[0].abs() > 1e-9 { dst_wp_lms[0]/src_wp_lms[0] } else { 1.0 },
-                if src_wp_lms[1].abs() > 1e-9 { dst_wp_lms[1]/src_wp_lms[1] } else { 1.0 },
-                if src_wp_lms[2].abs() > 1e-9 { dst_wp_lms[2]/src_wp_lms[2] } else { 1.0 },
-            ];
-            let lms_ad = [lms_src[0]*scale[0], lms_src[1]*scale[1], lms_src[2]*scale[2]];
-            x = BRAD_INV[0][0]*lms_ad[0] + BRAD_INV[0][1]*lms_ad[1] + BRAD_INV[0][2]*lms_ad[2];
-            y = BRAD_INV[1][0]*lms_ad[0] + BRAD_INV[1][1]*lms_ad[1] + BRAD_INV[1][2]*lms_ad[2];
-            z = BRAD_INV[2][0]*lms_ad[0] + BRAD_INV[2][1]*lms_ad[1] + BRAD_INV[2][2]*lms_ad[2];
-            // XYZ D65 -> linear sRGB
-            let r_lin =  3.2406 * x -1.5372 * y -0.4986 * z;
-            let g_lin = -0.9689 * x +1.8758 * y +0.0415 * z;
-            let b_lin =  0.0557 * x -0.2040 * y +1.0570 * z;
-            let gamma = |u: f64| -> f64 {
-                let u = u.clamp(0.0,1.0);
-                if u <= 0.0031308 { 12.92*u } else { 1.055 * u.powf(1.0/2.4) -0.055 }
-            };
-            Some(rgb_to_argb(gamma(r_lin), gamma(g_lin), gamma(b_lin)))
+            let x = xr * white[0];
+            let y = yr * white[1];
+            let z = zr * white[2];
+            Some(xyz_to_srgb_argb(x, y, z, *white))
         }
-        CsKind::CalRGB { white, gamma, matrix } => {
-            // CalRGB: A^GammaR, B^GammaG, C^GammaB -> XYZ via Matrix, then adapt
-            // from the space's /WhitePoint to D65 before XYZ -> sRGB (PDF 8.6.5.3).
+        CsKind::CalRGB { white, black, gamma, matrix } => {
+            // CalRGB: A^GammaR, B^GammaG, C^GammaB -> XYZ via Matrix, then
+            // optional Adobe Black Point Compensation + Bradford adaptation to D65 (PDF 8.6.5.3).
             let a = comps.first().copied().unwrap_or(0.0).clamp(0.0,1.0).powf(gamma[0].clamp(0.1,10.0));
             let b = comps.get(1).copied().unwrap_or(0.0).clamp(0.0,1.0).powf(gamma[1].clamp(0.1,10.0));
             let c = comps.get(2).copied().unwrap_or(0.0).clamp(0.0,1.0).powf(gamma[2].clamp(0.1,10.0));
             let x = matrix[0][0]*a + matrix[0][1]*b + matrix[0][2]*c;
             let y = matrix[1][0]*a + matrix[1][1]*b + matrix[1][2]*c;
             let z = matrix[2][0]*a + matrix[2][1]*b + matrix[2][2]*c;
-            let (x, y, z) = adapt_to_d65(x, y, z, *white);
-            let r_lin =  3.2406 * x -1.5372 * y -0.4986 * z;
-            let g_lin = -0.9689 * x +1.8758 * y +0.0415 * z;
-            let b_lin =  0.0557 * x -0.2040 * y +1.0570 * z;
-            let gamma_corr = |u: f64| -> f64 {
-                let u = u.clamp(0.0,1.0);
-                if u <= 0.0031308 { 12.92*u } else { 1.055 * u.powf(1.0/2.4) -0.055 }
-            };
-            Some(rgb_to_argb(gamma_corr(r_lin), gamma_corr(g_lin), gamma_corr(b_lin)))
+            if black[0] != 0.0 || black[1] != 0.0 || black[2] != 0.0 {
+                let xyz_flat = adapt_xyz(x, y, z, *white, [1.0, 1.0, 1.0]);
+                let xyz_bp = compensate_black_point(xyz_flat, *black);
+                Some(xyz_to_srgb_argb(xyz_bp.0, xyz_bp.1, xyz_bp.2, [1.0, 1.0, 1.0]))
+            } else {
+                Some(xyz_to_srgb_argb(x, y, z, *white))
+            }
         }
         CsKind::CalGray { gamma, white, .. } => {
             let g = comps.first().copied().unwrap_or(0.0).clamp(0.0,1.0);
             let a = g.powf(gamma.clamp(0.1,10.0));
             // Scale the whitepoint by the gray value, then adapt to D65.
-            let (x, y, z) = adapt_to_d65(white[0]*a, white[1]*a, white[2]*a, *white);
-            let r_lin =  3.2406 * x -1.5372 * y -0.4986 * z;
-            let g_lin = -0.9689 * x +1.8758 * y +0.0415 * z;
-            let b_lin =  0.0557 * x -0.2040 * y +1.0570 * z;
-            let gamma_corr = |u: f64| {
-                let u = u.clamp(0.0,1.0);
-                if u <= 0.0031308 { 12.92*u } else { 1.055 * u.powf(1.0/2.4) -0.055 }
-            };
-            Some(rgb_to_argb(gamma_corr(r_lin), gamma_corr(g_lin), gamma_corr(b_lin)))
+            Some(xyz_to_srgb_argb(white[0]*a, white[1]*a, white[2]*a, *white))
         }
-        CsKind::ICCBased { n, alt } => {
+        CsKind::ICCBased { n, alt, icc } => {
+            // A real ICC transform beats the alternate: the alternate is a
+            // device-space approximation, and treating the profile's
+            // components as raw sRGB/CMYK (the old fallback) shifts every
+            // colour the profile was embedded to correct.
+            if let Some(transform) = icc {
+                if let Some(rgb) = transform.to_argb(comps) {
+                    return Some(rgb);
+                }
+            }
             // Use alt if present — already handles Separation/DeviceN alt may be device (fast path)
             if let Some(alt_kind) = alt {
                 if let Some(rgb) = eval_cs_to_rgb(_doc, alt_kind, comps, _cs_resources) {
@@ -188,22 +168,25 @@ pub(crate) fn eval_cs_to_rgb(_doc: &Document, kind: &CsKind, comps: &[f64], _cs_
             }
         }
         CsKind::Indexed { base, lookup, base_ncomp, hival } => {
-            let idx = (comps.first().copied().unwrap_or(0.0) as usize).clamp(0, *hival as usize);
-            let off = idx * *base_ncomp as usize;
-            if off + *base_ncomp as usize <= lookup.len() {
-                let slice = &lookup[off..off+*base_ncomp as usize];
-                // Each lookup byte 0..255 maps to the RANGE of the corresponding base
-                // component (PDF 8.6.6.3): [0,1] for device spaces, but [0,100]/Range
-                // for a Lab base — dividing by 255 unconditionally would darken Lab.
-                let ranges = cs_kind_default_decode(base);
-                let comps_f: Vec<f64> = slice.iter().enumerate().map(|(i, b)| {
-                    let (lo, hi) = ranges.get(i).copied().unwrap_or((0.0, 1.0));
-                    lo + (*b as f64 / 255.0) * (hi - lo)
-                }).collect();
-                eval_cs_to_rgb(_doc, base, &comps_f, _cs_resources)
+            // §8.6.6.3: round float index to nearest integer, clamp to 0..=hival,
+            // and zero-pad short lookup tables (matching pdf.js colorspace.js:471-521).
+            let raw = comps.first().copied().unwrap_or(0.0);
+            let idx = if raw.is_finite() {
+                raw.round().clamp(0.0, *hival as f64) as usize
             } else {
-                None
-            }
+                0
+            };
+            let bn = (*base_ncomp as usize).max(1);
+            let off = idx * bn;
+            let ranges = cs_kind_default_decode(base);
+            let comps_f: Vec<f64> = (0..bn)
+                .map(|i| {
+                    let b = lookup.get(off + i).copied().unwrap_or(0);
+                    let (lo, hi) = ranges.get(i).copied().unwrap_or((0.0, 1.0));
+                    lo + (b as f64 / 255.0) * (hi - lo)
+                })
+                .collect();
+            eval_cs_to_rgb(_doc, base, &comps_f, _cs_resources)
         }
         CsKind::Separation { name, alt, tint_fn } => {
             // The special colorant /None produces no marks (fully transparent).
@@ -271,12 +254,70 @@ pub(crate) fn eval_cs_to_rgb(_doc: &Document, kind: &CsKind, comps: &[f64], _cs_
 
 
 
-/// Resolve the page's (inherited) `/Resources` as an owned dictionary.
+/// Resolve and merge `/Resources` across the page and all `/Parent` ancestors
+/// (root-most ancestor first, so child entries win on collision; sub-dictionaries
+/// `/Font`, `/XObject`, `/ColorSpace`, `/ExtGState`, `/Pattern`, `/Shading`,
+/// `/Properties` are merged recursively). Matches pdf.js `Dict.merge`.
 pub(crate) fn resources_dict(doc: &Document, page_id: ObjectId) -> Option<lopdf::Dictionary> {
-    inherited(doc, page_id, b"Resources")
-        .and_then(|o| deref(doc, o))
-        .and_then(|o| o.as_dict().ok())
-        .cloned()
+    let mut chain: Vec<&lopdf::Dictionary> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut cur = Some(page_id);
+    while let Some(id) = cur {
+        if chain.len() >= 64 || !seen.insert(id) {
+            break;
+        }
+        let Ok(Object::Dictionary(d)) = doc.get_object(id) else {
+            break;
+        };
+        if let Some(res) = d
+            .get(b"Resources")
+            .ok()
+            .and_then(|o| deref(doc, o))
+            .and_then(|o| o.as_dict().ok())
+        {
+            chain.push(res);
+        }
+        cur = d.get(b"Parent").ok().and_then(|o| o.as_reference().ok());
+    }
+    if chain.is_empty() {
+        return None;
+    }
+    if chain.len() == 1 {
+        return Some(chain[0].clone());
+    }
+    const SUB_DICTS: &[&[u8]] = &[
+        b"Font",
+        b"XObject",
+        b"ColorSpace",
+        b"ExtGState",
+        b"Pattern",
+        b"Shading",
+        b"Properties",
+    ];
+    let mut merged = lopdf::Dictionary::new();
+    // Apply from root-most ancestor down to page so closer nodes override ancestors.
+    for res in chain.into_iter().rev() {
+        for (k, v) in res.iter() {
+            if SUB_DICTS.contains(&k.as_slice()) {
+                if let Some(child_sub) = deref(doc, v).and_then(|o| o.as_dict().ok()) {
+                    let mut combined = merged
+                        .get(k)
+                        .ok()
+                        .and_then(|o| deref(doc, o))
+                        .and_then(|o| o.as_dict().ok())
+                        .cloned()
+                        .unwrap_or_default();
+                    for (sk, sv) in child_sub.iter() {
+                        combined.set(sk.clone(), sv.clone());
+                    }
+                    merged.set(k.clone(), Object::Dictionary(combined));
+                    continue;
+                }
+            }
+            merged.set(k.clone(), v.clone());
+        }
+    }
+    Some(merged)
 }
 
 /// Collect the `/Filter` names of a stream (single name or array).
@@ -336,8 +377,8 @@ fn colorspace_info_at(
                         .get(1)
                         .and_then(|o| deref(doc, o))
                         .and_then(|o| match o {
-                            Object::Stream(s) => s.dict.get(b"N").ok().and_then(num),
-                            Object::Dictionary(d) => d.get(b"N").ok().and_then(num),
+                            Object::Stream(s) => s.dict.get(b"N").ok().and_then(|o| deref(doc, o)).and_then(num),
+                            Object::Dictionary(d) => d.get(b"N").ok().and_then(|o| deref(doc, o)).and_then(num),
                             _ => None,
                         })
                         .unwrap_or(1.0) as u8;
@@ -388,10 +429,7 @@ pub(crate) fn comps_to_rgb(comps: &[u8], n: u8) -> (u8, u8, u8) {
             let m = at(1) as f64 / 255.0;
             let y = at(2) as f64 / 255.0;
             let k = at(3) as f64 / 255.0;
-            let r = (1.0 - c) * (1.0 - k);
-            let g = (1.0 - m) * (1.0 - k);
-            let b = (1.0 - y) * (1.0 - k);
-            ((r * 255.0).round().clamp(0.0,255.0) as u8, (g * 255.0).round().clamp(0.0,255.0) as u8, (b * 255.0).round().clamp(0.0,255.0) as u8)
+            cmyk_to_rgb_u8(c, m, y, k)
         }
         _ => {
             // includes 1 and also maybe DeviceN fallback

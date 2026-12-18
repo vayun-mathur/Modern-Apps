@@ -53,6 +53,7 @@ internal class SafePdfViewerState(
     val redoStack = mutableStateListOf<EditAction>()
     var nonUndoDirty by mutableStateOf(false)
     var pageCount by mutableIntStateOf(0)
+    var pageLabels by mutableStateOf<List<String>>(emptyList())
     var pageMgrVersion by mutableIntStateOf(0)
     val pageVersions = mutableStateMapOf<Int, Int>()
     var selected by mutableStateOf<Pair<Int, Long>?>(null)

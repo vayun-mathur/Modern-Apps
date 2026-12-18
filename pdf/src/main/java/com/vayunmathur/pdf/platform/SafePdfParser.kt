@@ -11,46 +11,16 @@ import java.nio.ByteOrder
  * Decodes the compact little-endian primitive buffer produced by the native
  * renderer ([PdfNative.renderPage]) into a [SafePdfPage].
  *
- * Wire format v11 (must stay in sync with `pdf/src/main/rust/src/wire.rs`):
- * ```
- * header: u32 MAGIC=0x50444657, u32 VERSION (11 is the newest understood; Rust emits 11),
- *         f32 pageWidth, f32 pageHeight, u32 primitiveCount
- *  Legacy v1 fallback: header is f32 W,H,u32 count (no magic)
- *  v2..v10 fallbacks: same layout with fewer trailing fields for older cached pages
- * per primitive: u8 tag, then payload
- *   1 Text:   f32 x, f32 y, f32 size, u32 argb, u16 len, [utf8 bytes], u8 hasStroke,
- *      u32 strokeArgb, f32 strokeWidth, u8 renderMode (v4), u8 blend (v5), f32 advance (v7),
- *      u8 fontFlags (v8 bold italic), f32 hScale (v8)
- *   2 Fill:   u32 argb, u8 evenOdd, u16 nContours, [u16 nPts, [f32 x,y]...]... (v6), u8 blend (v5)
- *   3 Stroke: u32 argb, f32 width, u8 nDash, [f32 dash]..., f32 phase, u8 cap, u8 join,
- *      f32 miter, u16 nPts, [f32 x, y]..., u8 blend (v5)
- *   4 Image:  6*f32 ctm, u32 w, u32 h, u8 format, f32 alpha (v9), u8 blend (v10),
- *      u8 interpolate (v11), u32 len, [bytes]
- *   5 ClipPush: u8 evenOdd, u16 nPts, [f32 x,y]..., u16 nPathOps, [...] (v4)
- *   6 ClipPop: empty
- *   7 GroupPush: u8 isolated, u8 knockout, f32 alpha, u8 blend
- *   8 GroupPop: empty
- *   9 TextClipApply: empty (v4)
- *   10 SoftMaskPush: u8 maskType (0 alpha, 1 lum) (v5)
- *   11 SoftMaskContent: empty (v5)
- *   12 SoftMaskPop: empty (v5)
- *   13 SoftMaskTransfer: 256 * u8 LUT over the mask value (v11) — the /TR of the immediately
- *      preceding SoftMaskPush. Handled regardless of the declared wire version, so Rust may
- *      start emitting it without a version bump and an older stream that never contains it is
- *      unaffected.
- *   14 ImageTiled: 6*f32 ctm, u32 w, u32 h, f32 xstep, f32 ystep, i32 i0, i32 j0, u32 nx,
- *      u32 ny, f32 alpha, u8 blend, u32 len, [RGBA8888 bytes] — one repeating cell for a
- *      tiling pattern. No format byte; the payload is always raw RGBA8888. Tag-gated, so an
- *      absent emitter is a no-op.
- * ```
- * Pure function -> unit-testable. v9 adds per-image alpha, v10 per-image blend mode, v11 the
- * per-image /Interpolate flag. Rust emits v11 with that byte — see the note on
- * WIRE_VERSION in wire.rs.
+ * Wire format v14 (must stay in sync with `pdf/src/main/rust/src/wire.rs`):
+ * header: u32 MAGIC=0x50444657, u32 VERSION (14), f32 pageWidth, f32 pageHeight,
+ *         u32 primitiveCount, u8 truncated (v12). Legacy v1..v13 fallbacks kept.
+ * tags: 1 Text, 2 Fill, 3 Stroke, 4 Image, 5 ClipPush, 6 ClipPop, 7 GroupPush,
+ *       8 GroupPop, 9 TextClipApply, 10 SoftMaskPush, 11 SoftMaskContent,
+ *       12 SoftMaskPop, 13 SoftMaskTransfer, 14 ImageTiled,
+ *       15 FillPath (v14 true Bezier), 16 StrokePath (v14 true Bezier).
  *
  * Robustness contract: a single malformed or over-sized primitive must never discard the
- * page. [parse] returns whatever decoded cleanly, because the caller
- * ([SafePdfDocument.renderPage]) can only turn a thrown exception into a null page, which
- * the UI shows as an indefinite loading spinner.
+ * page; [parse] returns whatever decoded cleanly.
  */
 object SafePdfParser {
 
@@ -70,6 +40,8 @@ object SafePdfParser {
     internal const val TAG_SMASK_POP = 12
     internal const val TAG_SMASK_TRANSFER = 13
     internal const val TAG_IMAGE_TILED = 14
+    internal const val TAG_FILL_PATH = 15
+    internal const val TAG_STROKE_PATH = 16
 
     internal const val PATHOP_MOVE = 0
     internal const val PATHOP_LINE = 1
@@ -89,7 +61,7 @@ object SafePdfParser {
      * declarations straight out of this file to assert that, so keep each of them on one
      * line in exactly the form `const val WIRE_VERSION: Int = <n>` / `= 0x<hex>`.
      */
-    const val WIRE_VERSION: Int = 11
+    const val WIRE_VERSION: Int = 14
     internal const val WIRE_VERSION_V2 = 2
     internal const val WIRE_VERSION_V4 = 4
     internal const val WIRE_VERSION_V5 = 5
@@ -99,6 +71,10 @@ object SafePdfParser {
     internal const val WIRE_VERSION_V9 = 9
     internal const val WIRE_VERSION_V10 = 10
     internal const val WIRE_VERSION_V11 = 11
+    internal const val WIRE_VERSION_V12 = 12
+    internal const val WIRE_VERSION_V13 = 13
+    internal const val WIRE_VERSION_V14 = 14
+    internal const val MAX_PATH_OPS = 2_000_000
     /**
      * Upper bound on primitives decoded from one page — a BACKSTOP against a corrupt count
      * field, not a truncation policy. Over the bound we clamp and render a partial page,
@@ -190,10 +166,12 @@ object SafePdfParser {
             if (e > maxErr) maxErr = e
         }
         val affine = maxErr <= TRANSFER_FIT_TOLERANCE
-        if (!affine) {
-            Log.status(TAG, "soft-mask /TR is not affine (max err $maxErr), leaving mask untransformed")
-        }
-        return PdfPrimitive.SoftMaskTransfer(gain.toFloat(), bias.toFloat(), affine)
+        return PdfPrimitive.SoftMaskTransfer(
+            gain = gain.toFloat(),
+            bias = bias.toFloat(),
+            affine = affine,
+            lut = if (affine) null else lut.copyOf(),
+        )
     }
 
     /**
@@ -254,7 +232,7 @@ object SafePdfParser {
         }
 
         trimDanglingSoftMask(primitives, decoder)
-        return SafePdfPage(width, height, primitives)
+        return SafePdfPage(width, height, primitives, truncated = header.truncated)
     }
 
     private class PageHeader(
@@ -262,6 +240,7 @@ object SafePdfParser {
         val rawWidth: Float,
         val rawHeight: Float,
         val rawCount: Int,
+        val truncated: Boolean = false,
     )
 
     private fun readPrimitiveGuarded(
@@ -305,7 +284,14 @@ object SafePdfParser {
             if (buf.remaining() < FULL_HEADER_TAIL_BYTES) {
                 throw IllegalArgumentException("v2/v3 header truncated")
             }
-            return PageHeader(buf.int, buf.float, buf.float, buf.int)
+            val version = buf.int
+            val header = PageHeader(version, buf.float, buf.float, buf.int)
+            // v12 appends a truncated-page flag to the header.
+            return if (version >= WIRE_VERSION_V12 && buf.hasRemaining()) {
+                PageHeader(version, header.rawWidth, header.rawHeight, header.rawCount, buf.get().toInt() != 0)
+            } else {
+                header
+            }
         }
         // v1 legacy: firstInt was actually width bits, reinterpret
         return PageHeader(
@@ -387,10 +373,11 @@ object SafePdfParser {
     private const val CUBIC_BYTES = 24
     private const val HEADER_MIN_BYTES = 12
     private const val FULL_HEADER_TAIL_BYTES = 16
-    private const val MAX_PAGE_DIM = 20000f
+    private const val MAX_PAGE_DIM = 1000000f
     private const val DEFAULT_PAGE_WIDTH = 612f
     private const val DEFAULT_PAGE_HEIGHT = 792f
     private const val PRIMITIVE_LIST_HINT = 4096
+    private const val PATH_OPS_HINT = 1024
 
     /** Decode the annotation listing buffer from `listAnnotations`. Implemented in [SafePdfListings]. */
     fun parseAnnotations(bytes: ByteArray): List<SafeAnnotation> =
@@ -425,6 +412,37 @@ object SafePdfParser {
             points.add(Offset(x, y))
         }
         return points
+    }
+
+    /** Decode a v14 Bezier path-ops section with strict u32 bounds (no u16 truncation). */
+    internal fun readPathOpsU32(buf: ByteBuffer): List<PathOp> {
+        if (buf.remaining() < 4) throw IllegalArgumentException("PathOp count truncated")
+        val n = buf.int
+        if (n < 0 || n > MAX_PATH_OPS) throw IllegalArgumentException("PathOp count out of bounds: $n")
+        if (buf.remaining() < n) throw IllegalArgumentException("PathOps truncated: need $n bytes")
+        val ops = ArrayList<PathOp>(n.coerceAtMost(PATH_OPS_HINT))
+        repeat(n) { readOnePathOpStrict(buf, ops) }
+        return ops
+    }
+
+    private fun readOnePathOpStrict(buf: ByteBuffer, ops: MutableList<PathOp>) {
+        if (!buf.hasRemaining()) throw IllegalArgumentException("PathOp kind truncated")
+        when (val kind = buf.get().toInt() and BYTE_MASK) {
+            PATHOP_MOVE -> {
+                if (buf.remaining() < POINT_BYTES) throw IllegalArgumentException("PathOp.Move truncated")
+                ops.add(PathOp.Move(buf.float, buf.float))
+            }
+            PATHOP_LINE -> {
+                if (buf.remaining() < POINT_BYTES) throw IllegalArgumentException("PathOp.Line truncated")
+                ops.add(PathOp.Line(buf.float, buf.float))
+            }
+            PATHOP_CUBIC -> {
+                if (buf.remaining() < CUBIC_BYTES) throw IllegalArgumentException("PathOp.Cubic truncated")
+                ops.add(PathOp.Cubic(buf.float, buf.float, buf.float, buf.float, buf.float, buf.float))
+            }
+            PATHOP_CLOSE -> ops.add(PathOp.Close)
+            else -> throw IllegalArgumentException("Unknown PathOp kind $kind")
+        }
     }
 
     /** Decode the v4 bezier-retentive clip path-ops section. */

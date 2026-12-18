@@ -58,18 +58,24 @@ internal fun SafePdfDrawContext.applyTextClip() {
 }
 
 internal fun SafePdfDrawContext.applyGroupPush(prim: PdfPrimitive.GroupPush) {
-    // Transparency group with alpha + blend, composited via an offscreen layer.
-    //
-    // KNOWN LIMITATION: neither /I (isolated) nor /K (knockout) is honoured.
-    // Canvas.saveLayer always yields an isolated, non-knockout layer. A
-    // non-isolated group would have to see the existing backdrop inside the
-    // layer so its blend mode composites against it (PDF 32000-1 11.4.5), and a
-    // knockout group needs each element composited against the group's initial
-    // backdrop rather than the running result (11.4.6). Neither is expressible
-    // with Canvas layers, so both are approximated as isolated non-knockout.
+    // Transparency group compositing (PDF 32000-1 §11.4.5 / §11.4.6):
+    // 1. Non-isolated, non-knockout, opaque, Normal-blend groups draw INLINE
+    //    onto the parent canvas (matching pdf.js `canvas.js:3404-3432`) so inner
+    //    blend modes (`Multiply`/`Screen`/etc.) inherit the real backdrop.
+    // 2. Isolated knockout groups (`isolated = true, knockout = true`) open an
+    //    isolated `saveLayer` and punch out each element's shape with `DST_OUT`
+    //    before painting so overlapping translucent shapes do not double-darken.
+    // 3. SKIA BOUNDARY: Android hardware-accelerated `Canvas` display lists do
+    //    not expose readable backdrop pixels inside `saveLayer`, so non-isolated
+    //    groups with `alpha < 1`, non-Normal group blend, or non-isolated
+    //    knockout still isolate via `saveLayer(boundedLayerRect(), groupPaint)`.
     val alpha = prim.alpha.coerceIn(0f, 1f)
     val blend = prim.blend
-    val layered = if (groupSaveCount >= MAX_GROUP_LAYER_DEPTH) {
+    val drawInlineNonIsolated =
+        !prim.isolated && !prim.knockout && !inKnockoutGroup && alpha >= 0.999f && blend == BlendMode.Normal
+    val layered = if (drawInlineNonIsolated) {
+        false
+    } else if (groupSaveCount >= MAX_GROUP_LAYER_DEPTH) {
         Log.status("SafePdfViewer", "group layer depth cap reached, drawing inline")
         false
     } else {
@@ -79,32 +85,30 @@ internal fun SafePdfDrawContext.applyGroupPush(prim: PdfPrimitive.GroupPush) {
             if (blend != BlendMode.Normal) {
                 groupPaint.blendMode = blend.toAndroid()
             }
-            nativeCanvas.saveLayer(null, groupPaint)
+            nativeCanvas.saveLayer(boundedLayerRect(), groupPaint)
         }.onFailure {
             Log.status("SafePdfViewer", "GroupPush saveLayer failed", it)
         }.isSuccess
     }
-    // Account a level either way, so the matching GroupPop restores this push
-    // and never a sibling clip's save.
     if (!layered) nativeCanvas.save()
     groupSaveCount++
+    knockoutStack.addLast(layered && prim.isolated && prim.knockout)
 }
 
 internal fun SafePdfDrawContext.applyGroupPop() {
     if (groupSaveCount > 0) {
         nativeCanvas.restore()
         groupSaveCount--
+        knockoutStack.removeLastOrNull()
     }
 }
 
 internal fun SafePdfDrawContext.applySoftMaskPush(prim: PdfPrimitive.SoftMaskPush) {
-    // A soft-mask layer is an offscreen buffer, exactly like a transparency-group
-    // layer, so it takes the same depth cap. Over the cap — or if the allocation
-    // fails — fall back to a plain save so the matching pop still balances, and
-    // record that the mask itself has to be discarded rather than painted.
+    // A soft-mask layer is an offscreen buffer bounded to the visible clip rect
+    // (`interp` #8), taking the same depth cap as transparency groups.
     val frame = SoftMaskFrame(prim.maskType)
     val layered = softMaskStack.size < MAX_GROUP_LAYER_DEPTH &&
-        runCatching { nativeCanvas.saveLayer(null, null) }.onFailure {
+        runCatching { nativeCanvas.saveLayer(boundedLayerRect(), null) }.onFailure {
             Log.status("SafePdfViewer", "SoftMaskPush saveLayer failed", it)
         }.isSuccess
     if (!layered) {
@@ -116,32 +120,36 @@ internal fun SafePdfDrawContext.applySoftMaskPush(prim: PdfPrimitive.SoftMaskPus
 }
 
 internal fun SafePdfDrawContext.applySoftMaskTransfer(prim: PdfPrimitive.SoftMaskTransfer) {
-    // §11.6.5.2: the mask value passes through /TR. Folded into the matrix that
-    // already turns the mask into alpha (see SoftMaskContent), so it is free.
-    if (prim.affine) {
-        softMaskStack.lastOrNull()?.let { it.trGain = prim.gain; it.trBias = prim.bias }
+    // §11.6.5.2: affine /TR folds into the GPU ColorMatrix; non-linear /TR
+    // carries the exact 256-entry LUT applied over a bounded mask bitmap (`color` #7).
+    softMaskStack.lastOrNull()?.let { frame ->
+        if (prim.affine) {
+            frame.trGain = prim.gain
+            frame.trBias = prim.bias
+            frame.trLut = null
+        } else if (prim.lut != null && prim.lut.size == 256) {
+            frame.trLut = prim.lut
+        }
     }
 }
 
 internal fun SafePdfDrawContext.applySoftMaskContent() {
     val frame = softMaskStack.lastOrNull()
     if (frame != null && !frame.masked) {
-        // There is no content layer to mask into, so the mask primitives have
-        // nowhere to go. Clip them away — letting them paint would draw the mask
-        // itself on top of the page, which is worse than an unmasked group.
         nativeCanvas.save()
         nativeCanvas.clipRect(0f, 0f, 0f, 0f)
         frame.levels++
     } else if (frame != null) {
-        // The mask layer composites onto the content layer with
-        // DST_IN, so the content is kept only where the mask has alpha.
+        // The mask layer composites onto the content layer with DST_IN,
+        // bounded to the current clip/page rect (`interp` #8).
+        val layerBounds = boundedLayerRect()
         val maskPaint = android.graphics.Paint()
         maskPaint.blendMode = android.graphics.BlendMode.DST_IN
-        nativeCanvas.saveLayer(null, maskPaint)
+        nativeCanvas.saveLayer(layerBounds, maskPaint)
         frame.levels++
-        // Turn the mask into alpha as its layer composites down: Rec.709 luma for
-        // a luminosity mask, or the existing alpha, either way through /TR
-        // (gain·m + bias). An alpha mask with an identity /TR needs no layer.
+        // Turn the mask into alpha as its layer composites down: PDF/Rec.601 luma
+        // (0.30 / 0.59 / 0.11 per ISO 32000-1 §11.6.5.2 & §10.3.1, `color` #19),
+        // or the existing alpha, either way through affine /TR (`gain * m + bias`).
         val g = frame.trGain
         val bias = frame.trBias * 255f
         val lm = when {
@@ -150,7 +158,7 @@ internal fun SafePdfDrawContext.applySoftMaskContent() {
                     0f, 0f, 0f, 0f, 0f,
                     0f, 0f, 0f, 0f, 0f,
                     0f, 0f, 0f, 0f, 0f,
-                    g * 0.2126f, g * 0.7152f, g * 0.0722f, 0f, bias,
+                    g * 0.30f, g * 0.59f, g * 0.11f, 0f, bias,
                 )
             )
             g != 1f || bias != 0f -> android.graphics.ColorMatrix(
@@ -166,7 +174,7 @@ internal fun SafePdfDrawContext.applySoftMaskContent() {
         if (lm != null) {
             val lumaPaint = android.graphics.Paint()
             lumaPaint.colorFilter = android.graphics.ColorMatrixColorFilter(lm)
-            nativeCanvas.saveLayer(null, lumaPaint)
+            nativeCanvas.saveLayer(layerBounds, lumaPaint)
             frame.levels++
         }
     }

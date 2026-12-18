@@ -27,9 +27,35 @@ pub(crate) fn appearance_fit_matrix(rect: [f64; 4], bbox: [f64; 4], matrix: Mat)
     let ry1 = rect[1].max(rect[3]);
     let bw = tx1 - tx0;
     let bh = ty1 - ty0;
-    let sx = if bw.abs() > 1e-6 { (rx1 - rx0) / bw } else { 1.0 };
-    let sy = if bh.abs() > 1e-6 { (ry1 - ry0) / bh } else { 1.0 };
+    // Item 19 / pdf.js annotation.js:700-704: a degenerate /BBox resets to
+    // pure translation to the /Rect origin instead of subtracting tx0/ty0.
+    if bw.abs() <= 1e-6 || bh.abs() <= 1e-6 {
+        return [1.0, 0.0, 0.0, 1.0, rx0, ry0];
+    }
+    let sx = (rx1 - rx0) / bw;
+    let sy = (ry1 - ry0) / bh;
     [sx, 0.0, 0.0, sy, rx0 - sx * tx0, ry0 - sy * ty0]
+}
+
+/// Read a 6-element PDF transformation matrix, dereferencing both an indirect
+/// `/Matrix` array and any indirect numeric elements inside it (Item 14).
+pub(crate) fn read_matrix_deref(doc: &Document, obj: &Object) -> Option<Mat> {
+    let resolved = deref(doc, obj).unwrap_or(obj);
+    let Object::Array(arr) = resolved else {
+        return None;
+    };
+    if arr.len() != 6 {
+        return None;
+    }
+    let mut m = IDENTITY;
+    for (i, el) in arr.iter().enumerate() {
+        let v = deref(doc, el).or(Some(el)).and_then(num)?;
+        if !v.is_finite() {
+            return None;
+        }
+        m[i] = v;
+    }
+    Some(m)
 }
 
 /// The §12.5.5 appearance algorithm's matrix **AA** = `Matrix` × **A**: maps the
@@ -65,14 +91,30 @@ pub(crate) fn annot_visible_on_screen_with(
     let flags =
         dict.get(b"F").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(num).unwrap_or(0.0)
             as i64;
+    // Hidden (2) or NoView (32)
     if flags & 0b10 != 0 || flags & 0b10_0000 != 0 {
         return false;
     }
     if dict.get(b"OC").ok().map(|o| oc.object_hidden(doc, o)).unwrap_or(false) {
         return false;
     }
-    dict.get(b"Subtype").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(|o| o.as_name().ok())
-        != Some(b"Popup")
+    let subtype = dict
+        .get(b"Subtype")
+        .ok()
+        .and_then(|o| deref(doc, o).or(Some(o)))
+        .and_then(|o| o.as_name().ok());
+    if subtype == Some(b"Popup") {
+        return false;
+    }
+    // Item 13 (§12.5.3 Table 165): Invisible (bit 0 = 1) suppresses unknown
+    // annotation subtypes that have no appearance stream.
+    if flags & 1 != 0 && dict.get(b"AP").is_err() {
+        let is_known = subtype.is_some_and(|s| subtype_code(s) != 0);
+        if !is_known {
+            return false;
+        }
+    }
+    true
 }
 
 /// Render each visible page annotation's normal appearance (`/AP /N`) into
@@ -82,6 +124,27 @@ pub(crate) fn render_annotations(
     doc: &Document,
     page_id: ObjectId,
     base: &Mat,
+    prims: &mut Vec<Prim>,
+) {
+    render_annotations_mode(doc, page_id, base, false, prims);
+}
+
+/// Text-only annotation rendering for search indexing (Item 19): interprets
+/// annotation `/AP` and synthesized text without rasterizing images or shadings.
+pub(crate) fn render_annotations_text_only(
+    doc: &Document,
+    page_id: ObjectId,
+    base: &Mat,
+    prims: &mut Vec<Prim>,
+) {
+    render_annotations_mode(doc, page_id, base, true, prims);
+}
+
+fn render_annotations_mode(
+    doc: &Document,
+    page_id: ObjectId,
+    base: &Mat,
+    text_only: bool,
     prims: &mut Vec<Prim>,
 ) {
     let annots = match doc
@@ -95,6 +158,7 @@ pub(crate) fn render_annotations(
     };
 
     let oc = OcConfig::from_doc(doc);
+    let page_rot = page_rotation(doc, page_id);
     for a in annots.iter().take(MAX_ANNOTATIONS) {
         let dict = match deref(doc, a).and_then(|o| o.as_dict().ok()) {
             Some(d) => d,
@@ -103,12 +167,9 @@ pub(crate) fn render_annotations(
         if !annot_visible_on_screen_with(&oc, doc, dict) {
             continue;
         }
-        render_annotation(doc, dict, base, prims);
+        render_annotation_opts(doc, dict, base, page_rot, text_only, prims);
     }
     if annots.len() > MAX_ANNOTATIONS {
-        // Each annotation can emit an appearance stream's worth of primitives, so an
-        // /Annots array with a hostile number of entries is an unbounded amount of work
-        // even though the array itself is bounded by the file size.
         if cfg!(debug_assertions) {
             eprintln!(
                 "[pdf_render/annotations] page has {} annotations - only the first {} are rendered",
@@ -119,77 +180,74 @@ pub(crate) fn render_annotations(
     }
 }
 
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn render_annotation(
     doc: &Document,
     dict: &lopdf::Dictionary,
     base: &Mat,
     prims: &mut Vec<Prim>,
 ) {
-    let rect = match dict.get(b"Rect").ok().and_then(|o| read_rect(doc, o)) {
+    render_annotation_opts(doc, dict, base, rotation_from_base(base), false, prims);
+}
+
+fn render_annotation_opts(
+    doc: &Document,
+    dict: &lopdf::Dictionary,
+    base: &Mat,
+    page_rot: i64,
+    text_only: bool,
+    prims: &mut Vec<Prim>,
+) {
+    let rect = match annot_rect_with_fallback(doc, dict) {
         Some(r) => r,
         None => return,
     };
 
-    // §12.7.2 Table 218: when the AcroForm sets /NeedAppearances the consumer
-    // SHALL construct field appearances from /V and /DA, so the flag wins over a
-    // /AP that is present but stale. Without the flag a real /AP wins, and a
-    // Widget reaches the same synthesis only through
-    // `synthesize_annotation_appearance` below — i.e. when there is no usable
-    // /AP at all.
-    if dict
+    let flags = dict
+        .get(b"F")
+        .ok()
+        .and_then(|o| deref(doc, o).or(Some(o)))
+        .and_then(num)
+        .unwrap_or(0.0) as i64;
+    let subtype = dict
         .get(b"Subtype")
         .ok()
         .and_then(|o| deref(doc, o).or(Some(o)))
-        .and_then(|o| o.as_name().ok())
-        == Some(b"Widget".as_ref())
+        .and_then(|o| o.as_name().ok());
+    // Item 13: NoRotate (bit 4 = 16) counter-rotates around the upper-left corner
+    // of /Rect when the page is rotated. /Text sticky notes implicitly have
+    // NoRotate (§12.5.6.4) unless their own /AP /Matrix already rotates them.
+    let explicit_no_rotate = (flags & 16) != 0;
+    let effective_base = if explicit_no_rotate && page_rot != 0 {
+        mat_mul(&norotate_transform(rect, page_rot), base)
+    } else {
+        *base
+    };
+    let base = &effective_base;
+
+    if subtype == Some(b"Widget".as_ref())
         && crate::forms::need_appearances(doc)
-        && render_widget_value(doc, dict, rect, base, prims)
+        && render_widget_value(doc, dict, rect, base, page_rot, text_only, prims)
     {
         return;
     }
 
-    // Resolve the normal appearance: /AP /N is either a stream or a subdictionary
-    // of appearance states selected by /AS. When absent, synthesize a basic
-    // appearance for common markup/shape annotation types.
     let ap = match dict.get(b"AP").ok().and_then(|o| deref(doc, o)) {
         Some(Object::Dictionary(d)) => d,
         _ => {
-            synthesize_annotation_appearance(doc, dict, rect, base, prims);
+            synthesize_annotation_appearance_on_page(doc, dict, rect, base, page_rot, text_only, prims);
             return;
         }
     };
-    // Fix P0 early return without fallback — if /AP present but N malformed, synthesize fallback
     let normal = match ap.get(b"N").ok().and_then(|o| deref(doc, o)) {
         Some(Object::Stream(s)) => s,
         Some(Object::Dictionary(states)) => {
-            // §7.3.10 lets any object be indirect. An indirect /AS read as a
-            // plain name yields None, which falls into the no-/AS branch below
-            // and renders a checkbox whose state was set indirectly as unchecked
-            // — or draws nothing at all. /F, /Subtype, /C and /CA are all
-            // dereferenced in this file; /AS was the outlier.
             let as_name = dict
                 .get(b"AS")
                 .ok()
                 .and_then(|o| deref(doc, o).or(Some(o)))
                 .and_then(|o| o.as_name().ok());
             let picked = match as_name {
-                // §12.5.5 defines no fallback for an /AS that names a state the
-                // /N dictionary does not hold, so this is a judgement about
-                // malformed input. The name itself decides the direction:
-                //
-                //   /AS = /Off, absent — blank IS the off appearance, and
-                //   omitting the /Off entry is a normal way to encode it. Draw
-                //   nothing, which the synthesis fallback below does.
-                //
-                //   /AS = anything else, absent — the file is asserting this
-                //   widget is ON. Falling back to /Off then renders a checked
-                //   box as unchecked, and if /Off is absent too it renders
-                //   NOTHING at all. When exactly one non-Off state exists it is
-                //   unambiguously the on-art under a different export name
-                //   (/Yes vs /On vs /1), so use it. That is not the
-                //   "nondeterministic arbitrary entry" this used to warn about:
-                //   it is taken only when /AS has explicitly said not-Off, so it
-                //   cannot turn an unchecked box into a checked one.
                 Some(n) => states.get(n).ok().or_else(|| {
                     if n == b"Off" {
                         return None;
@@ -204,10 +262,6 @@ pub(crate) fn render_annotation(
                         _ => states.get(b"Off").ok(),
                     }
                 }),
-                // /AS absent is malformed (§12.5.5, Table 168 requires it when /N
-                // is a subdictionary). Prefer "Off"; failing that, a single entry
-                // is unambiguous, so use the real appearance rather than
-                // synthesizing a crude one over the top of it.
                 None => states.get(b"Off").ok().or_else(|| {
                     if states.len() == 1 {
                         states.iter().next().map(|(_, v)| v)
@@ -219,55 +273,74 @@ pub(crate) fn render_annotation(
             match picked.and_then(|o| deref(doc, o)) {
                 Some(Object::Stream(s)) => s,
                 _ => {
-                    synthesize_annotation_appearance(doc, dict, rect, base, prims);
+                    synthesize_annotation_appearance_on_page(doc, dict, rect, base, page_rot, text_only, prims);
                     return;
                 }
             }
         }
         _ => {
-            synthesize_annotation_appearance(doc, dict, rect, base, prims);
+            synthesize_annotation_appearance_on_page(doc, dict, rect, base, page_rot, text_only, prims);
             return;
         }
     };
 
+    // Item 14: missing /BBox defaults to [0, 0, rect_w, rect_h] (pdf.js annotation.js:695-716).
+    let nr = normalize_rect(rect);
     let bbox_raw = normal.dict.get(b"BBox").ok().and_then(|o| read_rect(doc, o));
-    let bbox = bbox_raw.unwrap_or([0.0, 0.0, 1.0, 1.0]);
-    let matrix = normal.dict.get(b"Matrix").ok().and_then(read_matrix_obj).unwrap_or(IDENTITY);
-    let res = normal
+    let bbox = bbox_raw.unwrap_or([0.0, 0.0, (nr[2] - nr[0]).max(1.0), (nr[3] - nr[1]).max(1.0)]);
+    // Item 14: dereference indirect /Matrix references.
+    let matrix = normal
+        .dict
+        .get(b"Matrix")
+        .ok()
+        .and_then(|o| read_matrix_deref(doc, o))
+        .unwrap_or(IDENTITY);
+
+    // Item 13: implicit NoRotate on /Text annotations whose /AP has identity /Matrix.
+    let text_no_rotate_base;
+    let base = if !explicit_no_rotate
+        && subtype == Some(b"Text".as_ref())
+        && page_rot != 0
+        && matrix == IDENTITY
+    {
+        text_no_rotate_base = mat_mul(&norotate_transform(rect, page_rot), base);
+        &text_no_rotate_base
+    } else {
+        base
+    };
+
+    // Item 14: merge field-level /DR and /AcroForm /DR under the appearance's own /Resources.
+    let mut res = normal
         .dict
         .get(b"Resources")
         .ok()
         .and_then(|o| deref(doc, o))
         .and_then(|o| o.as_dict().ok())
         .cloned();
+    if let Some(dr) = crate::forms::effective_dr_resources(doc, dict) {
+        res = Some(match res {
+            Some(own) => crate::registry::merge_resources_dicts(doc, &dr, &own).0,
+            None => dr,
+        });
+    }
+
+    // Item 14: distinguish intentionally empty /AP streams (no /Filter, empty or
+    // whitespace-only content) from undecodable streams (non-empty or filtered
+    // stream whose decode produced zero ops).
+    let intentionally_blank = normal.dict.get(b"Filter").is_err()
+        && normal.content.iter().all(|b| b.is_ascii_whitespace());
+    if intentionally_blank {
+        return;
+    }
 
     let ops = crate::content::stream_operations(doc, normal);
     if ops.is_empty() {
-        // `objects.rs` returns an empty operation list for a stream it could not
-        // decode at all (unknown filter, /Crypt, broken filter chain), which is
-        // indistinguishable here from a genuinely empty appearance. Every other
-        // unusable-/AP branch above falls back to the synthesized shape; this one
-        // returned, so the annotation vanished outright.
-        synthesize_annotation_appearance(doc, dict, rect, base, prims);
+        synthesize_annotation_appearance_on_page(doc, dict, rect, base, page_rot, text_only, prims);
         return;
     }
 
     let ctm = mat_mul(&appearance_matrix(rect, bbox, matrix), base);
 
-    // §8.10.2: a form XObject's /BBox "shall be used to clip" its contents, and
-    // §12.5.5 defines an appearance stream as a form XObject. Without this an
-    // appearance paints outside its own Rect. Clip to the /Matrix-transformed
-    // BBox QUAD rather than the axis-aligned box §12.5.5 derives for the /Rect
-    // fit — the latter is too loose and lets a rotated appearance spill. The
-    // same `ctm` is reused for the clip and the content, so the form's /Matrix
-    // (already folded into it by appearance_matrix) cannot be applied twice.
-    //
-    // A degenerate BBox cannot clip — a collapsed quad would swallow the whole
-    // annotation, turning a spill into a vanish — but emitting NO clip is not safe
-    // either: `sh` fills the whole of the current clip region (§8.7.4.3), so an
-    // appearance stream containing one floods the entire page. Fall back to the
-    // annotation's own /Rect, which bounds it per §12.5.5 regardless of the /BBox.
-    // /Rect is in default user space, so it maps through `base`, not `ctm`.
     let (clip, clip_ctm) =
         match bbox_raw.map(normalize_rect).filter(|b| b[2] - b[0] > 0.0 && b[3] - b[1] > 0.0) {
             Some(b) => (Some(b), ctm),
@@ -294,60 +367,41 @@ pub(crate) fn render_annotation(
         if bb.iter().all(|v| v.is_finite()) && bb[2] > bb[0] && bb[3] > bb[1] {
             clip_bbox_device = Some(bb);
         }
-        let pts: Vec<(f32, f32)> = dev.iter().map(|&(x, y)| (x as f32, y as f32)).collect();
-        let mut path_ops = vec![PathOp::Move(pts[0].0, pts[0].1)];
-        path_ops.extend(pts[1..].iter().map(|&(x, y)| PathOp::Line(x, y)));
-        path_ops.push(PathOp::Close);
-        prims.push(Prim::ClipPush { even_odd: false, pts, path_ops: Some(path_ops) });
+        if !text_only {
+            let pts: Vec<(f32, f32)> = dev.iter().map(|&(x, y)| (x as f32, y as f32)).collect();
+            let mut path_ops = vec![PathOp::Move(pts[0].0, pts[0].1)];
+            path_ops.extend(pts[1..].iter().map(|&(x, y)| PathOp::Line(x, y)));
+            path_ops.push(PathOp::Close);
+            prims.push(Prim::ClipPush { even_odd: false, pts, path_ops: Some(path_ops) });
+        }
     }
 
     let gs = GraphicsState { ctm, ..Default::default() };
     let start = prims.len();
-    // Seed the device clip extent rather than using `interpret_content`, which passes
-    // `None`. §8.7.4.1 requires `sh` to cover the entire clipping region, so when a
-    // shading has no `/BBox` of its own `rasterize_shading` needs that extent to know
-    // what to cover — and with `None` it returns `None` and pushes no prim at all, so a
-    // gradient painted with `sh` inside an appearance stream was INVISIBLE. The comment
-    // on that early return assumed the page-level caller always seeds it; an annotation
-    // appearance is the caller that does not. The extent is the same BBox-or-Rect quad
-    // clipped above, which is exactly the region such an `sh` may cover.
-    interpret_content_seeded(doc, &ops, res.as_ref(), gs, prims, 1, false, clip_bbox_device);
+    interpret_content_seeded(doc, &ops, res.as_ref(), gs, prims, 1, text_only, clip_bbox_device);
 
-    // §12.5.2: /CA is the constant opacity the WHOLE annotation is painted with, so
-    // §11.6.6 applies it once to the composited appearance — exactly what a
-    // GroupPush/GroupPop layer does, and the same mechanism the `Do` arm uses for /ca on
-    // a form XObject.
-    //
-    // This used to walk `prims[start..]` calling `scale_prim_alpha` on each, which
-    // conflicts with two other fixes:
-    //   * a transparency group inside the appearance already carries its alpha on
-    //     `GroupPush`, and the loop scaled BOTH the GroupPush and every prim inside it,
-    //     so /CA landed twice (CA² on the group's contents);
-    //   * `wrap_with_soft_mask` appends the mask group's own prims after
-    //     `SoftMaskContent`, inside this same range, so the loop faded the MASK rather
-    //     than the content — for a luminosity mask that changes the mask's shape, not
-    //     its opacity.
-    // Wrapping instead of scaling cannot reach either: the layer's alpha is applied to
-    // the composite, and nothing inside is rewritten.
-    let ca =
-        dict.get(b"CA").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(num).unwrap_or(1.0);
-    if ca < 1.0 && prims.len() > start {
-        prims.insert(
-            start,
-            Prim::GroupPush {
-                isolated: true,
-                knockout: false,
-                alpha: ca.clamp(0.0, 1.0) as f32,
-                blend: BlendMode::Normal,
-            },
-        );
-        prims.push(Prim::GroupPop);
-    }
-    // Unconditional pop (mirrors the `Do` arm): interpret_content always returns
-    // with a balanced clip depth, so this keeps the canvas clip stack balanced
-    // even if the content hit the primitive cap.
-    if clip.is_some() {
-        prims.push(Prim::ClipPop);
+    if !text_only {
+        let ca = dict
+            .get(b"CA")
+            .ok()
+            .and_then(|o| deref(doc, o).or(Some(o)))
+            .and_then(num)
+            .unwrap_or(1.0);
+        if ca < 1.0 && prims.len() > start {
+            prims.insert(
+                start,
+                Prim::GroupPush {
+                    isolated: true,
+                    knockout: false,
+                    alpha: ca.clamp(0.0, 1.0) as f32,
+                    blend: BlendMode::Normal,
+                },
+            );
+            prims.push(Prim::GroupPop);
+        }
+        if clip.is_some() {
+            prims.push(Prim::ClipPop);
+        }
     }
 }
 
@@ -366,26 +420,6 @@ fn markup_color(doc: &Document, dict: &lopdf::Dictionary, key: &[u8]) -> Option<
         4 => Some(cmyk_to_argb(c[0], c[1], c[2], c[3])),
         _ => None,
     }
-}
-
-/// Border width from `/BS /W` (preferred) or the legacy `/Border` array [_,_,W].
-fn annot_border_width(doc: &Document, dict: &lopdf::Dictionary) -> f64 {
-    if let Some(w) = dict
-        .get(b"BS")
-        .ok()
-        .and_then(|o| deref(doc, o))
-        .and_then(|o| o.as_dict().ok())
-        .and_then(|bs| bs.get(b"W").ok())
-        .and_then(num)
-    {
-        return w;
-    }
-    if let Some(Object::Array(b)) = dict.get(b"Border").ok().and_then(|o| deref(doc, o)) {
-        if let Some(w) = b.get(2).and_then(num) {
-            return w;
-        }
-    }
-    1.0
 }
 
 /// Border dash array from ExGState `/D` or `/BS /D` or `/Border` dash [3rd?].
@@ -420,7 +454,7 @@ fn annot_border_dash(doc: &Document, dict: &lopdf::Dictionary) -> Vec<f64> {
 /// anywhere. Rejecting the whole array matches `read_rect`'s treatment of a
 /// non-finite `/Rect`, and matches this function's rule for missing geometry:
 /// draw nothing rather than a shape the file did not actually give.
-fn finite_coords(doc: &Document, obj: &Object) -> Option<Vec<f64>> {
+pub(crate) fn finite_coords(doc: &Document, obj: &Object) -> Option<Vec<f64>> {
     let v: Vec<f64> = deref(doc, obj)?.as_array().ok()?.iter().filter_map(num).collect();
     v.iter().all(|n| n.is_finite()).then_some(v)
 }

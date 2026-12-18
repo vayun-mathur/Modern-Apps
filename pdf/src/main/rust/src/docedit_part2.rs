@@ -1,3 +1,43 @@
+/// Flatten a multi-level `/Pages` tree or indirect `/Kids` array into a flat
+/// list of page object IDs directly under `pages_id` (Item 18).
+fn prepare_flat_kids_for_edit(doc: &mut Document, pages_id: ObjectId) -> Option<Vec<ObjectId>> {
+    let direct_leaf_kids: Option<Vec<ObjectId>> = doc
+        .get_dictionary(pages_id)
+        .ok()
+        .and_then(|d| d.get(b"Kids").ok())
+        .and_then(|o| o.as_array().ok())
+        .and_then(|a| {
+            let mut ids = Vec::with_capacity(a.len());
+            for item in a {
+                let id = item.as_reference().ok()?;
+                let d = doc.get_dictionary(id).ok()?;
+                if d.get(b"Kids").is_ok() {
+                    return None;
+                }
+                ids.push(id);
+            }
+            Some(ids)
+        });
+    if let Some(ids) = direct_leaf_kids {
+        return Some(ids);
+    }
+    let page_ids: Vec<ObjectId> = doc.get_pages().values().copied().collect();
+    let empty_map: HashMap<ObjectId, ObjectId> = HashMap::new();
+    let attrs: Vec<(ObjectId, FlattenedPageAttrs)> = page_ids
+        .iter()
+        .map(|&pid| (pid, collect_flattened_attrs(doc, pid, &empty_map)))
+        .collect();
+    for (pid, a) in &attrs {
+        apply_flattened_attrs(doc, *pid, pages_id, a);
+    }
+    let kids_objs: Vec<Object> = page_ids.iter().map(|&id| Object::Reference(id)).collect();
+    if let Ok(pages) = doc.get_dictionary_mut(pages_id) {
+        pages.set("Kids", Object::Array(kids_objs));
+        pages.set("Count", Object::Integer(page_ids.len() as i64));
+    }
+    Some(page_ids)
+}
+
 /// Every object id referenced from the trailer or from any object in `doc`.
 ///
 /// References are collected, not followed, so this cannot loop on a cyclic graph.
@@ -178,13 +218,199 @@ pub(crate) fn apply_redactions(handle: i64) -> bool {
                 doc.objects.remove(&id);
             }
         }
+        // Redaction must physically purge removed content via a full rewrite on save,
+        // never an incremental update that keeps the pre-redaction bytes intact.
+        drop(reg);
+        original_state().lock().unwrap_or_else(|e| e.into_inner()).remove(&handle);
+        return true;
     }
     applied
 }
 
+/// Write a single PDF `Object` into `out` in valid PDF syntax (ISO 32000 §7.3).
+fn write_pdf_object(out: &mut Vec<u8>, obj: &Object) {
+    match obj {
+        Object::Null => out.extend_from_slice(b"null"),
+        Object::Boolean(b) => out.extend_from_slice(if *b { b"true" } else { b"false" }),
+        Object::Integer(i) => out.extend_from_slice(i.to_string().as_bytes()),
+        Object::Real(r) => {
+            if r.is_finite() {
+                out.extend_from_slice(format!("{r}").as_bytes());
+            } else {
+                out.push(b'0');
+            }
+        }
+        Object::Name(n) => {
+            out.push(b'/');
+            for &b in n {
+                if (0x21..=0x7E).contains(&b)
+                    && !matches!(b, b'#' | b'(' | b')' | b'<' | b'>' | b'[' | b']' | b'{' | b'}' | b'/' | b'%')
+                {
+                    out.push(b);
+                } else {
+                    out.extend_from_slice(format!("#{b:02X}").as_bytes());
+                }
+            }
+        }
+        Object::String(bytes, lopdf::StringFormat::Hexadecimal) => {
+            out.push(b'<');
+            for &b in bytes {
+                out.extend_from_slice(format!("{b:02X}").as_bytes());
+            }
+            out.push(b'>');
+        }
+        Object::String(bytes, lopdf::StringFormat::Literal) => {
+            out.push(b'(');
+            for &b in bytes {
+                match b {
+                    b'(' => out.extend_from_slice(b"\\("),
+                    b')' => out.extend_from_slice(b"\\)"),
+                    b'\\' => out.extend_from_slice(b"\\\\"),
+                    b'\r' => out.extend_from_slice(b"\\r"),
+                    b'\n' => out.extend_from_slice(b"\\n"),
+                    _ => out.push(b),
+                }
+            }
+            out.push(b')');
+        }
+        Object::Array(arr) => {
+            out.push(b'[');
+            for (idx, item) in arr.iter().enumerate() {
+                if idx > 0 {
+                    out.push(b' ');
+                }
+                write_pdf_object(out, item);
+            }
+            out.push(b']');
+        }
+        Object::Dictionary(d) => {
+            out.extend_from_slice(b"<<");
+            for (k, v) in d.iter() {
+                out.push(b' ');
+                write_pdf_object(out, &Object::Name(k.clone()));
+                out.push(b' ');
+                write_pdf_object(out, v);
+            }
+            out.extend_from_slice(b" >>");
+        }
+        Object::Stream(st) => {
+            let mut dict = st.dict.clone();
+            dict.set("Length", Object::Integer(st.content.len() as i64));
+            write_pdf_object(out, &Object::Dictionary(dict));
+            out.extend_from_slice(b"\nstream\n");
+            out.extend_from_slice(&st.content);
+            out.extend_from_slice(b"\nendstream");
+        }
+        Object::Reference((num, gen)) => {
+            out.extend_from_slice(format!("{num} {gen} R").as_bytes());
+        }
+    }
+}
+
+/// Item 12: Append an incremental update (§7.5.6) onto `origin.raw_bytes`,
+/// preserving all prior signed byte ranges and re-encrypting modified/added
+/// objects under the document's original encryption state when encrypted.
+fn save_incremental_update(doc: &Document, origin: &SavedOrigin) -> Option<Vec<u8>> {
+    let enc_id = origin.encryption.as_ref().and_then(|e| e.enc_id);
+    let mut changed: Vec<ObjectId> = Vec::new();
+    for (&id, obj) in &doc.objects {
+        if enc_id == Some(id) {
+            continue;
+        }
+        if origin.orig_objects.get(&id) != Some(obj) {
+            changed.push(id);
+        }
+    }
+    changed.sort_by_key(|id| id.0);
+    if changed.is_empty() {
+        return Some(origin.raw_bytes.clone());
+    }
+
+    let pdf_start = find_pdf_header(&origin.raw_bytes);
+    let mut out = origin.raw_bytes.clone();
+    if !out.ends_with(b"\n") {
+        out.push(b'\n');
+    }
+
+    let mut written: Vec<(ObjectId, usize)> = Vec::with_capacity(changed.len());
+    for id in changed {
+        let Some(orig_obj) = doc.objects.get(&id) else {
+            continue;
+        };
+        let mut obj = orig_obj.clone();
+        if let Some(enc) = &origin.encryption {
+            enc.encrypt_object(doc, id, &mut obj);
+        }
+        let off = out.len().saturating_sub(pdf_start);
+        out.extend_from_slice(format!("{} {} obj\n", id.0, id.1).as_bytes());
+        write_pdf_object(&mut out, &obj);
+        out.extend_from_slice(b"\nendobj\n");
+        written.push((id, off));
+    }
+
+    let new_xref_pos = out.len().saturating_sub(pdf_start);
+    out.extend_from_slice(b"xref\n");
+    let mut i = 0usize;
+    while i < written.len() {
+        let start = written[i].0.0;
+        let mut j = i;
+        while j + 1 < written.len() && written[j + 1].0.0 == written[j].0.0 + 1 {
+            j += 1;
+        }
+        out.extend_from_slice(format!("{} {}\n", start, j - i + 1).as_bytes());
+        for &((_, gen), off) in &written[i..=j] {
+            out.extend_from_slice(format!("{off:010} {gen:05} n \n").as_bytes());
+        }
+        i = j + 1;
+    }
+
+    let max_id = doc
+        .objects
+        .keys()
+        .map(|id| id.0)
+        .chain(written.iter().map(|(id, _)| id.0))
+        .max()
+        .unwrap_or(0)
+        .max(doc.max_id);
+    let mut trailer = Dictionary::new();
+    trailer.set("Size", Object::Integer((max_id + 1) as i64));
+    if let Ok(root) = doc.trailer.get(b"Root") {
+        trailer.set("Root", root.clone());
+    }
+    if let Ok(info) = doc.trailer.get(b"Info") {
+        trailer.set("Info", info.clone());
+    }
+    if origin.orig_xref_start > 0 {
+        trailer.set("Prev", Object::Integer(origin.orig_xref_start as i64));
+    }
+    if let Some(enc) = &origin.encryption {
+        trailer.set("Encrypt", enc.encrypt_entry.clone());
+        if let Some(id_entry) = &enc.id_entry {
+            trailer.set("ID", id_entry.clone());
+        }
+    } else if let Ok(id_entry) = doc.trailer.get(b"ID") {
+        trailer.set("ID", id_entry.clone());
+    }
+    out.extend_from_slice(b"trailer\n");
+    write_pdf_object(&mut out, &Object::Dictionary(trailer));
+    out.extend_from_slice(format!("\nstartxref\n{new_xref_pos}\n%%EOF\n").as_bytes());
+    Some(out)
+}
+
 pub(crate) fn save_document(handle: i64) -> Option<Vec<u8>> {
+    // Lock ordering: registry -> original_state.
     let mut reg = registry().lock().unwrap_or_else(|e| e.into_inner());
     let doc = reg.get_mut(&handle)?;
+    {
+        let orig_map = original_state().lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(origin) = orig_map.get(&handle) {
+            if origin.has_signature || origin.encryption.is_some() {
+                if let Some(bytes) = save_incremental_update(doc, origin) {
+                    return Some(bytes);
+                }
+            }
+        }
+    }
     let mut buf = Vec::new();
     doc.save_to(&mut buf).ok()?;
     Some(buf)

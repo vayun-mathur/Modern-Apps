@@ -17,6 +17,8 @@ class WireWriter(
     private val height: Float = 792f,
     /** Emit a legacy v1 header (bare `f32 w, f32 h, u32 count`, no magic). */
     private val legacyV1: Boolean = false,
+    /** v12 header flag: the page was cut short by a rendering cap. */
+    private val truncated: Boolean = false,
 ) {
     private val body = ByteArrayOutputStream()
     private var count = 0
@@ -60,6 +62,7 @@ class WireWriter(
         family: Int = 0,
         outline: Boolean = false,
         hScale: Float = 1f,
+        angleDegrees: Float = 0f,
     ) = prim(1).apply {
         f32(x); f32(y); f32(size); i32(argb)
         val utf8 = text.toByteArray(Charsets.UTF_8)
@@ -77,6 +80,7 @@ class WireWriter(
             u8(flags)
             f32(hScale)
         }
+        if (version >= 12) f32(angleDegrees)
     }
 
     fun fill(
@@ -105,6 +109,8 @@ class WireWriter(
         miter: Float = 10f,
         pts: List<Pair<Float, Float>> = listOf(0f to 0f, 10f to 10f),
         blend: Int = 0,
+        closed: Boolean = false,
+        hairline: Boolean = false,
     ) = prim(3).apply {
         i32(argb); f32(width)
         u8(dash.size); dash.forEach { f32(it) }
@@ -112,6 +118,63 @@ class WireWriter(
         if (version >= 2) { u8(cap); u8(join); f32(miter) }
         points(pts)
         if (version >= 5) u8(blend)
+        if (version >= 13) {
+            var flags = 0
+            if (closed) flags = flags or 1
+            if (hairline || width == 0f) flags = flags or 2
+            u8(flags)
+        }
+    }
+
+    fun fillPath(
+        argb: Int = 0xFF112233.toInt(),
+        evenOdd: Boolean = false,
+        blend: Int = 0,
+        ops: List<PathOp> = listOf(
+            PathOp.Move(0f, 0f),
+            PathOp.Cubic(10f, 20f, 30f, 20f, 40f, 0f),
+            PathOp.Close,
+        ),
+    ) = prim(15).apply {
+        i32(argb); u8(if (evenOdd) 1 else 0); u8(blend)
+        writePathOpsU32(ops)
+    }
+
+    fun strokePath(
+        argb: Int = 0xFF445566.toInt(),
+        width: Float = 2f,
+        dash: FloatArray = FloatArray(0),
+        dashPhase: Float = 0f,
+        cap: Int = 0,
+        join: Int = 0,
+        miter: Float = 10f,
+        blend: Int = 0,
+        hairline: Boolean = false,
+        ops: List<PathOp> = listOf(
+            PathOp.Move(0f, 0f),
+            PathOp.Cubic(10f, 20f, 30f, 20f, 40f, 0f),
+        ),
+    ) = prim(16).apply {
+        i32(argb); f32(width)
+        u8(dash.size); dash.forEach { f32(it) }
+        f32(dashPhase)
+        u8(cap); u8(join); f32(miter)
+        u8(blend)
+        u8(if (hairline || width == 0f) 1 else 0)
+        writePathOpsU32(ops)
+    }
+
+    private fun writePathOpsU32(ops: List<PathOp>) {
+        i32(ops.size)
+        for (op in ops) when (op) {
+            is PathOp.Move -> { u8(0); f32(op.x); f32(op.y) }
+            is PathOp.Line -> { u8(1); f32(op.x); f32(op.y) }
+            is PathOp.Cubic -> {
+                u8(2)
+                f32(op.x1); f32(op.y1); f32(op.x2); f32(op.y2); f32(op.x3); f32(op.y3)
+            }
+            PathOp.Close -> u8(3)
+        }
     }
 
     fun image(
@@ -227,6 +290,7 @@ class WireWriter(
         }
         out.write(le(4) { putFloat(height) })
         out.write(le(4) { putInt(declaredCount ?: count) })
+        if (!legacyV1 && version >= 12) out.write(if (truncated) 1 else 0)
         out.write(body.toByteArray())
         return out.toByteArray()
     }

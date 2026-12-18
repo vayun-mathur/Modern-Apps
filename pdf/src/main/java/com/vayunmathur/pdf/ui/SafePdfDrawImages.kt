@@ -5,23 +5,28 @@ import androidx.compose.ui.graphics.asAndroidPath
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.pdf.platform.BlendMode
 import com.vayunmathur.pdf.platform.PdfPrimitive
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+
+private const val AXIS_ALIGNED_EPS = 1e-3f
+private const val NON_ZERO_EDGE_EPS = 1e-4f
+
+private fun snapAxisEdge(start: Float, end: Float): Pair<Float, Float> {
+    val s = start.roundToInt().toFloat()
+    var e = end.roundToInt().toFloat()
+    if (e == s && abs(end - start) > NON_ZERO_EDGE_EPS) {
+        e = if (end >= start) s + 1f else s - 1f
+    }
+    return s to e
+}
 
 /** Image + tiled-image writers for [SafePdfDrawContext]. */
 internal fun SafePdfDrawContext.drawImagePrim(prim: PdfPrimitive.Image) {
     val bmp = prim.bitmap?.takeUnless { it.isRecycled } ?: return
     val matrixAlpha = prim.alpha.coerceIn(0f, 1f)
-    if (matrixAlpha < 1f) {
-        imagePaint.alpha = (matrixAlpha * 255).toInt()
-    } else {
-        imagePaint.alpha = 255
-    }
+    imagePaint.alpha = if (matrixAlpha < 1f) (matrixAlpha * 255).toInt() else 255
     val m = prim.ctm
-    // PDF 32000-1 §8.9.5.1 Table 89: /Interpolate defaults to false, and bilevel
-    // art (stencil masks, 1-bit scans, fax) must never be smoothed — bilinear
-    // filtering turns crisp black-and-white line art into grey fringes. Rust makes
-    // the per-image decision in image_should_interpolate; honour it here instead of
-    // filtering everything.
-    imagePaint.isFilterBitmap = prim.interpolate
     fun unitToCanvas(u: Float, v: Float): Offset {
         val pageX = m[0] * u + m[2] * v + m[4]
         val pageY = m[1] * u + m[3] * v + m[5]
@@ -29,24 +34,65 @@ internal fun SafePdfDrawContext.drawImagePrim(prim: PdfPrimitive.Image) {
     }
     val bw = bmp.width.toFloat()
     val bh = bmp.height.toFloat()
-    imgSrc[0] = 0f; imgSrc[1] = 0f; imgSrc[2] = bw; imgSrc[3] = 0f
-    imgSrc[4] = bw; imgSrc[5] = bh; imgSrc[6] = 0f; imgSrc[7] = bh
     val c00 = unitToCanvas(0f, 1f)
     val c10 = unitToCanvas(1f, 1f)
-    val c11 = unitToCanvas(1f, 0f)
     val c01 = unitToCanvas(0f, 0f)
-    imgDst[0] = c00.x; imgDst[1] = c00.y; imgDst[2] = c10.x; imgDst[3] = c10.y
-    imgDst[4] = c11.x; imgDst[5] = c11.y; imgDst[6] = c01.x; imgDst[7] = c01.y
-    // setPolyToPoly leaves the matrix untouched when the destination quad is
-    // degenerate (zero-area or collinear), so it must be reset first: a stale or
-    // identity matrix would paint the bitmap unscaled at the canvas origin over
-    // real content. A zero-area image is unpaintable per PDF 32000-1 8.9.5.2.
+    val ux = c10.x - c00.x
+    val uy = c10.y - c00.y
+    val vx = c01.x - c00.x
+    val vy = c01.y - c00.y
+    val det = ux * vy - uy * vx
+    if (!det.isFinite() || det == 0f) return
+
+    val destW = hypot(ux.toDouble(), uy.toDouble()).toFloat()
+    val destH = hypot(vx.toDouble(), vy.toDouble()).toFloat()
+    // Enable bilinear filtering when downscaling so thin strokes in high-res scans
+    // do not drop out; when upscaling or 1:1, honor Rust's per-image /Interpolate flag.
+    imagePaint.isFilterBitmap = prim.interpolate || destW < bw || destH < bh
+
+    // Snap axis-aligned (0°/180° and 90°/270°) image quads to integer device pixels
+    // and disable edge AA so adjacent tiled raster strips share exact pixel borders
+    // without hairline seams (matching pdf.js drawImageAtIntegerCoords).
+    val aligned0 = abs(uy) < AXIS_ALIGNED_EPS && abs(vx) < AXIS_ALIGNED_EPS
+    val aligned90 = abs(ux) < AXIS_ALIGNED_EPS && abs(vy) < AXIS_ALIGNED_EPS
+    val d00x: Float
+    val d00y: Float
+    val d10x: Float
+    val d10y: Float
+    val d01x: Float
+    val d01y: Float
+    if (aligned0) {
+        val (x0, x1) = snapAxisEdge(c00.x, c10.x)
+        val (y0, y1) = snapAxisEdge(c00.y, c01.y)
+        d00x = x0; d00y = y0
+        d10x = x1; d10y = y0
+        d01x = x0; d01y = y1
+        imagePaint.isAntiAlias = false
+    } else if (aligned90) {
+        val (y0, y1) = snapAxisEdge(c00.y, c10.y)
+        val (x0, x1) = snapAxisEdge(c00.x, c01.x)
+        d00x = x0; d00y = y0
+        d10x = x0; d10y = y1
+        d01x = x1; d01y = y0
+        imagePaint.isAntiAlias = false
+    } else {
+        d00x = c00.x; d00y = c00.y
+        d10x = c10.x; d10y = c10.y
+        d01x = c01.x; d01y = c01.y
+        imagePaint.isAntiAlias = true
+    }
+
+    // Strictly affine 3-point mapping (0,0)->d00, (bw,0)->d10, (0,bh)->d01 keeps
+    // MPERSP_0 = MPERSP_1 = 0 so Skia stays on its affine fast path.
+    imgSrc[0] = 0f; imgSrc[1] = 0f; imgSrc[2] = bw; imgSrc[3] = 0f; imgSrc[4] = 0f; imgSrc[5] = bh
+    imgDst[0] = d00x; imgDst[1] = d00y; imgDst[2] = d10x; imgDst[3] = d10y; imgDst[4] = d01x; imgDst[5] = d01y
     imgMatrix.reset()
-    if (!imgMatrix.setPolyToPoly(imgSrc, 0, imgDst, 0, 4)) return
+    if (!imgMatrix.setPolyToPoly(imgSrc, 0, imgDst, 0, 3)) return
     imagePaint.setBlend(prim.blend)
     nativeCanvas.drawBitmap(bmp, imgMatrix, imagePaint)
     imagePaint.setBlend(BlendMode.Normal)
     imagePaint.alpha = 255
+    imagePaint.isAntiAlias = true
 }
 
 internal fun SafePdfDrawContext.drawImageTiledPrim(prim: PdfPrimitive.ImageTiled) {
@@ -59,20 +105,14 @@ internal fun SafePdfDrawContext.drawImageTiledPrim(prim: PdfPrimitive.ImageTiled
     }
     val bw = bmp.width.toFloat()
     val bh = bmp.height.toFloat()
-    // Same unit-square convention as Image: bitmap row 0 is the top, which is
-    // v = 1 in PDF space. This matrix maps cell bitmap pixels to the canvas, and
-    // TileMode.REPEAT then extends it along the bitmap's own axes — which under
-    // this matrix are the pattern lattice's axes, so rotation and shear come free.
-    imgSrc[0] = 0f; imgSrc[1] = 0f; imgSrc[2] = bw; imgSrc[3] = 0f
-    imgSrc[4] = bw; imgSrc[5] = bh; imgSrc[6] = 0f; imgSrc[7] = bh
+    // Strictly affine 3-point mapping for pattern cell: (0,0)->t00, (bw,0)->t10, (0,bh)->t01.
+    imgSrc[0] = 0f; imgSrc[1] = 0f; imgSrc[2] = bw; imgSrc[3] = 0f; imgSrc[4] = 0f; imgSrc[5] = bh
     val t00 = cellToCanvas(0f, 1f)
     val t10 = cellToCanvas(1f, 1f)
-    val t11 = cellToCanvas(1f, 0f)
     val t01 = cellToCanvas(0f, 0f)
-    imgDst[0] = t00.x; imgDst[1] = t00.y; imgDst[2] = t10.x; imgDst[3] = t10.y
-    imgDst[4] = t11.x; imgDst[5] = t11.y; imgDst[6] = t01.x; imgDst[7] = t01.y
+    imgDst[0] = t00.x; imgDst[1] = t00.y; imgDst[2] = t10.x; imgDst[3] = t10.y; imgDst[4] = t01.x; imgDst[5] = t01.y
     imgMatrix.reset()
-    if (!imgMatrix.setPolyToPoly(imgSrc, 0, imgDst, 0, 4)) return
+    if (!imgMatrix.setPolyToPoly(imgSrc, 0, imgDst, 0, 3)) return
     if (prim.nx <= 0 || prim.ny <= 0) return
 
     // The shader repeats without bound, so the lattice extent only decides the
@@ -105,7 +145,9 @@ internal fun SafePdfDrawContext.drawImageTiledPrim(prim: PdfPrimitive.ImageTiled
 
     tilePaint.reset()
     tilePaint.isAntiAlias = true
-    tilePaint.isFilterBitmap = true
+    // Keep tiling-pattern cells crisp on zoom instead of bilinearly smearing
+    // sharp hatch/table patterns into neighbouring cells (issue #321 bleed).
+    tilePaint.isFilterBitmap = false
     tilePaint.shader = shader
     tilePaint.alpha = (prim.alpha.coerceIn(0f, 1f) * 255).toInt()
     tilePaint.setBlend(prim.blend)

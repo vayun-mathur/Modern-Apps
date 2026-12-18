@@ -83,7 +83,12 @@ pub fn rasterize_shading_mesh(
     cs_resources: &HashMap<Vec<u8>, ObjectId>,
     size: u32,
 ) -> Option<(Mat, u32, u32, Vec<u8>)> {
-    let shading_type = dict.get(b"ShadingType").ok().and_then(num).unwrap_or(0.0) as i64;
+    let shading_type = dict
+        .get(b"ShadingType")
+        .ok()
+        .and_then(|o| deref(doc, o))
+        .and_then(num)
+        .unwrap_or(0.0) as i64;
     if ![4, 5, 6, 7].contains(&shading_type) {
         return None;
     }
@@ -98,13 +103,6 @@ pub fn rasterize_shading_mesh(
         .unwrap_or(CsKind::DeviceRGB);
     // If the shading has a /Function, colors are 1-in scalars mapped through it.
     let func = dict.get(b"Function").ok().and_then(|o| PdfFunction::parse(doc, o));
-    // Otherwise each vertex carries one value per component of the colour space —
-    // except for Indexed, where §8.6.6.3 makes a colour value a SINGLE palette index
-    // and `eval_cs_to_rgb`'s Indexed arm reads exactly one. `cs_kind_ncomp` reports
-    // the BASE arity (3 for an RGB base), so reading that many values per vertex
-    // consumed 3x the bits, desynchronising the packed stream from the second vertex
-    // onward — every later vertex decodes from the middle of its predecessor and the
-    // mesh becomes spectacular noise, on top of every colour resolving to index ~0.
     let ncomp = if func.is_some() || matches!(cs_kind, CsKind::Indexed { .. }) {
         1
     } else {
@@ -114,9 +112,24 @@ pub fn rasterize_shading_mesh(
         return None;
     }
 
-    let bps_coord = dict.get(b"BitsPerCoordinate").ok().and_then(num).unwrap_or(16.0) as u32;
-    let bps_comp = dict.get(b"BitsPerComponent").ok().and_then(num).unwrap_or(8.0) as u32;
-    let bps_flag = dict.get(b"BitsPerFlag").ok().and_then(num).unwrap_or(8.0) as u32;
+    let bps_coord = dict
+        .get(b"BitsPerCoordinate")
+        .ok()
+        .and_then(|o| deref(doc, o))
+        .and_then(num)
+        .unwrap_or(16.0) as u32;
+    let bps_comp = dict
+        .get(b"BitsPerComponent")
+        .ok()
+        .and_then(|o| deref(doc, o))
+        .and_then(num)
+        .unwrap_or(8.0) as u32;
+    let bps_flag = dict
+        .get(b"BitsPerFlag")
+        .ok()
+        .and_then(|o| deref(doc, o))
+        .and_then(num)
+        .unwrap_or(8.0) as u32;
     if bps_coord == 0 || bps_coord > 32 || bps_comp == 0 || bps_comp > 16 || bps_flag > 8 {
         return None;
     }
@@ -147,24 +160,6 @@ pub fn rasterize_shading_mesh(
     if ![xmin, xmax, ymin, ymax].iter().all(|v| v.is_finite()) {
         return None;
     }
-    let bounds = {
-        let mut b = [xmin, ymin, xmax, ymax];
-        // The shading shall be painted only inside /BBox (Table 78), which is
-        // expressed in the shading's own target coordinate space. Intersecting it
-        // with the /Decode extent means geometry outside the box lands outside the
-        // raster and is never drawn, and the raster resolution is spent only on
-        // the visible region. /BBox may be given unnormalised, so order it first.
-        if let Some(bb) = dict.get(b"BBox").ok().and_then(|o| read_rect(doc, o)) {
-            let (bx0, bx1) = (bb[0].min(bb[2]), bb[0].max(bb[2]));
-            let (by0, by1) = (bb[1].min(bb[3]), bb[1].max(bb[3]));
-            b = [b[0].max(bx0), b[1].max(by0), b[2].min(bx1), b[3].min(by1)];
-            if b[2] - b[0] < 1e-9 || b[3] - b[1] < 1e-9 {
-                return None;
-            }
-        }
-        b
-    };
-
     // Prefer the stream body; fall back to a /DataSource stream/string.
     let owned_ds;
     let data: &[u8] = match mesh_bytes {
@@ -180,6 +175,51 @@ pub fn rasterize_shading_mesh(
         }
     };
 
+    // `/VerticesPerRow` is read before the raster is allocated so a degenerate value
+    // still short-circuits without any allocation (§8.7.4.5.6 requires >= 2).
+    let vpr = if shading_type == 5 {
+        let v = dict
+            .get(b"VerticesPerRow")
+            .ok()
+            .and_then(|o| deref(doc, o))
+            .and_then(num)
+            .unwrap_or(0.0) as usize;
+        if v < 2 {
+            return None;
+        }
+        v
+    } else {
+        0
+    };
+
+    // Compute tight actual vertex/control-point bounds in a lightweight pre-pass
+    // instead of rasterizing over the full `/Decode` range (which can span
+    // [-32768, 32767] while the mesh itself covers a small shape, causing severe
+    // pixelation). Intersect with `/BBox` if present.
+    let bounds = {
+        let mut b = mesh_vertex_bounds(
+            shading_type,
+            data,
+            vpr,
+            (bps_flag, bps_coord, bps_comp),
+            ncomp,
+            &decode,
+        )
+        .unwrap_or([xmin.min(xmax), ymin.min(ymax), xmin.max(xmax), ymin.max(ymax)]);
+        if b[2] - b[0] < 1e-9 || b[3] - b[1] < 1e-9 {
+            return None;
+        }
+        if let Some(bb) = dict.get(b"BBox").ok().and_then(|o| read_rect(doc, o)) {
+            let (bx0, bx1) = (bb[0].min(bb[2]), bb[0].max(bb[2]));
+            let (by0, by1) = (bb[1].min(bb[3]), bb[1].max(bb[3]));
+            b = [b[0].max(bx0), b[1].max(by0), b[2].min(bx1), b[3].min(by1)];
+            if b[2] - b[0] < 1e-9 || b[3] - b[1] < 1e-9 {
+                return None;
+            }
+        }
+        b
+    };
+
     let color_of = |comps: &[f64]| -> u32 {
         let mapped;
         let use_comps: &[f64] = if let Some(f) = &func {
@@ -189,18 +229,6 @@ pub fn rasterize_shading_mesh(
             comps
         };
         eval_cs_to_rgb(doc, &cs_kind, use_comps, cs_resources).unwrap_or(0xFF80_8080)
-    };
-
-    // `/VerticesPerRow` is read before the raster is allocated so a degenerate value
-    // still short-circuits without any allocation (§8.7.4.5.6 requires >= 2).
-    let vpr = if shading_type == 5 {
-        let v = dict.get(b"VerticesPerRow").ok().and_then(num).unwrap_or(0.0) as usize;
-        if v < 2 {
-            return None;
-        }
-        v
-    } else {
-        0
     };
 
     // Size the raster to the shading's aspect ratio instead of forcing a square.
@@ -256,12 +284,13 @@ pub fn rasterize_shading_mesh(
         match shading_type {
             4 => parse_type4(data, bps_flag, bps_coord, bps_comp, ncomp, &decode, &mut emit),
             5 => parse_type5(data, vpr, bps_coord, bps_comp, ncomp, &decode, &mut emit),
-            6 | 7 => parse_type6_7(
+            6 | 7 => parse_type6_7_with_bounds(
                 data,
                 shading_type,
                 (bps_flag, bps_coord, bps_comp),
                 ncomp,
                 &decode,
+                &bounds,
                 &mut emit,
             ),
             _ => {}
@@ -348,22 +377,26 @@ fn parse_type4(
         // Each vertex's data occupies a whole number of bytes; trailing padding
         // bits in the last byte are ignored (ISO 32000-1 8.7.4.5.5).
         br.align();
+        if !pending.is_empty() {
+            // ISO 32000-1 §8.7.4.5.5: edge flags on the 2nd and 3rd vertices of
+            // a flag-0 independent triangle shall be ignored.
+            pending.push(v);
+            if pending.len() == 3 {
+                let t = (pending[0].clone(), pending[1].clone(), pending[2].clone());
+                emit(&t.0, &t.1, &t.2);
+                emitted += 1;
+                last = Some(t);
+                pending.clear();
+            }
+            continue;
+        }
         match flag {
             0 => {
-                // Start (or continue accumulating) a new independent triangle: its
-                // three vertices all carry flag 0.
+                // Start a new independent triangle; next two vertices complete it.
                 pending.push(v);
-                if pending.len() == 3 {
-                    let t = (pending[0].clone(), pending[1].clone(), pending[2].clone());
-                    emit(&t.0, &t.1, &t.2);
-                    emitted += 1;
-                    last = Some(t);
-                    pending.clear();
-                }
             }
             1 => {
                 // Continuation: new triangle = (vb, vc, v) of the previous triangle.
-                pending.clear();
                 if let Some((_a, b, c)) = last.clone() {
                     let t = (b, c, v);
                     emit(&t.0, &t.1, &t.2);
@@ -373,7 +406,6 @@ fn parse_type4(
             }
             2 => {
                 // Continuation: new triangle = (va, vc, v) of the previous triangle.
-                pending.clear();
                 if let Some((a, _b, c)) = last.clone() {
                     let t = (a, c, v);
                     emit(&t.0, &t.1, &t.2);

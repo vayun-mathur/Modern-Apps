@@ -1,21 +1,40 @@
+#[allow(dead_code)]
 pub(crate) fn paint_pattern_fill(fill: PatternFill<'_>) {
-    let PatternFill { doc, pattern_id, polys, even_odd, pattern_base_ctm, base_argb, alpha_fill, blend, cs_resources, prims, depth, clip_depth } = fill;
+    paint_pattern_fill_any(PatternFillAny {
+        doc: fill.doc,
+        pattern_id: Some(fill.pattern_id),
+        pattern_obj: None,
+        polys: fill.polys,
+        even_odd: fill.even_odd,
+        pattern_base_ctm: fill.pattern_base_ctm,
+        base_argb: fill.base_argb,
+        alpha_fill: fill.alpha_fill,
+        blend: fill.blend,
+        cs_resources: fill.cs_resources,
+        prims: fill.prims,
+        depth: fill.depth,
+        clip_depth: fill.clip_depth,
+    });
+}
+
+pub(crate) fn paint_pattern_fill_any(fill: PatternFillAny<'_>) {
+    let PatternFillAny { doc, pattern_id, pattern_obj, polys, even_odd, pattern_base_ctm, base_argb, alpha_fill, blend, cs_resources, prims, depth, clip_depth } = fill;
     if clip_depth >= MAX_CLIP_DEPTH {
         return;
     }
     if depth >= MAX_PATTERN_RECURSION || prims.len() >= MAX_PRIMITIVES {
         return;
     }
-    let obj = match doc.get_object(pattern_id) {
-        Ok(o) => o,
-        Err(_) => return,
+    let obj = match pattern_id.and_then(|id| doc.get_object(id).ok()).or(pattern_obj) {
+        Some(o) => o,
+        None => return,
     };
     let dict = match obj {
         Object::Dictionary(d) => d,
         Object::Stream(s) => &s.dict,
         _ => return,
     };
-    let ptype = dict.get(b"PatternType").ok().and_then(num).unwrap_or(0.0) as i64;
+    let ptype = dict.get(b"PatternType").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(num).unwrap_or(0.0) as i64;
     let matrix = dict.get(b"Matrix").ok().and_then(|o| read_matrix_obj(deref(doc, o).unwrap_or(o))).unwrap_or(IDENTITY);
     let pmat = mat_mul(&matrix, pattern_base_ctm);
 
@@ -47,7 +66,7 @@ pub(crate) fn paint_pattern_fill(fill: PatternFill<'_>) {
     prims.push(Prim::ClipPush { even_odd, pts, path_ops: Some(path_ops) });
 
     if ptype == 2 {
-        if let Some(shobj) = dict.get(b"Shading").ok().and_then(|o| deref(doc, o)) {
+        if let Some(shobj) = dict.get(b"Shading").ok().and_then(|o| deref(doc, o).or(Some(o))) {
             let fill_bbox = polys_device_bbox(polys);
             // §8.7.4.3 Table 78: see `paint_pattern_stroke` — PatternType 2 honours
             // `/Background`, the `sh` operator ignores it.

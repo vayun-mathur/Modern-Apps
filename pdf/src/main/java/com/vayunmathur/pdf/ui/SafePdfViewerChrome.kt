@@ -106,7 +106,12 @@ internal fun SafePdfViewerChrome(
     ) {
         AppScaffold(
             modifier = Modifier.fillMaxSize(),
-            title = {},
+            title = {
+                val labels = bundle.pageLabels.ifEmpty { state.pageLabels }
+                if (!state.searching && labels.isNotEmpty()) {
+                    PdfTopBarPageLabel(scroll, state.pageCount, labels)
+                }
+            },
             search =
                 if (state.searching) {
                     ScaffoldSearch(

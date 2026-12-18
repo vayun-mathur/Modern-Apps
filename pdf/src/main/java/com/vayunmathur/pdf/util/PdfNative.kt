@@ -4,6 +4,8 @@ package com.vayunmathur.pdf.util
 
 import android.os.ParcelFileDescriptor
 import com.vayunmathur.library.log.NativeLoader
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
  * JNI bridge to the native Rust PDF renderer (`libpdf_render.so`, built from
@@ -205,6 +207,45 @@ object PdfNative {
 
     /** Serialized document outline (bookmarks), or null. */
     external fun listOutline(handle: Long): ByteArray?
+
+    /** Serialized `/PageLabels` display strings (`u32 count`, then `u16 len + UTF-8` each), or null. */
+    external fun nativeListPageLabels(handle: Long): ByteArray?
+
+    /**
+     * Decode `/PageLabels` for [handle] into per-page display strings, or an empty list when
+     * absent, unavailable, or malformed.
+     */
+    fun listPageLabels(handle: Long): List<String> {
+        if (!isAvailable || handle == 0L) return emptyList()
+        val bytes = runCatching { nativeListPageLabels(handle) }.getOrNull() ?: return emptyList()
+        return runCatching { decodePageLabels(bytes) }.getOrDefault(emptyList())
+    }
+
+    /** Decode the binary `/PageLabels` list produced by [nativeListPageLabels]. */
+    internal fun decodePageLabels(bytes: ByteArray): List<String> {
+        if (bytes.size < INT_BYTES) return emptyList()
+        val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        val count = buf.int
+        if (count <= 0) return emptyList()
+        val out = ArrayList<String>(count.coerceAtMost(buf.remaining() / STRING_LEN_BYTES))
+        repeat(count) {
+            if (buf.remaining() < STRING_LEN_BYTES) {
+                throw IllegalArgumentException("decodePageLabels length header truncated")
+            }
+            val len = buf.short.toInt() and U16_MASK
+            if (buf.remaining() < len) {
+                throw IllegalArgumentException("decodePageLabels truncated len=$len remaining=${buf.remaining()}")
+            }
+            val utf8 = ByteArray(len)
+            buf.get(utf8)
+            out.add(String(utf8, Charsets.UTF_8))
+        }
+        return out
+    }
+
+    private const val INT_BYTES = 4
+    private const val STRING_LEN_BYTES = 2
+    private const val U16_MASK = 0xFFFF
 
     /** Serialized case-insensitive search matches across all pages. */
     external fun searchDocument(handle: Long, query: String): ByteArray?

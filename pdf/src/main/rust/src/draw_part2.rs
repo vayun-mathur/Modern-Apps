@@ -15,35 +15,26 @@ fn show_string_type3(
     let tfs = gs.font_size;
     let th = gs.h_scale;
     let drawable = gs.render_mode != 3 && gs.render_mode != 7;
-    // Which modes need the non-painting `Prim::Text` record, independently of
-    // whether the CharProc also runs (§9.3.6 Table 106):
-    //   3     — invisible, but a scan's OCR layer: needed for the search index.
-    //   7     — clip only: no ink, but the clip still has to be built.
-    //   4..=6 — paint AND clip: the CharProc supplies the ink, this record is the
-    //           only thing the consumer can accumulate an outline from.
-    // Mode 7 used to match neither branch and emit nothing at all, and 4-6 emitted
-    // the CharProc alone. The consumer accumulates text clips ONLY from Text prims
-    // with render_mode 4..7, so a Type 3 run contributed nothing to the clip in any
-    // mode — art clipped to Type 3 letterforms painted as a full rectangle, and
-    // once an empty accumulation correctly clips to EMPTY (§9.4.3) it would instead
-    // blank the page. `argb: 0` keeps 4-6 from double-painting the CharProc's ink
-    // with substitute-face glyphs; the consumer skips painting 3 and 7 outright.
-    //
-    // The outline the consumer derives is a SUBSTITUTE-face glyph, not the Type 3
-    // procedure, so the clip shape is approximate. That is a known and much smaller
-    // error than clipping to nothing: a Type 3 CharProc is arbitrary drawing
-    // operators, and recovering a true outline from it needs a path-accumulating
-    // interpreter mode that does not exist here.
-    let needs_text_record = gs.render_mode == 3 || (4..=7).contains(&gs.render_mode);
+    // Emit a non-painting `Prim::Text` record for ALL valid render modes (0..=7):
+    //   0..=2 — `outline: true` so the consumer skips painting (CharProc already
+    //           supplied the ink) while search & selection still index Type 3 text!
+    //   3     — invisible OCR/searchable record (`outline: false, argb: 0`).
+    //   4..=7 — clip contribution record (`outline: false, argb: 0`).
+    let needs_text_record = (0..=7).contains(&gs.render_mode);
     let trm = mat_mul(text_matrix, &gs.ctm);
+    let ga = tfs * th * trm[0];
+    let gb = tfs * th * trm[1];
+    let gc = tfs * trm[2];
+    let gd = tfs * trm[3];
+    let angle_deg = if ga.abs() > 1e-12 || gb.abs() > 1e-12 {
+        finite_or_zero((gb.atan2(ga) * 180.0 / std::f64::consts::PI) as f32)
+    } else {
+        finite_or_zero((trm[1].atan2(trm[0]) * 180.0 / std::f64::consts::PI) as f32)
+    };
     let x_scale = (trm[0] * trm[0] + trm[1] * trm[1]).sqrt();
     let y_scale = (trm[2] * trm[2] + trm[3] * trm[3]).sqrt();
-    // See `show_string_in`: Th alone under-describes an anisotropic matrix to the
-    // substitute face, is exactly right for every isotropic one, and is bounded on
-    // the serialized f32 so neither a degenerate matrix nor an overflowing cast can
-    // put a non-finite scale on the wire (NaN survives the consumer's clamp).
     let aniso = if y_scale > 1e-9 { x_scale / y_scale } else { 1.0 };
-    let wire_h_scale = th * if aniso.is_finite() { aniso.clamp(0.01, 100.0) } else { 1.0 };
+    let wire_h_scale = th.abs() * if aniso.is_finite() { aniso.clamp(0.01, 100.0) } else { 1.0 };
     let wire_h_scale = {
         let v = wire_h_scale as f32;
         if v.is_finite() {
@@ -52,12 +43,15 @@ fn show_string_type3(
             1.0
         }
     };
-    let size = finite_or_zero((tfs * y_scale) as f32);
+    let abs_size = finite_or_zero((tfs.abs() * y_scale) as f32);
+    let g_det = ga * gd - gb * gc;
+    let size = if g_det < 0.0 && abs_size > 0.0 { -abs_size } else { abs_size };
     let mut pen = 0.0_f64;
     let mut glyphs = 0usize;
 
     fi.for_each_code(bytes, |code, is_space| {
-        let advance = fi.width(code) * tfs + gs.char_spacing + if is_space { gs.word_spacing } else { 0.0 };
+        let advance =
+            fi.width(code) * tfs + gs.char_spacing + if is_space { gs.word_spacing } else { 0.0 };
         let advance = advance * th;
         if drawable
             && glyphs < MAX_TYPE3_GLYPHS
@@ -72,7 +66,8 @@ fn show_string_type3(
                         // · translate(pen, rise) · Tm · CTM.
                         let scale_m: Mat = [tfs * th, 0.0, 0.0, tfs, 0.0, 0.0];
                         let place = translate(pen, gs.rise);
-                        let m1 = mat_mul(&scale_m, &mat_mul(&place, &mat_mul(text_matrix, &gs.ctm)));
+                        let m1 =
+                            mat_mul(&scale_m, &mat_mul(&place, &mat_mul(text_matrix, &gs.ctm)));
                         let glyph_ctm = mat_mul(&t3.font_matrix, &m1);
                         let mut glyph_gs = gs.clone();
                         glyph_gs.ctm = glyph_ctm;
@@ -116,12 +111,16 @@ fn show_string_type3(
                             for (i, p) in prims[before..cap].iter().enumerate() {
                                 match p {
                                     Prim::SoftMaskPush { .. } => {
-                                        if mask_depth == 0 { mask_start = Some(before + i); }
+                                        if mask_depth == 0 {
+                                            mask_start = Some(before + i);
+                                        }
                                         mask_depth += 1;
                                     }
                                     Prim::SoftMaskPop => {
                                         mask_depth -= 1;
-                                        if mask_depth == 0 { mask_start = None; }
+                                        if mask_depth == 0 {
+                                            mask_start = None;
+                                        }
                                     }
                                     _ => {}
                                 }
@@ -144,7 +143,10 @@ fn show_string_type3(
                                         }
                                         Prim::SoftMaskPop => {
                                             d -= 1;
-                                            if d == 0 { pop_idx = Some(start + i); break; }
+                                            if d == 0 {
+                                                pop_idx = Some(start + i);
+                                                break;
+                                            }
                                         }
                                         _ => {}
                                     }
@@ -209,14 +211,17 @@ fn show_string_type3(
             fi.push_code(code, &mut s);
             if !s.is_empty() {
                 let (x, y) = transform(&trm, pen, gs.rise);
+                let is_paint_only = (0..=2).contains(&gs.render_mode);
                 prims.push(Prim::Text {
                     x: x as f32,
                     y: y as f32,
                     size,
                     argb: 0,
                     text: s,
-                    advance: finite_or_zero((fi.width(code) * tfs * th * x_scale) as f32)
-                        .max(size * 0.1),
+                    advance: finite_or_zero(
+                        (fi.width(code) * tfs.abs() * th.abs() * x_scale) as f32,
+                    )
+                    .max(abs_size * 0.1),
                     stroke_argb: None,
                     stroke_width: None,
                     render_mode: gs.render_mode as u8,
@@ -224,8 +229,9 @@ fn show_string_type3(
                     is_bold: false,
                     is_italic: false,
                     font_family: 0,
-                    outline: false,
+                    outline: is_paint_only,
                     h_scale: wire_h_scale,
+                    angle: angle_deg,
                 });
             }
         }
@@ -257,10 +263,8 @@ mod type3_resource_fallback_tests {
         let mut doc = Document::with_version("1.7");
         // The CharProc paints through an ExtGState it can only reach via the page.
         let egs = doc.add_object(dictionary! { "ca" => 0.5 });
-        let proc_id = doc.add_object(Stream::new(
-            dictionary! {},
-            b"/GSP gs 0 0 700 700 re f".to_vec(),
-        ));
+        let proc_id =
+            doc.add_object(Stream::new(dictionary! {}, b"/GSP gs 0 0 700 700 re f".to_vec()));
         let font = dictionary! {
             "Type" => "Font", "Subtype" => "Type3",
             "FontMatrix" => vec![0.001.into(), 0.into(), 0.into(), 0.001.into(), 0.into(), 0.into()],
@@ -293,10 +297,7 @@ mod type3_resource_fallback_tests {
                 _ => None,
             })
             .expect("the Type 3 glyph must paint");
-        assert_eq!(
-            alpha, 0x80,
-            "the CharProc's /GSP must resolve through the page resources"
-        );
+        assert_eq!(alpha, 0x80, "the CharProc's /GSP must resolve through the page resources");
     }
 }
 

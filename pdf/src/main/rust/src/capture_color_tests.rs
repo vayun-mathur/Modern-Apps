@@ -112,12 +112,12 @@ mod capture_color {
     /// The format-2 payload of the page's only image, decoded from the wire
     /// buffer at its documented offset (see `wire::serialize`).
     fn image_payload(wire: &[u8]) -> (u8, u32, u32, &[u8]) {
-        // header (20) + tag (1) + ctm (24) = w at 45; format after w/h.
+        // header (21, v12 adds truncated byte) + tag (1) + ctm (24) = w at 46; format after w/h.
         let rd32 = |at: usize| u32::from_le_bytes(wire[at..at + 4].try_into().unwrap());
-        let (w, h) = (rd32(45), rd32(49));
-        let format = wire[53];
-        let len = rd32(53 + 1 + 4 + 1 + 1) as usize;
-        let start = 53 + 1 + 4 + 1 + 1 + 4;
+        let (w, h) = (rd32(46), rd32(50));
+        let format = wire[54];
+        let len = rd32(54 + 1 + 4 + 1 + 1) as usize;
+        let start = 54 + 1 + 4 + 1 + 1 + 4;
         (format, w, h, &wire[start..start + len])
     }
 

@@ -86,11 +86,18 @@ fn dash_canonical_nested_form() {
 #[test]
 fn dash_filters_negative_nan_and_infinite() {
     let doc = empty_doc();
+    // §8.4.3.6 / pdf.js parity: any negative or non-finite entry invalidates the whole
+    // dash array (falls back to solid) rather than filtering entries and shifting phase.
     let arr = vec![Object::Integer(-3), Object::Integer(4), Object::Integer(2), Object::Integer(0)];
     let (d, p) = parse_dash_d_array(&doc, &arr);
-    assert_eq!(d, vec![4.0, 2.0], "negative dash dropped; flat len>=3 last is phase");
+    assert!(d.is_empty(), "negative dash rejects whole dash array; got {d:?}");
     assert_eq!(p, 0.0);
-    // Non-finite entries never reach the wire.
+    // Canonical nested form with a negative entry also rejects the whole dash array.
+    let nested = vec![Object::Array(ints(&[4, -2])), Object::Integer(1)];
+    let (d, p) = parse_dash_d_array(&doc, &nested);
+    assert!(d.is_empty(), "nested negative dash rejects whole dash array; got {d:?}");
+    assert_eq!(p, 1.0);
+    // Non-finite entries reject the whole dash array so they never reach the wire.
     let arr = vec![
         Object::Real(f32::INFINITY),
         Object::Real(f32::NAN),
@@ -98,8 +105,7 @@ fn dash_filters_negative_nan_and_infinite() {
         Object::Integer(3),
     ];
     let (d, _) = parse_dash_d_array(&doc, &arr);
-    assert!(d.iter().all(|v| v.is_finite() && *v >= 0.0), "got {d:?}");
-    assert!(d.contains(&3.0));
+    assert!(d.is_empty(), "non-finite dash entries reject whole dash array; got {d:?}");
     // Non-numeric array yields empty.
     let arr = vec![Object::Name(b"none".to_vec()), Object::Boolean(true)];
     assert_eq!(parse_dash_d_array(&doc, &arr), (vec![], 0.0));

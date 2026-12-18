@@ -173,7 +173,7 @@ happens here.
 | DeviceGray, DeviceRGB, DeviceCMYK | full | Plus the `/G` `/RGB` `/CMYK` inline abbreviations. |
 | CalGray, CalRGB | full | White point, gamma, matrix. |
 | Lab | full | White point and `/Range`. |
-| ICCBased | **partial** | Resolved through `/Alternate`, or by `/N` when absent. There is no ICC transform engine; this is what every non-colour-managed viewer does and the deviation is small for the sRGB-like profiles that dominate. |
+| ICCBased | **partial** | Matrix/TRC RGB and Gray profiles (`curv`/`para` TRC + `rXYZ`/`gXYZ`/`bXYZ` + `wtpt` Bradford-adapted to D65 → sRGB) are evaluated directly (`icc.rs`). LUT-based profiles (e.g. CMYK `AToB` printer profiles) fall back to `/Alternate`, or by `/N` when absent. |
 | Indexed | full | Any base space, `/Hival`, lookup as string or stream. |
 | Separation | full | Tint transform through any function type. |
 | DeviceN | full | As Separation, n-component. |

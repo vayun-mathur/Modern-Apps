@@ -61,7 +61,7 @@ internal fun TextSelectionLayer(page: SafePdfPage, ch: Float, scale: Float, ocr:
     }
 
     val glyphs = remember(embedded, ocrGlyphs) {
-        (embedded + ocrGlyphs).sortedWith(compareBy({ it.orderY }, { it.orderX })).map { it.glyph }
+        orderSelectionGlyphs(embedded + ocrGlyphs)
     }
     if (glyphs.isEmpty()) return
 
@@ -173,6 +173,7 @@ internal fun TextSelectionLayer(page: SafePdfPage, ch: Float, scale: Float, ocr:
                             val cpc = ev.changes.firstOrNull { it.id == down.id }
                             if (cpc == null) { res = "cancel"; break }
                             if (!cpc.pressed) { res = "tap"; break }
+                            if (cpc.isConsumed) { res = "scroll"; break }
                             moved += (cpc.position - last).getDistance()
                             last = cpc.position
                             if (moved > slop) { res = "scroll"; break }
@@ -227,4 +228,89 @@ internal fun TextSelectionLayer(page: SafePdfPage, ch: Float, scale: Float, ocr:
             drawCircle(Color(0xFF3F51B5), radius = 16f, center = g[r.last].p2)
         }
     }
+}
+
+/**
+ * Selected substring for range [r] over [g], inferring spaces & newlines,
+ * normalizing presentation-form ligatures and Arabic forms, deduplicating
+ * faux-bold overprints, and composing spacing accents via NFC.
+ */
+internal fun selectionText(g: List<SelGlyph>, r: IntRange): String {
+    if (g.isEmpty() || r.first !in g.indices || r.last !in g.indices || r.last < r.first) return ""
+    val slice = g.subList(r.first, r.last + 1)
+    val sb = StringBuilder(slice.size + 16)
+    var prev: SelGlyph? = null
+    for (cur in slice) {
+        val p = prev
+        if (p != null) {
+            val h = maxOf(glyphHeight(p), glyphHeight(cur), 1f)
+            if (cur.ch == p.ch && cur.ch.isNotBlank() &&
+                kotlin.math.hypot(cur.p3.x - p.p3.x, cur.p3.y - p.p3.y) <= 0.15f * h
+            ) {
+                continue
+            }
+            val (ux, uy) = glyphUnitDir(p)
+            val across = (cur.p3.x - p.p3.x) * (-uy) + (cur.p3.y - p.p3.y) * ux
+            val ltrGap = (cur.p0.x - p.p1.x) * ux + (cur.p0.y - p.p1.y) * uy
+            val rtlGap = (p.p0.x - cur.p1.x) * ux + (p.p0.y - cur.p1.y) * uy
+            val isRtl = isRtlString(p.ch) || isRtlString(cur.ch)
+            val gap = if (isRtl && ltrGap < 0f && rtlGap >= -0.3f * h) rtlGap else ltrGap
+            val newLine = kotlin.math.abs(across) > 0.6f * h || (!isRtl && ltrGap < -0.5f * h)
+            if (newLine) {
+                if (sb.isNotEmpty() && sb[sb.length - 1] != '\n') sb.append('\n')
+            } else if (gap > 0.25f * h &&
+                p.ch.isNotBlank() && cur.ch.isNotBlank() &&
+                sb.isNotEmpty() && !sb[sb.length - 1].isWhitespace()
+            ) {
+                sb.append(' ')
+            }
+        }
+        sb.append(normalizeGlyphText(cur.ch))
+        prev = cur
+    }
+    return composeSpacingAccents(sb.toString())
+}
+
+private fun normalizeGlyphText(s: String): String {
+    var needsNorm = false
+    var hasArabicPres = false
+    for (ch in s) {
+        if (ch in '\uFB00'..'\uFB06' || ch == '\u00A0') needsNorm = true
+        else if (ch in '\uFB50'..'\uFDFF' || ch in '\uFE70'..'\uFEFC') hasArabicPres = true
+    }
+    if (!needsNorm && !hasArabicPres) return s
+    val step1 = if (hasArabicPres) java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC) else s
+    if (!needsNorm) return step1
+    val out = StringBuilder(step1.length + 2)
+    for (ch in step1) {
+        when (ch) {
+            '\uFB00' -> out.append("ff"); '\uFB01' -> out.append("fi"); '\uFB02' -> out.append("fl")
+            '\uFB03' -> out.append("ffi"); '\uFB04' -> out.append("ffl")
+            '\uFB05', '\uFB06' -> out.append("st"); '\u00A0' -> out.append(' ')
+            else -> out.append(ch)
+        }
+    }
+    return out.toString()
+}
+
+private fun spacingAccentToCombining(ch: Char): Char? = when (ch) {
+    '\u0060' -> '\u0300'; '\u00B4' -> '\u0301'; '\u02C6' -> '\u0302'; '\u02DC' -> '\u0303'
+    '\u00AF' -> '\u0304'; '\u02D8' -> '\u0306'; '\u02D9' -> '\u0307'; '\u00A8' -> '\u0308'
+    '\u02DA' -> '\u030A'; '\u02DD' -> '\u030B'; '\u02C7' -> '\u030C'; '\u00B8' -> '\u0327'
+    '\u02DB' -> '\u0328'; else -> null
+}
+
+private fun composeSpacingAccents(text: String): String {
+    if (text.length < 2 || text.none { spacingAccentToCombining(it) != null }) return text
+    val out = StringBuilder(text.length)
+    var i = 0
+    while (i < text.length) {
+        val comb = spacingAccentToCombining(text[i])
+        if (comb != null && i + 1 < text.length && text[i + 1].isLetter()) {
+            val nfc = java.text.Normalizer.normalize("${text[i + 1]}$comb", java.text.Normalizer.Form.NFC)
+            if (nfc.length == 1) { out.append(nfc); i += 2; continue }
+        }
+        out.append(text[i]); i++
+    }
+    return out.toString()
 }

@@ -59,4 +59,26 @@ class PdfPageScrollerTest {
         rule.waitForIdle()
         rule.onNodeWithText("3 / 4").assertDoesNotExist()
     }
+
+    @Test
+    fun scrollerShowsRomanNumeralPageLabelsWhenPresent() {
+        val labels = listOf("i", "ii", "iii", "iv", "1", "2")
+        val scroll =
+            SafePdfScrollState().apply {
+                viewportSize = IntSize(612, 800)
+                pageCount = labels.size
+            }
+        val zoom = SafePdfZoomState()
+        rule.setContent {
+            DynamicTheme {
+                PdfPageScroller(scroll = scroll, zoom = zoom, pageCount = labels.size, pageLabels = labels)
+            }
+        }
+
+        rule.onNodeWithText("i · 1/6").assertIsDisplayed()
+
+        rule.runOnUiThread { scroll.scrollToPage(3, zoom.zoom) }
+        rule.waitForIdle()
+        rule.onNodeWithText("iv · 4/6").assertIsDisplayed()
+    }
 }

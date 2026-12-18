@@ -177,6 +177,43 @@ match catch_unwind(AssertUnwindSafe(|| {
 }
 } }
 
+/// Serialize `/PageLabels` display strings as `u32 count`, then per entry `u16 len, [utf8]`.
+fn serialize_page_labels(labels: &[String]) -> Vec<u8> {
+    let mut buf = Vec::new();
+    buf.extend_from_slice(&(labels.len() as u32).to_le_bytes());
+    for label in labels {
+        let b = label.as_bytes();
+        let mut len = b.len().min(u16::MAX as usize);
+        while len > 0 && !label.is_char_boundary(len) {
+            len -= 1;
+        }
+        buf.extend_from_slice(&(len as u16).to_le_bytes());
+        buf.extend_from_slice(&b[..len]);
+    }
+    buf
+}
+
+/// Resolve `/Catalog /PageLabels` for `handle` into the serialized binary list, or `None`.
+fn list_page_labels(handle: i64) -> Option<Vec<u8>> {
+    let reg = registry().lock().unwrap_or_else(|e| e.into_inner());
+    let doc = reg.get(&handle)?;
+    let labels = crate::forms::page_labels(doc)?;
+    Some(serialize_page_labels(&labels))
+}
+
+// `PdfNative.nativeListPageLabels(long) -> byte[]`. Serialized `/PageLabels` list, or null.
+jni_fn! { Java_com_vayunmathur_pdf_util_PdfNative_nativeListPageLabels -> jbyteArray; (_class: JClass<'l>, handle: jlong) |env| {
+match catch_unwind(AssertUnwindSafe(|| {
+    list_data_inner(&mut *env, || list_page_labels(handle))
+})) {
+    Ok(v) => Ok(v),
+    Err(_) => {
+        env.exception_clear();
+        Ok(std::ptr::null_mut())
+    }
+}
+} }
+
 // `PdfNative.searchDocument(long, String) -> byte[]`. Serialized matches.
 jni_fn! { Java_com_vayunmathur_pdf_util_PdfNative_searchDocument -> jbyteArray; (_class: JClass<'l>, handle: jlong, query: JString<'l>) |env| {
 match catch_unwind(AssertUnwindSafe(|| {
@@ -214,3 +251,32 @@ if res.is_err() {
 }
 Ok(())
 } }
+
+#[cfg(test)]
+mod page_labels_jni_tests {
+    use super::{list_page_labels, serialize_page_labels};
+
+    #[test]
+    fn serialize_page_labels_round_trips_count_and_utf8() {
+        let labels = vec!["i".to_string(), "iv".to_string(), "A-1".to_string(), "§2".to_string()];
+        let buf = serialize_page_labels(&labels);
+        let count = u32::from_le_bytes(buf[0..4].try_into().unwrap());
+        assert_eq!(count, 4);
+        let mut off = 4usize;
+        let mut decoded = Vec::new();
+        for _ in 0..count {
+            let len = u16::from_le_bytes(buf[off..off + 2].try_into().unwrap()) as usize;
+            off += 2;
+            decoded.push(std::str::from_utf8(&buf[off..off + len]).unwrap().to_string());
+            off += len;
+        }
+        assert_eq!(off, buf.len());
+        assert_eq!(decoded, labels);
+    }
+
+    #[test]
+    fn list_page_labels_returns_none_for_invalid_handle() {
+        assert!(list_page_labels(0).is_none());
+        assert!(list_page_labels(-1).is_none());
+    }
+}

@@ -22,10 +22,11 @@ const MAX_PS_STEPS: usize = 5_000_000;
 const MAX_PS_DEPTH: u32 = 64;
 /// Cap on total sampled-function bytes we will hold / interpolate.
 const MAX_SAMPLED_BYTES: usize = 64 * 1024 * 1024;
-/// Cap on a sampled function's input arity. `eval_sampled` interpolates over
-/// `2^m` grid corners per evaluation and runs once per pixel for a shading, so an
-/// unbounded `m` taken from `/Size` is a hang. Real-world m is 1 or 2 (7.10.2).
-const MAX_SAMPLED_INPUTS: usize = 8;
+/// Cap on a sampled function's input arity. `eval_sampled` uses exact `2^m`
+/// multilinear interpolation for `m <= 8` and `(m+1)`-vertex simplex interpolation
+/// for `m > 8` (matching pdf.js `function.js:286-308`), supporting high-channel
+/// DeviceN tint transforms without exponential blowup.
+const MAX_SAMPLED_INPUTS: usize = 32;
 /// Cap on a function's output arity, so a bogus `/Range` cannot make every
 /// evaluation allocate an absurd vector.
 const MAX_FN_OUTPUTS: usize = 32;
@@ -137,19 +138,25 @@ pub(crate) enum PsOp {
     Roll,
 }
 
-fn read_pairs(obj: Option<&Object>) -> Vec<[f64; 2]> {
-    let arr = match obj {
+fn read_pairs(doc: &Document, obj: Option<&Object>) -> Vec<[f64; 2]> {
+    let arr = match obj.and_then(|o| deref(doc, o)) {
         Some(Object::Array(a)) => a,
         _ => return Vec::new(),
     };
     arr.chunks(2)
-        .filter_map(|c| if c.len() == 2 { Some([num(&c[0])?, num(&c[1])?]) } else { None })
+        .filter_map(|c| {
+            if c.len() == 2 {
+                Some([deref(doc, &c[0]).and_then(num)?, deref(doc, &c[1]).and_then(num)?])
+            } else {
+                None
+            }
+        })
         .collect()
 }
 
-fn read_floats(obj: Option<&Object>) -> Vec<f64> {
-    match obj {
-        Some(Object::Array(a)) => a.iter().filter_map(num).collect(),
+fn read_floats(doc: &Document, obj: Option<&Object>) -> Vec<f64> {
+    match obj.and_then(|o| deref(doc, o)) {
+        Some(Object::Array(a)) => a.iter().filter_map(|o| deref(doc, o).and_then(num)).collect(),
         _ => Vec::new(),
     }
 }

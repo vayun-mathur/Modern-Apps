@@ -86,6 +86,6 @@ fn apply_alpha_to_argb_scales_only_alpha() {
     assert_eq!(gray_to_argb(1.0), 0xFFFFFFFF);
     assert_eq!(gray_to_argb(0.0), 0xFF000000);
     assert_eq!(cmyk_to_argb(0.0, 0.0, 0.0, 0.0), 0xFFFFFFFF);
-    assert_eq!(cmyk_to_argb(0.0, 0.0, 0.0, 1.0), 0xFF000000);
-    assert_eq!(cmyk_to_argb(1.0, 0.0, 0.0, 0.0), 0xFF00FFFF);
+    assert_eq!(cmyk_to_argb(0.0, 0.0, 0.0, 1.0), 0xFF2C2E35);
+    assert_eq!(cmyk_to_argb(1.0, 0.0, 0.0, 0.0), 0xFF00B9F2);
 }

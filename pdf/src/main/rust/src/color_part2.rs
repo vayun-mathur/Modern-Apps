@@ -406,4 +406,90 @@ mod tests {
             white
         );
     }
+
+    #[test]
+    fn iccbased_mismatched_alternate_is_ignored() {
+        use lopdf::{dictionary, Object, Stream};
+        let mut doc = Document::with_version("1.7");
+        let icc_id = doc.add_object(Stream::new(
+            dictionary! { "N" => 3, "Alternate" => Object::Name(b"DeviceGray".to_vec()) },
+            vec![0u8; 4],
+        ));
+        let arr = vec![Object::Name(b"ICCBased".to_vec()), Object::Reference(icc_id)];
+        let kind = parse_cs_array_at(&doc, &arr, &HashMap::new(), 0).expect("iccbased");
+        match kind {
+            CsKind::ICCBased { n, alt, .. } => {
+                assert_eq!(n, 3);
+                assert!(alt.is_none(), "mismatched 1-comp /Alternate must be ignored for N=3");
+            }
+            _ => panic!("expected ICCBased"),
+        }
+    }
+
+    #[test]
+    fn indexed_rounds_index_caps_hival_and_zero_pads_short_table() {
+        let doc = Document::with_version("1.7");
+        let arr = vec![
+            Object::Name(b"Indexed".to_vec()),
+            Object::Name(b"DeviceRGB".to_vec()),
+            Object::Integer(999),
+            Object::String(vec![0, 0, 0, 255, 0, 0], lopdf::StringFormat::Literal),
+        ];
+        let cs = parse_cs_array_at(&doc, &arr, &HashMap::new(), 0).expect("indexed");
+        if let CsKind::Indexed { hival, .. } = &cs {
+            assert_eq!(*hival, 255, "hival capped at 255");
+        }
+        // 0.7 rounds to index 1 (red), not truncated to 0 (black).
+        assert_eq!(eval_cs_to_rgb(&doc, &cs, &[0.7], &HashMap::new()), Some(0xFFFF_0000));
+        // Short table index 5 zero-pads to black instead of returning None.
+        assert_eq!(eval_cs_to_rgb(&doc, &cs, &[5.0], &HashMap::new()), Some(0xFF00_0000));
+    }
+
+    #[test]
+    fn calrgb_black_point_compensation_shifts_dark_tones() {
+        let doc = Document::with_version("1.7");
+        let make = |bp: [f32; 3]| {
+            let arr = vec![
+                Object::Name(b"CalRGB".to_vec()),
+                Object::Dictionary(dictionary! {
+                    "WhitePoint" => vec![0.9505f32.into(), 1.0f32.into(), 1.0890f32.into()],
+                    "BlackPoint" => vec![bp[0].into(), bp[1].into(), bp[2].into()],
+                }),
+            ];
+            parse_cs_array_at(&doc, &arr, &HashMap::new(), 0).unwrap()
+        };
+        let cs_zero = make([0.0, 0.0, 0.0]);
+        let cs_bp = make([0.2, 0.2, 0.2]);
+        let dark_zero = eval_cs_to_rgb(&doc, &cs_zero, &[0.2, 0.2, 0.2], &HashMap::new()).unwrap();
+        let dark_bp = eval_cs_to_rgb(&doc, &cs_bp, &[0.2, 0.2, 0.2], &HashMap::new()).unwrap();
+        assert_ne!(dark_zero, dark_bp, "non-zero /BlackPoint must apply BPC");
+    }
+
+    #[test]
+    fn resources_dict_merges_parent_and_page_subdicts() {
+        let mut doc = Document::with_version("1.7");
+        let f1 = doc.add_object(dictionary! { "Type" => "Font" });
+        let f2 = doc.add_object(dictionary! { "Type" => "Font" });
+        let x1 = doc.add_object(dictionary! { "Subtype" => "Image" });
+        let pages_id = doc.add_object(dictionary! {
+            "Type" => "Pages",
+            "Resources" => dictionary! {
+                "Font" => dictionary! { "F1" => f1 },
+                "XObject" => dictionary! { "Im0" => x1 },
+            },
+        });
+        let page_id = doc.add_object(dictionary! {
+            "Type" => "Page",
+            "Parent" => pages_id,
+            "Resources" => dictionary! {
+                "Font" => dictionary! { "F2" => f2 },
+            },
+        });
+        let merged = resources_dict(&doc, page_id).expect("merged resources");
+        let fonts = merged.get(b"Font").unwrap().as_dict().unwrap();
+        assert!(fonts.get(b"F1").is_ok(), "inherited font preserved");
+        assert!(fonts.get(b"F2").is_ok(), "page font present");
+        let xobjs = merged.get(b"XObject").unwrap().as_dict().unwrap();
+        assert!(xobjs.get(b"Im0").is_ok(), "inherited XObject preserved");
+    }
 }

@@ -26,8 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -85,6 +83,7 @@ internal fun SafePdfPageViewer(
     val window by remember { derivedStateOf { scroll.composedRange(zoom.zoom) } }
 
     val scrollableState = rememberScrollableState { delta -> scroll.scrollByScreen(delta, zoom.zoom) }
+    val horizontalScrollableState = rememberScrollableState { delta -> zoom.panByX(delta) }
     LaunchedEffect(scrollableState, scroll) {
         try {
             snapshotFlow { scrollableState.isScrollInProgress }.collect { scroll.isScrolling = it }
@@ -150,40 +149,33 @@ internal fun SafePdfPageViewer(
                         }
                     )
                 }
-                // Above the graphicsLayer so gesture coordinates are plain viewport pixels.
-                .transformable(transform, enabled = !state.editMode || state.tool == EditTool.SELECT)
+                // On the viewport box so gesture coordinates are plain viewport pixels.
+                // Restrict transformable pan to multi-touch so 1-finger diagonal
+                // fast-swipes while zoomed never get stolen away from scrollable's
+                // fling physics (issue #321: zoomed fast-scroll sticking as if at end).
+                .transformable(
+                    state = transform,
+                    canPan = { zoom.multiTouch },
+                    enabled = !state.editMode || state.tool == EditTool.SELECT,
+                )
+                .scrollable(
+                    orientation = Orientation.Horizontal,
+                    enabled = !zoom.multiTouch && zoom.zoom > 1f,
+                    state = horizontalScrollableState,
+                )
                 .scrollable(
                     orientation = Orientation.Vertical,
                     enabled = !zoom.multiTouch,
                     state = scrollableState,
                 )
-                .graphicsLayer {
-                    scaleX = zoom.zoom
-                    scaleY = zoom.zoom
-                    translationX = zoom.pan.x
-                    // Issue #321: a document shorter than the viewport (e.g. a
-                    // single page) used to pin to the top with dead space below.
-                    // Center it vertically instead. This is purely visual: when
-                    // there is slack, range() is 0 so scroll stays 0 and every
-                    // scrollTo clamps to it; when content overflows, the slack
-                    // is <= 0 and the offset vanishes.
-                    val slack = size.height - scroll.contentHeightPx() * zoom.zoom
-                    translationY = -scroll.scrollPx * zoom.zoom + (slack / 2f).coerceAtLeast(0f)
-                    // Pivot on the top edge: keeps the first visible content anchored
-                    // to the top of the screen across zoom changes.
-                    transformOrigin = TransformOrigin(0.5f, 0f)
-                }
-                // Lay the full document out at its content height inside a
-                // viewport-sized box; the graphicsLayer above pans across it.
-                .layout { measurable, constraints ->
-                    val h = scroll.contentHeightPx().roundToInt().coerceAtLeast(0)
-                    val placeable = if (h > 0) {
-                        measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
-                    } else {
-                        measurable.measure(constraints)
-                    }
-                    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
-                },
+                // No doc-wide graphicsLayer any more (issue #321): the whole
+                // document column used to be painted at fit-width into ONE
+                // layer and GPU-upscaled on zoom, so zoomed text melted, and
+                // a long document's layer exceeded the GPU max texture size
+                // and clipped its tail (zoom "stopping halfway", infinite
+                // loading). Each page now lays out at the zoomed size in
+                // the Column below and re-paints from its primitives at
+                // that scale; the layer each page does keep is page-sized.
         ) {
             when (val loadState = bundle.loadState) {
                 LoadState.Loading -> Text(
@@ -202,7 +194,47 @@ internal fun SafePdfPageViewer(
                             ),
                     )
                 }
-                is LoadState.Loaded -> Column(Modifier.fillMaxWidth()) {
+                is LoadState.Loaded -> Column(
+                    // Lay the document column out at its SCALED size and
+                    // place it so the visible window sits in the viewport:
+                    // left centres the zoomed width and applies the
+                    // horizontal pan; top applies the scroll offset (and
+                    // centres a short document vertically, as before).
+                    // Page heights inside scale with the column width, and
+                    // measured heights are reported back unscaled, so
+                    // SafePdfScrollState's unzoomed geometry stays the one
+                    // source of truth.
+                    Modifier.layout { measurable, constraints ->
+                        val z = zoom.zoom.coerceAtLeast(0.01f)
+                        val scaledW = (constraints.maxWidth * z).roundToInt().coerceAtLeast(0)
+                        // Unbounded maxHeight: never clamp the Column to scroll's
+                        // pre-decode estimate (e.g. Letter fallback on A4 pages),
+                        // which clipped trailing pages and poisoned measuredHeights.
+                        val placeable = if (scaledW > 0) {
+                            measurable.measure(
+                                constraints.copy(
+                                    minWidth = scaledW,
+                                    maxWidth = scaledW,
+                                    minHeight = 0,
+                                    maxHeight = androidx.compose.ui.unit.Constraints.Infinity,
+                                ),
+                            )
+                        } else {
+                            measurable.measure(constraints)
+                        }
+                        val contentH = maxOf(
+                            placeable.height,
+                            (scroll.contentHeightPx() * z).roundToInt(),
+                        )
+                        val left = zoom.pan.x - (scaledW - constraints.maxWidth) / 2f
+                        val slack =
+                            (constraints.maxHeight - contentH).coerceAtLeast(0) / 2f
+                        val top = -scroll.scrollPx * z + slack
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.place(left.roundToInt(), top.roundToInt())
+                        }
+                    },
+                ) {
                     val composed = window
                     if (!composed.isEmpty()) {
                         val density = androidx.compose.ui.platform.LocalDensity.current
@@ -210,14 +242,21 @@ internal fun SafePdfPageViewer(
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(with(density) { scroll.heightBefore(composed.first).toDp() })
+                                    .height(with(density) { (scroll.heightBefore(composed.first) * zoom.zoom).toDp() })
                             )
                         }
                         for (index in composed) {
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .onSizeChanged { scroll.setMeasuredHeight(index, it.height) }
+                                    .onSizeChanged {
+                                        // Pages measure at the zoomed size;
+                                        // scroll geometry is unzoomed.
+                                        scroll.setMeasuredHeight(
+                                            index,
+                                            (it.height / zoom.zoom.coerceAtLeast(0.01f)).roundToInt(),
+                                        )
+                                    }
                             ) {
                                 val pageHighlights = state.matches.filter { it.first == index }.map { it.second }
                                 val current = state.matches.getOrNull(state.matchIndex)
@@ -262,7 +301,7 @@ internal fun SafePdfPageViewer(
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(with(density) { scroll.heightAfter(composed.last).toDp() })
+                                    .height(with(density) { (scroll.heightAfter(composed.last) * zoom.zoom).toDp() })
                             )
                         }
                     }
@@ -275,6 +314,7 @@ internal fun SafePdfPageViewer(
                 scroll = scroll,
                 zoom = zoom,
                 pageCount = state.pageCount,
+                pageLabels = bundle.pageLabels.ifEmpty { state.pageLabels },
             )
         }
     }

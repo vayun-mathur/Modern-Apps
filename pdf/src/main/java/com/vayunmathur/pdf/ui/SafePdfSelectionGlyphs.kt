@@ -6,14 +6,7 @@ import com.vayunmathur.library.ocr.OcrEngine
 import com.vayunmathur.pdf.platform.PdfPrimitive
 import com.vayunmathur.pdf.platform.SafePdfPage
 
-/**
- * A single selectable glyph in reading order - stores String for ligatures fi etc.
- *
- * The corners are on-screen (canvas px) in reading order: [p0] -> [p1] runs along
- * the text and [p0] -> [p3] spans its height, so a glyph lifted off a skewed
- * scan keeps its slant. Embedded text and upright scans give an axis-aligned
- * quad, for which the derived [left]/[top]/[right]/[bottom] are exact.
- */
+/** A single selectable glyph in reading order (stores String for ligatures / astral codepoints). */
 internal data class SelGlyph(
     val ch: String,
     val p0: Offset,
@@ -37,12 +30,7 @@ internal fun selGlyph(ch: String, left: Float, top: Float, right: Float, bottom:
     Offset(left, bottom),
 )
 
-/**
- * Build the substitute [android.graphics.Typeface] for a text primitive. The
- * embedded PDF font isn't rasterized, so we pick a system typeface matching the
- * generic family (0 sans-serif, 1 serif, 2 monospace) recovered by the Rust core
- * from BaseFont / FontDescriptor, then synthesize bold/italic.
- */
+/** Substitute system [android.graphics.Typeface] matching family (0 sans, 1 serif, 2 mono) + style. */
 internal fun pdfTypeface(family: Int, bold: Boolean, italic: Boolean): android.graphics.Typeface {
     val base = when (family) {
         1 -> android.graphics.Typeface.SERIF
@@ -61,35 +49,15 @@ internal fun pdfTypeface(family: Int, bold: Boolean, italic: Boolean): android.g
 /** A glyph plus its page-space ordering keys (baseline-Y desc, X asc) for merge+sort. */
 internal data class OrderedGlyph(val orderY: Float, val orderX: Float, val glyph: SelGlyph)
 
-/** Pages with fewer than this many embedded glyphs are treated as scanned → OCR. */
 internal const val MIN_EMBEDDED_GLYPHS_FOR_TEXT = 6
-
-/** Max distance (page px) a long-press may be from a glyph to start a selection. */
 internal const val SELECT_HIT_PX = 80f
-
-/**
- * Bounds on the wire's horizontal text scale, applied to `Paint.textScaleX`.
- *
- * The field is `Th * x_scale / y_scale` (draw.rs), not the Tz percentage its name suggests,
- * so it legitimately reaches the single digits on an anisotropic text matrix. The clamp
- * exists only to bound what Skia is asked to raster — `textScaleX` multiplies the glyph's
- * device width, and an unbounded value blows up the glyph cache — not to express any PDF
- * limit. Both consumers must use the same range: [drawSafePage] paints with it and
- * [buildEmbeddedGlyphs] measures selection rectangles with it, and they have to agree.
- *
- * Rust bounds the geometric factor to the same 0.01..100 before it reaches the wire, so on
- * a well-formed stream this clamp normally never bites. It is deliberately kept as a
- * second line: Rust does NOT bound the Tz half of the product (`interpret.rs` takes
- * `Tz / 100` unchecked), so a pathological `Tz` still arrives large. NaN is handled at the
- * decoder instead — `coerceIn` propagates it — see the hScale read in [SafePdfParser].
- */
 internal const val MIN_TEXT_H_SCALE = 0.01f
 internal const val MAX_TEXT_H_SCALE = 100f
 
 /**
- * Build ordered selectable glyphs from a page's embedded Text primitives. Uses
- * accurate glyph advances via Text.advance and Paint.measureText for ligatures /
- * multi-char runs, with bold/italic so measured widths match the painted glyphs.
+ * Build ordered selectable glyphs from a page's embedded Text primitives,
+ * handling UTF-16 surrogate pairs, negative font sizes, rotated baselines,
+ * and per-character advances.
  */
 internal fun buildEmbeddedGlyphs(page: SafePdfPage, ch: Float, scale: Float): List<OrderedGlyph> {
     val list = ArrayList<OrderedGlyph>()
@@ -101,59 +69,67 @@ internal fun buildEmbeddedGlyphs(page: SafePdfPage, ch: Float, scale: Float): Li
     for (prim in page.primitives) {
         if (prim !is PdfPrimitive.Text || prim.text.isEmpty()) continue
         val selTf = pdfTypeface(prim.fontFamily, prim.isBold, prim.isItalic)
+        val flippedY = prim.size < 0f
+        val absSize = kotlin.math.abs(prim.size)
+        val absAdvance = kotlin.math.abs(prim.advance)
         tmpPaint.typeface = selTf
         tmpPaint.isFakeBoldText = prim.isBold && !selTf.isBold
         tmpPaint.textSkewX = if (prim.isItalic && !selTf.isItalic) -0.25f else 0f
-        tmpPaint.textScaleX = prim.hScale.coerceIn(MIN_TEXT_H_SCALE, MAX_TEXT_H_SCALE)
-        tmpPaint.textSize = prim.size * scale
+        tmpPaint.textScaleX = kotlin.math.abs(prim.hScale).coerceIn(MIN_TEXT_H_SCALE, MAX_TEXT_H_SCALE)
+        tmpPaint.textSize = (absSize * scale).coerceAtLeast(1f)
         val textStr = prim.text
         val measuredTotal = tmpPaint.measureText(textStr)
-        // A run that is PAINTED (drawText with this same paint) occupies exactly
-        // measuredTotal, so per-glyph measured widths are what put the selection rects on
-        // the pixels the user sees. A run that is NOT painted is aligned to whatever is
-        // underneath instead, and only `advance` (the true device-space advance, wire v7)
-        // knows where that is. Substitute-typeface metrics have no relation to it, so
-        // rescale the run to span `advance`. Characters are still spread evenly within the
-        // run, as they were before — the fix is the run's total extent, which is where the
-        // error accumulated and grew with run length.
-        //
-        // §9.3.6 Table 106 makes modes 3 AND 7 the two that paint nothing — 3 invisible,
-        // 7 clip-only — so both belong here, along with a glyph already drawn from its real
-        // outline. Mode 7 was originally missed because it was rare; it stopped being rare
-        // when interpret.rs:118 `hidden_render_mode` began routing OC-hidden clipping runs
-        // to 7 instead of collapsing them to 3, which is where that text used to pick up
-        // this alignment.
         val alignToAdvance = prim.renderMode == 3 || prim.renderMode == 7 || prim.outline
-        val advanceFit = if (alignToAdvance && measuredTotal > 0f && prim.advance > 0f) {
-            prim.advance * scale / measuredTotal
+        val advanceFit = if (alignToAdvance && measuredTotal > 0f && absAdvance > 0f) {
+            absAdvance * scale / measuredTotal
         } else {
             1f
         }
-        val perGlyphMeasured = measuredTotal * advanceFit / textStr.length
-        var curPxPage = prim.origin.x
-        for (c in textStr) {
-            val px = curPxPage
-            val singleGlyph = textStr.length == 1
-            val cw = if (singleGlyph) prim.advance * scale else perGlyphMeasured
-            val stepPage = if (singleGlyph) prim.advance else perGlyphMeasured / scale
-            val left = px * scale
-            val right = left + cw
-            val baseline = ch - prim.origin.y * scale
-            val top = baseline - prim.size * scale
-            list.add(OrderedGlyph(-prim.origin.y, px, selGlyph(c.toString(), left, top, right, baseline)))
-            curPxPage += stepPage
+        val cpCount = textStr.codePointCount(0, textStr.length)
+        val charWidths = FloatArray(textStr.length)
+        if (cpCount > 1) {
+            tmpPaint.getTextWidths(textStr, charWidths)
+        }
+        val rad = prim.angleDegrees * (Math.PI.toFloat() / 180f)
+        val dirX = kotlin.math.cos(rad)
+        val dirY = kotlin.math.sin(rad)
+        var advancePage = 0f
+        var i = 0
+        while (i < textStr.length) {
+            val cp = Character.codePointAt(textStr, i)
+            val charCnt = Character.charCount(cp)
+            val glyphStr = textStr.substring(i, i + charCnt)
+            val singleCodePoint = cpCount == 1
+            val cw = if (singleCodePoint) {
+                if (absAdvance > 0f) absAdvance * scale else measuredTotal
+            } else {
+                var w = 0f
+                for (k in i until i + charCnt) w += charWidths[k]
+                w * advanceFit
+            }
+            val stepPage = if (singleCodePoint && absAdvance > 0f) absAdvance else cw / scale
+            val gx = prim.origin.x + dirX * advancePage
+            val gy = prim.origin.y + dirY * advancePage
+            val base = Offset(gx * scale, ch - gy * scale)
+            val ux = dirX
+            val uy = -dirY
+            val upSign = if (flippedY) -1f else 1f
+            val upX = -dirY * upSign
+            val upY = -dirX * upSign
+            val heightPx = (absSize * scale).coerceAtLeast(1f)
+            val p3 = base
+            val p0 = Offset(base.x + upX * heightPx, base.y + upY * heightPx)
+            val p1 = Offset(p0.x + ux * cw, p0.y + uy * cw)
+            val p2 = Offset(base.x + ux * cw, base.y + uy * cw)
+            list.add(OrderedGlyph(-gy, gx, SelGlyph(glyphStr, p0, p1, p2, p3)))
+            advancePage += stepPage
+            i += charCnt
         }
     }
     return list
 }
 
-/**
- * Run OCR on the page's largest raster image and synthesize selectable glyphs
- * from the recognized line quads, so scanned PDFs with no embedded text layer
- * become selectable. Characters are distributed evenly along each line
- * (monospace approximation) which is enough for word-level and range selection.
- * Returns empty if OCR is unavailable or the page has no decodable image.
- */
+/** Run OCR on the page's largest raster image and synthesize selectable glyphs. */
 internal suspend fun ocrPageGlyphs(page: SafePdfPage, ch: Float, scale: Float, ocr: OcrEngine): List<OrderedGlyph> {
     if (!ocr.isAvailable()) return emptyList()
     val img = page.primitives.filterIsInstance<PdfPrimitive.Image>()
@@ -167,16 +143,11 @@ internal suspend fun ocrPageGlyphs(page: SafePdfPage, ch: Float, scale: Float, o
     val m = prim.ctm
     val bw = bmp.width.toFloat().coerceAtLeast(1f)
     val bh = bmp.height.toFloat().coerceAtLeast(1f)
-    // Bitmap px -> canvas px in one matrix, built exactly like the renderer does
-    // for this same image, so the text lands wherever the image was actually
-    // drawn - including rotated, flipped or sheared image CTMs, which the old
-    // per-axis arithmetic laid out backwards.
     fun unitToCanvas(u: Float, v: Float): Offset {
         val pageX = m[0] * u + m[2] * v + m[4]
         val pageY = m[1] * u + m[3] * v + m[5]
         return Offset(pageX * scale, ch - pageY * scale)
     }
-    // Image row 0 is the top, so v (unit-square, bottom-up) = 1 - py/bh.
     val c00 = unitToCanvas(0f, 1f)
     val c10 = unitToCanvas(1f, 1f)
     val c11 = unitToCanvas(1f, 0f)
@@ -196,7 +167,6 @@ internal suspend fun ocrPageGlyphs(page: SafePdfPage, ch: Float, scale: Float, o
     for (box in result.boxes) {
         val text = box.text
         if (text.isEmpty()) continue
-        val n = text.length
         for (i in 0 until 4) {
             pts[i * 2] = box.corners[i].x
             pts[i * 2 + 1] = box.corners[i].y
@@ -210,18 +180,17 @@ internal suspend fun ocrPageGlyphs(page: SafePdfPage, ch: Float, scale: Float, o
         if (runLen <= 0f || kotlin.math.hypot(q3.x - q0.x, q3.y - q0.y) <= 0f) continue
         val ux = (q1.x - q0.x) / runLen
         val uy = (q1.y - q0.y) / runLen
-        // The ordering keys have to stay in page space to interleave with the
-        // embedded glyphs' keys. Banding on the quad centre keeps a slanted
-        // line's characters in one line, and projecting onto the line's own
-        // advance direction keeps them in reading order even when that direction
-        // runs right-to-left on screen (an upside-down or X-flipped image CTM).
-        // For upright text the projection is just the centre's x.
         val orderY = ((q0.y + q2.y) / 2f - ch) / scale
-        for (k in 0 until n) {
-            val t0 = k.toFloat() / n
-            val t1 = (k + 1).toFloat() / n
+        val cpCount = text.codePointCount(0, text.length).coerceAtLeast(1)
+        var idx = 0
+        var k = 0
+        while (idx < text.length) {
+            val cp = Character.codePointAt(text, idx)
+            val charCnt = Character.charCount(cp)
+            val t0 = k.toFloat() / cpCount
+            val t1 = (k + 1).toFloat() / cpCount
             val glyph = SelGlyph(
-                text[k].toString(),
+                text.substring(idx, idx + charCnt),
                 lerp(q0, q1, t0),
                 lerp(q0, q1, t1),
                 lerp(q3, q2, t1),
@@ -229,6 +198,8 @@ internal suspend fun ocrPageGlyphs(page: SafePdfPage, ch: Float, scale: Float, o
             )
             val c = glyph.center
             out.add(OrderedGlyph(orderY, (c.x * ux + c.y * uy) / scale, glyph))
+            idx += charCnt
+            k += 1
         }
     }
     return out
@@ -246,31 +217,16 @@ internal fun nearestGlyph(g: List<SelGlyph>, p: Offset, maxDist: Float = Float.M
     return if (best >= 0 && bestD <= maxDist * maxDist) best else null
 }
 
-/**
- * True when [a] and [b] belong to the same word (same line, no gap between them).
- *
- * Measured along the line's own advance direction rather than along the screen
- * axes, so a skewed scan's words don't split on the vertical drift between
- * neighbouring characters. For upright text the projections collapse to the
- * plain "same row, small horizontal gap" test this replaced.
- */
+/** True when [a] and [b] belong to the same word (same line, no gap between them). */
 internal fun sameWord(a: SelGlyph, b: SelGlyph): Boolean {
     val advance = a.p1 - a.p0
     val len = kotlin.math.hypot(advance.x, advance.y)
     if (len < 1e-3f) return false
     val ux = advance.x / len
     val uy = advance.y / len
-    val h = maxOf(
-        kotlin.math.hypot(a.p3.x - a.p0.x, a.p3.y - a.p0.y),
-        kotlin.math.hypot(b.p3.x - b.p0.x, b.p3.y - b.p0.y),
-        1f,
-    )
-    // offset across the line, between baseline corners: glyphs sharing a baseline
-    // line up there whatever their size, so a font-size jump mid-word doesn't
-    // read as a row change
+    val h = maxOf(glyphHeight(a), glyphHeight(b), 1f)
     val across = (b.p3.x - a.p3.x) * -uy + (b.p3.y - a.p3.y) * ux
     if (kotlin.math.abs(across) > 0.6f * h) return false
-    // gap along the line, from the end of `a` to the start of `b`
     val gap = (b.p0.x - a.p1.x) * ux + (b.p0.y - a.p1.y) * uy
     return gap <= 0.4f * h
 }
@@ -289,8 +245,6 @@ internal fun wordRangeAt(g: List<SelGlyph>, i: Int): IntRange {
 /** Which selection handle (0 = start, 1 = end) is within grab range of [p], else null. */
 internal fun handleAt(g: List<SelGlyph>, p: Offset, r: IntRange): Int? {
     if (r.first !in g.indices || r.last !in g.indices) return null
-    // The handles sit on the selection's own baseline corners, so they stay glued
-    // to the glyphs on a skewed page instead of floating off to a bounding box.
     val s = g[r.first].p3
     val e = g[r.last].p2
     val dStart = kotlin.math.hypot(s.x - p.x, s.y - p.y)
@@ -303,8 +257,30 @@ internal fun handleAt(g: List<SelGlyph>, p: Offset, r: IntRange): Int? {
     }
 }
 
-/** The selected substring for range [r] over [g] (empty if out of bounds). */
-internal fun selectionText(g: List<SelGlyph>, r: IntRange): String {
-    if (g.isEmpty() || r.first !in g.indices || r.last !in g.indices || r.last < r.first) return ""
-    return g.subList(r.first, r.last + 1).joinToString("") { it.ch }
+internal fun glyphHeight(g: SelGlyph): Float =
+    kotlin.math.hypot(g.p3.x - g.p0.x, g.p3.y - g.p0.y)
+
+internal fun glyphUnitDir(g: SelGlyph): Pair<Float, Float> {
+    val dx = g.p1.x - g.p0.x
+    val dy = g.p1.y - g.p0.y
+    val len = kotlin.math.hypot(dx, dy)
+    return if (len > 1e-3f) (dx / len) to (dy / len) else 1f to 0f
+}
+
+internal fun isRtlString(s: String): Boolean {
+    var i = 0
+    while (i < s.length) {
+        val cp = Character.codePointAt(s, i)
+        val dir = Character.getDirectionality(cp)
+        if (dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
+            dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC ||
+            dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING ||
+            dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE ||
+            dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ISOLATE
+        ) {
+            return true
+        }
+        i += Character.charCount(cp)
+    }
+    return false
 }

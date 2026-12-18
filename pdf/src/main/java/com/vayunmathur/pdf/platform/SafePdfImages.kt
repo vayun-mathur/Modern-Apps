@@ -55,7 +55,17 @@ object SafePdfImages {
      */
     internal const val MAX_IMAGE_DATA_BYTES = 16 * 1024 * 1024
 
+    /**
+     * Compressed-JPEG passthrough ceiling (64 MB, matching Rust's passthrough cap):
+     * payloads between [MAX_IMAGE_DATA_BYTES] and this are decoded downsampled via
+     * `inSampleSize` rather than skipped whole (issue #321).
+     */
+    internal const val MAX_JPEG_DATA_BYTES = 64 * 1024 * 1024
+
     internal fun imageTooLarge(len: Int): Boolean = len > MAX_IMAGE_DATA_BYTES
+
+    internal fun payloadTooLarge(format: Int, len: Int): Boolean =
+        len > if (format == FORMAT_JPEG) MAX_JPEG_DATA_BYTES else MAX_IMAGE_DATA_BYTES
 
     internal fun badDimensions(w: Int, h: Int): Boolean =
         w <= 0 || h <= 0 || w > MAX_IMAGE_DIM || h > MAX_IMAGE_DIM
@@ -125,25 +135,33 @@ object SafePdfImages {
 
     private fun decodeJpeg(w: Int, h: Int, data: ByteBuffer): android.graphics.Bitmap? {
         val len = data.remaining()
-        if (len > MAX_IMAGE_DATA_BYTES) {
+        if (len > MAX_JPEG_DATA_BYTES) {
             Log.status("SafePdfParser", "JPEG too large $len")
             return null
         }
-        // Subsample instead of dropping. Rust hands the JPEG over at full
-        // dimensions deliberately (images.rs:1082-1087) because this decoder
-        // is what is supposed to scale it; without inSampleSize it decodes at
-        // full size, so a 20 MP photo would commit ~80 MB of ARGB_8888.
-        val opts = android.graphics.BitmapFactory.Options()
-        opts.inSampleSize = sampleSizeFor(w, h)
-        return if (data.hasArray()) {
-            android.graphics.BitmapFactory.decodeByteArray(
-                data.array(), data.arrayOffset() + data.position(), len, opts
-            )
+        val arr: ByteArray
+        val offset: Int
+        if (data.hasArray()) {
+            arr = data.array()
+            offset = data.arrayOffset() + data.position()
         } else {
-            val bytes = ByteArray(len)
-            data.duplicate().get(bytes)
-            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+            arr = ByteArray(len)
+            data.duplicate().get(arr)
+            offset = 0
         }
+        // Always probe SOF bounds so inSampleSize reflects the codestream's real
+        // dimensions rather than trusting the PDF dictionary's /Width and /Height.
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(arr, offset, len, bounds)
+        val bw = if (bounds.outWidth > 0) bounds.outWidth else w
+        val bh = if (bounds.outHeight > 0) bounds.outHeight else h
+        if (badDimensions(bw, bh)) return null
+        val opts = android.graphics.BitmapFactory.Options()
+        opts.inSampleSize = sampleSizeFor(bw, bh)
+        if (len > MAX_IMAGE_DATA_BYTES) {
+            Log.status("SafePdfParser", "JPEG $len bytes downsampled x${opts.inSampleSize}")
+        }
+        return android.graphics.BitmapFactory.decodeByteArray(arr, offset, len, opts)
     }
 
     /**

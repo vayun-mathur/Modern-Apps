@@ -52,25 +52,30 @@ mod geometry_tests {
     /// while the canvas was sized to another. Only the LOWER bound was checked.
     #[test]
     fn an_oversized_page_is_clamped_to_the_bound_the_consumer_uses() {
-        let doc = page_doc([0.0, 0.0, 50_000.0, 90_000.0], None, None, None);
+        let doc = page_doc([0.0, 0.0, 2_000_000.0, 3_000_000.0], None, None, None);
         let page_id = nth_page_id(&doc, 0).expect("page 0");
         let vb = page_visible_box(&doc, page_id);
-        assert_eq!(vb, [0.0, 0.0, 20_000.0, 20_000.0]);
+        assert_eq!(vb, [0.0, 0.0, 1_000_000.0, 1_000_000.0]);
 
         // Clamped from the ORIGIN, so a non-zero origin keeps its own coordinates
         // rather than being relocated.
-        let doc = page_doc([100.0, 200.0, 50_000.0, 90_000.0], None, None, None);
+        let doc = page_doc([100.0, 200.0, 2_000_000.0, 3_000_000.0], None, None, None);
         let page_id = nth_page_id(&doc, 0).expect("page 0");
-        assert_eq!(page_visible_box(&doc, page_id), [100.0, 200.0, 20_100.0, 20_200.0]);
+        assert_eq!(page_visible_box(&doc, page_id), [100.0, 200.0, 1_000_100.0, 1_000_200.0]);
     }
 
-    /// The clamp must not touch a page that is merely large but in range, nor
-    /// re-open the degenerate case the lower bound already handles.
+    /// The clamp must not touch a page that is merely large (incl. >20k pt PDF 2.0
+    /// blueprints) or tiny (>0 pt), nor re-open the zero-size fallback.
     #[test]
     fn the_page_clamp_leaves_in_range_and_degenerate_boxes_alone() {
-        let doc = page_doc([0.0, 0.0, 20_000.0, 612.0], None, None, None);
+        let doc = page_doc([0.0, 0.0, 50_000.0, 612.0], None, None, None);
         let page_id = nth_page_id(&doc, 0).expect("page 0");
-        assert_eq!(page_visible_box(&doc, page_id), [0.0, 0.0, 20_000.0, 612.0]);
+        assert_eq!(page_visible_box(&doc, page_id), [0.0, 0.0, 50_000.0, 612.0]);
+
+        // Sub-1pt positive box is accepted per pdf.js.
+        let doc = page_doc([0.0, 0.0, 0.5, 0.25], None, None, None);
+        let page_id = nth_page_id(&doc, 0).expect("page 0");
+        assert_eq!(page_visible_box(&doc, page_id), [0.0, 0.0, 0.5, 0.25]);
 
         let doc = page_doc([0.0, 0.0, 0.0, 0.0], None, None, None);
         let page_id = nth_page_id(&doc, 0).expect("page 0");
@@ -302,13 +307,11 @@ mod geometry_tests {
         }
     }
 
-    /// Rendering is invariant under `/UserUnit`, so it must affect NEITHER the
-    /// page matrix nor the display size. Applying it to only one of them (the
-    /// original bug) mis-scaled content against the canvas, offset every
-    /// hit-target by a UserUnit-scaled crop origin, and wrote newly authored
-    /// annotations at the wrong coordinates.
+    /// `/UserUnit` scales both `page_display_size` and `page_base_matrix` uniformly
+    /// so blueprints report true 1/72-inch dimensions while `page_base_inverse`
+    /// stays exact; `/UserUnit` is non-inheritable per §7.7.3.3.
     #[test]
-    fn user_unit_does_not_affect_geometry() {
+    fn user_unit_scales_geometry_and_is_not_inherited() {
         for rot in [0i64, 90, 180, 270] {
             let plain = page_doc(
                 [0.0, 0.0, 612.0, 792.0],
@@ -324,21 +327,30 @@ mod geometry_tests {
             );
             let pa = nth_page_id(&plain, 0).expect("page 0");
             let pb = nth_page_id(&scaled, 0).expect("page 0");
-            assert_mat_eq(
-                &page_base_matrix(&plain, pa),
-                &page_base_matrix(&scaled, pb),
-                &format!("rot={rot} matrix"),
-            );
-            assert_eq!(
-                page_display_size(&plain, pa),
-                page_display_size(&scaled, pb),
-                "rot={rot} display size"
-            );
+            let (wa, ha) = page_display_size(&plain, pa);
+            let (wb, hb) = page_display_size(&scaled, pb);
+            assert!((wb - wa * 2.0).abs() < 1e-4 && (hb - ha * 2.0).abs() < 1e-4);
+            let ma = page_base_matrix(&plain, pa);
+            let mb = page_base_matrix(&scaled, pb);
+            let want = [ma[0] * 2.0, ma[1] * 2.0, ma[2] * 2.0, ma[3] * 2.0, ma[4] * 2.0, ma[5] * 2.0];
+            assert_mat_eq(&mb, &want, &format!("rot={rot} UserUnit 2 matrix"));
         }
+        // Verify /UserUnit on /Pages parent is NOT inherited (§7.7.3.3 Table 30).
+        let mut doc = Document::with_version("1.7");
+        let pages_id = doc.new_object_id();
+        let page_id = doc.add_object(dictionary! {
+            "Type" => "Page", "Parent" => pages_id,
+            "MediaBox" => rect4([0.0, 0.0, 100.0, 200.0]),
+        });
+        doc.objects.insert(pages_id, Object::Dictionary(dictionary! {
+            "Type" => "Pages", "Kids" => Object::Array(vec![page_id.into()]), "Count" => 1,
+            "UserUnit" => Object::Real(5.0),
+        }));
+        assert_eq!(user_unit(&doc, page_id), 1.0, "/UserUnit must not inherit from /Parent");
     }
 
-    /// §7.7.3.3: `/Rotate` is normalized to a multiple of 90 in [0,360),
-    /// including negatives and values above 360.
+    /// §7.7.3.3: `/Rotate` is normalized to a multiple of 90 in [0,360);
+    /// non-90 multiples reset to 0 per pdf.js and Acrobat.
     #[test]
     fn rotation_is_normalized() {
         for (given, want) in [
@@ -348,7 +360,8 @@ mod geometry_tests {
             (-450, 270),
             (720, 0),
             (45, 0),
-            (100, 90),
+            (100, 0),
+            (-45, 0),
         ] {
             let doc = page_doc([0.0, 0.0, 612.0, 792.0], None, Some(given), None);
             let pid = nth_page_id(&doc, 0).expect("page 0");

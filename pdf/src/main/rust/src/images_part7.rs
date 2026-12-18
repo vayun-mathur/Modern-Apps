@@ -218,6 +218,7 @@ pub(crate) fn apply_explicit_mask(rgba: &mut [u8], mask_alpha: &[u8]) {
     }
 }
 
+#[allow(dead_code)]
 pub(crate) fn apply_color_key_mask(rgba: &mut [u8], mask_ranges: &Option<Vec<(u8,u8)>>) {
     let ranges = match mask_ranges {
         Some(r) => r,
@@ -259,6 +260,7 @@ pub(crate) fn apply_color_key_mask(rgba: &mut [u8], mask_ranges: &Option<Vec<(u8
     }
 }
 
+#[allow(dead_code)]
 pub(crate) fn read_color_key_mask(doc: &Document, dict: &lopdf::Dictionary) -> Option<Vec<(u8,u8)>> {
     let mask_obj = dict.get(b"Mask").ok().and_then(|o| deref(doc, o))?;
     let arr = match mask_obj {
@@ -280,8 +282,8 @@ pub(crate) fn read_color_key_mask(doc: &Document, dict: &lopdf::Dictionary) -> O
     let maxval = ((1u64 << bpc) - 1).max(1);
     let mut out = Vec::with_capacity(arr.len()/2);
     for i in 0..arr.len()/2 {
-        let mn = num(&arr[i*2]).unwrap_or(0.0);
-        let mx = num(&arr[i*2+1]).unwrap_or(0.0);
+        let mn = deref(doc, &arr[i*2]).and_then(num).unwrap_or(0.0);
+        let mx = deref(doc, &arr[i*2+1]).and_then(num).unwrap_or(0.0);
         let to_u8 = |v: f64| -> u8 {
             ((v.max(0.0).round() as u64).min(maxval) * 255 / maxval) as u8
         };
@@ -304,11 +306,38 @@ pub(crate) fn read_color_key_ranges_raw(doc: &Document, dict: &lopdf::Dictionary
     if arr.is_empty() || arr.len()%2!=0 || arr.len()>20 { return None; }
     let mut out = Vec::with_capacity(arr.len()/2);
     for i in 0..arr.len()/2 {
-        let mn = num(&arr[i*2]).unwrap_or(0.0).max(0.0);
-        let mx = num(&arr[i*2+1]).unwrap_or(0.0).max(0.0);
+        let mn = deref(doc, &arr[i*2]).and_then(num).unwrap_or(0.0).max(0.0);
+        let mx = deref(doc, &arr[i*2+1]).and_then(num).unwrap_or(0.0).max(0.0);
         out.push((mn.min(mx) as u32, mn.max(mx) as u32));
     }
     Some(out)
+}
+
+/// Apply color-key masking against full-precision pre-conversion integer samples
+/// (`0..=2^bpc-1`, including full 12-bit and 16-bit precision without truncation).
+pub(crate) fn apply_color_key_mask_u16(
+    rgba: &mut [u8],
+    comps: &[u16],
+    ncomp: usize,
+    ranges_raw: &[(u32, u32)],
+) {
+    if ncomp == 0 || ranges_raw.len() != ncomp {
+        return;
+    }
+    let px = rgba.len() / 4;
+    for i in 0..px {
+        let mut inside = true;
+        for (c, &(mn, mx)) in ranges_raw.iter().enumerate() {
+            let v = comps.get(i * ncomp + c).copied().unwrap_or(0) as u32;
+            if v < mn || v > mx {
+                inside = false;
+                break;
+            }
+        }
+        if inside {
+            rgba[i * 4 + 3] = 0;
+        }
+    }
 }
 
 /// Apply color-key masking against pre-conversion samples. `comps` is
@@ -316,6 +345,7 @@ pub(crate) fn read_color_key_ranges_raw(doc: &Document, dict: &lopdf::Dictionary
 /// `ranges_raw` holds one `(min,max)` per component in 0..2^bpc-1 units. A pixel
 /// whose every component falls inside its range becomes fully transparent. This
 /// masks correctly for CMYK/DeviceN, unlike the RGB-only post-conversion path.
+#[allow(dead_code)]
 pub(crate) fn apply_color_key_mask_samples(
     rgba: &mut [u8],
     comps: &[u8],

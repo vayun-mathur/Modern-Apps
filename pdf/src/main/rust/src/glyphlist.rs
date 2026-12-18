@@ -7,8 +7,168 @@
 //! ZapfDingbats (≈220 entries) and expanded AGL with ligatures and extended
 //! Latin, plus O(1) lookup via `OnceLock<HashMap>`.
 
+use flate2::read::ZlibDecoder;
 use std::collections::HashMap;
+use std::io::Read;
 use std::sync::OnceLock;
+
+/// Minimal base64 decoder for embedded compressed font/CMap tables.
+pub(crate) fn decode_base64(s: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(s.len() * 3 / 4);
+    let mut buf = 0u32;
+    let mut bits = 0u32;
+    for b in s.bytes() {
+        let v = match b {
+            b'A'..=b'Z' => b - b'A',
+            b'a'..=b'z' => b - b'a' + 26,
+            b'0'..=b'9' => b - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            b'=' | b'\n' | b'\r' | b' ' | b'\t' => continue,
+            _ => continue,
+        };
+        buf = (buf << 6) | v as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((buf >> bits) as u8);
+        }
+    }
+    out
+}
+
+pub(crate) fn inflate_zlib_b64(b64: &str) -> Vec<u8> {
+    let comp = decode_base64(b64);
+    let mut dec = ZlibDecoder::new(comp.as_slice());
+    let mut out = Vec::new();
+    let _ = dec.read_to_end(&mut out);
+    out
+}
+
+struct FullGlyphTables {
+    /// Standard AGL (name -> Unicode string, including single & multi-codepoint).
+    agl: HashMap<String, String>,
+    /// Reverse AGL (Unicode scalar -> canonical AGL name) for `recoverGlyphName`.
+    uni_to_agl: HashMap<char, String>,
+    /// Text-extraction overrides: AMS math + multi-codepoint sequences + StandardGlyphsUnicode PUA remaps.
+    text_extra: HashMap<String, String>,
+    /// ZapfDingbats `aNNN` -> Unicode string.
+    dingbats: HashMap<String, String>,
+    /// Non-embedded CIDFontType2 standard-font GID -> Unicode maps.
+    std_gid: HashMap<u32, u32>,
+    mac_ord_gid: HashMap<u32, u32>,
+    treb_supp: HashMap<u32, u32>,
+    arial_blk_supp: HashMap<u32, u32>,
+    calibri_supp: HashMap<u32, u32>,
+}
+
+static FULL_TABLES: OnceLock<FullGlyphTables> = OnceLock::new();
+
+fn read_u32_be(b: &[u8], pos: &mut usize) -> u32 {
+    if *pos + 4 > b.len() {
+        return 0;
+    }
+    let v = u32::from_be_bytes([b[*pos], b[*pos + 1], b[*pos + 2], b[*pos + 3]]);
+    *pos += 4;
+    v
+}
+
+fn read_u16_be(b: &[u8], pos: &mut usize) -> u16 {
+    if *pos + 2 > b.len() {
+        return 0;
+    }
+    let v = u16::from_be_bytes([b[*pos], b[*pos + 1]]);
+    *pos += 2;
+    v
+}
+
+fn read_str_map(b: &[u8], pos: &mut usize) -> HashMap<String, String> {
+    let count = read_u32_be(b, pos) as usize;
+    let mut m = HashMap::with_capacity(count);
+    for _ in 0..count {
+        if *pos >= b.len() {
+            break;
+        }
+        let kl = b[*pos] as usize;
+        *pos += 1;
+        if *pos + kl > b.len() {
+            break;
+        }
+        let k = String::from_utf8_lossy(&b[*pos..*pos + kl]).into_owned();
+        *pos += kl;
+        if *pos >= b.len() {
+            break;
+        }
+        let vl = b[*pos] as usize;
+        *pos += 1;
+        if *pos + vl > b.len() {
+            break;
+        }
+        let v = String::from_utf8_lossy(&b[*pos..*pos + vl]).into_owned();
+        *pos += vl;
+        m.insert(k, v);
+    }
+    m
+}
+
+fn read_gid_map(b: &[u8], pos: &mut usize) -> HashMap<u32, u32> {
+    let count = read_u32_be(b, pos) as usize;
+    let mut m = HashMap::with_capacity(count);
+    for _ in 0..count {
+        if *pos + 6 > b.len() {
+            break;
+        }
+        let gid = read_u16_be(b, pos) as u32;
+        let uni = read_u32_be(b, pos);
+        m.insert(gid, uni);
+    }
+    m
+}
+
+fn full_tables() -> &'static FullGlyphTables {
+    FULL_TABLES.get_or_init(|| {
+        let raw = inflate_zlib_b64(FULL_GLYPHLIST_ZLIB_B64);
+        let mut pos = 0usize;
+        let mut agl = read_str_map(&raw, &mut pos);
+        // Ensure all legacy AGL_LATIN entries are present.
+        for &(name, cp) in AGL_LATIN {
+            if let Some(ch) = char::from_u32(cp) {
+                agl.entry(name.to_string()).or_insert_with(|| ch.to_string());
+            }
+        }
+        let text_extra = read_str_map(&raw, &mut pos);
+        let dingbats = read_str_map(&raw, &mut pos);
+        let std_gid = read_gid_map(&raw, &mut pos);
+        let mac_ord_gid = read_gid_map(&raw, &mut pos);
+        let treb_supp = read_gid_map(&raw, &mut pos);
+        let arial_blk_supp = read_gid_map(&raw, &mut pos);
+        let calibri_supp = read_gid_map(&raw, &mut pos);
+        let _sym_gid = read_gid_map(&raw, &mut pos);
+
+        let mut uni_to_agl: HashMap<char, String> = HashMap::with_capacity(agl.len());
+        // Deterministic ordering: shorter / lexicographically earlier name wins.
+        let mut keys: Vec<&String> = agl.keys().collect();
+        keys.sort_by(|a, b| a.len().cmp(&b.len()).then_with(|| a.cmp(b)));
+        for k in keys {
+            let v = &agl[k];
+            let mut cs = v.chars();
+            if let (Some(c), None) = (cs.next(), cs.next()) {
+                uni_to_agl.entry(c).or_insert_with(|| k.clone());
+            }
+        }
+        FullGlyphTables {
+            agl,
+            uni_to_agl,
+            text_extra,
+            dingbats,
+            std_gid,
+            mac_ord_gid,
+            treb_supp,
+            arial_blk_supp,
+            calibri_supp,
+        }
+    })
+}
 
 fn build(pairs: &[(u32, u32)]) -> HashMap<u32, char> {
     let mut m = HashMap::new();
@@ -30,6 +190,19 @@ pub fn mac_roman() -> HashMap<u32, char> {
     build(MAC_ROMAN_HIGH)
 }
 
+/// MacExpertEncoding as a `code -> Unicode` map (remapping PUA smallcaps/oldstyle to standard Unicode).
+pub fn mac_expert() -> HashMap<u32, char> {
+    let mut m = HashMap::new();
+    for &(code, name) in MAC_EXPERT_NAMES {
+        if let Some(s) = agl_for_text(name, "") {
+            if let Some(c) = s.chars().next() {
+                m.insert(code as u32, c);
+            }
+        }
+    }
+    m
+}
+
 /// Symbol font encoding (Adobe Symbol) as `code -> Unicode`.
 pub fn symbol() -> HashMap<u32, char> {
     SYMBOL.iter().filter_map(|&(c, u)| char::from_u32(u).map(|ch| (c, ch))).collect()
@@ -40,133 +213,213 @@ pub fn zapf() -> HashMap<u32, char> {
     ZAPF.iter().filter_map(|&(c, u)| char::from_u32(u).map(|ch| (c, ch))).collect()
 }
 
-// O(1) AGL lookup via OnceLock
-static AGL_MAP: OnceLock<HashMap<&'static str, char>> = OnceLock::new();
-
-fn agl_map() -> &'static HashMap<&'static str, char> {
-    AGL_MAP.get_or_init(|| {
-        let mut m = HashMap::with_capacity(AGL_LATIN.len() * 2);
-        for &(name, cp) in AGL_LATIN {
-            if let Some(ch) = char::from_u32(cp) {
-                m.insert(name, ch);
-            }
-        }
-        m
-    })
-}
-
-/// Resolve an Adobe glyph name to a Unicode scalar - O(1).
+/// Resolve an Adobe glyph name to a single Unicode scalar (AGL) — O(1).
 pub fn agl(name: &str) -> Option<char> {
-    if let Some(&c) = agl_map().get(name) {
+    let t = full_tables();
+    let lookup = |n: &str| -> Option<char> {
+        let s = t.agl.get(n)?;
+        let mut cs = s.chars();
+        match (cs.next(), cs.next()) {
+            (Some(c), None) => Some(c),
+            _ => None,
+        }
+    };
+    if let Some(c) = lookup(name) {
         return Some(c);
     }
-    // handle suffixes like "A.swash" -> "A"
     if let Some(dot) = name.find('.') {
-        let base = &name[..dot];
-        if let Some(&c) = agl_map().get(base) {
+        if let Some(c) = lookup(&name[..dot]) {
             return Some(c);
         }
     }
     None
 }
 
-include!("glyphlist_part1.rs");
-include!("glyphlist_part2.rs");
-include!("glyphlist_part3.rs");
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Resolve a ZapfDingbats `aNNN` glyph name to a Unicode scalar.
+pub fn dingbat_unicode(name: &str) -> Option<char> {
+    full_tables().dingbats.get(name).and_then(|s| s.chars().next())
+}
 
-    #[test]
-    fn mac_roman_differs_from_latin() {
-        let m = mac_roman();
-        assert_eq!(m.get(&0xD5), Some(&'\u{2019}'));
-        assert_eq!(m.get(&0x41), Some(&'A'));
-        assert_eq!(m.get(&0x80), Some(&'\u{00C4}'));
+/// Resolve an Adobe / AMS / sequence / PUA-remapped glyph name to a Unicode string
+/// for text extraction (`getGlyphsUnicodeForText` in pdf.js).
+pub fn agl_for_text(name: &str, base_font: &str) -> Option<String> {
+    let t = full_tables();
+    let stripped_font = base_font.split('+').next_back().unwrap_or(base_font);
+    let lower_font = stripped_font.to_ascii_lowercase();
+    let base = name.split('.').next().unwrap_or(name);
+
+    // Font-specific TeX / Dingbats overrides (unicode.js:187-203).
+    if lower_font.contains("dingbats") {
+        if let Some(s) = t.dingbats.get(name).or_else(|| t.dingbats.get(base)) {
+            return Some(s.clone());
+        }
     }
-
-    #[test]
-    fn symbol_greek() {
-        let s = symbol();
-        assert_eq!(s.get(&0x61), Some(&'\u{03B1}'));
-        assert_eq!(s.get(&0x70), Some(&'\u{03C0}'));
-    }
-
-    #[test]
-    fn agl_resolves_names() {
-        assert_eq!(agl("Aacute"), Some('\u{00C1}'));
-        assert_eq!(agl("bullet"), Some('\u{2022}'));
-        assert_eq!(agl("omega"), Some('\u{03C9}'));
-    }
-
-    #[test]
-    fn agl_ligatures() {
-        assert_eq!(agl("ff"), Some('\u{FB00}'));
-        assert_eq!(agl("fi"), Some('\u{FB01}'));
-        assert_eq!(agl("fl"), Some('\u{FB02}'));
-        assert_eq!(agl("ffi"), Some('\u{FB03}'));
-        assert_eq!(agl("ffl"), Some('\u{FB04}'));
-    }
-
-    #[test]
-    fn symbol_full() {
-        let s = symbol();
-        // Should have at least 200 entries after expansion
-        assert!(s.len() >= 200, "symbol len {} < 200", s.len());
-    }
-
-    #[test]
-    fn zapf_full() {
-        let z = zapf();
-        assert!(z.len() >= 200, "zapf len {} < 200", z.len());
-    }
-
-    #[test]
-    fn mu_is_the_micro_sign_not_greek_mu() {
-        // AGL: `mu` is U+00B5 MICRO SIGN; U+03BC is `mugreek`. The table listed
-        // `mu` twice — once correctly with the Latin-1 names and again in the
-        // Greek block as U+03BC — and the later insert silently won, so every
-        // WinAnsi/Standard-encoded µ extracted as a Greek letter and a search for
-        // the micro sign missed it.
-        assert_eq!(agl("mu"), Some('\u{00B5}'));
-        assert_eq!(agl("mugreek"), Some('\u{03BC}'));
-    }
-
-    #[test]
-    fn mac_roman_db_is_currency() {
-        // PDF 32000-1 Annex D.2 puts `currency` at 0333 (0xDB). Mac OS Roman puts
-        // the Euro there, and this table is the PDF one.
-        assert_eq!(mac_roman().get(&0xDB), Some(&'\u{00A4}'));
-    }
-
-    #[test]
-    fn symbol_upper_range_is_the_symbol_encoding() {
-        let s = symbol();
-        assert_eq!(s.get(&0xE5), Some(&'\u{2211}'), "0xE5 is summation");
-        assert_eq!(s.get(&0xF2), Some(&'\u{222B}'), "0xF2 is integral");
-        assert_eq!(s.get(&0xE1), Some(&'\u{2329}'), "0xE1 is angleleft");
-        assert_eq!(s.get(&0xF1), Some(&'\u{232A}'), "0xF1 is angleright");
-        // The delimiter pieces resolve to the delimiter they are a piece of, not
-        // to the geometric shapes that used to sit here.
-        assert_eq!(s.get(&0xE6), Some(&'('));
-        assert_eq!(s.get(&0xFB), Some(&']'));
-        for code in 0xE1u32..=0xFE {
-            let c = s.get(&code).copied().expect("every Symbol code >= 0xE1 is defined");
-            assert!(
-                !('\u{25A0}'..='\u{25FF}').contains(&c),
-                "code {code:#X} still maps to a geometric shape ({c:?})"
-            );
+    if lower_font.starts_with("cmbsy")
+        || lower_font.starts_with("cmsy")
+        || lower_font.starts_with("lmmathsymbols")
+        || lower_font == "pxsy"
+        || lower_font == "txsy"
+        || lower_font == "pxbsy"
+        || lower_font == "txbsy"
+    {
+        match base {
+            "diamond" => return Some("\u{2662}".to_string()),
+            "heart" => return Some("\u{2661}".to_string()),
+            _ => {}
+        }
+    } else if lower_font.starts_with("msam")
+        || lower_font == "pxsya"
+        || lower_font == "txsya"
+        || lower_font == "pxbsya"
+        || lower_font == "txbsya"
+    {
+        if base == "diamond" {
+            return Some("\u{2662}".to_string());
+        }
+    } else if lower_font.starts_with("msbm") {
+        match base {
+            "kappa" => return Some("\u{03F0}".to_string()),
+            "gimel" => return Some("\u{2137}".to_string()),
+            _ => {}
         }
     }
 
-    #[test]
-    fn unmappable_ligature_names_are_not_faked() {
-        // `ft`, `fb` and `ct` have no Unicode ligature. They used to resolve to
-        // U+FB00 (ff), putting a character in the extracted text that the page
-        // does not contain.
-        assert_eq!(agl("ft"), None);
-        assert_eq!(agl("fb"), None);
-        assert_eq!(agl("ct"), None);
-        assert_eq!(agl("st"), Some('\u{FB06}'), "st really is a Unicode ligature");
+    // Text-extraction overrides (StandardGlyphsUnicode PUA->standard + AMS + sequences).
+    if let Some(s) = t.text_extra.get(name).or_else(|| t.text_extra.get(base)) {
+        return Some(s.clone());
+    }
+    // Full AGL table.
+    if let Some(s) = t.agl.get(name).or_else(|| t.agl.get(base)) {
+        return Some(s.clone());
+    }
+    // Dingbats `aNNN` fallback even when font name doesn't say Dingbats.
+    if let Some(s) = t.dingbats.get(name).or_else(|| t.dingbats.get(base)) {
+        return Some(s.clone());
+    }
+    None
+}
+
+/// Recover a canonical AGL glyph name from a non-standard glyph name (e.g.
+/// Scribus `uni00E9` -> `"eacute"`), matching pdf.js `recoverGlyphName`.
+pub fn recover_standard_glyph_name(name: &str) -> Option<&'static str> {
+    let t = full_tables();
+    if let Some((k, _)) = t.agl.get_key_value(name) {
+        return Some(k.as_str());
+    }
+    if let Some(c) = crate::fonts::encoding::glyph_to_char(name) {
+        if let Some(k) = t.uni_to_agl.get(&c) {
+            return Some(k.as_str());
+        }
+    }
+    None
+}
+
+/// Map an AGL glyph name to its PDF MacRomanEncoding code (0..=255), for
+/// non-symbolic TrueType fonts that carry only a `(1,0)` Macintosh cmap.
+pub fn mac_roman_code_for_name(name: &str) -> Option<u32> {
+    MAC_ROMAN_NAMES.iter().find(|(_, n)| *n == name).map(|(c, _)| *c as u32)
+}
+
+/// Build a fallback `CID/GID -> Unicode` map for non-embedded `CIDFontType2`
+/// standard fonts using `Identity-H/V` without `/ToUnicode` (fonts.js:1413-1536).
+pub fn standard_font_cid_to_unicode(
+    base_font: &str,
+    cid_to_gid: Option<&HashMap<u32, u16>>,
+) -> Option<HashMap<u32, String>> {
+    let stripped = base_font.split('+').next_back().unwrap_or(base_font);
+    let lower = stripped.to_ascii_lowercase();
+    let t = full_tables();
+
+    let is_symbol = lower.contains("symbol")
+        && !lower.contains("itcsymbol")
+        && !lower.contains("segoeuisymbol");
+    if is_symbol {
+        // Windows Symbol font GID ordering (fonts.js:489-499).
+        let sym_by_code: HashMap<u8, &str> = SYMBOL_NAMES.iter().copied().collect();
+        let mut out = HashMap::new();
+        let mut gid = 3u32;
+        for (lo, hi) in [(0x20u8, 0x7Eu8), (0xA1u8, 0xFEu8)] {
+            for code in lo..=hi {
+                if let Some(&nm) = sym_by_code.get(&code) {
+                    if let Some(s) = agl_for_text(nm, base_font) {
+                        out.insert(gid, s);
+                    }
+                }
+                gid += 1;
+            }
+        }
+        return Some(out);
+    }
+
+    let is_trebuchet = lower.contains("trebuchet");
+    let is_arial_black = lower.contains("arialblack") || lower.contains("arial-black");
+    let is_calibri = lower.contains("calibri");
+    let is_std_or_mapped = is_trebuchet
+        || is_arial_black
+        || is_calibri
+        || lower.contains("arial")
+        || lower.contains("helvetica")
+        || lower.contains("times")
+        || lower.contains("courier")
+        || lower.contains("tahoma")
+        || lower.contains("verdana")
+        || lower.contains("cambria")
+        || lower.contains("georgia")
+        || lower.contains("centurygothic")
+        || lower.contains("gillsans")
+        || lower.contains("impact")
+        || lower.contains("lucidaconsole");
+
+    if !is_std_or_mapped {
+        return None;
+    }
+
+    let mut gid_map: HashMap<u32, u32> = if is_trebuchet {
+        let mut m = t.mac_ord_gid.clone();
+        for (&k, &v) in &t.treb_supp {
+            m.insert(k, v);
+        }
+        m
+    } else {
+        let mut m = t.std_gid.clone();
+        if is_arial_black {
+            for (&k, &v) in &t.arial_blk_supp {
+                m.insert(k, v);
+            }
+        } else if is_calibri {
+            for (&k, &v) in &t.calibri_supp {
+                m.insert(k, v);
+            }
+        }
+        m
+    };
+
+    if let Some(c2g) = cid_to_gid {
+        let mut remapped = HashMap::with_capacity(c2g.len().max(gid_map.len()));
+        for (&cid, &gid) in c2g {
+            if let Some(&uni) = gid_map.get(&(gid as u32)) {
+                remapped.insert(cid, uni);
+            }
+        }
+        for (k, v) in gid_map {
+            remapped.entry(k).or_insert(v);
+        }
+        gid_map = remapped;
+    }
+
+    let out: HashMap<u32, String> = gid_map
+        .into_iter()
+        .filter_map(|(cid, uni)| char::from_u32(uni).map(|c| (cid, c.to_string())))
+        .collect();
+    if out.is_empty() {
+        None
+    } else {
+        Some(out)
     }
 }
+
+include!("glyphlist_part1.rs");
+include!("glyphlist_part2.rs");
+include!("glyphlist_part3.rs");
+include!("glyphlist_part4.rs");
+include!("glyphlist_part5.rs");

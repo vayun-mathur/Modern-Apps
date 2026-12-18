@@ -98,11 +98,11 @@ fn crop_box_with_inverted_corner_order_is_normalized() {
     assert!(b[0].abs() < 0.5 && b[1].abs() < 0.5, "and place content at the origin");
 }
 
-/// §14.11.2: `/UserUnit` scales the *physical* interpretation of a unit; it must
-/// not scale the geometry we emit, or every page with it renders at the wrong
-/// size and content walks off the canvas.
+/// §14.11.2 / pdf.js parity: `/UserUnit` scales the page's physical user-space unit
+/// (default 1/72 in), multiplying both reported display dimensions and content
+/// geometry uniformly so large-format pages render at true scale.
 #[test]
-fn user_unit_does_not_move_content_or_resize_the_page() {
+fn user_unit_scales_page_and_content_uniformly() {
     let mut sizes = Vec::new();
     let mut origins = Vec::new();
     for uu in [1i64, 5] {
@@ -122,12 +122,12 @@ fn user_unit_does_not_move_content_or_resize_the_page() {
         sizes.push((page.width, page.height));
         origins.push(bbox_of(&all_points(&page.prims)));
     }
-    assert_eq!(sizes[0], sizes[1], "/UserUnit must not change the reported page size");
     assert_eq!(sizes[0], (400.0, 500.0));
+    assert_eq!(sizes[1], (2000.0, 2500.0), "/UserUnit 5 must scale reported page size by 5x");
     for i in 0..4 {
         assert!(
-            (origins[0][i] - origins[1][i]).abs() < 0.5,
-            "/UserUnit must not move content: {:?} vs {:?}", origins[0], origins[1]
+            (origins[1][i] - origins[0][i] * 5.0).abs() < 0.5,
+            "/UserUnit 5 must scale content uniformly by 5x: {:?} vs {:?}", origins[0], origins[1]
         );
     }
 }

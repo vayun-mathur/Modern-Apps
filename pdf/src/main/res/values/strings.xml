@@ -89,6 +89,8 @@
     <string name="sign">Sign</string>
     <!-- Viewer placeholder shown in place of a PDF page that could not be decoded or displayed. -->
     <string name="pdf_page_failed">This page could not be displayed</string>
+    <!-- Viewer banner on a page whose content hit a rendering limit and is only partially shown. -->
+    <string name="pdf_page_truncated">Page partially rendered</string>
     <!-- Viewer/Cut & Glue placeholder while content loads: "Loading\u2026" here means please wait, not loading cargo. -->
     <string name="loading">Loading…</string>
     <!-- Callout dialog: placeholder in the text field for the callout's written text. -->

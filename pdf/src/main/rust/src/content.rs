@@ -192,7 +192,7 @@ pub(crate) fn strict_operations(bytes: &[u8]) -> Option<Vec<Operation>> {
     }
     match Content::decode(bytes) {
         Ok(content) if !content.operations.is_empty() => {
-            let ops = repair_d0_d1(content.operations);
+            let mut ops = repair_d0_d1(content.operations);
             // lopdf attaches the decoded image as a Stream operand; without one
             // the image was skipped and the lenient path must run instead.
             let dropped_image = ops.iter().any(|o| {
@@ -201,6 +201,7 @@ pub(crate) fn strict_operations(bytes: &[u8]) -> Option<Vec<Operation>> {
             if dropped_image {
                 return None;
             }
+            repair_nested_operands(&mut ops);
             Some(ops)
         }
         _ => None,
@@ -336,3 +337,4 @@ include!("content_part1.rs");
 include!("content_part2.rs");
 include!("content_part3.rs");
 include!("content_part4.rs");
+include!("content_part5.rs");

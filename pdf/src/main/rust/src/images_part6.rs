@@ -1,6 +1,16 @@
 /// Type 1 (function-based) shading: sample the 2-D `/Domain` through the
 /// shading `/Function` and emit the result as an image, placed via `/Matrix`.
-fn rasterize_shading_function_based(doc: &Document, dict: &lopdf::Dictionary, base_ctm: &Mat, cs_resources: &HashMap<Vec<u8>, ObjectId>, size: u32) -> Option<(Mat, u32, u32, Vec<u8>)> {
+/// When painted as a shading pattern (`apply_background == true`) with `/Background`,
+/// pixels outside `/Domain` (within `/BBox` / clip) receive `/Background`.
+fn rasterize_shading_function_based(
+    doc: &Document,
+    dict: &lopdf::Dictionary,
+    base_ctm: &Mat,
+    cs_resources: &HashMap<Vec<u8>, ObjectId>,
+    size: u32,
+    clip_bbox_device: Option<[f64; 4]>,
+    apply_background: bool,
+) -> Option<(Mat, u32, u32, Vec<u8>)> {
     if size == 0 || size > 1024 { return None; }
     let domain: Vec<f64> = dict.get(b"Domain").ok().and_then(|o| deref(doc, o)).and_then(|o| o.as_array().ok())
         .map(|a| a.iter().filter_map(|o| deref(doc, o).and_then(num)).collect()).unwrap_or_else(|| vec![0.0, 1.0, 0.0, 1.0]);
@@ -69,6 +79,122 @@ fn rasterize_shading_function_based(doc: &Document, dict: &lopdf::Dictionary, ba
         }
     }
 
+    // Optional /Background for PatternType 2 Type 1 shadings (§8.7.4.3 Table 78):
+    // when present and the painted area extends outside /Domain, rasterize over
+    // the target-space region (clip / /BBox) and inverse-map through /Matrix.
+    let bg_argb = if apply_background {
+        dict.get(b"Background")
+            .ok()
+            .and_then(|o| deref(doc, o))
+            .and_then(|o| o.as_array().ok())
+            .and_then(|a| {
+                let comps: Vec<f64> = a.iter().filter_map(|o| deref(doc, o).and_then(num)).collect();
+                if comps.is_empty() { None } else { eval_cs_to_rgb(doc, &cs, &comps, cs_resources) }
+            })
+    } else {
+        None
+    };
+
+    if let Some(bg) = bg_argb {
+        let inv_mat = mat_inverse(&matrix);
+        if mat_is_finite(&inv_mat) {
+            // Compute target-space footprint: prefer clip_bbox_device mapped to target space,
+            // falling back to /BBox or transformed /Domain.
+            let dom_corners = [
+                transform(&matrix, dx0, dy0),
+                transform(&matrix, dx1, dy0),
+                transform(&matrix, dx1, dy1),
+                transform(&matrix, dx0, dy1),
+            ];
+            let mut tx0 = dom_corners.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+            let mut tx1 = dom_corners.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max);
+            let mut ty0 = dom_corners.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
+            let mut ty1 = dom_corners.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+            if let Some(cb) = clip_bbox_device {
+                let inv_base = mat_inverse(base_ctm);
+                if mat_is_finite(&inv_base) {
+                    let cc = [
+                        transform(&inv_base, cb[0], cb[1]),
+                        transform(&inv_base, cb[2], cb[1]),
+                        transform(&inv_base, cb[2], cb[3]),
+                        transform(&inv_base, cb[0], cb[3]),
+                    ];
+                    let cx0 = cc.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+                    let cx1 = cc.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max);
+                    let cy0 = cc.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
+                    let cy1 = cc.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+                    if [cx0, cx1, cy0, cy1].iter().all(|v| v.is_finite()) && cx1 > cx0 && cy1 > cy0 {
+                        tx0 = cx0;
+                        tx1 = cx1;
+                        ty0 = cy0;
+                        ty1 = cy1;
+                    }
+                }
+            }
+            if let Some(b) = clip_bbox {
+                tx0 = tx0.max(b[0]);
+                ty0 = ty0.max(b[1]);
+                tx1 = tx1.min(b[2]);
+                ty1 = ty1.min(b[3]);
+            }
+            if [tx0, tx1, ty0, ty1].iter().all(|v| v.is_finite()) && tx1 - tx0 > 1e-9 && ty1 - ty0 > 1e-9 {
+                let target_mat: Mat = [tx1 - tx0, 0.0, 0.0, ty1 - ty0, tx0, ty0];
+                let ctm = mat_mul(&target_mat, base_ctm);
+                if mat_is_finite(&ctm) {
+                    let long = size.max(1);
+                    let dev_x = (ctm[0] * ctm[0] + ctm[1] * ctm[1]).sqrt();
+                    let dev_y = (ctm[2] * ctm[2] + ctm[3] * ctm[3]).sqrt();
+                    let (mut w, mut h) = if !dev_x.is_finite() || !dev_y.is_finite() || dev_x <= 0.0 || dev_y <= 0.0 {
+                        (long, long)
+                    } else if dev_x >= dev_y {
+                        (long, ((long as f64 * dev_y / dev_x).round() as u32).clamp(1, long))
+                    } else {
+                        (((long as f64 * dev_x / dev_y).round() as u32).clamp(1, long), long)
+                    };
+                    let bytes = (w as usize).saturating_mul(h as usize).saturating_mul(4);
+                    if bytes > MAX_SHADING_RASTER_BYTES {
+                        let sc = (MAX_SHADING_RASTER_BYTES as f64 / bytes as f64).sqrt();
+                        w = ((w as f64 * sc).round() as u32).max(1);
+                        h = ((h as f64 * sc).round() as u32).max(1);
+                    }
+                    let (wu, hu) = (w as usize, h as usize);
+                    let mut rgba = vec![0u8; wu * hu * 4];
+                    let (dxmin, dxmax) = (dx0.min(dx1), dx0.max(dx1));
+                    let (dymin, dymax) = (dy0.min(dy1), dy0.max(dy1));
+                    let (br, bgc, bb, ba) = (
+                        ((bg >> 16) & 0xFF) as u8,
+                        ((bg >> 8) & 0xFF) as u8,
+                        (bg & 0xFF) as u8,
+                        ((bg >> 24) & 0xFF) as u8,
+                    );
+                    for py in 0..hu {
+                        let ty = ty1 - (py as f64 + 0.5) / hu as f64 * (ty1 - ty0);
+                        for px in 0..wu {
+                            let tx = tx0 + (px as f64 + 0.5) / wu as f64 * (tx1 - tx0);
+                            let (x, y) = transform(&inv_mat, tx, ty);
+                            let idx = (py * wu + px) * 4;
+                            if x >= dxmin && x <= dxmax && y >= dymin && y <= dymax {
+                                let comps = func.eval(&[x, y]);
+                                if let Some(argb) = eval_cs_to_rgb(doc, &cs, &comps, cs_resources) {
+                                    rgba[idx] = ((argb >> 16) & 0xFF) as u8;
+                                    rgba[idx + 1] = ((argb >> 8) & 0xFF) as u8;
+                                    rgba[idx + 2] = (argb & 0xFF) as u8;
+                                    rgba[idx + 3] = ((argb >> 24) & 0xFF) as u8;
+                                }
+                            } else {
+                                rgba[idx] = br;
+                                rgba[idx + 1] = bgc;
+                                rgba[idx + 2] = bb;
+                                rgba[idx + 3] = ba;
+                            }
+                        }
+                    }
+                    return Some((ctm, w, h, rgba));
+                }
+            }
+        }
+    }
+
     // Image [0,1]^2 -> domain rect -> Matrix -> base CTM.
     let unit_to_domain: Mat = [dx1 - dx0, 0.0, 0.0, dy1 - dy0, dx0, dy0];
     let ctm = mat_mul(&mat_mul(&unit_to_domain, &matrix), base_ctm);
@@ -133,7 +259,7 @@ fn rasterize_shading_function_based(doc: &Document, dict: &lopdf::Dictionary, ba
                 rgba[idx] = ((argb >> 16) & 0xFF) as u8;
                 rgba[idx + 1] = ((argb >> 8) & 0xFF) as u8;
                 rgba[idx + 2] = (argb & 0xFF) as u8;
-                rgba[idx + 3] = 255;
+                rgba[idx + 3] = ((argb >> 24) & 0xFF) as u8;
             }
         }
     }

@@ -35,6 +35,7 @@ mod tests {
         let page = PageData {
             width: 612.0,
             height: 792.0,
+            truncated: false,
             prims: vec![
                 Prim::Text {
                     x: 10.0,
@@ -52,6 +53,7 @@ mod tests {
                     font_family: 1,
                     outline: false,
                     h_scale: 1.0,
+                    angle: 0.0,
                 },
                 Prim::Fill {
                     argb: 0xFFAABBCC,
@@ -96,6 +98,7 @@ mod tests {
         assert_eq!(r.f32(), 612.0);
         assert_eq!(r.f32(), 792.0);
         assert_eq!(r.u32(), 9);
+        assert_eq!(r.u8(), 0); // truncated (v12)
 
         assert_eq!(r.u8(), TAG_TEXT);
         assert_eq!(r.f32(), 10.0);
@@ -114,7 +117,7 @@ mod tests {
         assert!((r.f32() - 12.0).abs() < 1e-6); // advance (v7)
         assert_eq!(r.u8(), 1 | (1 << 2)); // fontFlags: bold + serif family (v8)
         assert!((r.f32() - 1.0).abs() < 1e-6); // h_scale (v8)
-
+        assert!((r.f32() - 0.0).abs() < 1e-6); // angle (v12)
         assert_eq!(r.u8(), TAG_FILL);
         assert_eq!(r.u32(), 0xFFAABBCC);
         assert_eq!(r.u8(), 1); // even-odd
@@ -138,6 +141,7 @@ mod tests {
         assert_eq!(r.u16(), 2);
         r.pos += 2*8;
         assert_eq!(r.u8(), BlendMode::Normal as u8); // blend (v5)
+        assert_eq!(r.u8(), 0); // strokeFlags: open, non-hairline (v13)
 
         assert_eq!(r.u8(), TAG_CLIP_PUSH);
         assert_eq!(r.u8(), 0); // evenOdd false
@@ -285,12 +289,12 @@ mod tests {
         );
     }
 
-    /// Header size: magic + version + width + height + count.
-    const HEADER_LEN: usize = 4 + 4 + 4 + 4 + 4;
+    /// Header size: magic + version + width + height + count + truncated (v12).
+    const HEADER_LEN: usize = 4 + 4 + 4 + 4 + 4 + 1;
 
     /// Bytes `serialize` writes for a page holding exactly `prim`, header excluded.
     fn arm_len(prim: Prim) -> usize {
-        let page = PageData { width: 10.0, height: 10.0, prims: vec![prim] };
+        let page = PageData { width: 10.0, height: 10.0, prims: vec![prim], truncated: false };
         serialize(&page).len() - HEADER_LEN
     }
 
@@ -312,14 +316,14 @@ mod tests {
     #[test]
     fn every_arm_has_the_byte_length_the_kotlin_parser_reads() {
         // 1 Text, with an N-byte string: tag + x + y + size + argb + len + N + hasStroke +
-        // strokeArgb + strokeWidth + renderMode + blend + advance + fontFlags + hScale.
-        let text_fixed = 1 + 4 + 4 + 4 + 4 + 2 + 1 + 4 + 4 + 1 + 1 + 4 + 1 + 4;
+        // strokeArgb + strokeWidth + renderMode + blend + advance + fontFlags + hScale + angle (v12).
+        let text_fixed = 1 + 4 + 4 + 4 + 4 + 2 + 1 + 4 + 4 + 1 + 1 + 4 + 1 + 4 + 4;
         assert_eq!(
             arm_len(Prim::Text {
                 x: 0.0, y: 0.0, size: 1.0, argb: 0, text: "ab".to_string(),
                 stroke_argb: None, stroke_width: None, advance: 1.0, render_mode: 0,
                 blend: BlendMode::Normal, is_bold: false, is_italic: false,
-                font_family: 0, outline: false, h_scale: 1.0,
+                font_family: 0, outline: false, h_scale: 1.0, angle: 0.0,
             }),
             text_fixed + 2,
             "Text arm width changed",
@@ -337,14 +341,14 @@ mod tests {
         );
 
         // 3 Stroke: tag + argb + width + nDash + 4 per dash + phase + cap + join + miter +
-        // nPts + 8 per point + blend.
+        // nPts + 8 per point + blend + strokeFlags (v13).
         assert_eq!(
             arm_len(Prim::Stroke {
                 argb: 0, width: 1.0, dash: vec![3.0, 2.0], dash_phase: 0.0,
                 cap: 0, join: 0, miter: 10.0, pts: vec![(0.0, 0.0), (1.0, 1.0)],
                 blend: BlendMode::Normal,
             }),
-            1 + 4 + 4 + 1 + 2 * 4 + 4 + 1 + 1 + 4 + 2 + 2 * 8 + 1,
+            1 + 4 + 4 + 1 + 2 * 4 + 4 + 1 + 1 + 4 + 2 + 2 * 8 + 1 + 1,
             "Stroke arm width changed",
         );
 
@@ -435,6 +439,7 @@ mod tests {
         let image_page = |format: u8, data: Vec<u8>| PageData {
             width: 10.0,
             height: 10.0,
+            truncated: false,
             prims: vec![Prim::Image {
                 ctm: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
                 w: 1,
@@ -446,7 +451,7 @@ mod tests {
                 interpolate: true,
             }],
         };
-        // Payload offset: header (20) + tag (1) + ctm (24) + w/h (8).
+        // Payload offset: header + tag (1) + ctm (24) + w/h (8).
         fn payload_at(buf: &[u8]) -> (u8, &[u8]) {
             let format_at = HEADER_LEN + 1 + 24 + 8;
             (buf[format_at], &buf[format_at + 1 + 4 + 1 + 1 + 4..])
@@ -462,36 +467,24 @@ mod tests {
         assert_eq!(payload, &[9, 8, 7, 6]);
     }
 
-    /// A version bump only means something if the payload changes with it, and the reverse
-    /// is just as fatal. Pin the emitted Image payload to the exact v11 field list so that
-    /// bumping WIRE_VERSION without writing the v11 interpolate byte — or writing the byte
-    /// without bumping — fails here instead of silently desyncing the decoder.
+    /// A version bump only means something if the payload changes with it.
     #[test]
     fn wire_version_matches_the_image_payload_layout() {
         let page = PageData {
             width: 10.0,
             height: 10.0,
+            truncated: false,
             prims: vec![Prim::Image {
                 ctm: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
-                w: 1,
-                h: 1,
-                format: 0,
-                data: vec![1, 2, 3, 4],
-                alpha: 1.0,
-                blend: BlendMode::Normal,
-                interpolate: false,
+                w: 1, h: 1, format: 0, data: vec![1, 2, 3, 4],
+                alpha: 1.0, blend: BlendMode::Normal, interpolate: false,
             }],
         };
-        // header: magic + version + width + height + count. Payload: tag + 6xf32 ctm +
-        // u32 w + u32 h + u8 format + f32 alpha (v9) + u8 blend (v10) + u8 interpolate
-        // (v11) + u32 len + 4 bytes.
-        let v11_len = (4 + 4 + 4 + 4 + 4) + 1 + 24 + 4 + 4 + 1 + 4 + 1 + 1 + 4 + 4;
+        let v14_len = (4 + 4 + 4 + 4 + 4 + 1) + 1 + 24 + 4 + 4 + 1 + 4 + 1 + 1 + 4 + 4;
         assert_eq!(
             (serialize(&page).len(), WIRE_VERSION),
-            (v11_len, 11),
-            "the Image payload and WIRE_VERSION must move together: SafePdfParser.kt reads \
-             a u8 interpolate between the blend byte and the u32 length once the declared \
-             version reaches 11"
+            (v14_len, 14),
+            "Image payload and WIRE_VERSION must stay in sync with SafePdfParser.kt"
         );
     }
 }

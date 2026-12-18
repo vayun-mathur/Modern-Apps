@@ -49,6 +49,11 @@ pub(crate) enum Prim {
         /// deliberately NOT a field: `show_string` bakes it into `y` through the text
         /// rendering matrix, so carrying it as well would double-apply it.
         h_scale: f32,
+        /// Direction of the glyph's baseline in display space, degrees CCW
+        /// from +x in y-up page coordinates (v12). Positions alone lose this:
+        /// a page (or text matrix) rotated 90° moved every origin correctly
+        /// while Kotlin still painted each glyph upright. 0 for ordinary text.
+        angle: f32,
     },
     Fill {
         argb: u32,
@@ -72,6 +77,29 @@ pub(crate) enum Prim {
         pts: Vec<(f32, f32)>,
         /// Blend mode (from the graphics-state `/BM`). Serialized in v5.
         blend: BlendMode,
+    },
+    /// True Bezier filled path (wire v14): retains exact `PathOp::Cubic` curves
+    /// and multi-subpath holes in one path so Skia rasterizes smooth curves at
+    /// arbitrary zoom without pre-flattening.
+    FillPath {
+        ops: Vec<PathOp>,
+        argb: u32,
+        even_odd: bool,
+        blend_mode: u8,
+    },
+    /// True Bezier stroked path (wire v14): retains exact `PathOp::Cubic` curves
+    /// and per-subpath `PathOp::Close` joins without pre-flattening.
+    StrokePath {
+        ops: Vec<PathOp>,
+        argb: u32,
+        width: f32,
+        line_cap: u8,
+        line_join: u8,
+        miter_limit: f32,
+        dash_array: Vec<f32>,
+        dash_phase: f32,
+        blend_mode: u8,
+        hairline: bool,
     },
     /// A raster image placed by mapping the unit square through `ctm` (PDF image
     /// space). `format`: 0 = raw RGBA8888 (`w*h*4` bytes), 1 = JPEG bytes.
@@ -184,8 +212,8 @@ pub(crate) enum Prim {
     SoftMaskPop,
 }
 
-/// Path operation for bezier-retentive clip (Phase 5 fidelity).
-#[derive(Clone, Debug)]
+/// Path operation for bezier-retentive clips, fills, and strokes.
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) enum PathOp {
     Move(f32, f32),
     Line(f32, f32),
@@ -197,6 +225,10 @@ pub(crate) struct PageData {
     pub(crate) width: f32,
     pub(crate) height: f32,
     pub(crate) prims: Vec<Prim>,
+    /// True when a primitive/content-operator cap cut this page short, so
+    /// the consumer can say the page is partially rendered instead of
+    /// presenting a silently truncated tail as complete (wire v12).
+    pub(crate) truncated: bool,
 }
 
 // `scale_prim_alpha` was here: it multiplied one primitive's alpha channel by a
@@ -215,6 +247,34 @@ pub(crate) fn apply_alpha_to_argb(argb: u32, alpha_mul: f64) -> u32 {
     let a = ((argb >> 24) & 0xFF) as f64;
     let na = (a * alpha_mul).round().clamp(0.0, 255.0) as u32;
     (argb & 0x00FF_FFFF) | (na << 24)
+}
+
+/// Encode a stroke's miter limit (>= 1.0 per PDF §8.4.3.5) together with its
+/// closed-subpath bit in `Prim::Stroke.miter` (negative sign = closed) so the
+/// closure bit rides on `Prim::Stroke` without adding a struct field that would
+/// break external constructors. `wire.rs` unpacks this via [`decode_stroke_miter`]
+/// and writes a positive miter plus a dedicated v13 flags byte on the wire.
+#[inline]
+pub(crate) fn encode_stroke_miter(miter: f32, closed: bool) -> f32 {
+    let m = if miter.is_finite() { miter.max(1.0) } else { 10.0 };
+    if closed {
+        -m
+    } else {
+        m
+    }
+}
+
+/// Unpack `(miter >= 1.0, closed)` from `Prim::Stroke.miter`.
+#[inline]
+pub(crate) fn decode_stroke_miter(raw: f32) -> (f32, bool) {
+    if !raw.is_finite() {
+        return (10.0, false);
+    }
+    if raw < 0.0 {
+        ((-raw).max(1.0), true)
+    } else {
+        (raw.max(1.0), false)
+    }
 }
 
 /// `Prim` width is load-bearing: [`MAX_PRIMITIVES`] of them are held live in one vector and

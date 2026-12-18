@@ -29,7 +29,7 @@ class SafePdfParserTest {
     @Test
     fun wireConstantsAreThePinnedValues() {
         assertEquals(0x50444657, SafePdfParser.WIRE_MAGIC)
-        assertEquals(11, SafePdfParser.WIRE_VERSION)
+        assertEquals(14, SafePdfParser.WIRE_VERSION)
     }
 
     /**
@@ -126,8 +126,8 @@ class SafePdfParserTest {
         assertEquals(612f, zeroWidth.width, "a non-positive width must fall back, not throw")
         assertEquals(1, zeroWidth.primitives.size, "the page was discarded over its header")
 
-        val tall = SafePdfParser.parse(WireWriter(height = 50_000f).fill().build())
-        assertEquals(20000f, tall.height, "an over-tall page must clamp to the bound")
+        val tall = SafePdfParser.parse(WireWriter(height = 2_000_000f).fill().build())
+        assertEquals(1_000_000f, tall.height, "an over-tall page must clamp to the bound")
         assertEquals(1, tall.primitives.size)
     }
 
@@ -435,7 +435,7 @@ class SafePdfParserTest {
             assertEquals(1, page.primitives.size, "$label lost the page body")
             assertTrue(page.width.isFinite() && page.width > 0f, "$label left an unusable width")
             assertTrue(page.height.isFinite() && page.height > 0f, "$label left an unusable height")
-            assertTrue(page.width <= 20000f && page.height <= 20000f, "$label exceeded the bound")
+            assertTrue(page.width <= 1_000_000f && page.height <= 1_000_000f, "$label exceeded the bound")
         }
     }
 
@@ -514,5 +514,126 @@ class SafePdfParserTest {
     fun anEmptyPageDecodesToNoPrimitives() {
         val page = SafePdfParser.parse(WireWriter().build())
         assertEquals(0, page.primitives.size)
+    }
+
+    @Test
+    fun v13StrokeDecodesClosedAndHairlineFlags() {
+        val page = SafePdfParser.parse(
+            WireWriter()
+                .stroke(width = 0f, closed = true, hairline = true)
+                .stroke(width = 2f, closed = false, hairline = false)
+                .build()
+        )
+        val s0 = assertIs<PdfPrimitive.StrokePath>(page.primitives[0])
+        assertTrue(s0.closed, "v13 closed bit must decode")
+        assertTrue(s0.hairline, "v13 hairline bit must decode")
+        assertEquals(0f, s0.width)
+        val s1 = assertIs<PdfPrimitive.StrokePath>(page.primitives[1])
+        assertTrue(!s1.closed)
+        assertTrue(!s1.hairline)
+    }
+
+    @Test
+    fun nonLinearSoftMaskTransferPreservesFullLut() {
+        val stepLut = ByteArray(256) { if (it < 128) 0 else 255.toByte() }
+        val page = SafePdfParser.parse(
+            WireWriter().softMaskPush(1).softMaskTransfer(stepLut).softMaskContent().softMaskPop().build()
+        )
+        val tr = assertIs<PdfPrimitive.SoftMaskTransfer>(page.primitives[1])
+        assertTrue(!tr.affine)
+        assertContentEquals(stepLut, tr.lut)
+    }
+
+    @Test
+    fun v14FillPathAndStrokePathDecodeExactBezierOpsAndAttributes() {
+        val fillOps = listOf(
+            PathOp.Move(0f, 0f),
+            PathOp.Line(100f, 0f),
+            PathOp.Cubic(100f, 50f, 50f, 100f, 0f, 100f),
+            PathOp.Close,
+            PathOp.Move(30f, 50f),
+            PathOp.Cubic(30f, 70f, 70f, 70f, 70f, 50f),
+            PathOp.Cubic(70f, 30f, 30f, 30f, 30f, 50f),
+            PathOp.Close,
+        )
+        val strokeOps = listOf(
+            PathOp.Move(5f, 5f),
+            PathOp.Cubic(15f, 45f, 45f, 45f, 55f, 5f),
+            PathOp.Close,
+        )
+        val page = SafePdfParser.parse(
+            WireWriter()
+                .fillPath(argb = 0xCC112233.toInt(), evenOdd = true, blend = 1, ops = fillOps)
+                .strokePath(
+                    argb = 0xFF445566.toInt(),
+                    width = 3.25f,
+                    dash = floatArrayOf(6f, 3f),
+                    dashPhase = 1.5f,
+                    cap = 1,
+                    join = 2,
+                    miter = 4.5f,
+                    blend = 2,
+                    hairline = false,
+                    ops = strokeOps,
+                )
+                .strokePath(width = 0f, hairline = true, ops = strokeOps)
+                .build()
+        )
+        assertEquals(3, page.primitives.size)
+        val f = assertIs<PdfPrimitive.FillPath>(page.primitives[0])
+        assertEquals(0xCC112233.toInt(), f.color)
+        assertTrue(f.evenOdd)
+        assertEquals(BlendMode.Multiply, f.blend)
+        assertEquals(fillOps, f.pathOps)
+
+        val s = assertIs<PdfPrimitive.StrokePath>(page.primitives[1])
+        assertEquals(0xFF445566.toInt(), s.color)
+        assertEquals(3.25f, s.width)
+        assertContentEquals(floatArrayOf(6f, 3f), s.dash)
+        assertEquals(1.5f, s.dashPhase)
+        assertEquals(1, s.cap)
+        assertEquals(2, s.join)
+        assertEquals(4.5f, s.miter)
+        assertEquals(BlendMode.Screen, s.blend)
+        assertTrue(!s.hairline)
+        assertEquals(strokeOps, s.pathOps)
+
+        val h = assertIs<PdfPrimitive.StrokePath>(page.primitives[2])
+        assertTrue(h.hairline)
+        assertEquals(0f, h.width)
+        assertEquals(strokeOps, h.pathOps)
+    }
+
+    @Test
+    fun v14FillPathAndStrokePathArmByteLengthsMatchRust() {
+        val headerLen = 4 + 4 + 4 + 4 + 4 + 1
+        val sampleOps = listOf(
+            PathOp.Move(0f, 0f),
+            PathOp.Line(1f, 1f),
+            PathOp.Cubic(1f, 2f, 3f, 4f, 5f, 6f),
+            PathOp.Close,
+        )
+        val opsBytes = (1 + 8) + (1 + 8) + (1 + 24) + 1
+        val fillBuf = WireWriter().fillPath(ops = sampleOps).build()
+        assertEquals(1 + 4 + 1 + 1 + 4 + opsBytes, fillBuf.size - headerLen)
+        assertEquals(1, SafePdfParser.parse(fillBuf).primitives.size)
+
+        val strokeBuf = WireWriter().strokePath(dash = floatArrayOf(3f, 2f), ops = sampleOps).build()
+        assertEquals(
+            1 + 4 + 4 + 1 + 2 * 4 + 4 + 1 + 1 + 4 + 1 + 1 + 4 + opsBytes,
+            strokeBuf.size - headerLen,
+        )
+        assertEquals(1, SafePdfParser.parse(strokeBuf).primitives.size)
+    }
+
+    @Test
+    fun v14TruncatedPathOpsKeepsCleanPrefixWithoutThrowing() {
+        val full = WireWriter()
+            .fill(argb = 0xFF070707.toInt())
+            .fillPath(ops = listOf(PathOp.Move(0f, 0f), PathOp.Cubic(1f, 2f, 3f, 4f, 5f, 6f), PathOp.Close))
+            .build()
+        val page = SafePdfParser.parse(full.copyOf(full.size - 10))
+        val first = assertIs<PdfPrimitive.FillPath>(page.primitives.single())
+        assertEquals(0xFF070707.toInt(), first.color)
     }
 }

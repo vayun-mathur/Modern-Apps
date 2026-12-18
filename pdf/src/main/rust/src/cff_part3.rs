@@ -229,3 +229,115 @@ pub fn cid_to_gid_map(d: &[u8]) -> Option<HashMap<u32, u16>> {
     Some(map)
 }
 
+/// Top DICT and per-FDArray `FontMatrix` tables for a CFF font (Adobe TN #5176 §18).
+#[derive(Clone)]
+pub(crate) struct CffMatrices {
+    pub(crate) top: [f64; 6],
+    pub(crate) fd_matrices: Vec<[f64; 6]>,
+    pub(crate) gid_to_fd: Vec<u8>,
+}
+
+impl CffMatrices {
+    pub(crate) fn matrix_for_gid(&self, gid: u16) -> [f64; 6] {
+        if !self.fd_matrices.is_empty() {
+            if let Some(&fd) = self.gid_to_fd.get(gid as usize) {
+                if let Some(&m) = self.fd_matrices.get(fd as usize) {
+                    return m;
+                }
+            }
+        }
+        self.top
+    }
+}
+
+fn as_mat6(vals: &[f64]) -> Option<[f64; 6]> {
+    if vals.len() == 6 && vals.iter().all(|v| v.is_finite()) {
+        Some([vals[0], vals[1], vals[2], vals[3], vals[4], vals[5]])
+    } else {
+        None
+    }
+}
+
+/// Parse Top DICT `FontMatrix` and, for CID-keyed CFF fonts, each `FDArray`
+/// sub-DICT's `FontMatrix` composed with Top DICT's `FontMatrix` plus `FDSelect`.
+pub(crate) fn font_matrices(d: &[u8]) -> Option<CffMatrices> {
+    const DEFAULT_M: [f64; 6] = [0.001, 0.0, 0.0, 0.001, 0.0, 0.0];
+    if u8a(d, 0)? != 1 {
+        return None;
+    }
+    let hdr_size = u8a(d, 2)? as usize;
+    if hdr_size < 4 || hdr_size > d.len() {
+        return None;
+    }
+    let name_idx = read_index(d, hdr_size)?;
+    let top_idx = read_index(d, name_idx.end)?;
+    let (ts, te) = *top_idx.entries.first()?;
+    let top = parse_dict(d.get(ts..te)?);
+    let top_explicit = top.get(&1207).and_then(|v| as_mat6(v));
+    let top_m = top_explicit.unwrap_or(DEFAULT_M);
+
+    let is_cid = top.contains_key(&1230);
+    if !is_cid {
+        return Some(CffMatrices { top: top_m, fd_matrices: Vec::new(), gid_to_fd: Vec::new() });
+    }
+
+    let cs_off = *top.get(&17)?.first()? as usize;
+    let nglyphs = read_index(d, cs_off)?.entries.len();
+    if nglyphs == 0 || nglyphs > 65535 {
+        return Some(CffMatrices { top: top_m, fd_matrices: Vec::new(), gid_to_fd: Vec::new() });
+    }
+
+    // Parse FDArray (op 12 36 = 1236)
+    let mut fd_matrices = Vec::new();
+    if let Some(fd_arr_off) = top.get(&1236).and_then(|v| v.first()).copied().map(|v| v as usize) {
+        if let Some(fd_idx) = read_index(d, fd_arr_off) {
+            for &(s, e) in &fd_idx.entries {
+                let fd_dict = d.get(s..e).map(parse_dict).unwrap_or_default();
+                let fd_explicit = fd_dict.get(&1207).and_then(|v| as_mat6(v));
+                // Compose per pdf.js cff_parser.js:1666-1676:
+                // - Both present: apply fd_matrix then top_matrix.
+                // - Only one present: use that one.
+                // - Neither present: default [0.001 0 0 0.001 0 0].
+                let composed = match (top_explicit, fd_explicit) {
+                    (Some(tm), Some(fm)) => crate::mat_mul(&fm, &tm),
+                    (Some(tm), None) => tm,
+                    (None, Some(fm)) => fm,
+                    (None, None) => DEFAULT_M,
+                };
+                fd_matrices.push(composed);
+            }
+        }
+    }
+
+    // Parse FDSelect (op 12 37 = 1237)
+    let mut gid_to_fd = vec![0u8; nglyphs];
+    if let Some(fds_off) = top.get(&1237).and_then(|v| v.first()).copied().map(|v| v as usize) {
+        if let Some(fmt) = u8a(d, fds_off) {
+            if fmt == 0 {
+                if let Some(slice) = d.get(fds_off + 1..fds_off + 1 + nglyphs) {
+                    gid_to_fd.copy_from_slice(slice);
+                }
+            } else if fmt == 3 {
+                if let Some(nranges) = u16a(d, fds_off + 1).map(|v| v as usize) {
+                    let mut p = fds_off + 3;
+                    for _ in 0..nranges {
+                        let (Some(first), Some(fd), Some(next_first)) = (
+                            u16a(d, p).map(|v| v as usize),
+                            u8a(d, p + 2),
+                            u16a(d, p + 3).map(|v| v as usize),
+                        ) else {
+                            break;
+                        };
+                        let end = next_first.min(nglyphs);
+                        for slot in gid_to_fd.iter_mut().take(end).skip(first.min(end)) {
+                            *slot = fd;
+                        }
+                        p += 3;
+                    }
+                }
+            }
+        }
+    }
+
+    Some(CffMatrices { top: top_m, fd_matrices, gid_to_fd })
+}

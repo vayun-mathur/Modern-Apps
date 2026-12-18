@@ -259,13 +259,16 @@ pub(crate) fn move_page(handle: i64, from: usize, to: usize) -> bool {
         Some(p) => p,
         None => return false,
     };
-    if let Ok(pages) = dest.get_dictionary_mut(pages_id) {
-        if let Ok(Object::Array(a)) = pages.get_mut(b"Kids") {
-            if from < a.len() && to < a.len() {
-                let item = a.remove(from);
-                a.insert(to, item);
-                return true;
-            }
+    let Some(mut kids) = prepare_flat_kids_for_edit(dest, pages_id) else {
+        return false;
+    };
+    if from < kids.len() && to < kids.len() {
+        let item = kids.remove(from);
+        kids.insert(to, item);
+        let arr: Vec<Object> = kids.into_iter().map(Object::Reference).collect();
+        if let Ok(pages) = dest.get_dictionary_mut(pages_id) {
+            pages.set("Kids", Object::Array(arr));
+            return true;
         }
     }
     false
@@ -282,23 +285,18 @@ pub(crate) fn remove_page(handle: i64, index: usize) -> bool {
         Some(p) => p,
         None => return false,
     };
-    if let Ok(pages) = dest.get_dictionary_mut(pages_id) {
-        let removed = if let Ok(Object::Array(a)) = pages.get_mut(b"Kids") {
-            if index < a.len() {
-                a.remove(index);
-                true
-            } else {
-                false
-            }
-        } else {
-            false
-        };
-        if removed {
-            let count =
-                if let Ok(Object::Array(a)) = pages.get(b"Kids") { a.len() as i64 } else { 0 };
-            pages.set("Count", count);
+    let Some(mut kids) = prepare_flat_kids_for_edit(dest, pages_id) else {
+        return false;
+    };
+    if index < kids.len() {
+        kids.remove(index);
+        let count = kids.len() as i64;
+        let arr: Vec<Object> = kids.into_iter().map(Object::Reference).collect();
+        if let Ok(pages) = dest.get_dictionary_mut(pages_id) {
+            pages.set("Kids", Object::Array(arr));
+            pages.set("Count", Object::Integer(count));
+            return true;
         }
-        return removed;
     }
     false
 }
@@ -393,6 +391,9 @@ pub(crate) fn render_page(handle: i64, index: i32) -> Option<Vec<u8>> {
     // policy documented in registry.rs.
     let reg = registry().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let doc = reg.get(&handle)?;
+    if let Some(page) = usize::try_from(index).ok().and_then(|i| crate::xfa::render_xfa_page(doc, i)) {
+        return Some(wire::serialize(&page));
+    }
     let pages = doc.get_pages();
     // `index` arrives unvalidated from the JNI boundary as a `jint`, so it may be
     // negative. `(index as u32) + 1` panicked in debug for -1, and this panics WHILE

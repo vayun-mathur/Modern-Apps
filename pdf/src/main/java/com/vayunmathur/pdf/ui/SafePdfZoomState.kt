@@ -56,6 +56,15 @@ internal class SafePdfZoomState {
         zoom = z
         pan = Offset(p.x, 0f)
     }
+
+    /** Horizontal 1-finger pan/fling step in screen pixels; returns consumed delta. */
+    fun panByX(dxScreenPx: Float): Float {
+        val maxX = maxPanX(viewportSize.width, zoom)
+        val before = pan.x
+        val next = (before + dxScreenPx).coerceIn(-maxX, maxX)
+        if (next != before) pan = Offset(next, 0f)
+        return next - before
+    }
 }
 
 @Composable

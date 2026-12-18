@@ -9,11 +9,64 @@ pub(crate) fn gray_to_argb(v: f64) -> u32 {
     rgb_to_argb(v, v, v)
 }
 
+/// Convert DeviceCMYK (components in 0..=1) to sRGB bytes using pdf.js's
+/// 14-term quadratic polynomial fitted to US Web Coated (SWOP) v2
+/// (`colorspace.js:687-744`).
+pub(crate) fn cmyk_to_rgb_u8(c: f64, m: f64, y: f64, k: f64) -> (u8, u8, u8) {
+    let c = c.clamp(0.0, 1.0);
+    let m = m.clamp(0.0, 1.0);
+    let y = y.clamp(0.0, 1.0);
+    let k = k.clamp(0.0, 1.0);
+    let r = 255.0
+        + c * (-4.387332384609988 * c
+            + 54.48615194189176 * m
+            + 18.82290502165302 * y
+            + 212.25662451639585 * k
+            - 285.2331026137004)
+        + m * (1.7149763477362134 * m
+            - 5.6096736904047315 * y
+            - 17.873870861415444 * k
+            - 5.497006427196366)
+        + y * (-2.5217340131683033 * y
+            - 21.248923337353073 * k
+            + 17.5119270841813)
+        + k * (-21.86122147463605 * k - 189.48180835922747);
+    let g = 255.0
+        + c * (8.841041422036149 * c
+            + 60.118027045597366 * m
+            + 6.871425592049007 * y
+            + 31.159100130055922 * k
+            - 79.2970844816548)
+        + m * (-15.310361306967817 * m
+            + 17.575251261109482 * y
+            + 131.35250912493976 * k
+            - 190.9453302588951)
+        + y * (4.444339102852739 * y + 9.8632861493405 * k - 24.86741582555878)
+        + k * (-20.737325471181034 * k - 187.80453709719578);
+    let b = 255.0
+        + c * (0.8842522430003296 * c
+            + 8.078677503112928 * m
+            + 30.89978309703729 * y
+            - 0.23883238689178934 * k
+            - 14.183576799673286)
+        + m * (10.49593273432072 * m
+            + 63.02378494754052 * y
+            + 50.606957656360734 * k
+            - 112.23884253719248)
+        + y * (0.03296041114873217 * y
+            + 115.60384449646641 * k
+            - 193.58209356861505)
+        + k * (-22.33816807309886 * k - 180.12613974708367);
+    (
+        r.round().clamp(0.0, 255.0) as u8,
+        g.round().clamp(0.0, 255.0) as u8,
+        b.round().clamp(0.0, 255.0) as u8,
+    )
+}
+
 pub(crate) fn cmyk_to_argb(c: f64, m: f64, y: f64, k: f64) -> u32 {
-    let r = (1.0 - c) * (1.0 - k);
-    let g = (1.0 - m) * (1.0 - k);
-    let b = (1.0 - y) * (1.0 - k);
-    rgb_to_argb(r, g, b)
+    let (r, g, b) = cmyk_to_rgb_u8(c, m, y, k);
+    0xFF00_0000 | ((r as u32) << 16) | ((g as u32) << 8) | (b as u32)
 }
 
 // ---------------------------------------------------------------------------
@@ -52,9 +105,13 @@ pub(crate) enum CsKind {
     ICCBased {
         n: u8,
         alt: Option<Box<CsKind>>,
+        /// Parsed matrix/TRC transform from the profile stream, when the
+        /// profile has that shape (see `icc.rs`). `None` for LUT profiles.
+        icc: Option<IccTransform>,
     },
     CalRGB {
         white: [f64; 3],
+        black: [f64; 3],
         gamma: [f64; 3],
         matrix: [[f64; 3]; 3],
     },
@@ -79,6 +136,16 @@ pub(crate) fn colorspaces_from_resources(
         for (name, v) in cs.iter() {
             if let Ok(id) = v.as_reference() {
                 out.insert(name.clone(), id);
+            } else if let Object::Array(arr) = v {
+                // Direct `[/ICCBased <stream_ref>]` entries have no outer ObjectId,
+                // but the profile stream itself is always indirect (§8.6.5.5);
+                // storing its ObjectId lets `parse_cs_kind_at` recognize it when
+                // only `cs_resources` is passed (e.g. Image XObjects / inline images).
+                if arr.first().and_then(|o| o.as_name().ok()) == Some(b"ICCBased") {
+                    if let Some(Ok(stream_id)) = arr.get(1).map(|o| o.as_reference()) {
+                        out.insert(name.clone(), stream_id);
+                    }
+                }
             }
         }
     }
@@ -184,6 +251,11 @@ fn parse_cs_kind_at(
                     // Guard against a name that resolves to itself.
                     Object::Name(n2) if n2 != name => {
                         return parse_cs_kind_at(doc, Some(resolved), cs_resources, depth + 1);
+                    }
+                    // Direct `[/ICCBased <stream_ref>]` registered by `colorspaces_from_resources`.
+                    Object::Stream(_) => {
+                        let syn = [Object::Name(b"ICCBased".to_vec()), Object::Reference(id)];
+                        return parse_cs_array_at(doc, &syn, cs_resources, depth + 1);
                     }
                     _ => {}
                 }
@@ -316,77 +388,8 @@ fn all_finite(v: &[f64]) -> bool {
     v.iter().all(|x| x.is_finite())
 }
 
-pub(crate) fn read_white_point(dict: &lopdf::Dictionary) -> Option<[f64; 3]> {
-    let arr = dict.get(b"WhitePoint").ok().and_then(|o| o.as_array().ok())?;
-    if arr.len() >= 3 {
-        let wp = [num(&arr[0])?, num(&arr[1])?, num(&arr[2])?];
-        // A zero or negative Y also breaks the adaptation; §8.6.5.2 requires X and Z
-        // positive and Y exactly 1.
-        if all_finite(&wp) && wp[0] > 0.0 && wp[1] > 0.0 && wp[2] > 0.0 {
-            Some(wp)
-        } else {
-            None
-        }
-    } else {
-        None
-    }
-}
-
-pub(crate) fn read_gamma_rgb(dict: &lopdf::Dictionary) -> Option<[f64; 3]> {
-    let arr = dict.get(b"Gamma").ok().and_then(|o| o.as_array().ok())?;
-    if arr.len() >= 3 {
-        let g = [num(&arr[0])?, num(&arr[1])?, num(&arr[2])?];
-        if all_finite(&g) {
-            Some(g)
-        } else {
-            None
-        }
-    } else {
-        None
-    }
-}
-
-pub(crate) fn read_matrix_cal(dict: &lopdf::Dictionary) -> Option<[[f64; 3]; 3]> {
-    let arr = dict.get(b"Matrix").ok().and_then(|o| o.as_array().ok())?;
-    if arr.len() >= 9 {
-        // PDF stores the CalRGB Matrix column-major as
-        // [XA YA ZA  XB YB ZB  XC YC ZC], defining
-        //   X = XA·A + XB·B + XC·C, Y = YA·A + …, Z = ZA·A + …
-        // eval_cs_to_rgb multiplies rows against (A,B,C), so store it as rows
-        // [[XA XB XC],[YA YB YC],[ZA ZB ZC]] (i.e. transposed from the array
-        // order). Storing it in raw array order transposes the transform and
-        // turns e.g. CalRGB white into cyan (issue #321 colorrenderexample).
-        let m = [
-            [num(&arr[0])?, num(&arr[3])?, num(&arr[6])?],
-            [num(&arr[1])?, num(&arr[4])?, num(&arr[7])?],
-            [num(&arr[2])?, num(&arr[5])?, num(&arr[8])?],
-        ];
-        if m.iter().all(|row| all_finite(row)) {
-            Some(m)
-        } else {
-            None
-        }
-    } else {
-        None
-    }
-}
-
-pub(crate) fn read_lab_range(dict: &lopdf::Dictionary) -> Option<[[f64; 2]; 2]> {
-    let arr = dict.get(b"Range").ok().and_then(|o| o.as_array().ok())?;
-    if arr.len() >= 4 {
-        let r = [num(&arr[0])?, num(&arr[1])?, num(&arr[2])?, num(&arr[3])?];
-        // /Range also seeds the default /Decode for a Lab image (§8.9.5.2 Table 90),
-        // so a non-finite bound would scale every sample to NaN.
-        if all_finite(&r) {
-            Some([[r[0], r[1]], [r[2], r[3]]])
-        } else {
-            None
-        }
-    } else {
-        None
-    }
-}
-
+include!("icc.rs");
 include!("color_part1.rs");
 include!("color_part2.rs");
 include!("color_part3.rs");
+include!("color_part4.rs");

@@ -112,11 +112,13 @@ pub fn compute_u(key: &[u8], id0: &[u8], rev: u8) -> Vec<u8> {
 }
 
 /// Algorithm 3: the `/O` (owner) entry.
+/// ISO 32000 §7.6.3.3 Alg. 3 step c hashes the full 16-byte MD5 digest across
+/// the 50 iterations (unlike Alg. 2, which hashes `&hash[..n]`).
 pub fn compute_o(owner_pw: &[u8], user_pw: &[u8], n: usize, rev: u8) -> Vec<u8> {
     let mut hash = md5(&pad_pw(owner_pw));
     if rev >= 3 {
         for _ in 0..50 {
-            hash = md5(&hash[..n]);
+            hash = md5(&hash);
         }
     }
     let okey = hash[..n].to_vec();
@@ -191,11 +193,11 @@ pub fn authenticate_owner_fallback(params: &AuthParams<'_>) -> Option<Vec<u8>> {
         params.rev,
         params.encrypt_metadata,
     );
-    // Derive owner key from owner pw
+    // Derive owner key from owner pw (ISO 32000 §7.6.3.3 Alg. 3 step c: full 16-byte MD5).
     let mut hash = md5(&pad_pw(pw));
     if rev >= 3 {
         for _ in 0..50 {
-            hash = md5(&hash[..n]);
+            hash = md5(&hash);
         }
     }
     let okey = hash[..n].to_vec();
@@ -317,8 +319,14 @@ fn sha512(data: &[u8]) -> Vec<u8> {
 
 /// AES-CBC decrypt with PKCS#7 padding; the 16-byte IV is prepended to `data`.
 /// Inlines cbc crate using aes crate only (single function wrapper)
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn aes_cbc_decrypt(key: &[u8], data: &[u8]) -> Result<Vec<u8>, CbcError> {
     crate::pdf_cbc::cbc_dec(key, data)
+}
+
+/// Lenient AES-CBC decrypt: keeps decrypted blocks if PKCS#7 padding is invalid.
+pub fn aes_cbc_decrypt_lenient(key: &[u8], data: &[u8]) -> Result<Vec<u8>, CbcError> {
+    crate::pdf_cbc::cbc_dec_lenient(key, data)
 }
 
 /// AES-CBC encrypt with PKCS#7 padding; a random 16-byte IV is prepended.
@@ -429,3 +437,4 @@ pub fn authenticate_v5_owner(pw: &[u8], o: &[u8], oe: &[u8], u: &[u8], rev: u8) 
 }
 
 include!("crypto_part1.rs");
+include!("crypto_part2.rs");

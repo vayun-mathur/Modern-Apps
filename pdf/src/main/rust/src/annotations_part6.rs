@@ -32,7 +32,7 @@ pub(crate) fn list_annotations(handle: i64, page_index: i32) -> Option<Vec<u8>> 
             let code = subtype.map(subtype_code).unwrap_or(0);
             // Report rects in displayed space so the editor's hit-testing and
             // selection boxes line up with the (rotation-baked) render.
-            let rect = match dict.get(b"Rect").ok().and_then(|o| read_rect(doc, o)) {
+            let rect = match annot_rect_with_fallback(doc, dict) {
                 Some(r) => {
                     let n = normalize_rect(r);
                     let (dx0, dy0) = transform(&base, n[0], n[1]);
@@ -41,13 +41,43 @@ pub(crate) fn list_annotations(handle: i64, page_index: i32) -> Option<Vec<u8>> 
                 }
                 None => continue,
             };
-            let color = annot_color(doc, dict);
-            let contents = dict
+            // Item 19: inherit missing /C from /IRT parent if present, and deref /Contents
+            // (falling back to linked /Popup /Contents when empty).
+            let color = if dict.get(b"C").is_ok() {
+                annot_color(doc, dict)
+            } else if let Some(irt) = dict
+                .get(b"IRT")
+                .ok()
+                .and_then(|o| deref(doc, o))
+                .and_then(|o| o.as_dict().ok())
+            {
+                annot_color(doc, irt)
+            } else {
+                annot_color(doc, dict)
+            };
+            let mut contents = dict
                 .get(b"Contents")
                 .ok()
+                .and_then(|o| deref(doc, o).or(Some(o)))
                 .and_then(|o| o.as_str().ok())
                 .map(decode_pdf_text)
                 .unwrap_or_default();
+            if contents.is_empty() {
+                if let Some(popup) = dict
+                    .get(b"Popup")
+                    .ok()
+                    .and_then(|o| deref(doc, o))
+                    .and_then(|o| o.as_dict().ok())
+                {
+                    contents = popup
+                        .get(b"Contents")
+                        .ok()
+                        .and_then(|o| deref(doc, o).or(Some(o)))
+                        .and_then(|o| o.as_str().ok())
+                        .map(decode_pdf_text)
+                        .unwrap_or_default();
+                }
+            }
             records.push((encode_id(id), code, rect, color, contents));
         }
     }

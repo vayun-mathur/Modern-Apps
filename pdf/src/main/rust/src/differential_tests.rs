@@ -126,8 +126,9 @@ fn fp_prim(p: &Prim) -> String {
             font_family,
             outline,
             h_scale,
+            angle,
         } => format!(
-            "Text|{}|{}|{}|{:08x}|{}|{:?}|{:?}|{}|{}|{}|{}|{}|{}|{}|{}",
+            "Text|{}|{}|{}|{:08x}|{}|{:?}|{:?}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
             f32b(*x),
             f32b(*y),
             f32b(*size),
@@ -142,7 +143,8 @@ fn fp_prim(p: &Prim) -> String {
             is_italic,
             font_family,
             outline,
-            f32b(*h_scale)
+            f32b(*h_scale),
+            f32b(*angle)
         ),
         Prim::Fill { argb, even_odd, contours, blend } => format!(
             "Fill|{:08x}|{}|{}|{}",
@@ -162,6 +164,28 @@ fn fp_prim(p: &Prim) -> String {
             f32b(*miter),
             fp_pts(pts),
             *blend as u8
+        ),
+        Prim::FillPath { ops, argb, even_odd, blend_mode } => format!(
+            "FillPath|{:08x}|{}|{}|{}",
+            argb,
+            even_odd,
+            fp_path_ops(&Some(ops.clone())),
+            blend_mode
+        ),
+        Prim::StrokePath {
+            ops, argb, width, line_cap, line_join, miter_limit, dash_array, dash_phase, blend_mode, hairline,
+        } => format!(
+            "StrokePath|{:08x}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
+            argb,
+            f32b(*width),
+            dash_array.iter().map(|d| f32b(*d)).collect::<Vec<_>>().join(","),
+            f32b(*dash_phase),
+            line_cap,
+            line_join,
+            f32b(*miter_limit),
+            fp_path_ops(&Some(ops.clone())),
+            blend_mode,
+            hairline
         ),
         Prim::Image { ctm, w, h, format, data, alpha, blend, .. } => format!(
             "Image|{}|{}|{}|{}|{}|{:016x}|{}|{}",

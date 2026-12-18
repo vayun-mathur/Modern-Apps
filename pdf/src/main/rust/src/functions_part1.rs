@@ -34,20 +34,20 @@ impl PdfFunction {
             Object::Stream(s) => (&s.dict, Some(stream_data_with_doc(doc, s))),
             _ => return None,
         };
-        let ftype = dict.get(b"FunctionType").ok().and_then(num)? as i64;
-        let domain_pairs = read_pairs(dict.get(b"Domain").ok());
+        let ftype = dict.get(b"FunctionType").ok().and_then(|o| deref(doc, o)).and_then(num)? as i64;
+        let domain_pairs = read_pairs(doc, dict.get(b"Domain").ok());
         match ftype {
             0 => {
                 let bytes = stream_bytes?;
                 if bytes.len() > MAX_SAMPLED_BYTES {
                     return None;
                 }
-                let size: Vec<usize> = read_floats(dict.get(b"Size").ok())
+                let size: Vec<usize> = read_floats(doc, dict.get(b"Size").ok())
                     .iter()
                     .map(|v| (*v as i64).max(0) as usize)
                     .collect();
-                let bps = dict.get(b"BitsPerSample").ok().and_then(num)? as u32;
-                let range = read_pairs(dict.get(b"Range").ok());
+                let bps = dict.get(b"BitsPerSample").ok().and_then(|o| deref(doc, o)).and_then(num)? as u32;
+                let range = read_pairs(doc, dict.get(b"Range").ok());
                 if size.is_empty() || range.is_empty() || domain_pairs.is_empty() {
                     return None;
                 }
@@ -58,7 +58,7 @@ impl PdfFunction {
                 if !matches!(bps, 1 | 2 | 4 | 8 | 12 | 16 | 24 | 32) {
                     return None;
                 }
-                // Guard the 2^m corner interpolation and the flattened index maths.
+                // Guard input/output arities.
                 if size.len() > MAX_SAMPLED_INPUTS || range.len() > MAX_FN_OUTPUTS {
                     return None;
                 }
@@ -68,7 +68,7 @@ impl PdfFunction {
                 let n_in = size.len();
                 let n_out = range.len();
                 let encode = {
-                    let e = read_pairs(dict.get(b"Encode").ok());
+                    let e = read_pairs(doc, dict.get(b"Encode").ok());
                     if e.len() == n_in {
                         e
                     } else {
@@ -76,7 +76,7 @@ impl PdfFunction {
                     }
                 };
                 let decode = {
-                    let d = read_pairs(dict.get(b"Decode").ok());
+                    let d = read_pairs(doc, dict.get(b"Decode").ok());
                     if d.len() == n_out { d } else { range.clone() }
                 };
                 Some(PdfFunction::Sampled {
@@ -92,22 +92,15 @@ impl PdfFunction {
                 })
             }
             2 => {
-                let mut c0 = read_floats(dict.get(b"C0").ok());
-                let mut c1 = read_floats(dict.get(b"C1").ok());
+                let mut c0 = read_floats(doc, dict.get(b"C0").ok());
+                let mut c1 = read_floats(doc, dict.get(b"C1").ok());
                 if c0.is_empty() { c0 = vec![0.0]; }
                 if c1.is_empty() { c1 = vec![1.0]; }
-                // j is over-determined: 7.10.3 Table 40 makes C0/C1 arrays of j
-                // numbers, and Table 38 requires /Range (when present) to hold 2*j
-                // entries. Materialise all of them at the widest arity so the scalar
-                // C0/C1 defaults broadcast, instead of pinning j to 1 and handing
-                // the target colour space too few components. The padding values are
-                // the same per-index defaults `eval` already applied, so this is a
-                // no-op for every well-formed function.
-                let range = read_pairs(dict.get(b"Range").ok());
+                let range = read_pairs(doc, dict.get(b"Range").ok());
                 let j = c0.len().max(c1.len()).max(range.len()).min(MAX_FN_OUTPUTS);
                 c0.resize(j, 0.0);
                 c1.resize(j, 1.0);
-                let n = dict.get(b"N").ok().and_then(num).unwrap_or(1.0);
+                let n = dict.get(b"N").ok().and_then(|o| deref(doc, o)).and_then(num).unwrap_or(1.0);
                 let domain = domain_pairs.first().copied().unwrap_or([0.0, 1.0]);
                 Some(PdfFunction::Exponential { domain, range, c0, c1, n })
             }
@@ -118,22 +111,18 @@ impl PdfFunction {
                 for o in funcs_arr {
                     functions.push(PdfFunction::parse_at(doc, o, depth + 1, budget)?);
                 }
-                // An empty /Functions array would make `eval` return an empty
-                // vector, which downstream colour code cannot distinguish from a
-                // one-component result. Reject it here so a parse failure is
-                // reported as None instead.
                 if functions.is_empty() {
                     return None;
                 }
-                let bounds = read_floats(dict.get(b"Bounds").ok());
-                let encode = read_pairs(dict.get(b"Encode").ok());
-                let range = read_pairs(dict.get(b"Range").ok());
+                let bounds = read_floats(doc, dict.get(b"Bounds").ok());
+                let encode = read_pairs(doc, dict.get(b"Encode").ok());
+                let range = read_pairs(doc, dict.get(b"Range").ok());
                 let domain = domain_pairs.first().copied().unwrap_or([0.0, 1.0]);
                 Some(PdfFunction::Stitching { domain, range, functions, bounds, encode })
             }
             4 => {
                 let bytes = stream_bytes?;
-                let range = read_pairs(dict.get(b"Range").ok());
+                let range = read_pairs(doc, dict.get(b"Range").ok());
                 let program = parse_ps_program(&bytes)?;
                 Some(PdfFunction::PostScript { domain: domain_pairs, range, program })
             }
@@ -280,39 +269,30 @@ impl PdfFunction {
             };
             e.push(clip(ev, 0.0, (*sz as f64 - 1.0).max(0.0)));
         }
-        // Multilinear interpolation over the 2^n_in surrounding grid corners.
         let max_val = if bps >= 32 { u32::MAX as f64 } else { ((1u64 << bps) - 1) as f64 };
-        let corners = 1usize << n_in;
         let mut out = vec![0.0f64; n_out];
-        for corner in 0..corners {
-            let mut weight = 1.0;
-            let mut grid = Vec::with_capacity(n_in);
-            for i in 0..n_in {
-                let floor = e[i].floor();
-                let frac = e[i] - floor;
-                let hi_bit = (corner >> i) & 1 == 1;
-                let (idx, w) = if hi_bit {
-                    ((floor as usize + 1).min(size[i].saturating_sub(1)), frac)
-                } else {
-                    (floor as usize, 1.0 - frac)
-                };
-                weight *= w;
-                grid.push(idx);
-            }
-            if weight == 0.0 {
-                continue;
-            }
-            // Flatten grid index (first dimension varies fastest per spec).
-            let mut flat = 0usize;
+        if n_in > 8 {
+            // Simplex interpolation over (num_active + 1) vertices for high-arity
+            // sampled functions (>8 inputs, e.g. high-channel DeviceN tint transforms),
+            // matching pdf.js `function.js:257-308`.
+            let mut base = 0usize;
             let mut stride = 1usize;
+            let mut active_steps: Vec<usize> = Vec::with_capacity(n_in);
+            let mut active_w0: Vec<f64> = Vec::with_capacity(n_in);
+            let mut active_w1: Vec<f64> = Vec::with_capacity(n_in);
             let mut ok = true;
             for i in 0..n_in {
-                match grid[i].checked_mul(stride).and_then(|v| flat.checked_add(v)) {
-                    Some(f) => flat = f,
+                let e0 = e[i].floor() as usize;
+                let frac = e[i] - e0 as f64;
+                match e0.checked_mul(stride).and_then(|v| base.checked_add(v)) {
+                    Some(b) => base = b,
                     None => { ok = false; break; }
                 }
-                // Only advance the stride when another dimension follows, so a
-                // harmless overflow on the final axis cannot discard a valid corner.
+                if frac > 0.0 && e0 + 1 < size[i] {
+                    active_steps.push(stride);
+                    active_w0.push(1.0 - frac);
+                    active_w1.push(frac);
+                }
                 if i + 1 < n_in {
                     match stride.checked_mul(size[i].max(1)) {
                         Some(s) => stride = s,
@@ -320,13 +300,88 @@ impl PdfFunction {
                     }
                 }
             }
-            if !ok {
-                continue;
+            if ok {
+                let na = active_steps.len();
+                let mut vertices: Vec<(usize, f64)> = Vec::with_capacity(na + 1);
+                if na == 0 {
+                    vertices.push((base, 1.0));
+                } else {
+                    let mut order: Vec<usize> = (0..na).collect();
+                    order.sort_by(|&a, &b| {
+                        active_w1[b].partial_cmp(&active_w1[a]).unwrap_or(std::cmp::Ordering::Equal)
+                    });
+                    vertices.push((base, active_w0[order[0]]));
+                    let mut cur = base;
+                    for i in 0..na {
+                        let a = order[i];
+                        cur = cur.saturating_add(active_steps[a]);
+                        let w = if i + 1 < na {
+                            active_w1[a] - active_w1[order[i + 1]]
+                        } else {
+                            active_w1[a]
+                        };
+                        vertices.push((cur, w));
+                    }
+                }
+                for (flat, weight) in vertices {
+                    if weight == 0.0 {
+                        continue;
+                    }
+                    for (j, o) in out.iter_mut().enumerate() {
+                        if let Some(sample_idx) = flat.checked_mul(n_out).and_then(|v| v.checked_add(j)) {
+                            let raw = read_sample(samples, sample_idx, bps);
+                            *o += weight * (raw / max_val);
+                        }
+                    }
+                }
             }
-            for (j, o) in out.iter_mut().enumerate() {
-                let sample_idx = flat * n_out + j;
-                let raw = read_sample(samples, sample_idx, bps);
-                *o += weight * (raw / max_val);
+        } else {
+            // Multilinear interpolation over the 2^n_in surrounding grid corners.
+            let corners = 1usize << n_in;
+            for corner in 0..corners {
+                let mut weight = 1.0;
+                let mut grid = Vec::with_capacity(n_in);
+                for i in 0..n_in {
+                    let floor = e[i].floor();
+                    let frac = e[i] - floor;
+                    let hi_bit = (corner >> i) & 1 == 1;
+                    let (idx, w) = if hi_bit {
+                        ((floor as usize + 1).min(size[i].saturating_sub(1)), frac)
+                    } else {
+                        (floor as usize, 1.0 - frac)
+                    };
+                    weight *= w;
+                    grid.push(idx);
+                }
+                if weight == 0.0 {
+                    continue;
+                }
+                // Flatten grid index (first dimension varies fastest per spec).
+                let mut flat = 0usize;
+                let mut stride = 1usize;
+                let mut ok = true;
+                for i in 0..n_in {
+                    match grid[i].checked_mul(stride).and_then(|v| flat.checked_add(v)) {
+                        Some(f) => flat = f,
+                        None => { ok = false; break; }
+                    }
+                    // Only advance the stride when another dimension follows, so a
+                    // harmless overflow on the final axis cannot discard a valid corner.
+                    if i + 1 < n_in {
+                        match stride.checked_mul(size[i].max(1)) {
+                            Some(s) => stride = s,
+                            None => { ok = false; break; }
+                        }
+                    }
+                }
+                if !ok {
+                    continue;
+                }
+                for (j, o) in out.iter_mut().enumerate() {
+                    let sample_idx = flat * n_out + j;
+                    let raw = read_sample(samples, sample_idx, bps);
+                    *o += weight * (raw / max_val);
+                }
             }
         }
         // Decode from [0,1] to Decode range, then clamp to Range.
@@ -365,83 +420,6 @@ fn read_sample(data: &[u8], idx: usize, bps: u32) -> f64 {
     value as f64
 }
 
-// ---------------------------------------------------------------------------
-// Type 4 PostScript calculator
-// ---------------------------------------------------------------------------
 
-fn parse_ps_program(bytes: &[u8]) -> Option<Vec<PsToken>> {
-    let mut toks = Vec::new();
-    let mut pos = 0usize;
-    let mut count = 0usize;
-    // Skip to first '{'.
-    while pos < bytes.len() && bytes[pos] != b'{' {
-        pos += 1;
-    }
-    if pos >= bytes.len() {
-        return None;
-    }
-    pos += 1; // consume the outer '{'
-    parse_ps_block(bytes, &mut pos, &mut toks, &mut count)?;
-    Some(toks)
-}
 
-fn parse_ps_block(
-    bytes: &[u8],
-    pos: &mut usize,
-    out: &mut Vec<PsToken>,
-    count: &mut usize,
-) -> Option<()> {
-    while *pos < bytes.len() {
-        if *count > MAX_PS_TOKENS {
-            return None;
-        }
-        let c = bytes[*pos];
-        if c.is_ascii_whitespace() {
-            *pos += 1;
-            continue;
-        }
-        if c == b'}' {
-            *pos += 1;
-            return Some(());
-        }
-        if c == b'{' {
-            *pos += 1;
-            let mut inner = Vec::new();
-            parse_ps_block(bytes, pos, &mut inner, count)?;
-            out.push(PsToken::Proc(inner));
-            *count += 1;
-            continue;
-        }
-        if c == b'%' {
-            // comment to end of line
-            while *pos < bytes.len() && bytes[*pos] != b'\n' && bytes[*pos] != b'\r' {
-                *pos += 1;
-            }
-            continue;
-        }
-        // Read a token (number or operator name).
-        let start = *pos;
-        while *pos < bytes.len() {
-            let ch = bytes[*pos];
-            if ch.is_ascii_whitespace() || ch == b'{' || ch == b'}' || ch == b'%' {
-                break;
-            }
-            *pos += 1;
-        }
-        let word = &bytes[start..*pos];
-        if word.is_empty() {
-            *pos += 1;
-            continue;
-        }
-        let s = std::str::from_utf8(word).ok()?;
-        if let Ok(n) = s.parse::<f64>() {
-            out.push(PsToken::Num(n));
-        } else if let Some(op) = parse_ps_op(s) {
-            out.push(PsToken::Op(op));
-        } else {
-            // Unknown operator: ignore (best-effort).
-        }
-        *count += 1;
-    }
-    Some(())
-}
+

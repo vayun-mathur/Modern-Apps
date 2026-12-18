@@ -127,7 +127,7 @@ UTF-8 text, so Kotlin never touches the raw PDF bytes.
 - **Encryption** (`crypto.rs` + `decrypt.rs`): open and save with the Standard
   security handler — RC4-128 and **AES-128 (V4/R4)** and **AES-256 (V5/R6)**.
   `save_encrypted` defaults to AES-128.
-- **Wire format v11**: header `MAGIC 0x50444657 VERSION=11 f32 w,h u32 count`;
+- **Wire format v13**: header `MAGIC 0x50444657 VERSION=13 f32 w,h u32 count u8 truncated`;
   tags 1 Text, 2 Fill, 3 Stroke, 4 Image, 5 ClipPush (with a bezier-retentive
   path-ops section), 6 ClipPop, 7 GroupPush, 8 GroupPop, 9 TextClipApply,
   10 SoftMaskPush, 11 SoftMaskContent, 12 SoftMaskPop, 13 SoftMaskTransfer (a
@@ -137,10 +137,11 @@ UTF-8 text, so Kotlin never touches the raw PDF bytes.
   *tag*-gated rather than version-gated — a decoder that never sees one is
   unaffected. Text carries its render
   mode (v4); Text/Fill/Stroke each carry a per-primitive blend byte (v5); Text
-  also carries its device advance (v7) and bold/italic/family/outline flags plus
-  the horizontal scale (v8); images carry per-image alpha (v9), blend (v10) and
-  the `/Interpolate` decision (v11).
-  `SafePdfParser.kt` parses v11 and keeps the earlier versions as fallbacks.
+  also carries its device advance (v7), bold/italic/family/outline flags plus
+  the horizontal scale (v8), and display-space baseline angle in degrees (v12);
+  images carry per-image alpha (v9), blend (v10) and the `/Interpolate` decision (v11);
+  strokes carry `u8 strokeFlags` (v13: bit 0 closed subpath, bit 1 hairline `0 w`).
+  `SafePdfParser.kt` parses v13 and keeps earlier versions as fallbacks.
 - **Blend modes**: honored not just on transparency groups but on individual
   fills, strokes and text — the graphics-state `/BM` travels with each Text/Fill/
   Stroke primitive and is applied per-draw in Kotlin via `android.graphics.BlendMode`.
@@ -399,24 +400,18 @@ slight shift in the darkest tones rather than missing content.
   creation exist, but existing signatures are not validated on open.
 - **`/Interpolate` on a rasterized tiling-pattern cell** (8.9.5.1): the v11
   interpolate byte covers image XObjects and inline images, so a magnified
-  QR code, barcode, scanned fax or 1-bit stencil now keeps hard edges. A
-  rasterized tiling-pattern cell (`ImageTiled`) is still drawn with bitmap
-  filtering hard-coded on, so a bilevel hatch pattern blurs when zoomed; the
-  cell is a generated raster rather than a source image, so there is no
-  source `/Interpolate` value to carry for it.
-- **A very dense page is truncated at 300,000 drawing primitives**: past that the
-  rest of the page is not emitted, so a large-format vector drawing — a map, CAD
-  sheet or dense chart — renders only partially. This is a memory floor rather
-  than a tunable: a `Prim` costs ~120–180 bytes in practice, so 300,000 is roughly
-  40–55 MB held simultaneously with the ~15 MB serialized wire copy, and a Rust
-  OOM is an uncatchable process abort. The cap is enforced at every
-  content-emitting push. The truncation is **silent**: nothing on the wire flags
-  it and the viewer surfaces no message, so the page simply renders its top
-  portion and looks as though it finished normally. The separate operator ceiling
-  (`MAX_CONTENT_OPS`, a *time* guard) sits deliberately above it at 1,000,000 so
-  it only catches pathological streams — it was formerly 200,000, which made it
-  the binding constraint and cut an ordinary dense vector page off at ~100,000
-  primitives, a third of what was already sanctioned.
+  QR code, barcode, scanned fax or 1-bit stencil keeps hard edges. Tiling-pattern
+  cells (`ImageTiled`) are painted with `isFilterBitmap = false` so sharp hatch
+  and table patterns stay crisp under zoom.
+- **A very dense page is truncated at 300,000 drawing primitives** (or 660,000
+  content operators): past that the rest of the page is not emitted, so a
+  large-format vector drawing — a map, CAD sheet or dense chart — renders only
+  partially. This is a memory floor rather than a tunable: a `Prim` costs
+  ~120–180 bytes in practice, so 300,000 is roughly 40–55 MB held simultaneously
+  with the ~15 MB serialized wire copy, and a Rust OOM is an uncatchable process
+  abort. The cap is enforced at every content-emitting push, and wire v12 flags
+  `truncated = true` in the page header so the viewer displays an on-page
+  "Page partially rendered" banner rather than truncating silently.
 - **No per-page cap on shading memory**: a page with very many gradients can use a
   lot of memory. Each shading raster is capped individually — 256 KB for
   axial/radial gradients, 1 MB for function-based and mesh shadings — but nothing
@@ -486,9 +481,10 @@ slight shift in the darkest tones rather than missing content.
   rendering are unaffected by it.
 - **True redaction**: see the highlighted warning at the top of this section —
   `/Redact` covers content rather than removing it.
-- **Large JBIG2 images render as nothing at all**: a JBIG2 image wider or taller
-  than 20,000px, or over 16 megapixels, comes out fully transparent — a deliberate
-  memory guard in `jbig2.rs` with no partial-decode path.
+- **Very large JBIG2 images are decimated**: a JBIG2 image over 20,000px on a side
+  or over 16 megapixels is decimated by a power-of-two step during decode in
+  `jbig2.rs` so it fits within the pixel budget (only streams above 256 MP are
+  refused to bound the decoder's 1-bit working bitmap).
 - **JBIG2 decode failures are silent**: an image that fails to decode renders as an
   invisible gap rather than a placeholder, so a failure is indistinguishable from a
   legitimately blank region. Deliberate (the red placeholder was removed), but it

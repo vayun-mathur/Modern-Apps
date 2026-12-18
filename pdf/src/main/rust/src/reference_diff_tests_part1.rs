@@ -328,6 +328,26 @@ fn rasterize(page: &PageData, scale: f32) -> (Canvas, Skipped) {
                 let argb = apply_alpha_to_argb(*argb, a as f64);
                 r.fill_contours(&cs, false, argb);
             }
+            Prim::FillPath { ops, argb, even_odd, blend_mode } => {
+                if *blend_mode != 0 {
+                    r.skipped.blended += 1;
+                }
+                let cs = clip_contours(&r, &[], &Some(ops.clone()));
+                let argb = apply_alpha_to_argb(*argb, galpha(&r) as f64);
+                r.fill_contours(&cs, *even_odd, argb);
+            }
+            Prim::StrokePath { ops, argb, width, line_cap, line_join, dash_array, dash_phase, blend_mode, .. } => {
+                if *blend_mode != 0 {
+                    r.skipped.blended += 1;
+                }
+                let sps = clip_contours(&r, &[], &Some(ops.clone()));
+                let ddash: Vec<f32> = dash_array.iter().map(|v| v * scale).collect();
+                let argb = apply_alpha_to_argb(*argb, galpha(&r) as f64);
+                for dpts in &sps {
+                    let cs = stroke_contours(dpts, (*width as f64 * scale as f64).max(1.0), *line_cap, *line_join, &ddash, *dash_phase * scale);
+                    r.fill_contours(&cs, false, argb);
+                }
+            }
             Prim::Image { ctm, w: iw, h: ih, format, data, alpha, blend, .. } => {
                 if !matches!(blend, BlendMode::Normal) {
                     r.skipped.blended += 1;

@@ -612,4 +612,34 @@ class DrawSafePageTextTest {
             textOrder(text(renderMode = 0, strokeColor = 0xFF0000FF.toInt(), strokeWidth = -2f)),
         )
     }
+
+    /** Negative wire size (reflected text matrix / negative Tf) paints at full |size|, not 1px. */
+    @Test
+    fun negativeFontSizeRendersAtFullMagnitudeInsteadOfOnePixel() {
+        val pos = rasterize(
+            PdfPrimitive.Text(
+                origin = Offset(10f, 50f),
+                size = 24f,
+                color = 0xFF000000.toInt(),
+                text = "MMMM",
+                renderMode = 0,
+            ),
+        )
+        val neg = rasterize(
+            PdfPrimitive.Text(
+                origin = Offset(10f, 50f),
+                size = -24f,
+                color = 0xFF000000.toInt(),
+                text = "MMMM",
+                renderMode = 0,
+            ),
+        )
+        val posInk = inkedPixels(pos)
+        val negInk = inkedPixels(neg)
+        assertTrue(posInk > 100, "precondition: positive size inks well ($posInk)")
+        assertTrue(
+            negInk > posInk / 2,
+            "negative size must paint at full |24| size, not 1px (pos=$posInk, neg=$negInk)",
+        )
+    }
 }

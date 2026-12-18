@@ -1,9 +1,21 @@
-pub(crate) fn extract_inline_image(doc: &Document, stream: &lopdf::Stream, fill_argb: u32, cs_resources: &HashMap<Vec<u8>, ObjectId>) -> Option<ImageData> {
-    let mut img = extract_inline_image_inner(doc, stream, fill_argb, cs_resources)?;
-    // The XObject path has always done this; the inline path did not, so it could hand
-    // the wire a full MAX_IMAGE_PIXELS raster — 64 MB of RGBA — and a few KB of inline
-    // Flate or CCITT expands to exactly that. The consumer only materialises 16 MB for
-    // one image, so anything larger was a dropped primitive at best.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn extract_inline_image(
+    doc: &Document,
+    stream: &lopdf::Stream,
+    fill_argb: u32,
+    cs_resources: &HashMap<Vec<u8>, ObjectId>,
+) -> Option<ImageData> {
+    extract_inline_image_with_resources(doc, stream, fill_argb, None, cs_resources)
+}
+
+pub(crate) fn extract_inline_image_with_resources(
+    doc: &Document,
+    stream: &lopdf::Stream,
+    fill_argb: u32,
+    resources: Option<&lopdf::Dictionary>,
+    cs_resources: &HashMap<Vec<u8>, ObjectId>,
+) -> Option<ImageData> {
+    let mut img = extract_inline_image_inner_res(doc, stream, fill_argb, resources, cs_resources)?;
     if img.format == 0 {
         let bilevel = is_bilevel(doc, &stream.dict);
         if let Some((nw, nh, ndata)) =
@@ -17,97 +29,203 @@ pub(crate) fn extract_inline_image(doc: &Document, stream: &lopdf::Stream, fill_
     Some(img)
 }
 
-fn extract_inline_image_inner(doc: &Document, stream: &lopdf::Stream, fill_argb: u32, cs_resources: &HashMap<Vec<u8>, ObjectId>) -> Option<ImageData> {
+#[allow(dead_code)]
+fn extract_inline_image_inner(
+    doc: &Document,
+    stream: &lopdf::Stream,
+    fill_argb: u32,
+    cs_resources: &HashMap<Vec<u8>, ObjectId>,
+) -> Option<ImageData> {
+    extract_inline_image_inner_res(doc, stream, fill_argb, None, cs_resources)
+}
+
+fn extract_inline_image_inner_res(
+    doc: &Document,
+    stream: &lopdf::Stream,
+    fill_argb: u32,
+    resources: Option<&lopdf::Dictionary>,
+    cs_resources: &HashMap<Vec<u8>, ObjectId>,
+) -> Option<ImageData> {
     let dict = &stream.dict;
     let (Some(w), Some(h)) = (
-        dict.get(b"Width").or_else(|_| dict.get(b"W")).ok().and_then(num),
-        dict.get(b"Height").or_else(|_| dict.get(b"H")).ok().and_then(num),
+        dict.get(b"Width").or_else(|_| dict.get(b"W")).ok().and_then(|o| deref(doc, o)).and_then(num),
+        dict.get(b"Height").or_else(|_| dict.get(b"H")).ok().and_then(|o| deref(doc, o)).and_then(num),
     ) else {
         image_warn!("inline image has no usable /W or /H - dropped");
         return None;
     };
     let (w, h) = (w as u32, h as u32);
-    if w==0 || h==0 || w>MAX_IMAGE_DIM || h>MAX_IMAGE_DIM {
+    if w == 0 || h == 0 || w > MAX_IMAGE_DIM || h > MAX_IMAGE_DIM {
         image_warn!("inline image {}x{} outside 1..{} - dropped", w, h, MAX_IMAGE_DIM);
         return None;
     }
-    if (w as usize)*(h as usize) > MAX_IMAGE_PIXELS {
-        image_warn!("inline image {}x{} over the {} pixel budget - dropped", w, h, MAX_IMAGE_PIXELS);
+    if (w as usize).saturating_mul(h as usize) > 4 * MAX_IMAGE_PIXELS {
+        image_warn!("inline image {}x{} over 4x the {} pixel budget - dropped", w, h, MAX_IMAGE_PIXELS);
         return None;
     }
 
-    // §8.9.7 Table 93 abbreviates the stencil flag to `/IM`, and this function checked
-    // only the long form — so an inline image mask was decoded as an ordinary one-bit
-    // DeviceGray image and painted as an OPAQUE black-and-white rectangle over the page
-    // instead of stencilling the current fill colour. Inline stencils are the classic way
-    // to embed a small logo or rule, so this showed up as black boxes hiding content.
-    // (`fill_argb` was even bound as `_fill_argb`, which is how it went unnoticed.)
     let image_mask = dict_true(doc, dict, b"ImageMask") || dict_true(doc, dict, b"IM");
-    // A stencil is one bit per sample by definition (§8.9.6.2), whatever /BPC claims.
     let bpc = if image_mask {
         1
     } else {
-        dict.get(b"BitsPerComponent").or_else(|_| dict.get(b"BPC")).ok().and_then(num).unwrap_or(8.0) as u32
+        dict.get(b"BitsPerComponent")
+            .or_else(|_| dict.get(b"BPC"))
+            .ok()
+            .and_then(|o| deref(doc, o))
+            .and_then(num)
+            .unwrap_or(8.0) as u32
     };
 
     let cs_obj = dict.get(b"ColorSpace").or_else(|_| dict.get(b"CS")).ok().cloned();
-    // Resolve through the resource map, as the XObject path does. `colorspace_info`
-    // takes no `cs_resources` and returns 1 for every NAMED space — including
-    // `/CS /Cs0` and the `/I` (Indexed) abbreviation §8.9.7 permits — so the image
-    // decoded at 1/N of its true stride and came out as sheared grey garbage. This is
-    // the same defect round 1 fixed for image XObjects and left here.
+    let cs_kind = parse_image_cs(doc, dict, resources, cs_resources);
     let ncomp = if image_mask {
         1
     } else {
-        match cs_obj.as_ref().and_then(|o| parse_cs_kind(doc, Some(o), cs_resources)) {
-            Some(k) => cs_kind_image_ncomp(&k),
+        match &cs_kind {
+            Some(k) => cs_kind_image_ncomp(k),
             None => cs_obj.as_ref().map(|o| colorspace_info(doc, Some(o)).0).unwrap_or(1).clamp(1, 32),
         }
     };
 
-    // Support filter chain for inline BI: may have Flate, AHx, A85 etc.
     let specs = filters::filter_specs_from_dict(doc, dict);
-    let raw = stream.content.clone();
-    // On failure these are still-encoded bytes. Unpacked as raw samples they are noise,
-    // and for an inline stencil noise is a solid block of fill colour over the page —
-    // the same failure mode the mask path had. Nothing is better than something wrong.
-    let Some(samples) = filters::decode_stream_chain(raw, &specs, doc) else {
+    let Some(samples) = filters::decode_stream_chain(stream.content.clone(), &specs, doc) else {
         image_warn!("inline image {}x{}: filter chain failed to decode - dropped", w, h);
         return None;
     };
 
+    let decode_inverts_1bit = matches!(
+        dict.get(b"Decode").or_else(|_| dict.get(b"D")).ok().and_then(|o| deref(doc, o)),
+        Some(Object::Array(a)) if a.first().and_then(|o| deref(doc, o)).and_then(num) == Some(1.0)
+    );
+    let has_smask = dict.get(b"SMask").is_ok();
+
     // DCT inline
     let legacy_filters = filter_names(doc, dict);
-    let mut all_has_dct = specs.iter().any(|(k,_)| *k == filters::FilterKind::Dct);
-    if !all_has_dct {
-        all_has_dct = legacy_filters.iter().any(|f| f.eq_ignore_ascii_case("DCTDecode")||f.eq_ignore_ascii_case("DCT"));
-    }
+    let all_has_dct = specs.iter().any(|(k, _)| *k == filters::FilterKind::Dct)
+        || legacy_filters
+            .iter()
+            .any(|f| f.eq_ignore_ascii_case("DCTDecode") || f.eq_ignore_ascii_case("DCT"));
     if all_has_dct {
-        let smask = read_smask(doc, dict, w, h);
-        let colorkey = read_color_key_mask(doc, dict);
-        let decode_inverted = decode_array_is_inverted(
-            doc,
-            dict,
-            jpeg_num_components(&samples).unwrap_or(0) as usize,
-            cs_resources,
-        );
-        if let Some((jw,jh,mut rgba)) = decode_jpeg_rgba_decoded(&samples, decode_inverted) {
-            apply_smask(&mut rgba, &smask);
-            apply_color_key_mask(&mut rgba, &colorkey);
-            return Some(ImageData { w: jw, h: jh, format: 0, data: rgba });
+        let stripped = strip_jpeg_leading_junk(&samples);
+        let color_transform = read_dct_color_transform(doc, dict, &specs);
+        if image_mask {
+            if let Some((jw, jh, mut rgba)) = decode_jpeg_rgba_decoded(stripped, false) {
+                stencilize(&mut rgba, fill_argb, decode_inverts_1bit);
+                return Some(ImageData { w: jw, h: jh, format: 0, data: rgba });
+            }
+            return None;
         }
-        return Some(ImageData { w, h, format: 1, data: samples });
+        let jpeg_ncomp = jpeg_num_components(stripped).unwrap_or(0) as usize;
+        let app14 = jpeg_adobe_transform(stripped);
+        let cmyk = jpeg_ncomp == 4 || app14 == Some(2) || matches!(cs_kind, Some(CsKind::DeviceCMYK));
+        let cs_eval = cs_kind.as_ref().map(cs_needs_eval).unwrap_or(false);
+        let non_default_decode = has_non_default_decode(doc, dict, cs_kind.as_ref(), jpeg_ncomp);
+        let non_std_ct = app14.is_none()
+            && ((jpeg_ncomp == 3 && color_transform == Some(0) && !jpeg_sof_is_ascii_rgb(stripped))
+                || (jpeg_ncomp == 4 && color_transform == Some(1)));
+        let mask_arm = has_smask || dict.get(b"Mask").is_ok();
+        if mask_arm || cmyk || cs_eval || non_default_decode || non_std_ct {
+            if let Some((jw, jh, nc, raw_comps, jbpc)) =
+                decode_jpeg_raw_components(stripped, color_transform)
+            {
+                let max_val = if jbpc == 16 { 65535u32 } else { 255u32 };
+                let fallback_cs = match nc {
+                    1 => CsKind::DeviceGray,
+                    4 => CsKind::DeviceCMYK,
+                    _ => CsKind::DeviceRGB,
+                };
+                let mut rgba = image_samples_u16_to_rgba(
+                    doc,
+                    dict,
+                    resources,
+                    cs_resources,
+                    &raw_comps,
+                    (jw as usize, jh as usize),
+                    nc,
+                    jbpc,
+                    max_val,
+                    Some(fallback_cs),
+                );
+                if !has_smask {
+                    if let Some(ranges_raw) = read_color_key_ranges_raw(doc, dict) {
+                        apply_color_key_mask_u16(&mut rgba, &raw_comps, nc, &ranges_raw);
+                    }
+                }
+                let (fw, fh, frgba) = apply_masks_and_matte(
+                    doc, dict, resources, cs_resources, jw, jh, rgba, false,
+                );
+                return Some(ImageData { w: fw, h: fh, format: 0, data: frgba });
+            }
+        }
+        return Some(ImageData { w, h, format: 1, data: stripped.to_vec() });
     }
 
-    // For other filters, samples is already chain-decoded — EXCEPT the image codecs,
-    // which `decode_stream_chain` deliberately leaves encoded because only this layer
-    // knows /Width and /Height (§7.4, and filters.rs:545). §8.9.7 Table 93 lists /CCF
-    // among the abbreviations an inline image may use, so an inline fax reached the
-    // unpacker below as a raw G3/G4 CODESTREAM and was read as one-bit samples: noise,
-    // and for the `/IM true` case noise means a speckled block of fill colour painted
-    // over the page. Decoding it here yields exactly what §7.4.6 says the filter
-    // produces — one-bit DeviceGray samples with /BlackIs1 already applied — so the
-    // /Decode, /ImageMask and /ColorSpace handling below all stay correct unchanged.
+    // Inline JBIG2 support.
+    if specs.iter().any(|(k, _)| *k == filters::FilterKind::Jbig2) {
+        let globals_bytes = jbig2_globals(doc, dict, &specs);
+        if let Some((jw, jh, mut rgba)) = jbig2::decode_jbig2(&samples, globals_bytes.as_deref(), w, h) {
+            if image_mask {
+                stencilize(&mut rgba, fill_argb, decode_inverts_1bit);
+                return Some(ImageData { w: jw, h: jh, format: 0, data: rgba });
+            }
+            let px_count = (jw as usize) * (jh as usize);
+            let mut raw_samples = vec![1u16; px_count];
+            let mut valid = vec![true; px_count];
+            for i in 0..px_count {
+                if rgba[i * 4 + 3] == 0 {
+                    valid[i] = false;
+                } else {
+                    raw_samples[i] = u16::from(rgba[i * 4] >= 128);
+                }
+            }
+            let mut out_rgba = image_samples_u16_to_rgba(
+                doc, dict, resources, cs_resources, &raw_samples, (jw as usize, jh as usize),
+                1, 1, 1, Some(CsKind::DeviceGray),
+            );
+            for (i, &v) in valid.iter().enumerate() {
+                if !v { out_rgba[i * 4 + 3] = 0; }
+            }
+            if !has_smask {
+                if let Some(ranges_raw) = read_color_key_ranges_raw(doc, dict) {
+                    apply_color_key_mask_u16(&mut out_rgba, &raw_samples, 1, &ranges_raw);
+                }
+            }
+            let (fw, fh, frgba) = apply_masks_and_matte(
+                doc, dict, resources, cs_resources, jw, jh, out_rgba, true,
+            );
+            return Some(ImageData { w: fw, h: fh, format: 0, data: frgba });
+        }
+        image_warn!("inline JBIG2 {}x{} decode failed - dropped", w, h);
+        return None;
+    }
+
+    // Inline JPX support.
+    if specs.iter().any(|(k, _)| *k == filters::FilterKind::Jpx) {
+        if let Some(jpx) = jp2::decode_raw_with_opts(&samples, jp2::JpxOpts::default()) {
+            let fallback_cs = match jpx.interp {
+                jp2::Interp::Gray => CsKind::DeviceGray,
+                jp2::Interp::Rgb | jp2::Interp::Ycc => CsKind::DeviceRGB,
+                jp2::Interp::Cmyk => CsKind::DeviceCMYK,
+            };
+            let mut rgba = image_samples_u16_to_rgba(
+                doc, dict, resources, cs_resources, &jpx.comps, (jpx.w as usize, jpx.h as usize),
+                jpx.ncolour, jpx.bpc, jpx.max_val, Some(fallback_cs),
+            );
+            if !has_smask {
+                if let Some(ranges_raw) = read_color_key_ranges_raw(doc, dict) {
+                    apply_color_key_mask_u16(&mut rgba, &jpx.comps, jpx.ncolour, &ranges_raw);
+                }
+            }
+            let (fw, fh, frgba) = apply_masks_and_matte(
+                doc, dict, resources, cs_resources, jpx.w, jpx.h, rgba, false,
+            );
+            return Some(ImageData { w: fw, h: fh, format: 0, data: frgba });
+        }
+        image_warn!("inline JPX {}x{} decode failed - dropped", w, h);
+        return None;
+    }
+
+    // Inline CCITT: honor omitted /Columns vs /W (crop/pad to /W instead of dropping).
     let samples = if specs.iter().any(|(k, _)| *k == filters::FilterKind::Ccitt) {
         let params = filters::parse_ccitt_params(
             doc,
@@ -116,26 +234,39 @@ fn extract_inline_image_inner(doc: &Document, stream: &lopdf::Stream, fill_argb:
                 .find(|(k, _)| *k == filters::FilterKind::Ccitt)
                 .and_then(|(_, d)| d.as_ref()),
         );
-        // The unpacker strides rows by /Width; `decode_ccitt` strides them by /Columns
-        // (default 1728 per Table 11). Substituting its raster is only sound when the
-        // two agree, and a sheared fax is no better than a dropped one.
-        if params.columns as usize != w as usize {
-            image_warn!(
-                "inline CCITT image {}x{}: /Columns {} disagrees with /W - dropped",
-                w, h, params.columns
-            );
-            return None;
-        }
-        match filters::decode_ccitt(&samples, w, h, &params) {
-            Some(mut packed) => {
-                // `/Rows` shorter than /Height leaves the tail of the raster missing;
-                // absent bytes unpack to sample 0, which is BLACK under the /BlackIs1
-                // default. Pad with the white sample value instead.
-                let want = (w as usize).div_ceil(8).saturating_mul(h as usize);
-                if packed.len() < want {
-                    packed.resize(want, if params.black_is1 { 0x00 } else { 0xFF });
+        match decode_ccitt_for_image(&samples, w, h, &params) {
+            Some((decoded_cols, decoded_rows, packed)) => {
+                let dst_row_bytes = (w as usize).div_ceil(8);
+                let src_row_bytes = decoded_cols.div_ceil(8);
+                let white_byte: u8 = if params.black_is1 { 0x00 } else { 0xFF };
+                if decoded_cols == w as usize {
+                    let mut out = packed;
+                    let want = dst_row_bytes.saturating_mul(h as usize);
+                    if out.len() < want {
+                        out.resize(want, white_byte);
+                    }
+                    out
+                } else {
+                    // Crop/pad each decoded scanline to /W pixels.
+                    let mut out = vec![white_byte; dst_row_bytes.saturating_mul(h as usize)];
+                    let copy_cols = (w as usize).min(decoded_cols);
+                    let default_bit: u8 = if params.black_is1 { 0 } else { 1 };
+                    for y in 0..(h as usize).min(decoded_rows) {
+                        for x in 0..copy_cols {
+                            let sb = packed.get(y * src_row_bytes + x / 8).copied().unwrap_or(white_byte);
+                            let bit = (sb >> (7 - (x % 8))) & 1;
+                            let mask = 1u8 << (7 - (x % 8));
+                            let db = &mut out[y * dst_row_bytes + x / 8];
+                            if bit == 1 { *db |= mask; } else { *db &= !mask; }
+                        }
+                        if default_bit == 0 {
+                            for x in copy_cols..(w as usize) {
+                                out[y * dst_row_bytes + x / 8] &= !(1u8 << (7 - (x % 8)));
+                            }
+                        }
+                    }
+                    out
                 }
-                packed
             }
             None => {
                 image_warn!(
@@ -145,30 +276,18 @@ fn extract_inline_image_inner(doc: &Document, stream: &lopdf::Stream, fill_argb:
                 return None;
             }
         }
-    } else if specs.iter().any(|(k, _)| {
-        matches!(k, filters::FilterKind::Jbig2 | filters::FilterKind::Jpx)
-    }) {
-        // No inline decoder for these. Falling through would unpack the codestream as
-        // samples, which is the same noise-as-a-stencil failure as CCITT above.
-        image_warn!("inline image {}x{}: JBIG2/JPX inline codec unsupported - dropped", w, h);
-        return None;
     } else {
         samples
     };
-    // Same rule as the XObject path: a buffer that cannot supply even one scanline is a
-    // failed decode, not a short image, and unpacking it reads every sample as 0 — an
-    // opaque black rectangle for a contone image, a solid block of fill colour for a
-    // stencil (sample 0 MARKS the page, §8.9.6.2).
-    let src_row_bytes = {
-        let eff_bpc = match bpc {
-            1 | 2 | 4 | 8 | 12 | 16 => bpc as usize,
-            _ => 8,
-        };
-        (w as usize)
-            .saturating_mul(ncomp as usize)
-            .saturating_mul(eff_bpc)
-            .div_ceil(8)
+
+    let eff_bpc = match bpc {
+        1 | 2 | 4 | 8 | 12 | 16 => bpc,
+        _ => 8,
     };
+    let src_row_bytes = (w as usize)
+        .saturating_mul(ncomp as usize)
+        .saturating_mul(eff_bpc as usize)
+        .div_ceil(8);
     if samples.len() < src_row_bytes {
         image_warn!(
             "inline image {}x{}x{} at {} bpc: {} sample bytes for {} per row - unusable, dropped",
@@ -176,55 +295,76 @@ fn extract_inline_image_inner(doc: &Document, stream: &lopdf::Stream, fill_argb:
         );
         return None;
     }
-    let unpacked = match unpack_samples_to_bytes(&samples, w as usize, h as usize, ncomp as usize, bpc) {
-        Some(u) => u,
+    let decim_step = decimation_step(w, h);
+    let (dw, dh, raw_comps) = match unpack_samples_decimated_u16(
+        &samples,
+        w as usize,
+        h as usize,
+        ncomp as usize,
+        eff_bpc,
+        decim_step,
+    ) {
+        Some(t) => t,
         None => {
             image_warn!("inline image {}x{}x{} at {} bpc could not be unpacked - dropped", w, h, ncomp, bpc);
             return None;
         }
     };
+    if decim_step > 1 {
+        image_warn!("inline image {}x{} decimated by {} to {}x{}", w, h, decim_step, dw, dh);
+    }
+    let (out_w, out_h) = (dw as u32, dh as u32);
     if image_mask {
-        // `/D [1 0]` (`/Decode`) swaps the paint/skip sense (§8.9.6.2). With the default
-        // decode a sample of 0 MARKS the page; `unpack_samples_to_bytes` has already
-        // scaled the one-bit samples to 0 or 255.
-        let invert = matches!(
-            dict.get(b"Decode").or_else(|_| dict.get(b"D")).ok().and_then(|o| deref(doc, o)),
-            Some(Object::Array(a)) if a.first().and_then(num) == Some(1.0)
-        );
+        let invert = decode_inverts_1bit;
+        let fa = ((fill_argb >> 24) & 0xFF) as u8;
         let (fr, fg, fb) = (
             ((fill_argb >> 16) & 0xFF) as u8,
             ((fill_argb >> 8) & 0xFF) as u8,
             (fill_argb & 0xFF) as u8,
         );
-        let mut rgba = vec![0u8; (w as usize) * (h as usize) * 4];
-        // Rows the sample data does not reach. `unpack_samples_to_bytes` zero-fills
-        // them, and with the default /Decode a sample of 0 MARKS the page (§8.9.6.2),
-        // so a stencil whose stream stops early painted a solid block of fill colour
-        // over everything below the last real scanline. The XObject stencil branch
-        // defaults absent bytes to the no-paint value for exactly this reason; the
-        // inline one reached the unpacker first and lost the distinction.
+        let mut rgba = vec![0u8; dw * dh * 4];
         let rows_present = samples.len().checked_div(src_row_bytes).unwrap_or(0);
         for (i, px) in rgba.chunks_exact_mut(4).enumerate() {
-            if i / (w as usize) >= rows_present {
+            // Account for `decim_step` when comparing decimated row index against
+            // un-decimated `rows_present` (fixes truncated decimated inline stencils).
+            if (i / dw) * decim_step >= rows_present {
                 continue;
             }
-            let mut sample = unpacked.get(i).copied().unwrap_or(255);
+            let mut bit = raw_comps.get(i).copied().unwrap_or(1);
             if invert {
-                sample = 255 - sample;
+                bit ^= 1;
             }
-            if sample == 0 {
-                px[0] = fr; px[1] = fg; px[2] = fb; px[3] = 255;
+            if bit == 0 {
+                px[0] = fr;
+                px[1] = fg;
+                px[2] = fb;
+                px[3] = fa;
             }
         }
-        return Some(ImageData { w, h, format: 0, data: rgba });
+        return Some(ImageData { w: out_w, h: out_h, format: 0, data: rgba });
     }
-    let mut rgba = image_samples_to_rgba(doc, dict, cs_resources, &unpacked, (w as usize, h as usize), ncomp as usize, bpc);
-    let smask = read_smask(doc, dict, w, h);
-    apply_smask(&mut rgba, &smask);
-    if let Some(ranges_raw) = read_color_key_ranges_raw(doc, dict) {
-        apply_color_key_mask_samples(&mut rgba, &unpacked, ncomp as usize, &ranges_raw, bpc);
+    let max_val = ((1u32 << eff_bpc) - 1).max(1);
+    let mut rgba = image_samples_u16_to_rgba(
+        doc,
+        dict,
+        resources,
+        cs_resources,
+        &raw_comps,
+        (dw, dh),
+        ncomp as usize,
+        eff_bpc,
+        max_val,
+        None,
+    );
+    if !has_smask {
+        if let Some(ranges_raw) = read_color_key_ranges_raw(doc, dict) {
+            apply_color_key_mask_u16(&mut rgba, &raw_comps, ncomp as usize, &ranges_raw);
+        }
     }
-    Some(ImageData { w, h, format: 0, data: rgba })
+    let (fw, fh, frgba) = apply_masks_and_matte(
+        doc, dict, resources, cs_resources, out_w, out_h, rgba, eff_bpc == 1,
+    );
+    Some(ImageData { w: fw, h: fh, format: 0, data: frgba })
 }
 
 /// Radial (Type 3) shading parameter at a point in shading space.
@@ -305,60 +445,4 @@ pub(crate) fn rasterize_shading(doc: &Document, shading_obj: &Object, base_ctm: 
 /// _applies_to_shading_patterns_but_not_to_the_sh_operator` at the call sites.
 pub(crate) fn rasterize_shading_as_pattern(doc: &Document, shading_obj: &Object, base_ctm: &Mat, cs_resources: &HashMap<Vec<u8>, ObjectId>, size: u32, clip_bbox_device: Option<[f64;4]>) -> Option<(Mat, u32, u32, Vec<u8>)> {
     rasterize_shading_inner(doc, shading_obj, base_ctm, cs_resources, size, clip_bbox_device, true)
-}
-
-/// Fill every fully-transparent pixel of an already-rasterized shading with
-/// `/Background`.
-///
-/// §8.7.4.3 Table 78 defines it as filling "those portions of the area to be painted
-/// that lie outside the bounds of the shading object", so a pixel the shading did not
-/// cover is exactly the case — for a MESH. Types 2 and 3 apply it inline while walking
-/// the axial or radial parameter; the mesh types (`shading::rasterize_shading_mesh`)
-/// hand back a finished raster that does not read `/Background`, so without this
-/// post-pass a mesh PATTERN silently dropped the entry.
-///
-/// NOT used for type 1: `rasterize_shading_function_based` rasterizes exactly the
-/// `/Domain` rect, so it has no pixels outside the shading's bounds at all and an
-/// uncoloured one is an in-domain evaluation failure. See the type 1 arm of
-/// `rasterize_shading_inner`.
-fn fill_background_outside(
-    doc: &Document,
-    dict: &lopdf::Dictionary,
-    cs_resources: &HashMap<Vec<u8>, ObjectId>,
-    rgba: &mut [u8],
-) {
-    let comps: Vec<f64> = match dict
-        .get(b"Background")
-        .ok()
-        .and_then(|o| deref(doc, o))
-        .and_then(|o| o.as_array().ok())
-    {
-        Some(a) => a.iter().filter_map(num).collect(),
-        None => return,
-    };
-    if comps.is_empty() {
-        return;
-    }
-    let cs = dict
-        .get(b"ColorSpace")
-        .ok()
-        .and_then(|o| parse_cs_kind(doc, Some(o), cs_resources))
-        .unwrap_or(CsKind::DeviceRGB);
-    let argb = match eval_cs_to_rgb(doc, &cs, &comps, cs_resources) {
-        Some(v) => v,
-        None => return,
-    };
-    let (r, g, b) = (
-        ((argb >> 16) & 0xFF) as u8,
-        ((argb >> 8) & 0xFF) as u8,
-        (argb & 0xFF) as u8,
-    );
-    for px in rgba.chunks_exact_mut(4) {
-        if px[3] == 0 {
-            px[0] = r;
-            px[1] = g;
-            px[2] = b;
-            px[3] = 255;
-        }
-    }
 }

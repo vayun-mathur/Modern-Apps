@@ -11,37 +11,41 @@ fn render_widget_value(
     dict: &lopdf::Dictionary,
     rect: [f64; 4],
     base: &Mat,
+    page_rot: i64,
+    text_only: bool,
     prims: &mut Vec<Prim>,
 ) -> bool {
-    let (content, res, bbox, apm) = match crate::forms::widget_value_appearance(doc, dict, rect) {
-        Some(v) => v,
-        None => return false,
-    };
+    let (content, res, bbox, apm) =
+        match crate::forms::widget_value_appearance_on_page(doc, dict, rect, page_rot) {
+            Some(v) => v,
+            None => return false,
+        };
     let ops = crate::content::parse_operations_lenient(&content);
     if ops.is_empty() {
         return false;
     }
     let ctm = mat_mul(&appearance_matrix(rect, bbox, apm), base);
-    // §8.10.2's /BBox clip, for the same reason a real appearance gets one: a
-    // value longer than its field must stop at the field's edge rather than run
-    // out across the page.
-    let dev: Vec<(f64, f64)> = [
-        (bbox[0], bbox[1]),
-        (bbox[2], bbox[1]),
-        (bbox[2], bbox[3]),
-        (bbox[0], bbox[3]),
-    ]
-    .iter()
-    .map(|&(x, y)| transform(&ctm, x, y))
-    .collect();
-    let pts: Vec<(f32, f32)> = dev.iter().map(|&(x, y)| (x as f32, y as f32)).collect();
-    let mut path_ops = vec![PathOp::Move(pts[0].0, pts[0].1)];
-    path_ops.extend(pts[1..].iter().map(|&(x, y)| PathOp::Line(x, y)));
-    path_ops.push(PathOp::Close);
-    prims.push(Prim::ClipPush { even_odd: false, pts, path_ops: Some(path_ops) });
+    if !text_only {
+        let dev: Vec<(f64, f64)> = [
+            (bbox[0], bbox[1]),
+            (bbox[2], bbox[1]),
+            (bbox[2], bbox[3]),
+            (bbox[0], bbox[3]),
+        ]
+        .iter()
+        .map(|&(x, y)| transform(&ctm, x, y))
+        .collect();
+        let pts: Vec<(f32, f32)> = dev.iter().map(|&(x, y)| (x as f32, y as f32)).collect();
+        let mut path_ops = vec![PathOp::Move(pts[0].0, pts[0].1)];
+        path_ops.extend(pts[1..].iter().map(|&(x, y)| PathOp::Line(x, y)));
+        path_ops.push(PathOp::Close);
+        prims.push(Prim::ClipPush { even_odd: false, pts, path_ops: Some(path_ops) });
+    }
     let gs = GraphicsState { ctm, ..Default::default() };
-    interpret_content_seeded(doc, &ops, Some(&res), gs, prims, 1, false, None);
-    prims.push(Prim::ClipPop);
+    interpret_content_seeded(doc, &ops, Some(&res), gs, prims, 1, text_only, None);
+    if !text_only {
+        prims.push(Prim::ClipPop);
+    }
     true
 }
 
@@ -61,6 +65,7 @@ fn emit_annot_text(prims: &mut Vec<Prim>, x: f32, y: f32, size: f32, argb: u32, 
         font_family: 0,
         outline: false,
         h_scale: 1.0,
+        angle: 0.0,
     });
 }
 
@@ -270,18 +275,64 @@ pub(crate) fn escape_pdf_literal(s: &str) -> String {
 }
 
 
-/// Decode PDF text string (§7.9.2): UTF-16BE with FE FF BOM (FF FE LE is
-/// also accepted, as before), otherwise PDFDocEncoding. Bytes PDFDoc leaves
-/// undefined keep their Latin-1 value, preserving prior behaviour for them.
+/// Strip ISO 32000 §7.9.2.2 language/country escape sequences (`\x1B ... \x1B`,
+/// or unterminated `\x1B ... $`) from a decoded PDF text string (Item 11).
+fn strip_pdf_lang_escapes(s: &str) -> String {
+    if !s.contains('\x1B') {
+        return s.to_string();
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c == '\x1B' {
+            for next in chars.by_ref() {
+                if next == '\x1B' {
+                    break;
+                }
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Decode PDF text string (§7.9.2): UTF-16BE (`FE FF`), UTF-16LE (`FF FE`),
+/// PDF 2.0 UTF-8 (`EF BB BF`), otherwise PDFDocEncoding, stripping `\x1B...\x1B`
+/// language escapes (Item 11).
 pub(crate) fn decode_pdf_text(bytes: &[u8]) -> String {
     if bytes.len() >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF {
-        let units: Vec<u16> = bytes[2..].chunks(2).map(|c| ((c[0] as u16) << 8) | *c.get(1).unwrap_or(&0) as u16).collect();
-        String::from_utf16_lossy(&units)
+        let units: Vec<u16> = bytes[2..]
+            .chunks(2)
+            .map(|c| ((c[0] as u16) << 8) | *c.get(1).unwrap_or(&0) as u16)
+            .collect();
+        strip_pdf_lang_escapes(&String::from_utf16_lossy(&units))
     } else if bytes.len() >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE {
-        let units: Vec<u16> = bytes[2..].chunks(2).map(|c| (c[0] as u16) | ((*c.get(1).unwrap_or(&0) as u16) << 8)).collect();
-        String::from_utf16_lossy(&units)
+        let units: Vec<u16> = bytes[2..]
+            .chunks(2)
+            .map(|c| (c[0] as u16) | ((*c.get(1).unwrap_or(&0) as u16) << 8))
+            .collect();
+        strip_pdf_lang_escapes(&String::from_utf16_lossy(&units))
+    } else if bytes.len() >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF {
+        let s = String::from_utf8_lossy(&bytes[3..]);
+        strip_pdf_lang_escapes(&s)
     } else {
-        bytes.iter().map(|&b| pdfdoc_char(b).unwrap_or(b as char)).collect()
+        // Strip raw 0x1B...0x1B language escapes before PDFDoc lookup (pdf.js string_utils.js:108).
+        let mut out = String::with_capacity(bytes.len());
+        let mut i = 0usize;
+        while i < bytes.len() {
+            if bytes[i] == 0x1B {
+                i += 1;
+                while i < bytes.len() && bytes[i] != 0x1B {
+                    i += 1;
+                }
+                i += 1;
+                continue;
+            }
+            out.push(pdfdoc_char(bytes[i]).unwrap_or(bytes[i] as char));
+            i += 1;
+        }
+        out
     }
 }
 

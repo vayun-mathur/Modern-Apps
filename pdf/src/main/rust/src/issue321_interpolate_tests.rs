@@ -81,9 +81,9 @@ mod issue321_interpolate {
         (interp, serialize(&page))
     }
 
-    /// Header (20) + tag (1) + ctm (24) + w/h (8) + format (1) + alpha (4) +
-    /// blend (1) lands on the v11 interpolate byte.
-    const INTERPOLATE_BYTE_AT: usize = 20 + 1 + 24 + 8 + 1 + 4 + 1;
+    /// Header (21, v12 adds truncated byte) + tag (1) + ctm (24) + w/h (8) +
+    /// format (1) + alpha (4) + blend (1) lands on the v11 interpolate byte.
+    const INTERPOLATE_BYTE_AT: usize = 21 + 1 + 24 + 8 + 1 + 4 + 1;
 
     #[test]
     fn bilevel_image_is_not_interpolated_end_to_end() {
@@ -98,7 +98,7 @@ mod issue321_interpolate {
         );
         let (interp, wire) = only_image(&doc, page_id);
         assert!(!interp, "a 1-bit image must never be smoothed on magnification");
-        assert_eq!(u32::from_le_bytes(wire[4..8].try_into().unwrap()), 11, "wire must declare v11");
+        assert_eq!(u32::from_le_bytes(wire[4..8].try_into().unwrap()), 14, "wire must declare v14");
         assert_eq!(wire[INTERPOLATE_BYTE_AT], 0, "v11 interpolate byte must be 0 for bilevel art");
     }
 

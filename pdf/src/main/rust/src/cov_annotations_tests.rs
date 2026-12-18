@@ -49,7 +49,7 @@ fn annot_color_rgb_gray_cmyk_and_absent() {
     d.set("C", Object::Array(vec![0.0f32.into(), 0.0f32.into(), 0.0f32.into(), 0.0f32.into()]));
     assert_eq!(annot_color(&doc, &d), 0xFFFFFFFF, "CMYK 0,0,0,0 is white");
     d.set("C", Object::Array(vec![1.0f32.into(), 0.0f32.into(), 0.0f32.into(), 0.0f32.into()]));
-    assert_eq!(annot_color(&doc, &d), 0xFF00FFFF, "CMYK cyan");
+    assert_eq!(annot_color(&doc, &d), 0xFF00B9F2, "CMYK cyan (SWOP v2)");
     // Empty array = transparent (no colour): alpha must be zero, not opaque black.
     d.set("C", Object::Array(vec![]));
     assert_eq!(annot_color(&doc, &d) >> 24, 0, "empty /C is transparent");

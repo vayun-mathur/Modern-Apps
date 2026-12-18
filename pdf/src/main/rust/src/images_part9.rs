@@ -106,35 +106,43 @@ fn decode_mask_stream_gray(
         return None;
     }
     if has_ccitt {
-        let params = filters::parse_ccitt_params(doc, specs.iter().find(|(k, _)| *k == filters::FilterKind::Ccitt).and_then(|(_, d)| d.as_ref()));
+        let mut params = filters::parse_ccitt_params(
+            doc,
+            specs.iter().find(|(k, _)| *k == filters::FilterKind::Ccitt).and_then(|(_, d)| d.as_ref()),
+        );
         let raw = s.content.clone();
         let chain = filters::decode_stream_chain(raw.clone(), &specs, doc).unwrap_or(raw);
-        if let Some(packed) = filters::decode_ccitt(&chain, sw as u32, sh as u32, &params) {
-            // `decode_ccitt` emits one-bit samples in the polarity `/BlackIs1` selects
-            // (§7.4.6 Table 11, default false); as DeviceGray those are read with bit 0
-            // BLACK and bit 1 white - the same convention the main CCITT image path uses.
-            // This branch previously treated bit 1 as black, which inverted every
-            // CCITT-encoded soft mask.
-            //
-            // The raster's geometry is /Columns x /Rows, NOT the mask dictionary's
-            // /Width x /Height: Table 11 defaults /Columns to 1728 regardless of
-            // /Width. Striding by `sw` therefore sheared the mask diagonally whenever
-            // the two disagreed - the CCITT branch of `extract_image_inner` already
-            // sizes its output from /Columns, so the two consumers of the same filter
-            // disagreed about the row length. `fit` scales the result onto the
-            // caller's grid.
+        let decoded = if !params.columns_explicit && sw != 1728 {
+            let mut try_w = params.clone();
+            try_w.columns = sw as u32;
+            if let Some(p) = filters::decode_ccitt(&chain, sw as u32, sh as u32, &try_w) {
+                params.columns = sw as u32;
+                Some(p)
+            } else {
+                filters::decode_ccitt(&chain, sw as u32, sh as u32, &params)
+            }
+        } else {
+            filters::decode_ccitt(&chain, sw as u32, sh as u32, &params)
+        };
+        if let Some(packed) = decoded {
             let cols = if params.columns > 0 { params.columns as usize } else { sw };
             let rows = if params.rows > 0 { params.rows as usize } else { sh };
             let row_bytes = cols.div_ceil(8);
-            let mut gray = vec![KEEP; cols * rows];
-            for y in 0..rows {
-                for x in 0..cols {
-                    let byte = packed.get(y * row_bytes + x / 8).copied().unwrap_or(0xFF);
-                    let bit = (byte >> (7 - (x % 8))) & 1;
-                    gray[y * cols + x] = to_alpha(if bit == 1 { 255 } else { 0 });
+            let default_bit: u8 = if params.black_is1 { 0 } else { 1 };
+            // Crop/pad to mask dict's `sw x sh` instead of stretching 1728 cols into `sw`.
+            let mut gray = vec![KEEP; sw * sh];
+            for y in 0..sh {
+                for x in 0..sw {
+                    let bit = if y < rows && x < cols {
+                        let byte = packed.get(y * row_bytes + x / 8).copied().unwrap_or(if default_bit == 1 { 0xFF } else { 0x00 });
+                        (byte >> (7 - (x % 8))) & 1
+                    } else {
+                        default_bit
+                    };
+                    gray[y * sw + x] = to_alpha(if bit == 1 { 255 } else { 0 });
                 }
             }
-            return Some(fit(gray, cols, rows));
+            return Some(gray);
         }
         image_warn!("mask /SMask or /Mask: CCITT {}x{} decode failed - leaving the image unmasked", sw, sh);
         return None;
@@ -230,22 +238,90 @@ fn decode_mask_stream_gray(
     Some(unpacked.into_iter().map(to_alpha).collect())
 }
 
-/// Decode an explicit stencil `/Mask` image (an `ImageMask` XObject) into a
-/// `w*h` 8-bit alpha buffer for the base image: mask sample 1 => masked
-/// (alpha 0), 0 => painted (alpha 255), honoring the mask's `/Decode`. Scaled to
-/// the base image's dimensions via bilinear filtering. No longer bails on
-/// compressed codecs (CCITT/JBIG2/DCT/JPX) — those are decoded via
-/// `decode_mask_stream_gray`.
-pub(crate) fn read_explicit_mask(doc: &Document, dict: &lopdf::Dictionary, w: u32, h: u32) -> Option<Vec<u8>> {
+/// Decode a mask stream, decimating via `decimation_step` if its pixel count
+/// exceeds `MAX_IMAGE_PIXELS` rather than dropping oversized masks outright.
+fn decode_mask_stream_gray_bounded(
+    doc: &Document,
+    s: &lopdf::Stream,
+    sw: usize,
+    sh: usize,
+    pol: MaskPolarity,
+) -> Option<(usize, usize, Vec<u8>)> {
+    let step = decimation_step(sw as u32, sh as u32);
+    if step == 1 {
+        let g = decode_mask_stream_gray(doc, s, sw, sh, pol)?;
+        return Some((sw, sh, g));
+    }
+    let dw = sw.div_ceil(step);
+    let dh = sh.div_ceil(step);
+    // For uncompressed / Flate / LZW / etc. raw masks, unpack decimated directly so
+    // we never allocate >MAX_IMAGE_PIXELS.
+    let specs = filters::filter_specs_from_dict(doc, &s.dict);
+    let has_codec = specs.iter().any(|(k, _)| {
+        matches!(
+            k,
+            filters::FilterKind::Ccitt
+                | filters::FilterKind::Jbig2
+                | filters::FilterKind::Dct
+                | filters::FilterKind::Jpx
+        )
+    });
+    let to_alpha = |sample: u8| -> u8 {
+        match pol {
+            MaskPolarity::GrayLuminance => sample,
+            MaskPolarity::StencilMaskedIf1 => 255 - sample,
+        }
+    };
+    if !has_codec {
+        let sbpc = s
+            .dict
+            .get(b"BitsPerComponent")
+            .ok()
+            .and_then(|o| deref(doc, o))
+            .and_then(num)
+            .unwrap_or(1.0) as u32;
+        let data = stream_data_with_doc(doc, s);
+        if data.is_empty() {
+            return None;
+        }
+        let (ow, oh, unpacked) = unpack_samples_decimated(&data, sw, sh, 1, sbpc, step)?;
+        return Some((ow, oh, unpacked.into_iter().map(to_alpha).collect()));
+    }
+    // For codec masks (JBIG2/DCT/JPX already decimate internally; CCITT is 1-bit packed).
+    let full = decode_mask_stream_gray(doc, s, dw, dh, pol)?;
+    Some((dw, dh, full))
+}
+
+/// Apply an affine `/Decode [dmin dmax]` array to an 8-bit `/SMask` buffer.
+fn apply_smask_decode(doc: &Document, s_dict: &lopdf::Dictionary, gray: &mut [u8]) {
+    let Some(Object::Array(a)) = s_dict.get(b"Decode").ok().and_then(|o| deref(doc, o)) else {
+        return;
+    };
+    if a.len() < 2 {
+        return;
+    }
+    let Some(dmin) = deref(doc, &a[0]).and_then(num) else { return };
+    let Some(dmax) = deref(doc, &a[1]).and_then(num) else { return };
+    if (dmin - 0.0).abs() <= 1e-9 && (dmax - 1.0).abs() <= 1e-9 {
+        return;
+    }
+    for v in gray.iter_mut() {
+        let mapped = (dmin + (*v as f64 / 255.0) * (dmax - dmin)).clamp(0.0, 1.0);
+        *v = (mapped * 255.0).round() as u8;
+    }
+}
+
+/// Decode an explicit stencil `/Mask` stream at its own (bounded) native resolution.
+pub(crate) fn read_explicit_mask_native(
+    doc: &Document,
+    dict: &lopdf::Dictionary,
+) -> Option<(u32, u32, Vec<u8>)> {
     let m = dict.get(b"Mask").ok().and_then(|o| deref(doc, o))?;
     let s = match m {
         Object::Stream(s) => s,
         _ => return None,
     };
     if !dict_true(doc, &s.dict, b"ImageMask") {
-        // §8.9.6.4 requires an explicit /Mask stream to BE an image mask. Without the
-        // flag we cannot know the sample polarity, so the mask is skipped and the base
-        // image is left unmasked — visible, but not silently so.
         image_warn!("/Mask stream is not an /ImageMask - mask ignored, image left unmasked");
         return None;
     }
@@ -255,119 +331,29 @@ pub(crate) fn read_explicit_mask(doc: &Document, dict: &lopdf::Dictionary, w: u3
         image_warn!("/Mask stream {}x{} outside 1..20000 - mask ignored", sw, sh);
         return None;
     }
-    // A per-dimension cap still admits 20000x20000, and `decode_mask_stream_gray`
-    // allocates sw*sh bytes plus a resample buffer. Bound it the same way the base
-    // image is bounded; a mask that big cannot be resolving anything anyway.
-    if sw.saturating_mul(sh) > MAX_IMAGE_PIXELS {
-        image_warn!("/Mask stream {}x{} over the {} pixel budget - mask ignored", sw, sh, MAX_IMAGE_PIXELS);
-        return None;
-    }
     let invert = matches!(
         s.dict.get(b"Decode").ok().and_then(|o| deref(doc, o)),
-        Some(Object::Array(a)) if a.first().and_then(num) == Some(1.0)
+        Some(Object::Array(a)) if a.first().and_then(|o| deref(doc, o)).and_then(num) == Some(1.0)
     );
-    let mut mask_alpha =
-        decode_mask_stream_gray(doc, s, sw, sh, MaskPolarity::StencilMaskedIf1)?;
-    // `/Decode [1 0]` reverses the stencil sense (§8.9.6.2). Apply it ONCE, here,
-    // before any resampling: the resampled path used to have `invert` and non-invert
-    // arms that were both the identity, so an inverted mask at any size other than
-    // the base image's silently showed what should have been hidden.
+    let (ow, oh, mut mask_alpha) =
+        decode_mask_stream_gray_bounded(doc, s, sw, sh, MaskPolarity::StencilMaskedIf1)?;
     if invert {
         for v in mask_alpha.iter_mut() {
             *v = 255 - *v;
         }
     }
-    let (w_us, h_us) = (w as usize, h as usize);
+    Some((ow as u32, oh as u32, mask_alpha))
+}
+
+/// Decode an explicit stencil `/Mask` image resampled to `w x h` using nearest-neighbor
+/// so 1-bit stencil masks stay crisp without translucent fringes.
+#[allow(dead_code)]
+pub(crate) fn read_explicit_mask(doc: &Document, dict: &lopdf::Dictionary, w: u32, h: u32) -> Option<Vec<u8>> {
+    let (sw, sh, mask_alpha) = read_explicit_mask_native(doc, dict)?;
+    let (sw, sh, w_us, h_us) = (sw as usize, sh as usize, w as usize, h as usize);
     if sw == w_us && sh == h_us {
         return Some(mask_alpha);
     }
-    let mut alpha = vec![255u8; w_us * h_us];
-    for y in 0..h_us {
-        for x in 0..w_us {
-            let sx = if w_us > 1 { x as f64 * (sw - 1) as f64 / (w_us - 1).max(1) as f64 } else { 0.0 };
-            let sy = if h_us > 1 { y as f64 * (sh - 1) as f64 / (h_us - 1).max(1) as f64 } else { 0.0 };
-            alpha[y * w_us + x] = bilinear_mask_sample(&mask_alpha, sw, sh, sx, sy);
-        }
-    }
-    Some(alpha)
+    Some(resample_mask_nearest(&mask_alpha, sw, sh, w_us, h_us))
 }
 
-/// Read an SMask `/Matte` color as an RGB triple (0..1), if present. The matte
-/// is given in the base image's colorspace; components are interpreted by arity
-/// (gray/RGB/CMYK), which is sufficient for un-premultiplication.
-pub(crate) fn read_matte(doc: &Document, dict: &lopdf::Dictionary) -> Option<[f64; 3]> {
-    let sm = dict.get(b"SMask").ok().and_then(|o| deref(doc, o))?;
-    // lopdf's `as_dict()` matches ONLY Object::Dictionary, never a Stream's dict, so
-    // this returned None for every /SMask (which is always a stream) and /Matte was
-    // dead code — `apply_matte` never ran.
-    let smd = match &sm {
-        Object::Stream(s) => &s.dict,
-        Object::Dictionary(d) => d,
-        _ => return None,
-    };
-    let arr = smd.get(b"Matte").ok().and_then(|o| deref(doc, o))?;
-    let comps: Vec<f64> = arr.as_array().ok()?.iter().filter_map(num).collect();
-    let rgb = match comps.len() {
-        1 => [comps[0], comps[0], comps[0]],
-        3 => [comps[0], comps[1], comps[2]],
-        4 => {
-            let (c, m, y, k) = (comps[0], comps[1], comps[2], comps[3]);
-            [(1.0 - c) * (1.0 - k), (1.0 - m) * (1.0 - k), (1.0 - y) * (1.0 - k)]
-        }
-        _ => return None,
-    };
-    Some(rgb)
-}
-
-/// Un-premultiply an RGBA buffer whose colors were premultiplied against a
-/// `/Matte` background, using the already-applied SMask alpha in `rgba`.
-/// `c = matte + (c' - matte) / alpha`.
-pub(crate) fn apply_matte(rgba: &mut [u8], matte: [f64; 3]) {
-    let m = [matte[0] * 255.0, matte[1] * 255.0, matte[2] * 255.0];
-    for px in rgba.chunks_exact_mut(4) {
-        let a = px[3] as f64 / 255.0;
-        if a <= 0.0 { continue; }
-        for ch in 0..3 {
-            let cp = px[ch] as f64;
-            let un = m[ch] + (cp - m[ch]) / a;
-            px[ch] = un.round().clamp(0.0, 255.0) as u8;
-        }
-    }
-}
-
-/// Decode an image's `/SMask` into w*h alpha via unified mask decoder (handles all filters)
-pub(crate) fn read_smask(doc: &Document, dict: &lopdf::Dictionary, w: u32, h: u32) -> Option<Vec<u8>> {
-    let sm = dict.get(b"SMask").ok().and_then(|o| deref(doc, o))?;
-    let s = match sm {
-        Object::Stream(s) => s,
-        _ => return None,
-    };
-    let sw = s.dict.get(b"Width").ok().and_then(|o| deref(doc, o)).and_then(num).unwrap_or(w as f64) as usize;
-    let sh = s.dict.get(b"Height").ok().and_then(|o| deref(doc, o)).and_then(num).unwrap_or(h as f64) as usize;
-    if sw == 0 || sh == 0 || sw > 20000 || sh > 20000 {
-        image_warn!("/SMask stream {}x{} outside 1..20000 - mask ignored", sw, sh);
-        return None;
-    }
-    if sw.saturating_mul(sh) > MAX_IMAGE_PIXELS {
-        image_warn!("/SMask stream {}x{} over the {} pixel budget - mask ignored", sw, sh, MAX_IMAGE_PIXELS);
-        return None;
-    }
-    // P0 fix critical #1: previously DCT/JPX only; now uses unified decoder for all filters
-    let mut gray = decode_mask_stream_gray(doc, s, sw, sh, MaskPolarity::GrayLuminance)?;
-    // Honor the SMask's own /Decode [1 0], which inverts the alpha ramp.
-    if matches!(s.dict.get(b"Decode").ok().and_then(|o| deref(doc, o)), Some(Object::Array(a)) if a.first().and_then(num) == Some(1.0)) {
-        for v in gray.iter_mut() { *v = 255 - *v; }
-    }
-    // Bilinear resample sw*sh -> w*h
-    let (w_us, h_us) = (w as usize, h as usize);
-    if sw == w_us && sh == h_us { return Some(gray); }
-    let mut alpha = vec![255u8; w_us * h_us];
-    for y in 0..h_us {
-        for x in 0..w_us {
-            let sx = if w_us > 1 { x as f64 * (sw - 1) as f64 / (w_us - 1).max(1) as f64 } else { 0.0 };
-            let sy = if h_us > 1 { y as f64 * (sh - 1) as f64 / (h_us - 1).max(1) as f64 } else { 0.0 };
-            alpha[y * w_us + x] = bilinear_mask_sample(&gray, sw, sh, sx, sy);
-        }
-    }
-    Some(alpha)
-}

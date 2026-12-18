@@ -72,13 +72,103 @@ mod recovery_tests {
     #[test]
     fn a_bogus_high_object_id_does_not_size_the_xref_table() {
         // A single `999999999 0 obj` header used to produce ~20 GB of free entries.
+        // Now implausible IDs (> MAX_PDF_OBJ_ID) are ignored during scan so recovery
+        // succeeds with a small table instead of OOMing or aborting.
         let bytes: &[u8] = b"%PDF-1.7\n\
             1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n\
             999999999 0 obj\n<< >>\nendobj\n";
-        assert!(
-            rebuild_with_scanned_xref(bytes).is_none(),
-            "an implausible max object id must abort recovery, not allocate for it"
+        let rebuilt = rebuild_with_scanned_xref(bytes).expect("valid objects survive bogus high id");
+        assert!(rebuilt.len() < 4096, "rebuilt xref must stay tiny, got {} bytes", rebuilt.len());
+        assert!(rebuilt.windows(7).any(|w| w == b"/Size 2"), "bogus id must not inflate /Size");
+    }
+
+    #[test]
+    fn sparse_valid_high_object_id_recovers_cleanly() {
+        // Item 20: a legitimate sparse high object ID (e.g. 100_000) must recover
+        // via sparse xref subsections without aborting.
+        let bytes: &[u8] = b"%PDF-1.7\n\
+            1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n\
+            2 0 obj\n<< /Type /Pages /Kids [100000 0 R] /Count 1 >>\nendobj\n\
+            100000 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj\n";
+        let doc = load_document_lenient(bytes).expect("sparse high object id must recover");
+        assert_eq!(doc.get_pages().len(), 1);
+    }
+
+    #[test]
+    fn xref_recovery_handles_leading_garbage_and_preserves_encrypt_and_id() {
+        // Item 6: leading garbage before %PDF- must not shift rebuilt offsets, and
+        // /Encrypt + /ID must survive in the rebuilt trailer.
+        let mut raw = b"JUNK_HEADER_BYTES_1234567890".to_vec();
+        raw.extend_from_slice(
+            b"%PDF-1.7\n\
+            1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n\
+            2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n\
+            3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n\
+            4 0 obj\n<< /Filter /Standard /V 1 /R 2 >>\nendobj\n\
+            trailer\n<< /Size 5 /Root 1 0 R /Encrypt 4 0 R /ID [<0102> <0304>] >>\n\
+            startxref\n999999\n%%EOF\n",
         );
+        let rebuilt = rebuild_with_scanned_xref(&raw).expect("recovery must succeed");
+        assert!(rebuilt.starts_with(b"%PDF-1.7"), "leading garbage stripped");
+        let tail = String::from_utf8_lossy(&rebuilt[rebuilt.len().saturating_sub(200)..]);
+        assert!(tail.contains("/Encrypt 4 0 R"), "must preserve /Encrypt: {tail}");
+        assert!(tail.contains("/ID [<0102> <0304>]"), "must preserve /ID: {tail}");
+    }
+
+    #[test]
+    fn wider_startxref_scan_opens_pdf_with_trailing_padding() {
+        let mut doc = Document::with_version("1.7");
+        let pages_id = doc.new_object_id();
+        let page_id = doc.add_object(dictionary! {
+            "Type" => "Page", "Parent" => pages_id,
+            "MediaBox" => vec![0.into(), 0.into(), 200.into(), 200.into()],
+        });
+        doc.objects.insert(pages_id, Object::Dictionary(dictionary! {
+            "Type" => "Pages", "Kids" => vec![page_id.into()], "Count" => 1,
+        }));
+        let cat = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+        doc.trailer.set("Root", cat);
+        let mut buf = Vec::new();
+        doc.save_to(&mut buf).unwrap();
+        // Append 2048 bytes of trailing garbage (exceeds lopdf's 512-byte window).
+        buf.extend(std::iter::repeat_n(b' ', 2048));
+        let loaded = load_document_lenient(&buf).expect("must open with >512B trailing padding");
+        assert_eq!(loaded.get_pages().len(), 1);
+    }
+
+    #[test]
+    fn page_tree_normalization_handles_inline_untyped_cycles_and_merged_resources() {
+        let mut doc = Document::with_version("1.7");
+        let f_parent = doc.add_object(dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica" });
+        let f_child = doc.add_object(dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Courier" });
+        let pages_id = doc.new_object_id();
+        // Untyped page with partial own /Resources (inherits /F1 from parent /Pages).
+        let page_untyped = doc.add_object(dictionary! {
+            "Parent" => pages_id,
+            "MediaBox" => vec![0.into(), 0.into(), 200.into(), 200.into()],
+            "Resources" => dictionary! { "Font" => dictionary! { "F2" => f_child } },
+        });
+        // Inline /Page dictionary inside /Kids + cyclic back-reference to pages_id.
+        let inline_page = Object::Dictionary(dictionary! {
+            "Type" => "Page",
+            "MediaBox" => vec![0.into(), 0.into(), 200.into(), 200.into()],
+        });
+        doc.objects.insert(pages_id, Object::Dictionary(dictionary! {
+            "Type" => "Pages",
+            "Kids" => vec![Object::Reference(page_untyped), inline_page, Object::Reference(pages_id)],
+            "Count" => 2,
+            "Resources" => dictionary! { "Font" => dictionary! { "F1" => f_parent } },
+        }));
+        let cat = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+        doc.trailer.set("Root", cat);
+
+        normalize_page_tree(&mut doc);
+        let pages = doc.get_pages();
+        assert_eq!(pages.len(), 2, "must see untyped + inline page and break cycle");
+        let res = resources_dict(&doc, page_untyped).expect("merged resources");
+        let fonts = res.get(b"Font").and_then(|o| o.as_dict()).expect("Font dict");
+        assert!(fonts.get(b"F1").is_ok(), "inherited /F1 must be merged");
+        assert!(fonts.get(b"F2").is_ok(), "page-local /F2 must stay");
     }
 
     /// The pre-scan's whole job: nesting deep enough to overflow lopdf's recursive

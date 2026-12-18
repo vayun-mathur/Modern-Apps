@@ -14,7 +14,10 @@ use indexmap::IndexMap;
 //       OR it must be documented that registry is taken first in the critical section.
 //   Documented order: registry → index_cache.
 
+#[cfg(not(test))]
 const MAX_REG_DOCS: usize = 8;
+#[cfg(test)]
+const MAX_REG_DOCS: usize = 256;
 /// Max PDF size accepted on the byte[] entry points, to prevent zip-bomb /
 /// OOM DoS from a materialised copy (200 MB). The descriptor (mmap) path
 /// does not consult this: it materialises nothing.
@@ -60,39 +63,45 @@ pub(crate) fn next_handle() -> i64 {
 /// (objects present, plaintext, /Encrypt cleared); the in-place path remains
 /// as the fallback for passwords lopdf's &str API cannot carry and for
 /// encryption variants its handler refuses.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn open_decrypted(bytes: &[u8], password: &[u8]) -> Option<Document> {
+    open_decrypted_with_meta(bytes, password).map(|(doc, _)| doc)
+}
+
+/// Open and decrypt `bytes` with `password`, returning both the decrypted
+/// `Document` and any preserved [`SavedEncryptMeta`] for incremental updates.
+pub(crate) fn open_decrypted_with_meta(
+    bytes: &[u8],
+    password: &[u8],
+) -> Option<(Document, Option<SavedEncryptMeta>)> {
     let mut doc = load_document_lenient(bytes)?;
-    if doc.trailer.get(b"Encrypt").is_err() {
-        return Some(doc);
-    }
-    if let Ok(pw) = std::str::from_utf8(password) {
-        if let Ok(d2) = load_mem_with_options_on_big_stack(bytes, pw) {
-            // was_encrypted + !is_encrypted means lopdf authenticated and
-            // decrypted in-place; an auth failure comes back as a husk
-            // (still "encrypted", no objects), which must not win.
-            if d2.was_encrypted() && !d2.is_encrypted() && !d2.objects.is_empty() {
-                return Some(d2);
-            }
+    let enc_meta = if doc.trailer.get(b"Encrypt").is_ok() {
+        let (status, meta) = decrypt_in_place_with_meta(&mut doc, password);
+        if status != DecryptStatus::Ok {
+            return None;
         }
-    }
-    if decrypt_in_place(&mut doc, password) != DecryptStatus::Ok {
-        return None;
-    }
-    Some(doc)
+        meta
+    } else {
+        None
+    };
+    normalize_page_tree(&mut doc);
+    Some((doc, enc_meta))
 }
 
 /// Store `doc` under a fresh handle, evicting the least-recently-used
 /// document when the registry is full. Returns the non-zero handle.
 fn register_document(doc: Document) -> i64 {
     let handle = next_handle();
-    // Lock ordering: registry first, then index_cache if eviction needed.
+    // Lock ordering: registry first, then index_cache / original_state if eviction needed.
     let mut map = registry().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     // True LRU: evict index 0 (least recently used). Page accesses bump to end via move_index.
     if map.len() >= MAX_REG_DOCS {
         if let Some((oldest_key, _)) = map.shift_remove_index(0) {
-            // Still holding registry lock, now acquire index_cache (registry -> index_cache order)
             let mut ic = index_cache().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             ic.remove(&oldest_key);
+            drop(ic);
+            let mut orig = original_state().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            orig.remove(&oldest_key);
         }
     }
     map.insert(handle, doc);
@@ -101,14 +110,18 @@ fn register_document(doc: Document) -> i64 {
 }
 
 pub(crate) fn open_document_pw(bytes: &[u8], password: &[u8]) -> i64 {
-    // Zip-bomb / OOM guard: reject absurdly large PDF before parsing. This
-    // guards the byte[] entry points, whose input already exists as a heap
-    // copy; the descriptor path (fdopen) mmaps and enters below instead.
     if bytes.len() > MAX_PDF_BYTES {
         return 0;
     }
-    match open_decrypted(bytes, password) {
-        Some(d) => register_document(d),
+    match open_decrypted_with_meta(bytes, password) {
+        Some((d, enc_meta)) => {
+            let origin = build_saved_origin(bytes, &d, enc_meta);
+            let handle = register_document(d);
+            if let Some(o) = origin {
+                original_state().lock().unwrap_or_else(|e| e.into_inner()).insert(handle, o);
+            }
+            handle
+        }
         None => 0,
     }
 }
@@ -117,8 +130,15 @@ pub(crate) fn open_document_pw(bytes: &[u8], password: &[u8]) -> i64 {
 /// file (fdopen), so no materialised copy exists for a cap to protect.
 /// Genuine parse failure is the only refusal, exactly as for small files.
 pub(crate) fn open_document_unbounded(bytes: &[u8], password: &[u8]) -> i64 {
-    match open_decrypted(bytes, password) {
-        Some(d) => register_document(d),
+    match open_decrypted_with_meta(bytes, password) {
+        Some((d, enc_meta)) => {
+            let origin = build_saved_origin(bytes, &d, enc_meta);
+            let handle = register_document(d);
+            if let Some(o) = origin {
+                original_state().lock().unwrap_or_else(|e| e.into_inner()).insert(handle, o);
+            }
+            handle
+        }
         None => 0,
     }
 }
@@ -153,22 +173,46 @@ pub(crate) fn open_document(bytes: &[u8]) -> i64 {
 /// with a large stack as defence in depth, for the recursion the pre-scan cannot
 /// see (nesting that only exists after an object stream is decompressed).
 pub(crate) fn load_document_lenient(bytes: &[u8]) -> Option<Document> {
-    // Unbounded recursion: nothing downstream can recover from it, so this is a
-    // hard rejection rather than a fall-through to recovery - the rebuilt file below
-    // would contain the same nesting and overflow the same way.
     if nesting_exceeds(bytes, MAX_RAW_NESTING) {
         return None;
     }
-    // A degenerate xref stream, by contrast, is survivable: skip only lopdf's
-    // strict load, and let recovery below produce a classic table and a fresh
-    // trailer that never reference the bad stream. The document still opens.
-    if !xref_stream_is_degenerate(bytes) {
-        if let Ok(d) = load_mem_on_big_stack(bytes) {
-            return Some(d);
+    // Mask `/Encrypt` -> `/Xncrypt` in trailer / `/XRef` dicts so lopdf loads
+    // every object via `load_objects_raw` (proper `/Length`-aware stream parsing)
+    // without running its broken decryption handler. We restore `/Encrypt`
+    // immediately after load so our own handler in `decrypt.rs` runs on clean
+    // raw objects.
+    let masked = mask_encrypt_for_raw_load(bytes);
+    let parse_src: &[u8] = masked.as_deref().unwrap_or(bytes);
+
+    let mut doc_opt: Option<Document> = None;
+    if !xref_stream_is_degenerate(parse_src) {
+        if let Ok(d) = load_mem_on_big_stack(parse_src) {
+            doc_opt = Some(d);
+        } else if let Some(trimmed) = trim_tail_to_startxref(parse_src) {
+            // Item 6: wider startxref scan when >512 bytes of trailing garbage
+            // or missing %%EOF defeated lopdf's 512-byte window.
+            if let Ok(d) = load_mem_on_big_stack(&trimmed) {
+                doc_opt = Some(d);
+            }
         }
     }
-    let rebuilt = rebuild_with_scanned_xref(bytes)?;
-    load_mem_on_big_stack(&rebuilt).ok()
+    let mut doc = match doc_opt {
+        Some(d) => d,
+        None => {
+            let rebuilt = rebuild_with_scanned_xref(parse_src)?;
+            load_mem_on_big_stack(&rebuilt).ok()?
+        }
+    };
+    if masked.is_some() {
+        restore_masked_encrypt(&mut doc);
+    }
+    // Item 1: load objects referenced only via hybrid-reference `/XRefStm`
+    // (on single-revision PDFs and on `/Prev` trailers, both skipped by lopdf).
+    supplement_hybrid_xref_streams(parse_src, &mut doc);
+    if masked.is_some() {
+        restore_masked_encrypt(&mut doc);
+    }
+    Some(doc)
 }
 
 /// `Document::load_mem` on a worker thread with [`OPEN_STACK_BYTES`] of stack.
@@ -195,30 +239,6 @@ fn load_mem_on_big_stack(bytes: &[u8]) -> lopdf::Result<Document> {
                 Err(payload) => std::panic::resume_unwind(payload),
             },
             Err(_) => Document::load_mem(bytes),
-        }
-    })
-}
-
-/// `Document::load_mem_with_options` on the big-stack worker, like [`load_mem_on_big_stack`].
-///
-/// The encrypted re-parse in [`open_decrypted`] must not run lopdf's recursive
-/// parser on the small JNI thread stack: a deeply nested encrypted file would
-/// overflow it (a guard-page fault no catch_unwind can recover).
-fn load_mem_with_options_on_big_stack(bytes: &[u8], password: &str) -> lopdf::Result<Document> {
-    std::thread::scope(|s| {
-        match std::thread::Builder::new()
-            .name("pdf-open".to_owned())
-            .stack_size(OPEN_STACK_BYTES)
-            .spawn_scoped(s, || {
-                Document::load_mem_with_options(bytes, lopdf::LoadOptions::with_password(password))
-            }) {
-            Ok(h) => match h.join() {
-                Ok(r) => r,
-                Err(payload) => std::panic::resume_unwind(payload),
-            },
-            Err(_) => {
-                Document::load_mem_with_options(bytes, lopdf::LoadOptions::with_password(password))
-            }
         }
     })
 }
@@ -449,3 +469,5 @@ fn find_subsequence(haystack: &[u8], needle: &[u8], from: usize) -> Option<usize
 
 include!("registry_part1.rs");
 include!("registry_part2.rs");
+include!("registry_part3.rs");
+include!("registry_part4.rs");

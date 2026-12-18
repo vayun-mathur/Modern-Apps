@@ -29,6 +29,11 @@ import kotlinx.coroutines.withContext
 class SafePdfDocument private constructor(
     internal val documentHandle: Long,
     val pageCount: Int,
+    /**
+     * Per-page `/PageLabels` display strings cached once on open, or empty when
+     * the PDF defines no `/PageLabels` or every label matches physical `"1".."N"`.
+     */
+    val pageLabels: List<String> = emptyList(),
 ) {
     // Bounded LRU to avoid OOM. Accounted in BYTES via [pageWeightBytes] — see the note on
     // [MAX_CACHED_BYTES] for why counting only bitmap pixels was blind to the pages that
@@ -321,6 +326,20 @@ class SafePdfDocument private constructor(
         /** Whether opening a [pageCount]-page document prewarms its search index. */
         internal fun shouldPrewarmSearch(pageCount: Int): Boolean =
             pageCount in 0..MAX_PREWARM_PAGES
+
+        /**
+         * Collapse `/PageLabels` to empty when absent or identical to default
+         * 1-based physical numbering (`"1".."N"`), so normal PDFs carry no badge churn.
+         */
+        internal fun normalizePageLabels(raw: List<String>, pageCount: Int): List<String> {
+            if (raw.isEmpty() || pageCount <= 0) return emptyList()
+            val hasCustom =
+                raw.indices.any { i ->
+                    val label = raw[i].trim()
+                    label.isNotEmpty() && label != (i + 1).toString()
+                }
+            return if (hasCustom) raw else emptyList()
+        }
         private const val MAX_CACHED_PAGES = 12
         /**
          * Rough per-primitive retained cost, in bytes. `FillPath` holds `List<List<Offset>>`
@@ -458,8 +477,13 @@ class SafePdfDocument private constructor(
                                 PdfNative.closeDocument(result)
                                 throw CancellationException()
                             }
+                            val count = PdfNative.getPageCount(result)
+                            val labels =
+                                runCatching {
+                                    normalizePageLabels(PdfNative.listPageLabels(result), count)
+                                }.getOrDefault(emptyList())
                             OpenOutcome.Opened(
-                                SafePdfDocument(result, PdfNative.getPageCount(result)),
+                                SafePdfDocument(result, count, labels),
                             )
                         } else {
                             OpenOutcome.Failed(notPdf = false)

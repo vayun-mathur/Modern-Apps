@@ -1,91 +1,152 @@
-pub(crate) fn set_text_field(handle: i64, widget_id: i64, value: &str) -> bool {
-    let mut reg = registry().lock().unwrap_or_else(|e| e.into_inner());
-    let doc = match reg.get_mut(&handle) {
-        Some(d) => d,
-        None => return false,
-    };
-    let id = decode_id(widget_id);
-    // /V is a field key, so it belongs on the terminal field; setting it on the
-    // clicked widget leaves every other widget of the field stale.
-    let root_id = terminal_field_id(doc, id);
-    // §12.7.3.1 Table 220 marks /Ff and §12.7.4.3 Table 222 marks /Q and /MaxLen
-    // "Optional; inheritable", and §12.7.2 Table 218 makes the AcroForm /Q the
-    // document-wide default. Reading them off one dictionary missed both routes:
-    // a field whose /Ff sits on a grouping ancestor lost its Multiline flag and
-    // rendered a wrapped value as one clipped line, and a form aligned solely by
-    // the AcroForm /Q rendered every field flush left.
-    let flags = inherited_num(doc, id, b"Ff").unwrap_or(0.0) as u32;
-    let multiline = flags & (1 << 12) != 0; // Ff bit 13
-    let comb = flags & (1 << 24) != 0; // Ff bit 25
-    let quadding = field_quadding(doc, id);
-    let max_len = inherited_num(doc, id, b"MaxLen").unwrap_or(0.0) as usize;
-    // §12.7.3.3: /DA carries the field's font, size and colour. Resolved once for
-    // the field, since /DA is a field key shared by all its widgets.
-    let da = field_da(doc, id);
-    let (da_res, da_font) = da_font_resources(doc, da.font.as_deref());
+/// Resolve the rotation (0/90/180/270) of the page containing `wid`: uses
+/// optional `/P` when present, else locates the page whose `/Annots` lists `wid`
+/// (Item 15: widgets omitting `/P` on rotated pages).
+fn widget_page_rotation(doc: &Document, wid: ObjectId) -> i64 {
+    if let Some(pid) = doc
+        .get_dictionary(wid)
+        .ok()
+        .and_then(|d| d.get(b"P").ok())
+        .and_then(|o| o.as_reference().ok())
+    {
+        return page_rotation(doc, pid);
+    }
+    for (_, pid) in doc.get_pages() {
+        if let Some(Object::Array(annots)) = doc
+            .get_dictionary(pid)
+            .ok()
+            .and_then(|d| d.get(b"Annots").ok())
+            .and_then(|o| deref(doc, o))
+        {
+            if annots.iter().any(|a| a.as_reference().ok() == Some(wid)) {
+                return page_rotation(doc, pid);
+            }
+        }
+    }
+    0
+}
 
-    // A field may have several /Kids widgets, all displaying the same value
-    // (§12.7.3.1), so regenerate an appearance for EACH from its own /Rect —
-    // updating only the clicked widget leaves the field stale everywhere else it
-    // appears. Rects are collected first so the mutable borrow for
-    // make_appearance does not overlap the reads.
-    let widget_ids: Vec<ObjectId> = doc
-        .get_dictionary(root_id)
+/// Collect all widget IDs belonging to terminal field `root_id` (falling back
+/// to `vec![fallback_id]` for a merged field+widget).
+fn field_widget_ids(doc: &Document, root_id: ObjectId, fallback_id: ObjectId) -> Vec<ObjectId> {
+    doc.get_dictionary(root_id)
         .ok()
         .and_then(|d| d.get(b"Kids").ok())
         .and_then(|o| deref(doc, o))
         .and_then(|o| o.as_array().ok())
         .map(|kids| kids.iter().filter_map(|k| k.as_reference().ok()).collect::<Vec<_>>())
         .filter(|v: &Vec<ObjectId>| !v.is_empty())
-        .unwrap_or_else(|| vec![id]);
-    let widget_rects: Vec<(ObjectId, [f64; 4])> = widget_ids
+        .unwrap_or_else(|| vec![fallback_id])
+}
+
+pub(crate) fn set_text_field(handle: i64, widget_id: i64, value: &str) -> bool {
+    let mut reg = registry().lock().unwrap_or_else(|e| e.into_inner());
+    let doc = match reg.get_mut(&handle) {
+        Some(d) => d,
+        None => return false,
+    };
+    if crate::xfa::is_xfa_field_id(widget_id) {
+        return crate::xfa::update_xfa_field_by_id(
+            doc,
+            widget_id,
+            crate::xfa::XfaFieldUpdate::Text(value),
+        );
+    }
+    let id = decode_id(widget_id);
+    let root_id = terminal_field_id(doc, id);
+    let flags = inherited_num(doc, id, b"Ff").unwrap_or(0.0) as u32;
+    let multiline = flags & (1 << 12) != 0; // Ff bit 13
+    let comb = flags & (1 << 24) != 0; // Ff bit 25
+    let quadding = field_quadding(doc, id);
+    let max_len = inherited_num(doc, id, b"MaxLen").unwrap_or(0.0) as usize;
+    let da = field_da(doc, id);
+    let unicode_hex = !is_win_ansi_representable(value);
+    let (da_res, da_font) = if unicode_hex {
+        unicode_field_font_resources(value)
+    } else {
+        let w_dict = doc.get_dictionary(id).ok();
+        da_font_resources_for_widget(doc, w_dict, da.font.as_deref())
+    };
+
+    let widget_ids = field_widget_ids(doc, root_id, id);
+    let widget_rects: Vec<(ObjectId, [f64; 4], i64)> = widget_ids
         .iter()
-        .filter_map(|wid| {
-            doc.get_dictionary(*wid)
+        .filter_map(|&wid| {
+            let r = doc
+                .get_dictionary(wid)
                 .ok()
                 .and_then(|d| d.get(b"Rect").ok())
                 .and_then(|o| read_rect(doc, o))
-                .map(|r| (*wid, normalize_rect(r)))
+                .map(normalize_rect)?;
+            Some((wid, r, widget_page_rotation(doc, wid)))
         })
         .collect();
+
     let mut aps: Vec<(ObjectId, ObjectId)> = Vec::with_capacity(widget_rects.len());
-    for (wid, r) in widget_rects {
-        // Field text must read upright, so lay the appearance out in the display
-        // orientation of the page the widget sits on (§12.5.2 /P). Widgets of one
-        // field can be on pages with different /Rotate, hence the per-widget
-        // lookup; absent /P we assume no rotation, matching previous behaviour.
-        let rot = doc
-            .get_dictionary(wid)
-            .ok()
-            .and_then(|d| d.get(b"P").ok())
-            .and_then(|o| o.as_reference().ok())
-            .map(|pid| page_rotation(doc, pid))
-            .unwrap_or(0);
+    for (wid, r, rot) in widget_rects {
         let (w, h, apm) = display_orientation(rot, r[2] - r[0], r[3] - r[1]);
-        let size = field_font_size(da.size, h);
-        let content = build_text_appearance(value, w, h, size, &da_font, da.argb, quadding, multiline, comb, max_len);
+        let size = field_font_size_fit(da.size, w, h, value, multiline);
+        let content = build_text_appearance_inner(
+            value,
+            w,
+            h,
+            size,
+            &da_font,
+            da.argb,
+            quadding,
+            multiline,
+            comb,
+            max_len,
+            unicode_hex,
+        );
         aps.push((wid, make_appearance_oriented(doc, w, h, content, da_res.clone(), apm)));
     }
 
-    // /V is a field attribute, so it belongs on the root; the widgets carry only
-    // the regenerated appearance.
     let set_root = if let Ok(dict) = doc.get_dictionary_mut(root_id) {
-        // /V is a text string (§7.9.2), not UTF-8: PDFDoc or UTF-16BE.
         dict.set("V", encode_pdf_text(value));
         true
-    } else { false };
+    } else {
+        false
+    };
     let mut set_widget = false;
-    for (wid, ap_id) in aps {
-        if let Ok(dict) = doc.get_dictionary_mut(wid) {
+    for (wid, ap_id) in &aps {
+        if let Ok(dict) = doc.get_dictionary_mut(*wid) {
             let mut ap = Dictionary::new();
-            ap.set("N", Object::Reference(ap_id));
+            ap.set("N", Object::Reference(*ap_id));
             dict.set("AP", Object::Dictionary(ap));
             set_widget = true;
         }
     }
-    if !set_root && !set_widget { return false; }
-    set_need_appearances(doc);
+    if !set_root && !set_widget {
+        return false;
+    }
+    // Item 12: only request /NeedAppearances when we could not write /AP /N.
+    if !set_widget {
+        set_need_appearances(doc);
+    }
+    if crate::xfa::has_xfa(doc) {
+        let name = full_field_name(doc, id);
+        crate::xfa::sync_hybrid_xfa_dataset(doc, &name, value);
+    }
     true
+}
+
+/// On-state name for a specific widget `wid` (index `kid_idx` in `/Kids`),
+/// checking button `/Opt` export array (Item 9) and `/AP /N` states.
+fn widget_export_state(
+    doc: &Document,
+    wid: ObjectId,
+    kid_idx: usize,
+    opt_exports: &[String],
+) -> Vec<u8> {
+    if let Some(opt_val) = opt_exports.get(kid_idx) {
+        if !opt_val.is_empty() {
+            return opt_val.as_bytes().to_vec();
+        }
+    }
+    doc.get_dictionary(wid)
+        .ok()
+        .and_then(|d| button_on_state_name(doc, d))
+        .unwrap_or_else(|| b"Yes".to_vec())
 }
 
 pub(crate) fn set_checkbox(handle: i64, widget_id: i64, on: bool) -> bool {
@@ -94,29 +155,30 @@ pub(crate) fn set_checkbox(handle: i64, widget_id: i64, on: bool) -> bool {
         Some(d) => d,
         None => return false,
     };
+    if crate::xfa::is_xfa_field_id(widget_id) {
+        return crate::xfa::update_xfa_field_by_id(
+            doc,
+            widget_id,
+            crate::xfa::XfaFieldUpdate::Checkbox(on),
+        );
+    }
     let id = decode_id(widget_id);
-    // Determine the "on" state name from the widget's /AP /N sub-dictionary.
-    let on_state = doc
-        .get_dictionary(id)
-        .ok()
-        .and_then(|d| d.get(b"AP").ok())
-        .and_then(|o| deref(doc, o))
-        .and_then(|o| o.as_dict().ok())
-        .and_then(|ap| ap.get(b"N").ok())
-        .and_then(|o| deref(doc, o))
-        .and_then(|o| o.as_dict().ok())
-        .and_then(|states| {
-            states
-                .iter()
-                .map(|(k, _)| k.clone())
-                .find(|k| k.as_slice() != b"Off")
-        })
-        .unwrap_or_else(|| b"Yes".to_vec());
-
-    // Radio buttons: the widget belongs to a terminal field with several kid
-    // widgets that must be mutually exclusive. Setting one on clears the others
-    // and records the chosen export value on the field's /V.
     let field_id = terminal_field_id(doc, id);
+    let flags = inherited_num(doc, id, b"Ff").unwrap_or(0.0) as u32;
+
+    // Item 9: Pushbuttons (bit 17 = 1<<16) do not hold persistent on/off state.
+    if flags & (1 << 16) != 0 {
+        return false;
+    }
+    let is_radio = flags & (1 << 15) != 0;
+    let no_toggle_to_off = flags & (1 << 14) != 0;
+    let radios_in_unison = flags & (1 << 25) != 0;
+
+    let opt_exports: Vec<String> = extract_field_options(doc, field_attr(doc, id, b"Opt"))
+        .into_iter()
+        .map(|(exp, _)| exp)
+        .collect();
+
     let sibling_ids: Vec<ObjectId> = if field_id == id {
         Vec::new()
     } else {
@@ -129,167 +191,240 @@ pub(crate) fn set_checkbox(handle: i64, widget_id: i64, on: bool) -> bool {
             .unwrap_or_default()
     };
 
-    if sibling_ids.len() > 1 {
-        // Radio group: set each kid's /AS, and the field's /V.
-        for kid in &sibling_ids {
-            let state = if *kid == id && on { on_state.clone() } else { b"Off".to_vec() };
-            if let Ok(kd) = doc.get_dictionary_mut(*kid) {
+    let clicked_idx = sibling_ids.iter().position(|&k| k == id).unwrap_or(0);
+    let on_state = widget_export_state(doc, id, clicked_idx, &opt_exports);
+
+    // Item 9: Classify radio groups by Ff RADIO bit (1<<15), NOT solely by
+    // sibling_ids.len() > 1 (which broke multi-widget checkbox groups).
+    if is_radio {
+        if !on && no_toggle_to_off {
+            // §12.7.4.2 Table 226: NoToggleToOff forbids clearing a selected radio.
+            return true;
+        }
+        let targets: Vec<ObjectId> = if sibling_ids.is_empty() { vec![id] } else { sibling_ids };
+        let kid_states: Vec<(ObjectId, Vec<u8>)> = targets
+            .iter()
+            .enumerate()
+            .map(|(idx, &kid)| {
+                let k_on = widget_export_state(doc, kid, idx, &opt_exports);
+                let selected = if !on {
+                    false
+                } else if kid == id {
+                    true
+                } else if radios_in_unison {
+                    k_on == on_state
+                } else {
+                    false
+                };
+                let state = if selected {
+                    doc.get_dictionary(kid)
+                        .ok()
+                        .and_then(|d| button_on_state_name(doc, d))
+                        .unwrap_or(k_on)
+                } else {
+                    b"Off".to_vec()
+                };
+                (kid, state)
+            })
+            .collect();
+        for (kid, state) in kid_states {
+            if let Ok(kd) = doc.get_dictionary_mut(kid) {
                 kd.set("AS", Object::Name(state));
             }
         }
+        let v = if on { on_state } else { b"Off".to_vec() };
         if let Ok(pd) = doc.get_dictionary_mut(field_id) {
-            let v = if on { on_state } else { b"Off".to_vec() };
-            pd.set("V", Object::Name(v));
+            pd.set("V", Object::Name(v.clone()));
+        }
+        if crate::xfa::has_xfa(doc) {
+            let name = full_field_name(doc, id);
+            let s = String::from_utf8_lossy(&v).into_owned();
+            crate::xfa::sync_hybrid_xfa_dataset(doc, &name, &s);
         }
         return true;
     }
 
-    // Single widget. /AS selects which of /AP /N's states paints (§12.5.5) and
-    // lives on the widget; /V is the field's value. The two are the same
-    // dictionary for a merged field+widget, and different when the widget is a
-    // lone /Kids entry — where the old code wrote /V onto the widget, leaving the
-    // field itself unset and the checkbox reading as unchecked on reload.
-    let state = if on { on_state } else { b"Off".to_vec() };
+    // Checkbox (single widget OR multi-widget checkbox group where all kids
+    // share the same checked state).
+    let targets: Vec<ObjectId> = if sibling_ids.is_empty() { vec![id] } else { sibling_ids };
+    let kid_states: Vec<(ObjectId, Vec<u8>)> = targets
+        .iter()
+        .enumerate()
+        .map(|(idx, &kid)| {
+            let st = if on {
+                doc.get_dictionary(kid)
+                    .ok()
+                    .and_then(|d| button_on_state_name(doc, d))
+                    .unwrap_or_else(|| widget_export_state(doc, kid, idx, &opt_exports))
+            } else {
+                b"Off".to_vec()
+            };
+            (kid, st)
+        })
+        .collect();
     let mut updated = false;
-    if let Ok(dict) = doc.get_dictionary_mut(id) {
-        dict.set("AS", Object::Name(state.clone()));
+    for (kid, st) in kid_states {
+        if let Ok(dict) = doc.get_dictionary_mut(kid) {
+            dict.set("AS", Object::Name(st));
+            updated = true;
+        }
+    }
+    let field_v = if on { on_state } else { b"Off".to_vec() };
+    if let Ok(dict) = doc.get_dictionary_mut(field_id) {
+        dict.set("V", Object::Name(field_v.clone()));
         updated = true;
     }
-    if let Ok(dict) = doc.get_dictionary_mut(field_id) {
-        dict.set("V", Object::Name(state));
-        updated = true;
+    if updated && crate::xfa::has_xfa(doc) {
+        let name = full_field_name(doc, id);
+        let s = String::from_utf8_lossy(&field_v).into_owned();
+        crate::xfa::sync_hybrid_xfa_dataset(doc, &name, &s);
     }
     updated
 }
 
-/// Set a Choice (`/Ch`) field's value: records `/V` and the matching `/Opt` index
-/// in `/I` on the field, and builds a single-line appearance showing the
-/// selection on the widget.
-///
-/// `value` is what the user saw, i.e. the DISPLAY string. §12.7.4.4 makes an
-/// `/Opt` entry either a plain string (display == export) or a `[export display]`
-/// pair, and `/V` must hold the EXPORT value; writing the display string there
-/// submits the wrong data and stops matching `/Opt` on reload.
 pub(crate) fn set_choice_field(handle: i64, widget_id: i64, value: &str) -> bool {
     let mut reg = registry().lock().unwrap_or_else(|e| e.into_inner());
     let doc = match reg.get_mut(&handle) {
         Some(d) => d,
         None => return false,
     };
+    if crate::xfa::is_xfa_field_id(widget_id) {
+        return crate::xfa::update_xfa_field_by_id(
+            doc,
+            widget_id,
+            crate::xfa::XfaFieldUpdate::Choice(value),
+        );
+    }
     let id = decode_id(widget_id);
     let root_id = terminal_field_id(doc, id);
-    let rect = doc
-        .get_dictionary(id)
-        .ok()
-        .and_then(|d| d.get(b"Rect").ok())
-        .and_then(|o| read_rect(doc, o))
-        .map(normalize_rect);
-    // Find the option matching `value` by display OR export string, and take its
-    // export value for /V.
+
     let mut opt_index = None;
     let mut export = value.to_string();
-    if let Some(opts) = field_attr(doc, id, b"Opt")
-        .and_then(|o| deref(doc, o))
-        .and_then(|o| o.as_array().ok())
-    {
-        let text = |o: &Object| match deref(doc, o).unwrap_or(o) {
-            Object::String(s, _) => decode_pdf_text(s),
-            _ => String::new(),
-        };
-        for (i, o) in opts.iter().enumerate() {
-            let (exp, disp) = match deref(doc, o).unwrap_or(o) {
-                Object::Array(pair) if pair.len() >= 2 => (text(&pair[0]), text(&pair[1])),
-                other => {
-                    let s = text(other);
-                    (s.clone(), s)
-                }
-            };
-            if disp == value || exp == value {
-                opt_index = Some(i);
-                export = exp;
-                break;
-            }
+    let mut display = value.to_string();
+    let opt_pairs = extract_field_options(doc, field_attr(doc, id, b"Opt"));
+    for (i, (exp, disp)) in opt_pairs.iter().enumerate() {
+        if disp == value || exp == value {
+            opt_index = Some(i);
+            export = exp.clone();
+            display = disp.clone();
+            break;
         }
     }
 
     let da = field_da(doc, id);
-    let (da_res, da_font) = da_font_resources(doc, da.font.as_deref());
-    // §12.7.4.4 makes a choice field a variable-text field, so /Q applies to it
-    // exactly as it does to a text field.
+    let unicode_hex = !is_win_ansi_representable(&display);
+    let (da_res, da_font) = if unicode_hex {
+        unicode_field_font_resources(&display)
+    } else {
+        let w_dict = doc.get_dictionary(id).ok();
+        da_font_resources_for_widget(doc, w_dict, da.font.as_deref())
+    };
     let quadding = field_quadding(doc, id);
-    let ap_id = rect.map(|r| {
-        // Same display-orientation handling as set_text_field (§12.5.2 /P).
-        let rot = doc
-            .get_dictionary(id)
-            .ok()
-            .and_then(|d| d.get(b"P").ok())
-            .and_then(|o| o.as_reference().ok())
-            .map(|pid| page_rotation(doc, pid))
-            .unwrap_or(0);
-        let (w, h, apm) = display_orientation(rot, r[2] - r[0], r[3] - r[1]);
-        let size = field_font_size(da.size, h);
-        // The widget shows the display string, not the export value.
-        let content = build_text_appearance(value, w, h, size, &da_font, da.argb, quadding, false, false, 0);
-        make_appearance_oriented(doc, w, h, content, da_res, apm)
-    });
 
-    // /V and /I are field keys (§12.7.3.1) and belong on the root; only /AP is
-    // per-widget.
+    // Item 15: regenerate /AP /N on EVERY sibling /Kids widget of this choice
+    // field (not just the clicked widget) and resolve rotation even without /P.
+    let widget_ids = field_widget_ids(doc, root_id, id);
+    let widget_rects: Vec<(ObjectId, [f64; 4], i64)> = widget_ids
+        .iter()
+        .filter_map(|&wid| {
+            let r = doc
+                .get_dictionary(wid)
+                .ok()
+                .and_then(|d| d.get(b"Rect").ok())
+                .and_then(|o| read_rect(doc, o))
+                .map(normalize_rect)?;
+            Some((wid, r, widget_page_rotation(doc, wid)))
+        })
+        .collect();
+
+    let mut aps: Vec<(ObjectId, ObjectId)> = Vec::with_capacity(widget_rects.len());
+    for (wid, r, rot) in widget_rects {
+        let (w, h, apm) = display_orientation(rot, r[2] - r[0], r[3] - r[1]);
+        let size = field_font_size_fit(da.size, w, h, &display, false);
+        let content = build_text_appearance_inner(
+            &display,
+            w,
+            h,
+            size,
+            &da_font,
+            da.argb,
+            quadding,
+            false,
+            false,
+            0,
+            unicode_hex,
+        );
+        aps.push((wid, make_appearance_oriented(doc, w, h, content, da_res.clone(), apm)));
+    }
+
     if let Ok(dict) = doc.get_dictionary_mut(root_id) {
         dict.set("V", encode_pdf_text(&export));
         match opt_index {
-            Some(i) => { dict.set("I", Object::Array(vec![Object::Integer(i as i64)])); }
-            None => { dict.remove(b"I"); }
+            Some(i) => {
+                dict.set("I", Object::Array(vec![Object::Integer(i as i64)]));
+            }
+            None => {
+                dict.remove(b"I");
+            }
         }
     } else {
         return false;
     }
-    if let Some(ap_id) = ap_id {
-        if let Ok(dict) = doc.get_dictionary_mut(id) {
+    let mut set_widget = false;
+    for (wid, ap_id) in &aps {
+        if let Ok(dict) = doc.get_dictionary_mut(*wid) {
             let mut ap = Dictionary::new();
-            ap.set("N", Object::Reference(ap_id));
+            ap.set("N", Object::Reference(*ap_id));
             dict.set("AP", Object::Dictionary(ap));
+            set_widget = true;
         }
     }
-    set_need_appearances(doc);
+    if !set_widget {
+        set_need_appearances(doc);
+    }
+    if crate::xfa::has_xfa(doc) {
+        let name = full_field_name(doc, id);
+        crate::xfa::sync_hybrid_xfa_dataset(doc, &name, &export);
+    }
     true
 }
 
 /// Concatenate the visible text of every page, one blank line between pages.
 fn all_pages_text(doc: &Document) -> String {
     let mut out = String::new();
+    let append_prims = |prims: &[Prim], out: &mut String| {
+        let mut last_y = f32::NAN;
+        for p in prims {
+            if let Prim::Text { text, y, .. } = p {
+                if !last_y.is_nan() && (last_y - *y).abs() > 2.0 {
+                    out.push('\n');
+                }
+                out.push_str(text);
+                last_y = *y;
+            }
+        }
+    };
+    if let Some(n) = crate::xfa::xfa_page_count(doc) {
+        for i in 0..n {
+            if let Some(pd) = crate::xfa::render_xfa_page(doc, i) {
+                append_prims(&pd.prims, &mut out);
+            }
+            out.push_str("\n\n");
+        }
+        return out;
+    }
     for (_num, page_id) in doc.get_pages() {
         if let Ok(pd) = interpret_page(doc, page_id) {
-            let mut last_y = f32::NAN;
-            for p in &pd.prims {
-                if let Prim::Text { text, y, .. } = p {
-                    if !last_y.is_nan() && (last_y - *y).abs() > 2.0 {
-                        out.push('\n');
-                    }
-                    out.push_str(text);
-                    last_y = *y;
-                }
-            }
+            append_prims(&pd.prims, &mut out);
         }
         out.push_str("\n\n");
     }
     out
 }
 
-/// Extract the document's visible text (from rendered text primitives), one
-/// blank line between pages.
 pub(crate) fn document_text(handle: i64) -> Option<String> {
     let reg = registry().lock().unwrap_or_else(|e| e.into_inner());
     let doc = reg.get(&handle)?;
-    // Same hazard as `docedit::render_page`: `interpret_page` recurses for form
-    // XObjects, tiling patterns, soft-mask groups and Type 3 glyphs, and those caps
-    // bound the DEPTH but not the frame SIZE, so the real headroom is whatever the
-    // calling thread happens to have — a JNI thread on Android. A guard-page fault
-    // is not an unwind, so the JNI `catch_unwind` cannot turn it into a failed
-    // extraction; it kills the process. The stack has to be pinned here rather than
-    // at the boundary because `JNIEnv` is not `Send`. A panic is re-raised with its
-    // payload so that boundary still sees it, and a spawn failure falls back to the
-    // calling thread.
     Some(std::thread::scope(|s| {
         match std::thread::Builder::new()
             .name("pdf-text".to_owned())
@@ -303,106 +438,4 @@ pub(crate) fn document_text(handle: i64) -> Option<String> {
             Err(_) => all_pages_text(doc),
         }
     }))
-}
-
-// ---------------------------------------------------------------------------
-// Document outline (bookmarks)
-// ---------------------------------------------------------------------------
-
-/// Resolve a destination (array, or named) to a 0-based page index, or -1.
-pub(crate) fn resolve_dest(doc: &Document, dest: &Object, page_index: &HashMap<ObjectId, i32>) -> i32 {
-    let arr = match dest {
-        Object::Array(a) => Some(a.clone()),
-        Object::Name(n) => named_dest(doc, n),
-        Object::String(s, _) => named_dest(doc, s),
-        _ => None,
-    };
-    if let Some(a) = arr {
-        if let Some(first) = a.first() {
-            if let Ok(id) = first.as_reference() {
-                return page_index.get(&id).copied().unwrap_or(-1);
-            }
-        }
-    }
-    -1
-}
-
-/// Look up a named destination's explicit dest array via `/Dests` and the
-/// `/Names` name tree.
-pub(crate) fn named_dest(doc: &Document, name: &[u8]) -> Option<Vec<Object>> {
-    let catalog = doc.catalog().ok()?;
-    // Old-style /Dests dictionary.
-    if let Some(Object::Dictionary(dests)) = catalog.get(b"Dests").ok().and_then(|o| deref(doc, o)) {
-        if let Ok(v) = dests.get(name) {
-            return dest_array(doc, v);
-        }
-    }
-    // /Names /Dests name tree.
-    let root = catalog
-        .get(b"Names")
-        .ok()
-        .and_then(|o| deref(doc, o))
-        .and_then(|o| o.as_dict().ok())
-        .and_then(|d| d.get(b"Dests").ok())
-        .and_then(|o| deref(doc, o))
-        .and_then(|o| o.as_dict().ok())?;
-    let mut visited = std::collections::HashSet::new();
-    search_name_tree(doc, root, name, &mut visited)
-}
-
-pub(crate) fn dest_array(doc: &Document, obj: &Object) -> Option<Vec<Object>> {
-    match deref(doc, obj)? {
-        Object::Array(a) => Some(a.clone()),
-        Object::Dictionary(d) => d.get(b"D").ok().and_then(|o| dest_array(doc, o)),
-        _ => None,
-    }
-}
-
-pub(crate) fn search_name_tree(
-    doc: &Document,
-    node: &lopdf::Dictionary,
-    name: &[u8],
-    visited: &mut std::collections::HashSet<ObjectId>,
-) -> Option<Vec<Object>> {
-    search_name_tree_at(doc, node, name, visited, 0)
-}
-
-/// `visited` alone bounds the number of nodes but not the DEPTH: a name tree
-/// that is one long chain of single-kid nodes recurses once per node, so a
-/// malformed file could exhaust the (small) JNI thread stack. §7.9.6 name trees
-/// are balanced, so a real one is never deep.
-fn search_name_tree_at(
-    doc: &Document,
-    node: &lopdf::Dictionary,
-    name: &[u8],
-    visited: &mut std::collections::HashSet<ObjectId>,
-    depth: u32,
-) -> Option<Vec<Object>> {
-    if depth > 64 {
-        return None;
-    }
-    if let Some(Object::Array(names)) = node.get(b"Names").ok().and_then(|o| deref(doc, o)) {
-        let mut i = 0;
-        while i + 1 < names.len() {
-            if names[i].as_str().ok() == Some(name) {
-                return dest_array(doc, &names[i + 1]);
-            }
-            i += 2;
-        }
-    }
-    if let Some(Object::Array(kids)) = node.get(b"Kids").ok().and_then(|o| deref(doc, o)) {
-        for kid in kids {
-            if let Ok(id) = kid.as_reference() {
-                if !visited.insert(id) {
-                    continue;
-                }
-                if let Ok(child) = doc.get_dictionary(id) {
-                    if let Some(r) = search_name_tree_at(doc, child, name, visited, depth + 1) {
-                        return Some(r);
-                    }
-                }
-            }
-        }
-    }
-    None
 }

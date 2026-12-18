@@ -33,7 +33,7 @@ impl SeededInterp {
                         self.gs = saved.gs;
                         // A pending `W` belongs to the path being built inside this
                         // q/Q pair; it must not survive to clip later content.
-                        self.pending_clip = None;
+                        self.pending_clip_even_odd = None;
                     }
                 }
                 "cm" => {
@@ -47,7 +47,7 @@ impl SeededInterp {
                     }
                 }
                 "w" => {
-                    if let Some(v) = numop(o, 0) { self.gs.line_width = v; }
+                    if let Some(v) = numop(o, 0) { self.gs.line_width = v.abs(); }
                 }
                 "J" => {
                     if let Some(v) = numop(o, 0) { self.gs.line_cap = (v as i64).clamp(0,2) as u8; }
@@ -56,17 +56,34 @@ impl SeededInterp {
                     if let Some(v) = numop(o, 0) { self.gs.line_join = (v as i64).clamp(0,2) as u8; }
                 }
                 "M" => {
-                    if let Some(v) = numop(o, 0) { self.gs.miter_limit = v; }
+                    if let Some(v) = numop(o, 0) { self.gs.miter_limit = v.max(1.0); }
                 }
                 "i" => {
                     if let Some(v) = numop(o, 0) { self.gs.flatness = v.clamp(0.0, 100.0); }
                 }
                 "d" => {
                     let dash_obj = o.first().and_then(|x| deref(doc, x).or(Some(x)));
+                    // §8.4.3.6 / Canvas2D: reject the dash array if any entry is
+                    // negative or non-finite instead of silently filtering it out.
                     let mut dashes: Vec<f64> = if let Some(Object::Array(arr)) = dash_obj {
-                        arr.iter().filter_map(|x| deref(doc, x).and_then(num).or_else(|| num(x))).filter(|v| v.is_finite() && *v >= 0.0).take(MAX_DASH_LEN).collect()
+                        let mut valid = Vec::with_capacity(arr.len().min(MAX_DASH_LEN));
+                        let mut bad = false;
+                        for x in arr.iter().take(MAX_DASH_LEN) {
+                            if let Some(v) = deref(doc, x).and_then(num).or_else(|| num(x)) {
+                                if !v.is_finite() || v < 0.0 {
+                                    bad = true;
+                                    break;
+                                }
+                                valid.push(v);
+                            }
+                        }
+                        if bad { Vec::new() } else { valid }
                     } else { Vec::new() };
-                    if dashes.len() % 2 == 1 && !dashes.is_empty() { let cl = dashes.clone(); dashes.extend(cl); if dashes.len() > MAX_DASH_LEN { dashes.truncate(MAX_DASH_LEN); } }
+                    // Double odd-length dash array without truncating parity (MAX_DASH_LEN=64 -> max 128 <= u8::MAX).
+                    if dashes.len() % 2 == 1 && !dashes.is_empty() {
+                        let cl = dashes.clone();
+                        dashes.extend(cl);
+                    }
                     self.gs.dash = dashes;
                     self.gs.dash_phase = numop(o, 1).unwrap_or(0.0);
                 }
@@ -107,7 +124,7 @@ impl SeededInterp {
                                 gs.alpha_fill = v.clamp(0.0,1.0);
                             }
                             if let Some(v) = scalar(b"LW") {
-                                gs.line_width = v;
+                                gs.line_width = v.abs();
                             }
                             if let Some(v) = scalar(b"LC") {
                                 gs.line_cap = (v as i64).clamp(0,2) as u8;
@@ -116,7 +133,7 @@ impl SeededInterp {
                                 gs.line_join = (v as i64).clamp(0,2) as u8;
                             }
                             if let Some(v) = scalar(b"ML") {
-                                gs.miter_limit = v;
+                                gs.miter_limit = v.max(1.0);
                             }
                             // §8.4.5 Table 58 `/FL` is the flatness tolerance, i.e. the
                             // graphics-state form of the `i` operator (§10.6.2), and it is
@@ -138,24 +155,15 @@ impl SeededInterp {
                                 if let Ok(n) = bm_obj.as_name() {
                                     gs.blend_mode = BlendMode::from_name(n);
                                 } else if let Ok(arr) = bm_obj.as_array() {
-                                    // §11.6.3: when `/BM` is an array the reader shall use
-                                    // the FIRST name in it that it RECOGNISES. The array
-                                    // form exists so a file can name a future or vendor
-                                    // blend mode first and a supported fallback after it —
-                                    // it is not "the first non-Normal name". Skipping a
-                                    // leading /Normal inverts the rule: `/BM [/Normal
-                                    // /Multiply]` means Normal, and treating it as Multiply
-                                    // darkens content that should composite normally, twice
-                                    // over wherever it overlaps itself. Recognition lives in
-                                    // `from_name_checked` next to the name table, so it
-                                    // cannot drift from it when a mode is added.
-                                    if let Some(bm) = arr
+                                    // §11.6.3: use the FIRST recognised name in `/BM`; if
+                                    // none is recognised (or empty), reset to Normal.
+                                    gs.blend_mode = arr
                                         .iter()
-                                        .filter_map(|el| el.as_name().ok())
+                                        .filter_map(|el| {
+                                            deref(doc, el).or(Some(el)).and_then(|o| o.as_name().ok())
+                                        })
                                         .find_map(BlendMode::from_name_checked)
-                                    {
-                                        gs.blend_mode = bm;
-                                    }
+                                        .unwrap_or(BlendMode::Normal);
                                 }
                             }
                             // ---------------------------------------------------------
@@ -305,6 +313,7 @@ impl SeededInterp {
                                     // `Tf` last selected alone rather than blanking it.
                                     if self.fonts.contains_key(&key) {
                                         self.gs.font_key = key;
+                                        self.inherited_font = None;
                                         if let Some(sz) = farr.get(1).and_then(|o| deref(doc, o).and_then(num).or_else(|| num(o))).filter(|v| v.is_finite()) {
                                             self.gs.font_size = sz;
                                         }

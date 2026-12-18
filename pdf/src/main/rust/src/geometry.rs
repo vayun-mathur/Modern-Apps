@@ -84,50 +84,36 @@ pub(crate) fn crop_box(doc: &Document, page_id: ObjectId) -> Option<[f64; 4]> {
     inherited_rect(doc, page_id, b"CropBox")
 }
 
-/// `/UserUnit` inherited, default 1.0, clamped to valid range per spec.
-///
-/// Deliberately NOT used by the render path — see `page_visible_box`. Kept for a
-/// future physical-sizing feature (true 100% zoom / print), which is the only
-/// thing `/UserUnit` may legitimately affect.
-#[allow(dead_code)]
+/// `/UserUnit` on the page dictionary (NOT inheritable per ISO 32000-1 §7.7.3.3
+/// Table 30), default 1.0, clamped to `[1.0, 75000.0]`. Multiplies both
+/// [`page_base_matrix`] and [`page_display_size`] so large-format pages report
+/// true 1/72-inch dimensions (enabling full zoom in the viewer) while keeping
+/// [`page_base_inverse`] exact for hit-testing and annotation authoring.
 pub(crate) fn user_unit(doc: &Document, page_id: ObjectId) -> f64 {
-    let uu = inherited(doc, page_id, b"UserUnit")
-        .and_then(|o| deref(doc, o))
+    let uu = doc
+        .get_dictionary(page_id)
+        .ok()
+        .and_then(|d| d.get(b"UserUnit").ok())
+        .and_then(|o| deref(doc, o).or(Some(o)))
         .and_then(num)
+        .filter(|v| v.is_finite())
         .unwrap_or(1.0);
     uu.clamp(1.0, 75000.0)
 }
 
-/// Upper bound on either page dimension, in PDF units.
+/// Upper bound on either page dimension, in 1/72-inch display points.
 ///
-/// Matches the consumer's `coerceAtMost(20000f)` in `SafePdfParser.kt`. Without
-/// a bound on this side the two describe DIFFERENT pages: every coordinate on
-/// the wire is laid out against the unclamped box while the canvas is sized to
-/// the clamped one. The contract mismatch is the defect — the value itself only
-/// has to be the same value on both sides.
-///
-/// Deliberately NOT unified with `MAX_IMAGE_DIM` in `graphics_state.rs`, which
-/// happens to be 20000 too. That one bounds an image edge in PIXELS against a
-/// decode-memory budget; this one bounds a page box in PDF USER-SPACE UNITS
-/// against the consumer's canvas arithmetic. Same number, unrelated policies —
-/// folding them together would make tuning either silently move the other.
-const MAX_PAGE_DIMENSION: f64 = 20000.0;
+/// Matches the consumer's `MAX_PAGE_DIM` in `SafePdfParser.kt` so both sides
+/// always agree on the page box. Raised from 20,000 to 1,000,000 so PDF 2.0
+/// large-format engineering drawings and `/UserUnit > 1` blueprints are never
+/// cropped at 20,000 pt while still guarding against overflow/NaN dimensions.
+const MAX_PAGE_DIMENSION: f64 = 1_000_000.0;
 
 /// Visible page rectangle: `CropBox` intersected with `MediaBox` when present,
-/// otherwise `MediaBox` (§14.11.2). Always normalized so `x0 < x1` and `y0 < y1`,
-/// and never degenerate — a zero-size result falls back to US Letter.
-///
-/// `/UserUnit` is deliberately NOT applied here. Rendering is invariant under it:
-/// the rasterizer fits the page to the viewport (`scale = viewport_width /
-/// page_width`), so a factor applied to both the page size and every coordinate
-/// divides straight back out. Applying it here previously desynchronized
-/// `page_display_size` from `page_base_matrix` (which never applied it), leaving
-/// content mis-scaled against the canvas, hit-targets from `list_annotations` /
-/// `list_links` / `list_form_fields` offset by a UserUnit-scaled crop origin, and
-/// newly authored annotations written at the wrong coordinates. Keeping geometry
-/// in raw PDF units means there is exactly one definition of page space with
-/// nothing to keep in sync. If physical sizing is ever needed, ship `/UserUnit`
-/// as its own wire field feeding a DPI calculation; it must not affect layout.
+/// otherwise `MediaBox` (§14.11.2), in raw page user-space units (before
+/// `/UserUnit` and `/Rotate`). Always normalized so `x0 < x1` and `y0 < y1`,
+/// accepting any positive box (`> 0.0`) and falling back to US Letter on zero
+/// or degenerate boxes.
 pub(crate) fn page_visible_box(doc: &Document, page_id: ObjectId) -> [f64; 4] {
     let mb = normalize_rect(media_box(doc, page_id));
     let mut vb = mb;
@@ -142,52 +128,40 @@ pub(crate) fn page_visible_box(doc: &Document, page_id: ObjectId) -> [f64; 4] {
             vb = [x0, y0, x1, y1];
         }
     }
-    // A degenerate box (e.g. `MediaBox [0 0 0 0]`, which is finite and so passes
-    // validation) would otherwise ship a zero page dimension and divide by zero
-    // in the rasterizer's fit-to-width scale.
-    if vb[2] - vb[0] >= 1.0 && vb[3] - vb[1] >= 1.0 {
-        // Clamped from the origin rather than falling back to US Letter: content
-        // near the origin still lands where the file put it, which loses the
-        // overflow rather than relocating all of the artwork.
-        //
-        // CROPPING, not scaling, and that is forced rather than preferred.
-        // Scaling the page down to fit reads as the strictly better option —
-        // nothing is lost — but the consumer CLAMPS (`coerceAtMost`, per axis)
-        // and does not scale. A scaling producer against a clamping consumer
-        // describes two different pages again, which is exactly the mismatch
-        // this bound exists to close. Scaling only becomes available if both
-        // sides change together. Reached for independently by `hunt-missing`,
-        // so it is worth stating here rather than leaving to be re-derived.
-        //
-        // Unreachable for conforming input in any case: PDF 1.7 Appendix C.2
-        // puts the architectural page-size limit at 14400 units, so this only
-        // fires on malformed files, where a cropped renderable page beats the
-        // permanent loading spinner the consumer used to produce.
-        [vb[0], vb[1], vb[2].min(vb[0] + MAX_PAGE_DIMENSION), vb[3].min(vb[1] + MAX_PAGE_DIMENSION)]
+    // Accept any strictly positive finite box (matching pdf.js); only zero or
+    // degenerate boxes fall back to US Letter to avoid divide-by-zero in the
+    // rasterizer's fit-to-width scale.
+    let uu = user_unit(doc, page_id);
+    let max_raw = (MAX_PAGE_DIMENSION / uu).max(1.0);
+    if vb[2] - vb[0] > 0.0 && vb[3] - vb[1] > 0.0 {
+        [vb[0], vb[1], vb[2].min(vb[0] + max_raw), vb[3].min(vb[1] + max_raw)]
     } else {
         [0.0, 0.0, 612.0, 792.0]
     }
 }
 
-/// Normalized page rotation in {0,90,180,270}, inherited via `/Parent`.
+/// Normalized page rotation in `{0, 90, 180, 270}`, inherited via `/Parent`.
+/// Per ISO 32000-1 §7.7.3.3, Acrobat, and pdf.js (`document.js:254-255`),
+/// `/Rotate` must be a multiple of 90; non-90 values reset to 0.
 pub(crate) fn page_rotation(doc: &Document, page_id: ObjectId) -> i64 {
     let r =
         inherited(doc, page_id, b"Rotate").and_then(|o| deref(doc, o)).and_then(num).unwrap_or(0.0)
             as i64;
-    (((r % 360) + 360) % 360 / 90) * 90
+    if r % 90 != 0 {
+        return 0;
+    }
+    ((r % 360) + 360) % 360
 }
 
-/// Matrix mapping raw page space (visible rect origin, before rotation) into
-/// displayed space: origin bottom-left, with dimensions swapped for 90/270.
-/// Visible rect is CropBox intersected with MediaBox, in raw PDF units.
+/// Matrix mapping raw page space (visible rect origin, before rotation and
+/// `/UserUnit`) into displayed space in 1/72-inch points: origin bottom-left,
+/// with dimensions swapped for 90/270 and scaled by `/UserUnit`.
 ///
 /// `/Rotate` is clockwise (ISO 32000 §7.7.3.3). With page width `w`, height `h`
 /// and device y-up, the spec-correct page→display maps are:
 ///   90°  (x,y) -> (y,     w - x)  => [0,-1, 1,0, 0, w]
 ///   180° (x,y) -> (w - x, h - y)  => [-1,0, 0,-1, w, h]
 ///   270° (x,y) -> (h - y, x)      => [0, 1,-1,0, h, 0]
-/// (The 90° and 270° arms were previously swapped, rotating such pages 180°
-/// off — content upside-down and mirrored; see issue #321 pagerotationexample.)
 pub(crate) fn page_base_matrix(doc: &Document, page_id: ObjectId) -> Mat {
     let vb = page_visible_box(doc, page_id);
     // Normalize to min/max to handle inverted boxes.
@@ -202,21 +176,23 @@ pub(crate) fn page_base_matrix(doc: &Document, page_id: ObjectId) -> Mat {
         270 => [0.0, 1.0, -1.0, 0.0, h, 0.0],
         _ => IDENTITY,
     };
-    mat_mul(&t, &r)
+    let tr = mat_mul(&t, &r);
+    let uu = user_unit(doc, page_id);
+    if (uu - 1.0).abs() < 1e-12 {
+        tr
+    } else {
+        let u: Mat = [uu, 0.0, 0.0, uu, 0.0, 0.0];
+        mat_mul(&tr, &u)
+    }
 }
 
-/// Page dimensions as displayed (after `/Rotate`), from the same visible box as
-/// `page_base_matrix` so the two can never disagree. `page_visible_box`
-/// guarantees both dimensions are finite and >= 1.
-///
-/// This is the ONLY source of page dimensions for the rasterizer, which
-/// constrains its canvas to exactly this size and clips to its own bounds — that
-/// is what makes the CropBox clip (§14.11.2) implicit. A change that let content
-/// draw outside the canvas would need an explicit clip to the visible box here.
+/// Page dimensions as displayed (after `/Rotate` and `/UserUnit`), from the same
+/// visible box as `page_base_matrix` so the two can never disagree.
 pub(crate) fn page_display_size(doc: &Document, page_id: ObjectId) -> (f32, f32) {
     let vb = page_visible_box(doc, page_id);
-    let w = (vb[2] - vb[0]).abs() as f32;
-    let h = (vb[3] - vb[1]).abs() as f32;
+    let uu = user_unit(doc, page_id);
+    let w = ((vb[2] - vb[0]).abs() * uu).min(MAX_PAGE_DIMENSION) as f32;
+    let h = ((vb[3] - vb[1]).abs() * uu).min(MAX_PAGE_DIMENSION) as f32;
     match page_rotation(doc, page_id) {
         90 | 270 => (h, w),
         _ => (w, h),

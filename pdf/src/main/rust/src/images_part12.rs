@@ -158,8 +158,8 @@ mod mask_tests3 {
         );
     }
 
-    /// The 20000-per-side cap still admits a 400 Mpx mask, which `decode_mask_stream_gray`
-    /// would allocate one byte per pixel of, twice.
+    /// A 20000x20000 (400 Mpx) mask must be decimated to stay within `MAX_IMAGE_PIXELS`
+    /// instead of allocating 400 MB or dropping the mask outright.
     #[test]
     fn an_oversized_mask_is_refused_rather_than_allocated() {
         let mut doc = Document::with_version("1.7");
@@ -167,13 +167,15 @@ mod mask_tests3 {
             "Width" => 20000, "Height" => 20000, "BitsPerComponent" => 8,
             "ColorSpace" => "DeviceGray",
         };
-        let sm = doc.add_object(Stream::new(big.clone(), vec![0u8; 16]));
-        assert!(read_smask(&doc, &dictionary! { "SMask" => Object::Reference(sm) }, 8, 8).is_none());
+        let sm = doc.add_object(Stream::new(big.clone(), vec![128u8; 16]));
+        let got_sm = read_smask(&doc, &dictionary! { "SMask" => Object::Reference(sm) }, 8, 8);
+        assert_eq!(got_sm.as_ref().map(|v| v.len()), Some(64), "decimated SMask resamples cleanly to 8x8");
         let mut stencil = big;
         stencil.set("ImageMask", true);
         stencil.set("BitsPerComponent", 1);
         let mk = doc.add_object(Stream::new(stencil, vec![0u8; 16]));
-        assert!(read_explicit_mask(&doc, &dictionary! { "Mask" => Object::Reference(mk) }, 8, 8).is_none());
+        let got_mk = read_explicit_mask(&doc, &dictionary! { "Mask" => Object::Reference(mk) }, 8, 8);
+        assert_eq!(got_mk.as_ref().map(|v| v.len()), Some(64), "decimated /Mask resamples cleanly to 8x8");
     }
 
     /// `decode_stream_chain` returns `None` for a CORRUPT Flate/LZW/ASCII85 wrapper as
@@ -291,7 +293,8 @@ mod mask_tests3 {
         };
         let mut rgba = vec![0, 0, 0, 0];
         fill_background_outside(&doc, &cmyk, &HashMap::new(), &mut rgba);
-        assert_eq!(&rgba[0..4], &[255, 0, 0, 255], "CMYK 0,1,1,0 is red");
+        let (er, eg, eb) = cmyk_to_rgb_u8(0.0, 1.0, 1.0, 0.0);
+        assert_eq!(&rgba[0..4], &[er, eg, eb, 255], "CMYK 0,1,1,0 is SWOP red");
 
         // No /Background is a no-op: an uncovered pixel stays CLEAR, it does not
         // become opaque black.

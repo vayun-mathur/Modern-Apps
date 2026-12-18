@@ -1,6 +1,6 @@
 //! Filter decoders for PDF image XObjects and content streams.
 //! Implements chain decoding with case-insensitive filter normalization.
-//! Used to close P0 blank-page blockers: ASCIIHex/85, LZW, Flate, RunLength, CCITT, JBIG2.
+//! Used to close P0 blank-page blockers: ASCIIHex/85, LZW, Flate, Brotli, RunLength, CCITT, JBIG2.
 
 use crate::objects::{deref, num};
 use lopdf::{Dictionary, Document, Object};
@@ -11,6 +11,7 @@ pub enum FilterKind {
     Ascii85,
     Lzw,
     Flate,
+    Brotli,
     RunLength,
     Ccitt,
     Dct,
@@ -24,6 +25,7 @@ pub enum FilterKind {
 pub struct CcittParams {
     pub k: i32,
     pub columns: u32,
+    pub columns_explicit: bool,
     pub rows: u32,
     pub end_of_line: bool,
     pub end_of_block: bool,
@@ -37,9 +39,11 @@ impl Default for CcittParams {
         CcittParams {
             k: 0,
             columns: 1728,
+            columns_explicit: false,
             rows: 0,
             end_of_line: false,
-            end_of_block: false,
+            // ISO 32000-1 §7.4.6 Table 11: EndOfBlock defaults to true.
+            end_of_block: true,
             black_is1: false,
             damaged_rows_before_error: 0,
             encoded_byte_align: false,
@@ -54,6 +58,7 @@ pub fn normalize_filter_name(name: &str) -> FilterKind {
         "ascii85decode" | "a85" => FilterKind::Ascii85,
         "lzwdecode" | "lzw" => FilterKind::Lzw,
         "flatedecode" | "fl" | "flate" => FilterKind::Flate,
+        "brotlidecode" | "br" | "brotli" => FilterKind::Brotli,
         "runlengthdecode" | "rl" | "rle" => FilterKind::RunLength,
         "ccittfaxdecode" | "ccf" | "ccitt" | "fax" | "g3" | "g4" => FilterKind::Ccitt,
         "dctdecode" | "dct" => FilterKind::Dct,
@@ -107,8 +112,10 @@ pub fn filter_specs_from_dict(
                                 normalize_filter_name(&String::from_utf8_lossy(n)),
                                 FilterKind::Flate
                                     | FilterKind::Lzw
+                                    | FilterKind::Brotli
                                     | FilterKind::Ccitt
                                     | FilterKind::Jbig2
+                                    | FilterKind::Dct
                             )
                         })
                         .unwrap_or(false)
@@ -148,20 +155,23 @@ pub fn filter_specs_from_dict(
     out
 }
 
-/// ASCIIHex: strip whitespace, stop at '>', handle odd nibble padded with 0.
+fn is_pdf_ws(b: u8) -> bool {
+    matches!(b, 0x00 | b'\t' | b'\n' | b'\x0C' | b'\r' | b' ')
+}
+
+/// ASCIIHex: strip PDF whitespace (including NUL 0x00) and stray non-hex bytes,
+/// stop at '>', handle odd nibble padded with 0 (matching pdf.js ascii_hex_stream.js).
 pub fn decode_ascii_hex(data: &[u8]) -> Vec<u8> {
     let mut hex_digits = Vec::new();
     for &b in data {
         if b == b'>' {
             break;
         }
-        if b.is_ascii_whitespace() {
+        if is_pdf_ws(b) {
             continue;
         }
         if b.is_ascii_hexdigit() {
             hex_digits.push(b);
-        } else {
-            break;
         }
     }
     if hex_digits.len() % 2 == 1 {
@@ -176,16 +186,13 @@ pub fn decode_ascii_hex(data: &[u8]) -> Vec<u8> {
     out
 }
 
-/// ASCII85: handle 'z' and '~>' EOD, ignore whitespace.
+/// ASCII85: handle 'z' and '~' / '~>' EOD, ignore PDF whitespace (incl. NUL 0x00).
 pub fn decode_ascii85(data: &[u8]) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     let mut buffer: u32 = 0;
     let mut count = 0usize;
     let mut i = 0;
-    // Skip the PostScript "<~" opening delimiter. §7.4.3 only specifies the "~>" EOD, but
-    // producers following the PostScript convention emit the opener too, and '<' falls
-    // inside the valid '!'..'u' digit range so it would otherwise be decoded as data and
-    // shift every subsequent group.
+    // Skip the PostScript "<~" opening delimiter.
     if data.starts_with(b"<~") {
         i = 2;
     }
@@ -193,19 +200,18 @@ pub fn decode_ascii85(data: &[u8]) -> Result<Vec<u8>, String> {
         let b = data[i];
         i += 1;
         if b == b'~' {
-            if i < data.len() && data[i] == b'>' {
-                break;
-            }
-            continue;
+            // Treat '~' as immediate EOD (tolerating whitespace in `~ >` or lone `~`,
+            // matching pdf.js ascii_85_stream.js:46, 70).
+            break;
         }
         if b == b'z' {
-            if count != 0 {
-                return Err("z inside group".into());
+            if count == 0 {
+                out.extend_from_slice(&[0, 0, 0, 0]);
             }
-            out.extend_from_slice(&[0, 0, 0, 0]);
+            // Mid-group 'z' is ignored rather than failing the whole stream (matching pdf.js).
             continue;
         }
-        if b.is_ascii_whitespace() {
+        if is_pdf_ws(b) {
             continue;
         }
         if !(b'!'..=b'u').contains(&b) {
@@ -318,6 +324,24 @@ pub fn decode_flate(data: &[u8]) -> Option<Vec<u8>> {
     None
 }
 
+pub fn decode_brotli(data: &[u8]) -> Option<Vec<u8>> {
+    decode_brotli_limited(data, MAX_DECODED_BYTES)
+}
+
+/// Decompress a Brotli stream into a buffer bounded by `limit` bytes (preventing
+/// decompression bombs from untrusted PDFs). Preserves any decoded prefix on a
+/// truncated stream, matching `decode_flate`.
+fn decode_brotli_limited(data: &[u8], limit: u64) -> Option<Vec<u8>> {
+    use std::io::Read;
+    let mut out = Vec::new();
+    let res = brotli_decompressor::Decompressor::new(data, 4096).take(limit).read_to_end(&mut out);
+    match res {
+        Ok(_) => Some(out),
+        Err(_) if !out.is_empty() => Some(out),
+        Err(_) => None,
+    }
+}
+
 pub fn parse_ccitt_params(doc: &Document, dict_opt: Option<&Dictionary>) -> CcittParams {
     let mut p = CcittParams::default();
     if let Some(dict) = dict_opt {
@@ -329,6 +353,7 @@ pub fn parse_ccitt_params(doc: &Document, dict_opt: Option<&Dictionary>) -> Ccit
         }
         if let Some(v) = try_num(b"Columns").or_else(|| try_num(b"W")) {
             p.columns = v as u32;
+            p.columns_explicit = true;
         }
         if let Some(v) = try_num(b"Rows").or_else(|| try_num(b"H")) {
             p.rows = v as u32;
@@ -379,3 +404,5 @@ pub fn parse_ccitt_params(doc: &Document, dict_opt: Option<&Dictionary>) -> Ccit
 include!("filters_part1.rs");
 include!("filters_part2.rs");
 include!("filters_part3.rs");
+include!("filters_part4.rs");
+include!("filters_part5.rs");

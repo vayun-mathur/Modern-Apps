@@ -55,25 +55,19 @@ pub fn decode_ccitt(data: &[u8], w: u32, h: u32, params: &CcittParams) -> Option
         return None;
     }
 
+    if let Some(packed) = decode_ccitt_native(data, cols_us, rows_us, params) {
+        return Some(packed);
+    }
+
+    // Fallback to `fax` crate for standard G4/G3 streams without EncodedByteAlign
+    // if the native decoder could not decode any rows.
+    if params.encoded_byte_align || params.k > 0 {
+        return None;
+    }
+
     let black_is1 = params.black_is1;
-    // Byte value meaning WHITE in the sample polarity this function emits (see
-    // `fill_rows`): with the /BlackIs1 default of false a 1 bit is white, with
-    // /BlackIs1 true a 0 bit is.
-    //
-    // Rows the fax decoder never produced — a truncated or corrupt codestream, or a
-    // /Rows//Height taller than the data — keep this value. They used to keep 0, which
-    // under the DEFAULT parameters is BLACK, so the undecoded tail of a scan rendered
-    // as a solid black band across the page (and as alpha 0, i.e. the base image
-    // vanishing, when the stream was a soft mask). Neither `decode_ccitt`'s caller nor
-    // this function can tell those rows apart from decoded ones after the fact, so the
-    // background has to be right here. White is the background of every fax page.
     let white_byte: u8 = if black_is1 { 0x00 } else { 0xFF };
     let mut packed = vec![white_byte; row_bytes * rows_us];
-    // §7.4.6 Table 11 /BlackIs1: false (the default) means 0 bits are black, true means
-    // 1 bits are black. The filter's job is only to emit samples in that polarity; it is
-    // the COLOUR SPACE that then decides what a sample means on the page, so this must
-    // not also be folded into the image layer (`images.rs` reads sample 0 as black per
-    // §8.9.5.2 and does not re-apply the flag).
     let fill_rows = |lines: Vec<Vec<u32>>, packed: &mut Vec<u8>| {
         for (y, trans) in lines.into_iter().enumerate() {
             if y >= rows_us { break; }
@@ -81,12 +75,8 @@ pub fn decode_ccitt(data: &[u8], w: u32, h: u32, params: &CcittParams) -> Option
             for (cur_x, pel) in fax::decoder::pels(&trans, columns).enumerate() {
                 if cur_x >= cols_us { break; }
                 let is_black = matches!(pel, fax::Color::Black);
-                // Whether this pel's SAMPLE is a 1 bit, which /BlackIs1 selects.
                 let bit_is_one = if black_is1 { is_black } else { !is_black };
                 let mask = 1u8 << (7 - (cur_x % 8));
-                // Written rather than OR-ed: the row starts at `white_byte`, so a pel
-                // the decoder says is white must be able to CLEAR a bit as well as set
-                // one. Pels the decoder never reaches keep the white background.
                 let b = &mut packed[row_off + cur_x / 8];
                 if bit_is_one { *b |= mask; } else { *b &= !mask; }
             }
@@ -94,7 +84,6 @@ pub fn decode_ccitt(data: &[u8], w: u32, h: u32, params: &CcittParams) -> Option
     };
 
     if params.k < 0 {
-        // Group4
         let mut lines: Vec<Vec<u32>> = Vec::new();
         let res = fax::decoder::decode_g4(data.iter().copied(), columns, Some(rows), |trans| { lines.push(trans.to_vec()); });
         if res.is_none() && lines.is_empty() {
@@ -107,23 +96,7 @@ pub fn decode_ccitt(data: &[u8], w: u32, h: u32, params: &CcittParams) -> Option
         }
         fill_rows(lines, &mut packed);
         Some(packed)
-    } else if params.k > 0 {
-        // Mixed 1-D/2-D G3 (K>0): fax crate doesn't expose K switching natively —
-        // try G3 decode first (will get 1-D lines for K>0 mixed), then G4 fallback.
-        let mut lines: Vec<Vec<u32>> = Vec::new();
-        if fax::decoder::decode_g3(data.iter().copied(), |trans| { lines.push(trans.to_vec()); }).is_some() && !lines.is_empty() {
-            fill_rows(lines, &mut packed);
-            return Some(packed);
-        }
-        // Fallback to G4 attempt for mixed pages that lean G4
-        let mut lines2: Vec<Vec<u32>> = Vec::new();
-        if fax::decoder::decode_g4(data.iter().copied(), columns, Some(rows), |t| { lines2.push(t.to_vec()); }).is_some() && !lines2.is_empty() {
-            fill_rows(lines2, &mut packed);
-            return Some(packed);
-        }
-        None
     } else {
-        // Pure G3
         let mut lines: Vec<Vec<u32>> = Vec::new();
         let res = fax::decoder::decode_g3(data.iter().copied(), |trans| { lines.push(trans.to_vec()); });
         if res.is_none() && lines.is_empty() { return None; }
@@ -149,6 +122,10 @@ pub fn decode_stream_chain(mut data: Vec<u8>, specs: &[(FilterKind, Option<Dicti
                 {
                     let d = decode_flate(&data)?; data = d; }
                 data = apply_predictor(data, parms.as_ref(), doc);
+            }
+            FilterKind::Brotli => {
+                let d = decode_brotli(&data)?;
+                data = apply_predictor(d, parms.as_ref(), doc);
             }
             FilterKind::Lzw => {
                 let early = parms.as_ref().and_then(|d| {
@@ -196,19 +173,20 @@ fn apply_predictor(data: Vec<u8>, parms: Option<&Dictionary>, doc: &Document) ->
     if pred <= 1.0 {
         return data;
     }
-    let get = |key: &[u8], default: f64| -> f64 {
+    let get_opt = |key: &[u8]| -> Option<f64> {
         dict.get(key)
             .ok()
-            .and_then(num)
-            .or_else(|| dict.get(key).ok().and_then(|o| deref(doc, o).and_then(num)))
-            .unwrap_or(default)
+            .and_then(|o| deref(doc, o).and_then(num).or_else(|| num(o)))
     };
+    let get = |key: &[u8], default: f64| -> f64 { get_opt(key).unwrap_or(default) };
     // Clamp before any multiplication: `as usize` saturates a huge or negative float to
     // usize::MAX / 0, and `colors * bpc` / `bpp * cols` would then overflow (silently in
     // release, since overflow-checks are off).
     let cols = (get(b"Columns", 1.0).max(0.0) as usize).clamp(1, 1 << 24);
     let colors = (get(b"Colors", 1.0).max(0.0) as usize).clamp(1, 32);
-    let bpc = match get(b"BitsPerComponent", 8.0) as i64 {
+    // Support inline `/DP << /BPC ... >>` abbreviation alongside `/BitsPerComponent`.
+    let bpc_val = get_opt(b"BitsPerComponent").or_else(|| get_opt(b"BPC")).unwrap_or(8.0) as i64;
+    let bpc = match bpc_val {
         1 => 1,
         2 => 2,
         4 => 4,
@@ -251,11 +229,17 @@ fn apply_png_predictor(data: Vec<u8>, cols: usize, colors: usize, bpc: usize) ->
     // the data cannot be a row the data describes. Truncated final rows are still
     // zero-filled below, so this only bites when not even one row is present - a
     // case whose output is unusable regardless.
-    let row_bytes = cols
+    let true_row_bytes = cols
         .saturating_mul(colors)
         .saturating_mul(bpc)
-        .div_ceil(8)
-        .min(data.len());
+        .div_ceil(8);
+    // Allow zero-padding a truncated 1-row stream up to a 1 MiB row ceiling, while
+    // still capping hostile multi-megabyte declared rows against `data.len()` to prevent OOM.
+    let row_bytes = if true_row_bytes <= 1024 * 1024 {
+        true_row_bytes
+    } else {
+        true_row_bytes.min(data.len())
+    };
     if row_bytes == 0 {
         return data;
     }
@@ -307,12 +291,15 @@ fn apply_tiff_predictor2(mut data: Vec<u8>, cols: usize, colors: usize, bpc: usi
     // `cols * colors` whenever the two agree, and smaller only when the clamp above
     // took effect.
     let samples_per_row = cols.saturating_mul(colors).min(row_bytes * 8 / bpc);
-    let rows = data.len() / row_bytes;
+    // Include a truncated final row (`div_ceil`) and clamp its sample count to the
+    // bytes actually present, matching pdf.js `predictor_stream.js:60-64`.
+    let rows = data.len().div_ceil(row_bytes);
     match bpc {
         8 => {
             for r in 0..rows {
                 let base = r * row_bytes;
-                for i in colors..samples_per_row {
+                let avail = (data.len() - base).min(samples_per_row);
+                for i in colors..avail {
                     let prev = data[base + i - colors];
                     data[base + i] = data[base + i].wrapping_add(prev);
                 }
@@ -321,7 +308,8 @@ fn apply_tiff_predictor2(mut data: Vec<u8>, cols: usize, colors: usize, bpc: usi
         16 => {
             for r in 0..rows {
                 let base = r * row_bytes;
-                for i in colors..samples_per_row {
+                let avail = ((data.len() - base) / 2).min(samples_per_row);
+                for i in colors..avail {
                     let p = base + (i - colors) * 2;
                     let c = base + i * 2;
                     let prev = ((data[p] as u16) << 8) | data[p + 1] as u16;
@@ -336,15 +324,20 @@ fn apply_tiff_predictor2(mut data: Vec<u8>, cols: usize, colors: usize, bpc: usi
             let mask = ((1u32 << bpc) - 1) as u16;
             for r in 0..rows {
                 let base = r * row_bytes;
+                let avail_bytes = (data.len() - base).min(row_bytes);
+                let avail_samples = (avail_bytes * 8 / bpc).min(samples_per_row);
+                if avail_samples <= colors {
+                    continue;
+                }
                 // Unpack samples (MSB-first) for this row.
-                let mut samples = vec![0u16; samples_per_row];
+                let mut samples = vec![0u16; avail_samples];
                 for (s, slot) in samples.iter_mut().enumerate() {
                     let bit = s * bpc;
                     let byte = base + bit / 8;
                     let shift = 8 - bpc - (bit % 8);
                     *slot = ((data[byte] as u16) >> shift) & mask;
                 }
-                for i in colors..samples_per_row {
+                for i in colors..avail_samples {
                     samples[i] = samples[i].wrapping_add(samples[i - colors]) & mask;
                 }
                 for (s, val) in samples.iter().enumerate() {

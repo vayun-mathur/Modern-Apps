@@ -40,6 +40,54 @@ fn decrypt(cipher: &[u8], r0: u16, skip: usize) -> Vec<u8> {
     }
 }
 
+/// Unpack PFB (Printer Font Binary) 6-byte segment headers (`0x80 0x01` ASCII,
+/// `0x80 0x02` binary, `0x80 0x03` EOF) into a contiguous PFA/PFB-stripped byte
+/// stream. Non-PFB input is returned unchanged.
+pub(crate) fn strip_pfb_headers(data: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+    if data.len() < 6 || data[0] != 0x80 || !matches!(data[1], 1 | 2) {
+        return std::borrow::Cow::Borrowed(data);
+    }
+    let mut out = Vec::with_capacity(data.len());
+    let mut i = 0usize;
+    while i + 2 <= data.len() && data[i] == 0x80 {
+        let seg_type = data[i + 1];
+        if seg_type == 3 {
+            break; // EOF segment
+        }
+        if !matches!(seg_type, 1 | 2) || i + 6 > data.len() {
+            break;
+        }
+        let len = u32::from_le_bytes([data[i + 2], data[i + 3], data[i + 4], data[i + 5]]) as usize;
+        i += 6;
+        let end = i.saturating_add(len).min(data.len());
+        out.extend_from_slice(&data[i..end]);
+        i = end;
+    }
+    if out.is_empty() {
+        std::borrow::Cow::Borrowed(data)
+    } else {
+        std::borrow::Cow::Owned(out)
+    }
+}
+
+/// Strip PostScript `% ...` line comments from cleartext segments so commented
+/// `/Encoding` or `/FontMatrix` lines cannot confuse the scanner.
+fn strip_ps_comments(data: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(data.len());
+    let mut i = 0usize;
+    while i < data.len() {
+        if data[i] == b'%' {
+            while i < data.len() && data[i] != b'\n' && data[i] != b'\r' {
+                i += 1;
+            }
+        } else {
+            out.push(data[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
 /// Locate the `eexec` keyword and return the encrypted section as raw bytes,
 /// decoding it from ASCII-hex when the font stores that section as hex.
 fn extract_eexec(data: &[u8]) -> Option<Vec<u8>> {
@@ -50,9 +98,14 @@ fn extract_eexec(data: &[u8]) -> Option<Vec<u8>> {
         i += 1;
     }
     let section = &data[i..];
-    // Hex-encoded if the first bytes are all hex digits (and there's whitespace,
-    // which binary sections almost never begin with 4 hex + space patterns).
-    let is_hex = section.iter().take(4).all(|b| b.is_ascii_hexdigit());
+    // Hex-encoded if the first 4 non-whitespace bytes are all hex digits.
+    let first4: Vec<u8> = section
+        .iter()
+        .copied()
+        .filter(|b| !matches!(b, b' ' | b'\r' | b'\n' | b'\t'))
+        .take(4)
+        .collect();
+    let is_hex = first4.len() == 4 && first4.iter().all(|b| b.is_ascii_hexdigit());
     if is_hex {
         let mut bytes = Vec::new();
         let mut hi: Option<u8> = None;
@@ -125,8 +178,10 @@ fn read_int(data: &[u8], mut i: usize) -> Option<(i64, usize)> {
 }
 
 /// Parse the cleartext `/Encoding` array (`dup <code> /<name> put`) into
-/// code -> name. Recognizes the `StandardEncoding` shorthand.
+/// code -> name. Recognizes the `StandardEncoding` shorthand and strips `%` comments.
 fn parse_encoding(cleartext: &[u8]) -> HashMap<u32, String> {
+    let clean = strip_ps_comments(cleartext);
+    let cleartext = clean.as_slice();
     let mut enc = HashMap::new();
     if let Some(p) = find(cleartext, b"/Encoding") {
         let region = &cleartext[p..(p + 200).min(cleartext.len())];
@@ -137,11 +192,11 @@ fn parse_encoding(cleartext: &[u8]) -> HashMap<u32, String> {
             return enc;
         }
     }
-    // Scan `dup <code> /<name> put` entries.
+    // Scan `dup <code> /<name> put` entries with any whitespace after `dup`.
     let mut search = 0usize;
-    while let Some(dp) = find_from(cleartext, b"dup ", search) {
-        search = dp + 4;
-        let (code, mut j) = match read_int(cleartext, dp + 4) {
+    while let Some(dp) = find_token(cleartext, b"dup", search) {
+        search = dp + 3;
+        let (code, mut j) = match read_int(cleartext, dp + 3) {
             Some(v) => v,
             None => continue,
         };
@@ -166,6 +221,8 @@ fn parse_encoding(cleartext: &[u8]) -> HashMap<u32, String> {
 }
 
 fn parse_font_matrix(cleartext: &[u8]) -> [f64; 6] {
+    let clean = strip_ps_comments(cleartext);
+    let cleartext = clean.as_slice();
     let default = [0.001, 0.0, 0.0, 0.001, 0.0, 0.0];
     let p = match find(cleartext, b"/FontMatrix") {
         Some(p) => p,
@@ -224,13 +281,22 @@ fn read_rd_binary(data: &[u8], len_pos: usize) -> Option<(Vec<u8>, usize)> {
     Some((data[i..end].to_vec(), end))
 }
 
+/// Decrypt a Type 1 charstring according to `/lenIV`. Per Adobe Type 1 spec,
+/// `lenIV < 0` (typically `-1`, emitted by Ghostscript/LaTeX) means the
+/// charstring is already plaintext and must NOT be decrypted.
+fn decrypt_charstring(bytes: &[u8], len_iv: i64) -> Vec<u8> {
+    if len_iv < 0 {
+        bytes.to_vec()
+    } else {
+        decrypt(bytes, 4330, len_iv as usize)
+    }
+}
+
 /// Extract `lenIV`, the `/Subrs` array, and the `/CharStrings` dictionary from
 /// the decrypted eexec section, decrypting each charstring in place.
 fn parse_private(dec: &[u8]) -> (Vec<Vec<u8>>, HashMap<String, Vec<u8>>) {
-    let len_iv = find(dec, b"/lenIV")
-        .and_then(|p| read_int(dec, p + 6))
-        .map(|(v, _)| v.max(0) as usize)
-        .unwrap_or(4);
+    let len_iv: i64 =
+        find(dec, b"/lenIV").and_then(|p| read_int(dec, p + 6)).map(|(v, _)| v).unwrap_or(4);
 
     // --- Subrs: `dup <i> <len> RD <bytes> NP` ---
     // Both the declared count and each `dup` index come straight from the file and
@@ -246,18 +312,9 @@ fn parse_private(dec: &[u8]) -> (Vec<Vec<u8>>, HashMap<String, Vec<u8>>) {
         }
         let mut i = sp;
         let mut guard = 0;
-        // The Subrs array ends where CharStrings begins. Tested BEFORE the entry
-        // is stored, not after: a `dup <n> <len> RD` sequence occurring inside the
-        // CharStrings dict (or in a glyph's binary) was otherwise loaded as subr
-        // <n> — and could resize the subr table — before the loop noticed it had
-        // walked past the end. Hoisted out of the loop as well: re-scanning the
-        // whole decrypted font once per `dup` is quadratic, so a font with a few
-        // thousand subrs spends longer hunting for this marker than it does
-        // decrypting every charstring it has. Disabled entirely for the
-        // pathological layout where /Subrs follows /CharStrings.
         let subrs_end = charstrings_at.filter(|&cs| cs > sp);
-        while let Some(dp) = find_from(dec, b"dup ", i) {
-            i = dp + 4;
+        while let Some(dp) = find_token(dec, b"dup", i) {
+            i = dp + 3;
             guard += 1;
             if guard > 100_000 {
                 break;
@@ -267,7 +324,7 @@ fn parse_private(dec: &[u8]) -> (Vec<Vec<u8>>, HashMap<String, Vec<u8>>) {
                     break;
                 }
             }
-            let (idx, j) = match read_int(dec, dp + 4) {
+            let (idx, j) = match read_int(dec, dp + 3) {
                 Some(v) => v,
                 None => continue,
             };
@@ -280,7 +337,7 @@ fn parse_private(dec: &[u8]) -> (Vec<Vec<u8>>, HashMap<String, Vec<u8>>) {
                 if (idx as usize) >= subrs.len() {
                     subrs.resize(idx as usize + 1, Vec::new());
                 }
-                subrs[idx as usize] = decrypt(&bytes, 4330, len_iv);
+                subrs[idx as usize] = decrypt_charstring(&bytes, len_iv);
             }
         }
     }
@@ -290,9 +347,6 @@ fn parse_private(dec: &[u8]) -> (Vec<Vec<u8>>, HashMap<String, Vec<u8>>) {
     if let Some(cp) = charstrings_at {
         // Advance past the `begin` that opens the dict.
         let mut i = find_from(dec, b"begin", cp).map(|p| p + 5).unwrap_or(cp + 12);
-        // `end` closes the dict. Hoisted: this is a fixed position, and searching
-        // for it inside the loop makes a font whose CharStrings dict holds many
-        // non-`RD` names quadratic in the size of the decrypted font.
         let dict_end = find_token(dec, b"end", cp);
         let mut guard = 0;
         while i < dec.len() {
@@ -319,7 +373,7 @@ fn parse_private(dec: &[u8]) -> (Vec<Vec<u8>>, HashMap<String, Vec<u8>>) {
             };
             match read_rd_binary(dec, je) {
                 Some((bytes, next)) => {
-                    glyphs.insert(name, decrypt(&bytes, 4330, len_iv));
+                    glyphs.insert(name, decrypt_charstring(&bytes, len_iv));
                     i = next;
                 }
                 None => {
@@ -337,27 +391,35 @@ fn parse_private(dec: &[u8]) -> (Vec<Vec<u8>>, HashMap<String, Vec<u8>>) {
     (subrs, glyphs)
 }
 
+/// Hard cap on total charstring bytecode operations executed for a single glyph,
+/// preventing exponential $2^{30}$-step expansion via nested `callsubr`.
+const MAX_CHARSTRING_STEPS: u32 = 100_000;
+
 /// Interpret a decrypted Type 1 charstring into `out`, following `subrs` for
-/// callsubr and `glyphs`/`encoding` for seac accent composition.
-fn run_charstring(
+/// callsubr and `glyphs` for seac accent composition. Returns the `hsbw`/`sbw`
+/// horizontal advance width in font units, if present.
+pub(crate) fn run_charstring(
     cs: &[u8],
     subrs: &[Vec<u8>],
     glyphs: &HashMap<String, Vec<u8>>,
     out: &mut ContourBuilder,
-) {
+) -> Option<f64> {
     let mut st = Interp {
         stack: Vec::new(),
         ps_stack: Vec::new(),
         x: 0.0,
         y: 0.0,
         sbx: 0.0,
+        width: None,
         flex_pts: Vec::new(),
         in_flex: false,
         subrs,
         glyphs,
         depth: 0,
+        steps: 0,
     };
     st.exec(cs, out);
+    st.width
 }
 
 struct Interp<'a> {
@@ -366,12 +428,15 @@ struct Interp<'a> {
     x: f64,
     y: f64,
     sbx: f64,
+    width: Option<f64>,
     flex_pts: Vec<(f64, f64)>,
     in_flex: bool,
     subrs: &'a [Vec<u8>],
     glyphs: &'a HashMap<String, Vec<u8>>,
     depth: u32,
+    steps: u32,
 }
 
 include!("type1_part1.rs");
 include!("type1_part2.rs");
+include!("type1_part3.rs");

@@ -95,21 +95,32 @@ sealed interface PdfPrimitive {
          * unaffected; a `4 0 0 1 0 0 cm` stretch sends 4.0.
          */
         val hScale: Float = 1f,
+        /**
+         * Baseline direction in degrees, CCW from +x in y-up page space
+         * (wire v12). 0 for ordinary horizontal text; a page (or text
+         * matrix) rotated 90/180/270 carries that rotation here so the
+         * painter can rotate the glyph instead of painting it upright at
+         * a rotated origin.
+         */
+        val angleDegrees: Float = 0f,
     ) : PdfPrimitive
 
     /**
-     * A filled region made of one or more closed [contours]. Interior contours
-     * (glyph counters / holes) are cut out by the even-odd or nonzero winding
-     * rule when all contours are filled as a single path.
+     * A filled region made of one or more closed [contours] (wire v1..v13) or
+     * exact Bezier [pathOps] (wire v14, preferred when non-null/non-empty).
+     * Interior contours (glyph counters / holes) are cut out by the even-odd or
+     * nonzero winding rule when all contours/subpaths are filled as a single path.
      */
     data class FillPath(
         val color: Int,
         val evenOdd: Boolean,
         val contours: List<List<Offset>>,
         val blend: BlendMode = BlendMode.Normal,
+        /** Exact Bezier path operations in page space (wire v14). */
+        val pathOps: List<PathOp>? = null,
     ) : PdfPrimitive
 
-    /** A stroked polyline (one subpath). [dash] is empty for a solid line. */
+    /** A stroked polyline (one subpath) or true Bezier [pathOps] (wire v14). [dash] is empty for a solid line. */
     data class StrokePath(
         val color: Int,
         val width: Float,
@@ -120,6 +131,12 @@ sealed interface PdfPrimitive {
         val join: Int = 0,
         val miter: Float = 10f,
         val blend: BlendMode = BlendMode.Normal,
+        /** True when the PDF subpath was explicitly closed (`re`, `h`, `s`, `b`, `b*`, wire v13). */
+        val closed: Boolean = false,
+        /** True for a PDF `0 w` hairline stroke (1 device pixel regardless of zoom, wire v13). */
+        val hairline: Boolean = false,
+        /** Exact Bezier path operations in page space (wire v14); closure is via [PathOp.Close]. */
+        val pathOps: List<PathOp>? = null,
     ) : PdfPrimitive
 
     /**
@@ -212,17 +229,35 @@ sealed interface PdfPrimitive {
     data object SoftMaskContent : PdfPrimitive
 
     /**
-     * The /TR transfer function of the enclosing [SoftMaskPush] (wire tag 13), reduced to
-     * `gain * m + bias` over the mask value m in 0..1. [affine] is false when the transmitted
-     * 256-entry LUT is too far from a straight line for that form to represent it, in which
-     * case the mask is left untransformed — see [SafePdfParser] for why an affine fit is the
-     * only shape that can be applied to a Canvas layer.
+     * The /TR transfer function of the enclosing [SoftMaskPush] (wire tag 13).
+     * When [affine] is true, `gain * m + bias` fits the 256-entry LUT within 3/255
+     * and applies on the GPU via `ColorMatrixColorFilter`. When [affine] is false
+     * and [lut] is present, the renderer applies the exact 256-entry LUT over the
+     * bounded offscreen mask bitmap (`color` #7).
      */
     data class SoftMaskTransfer(
         val gain: Float,
         val bias: Float,
         val affine: Boolean,
-    ) : PdfPrimitive
+        val lut: ByteArray? = null,
+    ) : PdfPrimitive {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is SoftMaskTransfer) return false
+            return gain == other.gain &&
+                bias == other.bias &&
+                affine == other.affine &&
+                (lut == null && other.lut == null || lut != null && other.lut != null && lut.contentEquals(other.lut))
+        }
+
+        override fun hashCode(): Int {
+            var result = gain.hashCode()
+            result = 31 * result + bias.hashCode()
+            result = 31 * result + affine.hashCode()
+            result = 31 * result + (lut?.contentHashCode() ?: 0)
+            return result
+        }
+    }
 
     /** End a soft-masked region: composite the mask onto the content (v5). */
     data object SoftMaskPop : PdfPrimitive
@@ -249,6 +284,8 @@ data class SafePdfPage(
     val width: Float,
     val height: Float,
     val primitives: List<PdfPrimitive>,
+    /** True when a Rust primitive/operator cap cut this page short (wire v12). */
+    val truncated: Boolean = false,
 )
 
 /** An annotation on a page (from the native listing), in page space. */

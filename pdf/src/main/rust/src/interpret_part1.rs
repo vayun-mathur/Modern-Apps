@@ -43,12 +43,41 @@ pub(crate) fn interpret_page(doc: &Document, page_id: ObjectId) -> Result<PageDa
         false,
         Some([0.0, 0.0, width as f64, height as f64]),
     );
+    // Page-level `/Group << /S /Transparency /CS /DeviceGray >>` (§11.4.7):
+    // convert the page's blending color space output to Rec.601 luminance.
+    if let Ok(pdict) = doc.get_dictionary(page_id) {
+        if let Some(Object::Dictionary(gdict)) = pdict
+            .get(b"Group")
+            .ok()
+            .and_then(|o| deref(doc, o).or(Some(o)))
+        {
+            let s = gdict
+                .get(b"S")
+                .ok()
+                .and_then(|o| deref(doc, o).or(Some(o)))
+                .and_then(|o| o.as_name().ok());
+            if s == Some(b"Transparency") {
+                let cs_map = res
+                    .as_ref()
+                    .map(|r| colorspaces_from_resources(doc, r))
+                    .unwrap_or_default();
+                if group_cs_is_gray(doc, gdict, res.as_ref(), &cs_map) {
+                    desaturate_prims_rec601(&mut prims);
+                }
+            }
+        }
+    }
     render_annotations(doc, page_id, &base, &mut prims);
 
+    // A cap that cut this page must not pass silently: the wire carries the
+    // fact (v12) and the viewer shows a partially-rendered indicator instead
+    // of presenting a truncated tail as the whole page (doesntrenderfully).
+    let truncated = ops.len() > MAX_CONTENT_OPS || prims.len() >= MAX_PRIMITIVES;
     Ok(PageData {
         width,
         height,
         prims,
+        truncated,
     })
 }
 
@@ -82,6 +111,21 @@ pub(crate) fn interpret_content_seeded(
     text_only: bool,
     init_clip_bbox: Option<[f64; 4]>,
 ) {
+    interpret_content_with_font(doc, ops, resources, init, prims, depth, text_only, init_clip_bbox, None);
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn interpret_content_with_font(
+    doc: &Document,
+    ops: &[lopdf::content::Operation],
+    resources: Option<&lopdf::Dictionary>,
+    init: GraphicsState,
+    prims: &mut Vec<Prim>,
+    depth: u32,
+    text_only: bool,
+    init_clip_bbox: Option<[f64; 4]>,
+    inherited_font: Option<FontInfo>,
+) {
     // `mut` for the ExtGState `/Font` arm (§8.4.5 Table 58), which references a font
     // dictionary directly instead of through a resource name and so has to register it.
     let fonts = resources
@@ -111,6 +155,8 @@ pub(crate) fn interpret_content_seeded(
         text_matrix: IDENTITY,
         line_matrix: IDENTITY,
         subpaths: Vec::new(),
+        subpaths_user: Vec::new(),
+        subpath_closed_flags: Vec::new(),
         cur_user: (0.0, 0.0),
         start_user: (0.0, 0.0),
         subpath_closed: false,
@@ -118,7 +164,7 @@ pub(crate) fn interpret_content_seeded(
         oc_stack: Vec::new(),
         oc_overflow: 0,
         group_depth: 0,
-        pending_clip: None,
+        pending_clip_even_odd: None,
         mask_bracket: None,
         oc_cache: HashMap::new(),
         oc_config: None,
@@ -126,6 +172,9 @@ pub(crate) fn interpret_content_seeded(
         clip_depth: 0,
         clip_path_ops: Vec::new(),
         text_clip_used: false,
+        pending_text_clip_contours: Vec::new(),
+        text_clip_has_substitute: false,
+        inherited_font,
         fonts,
         xobjects,
         extgstates,
@@ -185,48 +234,68 @@ pub(crate) fn interpret_content_seeded(
         clip_bbox: Option<[f64; 4]>,
     }
 
-    struct PendingClip {
-        even_odd: bool,
-        polys: Vec<Vec<(f64,f64)>>,
-        path_ops: Vec<PathOp>,
-    }
-
-    // single ClipPush per W op preserving holes via full path_ops (fix high #7).
-    // Also intersects the new clip's device-space bbox into `clip_bbox` so that
-    // later `sh` operators know the current clip region even after `W n` commits.
-    //
-    // Deliberately NOT gated on optional-content visibility. §8.11.3.3 makes an
-    // OFF group's content undrawn, and §8.5.3 Table 60 lists the PAINTING
-    // operators; `W`/`W*` are clipping-path operators (§8.5.4) and `n` paints
-    // nothing, so a clip is a graphics-state change (§8.4.1 Table 52) and not a
-    // mark. A clip set inside BDC/EMC survives the EMC and bounds the VISIBLE
-    // content after it — exactly like the `q`, `cm`, `gs` and colour operators in
-    // the same hidden run, none of which are suppressed here either. Dropping it
-    // let that later content paint unclipped, which is the direction that puts ink
-    // where the file said there should be none.
     #[inline]
-    fn emit_one_clip(prims: &mut Vec<Prim>, pc: PendingClip, clip_depth: &mut usize, clip_bbox: &mut Option<[f64;4]>, text_only: bool) {
-        if text_only { return; }
-        if *clip_depth >= MAX_CLIP_DEPTH { return; }
-        if pc.polys.is_empty() && pc.path_ops.is_empty() { return; }
+    fn emit_one_clip(
+        prims: &mut Vec<Prim>,
+        even_odd: bool,
+        polys: &[Vec<(f64, f64)>],
+        path_ops: &[PathOp],
+        clip_depth: &mut usize,
+        clip_bbox: &mut Option<[f64; 4]>,
+        text_only: bool,
+    ) {
+        if text_only {
+            return;
+        }
+        if *clip_depth >= MAX_CLIP_DEPTH {
+            return;
+        }
         // Intersect the accumulated clip bbox with this clip's device bbox.
-        let mut nx0 = f64::INFINITY; let mut ny0 = f64::INFINITY;
-        let mut nx1 = f64::NEG_INFINITY; let mut ny1 = f64::NEG_INFINITY;
-        for poly in &pc.polys {
+        let mut nx0 = f64::INFINITY;
+        let mut ny0 = f64::INFINITY;
+        let mut nx1 = f64::NEG_INFINITY;
+        let mut ny1 = f64::NEG_INFINITY;
+        for poly in polys {
             for &(x, y) in poly {
-                nx0 = nx0.min(x); ny0 = ny0.min(y);
-                nx1 = nx1.max(x); ny1 = ny1.max(y);
+                nx0 = nx0.min(x);
+                ny0 = ny0.min(y);
+                nx1 = nx1.max(x);
+                ny1 = ny1.max(y);
             }
         }
-        if nx1 > nx0 && ny1 > ny0 {
-            *clip_bbox = Some(match *clip_bbox {
-                Some(cur) => [cur[0].max(nx0), cur[1].max(ny0), cur[2].min(nx1), cur[3].min(ny1)],
-                None => [nx0, ny0, nx1, ny1],
+        // §8.5.4: an empty `W n` clip or a zero-area degenerate clip (`m l W n`)
+        // intersects the clipping region to EMPTY (nothing paints inside it),
+        // rather than being silently dropped and leaving later marks unclipped.
+        if (polys.is_empty() && path_ops.is_empty()) || !(nx1 > nx0 && ny1 > ny0) {
+            *clip_bbox = Some([0.0, 0.0, 0.0, 0.0]);
+            prims.push(Prim::ClipPush {
+                even_odd,
+                pts: vec![(0.0, 0.0)],
+                path_ops: Some(vec![PathOp::Move(0.0, 0.0), PathOp::Close]),
             });
+            *clip_depth += 1;
+            return;
         }
-        let pts: Vec<(f32,f32)> = pc.polys.first().map(|p| p.iter().map(|&(x,y)| (x as f32, y as f32)).collect()).unwrap_or_default();
-        let po = if pc.path_ops.is_empty() { None } else { Some(pc.path_ops) };
-        prims.push(Prim::ClipPush { even_odd: pc.even_odd, pts, path_ops: po });
+        *clip_bbox = Some(match *clip_bbox {
+            Some(cur) => {
+                let ix0 = cur[0].max(nx0);
+                let iy0 = cur[1].max(ny0);
+                let ix1 = cur[2].min(nx1);
+                let iy1 = cur[3].min(ny1);
+                if ix1 > ix0 && iy1 > iy0 {
+                    [ix0, iy0, ix1, iy1]
+                } else {
+                    [0.0, 0.0, 0.0, 0.0]
+                }
+            }
+            None => [nx0, ny0, nx1, ny1],
+        });
+        let pts: Vec<(f32, f32)> = polys
+            .first()
+            .map(|p| p.iter().map(|&(x, y)| (x as f32, y as f32)).collect())
+            .unwrap_or_default();
+        let po = if path_ops.is_empty() { None } else { Some(path_ops.to_vec()) };
+        prims.push(Prim::ClipPush { even_odd, pts, path_ops: po });
         *clip_depth += 1;
     }
 
@@ -234,14 +303,19 @@ pub(crate) fn interpret_content_seeded(
     // Returns false when the cap refuses it.
     fn reopen_subpath(
         subpaths: &mut Vec<Vec<(f64, f64)>>,
+        subpaths_user: &mut Vec<Vec<(f64, f64)>>,
+        subpath_closed_flags: &mut Vec<bool>,
         clip_path_ops: &mut Vec<PathOp>,
-        at: (f64, f64),
+        at_dev: (f64, f64),
+        at_user: (f64, f64),
     ) -> bool {
         if subpaths.len() >= MAX_SUBPATHS {
             return false;
         }
-        subpaths.push(vec![at]);
-        clip_path_ops.push(PathOp::Move(at.0 as f32, at.1 as f32));
+        subpaths.push(vec![at_dev]);
+        subpaths_user.push(vec![at_user]);
+        subpath_closed_flags.push(false);
+        clip_path_ops.push(PathOp::Move(at_dev.0 as f32, at_dev.1 as f32));
         true
     }
 
@@ -266,6 +340,8 @@ struct SeededInterp {
     text_matrix: Mat,
     line_matrix: Mat,
     subpaths: Vec<Vec<(f64, f64)>>,
+    subpaths_user: Vec<Vec<(f64, f64)>>,
+    subpath_closed_flags: Vec<bool>,
     cur_user: (f64, f64),
     start_user: (f64, f64),
     subpath_closed: bool,
@@ -273,7 +349,7 @@ struct SeededInterp {
     oc_stack: Vec<bool>,
     oc_overflow: usize,
     group_depth: usize,
-    pending_clip: Option<PendingClip>,
+    pending_clip_even_odd: Option<bool>,
     mask_bracket: Option<MaskBracket>,
     oc_cache: HashMap<OcKey, bool>,
     oc_config: Option<OcConfig>,
@@ -281,6 +357,9 @@ struct SeededInterp {
     clip_depth: usize,
     clip_path_ops: Vec<PathOp>,
     text_clip_used: bool,
+    pending_text_clip_contours: Vec<Vec<(f32, f32)>>,
+    text_clip_has_substitute: bool,
+    inherited_font: Option<FontInfo>,
     fonts: HashMap<Vec<u8>, FontInfo>,
     xobjects: HashMap<Vec<u8>, ObjectId>,
     extgstates: HashMap<Vec<u8>, ObjectId>,

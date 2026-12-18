@@ -1,54 +1,269 @@
 impl SeededInterp {
+    fn show_text_run(
+        &mut self,
+        doc: &Document,
+        resources: Option<&lopdf::Dictionary>,
+        prims: &mut Vec<Prim>,
+        depth: u32,
+        text_only: bool,
+        bytes: &[u8],
+        oc_hidden: bool,
+        shown_mode: i64,
+    ) -> f64 {
+        let run_start = prims.len();
+        let adv = if let Some(ref fi) = self.inherited_font {
+            let mut single = HashMap::with_capacity(1);
+            single.insert(self.gs.font_key.clone(), fi.clone());
+            show_string_in(doc, prims, &self.gs, &single, &self.text_matrix, bytes, depth, resources)
+        } else {
+            show_string_in(doc, prims, &self.gs, &self.fonts, &self.text_matrix, bytes, depth, resources)
+        };
+
+        // Pattern fill / stroke on text (`cs /Pattern` + `scn /P1` + `Tj`/`TJ`, color #11).
+        if !text_only && !oc_hidden {
+            let do_fill_pat = (self.gs.fill_pattern.is_some() || self.gs.fill_pattern_obj.is_some())
+                && matches!(shown_mode, 0 | 2 | 4 | 6);
+            let do_stroke_pat = (self.gs.stroke_pattern.is_some() || self.gs.stroke_pattern_obj.is_some())
+                && matches!(shown_mode, 1 | 2 | 5 | 6);
+            if (do_fill_pat || do_stroke_pat) && run_start < prims.len() {
+                let emitted: Vec<Prim> = prims.drain(run_start..).collect();
+                for p in emitted {
+                    match p {
+                        Prim::Fill { contours, even_odd, .. } if do_fill_pat => {
+                            let polys: Vec<Vec<(f64, f64)>> = contours.into_iter().map(|c| c.into_iter().map(|(x, y)| (x as f64, y as f64)).collect()).collect();
+                            paint_pattern_fill_any(PatternFillAny {
+                                doc, pattern_id: self.gs.fill_pattern, pattern_obj: self.gs.fill_pattern_obj.as_ref(),
+                                polys: &polys, even_odd, pattern_base_ctm: &self.pattern_base_ctm,
+                                base_argb: self.gs.fill, alpha_fill: self.gs.alpha_fill as f32, blend: self.gs.blend_mode,
+                                cs_resources: &self.colorspaces, prims: &mut *prims, depth, clip_depth: self.clip_depth,
+                            });
+                        }
+                        Prim::FillPath { ops, even_odd, .. } if do_fill_pat => {
+                            let (polys, _) = flatten_path_ops_to_polys(&ops);
+                            paint_pattern_fill_any(PatternFillAny {
+                                doc, pattern_id: self.gs.fill_pattern, pattern_obj: self.gs.fill_pattern_obj.as_ref(),
+                                polys: &polys, even_odd, pattern_base_ctm: &self.pattern_base_ctm,
+                                base_argb: self.gs.fill, alpha_fill: self.gs.alpha_fill as f32, blend: self.gs.blend_mode,
+                                cs_resources: &self.colorspaces, prims: &mut *prims, depth, clip_depth: self.clip_depth,
+                            });
+                        }
+                        Prim::Stroke { pts, miter, .. } if do_stroke_pat => {
+                            let (_, closed) = decode_stroke_miter(miter);
+                            let sp: Vec<(f64, f64)> = pts.into_iter().map(|(x, y)| (x as f64, y as f64)).collect();
+                            paint_pattern_stroke(PatternStroke {
+                                doc, pattern_id: self.gs.stroke_pattern, pattern_obj: self.gs.stroke_pattern_obj.as_ref(),
+                                subpaths: std::slice::from_ref(&sp), subpaths_user: None, closed_flags: &[closed], gs: &self.gs,
+                                pattern_base_ctm: &self.pattern_base_ctm, cs_resources: &self.colorspaces, prims: &mut *prims, depth, clip_depth: self.clip_depth,
+                            });
+                        }
+                        Prim::StrokePath { ops, .. } if do_stroke_pat => {
+                            let (sps, closed) = flatten_path_ops_to_polys(&ops);
+                            paint_pattern_stroke(PatternStroke {
+                                doc, pattern_id: self.gs.stroke_pattern, pattern_obj: self.gs.stroke_pattern_obj.as_ref(),
+                                subpaths: &sps, subpaths_user: None, closed_flags: &closed, gs: &self.gs,
+                                pattern_base_ctm: &self.pattern_base_ctm, cs_resources: &self.colorspaces, prims: &mut *prims, depth, clip_depth: self.clip_depth,
+                            });
+                        }
+                        Prim::Text {
+                            x,
+                            y,
+                            size,
+                            argb,
+                            text,
+                            stroke_argb,
+                            stroke_width,
+                            advance,
+                            render_mode,
+                            blend,
+                            is_bold,
+                            is_italic,
+                            font_family,
+                            outline: false,
+                            h_scale,
+                            angle,
+                        } if do_fill_pat
+                            && matches!(render_mode, 0 | 2 | 4 | 6)
+                            && !text.trim().is_empty()
+                            && self.clip_depth < MAX_CLIP_DEPTH =>
+                        {
+                            // Substitute-face text with a fill pattern: clip to the
+                            // glyph's outline via a temporary TextClipApply, paint the
+                            // pattern across the glyph's bounding box, and pop.
+                            let pad = size.max(1.0) as f64 * 1.6;
+                            let adv_w = (advance.abs().max(size) as f64) * 1.5 + pad;
+                            let bx0 = x as f64 - pad;
+                            let by0 = y as f64 - pad;
+                            let bx1 = x as f64 + adv_w;
+                            let by1 = y as f64 + pad * 1.4;
+                            let box_poly = vec![(bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1)];
+                            prims.push(Prim::Text {
+                                x,
+                                y,
+                                size,
+                                argb: 0,
+                                text: text.clone(),
+                                stroke_argb: None,
+                                stroke_width: None,
+                                advance,
+                                render_mode: 7,
+                                blend: BlendMode::Normal,
+                                is_bold,
+                                is_italic,
+                                font_family,
+                                outline: false,
+                                h_scale,
+                                angle,
+                            });
+                            prims.push(Prim::TextClipApply);
+                            paint_pattern_fill_any(PatternFillAny {
+                                doc,
+                                pattern_id: self.gs.fill_pattern,
+                                pattern_obj: self.gs.fill_pattern_obj.as_ref(),
+                                polys: std::slice::from_ref(&box_poly),
+                                even_odd: false,
+                                pattern_base_ctm: &self.pattern_base_ctm,
+                                base_argb: self.gs.fill,
+                                alpha_fill: self.gs.alpha_fill as f32,
+                                blend: self.gs.blend_mode,
+                                cs_resources: &self.colorspaces,
+                                prims: &mut *prims,
+                                depth,
+                                clip_depth: self.clip_depth + 1,
+                            });
+                            prims.push(Prim::ClipPop);
+                            // Keep a non-painting Text record for search/selection.
+                            prims.push(Prim::Text {
+                                x,
+                                y,
+                                size,
+                                argb,
+                                text,
+                                stroke_argb,
+                                stroke_width,
+                                advance,
+                                render_mode,
+                                blend,
+                                is_bold,
+                                is_italic,
+                                font_family,
+                                outline: true,
+                                h_scale,
+                                angle,
+                            });
+                        }
+                        other => prims.push(other),
+                    }
+                }
+            }
+        }
+
+        // Real embedded outline text clipping for Tr 4..=7 (`interp` #6).
+        if shown_mode >= 4 && !text_only {
+            let active_fi = self
+                .inherited_font
+                .as_ref()
+                .or_else(|| self.fonts.get(&self.gs.font_key));
+            if let Some(contours) = active_fi.and_then(|fi| {
+                extract_embedded_text_clip_contours(fi, &self.gs, &self.text_matrix, bytes)
+            }) {
+                self.pending_text_clip_contours.extend(contours);
+                self.text_clip_used = true;
+                // Mark the substitute-path Text records as `outline: true` so Kotlin
+                // does not accumulate duplicate substitute outlines into `textClipPath`,
+                // while keeping the records for text selection/search.
+                for p in &mut prims[run_start..] {
+                    if let Prim::Text { outline, render_mode, .. } = p {
+                        if (4..=7).contains(render_mode) {
+                            *outline = true;
+                        }
+                    }
+                }
+            } else {
+                let latches = if let Some(ref fi) = self.inherited_font {
+                    fi.shows_any_glyph(bytes)
+                } else {
+                    latches_text_clip(shown_mode, &self.fonts, &self.gs.font_key, bytes)
+                };
+                if latches {
+                    self.text_clip_used = true;
+                    self.text_clip_has_substitute = true;
+                }
+            }
+        }
+
+        adv
+    }
+
     fn handle_text_ops(&mut self, op: &lopdf::content::Operation, o: &[Object], ctx: HandlerCtx<'_>) {
         let HandlerCtx { doc, resources, prims, depth, text_only } = ctx;
-        // Operand accessor (same as in `handle_state_ops`): `None` means "treat
-        // the operand as absent"; filters non-finite values.
         let numop = |o: &[Object], i: usize| -> Option<f64> {
             o.get(i)
                 .and_then(|x| deref(doc, x).and_then(num).or_else(|| num(x)))
                 .filter(|v| v.is_finite())
         };
+        let is_vertical = |s: &SeededInterp| {
+            s.inherited_font
+                .as_ref()
+                .or_else(|| s.fonts.get(&s.gs.font_key))
+                .map(|f| f.wmode == 1)
+                .unwrap_or(false)
+        };
         match op.operator.as_str() {
                 "BT" => {
-                    if let Some(pc) = self.pending_clip.take() {
-                        emit_one_clip(prims, pc, &mut self.clip_depth, &mut self.current_clip_bbox, text_only);
+                    // §8.5.4: `BT` must NOT flush `pending_clip_even_odd`.
+                    // Unclosed-`BT` text clip leak fix (`interp` #6): if a previous
+                    // `BT` accumulated substitute text-clip paths without a matching
+                    // `ET`, flush-and-pop so Kotlin's `textClipPath` resets cleanly.
+                    if self.text_clip_used && self.text_clip_has_substitute && !text_only {
+                        prims.push(Prim::TextClipApply);
+                        prims.push(Prim::ClipPop);
                     }
                     self.text_matrix = IDENTITY;
                     self.line_matrix = IDENTITY;
                     self.text_clip_used = false;
+                    self.pending_text_clip_contours.clear();
+                    self.text_clip_has_substitute = false;
                 }
                 "ET" => {
-                    // If the text object added glyphs to the clip (Tr 4-7), apply it.
-                    // Deliberately NOT gated on optional-content visibility: the
-                    // renderer accumulates glyph outlines as they are shown, so a
-                    // BDC/EMC that hides only the tail of the text object would
-                    // otherwise leave those outlines pending and fold them into the
-                    // NEXT text object's clip.
-                    //
-                    // Nor gated on MAX_PRIMITIVES, for exactly that reason. The
-                    // consumer resets its accumulated path ONLY in the TextClipApply
-                    // arm and accumulates by UNION, so dropping the marker does not
-                    // drop the clip — it hands this object's letterforms to the next
-                    // Tr 4-7 object, which then paints through both. The cap is
-                    // reachable and recoverable: a failed soft-mask expansion and the
-                    // per-glyph Type 3 bound both truncate `prims` back below it. One
-                    // prim past the cap is bounded by MAX_CONTENT_OPS, and the
-                    // matching `ClipPop` is emitted unconditionally at `Q` and at end
-                    // of stream, so the clip stack stays balanced.
-                    //
-                    // The marker is NOT harmless when nothing was accumulated: §9.4.3
-                    // intersects the shown glyphs' outlines with the current clip, so
-                    // an empty accumulation clips to EMPTY. That is why `text_clip_used`
-                    // must be latched if and only if a glyph was actually shown.
                     if self.text_clip_used && !text_only {
-                        prims.push(Prim::TextClipApply);
-                        self.clip_depth += 1;
+                        if !self.text_clip_has_substitute {
+                            let polys: Vec<Vec<(f64, f64)>> = self
+                                .pending_text_clip_contours
+                                .iter()
+                                .map(|c| c.iter().map(|&(x, y)| (x as f64, y as f64)).collect())
+                                .collect();
+                            let mut path_ops = Vec::new();
+                            for c in &self.pending_text_clip_contours {
+                                if c.len() >= 3 {
+                                    path_ops.push(PathOp::Move(c[0].0, c[0].1));
+                                    for &(x, y) in &c[1..] {
+                                        path_ops.push(PathOp::Line(x, y));
+                                    }
+                                    path_ops.push(PathOp::Close);
+                                }
+                            }
+                            emit_one_clip(
+                                prims,
+                                false,
+                                &polys,
+                                &path_ops,
+                                &mut self.clip_depth,
+                                &mut self.current_clip_bbox,
+                                text_only,
+                            );
+                        } else {
+                            prims.push(Prim::TextClipApply);
+                            self.clip_depth += 1;
+                        }
                     }
                     self.text_clip_used = false;
+                    self.pending_text_clip_contours.clear();
+                    self.text_clip_has_substitute = false;
                 }
                 "Tf" => {
                     if let Some(Object::Name(name)) = o.first() {
                         self.gs.font_key = name.clone();
+                        self.inherited_font = None;
                     }
                     if let Some(sz) = numop(o, 1) {
                         self.gs.font_size = sz;
@@ -81,7 +296,6 @@ impl SeededInterp {
                 }
                 "Tr" => {
                     if let Some(v) = numop(o, 0) {
-                        // §9.3.6 defines modes 0..7 only.
                         self.gs.render_mode = (v as i64).clamp(0, 7);
                     }
                 }
@@ -111,33 +325,18 @@ impl SeededInterp {
                 "Tj" => {
                     if let Some(Object::String(bytes, _)) = o.first() {
                         let sm_start = prims.len();
-                        // §8.11.2: content in a disabled optional-content group shall
-                        // not be drawn — text as much as paths. Render mode 3 is
-                        // precisely "neither fill nor stroke" (§9.3.6), so borrow it for
-                        // the duration of the show rather than discarding the glyphs:
-                        // the layer is hidden, not absent, and `search::build_index`
-                        // runs this same code, so dropping them would silently remove
-                        // the text from the search index too.
                         let oc_hidden = self.oc_stack.last().copied().unwrap_or(false);
                         let shown_mode = self.gs.render_mode;
                         if oc_hidden { self.gs.render_mode = hidden_render_mode(self.gs.render_mode); }
-                        let adv = show_string_in(doc, prims, &self.gs, &self.fonts, &self.text_matrix, bytes, depth, resources);
+                        let adv = self.show_text_run(doc, resources, prims, depth, text_only, bytes, oc_hidden, shown_mode);
                         self.gs.render_mode = shown_mode;
-                        if latches_text_clip(shown_mode, &self.fonts, &self.gs.font_key, bytes) { self.text_clip_used = true; }
-                        if self.fonts.get(&self.gs.font_key).map(|f| f.wmode == 1).unwrap_or(false) {
+                        if is_vertical(self) {
                             self.text_matrix = mat_mul(&translate(0.0, adv), &self.text_matrix);
                         } else {
                             self.text_matrix = mat_mul(&translate(adv, 0.0), &self.text_matrix);
                         }
-                        // Soft-mask must also cover invisible-clip modes 4-6, not only 0-2.
-                        // `!text_only` matches every other painting site: in the
-                        // search-index mode nothing here is consumed, and expanding the
-                        // mask group anyway re-interprets its content stream (rasterizing
-                        // any shading in it) and spends the shared [`MAX_PRIMITIVES`]
-                        // budget that `show_string`'s Text records are also drawn from —
-                        // so a mask-heavy document silently indexed less of its own text.
                         if !text_only && !oc_hidden && matches!(self.gs.render_mode, 0|1|2|4|5|6) {
-                            if let Some(m) = self.gs.soft_mask.clone() { wrap_with_soft_mask(SoftMaskWrap { prims: &mut *prims, start: sm_start, doc, resources, mask: &m, depth, bracket: &mut self.mask_bracket, masked_extent: self.current_clip_bbox }); }
+                            if let Some(m) = self.gs.soft_mask.clone() { wrap_with_soft_mask(SoftMaskWrap { prims: &mut *prims, start: sm_start, doc, resources, mask: &m, depth, bracket: &mut self.mask_bracket, masked_extent: self.current_clip_bbox, blend: self.gs.blend_mode }); }
                         }
                     }
                 }
@@ -145,21 +344,19 @@ impl SeededInterp {
                     self.line_matrix = mat_mul(&translate(0.0, -self.gs.leading), &self.line_matrix);
                     self.text_matrix = self.line_matrix;
                     if let Some(Object::String(bytes, _)) = o.first() {
-                        // P0 fix #24: soft-mask must apply to ' operator
                         let sm_start = prims.len();
                         let oc_hidden = self.oc_stack.last().copied().unwrap_or(false);
                         let shown_mode = self.gs.render_mode;
                         if oc_hidden { self.gs.render_mode = hidden_render_mode(self.gs.render_mode); }
-                        let adv = show_string_in(doc, prims, &self.gs, &self.fonts, &self.text_matrix, bytes, depth, resources);
+                        let adv = self.show_text_run(doc, resources, prims, depth, text_only, bytes, oc_hidden, shown_mode);
                         self.gs.render_mode = shown_mode;
-                        if latches_text_clip(shown_mode, &self.fonts, &self.gs.font_key, bytes) { self.text_clip_used = true; }
-                        if self.fonts.get(&self.gs.font_key).map(|f| f.wmode == 1).unwrap_or(false) {
+                        if is_vertical(self) {
                             self.text_matrix = mat_mul(&translate(0.0, adv), &self.text_matrix);
                         } else {
                             self.text_matrix = mat_mul(&translate(adv, 0.0), &self.text_matrix);
                         }
                         if !text_only && !oc_hidden && matches!(self.gs.render_mode, 0|1|2|4|5|6) {
-                            if let Some(m) = self.gs.soft_mask.clone() { wrap_with_soft_mask(SoftMaskWrap { prims: &mut *prims, start: sm_start, doc, resources, mask: &m, depth, bracket: &mut self.mask_bracket, masked_extent: self.current_clip_bbox }); }
+                            if let Some(m) = self.gs.soft_mask.clone() { wrap_with_soft_mask(SoftMaskWrap { prims: &mut *prims, start: sm_start, doc, resources, mask: &m, depth, bracket: &mut self.mask_bracket, masked_extent: self.current_clip_bbox, blend: self.gs.blend_mode }); }
                         }
                     }
                 }
@@ -169,21 +366,19 @@ impl SeededInterp {
                     self.line_matrix = mat_mul(&translate(0.0, -self.gs.leading), &self.line_matrix);
                     self.text_matrix = self.line_matrix;
                     if let Some(Object::String(bytes, _)) = o.get(2) {
-                        // P0 fix #24: soft-mask must apply to " operator
                         let sm_start = prims.len();
                         let oc_hidden = self.oc_stack.last().copied().unwrap_or(false);
                         let shown_mode = self.gs.render_mode;
                         if oc_hidden { self.gs.render_mode = hidden_render_mode(self.gs.render_mode); }
-                        let adv = show_string_in(doc, prims, &self.gs, &self.fonts, &self.text_matrix, bytes, depth, resources);
+                        let adv = self.show_text_run(doc, resources, prims, depth, text_only, bytes, oc_hidden, shown_mode);
                         self.gs.render_mode = shown_mode;
-                        if latches_text_clip(shown_mode, &self.fonts, &self.gs.font_key, bytes) { self.text_clip_used = true; }
-                        if self.fonts.get(&self.gs.font_key).map(|f| f.wmode == 1).unwrap_or(false) {
+                        if is_vertical(self) {
                             self.text_matrix = mat_mul(&translate(0.0, adv), &self.text_matrix);
                         } else {
                             self.text_matrix = mat_mul(&translate(adv, 0.0), &self.text_matrix);
                         }
                         if !text_only && !oc_hidden && matches!(self.gs.render_mode, 0|1|2|4|5|6) {
-                            if let Some(m) = self.gs.soft_mask.clone() { wrap_with_soft_mask(SoftMaskWrap { prims: &mut *prims, start: sm_start, doc, resources, mask: &m, depth, bracket: &mut self.mask_bracket, masked_extent: self.current_clip_bbox }); }
+                            if let Some(m) = self.gs.soft_mask.clone() { wrap_with_soft_mask(SoftMaskWrap { prims: &mut *prims, start: sm_start, doc, resources, mask: &m, depth, bracket: &mut self.mask_bracket, masked_extent: self.current_clip_bbox, blend: self.gs.blend_mode }); }
                         }
                     }
                 }
@@ -196,26 +391,16 @@ impl SeededInterp {
                         for el in arr {
                             match el {
                                 Object::String(bytes, _) => {
-                                    // §9.4.3: the clip accumulates the outlines of the
-                                    // glyphs SHOWN. Latching outside this destructure
-                                    // made `7 Tr [] TJ` — and any TJ whose operand is
-                                    // not an array — claim a clip built from no glyphs
-                                    // at all, which `ET` then applies.
-                                    let adv = show_string_in(doc, prims, &self.gs, &self.fonts, &self.text_matrix, bytes, depth, resources);
-                                    if latches_text_clip(shown_mode, &self.fonts, &self.gs.font_key, bytes) { self.text_clip_used = true; }
-                                    if self.fonts.get(&self.gs.font_key).map(|f| f.wmode == 1).unwrap_or(false) {
-                            self.text_matrix = mat_mul(&translate(0.0, adv), &self.text_matrix);
-                        } else {
-                            self.text_matrix = mat_mul(&translate(adv, 0.0), &self.text_matrix);
-                        }
+                                    let adv = self.show_text_run(doc, resources, prims, depth, text_only, bytes, oc_hidden, shown_mode);
+                                    if is_vertical(self) {
+                                        self.text_matrix = mat_mul(&translate(0.0, adv), &self.text_matrix);
+                                    } else {
+                                        self.text_matrix = mat_mul(&translate(adv, 0.0), &self.text_matrix);
+                                    }
                                 }
                                 Object::Integer(_) | Object::Real(_) => {
-                                    // A non-finite adjustment poisons the text matrix and
-                                    // with it every glyph origin after it; treat it as no
-                                    // adjustment (§7.3.3, see `numop`).
                                     let n = num(el).filter(|v| v.is_finite()).unwrap_or(0.0);
-                                    // TJ adjustment applies along the writing axis.
-                                    if self.fonts.get(&self.gs.font_key).map(|f| f.wmode == 1).unwrap_or(false) {
+                                    if is_vertical(self) {
                                         let ty = -n / 1000.0 * self.gs.font_size;
                                         self.text_matrix = mat_mul(&translate(0.0, ty), &self.text_matrix);
                                     } else {
@@ -229,11 +414,9 @@ impl SeededInterp {
                     }
                     if oc_hidden { self.gs.render_mode = shown_mode; }
                     if !text_only && !oc_hidden && matches!(self.gs.render_mode, 0|1|2|4|5|6) {
-                        if let Some(m) = self.gs.soft_mask.clone() { wrap_with_soft_mask(SoftMaskWrap { prims: &mut *prims, start: sm_start, doc, resources, mask: &m, depth, bracket: &mut self.mask_bracket, masked_extent: self.current_clip_bbox }); }
+                        if let Some(m) = self.gs.soft_mask.clone() { wrap_with_soft_mask(SoftMaskWrap { prims: &mut *prims, start: sm_start, doc, resources, mask: &m, depth, bracket: &mut self.mask_bracket, masked_extent: self.current_clip_bbox, blend: self.gs.blend_mode }); }
                     }
                 }
-                // Explicit no-ops (documented): rendering intent, and compatibility
-                // sections have no effect on our flat-primitive output.
                 "ri" | "BX" | "EX" | "EI" => {}
                 _ => {}
         }
@@ -293,45 +476,6 @@ pub(crate) fn uncolored_pattern_argb(
     }
 }
 
-/// Paint a pattern fill within the region described by `polys` (device space).
-/// Handles PatternType 2 (shading) and PatternType 1 (tiling), bounded by
-/// [`MAX_PATTERN_RECURSION`] and a per-pattern tile cap.
-/// Build stroke-outline quadrilaterals (device space) for a set of polyline
-/// subpaths, offsetting each segment by `hw` (half the device line width) on
-/// both sides, plus a small square at every vertex so joints/caps don't leave
-/// gaps. Each quad is painted independently so the segments union correctly.
-fn stroke_outline_quads(subpaths: &[Vec<(f64, f64)>], hw: f64) -> Vec<Vec<(f64, f64)>> {
-    let mut quads: Vec<Vec<(f64, f64)>> = Vec::new();
-    for sp in subpaths {
-        if sp.len() < 2 { continue; }
-        for w in sp.windows(2) {
-            let (x0, y0) = w[0];
-            let (x1, y1) = w[1];
-            let dx = x1 - x0;
-            let dy = y1 - y0;
-            let len = (dx*dx + dy*dy).sqrt();
-            if len < 1e-9 { continue; }
-            let nx = -dy / len * hw;
-            let ny = dx / len * hw;
-            quads.push(vec![
-                (x0 + nx, y0 + ny),
-                (x1 + nx, y1 + ny),
-                (x1 - nx, y1 - ny),
-                (x0 - nx, y0 - ny),
-            ]);
-        }
-        for &(x, y) in sp.iter() {
-            quads.push(vec![
-                (x - hw, y - hw),
-                (x + hw, y - hw),
-                (x + hw, y + hw),
-                (x - hw, y + hw),
-            ]);
-        }
-    }
-    quads
-}
-
 /// Identity of a soft mask, used to decide whether an already-emitted bracket
 /// can absorb another painting operation.
 ///
@@ -346,4 +490,5 @@ pub(crate) struct MaskKey {
     ctm: [u64; 6],
     backdrop: Option<Vec<u64>>,
     tr: Option<[u8; 256]>,
+    blend: BlendMode,
 }

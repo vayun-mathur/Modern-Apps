@@ -100,9 +100,24 @@ class SafePdfImagesZeroCopyTest {
         assertEquals(viaArray.width, viaBuffer.width)
         assertEquals(pixels(viaArray), pixels(viaBuffer))
 
-        // Same declared dimensions as a 20 MP photo: the JPEG arm subsamples
-        // by sampleSizeFor instead of decoding full size, on both entry points.
-        val sampled = assertNotNull(SafePdfImages.decodeBitmap(5184, 3888, 1, ByteBuffer.wrap(jpeg)))
-        assertTrue(sampled.width < 8, "expected subsampled JPEG, got ${sampled.width}x${sampled.height}")
+        // SOF probing uses the codestream's real dimensions rather than trusting
+        // inflated PDF /Width & /Height, so an 8x8 JPEG is not needlessly blurred.
+        val unshrunk = assertNotNull(SafePdfImages.decodeBitmap(5184, 3888, 1, ByteBuffer.wrap(jpeg)))
+        assertEquals(8, unshrunk.width)
+        assertEquals(8, unshrunk.height)
+
+        // A real >16 MP JPEG (4100x4100 > MAX_IMAGE_PIXELS) must be subsampled by
+        // sampleSizeFor via SOF bounds even if the PDF dictionary under-reports (8, 8).
+        val bigSrc = Bitmap.createBitmap(4100, 4100, Bitmap.Config.RGB_565)
+        val bigOut = ByteArrayOutputStream()
+        assertTrue(bigSrc.compress(Bitmap.CompressFormat.JPEG, 10, bigOut))
+        bigSrc.recycle()
+        val bigJpeg = bigOut.toByteArray()
+
+        val sampled = assertNotNull(SafePdfImages.decodeBitmap(4100, 4100, 1, ByteBuffer.wrap(bigJpeg)))
+        assertTrue(sampled.width < 4100, "expected subsampled JPEG, got ${sampled.width}x${sampled.height}")
+        val sampledForgedDict = assertNotNull(SafePdfImages.decodeBitmap(8, 8, 1, ByteBuffer.wrap(bigJpeg)))
+        assertEquals(sampled.width, sampledForgedDict.width)
+        assertEquals(sampled.height, sampledForgedDict.height)
     }
 }
