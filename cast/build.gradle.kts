@@ -1,5 +1,6 @@
 plugins {
     id("common-conventions-app")
+    id("common-conventions-tv")
     id("common-conventions-preview-metadata")
 }
 
@@ -51,6 +52,12 @@ rustNativeTests {
             "com.vayunmathur.cast.platform.mirror.EncoderBackedTest",
             "com.vayunmathur.cast.service.ContentCastIntegrationTest",
             "com.vayunmathur.cast.service.ContentStartedTest",
+            "com.vayunmathur.cast.ReceiverShellTest",
+            "com.vayunmathur.cast.ServiceNotificationsTest",
+            "com.vayunmathur.cast.platform.ContentSessionSuccessTest",
+            "com.vayunmathur.cast.platform.ControlChannelDeepTest",
+            "com.vayunmathur.cast.platform.FullSessionTest",
+            "com.vayunmathur.cast.service.ServiceCollectTest",
         )
     )
     // Shared-JVM polluters keep forkEvery = 1 in the same companion task:
@@ -72,6 +79,14 @@ rustNativeTests {
             "com.vayunmathur.cast.data.CastPrefsEmptyTest",
             "com.vayunmathur.cast.data.CastPrefsTest",
             "com.vayunmathur.cast.ui.CastComposeTest",
+            "com.vayunmathur.cast.platform.AuthenticateDeepTest",
+            "com.vayunmathur.cast.platform.AuthenticateTest",
+            "com.vayunmathur.cast.platform.DeepAuditHardeningTest",
+            "com.vayunmathur.cast.platform.FinalSmallTest",
+            "com.vayunmathur.cast.platform.PlatformTvTest",
+            "com.vayunmathur.cast.platform.ServeContentDeepTest",
+            "com.vayunmathur.cast.platform.StartStreamingDeepTest",
+            "com.vayunmathur.cast.platform.StreamingPumpDeepTest",
         )
     )
 }
@@ -86,11 +101,11 @@ dependencies {
     // The IPC contract, shared with every app that streams its content through here. Depended on
     // rather than duplicated, which is the one thing FamilyLocationProtocol gets wrong.
     implementation(project(":sdk:cast"))
-    // Android XR: same APK runs flat on phone/watch and as a spatial panel
-    // on headsets; SpatialAppHost decides at runtime (Wave 0 spike).
-    implementation(project(":library:xr"))
-    // Test-only: the fake TV in unit tests holds a real PQC identity to seal against.
-    testImplementation(project(":library:e2ee-p2p"))
+    // Shared E2EE PQC identity and session sealing (used by the TV receiver and tests).
+    implementation(project(":library:e2ee-p2p"))
+    // TV receiver design system and media player (used when running on Android TV / Google TV).
+    implementation(project(":library:tv"))
+    implementation(libs.androidx.media3.exoplayer)
     // Test-only: lets Robolectric load the remote-display provider against the stub surface.
     testImplementation(project(":library:aosp-stubs"))
 }

@@ -3,6 +3,7 @@ package com.vayunmathur.cast
 import android.app.Application
 import android.content.ComponentName
 import android.content.pm.PackageManager
+import com.vayunmathur.cast.platform.FormFactor
 import com.vayunmathur.library.log.Log
 
 /**
@@ -20,7 +21,7 @@ import com.vayunmathur.library.log.Log
 class CastApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        if (!isSystemCastProvider()) return
+        if (FormFactor.isTv(this) || !isSystemCastProvider()) return
         val alias = ComponentName(this, LAUNCHER_ALIAS)
         // Idempotent: only the first launch on MAOS actually flips it; the setting then persists.
         if (packageManager.getComponentEnabledSetting(alias) ==

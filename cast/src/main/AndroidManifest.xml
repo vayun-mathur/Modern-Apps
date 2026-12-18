@@ -18,6 +18,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- AudioRecord needs this even for playback capture, where no microphone is involved: the
          permission gates the API, not the source. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -70,6 +71,8 @@
         android:name="android.permission.ADD_TRUSTED_DISPLAY"
         tools:ignore="ProtectedPermissions" />
 
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
     <permission
@@ -81,6 +84,7 @@
     <application
         android:name=".CastApplication"
         android:allowBackup="false"
+        android:banner="@drawable/banner"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -111,13 +115,23 @@
              an ordinary install it stays enabled and the icon shows. -->
         <activity-alias
             android:name=".LauncherAlias"
+            android:banner="@drawable/banner"
             android:exported="true"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <activity
+            android:name=".platform.MirrorActivity"
+            android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.General" />
 
         <activity
             android:name=".platform.mirror.MirrorConsentActivity"
@@ -152,6 +166,11 @@
             android:name=".service.CastService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection|mediaPlayback" />
+
+        <service
+            android:name=".service.ReceiverService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <!-- Bound by system_server's RemoteDisplayProviderWatcher, which is what puts this app's
              receivers in Settings' Cast page. BIND_REMOTE_DISPLAY is required by the watcher, not

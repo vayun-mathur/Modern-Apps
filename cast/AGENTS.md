@@ -5,13 +5,14 @@
 _Install: ./install cast (dev by default)._
 - Gradle: :cast / dir: cast/
 - Package roots present: ui, data, domain, platform, network, intents, service
-- Entry files: CastApplication.kt, MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:aosp-stubs, :cast:protocol, :sdk:cast, :library:xr
+- TV banner: `android:banner="@drawable/banner"` on the application and on `.LauncherAlias` (Modern-Apps banner family PNGs in `drawable-xhdpi`/`drawable-xxhdpi`: shared #17191F background, purple accent chip with the `cast` launcher-icon symbol, white "MA Cast" wordmark).
+- Entry files: CastApplication.kt, MainActivity.kt (`FormFactor.isTv` routes phones to `Navigation` and TVs to `ui/TvNavigation`), Route.kt, Navigation.kt
+- Deps: :library:aosp-stubs, :cast:protocol, :sdk:cast, :library:e2ee-p2p, :library:tv, androidx.media3.exoplayer
 - Metadata: metadata_data/cast.md (present)
 - Rust: no / screenshotTest: yes
 
 ## Overview
-**Purpose:** Phone-side sender for offline screen mirroring + media handoff to the `cast/tv` receiver over your own Wi-Fi — E2EE session with pairing-code-bound handshake, no internet. Sibling `:cast:protocol` owns the wire; `:sdk:cast` is the third-party handoff API.
+**Purpose:** Single app for offline screen mirroring and media handoff over your own Wi-Fi — runs as the sender on phones (`-PformFactor=phone`) and as the receiver on Android TV / Google TV (`-PformFactor=tv`), with an E2EE session and pairing-code-bound handshake and no internet. Sibling `:cast:protocol` owns the wire; `:sdk:cast` is the third-party handoff API.
 **Key features:**
 - Mirroring pipeline: screen capture → video/audio encoders (`platform/mirror/`) → RTP sender → TV; codec negotiated from the receiver's advertised capabilities (preference AV1, then H.265, then H.264 as the last-resort fallback for a TV with no AV1/H.265 decoder) so the phone sends full resolution; a receiver that advertises no video codec is refused by name, never assumed to decode H.264
 - Content casting (`CastContentSession`, `MediaProxyServer`) so other apps hand media off through `:sdk:cast`
@@ -19,8 +20,8 @@ _Install: ./install cast (dev by default)._
 **Architecture / data-flow:** `Navigation.kt` starts on `Route.Loading` (`CastLoadingScreen`) via `rememberLoadingNavBackStack` until `CastViewModel.hasLoaded` flips true as soon as initial session state hydrates or `startScan()` begins, then resolves in place to `Route.Cast` with `isScanning = true` (`AppScaffold(isRefreshing = true)` and scanning state while mDNS discovery runs); `ui/` picker/status → `platform/CastViewModel` (+ `CastUiContract`) + `platform/CastController` → `platform/MirrorClient`/`CastConnection` over `network/` UDP + control sockets, framed by `:cast:protocol` (`StreamingSession`, `Pairing`); `service/CastService` + `ContentCastService` own the session lifetime.
 **Entry points + reading order:** `Route` (`Loading` / `Cast`) → `MainActivity.kt` → `Navigation.kt` → `platform/CastController.kt` → `platform/mirror/MirrorEngine.kt` → `network/ControlSocket.kt`.
 
-## Android XR (same APK on headsets)
-The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the cast sender UI renders in a spatial panel; everywhere else it renders directly, unchanged.
+## Phone and TV form factors
+`platform/FormFactor.isTv` routes `MainActivity` at runtime: phones run the sender (`Navigation` / `CastViewModel` / `CastService`), and Android TV / Google TV devices run the receiver (`ui/TvNavigation` / `ReceiverController` / `service/ReceiverService` / `platform/MirrorActivity`) with `CastTvTheme` and `edgeToEdge = false`. `CastApplication` only hides `.LauncherAlias` on MAOS phones (never on TV). No spatial/XR build.
 
 **Gotchas:**
 - Encoder support varies by device (`mirror/EncoderSupport`) — capability checks before assuming codecs
@@ -90,6 +91,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/cast/ui/CastMirrorStatusCard.kt
 - com/vayunmathur/cast/ui/CastPairCodeCard.kt
 - com/vayunmathur/cast/ui/CastPairDialog.kt
+### TV receiver (platform/ + service/ + ui/)
+- com/vayunmathur/cast/platform/FormFactor.kt — phone vs TV detection
+- com/vayunmathur/cast/service/ReceiverService.kt — foreground receiver service
+- com/vayunmathur/cast/platform/ReceiverController.kt, ReceiverUiContract.kt, ReceiverRoute.kt, ReceiverAdvertiser.kt, ReceiverPairing.kt, ReceiverContentSession.kt, ReceiverMediaLoop.kt, ControlChannel.kt, MediaReceiver.kt, MirrorActivity.kt, VideoDecoder.kt, AudioPlayer.kt, ContentPlayer.kt, ArtworkFetcher.kt, PairingStore.kt, PanelModes.kt, NetworkLabel.kt
+- com/vayunmathur/cast/ui/TvNavigation.kt, ReceiverContent.kt, ReadyScreen.kt, PairingScreen.kt, NowPlaying.kt, TransportOverlay.kt, Lyrics.kt, PlaybackClock.kt, Theme.kt
 
 ## Verify (this module only)
 ```
