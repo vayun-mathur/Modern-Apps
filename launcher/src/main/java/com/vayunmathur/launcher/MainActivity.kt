@@ -33,7 +33,6 @@ import com.vayunmathur.launcher.ui.TvRoute
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.AppMessages
-import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.library.util.NavBackStack
 
 /**
@@ -126,14 +125,7 @@ class MainActivity : MaActivity(), ActivityBridge {
         if (tvMode) {
             TvNavigation(tvViewModel) { tvBackStack = it }
         } else {
-            // XR: spatial panel on headsets, direct render everywhere else.
-            // Only the phone branch is wrapped; the watch forward above and
-            // the TV branch are untouched. On XR there is no third-party
-            // HOME election, so this is the phone launcher UI as a spatial
-            // panel, not a headset home screen.
-            SpatialAppHost {
-                Navigation(viewModel, this) { backStack = it }
-            }
+            Navigation(viewModel, this) { backStack = it }
         }
     }
 

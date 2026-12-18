@@ -6,7 +6,7 @@ _Install: ./install screentime (dev by default)._
 - Gradle: :screentime / dir: screentime/
 - Package roots present: ui, data, domain, platform, widget, intents
 - Entry files: ScreenTimeApplication.kt + MainActivity.kt + Route.kt + Navigation.kt (single host; FrictionActivity stays a system-triggered activity)
-- Deps: :library:room, :library:widgets, :library:xr
+- Deps: :library:room, :library:widgets
 - Metadata: metadata_data/screentime.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -14,15 +14,6 @@ _Install: ./install screentime (dev by default)._
 **Purpose:** On-device screen-time dashboard — per-app usage, app timers + instant pauses, Wind Down (grayscale + DND), friction nudges, Glance widget. Sibling of `parentalcontrols/` (self-control vs supervised control). No account, nothing uploaded.
 **Key features:** `platform/UsageHistory` + `domain/HourBuckets` feed dashboard/charts; `AppTimers`/`Suspender`/`Coordinator` enforce limits; `WindDownApplier` + `WindowScheduler` run bedtime; widget mirrors the dashboard. Assistant read via `intents/GetUsageIntent` (`screentime_get_usage`): aggregates only — today's total + top 5 apps with durations, built by `domain/ScreentimeUsageSummary` from `UsageHistory` per-package totals; no per-event data crosses, and missing usage access returns a typed empty summary.
 **Entry points:** `ScreenTimeApplication.kt` (hides the `.LauncherAlias` launcher entry on MAOS, Cast-style) → `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/ScreenTimeLoadingScreen.kt` until `ScreenTimeViewModel.hasLoaded` emits, then `Route.Dashboard`; plus `Limits` (MAOS-only third bottom-bar tab), `AppDetails(packageName)/AppTimerPickerDialog(packageName)/WindDown`) → `ui/DashboardScreen.kt` → `platform/ScreenTimeViewModel.kt` → `platform/Coordinator.kt` → `data/Rules.kt`.
-
-## Android XR (same APK on headsets)
-The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the screen-time UI renders in a spatial panel; everywhere else it renders directly, unchanged. `FrictionActivity` stays a separate system-triggered activity and is not wrapped.
-
-**MAOS vs elsewhere:** The launcher entry is an `activity-alias` (`.LauncherAlias`); `ScreenTimeApplication` disables it at runtime when `EnforcementSupport.limitsSupported` (the wellbeing `SUSPEND_APPS` + `OBSERVE_APP_USAGE` grants, only ever held on MAOS) — the same signal Cast uses — so on MAOS there is no launcher icon and the OS surfaces the app, while ordinary installs keep the icon and open normally, byte-identical APK. The dashboard reads public `UsageStatsManager` APIs: `UsageAccess.ensure` cannot self-grant without the `SYSTEM_WELLBEING` role, so elsewhere it reports denied and the dashboard prompts the user to grant Usage Access in Settings, after which charts and lists work. The **Limits tab** (third bottom-bar item: Week/Day/Limits) exists only where `limitsSupported`: it sets a daily timer per app from one list, and reaching it pauses the app immediately via the usage observer + suspender. Wind Down's **Custom** section starts a one-off manual wind-down (30/60/120 min, end instant in `ScreenTimePrefs`, boundary alarm in `WindowScheduler`) applying the configured effects, including system grayscale where `grayscaleSupported` (`WRITE_SECURE_SETTINGS` via the role, declared in the manifest). Enforcement degrades gracefully (logged no-ops, never crashes): app suspension (`Suspender`), timer observers (`AppTimers`) and Wind Down grayscale (`WindDownApplier`) need the role/hidden APIs and stay inert; Wind Down DND still works once the user grants notification-policy access.
-
-**Gotchas:**
-- Usage access is a special grant — behavior without it is an empty dashboard, not an error; handle gracefully
-- Metadata previews live in `src/screenshotTest/kotlin/com/vayunmathur/screentime/ui/MetadataPreviews.kt` — verify live timer/pause enforcement on device
 
 ## Key files
 ### data/ + domain/ — rules, prefs + buckets

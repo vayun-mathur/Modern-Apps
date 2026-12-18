@@ -10,7 +10,6 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
-import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
@@ -54,10 +53,7 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        // XR: spatial panel on headsets, direct render everywhere else.
-        SpatialAppHost {
-            Navigation(viewModel, paymentLaunchers)
-        }
+        Navigation(viewModel, paymentLaunchers)
     }
 
     private companion object {

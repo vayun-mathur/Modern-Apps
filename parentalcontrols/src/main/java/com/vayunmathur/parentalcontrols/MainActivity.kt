@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vayunmathur.library.ui.MaActivity
-import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.parentalcontrols.intents.ParentalControlsIntentContract
 import com.vayunmathur.parentalcontrols.platform.SupervisionViewModel
 
@@ -40,16 +39,13 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        // XR: spatial panel on headsets, direct render everywhere else.
-        SpatialAppHost {
-            Navigation(
-                viewModel = viewModel,
-                initialRoute = initialRoute,
-                externalRoute = pendingRoute,
-                onExternalRouteConsumed = { pendingRoute = null },
-                onFinish = { finish() },
-            )
-        }
+        Navigation(
+            viewModel = viewModel,
+            initialRoute = initialRoute,
+            externalRoute = pendingRoute,
+            onExternalRouteConsumed = { pendingRoute = null },
+            onFinish = { finish() },
+        )
     }
 
     override fun onNewIntent(intent: Intent) {

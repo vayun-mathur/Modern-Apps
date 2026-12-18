@@ -6,7 +6,7 @@ _Install: ./install setupwizard (dev by default)._
 - Gradle: :setupwizard / dir: setupwizard/
 - Package roots present: intents, platform, ui
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:xr
+- Deps: (none beyond base/ui conventions)
 - Metadata: metadata_data/setupwizard.md (present)
 - Rust: no / screenshotTest: yes (Wifi and Security routes are exempted in Route.kt: handoff steps with no UI of their own)
 
@@ -15,9 +15,6 @@ _Install: ./install setupwizard (dev by default)._
 **Key features:** `platform/SetupFlow` step machine + `SetupViewModel` → welcome/gestures/location/migration/OEM-unlock/handoff/finish screens; `intents/SetupLaunchIntent` validates exported launches while ignoring untrusted caller extras; `SystemSetup` + `SetupIntents` delegate to owner apps (with `ACTION_RESTORE_BACKUP` pinned to `com.vayunmathur.backup`); `DebugFlags` overrides gated strictly on `SystemSetup.isOsDebuggable`. The navigation back stack is persisted per user in `Settings.Secure` (via `SystemSetup`, encoded/validated with length bounds by `SetupFlow`) and mirrored in `SavedStateHandle` alongside the bootloader countdown and SIM-locale-applied flag so rotation and process death resume cleanly. Screens adapt to tablet/foldable widths (`isMediumWidth()`/`isExpandedWidth()`/`isCompactHeight()`) inside `SetupScaffold`'s centered measure and expose TalkBack headings, radio/switch/checkbox roles, polite live regions, cleared decorative icon semantics, and >=48dp touch targets.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `platform/SetupFlow.kt` → `ui/WelcomeScreen.kt`.
 **Gotchas:** Runs once and disables itself — testing needs the re-enable path (`DebugFlags`, honored only on debuggable OS builds); bootloader-warning copy is security-sensitive, don't soften it.
-
-## Android XR (same APK on headsets)
-The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the setup wizard renders in a spatial panel; everywhere else it renders directly, unchanged. The setup-complete bail in `MainActivity.onCreateBeforeContent` and `onNewIntent` runs before any of this, so the flat phone flow is untouched.
 
 ## Key files
 ### Root — entry + navigation

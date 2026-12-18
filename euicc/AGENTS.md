@@ -6,7 +6,7 @@ _Install: ./install euicc (dev by default)._
 - Gradle: :euicc / dir: euicc/
 - Package roots present: ui, data, intents, platform, service, telephony
 - Entry files: Route.kt, Navigation.kt + platform/LuiActivity.kt (LPA UI entry; no MainActivity)
-- Deps: :library:aosp-stubs, :library:network, :library:xr
+- Deps: :library:aosp-stubs, :library:network
 - Metadata: metadata_data/euicc.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -15,9 +15,6 @@ _Install: ./install euicc (dev by default)._
 **Key features:** `intents/EuiccIntentContract` validates exported `AddEsimActivity` universal/`lpa:` links, `LuiActivity` intents, and `EuiccManagerService` ICCID/nickname/code inputs; `ui/` home/download/detail/QR screens (two-pane `ListPage` + `EuiccDetailPlaceholder` and `DesktopMaxWidthContainer` / `isExpandedWidth()` wide-screen layouts) → `platform/EuiccViewModel` (with `SavedStateHandle` terminal download recovery) → `service/EuiccManagerService` → `telephony/EuiccChannelManager` → `EuiccNative` Rust bridge; carrier confirmations in `ui/download/`.
 **Entry points:** `Route` → `Navigation.kt` → `platform/LuiActivity.kt` → `ui/EuiccLoadingScreen.kt` (`Route.Loading` via `rememberLoadingNavBackStack` until `EuiccViewModel.hasLoaded` flips true from the `data/EuiccSnapshotCache` disk snapshot on repeat launches or after the initial live eUICC profile query settles on first launch; live hardware APDU refresh runs in the background and updates both UI and cache) → `ui/EuiccHomeScreen.kt` → `platform/EuiccViewModel.kt` → `service/EuiccManagerService.kt`.
 **Gotchas:** eUICC access is privileged hardware access — sideloaded builds can't manage profiles; profile deletion is destructive, gate it behind confirmation; `android:allowBackup="false"` and `data_extraction_rules.xml` exclude all app data from backups and device transfers.
-
-## Android XR (same APK on headsets)
-The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). This module has no `MainActivity`: `platform/LuiActivity` — the main LPA UI entry the platform opens from Settings — wraps `Navigation` in `:library:xr`'s `SpatialAppHost`, so on headsets with spatial UI the eSIM UI renders in a spatial panel and everywhere else it renders directly, unchanged. `platform/AddEsimActivity` (the universal-link handoff) and the eUICC services carry no wrap.
 
 ## Key files
 ### Root — navigation + Rust bridge (no MainActivity)

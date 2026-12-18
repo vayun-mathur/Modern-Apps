@@ -6,7 +6,7 @@ _Install: ./install <device> emergency (release by default)._
 - Gradle: :emergency / dir: emergency/
 - Package roots present: ui, data, domain, platform, intents, service, notifications
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt + ui/SosScreen.kt (SosActivity stays separate; see Navigation.kt)
-- Deps: :library:xr
+- Deps: (none beyond base/ui conventions)
 - Metadata: metadata_data/emergency.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -18,13 +18,6 @@ _Install: ./install <device> emergency (release by default)._
 - `ViewInfoScreen` and `EditInfoScreen` constrain single-column content to `DesktopContentMaxWidth` on medium windows and switch to balanced two-column layouts (`1040dp` max width) on expanded tablet/desktop windows; `SosScreen` centers content inside `DesktopMaxWidthContainer` (`560dp` max).
 - While the keyguard is locked or the user is in direct-boot pre-unlock, `MainActivity`, `Navigation`, and `EmergencyIntents.resolveMainRoute` strictly force read-only `Route.ViewInfo` and never render `Route.EditInfo`.
 - `android:allowBackup="false"` and deny-all `res/xml/data_extraction_rules.xml` keep medical info and emergency contacts off cloud backup and Android 12+ device-to-device transfer. Sensitive data classes redact private medical/PII fields in `toString()`.
-
-## Android XR (same APK on headsets)
-The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the emergency UI renders in a spatial panel; everywhere else it renders directly, unchanged. SosActivity and the other secondary activities are untouched.
-
-**Gotchas:**
-- SOS dials the real local emergency number — never trigger calls in tests, previews, or screenshots
-- Lockscreen visibility is permission/signature-gated — verify on the OS build, not sideloaded
 
 ## Key files
 ### ui/ — SOS + info surfaces (the entries)

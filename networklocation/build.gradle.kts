@@ -69,9 +69,6 @@ dependencies {
     implementation(project(":library:downloadservice"))
     // Observe ModelDownloadWorker state across screen reopens and surface failures for retry.
     implementation(libs.androidx.work.runtime.ktx)
-    // Android XR: same APK runs flat on phone and as a spatial panel
-    // on headsets; SpatialAppHost decides at runtime.
-    implementation(project(":library:xr"))
     // The provider stubs are compile-only in production (the framework supplies them
     // at runtime), but unit tests exercise GeocodeService's provider callbacks on the
     // JVM, so the stub signatures must be on the test runtime classpath too.

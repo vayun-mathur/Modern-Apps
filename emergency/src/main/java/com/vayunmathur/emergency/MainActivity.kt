@@ -12,7 +12,6 @@ import com.vayunmathur.emergency.intents.EmergencyIntents
 import com.vayunmathur.emergency.platform.EmergencyViewModel
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.MaActivity
-import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /**
  * The single info host, reached from Settings and the lock screen.
@@ -42,16 +41,13 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        // XR: spatial panel on headsets, direct render everywhere else.
-        SpatialAppHost {
-            Navigation(
-                viewModel = viewModel,
-                initialRoute = initialRoute,
-                externalRoute = pendingRoute,
-                onExternalRouteConsumed = { pendingRoute = null },
-                deviceLocked = deviceLocked,
-            )
-        }
+        Navigation(
+            viewModel = viewModel,
+            initialRoute = initialRoute,
+            externalRoute = pendingRoute,
+            onExternalRouteConsumed = { pendingRoute = null },
+            deviceLocked = deviceLocked,
+        )
     }
 
     override fun onNewIntent(intent: Intent) {

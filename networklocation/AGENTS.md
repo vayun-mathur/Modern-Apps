@@ -6,7 +6,7 @@ _Install: ./install <device> networklocation (release by default)._
 - Gradle: :networklocation / dir: networklocation/
 - Package roots present: data, domain, intents, platform, provider, service, telephony, ui
 - Entry files: MainActivity.kt (database-setup + live-status UI), Route.kt, Navigation.kt + provider/LocationProviderImpl.kt (system provider entry)
-- Deps: :library:locationprovider, :library:downloadservice, :library:xr
+- Deps: :library:locationprovider, :library:downloadservice
 - Metadata: metadata_data/networklocation.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -14,13 +14,6 @@ _Install: ./install <device> networklocation (release by default)._
 **Purpose:** Privileged system network-location + geocoder provider — Wi-Fi/cell fixes without GPS and offline geocoding, solved on-device in Rust. Beacons never leave the phone; internet only for one-time offline-DB downloads.
 **Key features:** `provider/LocationProviderImpl` serves system fixes from `provider/OfflineBeaconStore` (opened lazily on `Dispatchers.IO`) over `service/NetworkLocationService`; `service/GeocodeService` validates coordinates and bounded queries via `intents/ProviderIntentContract` and resolves offline lazily on binder threads; `provider/DatabaseStatusProvider` enforces `INSTALL_LOCATION_PROVIDER` (read & write) and system-UID caller checks; `data/NetworkLocationPrefs` wraps `DataStoreUtils` with corruption recovery and metric sanitization for download progress/speed; `MainActivity` hosts `Navigation`, which starts on `Route.Loading` (`ui/NetworkLocationLoadingScreen`) via `rememberLoadingNavBackStack` until `platform/NetworkLocationViewModel.hasLoaded` flips true after checking `OfflineDatabases.allPresent` off-main, then resolves in place to `Route.Status` (`ui/StatusScreen`, `ui/LiveLocationSection`) or `Route.Setup` (`ui/SetupScreen`, `ui/OfflineDatabaseSection`).
 **Entry points:** `Route` (`Loading` / `Setup` / `Status`) → `MainActivity.kt` → `Navigation.kt` → `platform/NetworkLocationViewModel.kt`; `intents/ProviderIntentContract.kt` → `service/NetworkLocationService.kt` / `service/GeocodeService.kt` → `provider/LocationProviderImpl.kt` → `provider/OfflineBeaconStore.kt` → `NetworkLocationNative.kt` (Rust solver).
-
-## Android XR (same APK on headsets)
-The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the database-setup/status UI renders in a spatial panel; everywhere else it renders directly, unchanged. The bound provider services run as before and are not wrapped.
-
-**Gotchas:**
-- System-provider registration is signature/role-gated — sideloaded builds won't serve fixes
-- Beacon privacy is the product — never log or upload identifiers/positions
 
 ## Key files
 ### Root — entries + native bridges
