@@ -10,11 +10,13 @@ const val DB_NAME="rewind-db"
  @Query("SELECT * FROM Segment ORDER BY startedAt DESC") fun allFlow():Flow<List<Segment>>
  @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insert(v:Segment):Long
  @Query("SELECT COUNT(*) FROM Segment WHERE syncId=:s") suspend fun countSync(s:String):Int
+ @Query("SELECT * FROM Segment WHERE syncId=:s LIMIT 1") suspend fun bySync(s:String):Segment?
+ @Update suspend fun update(v:Segment)
  @Query("DELETE FROM Segment") suspend fun clear()
 }
 @Database(entities=[Segment::class],version=1,exportSchema=true) abstract class RewindDatabase:RoomDatabase(){abstract fun dao():SegmentDao; companion object:com.vayunmathur.library.util.DatabaseMigrations{override val migrations:List<androidx.room3.migration.Migration> = emptyList()}}
 class RewindRepository private constructor(ctx:android.content.Context):RoomRepository<RewindDatabase>(ctx,RewindDatabase::class,DB_NAME){
  private val dao get()=db.dao(); val segments:Flow<List<Segment>> get()=dao.allFlow()
- suspend fun add(s:Segment){ if(s.syncId.isNotEmpty() && dao.countSync(s.syncId)>0) return; dao.insert(s) }
+ suspend fun add(s:Segment){ val existing=if(s.syncId.isNotEmpty()) dao.bySync(s.syncId) else null; if(existing!=null) dao.update(existing.copy(text=s.text,speaker=s.speaker,conversationId=s.conversationId)) else dao.insert(s) }
  companion object{ @Volatile private var i:RewindRepository?=null; fun get(c:android.content.Context)=i?:synchronized(this){i?:RewindRepository(c).also{i=it}} }
 }

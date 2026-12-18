@@ -20,7 +20,7 @@ class WearRewindStore private constructor(filesDir: File) {
 
     @Synchronized
     fun add(segment: WearRewindSegment) {
-        _segments.value = (_segments.value + segment).takeLast(500)
+        _segments.value = (_segments.value.filterNot { it.syncId == segment.syncId } + segment).takeLast(500)
         runCatching { file.writeText(json.encodeToString(_segments.value)) }
     }
 

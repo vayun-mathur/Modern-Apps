@@ -22,6 +22,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Foreground continuous capture: mic to on-device transcription to diarization to Room/watch store. Audio is never persisted. */
@@ -29,6 +31,9 @@ class CaptureService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var engine: TranscriptionEngine? = null
     private val diarizer = OnlineDiarizer()
+    @Volatile private var partialSyncId: String? = null
+    @Volatile private var partialStartedAt: Long = 0L
+    @Volatile private var lastPartialAt: Long = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -60,17 +65,38 @@ class CaptureService : Service() {
                             synchronized(diarizer) {
                                 diarizer.accept(at, text, embedding)
                             } ?: return@launch
-                        val wear = WearRewindSegment(UUID.randomUUID().toString(), segment.startedAt, segment.text, segment.speaker, segment.conversationId)
+                        val wear = WearRewindSegment(partialSyncId ?: UUID.randomUUID().toString(), segment.startedAt, segment.text, segment.speaker, segment.conversationId)
                         WearRewindStore.get(this@CaptureService).add(wear)
                         RewindRepository.get(this@CaptureService).add(
                             Segment(syncId = wear.syncId, startedAt = wear.startedAt, text = wear.text, speaker = wear.speaker, conversationId = wear.conversationId),
                         )
+partialSyncId = null
                         WearRewindBridge.publish(this@CaptureService)
                         WearRewindBridge.log(this@CaptureService, "Capture", "segment speaker=${segment.speaker} chars=${segment.text.length} battery=" + batteryLevel())
                     }
                 },
                 { scope.launch { RewindPrefs.get(this@CaptureService).setEnabled(false) } },
+                { partial ->
+                    val now = System.currentTimeMillis()
+                    if (now - lastPartialAt >= 1000L && partial.isNotBlank()) {
+                        lastPartialAt = now
+                        scope.launch {
+                            val syncId = partialSyncId ?: UUID.randomUUID().toString().also { partialSyncId = it; partialStartedAt = now }
+                            val wear = WearRewindSegment(syncId, partialStartedAt, partial, "Speaker 1", "live")
+                            WearRewindStore.get(this@CaptureService).add(wear)
+                            RewindRepository.get(this@CaptureService).add(Segment(syncId = syncId, startedAt = partialStartedAt, text = partial, speaker = "Speaker 1", conversationId = "live"))
+                            WearRewindBridge.publish(this@CaptureService)
+                        }
+                    }
+                },
             )
+            scope.launch {
+                while (isActive) {
+                    delay(10_000L)
+                    WearRewindBridge.publish(this@CaptureService)
+                    WearRewindBridge.log(this@CaptureService, "Capture", "heartbeat segments=" + WearRewindStore.get(this@CaptureService).segments.value.size + " battery=" + batteryLevel())
+                }
+            }
         }
         return START_STICKY
     }
