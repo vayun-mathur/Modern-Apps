@@ -121,8 +121,7 @@ exclusion, so the baseline is higher than a `scripts/`-excluded count.)
 Exclusions are data-driven in `line-budget.json`
 (`excluded_modules`). The only exclusion is `communicate-dev`, the
 Communicate dev module, pre-registered before it existed: the exact
-name is `include(":communicate-dev")` with dir `communicate-dev/`
-(`settings.gradle.kts` also has `:madeveloper`, a different app), and
+name is `include(":communicate-dev")` with dir `communicate-dev/`, and
 only that exact module is excluded.
 
 Tests: `python3 tools/test_structure_check.py`.

@@ -5,8 +5,8 @@ package com.vayunmathur.library.format
  *
  * Calendar dates and clock times live in `library:ui`'s `DateString`, which
  * deliberately excludes relative time. The bucketing below was previously
- * re-derived per app (news feed rows, games-hub activity, madeveloper commit
- * lists, the find-family watch) with the same minute/hour/day thresholds and
+ * re-derived per app (news feed rows, games-hub activity, the find-family
+ * watch) with the same minute/hour/day thresholds and
  * only the labels and the older-than-a-week fallback differing. Apps keep
  * those labels and fallbacks; the thresholds now live in one place.
  */

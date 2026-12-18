@@ -45,7 +45,7 @@ include(":clock")
 include(":clock:wear")
 project(":clock:wear").projectDir = file("clock-wear")
 include(":communicate")
-include(":madeveloper")
+include(":notes")
 """
 
     def test_parse_and_longest_match(self):
@@ -63,7 +63,7 @@ include(":madeveloper")
         self.assertTrue(sc.is_excluded_module("communicate-dev", excluded))
         self.assertFalse(sc.is_excluded_module("communicate", excluded))
         self.assertFalse(sc.is_excluded_module("scripts", excluded))
-        self.assertFalse(sc.is_excluded_module("madeveloper", excluded))
+        self.assertFalse(sc.is_excluded_module("notes", excluded))
 
 
 class TallyTest(unittest.TestCase):

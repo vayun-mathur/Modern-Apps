@@ -60,7 +60,6 @@ faces are one grouped row. See *Coverage* below.
 | keyboard | ✅ | 🚧 | ❌ | ❌ | ❌ | ❌ |
 | launcher | ✅ | 🚧 | ✅ | ✅ | ✅ | ❌ |
 | logviewer | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
-| madeveloper | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | maps | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | measure | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | music | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |

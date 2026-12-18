@@ -15,7 +15,7 @@
   "excluded_modules": [
     "communicate-dev"
   ],
-  "excluded_modules_note": "communicate-dev is the Communicate dev module, pre-registered before it existed. The exact name is include(\":communicate-dev\") with dir communicate-dev/ (settings.gradle.kts also has :madeveloper, a different app); only that exact module is excluded. infra/ (including infra/agents) is deliberately counted.",
+  "excluded_modules_note": "communicate-dev is the Communicate dev module, pre-registered before it existed. The exact name is include(\":communicate-dev\") with dir communicate-dev/; only that exact module is excluded. infra/ (including infra/agents) is deliberately counted.",
   "baseline_lines": 1749740,
   "modules": {
     "(root)": 1941,
@@ -99,7 +99,6 @@
     "library/work": 472,
     "lint-rules": 5255,
     "logviewer": 5656,
-    "madeveloper": 4824,
     "maps": 75766,
     "maps/wear": 1282,
     "measure": 11357,

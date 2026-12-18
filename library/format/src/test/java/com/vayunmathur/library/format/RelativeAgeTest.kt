@@ -47,7 +47,7 @@ class RelativeAgeTest {
         // news: "now" for both future and just-now.
         assertEquals("now", formatRelativeAge(now + 60_000L, now, justNowLabel = "now"))
         assertEquals("now", formatRelativeAge(now - 10_000L, now, justNowLabel = "now"))
-        // games hub / madeveloper: future reads "now" / a date, old ages a date.
+        // games hub: future reads "now" / a date, old ages a date.
         assertEquals(
             "now",
             formatRelativeAge(now + 60_000L, now, futureLabel = "now"),

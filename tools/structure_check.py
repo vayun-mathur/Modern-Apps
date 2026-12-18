@@ -382,8 +382,7 @@ DEFAULT_SOURCE_EXTENSIONS = (".kt", ".java", ".rs", ".swift")
 DEFAULT_EXCLUDED_SEGMENTS = ("third_party", "build", "target")
 # Communicate dev module, pre-registered before it existed. The exact
 # Gradle/dir name is communicate-dev -- include(":communicate-dev")
-# with dir communicate-dev/ (settings.gradle.kts also has :madeveloper,
-# a different app). Only a module with exactly that name/dir is
+# with dir communicate-dev/. Only a module with exactly that name/dir is
 # excluded; every other module counts.
 DEFAULT_EXCLUDED_MODULES = ("communicate-dev",)
 
@@ -540,9 +539,7 @@ def write_line_budget(budget, total, per_module, path=LINE_BUDGET_JSON):
         "excluded_modules_note": "communicate-dev is the Communicate "
             "dev module, pre-registered before it existed. The exact "
             "name is include(\":communicate-dev\") with dir "
-            "communicate-dev/ (settings.gradle.kts also has "
-            ":madeveloper, a different app); only that exact module is "
-            "excluded.",
+            "communicate-dev/; only that exact module is excluded.",
         "baseline_lines": total,
         "modules": dict(sorted(per_module.items())),
     }
