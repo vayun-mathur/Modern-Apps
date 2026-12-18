@@ -36,11 +36,7 @@ fun JournalScreen(
     LazyListScaffold(
         title = stringResource(R.string.app_name),
         search = ScaffoldSearch(query, onQuery, stringResource(R.string.search)),
-        floatingActionButton = {
-            FloatingActionButton(onClick = { onToggle(!listening) }) {
-                if (listening) IconStop() else IconMic()
-            }
-        },
+
     ) {
         item { androidx.compose.material3.TextButton(onClick = onOpenLogs) { Text("Watch logs") } }
         if (segments.isEmpty()) {

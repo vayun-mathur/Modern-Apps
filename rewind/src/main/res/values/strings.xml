@@ -14,5 +14,7 @@
  <string name="search">Search</string>
  <string name="no_matching">No matching transcripts</string>
  <string name="today">Today</string>
+ <string name="recording_active">Recording active</string>
+ <string name="something_went_wrong">Something went wrong</string>
  <!-- STRING CATEGORY: accessibility --><string name="open_day">Open day</string>
 </resources>

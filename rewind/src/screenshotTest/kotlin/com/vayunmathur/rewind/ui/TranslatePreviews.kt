@@ -31,6 +31,8 @@ class TranslatePreviews {
                 Text(stringResource(R.string.no_matching))
                 Text(stringResource(R.string.today))
                 Text(stringResource(R.string.open_day))
+                Text(stringResource(R.string.recording_active))
+                Text(stringResource(R.string.something_went_wrong))
             }
         }
     }

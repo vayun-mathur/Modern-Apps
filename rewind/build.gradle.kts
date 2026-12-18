@@ -1,5 +1,5 @@
 plugins { id("common-conventions-app"); id("common-conventions-preview-metadata"); alias(libs.plugins.ksp) }
-launcherIcon { symbol = "mic" }
+launcherIcon { symbol = "history" }
 nativeAbis { armv7 = true }
 android {
     defaultConfig { applicationId = "com.vayunmathur.rewind" }

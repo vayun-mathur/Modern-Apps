@@ -1,43 +1,49 @@
 {
   "app_name": [
     {"shot": "phone/1.png", "preview": "PreviewAppName", "box": [0, 0, 145, 63], "img_size": [145, 63]},
-    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 42, 145, 63], "img_size": [726, 840]}
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 42, 145, 63], "img_size": [726, 966]}
   ],
   "journal_empty": [
-    {"shot": "phone/4.png", "preview": "PreviewLoading", "box": [367, 1190, 346, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 105, 355, 63], "img_size": [726, 840]}
+    {"shot": "phone/4.png", "preview": "PreviewLoading", "box": [367, 1306, 346, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 105, 355, 63], "img_size": [726, 966]}
   ],
   "journal_empty_hint": [
-    {"shot": "phone/4.png", "preview": "PreviewLoading", "box": [302, 1285, 476, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 168, 569, 63], "img_size": [726, 840]}
+    {"shot": "phone/4.png", "preview": "PreviewLoading", "box": [302, 1401, 476, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 168, 569, 63], "img_size": [726, 966]}
   ],
   "listening": [
-    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 231, 212, 63], "img_size": [726, 840]}
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 231, 212, 63], "img_size": [726, 966]}
   ],
   "microphone_permission_needed": [
-    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 483, 642, 63], "img_size": [726, 840]}
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 483, 642, 63], "img_size": [726, 966]}
   ],
   "no_matching": [
-    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 609, 482, 63], "img_size": [726, 840]}
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 609, 482, 63], "img_size": [726, 966]}
   ],
   "not_listening": [
-    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 294, 253, 63], "img_size": [726, 840]}
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 294, 253, 63], "img_size": [726, 966]}
   ],
   "open_day": [
-    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 735, 185, 63], "img_size": [726, 840]}
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 735, 185, 63], "img_size": [726, 966]}
+  ],
+  "recording_active": [
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 798, 331, 63], "img_size": [726, 966]}
   ],
   "search": [
     {"shot": "phone/3.png", "preview": "PreviewJournal", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "PreviewLoading", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 546, 137, 63], "img_size": [726, 840]}
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 546, 137, 63], "img_size": [726, 966]}
+  ],
+  "something_went_wrong": [
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 861, 456, 63], "img_size": [726, 966]}
   ],
   "start_listening": [
-    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 357, 279, 63], "img_size": [726, 840]}
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 357, 279, 63], "img_size": [726, 966]}
   ],
   "stop_listening": [
-    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 420, 273, 63], "img_size": [726, 840]}
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 420, 273, 63], "img_size": [726, 966]}
   ],
   "today": [
-    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 672, 120, 63], "img_size": [726, 840]}
+    {"shot": "phone/5.png", "preview": "PreviewStrings", "box": [42, 672, 120, 63], "img_size": [726, 966]}
   ]
 }
