@@ -51,6 +51,7 @@ class CaptureService : Service() {
         if (engine == null) {
             val created = RewindEngine.create(this)
             engine = created
+            scope.launch { RewindPrefs.get(this@CaptureService).setEnabled(true) }
             WearRewindBridge.log(this, "Capture", "engine start battery=" + batteryLevel())
             created.start(
                 { at, text, embedding ->
