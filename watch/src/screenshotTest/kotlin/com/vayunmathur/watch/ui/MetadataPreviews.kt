@@ -102,6 +102,25 @@ class MetadataPreviews {
     }
 
     @PreviewTest
+    @Preview(name = "5-bootstrap", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5Bootstrap() {
+        DynamicTheme(darkTheme = true) {
+            BootstrapContent(
+                progress = null,
+                pairingServices = emptyList(),
+                selectedPairing = null,
+                onScanPairing = {},
+                onSelectPairing = {},
+                pairingCode = "123456",
+                canPairAndInstall = false,
+                onPairingCodeChange = {},
+                onPairAndInstall = {},
+            )
+        }
+    }
+
+    @PreviewTest
     @Preview(name = "4-loading", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview4Loading() {

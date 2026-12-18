@@ -150,6 +150,8 @@ brotli = "0.1.2"
 # HttpURLConnection cannot give. 4.x for minSdk 21+ without the 5.x Kotlin-stdlib
 # jump; grpc-okhttp pulls its own tree, so this is pinned independently.
 okhttp = "4.12.0"
+# TLS for ADB wireless pairing (public library API for RFC 5705 key export).
+conscrypt = "2.8.0"
 # Standalone library from the AGP toolchain (com.android.tools.build), not the plugin —
 # :appstore uses it at runtime to verify APK source stamps.
 apksig = "9.4.1"
@@ -379,6 +381,7 @@ protobuf-javalite = { module = "com.google.protobuf:protobuf-javalite", version.
 protobuf-protoc = { module = "com.google.protobuf:protoc", version.ref = "protobufVersion" }
 # gRPC runtime + codegen (:appstore Accrescent source)
 grpc-okhttp = { module = "io.grpc:grpc-okhttp", version.ref = "grpc" }
+conscryptAndroid = { module = "org.conscrypt:conscrypt-android", version.ref = "conscrypt" }
 grpc-protobuf-lite = { module = "io.grpc:grpc-protobuf-lite", version.ref = "grpc" }
 grpc-stub = { module = "io.grpc:grpc-stub", version.ref = "grpc" }
 grpc-kotlin-stub = { module = "io.grpc:grpc-kotlin-stub", version.ref = "grpcKotlin" }

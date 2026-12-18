@@ -3,9 +3,9 @@
 > Scoped supplement. Global rules in root `AGENTS.md` apply.
 
 - Gradle: :watch / dir: watch/
-- Package roots present: ui, platform, service
+- Package roots present: ui, data, platform, service, domain
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:wearlink
+- Deps: :library:wearlink, :library:network (bootstrap downloads only)
 - Face previews: `res/drawable/face_*_preview` (identical copies of the watch provider's own preview vectors, for the phone face list)
 - Metadata: metadata_data/watch.md (present)
 - Rust: no / screenshotTest: yes
@@ -36,6 +36,32 @@ The status screen (`ui/WatchStatusContent`) renders `ConduitRuntime.state`
 (link state, registered apps, per-app counters) inside
 `DesktopMaxWidthContainer` with a two-column wide-screen layout on
 medium+ widths, and offers the Bluetooth permission grant.
+**Bootstrap (`Route.Bootstrap`, first-launch setup gate):** on first launch
+(`data/WatchPrefs.isSetupComplete == false`), `Navigation` resolves
+`Route.Loading` straight to `Route.Bootstrap` without starting
+`ConduitService` (so the conduit never enters Bluetooth reconnect backoff
+while the watch app is still absent). Once `BootstrapRunner` finishes,
+`BootstrapScreen` marks setup complete in `WatchPrefs`, calls
+`ConduitService.reconnect` (cancelling any backoff if another app had
+already bound the conduit) and starts its bridges for an immediate first
+dial, then resets the back stack to `Route.Status`. Setup is a single-step Wi-Fi flow: `AdbDiscovery` runs a button-triggered
+mDNS scan for `_adb-tls-pairing._tcp` (declaring `ACCESS_LOCAL_NETWORK` on
+Android 17+ so NSD browses in-app without launching the OS NSD picker)
+feeding a Material 3 `ExposedDropdownMenuBox` in `BootstrapContent`; once
+the user picks their watch, enters the pairing code, and taps "Pair and
+install", `BootstrapScreen` pairs via `AdbTls.pair`, automatically locates
+the watch's `_adb-tls-connect._tcp` port on that IP via
+`AdbDiscovery.findConnectPort`, connects via `AdbTls.connect` (STARTTLS),
+and runs `BootstrapRunner` immediately. `AdbTls`
+performs AOSP wireless pairing (TLSv1.3 via bundled Conscrypt with the
+identity certificate, RFC 5705 exported-key-material-bound SPAKE2 via
+`domain/bootstrap` `Spake2`/`PairingCipher`, encrypted PeerInfo exchange
+via `AdbPairing`) and opens a plain TCP socket that upgrades in place to
+TLSv1.3 when adbd requests `STLS`. `BootstrapRunner` downloads `:watch:wear`
+and the watch App Store from `static.maproj.org/fdroid-watch/repo`
+(`FIRST_PARTY`), cross-checks the index hash against `entry.jar`, verifies
+each APK's hash and pinned release signer (`ApkSigningVerifier`), installs
+over ADB, grants conduit permissions, and launches `WearMainActivity`.
 **Media controls (phone half):** `service/MediaNotificationListenerService`
 holds the user-granted notification-listener component that makes
 `service/MediaSessionBridge` a valid `MediaSessionManager.getActiveSessions`
@@ -82,7 +108,12 @@ added: its "Add watch face" section lists the Watch Face Push faces
 sends a `PUSH_FACE` op; the watch pushes its bundled validated APK into
 the system carousel. The watch app has no add-face UI and never pushes
 on open.
-**Entry points + reading order:** `Route` (`Loading` resolves in place to `Status` once `ConduitService.hasLoaded` emits) → `MainActivity.kt`
+**Initial permissions gate:** `MainActivity.Content` wraps `Navigation()`
+in the shared `AppPermissionsGate` (`:library:ui`) requiring
+`BLUETOOTH_CONNECT`, `POST_NOTIFICATIONS` (API 33+), `NEARBY_WIFI_DEVICES`
+(API 33+), `ACCESS_LOCAL_NETWORK` (API 37+), and `NotificationListener`
+access before entering setup or status.
+**Entry points + reading order:** `Route` (`Loading` resolves to `Bootstrap` until `WatchPrefs.isSetupComplete`, then `Status` once `ConduitService.hasLoaded` emits) → `MainActivity.kt`
 → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/WatchLoadingScreen.kt`) → `ui/WatchStatusScreen.kt`; service side:
 `service/ConduitService.kt` → `:library:wearlink` conduit package.
 **Gotchas:**
@@ -113,12 +144,29 @@ on open.
 ### platform/ — boot restart + face previews
 - com/vayunmathur/watch/platform/BootReceiver.kt
 - com/vayunmathur/watch/platform/FacePreviews.kt — own-face preview resource map + cached bitmap decoding
+### domain/bootstrap/ — bare-watch ADB bootstrap (pure, spec formats)
+- com/vayunmathur/watch/domain/bootstrap/AdbProtocol.kt — ADB wire framing
+- com/vayunmathur/watch/domain/bootstrap/AdbClient.kt — connect/auth, shell, SYNC push, pm install
+- com/vayunmathur/watch/domain/bootstrap/AdbIdentity.kt — RSA ADB keypair + Android public-key encoding
+- com/vayunmathur/watch/domain/bootstrap/BootstrapApks.kt — watch-variant index-v2 resolution + entry.jar hash pin
+- com/vayunmathur/watch/domain/bootstrap/ApkSigningVerifier.kt — APK SHA-256 + v2 signer fingerprint verification
+- com/vayunmathur/watch/domain/bootstrap/Ed25519.kt + Spake2.kt — Edwards25519 arithmetic and BoringSSL spake25519 (transcribed from BoringSSL spake25519.cc) plus the HKDF/AES-128-GCM pairing cipher
+- com/vayunmathur/watch/domain/bootstrap/AdbPairing.kt — pairing packet exchange (SPAKE2 + encrypted PeerInfo) over the pairing TLS streams
+- com/vayunmathur/watch/domain/bootstrap/SelfSignedCert.kt — DER-built self-signed ADB-TLS certificate
+### data/ — preferences
+- com/vayunmathur/watch/data/WatchPrefs.kt — single DataStore preferences owner (`watch_setup_complete`)
+### platform/bootstrap/ — bootstrap Android glue
+- com/vayunmathur/watch/platform/bootstrap/AdbIdentityStore.kt — identity persistence in app-private files
+- com/vayunmathur/watch/platform/bootstrap/AdbTls.kt — pairing TLS + connect STARTTLS (`STLS`) sockets via bundled Conscrypt
+- com/vayunmathur/watch/platform/bootstrap/AdbDiscovery.kt — NSD/mDNS scan for wireless-debugging watches
+- com/vayunmathur/watch/platform/bootstrap/BootstrapRunner.kt — download → verify → install → grant/start orchestration
 ### ui/ — status, media, and face screens
 - com/vayunmathur/watch/ui/WatchLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (home app bar + scaffold refresh indicator, clean empty body)
 - com/vayunmathur/watch/ui/WatchStatusScreen.kt + WatchStatusContent.kt
 - com/vayunmathur/watch/ui/MediaControlsScreen.kt
 - com/vayunmathur/watch/ui/MediaControlsContent.kt
 - com/vayunmathur/watch/ui/FacesScreen.kt + FacesContent.kt — adaptive face catalogue grid; taps send select/push requests
+- com/vayunmathur/watch/ui/BootstrapScreen.kt + BootstrapContent.kt — bare-watch setup: guidance, USB/network connect, run progress
 
 ## Verify (this module only)
 ```

@@ -11,6 +11,113 @@
   "bluetooth_permission_unavailable": [
     {"shot": "translate/1.png", "preview": "90-status-permission-empty", "box": [84, 2180, 911, 53], "img_size": [1079, 2339]}
   ],
+  "bootstrap_code_label": [
+    {"shot": "phone/5.png", "preview": "5-bootstrap", "box": [126, 1139, 186, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-bootstrap-installing", "box": [126, 1086, 186, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-bootstrap-failed", "box": [126, 1139, 186, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-bootstrap-done", "box": [126, 1139, 186, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 1659, 249, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_heading": [
+    {"shot": "phone/5.png", "preview": "5-bootstrap", "box": [42, 210, 698, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-bootstrap-installing", "box": [42, 210, 698, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-bootstrap-failed", "box": [42, 210, 698, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-bootstrap-done", "box": [42, 210, 698, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_instruction_1": [
+    {"shot": "phone/5.png", "preview": "5-bootstrap", "box": [42, 315, 995, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-bootstrap-installing", "box": [42, 315, 995, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-bootstrap-failed", "box": [42, 315, 995, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-bootstrap-done", "box": [42, 315, 995, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 42, 995, 126], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_instruction_2": [
+    {"shot": "phone/5.png", "preview": "5-bootstrap", "box": [42, 432, 979, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-bootstrap-installing", "box": [42, 432, 979, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-bootstrap-failed", "box": [42, 432, 979, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-bootstrap-done", "box": [42, 432, 979, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 189, 995, 126], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_instruction_3": [
+    {"shot": "phone/5.png", "preview": "5-bootstrap", "box": [42, 496, 597, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-bootstrap-installing", "box": [42, 496, 597, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-bootstrap-failed", "box": [42, 496, 597, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-bootstrap-done", "box": [42, 496, 597, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 336, 717, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_instruction_4": [
+    {"shot": "phone/5.png", "preview": "5-bootstrap", "box": [42, 560, 995, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-bootstrap-installing", "box": [42, 560, 995, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-bootstrap-failed", "box": [42, 560, 995, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-bootstrap-done", "box": [42, 560, 995, 106], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 420, 995, 126], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_pair": [
+    {"shot": "phone/5.png", "preview": "5-bootstrap", "box": [147, 1365, 243, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-bootstrap-installing", "box": [147, 1312, 243, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-bootstrap-failed", "box": [147, 1365, 243, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-bootstrap-done", "box": [147, 1365, 243, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 1743, 297, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_pairing_empty": [
+    {"shot": "phone/5.png", "preview": "5-bootstrap", "box": [126, 1076, 570, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-bootstrap-failed", "box": [126, 1076, 570, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-bootstrap-done", "box": [126, 1076, 570, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 1575, 765, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_scan_pairing_button": [
+    {"shot": "phone/5.png", "preview": "5-bootstrap", "box": [417, 787, 246, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-bootstrap-installing", "box": [417, 787, 246, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-bootstrap-failed", "box": [417, 787, 246, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-bootstrap-done", "box": [417, 787, 246, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 1407, 299, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_select_pairing_watch": [
+    {"shot": "phone/5.png", "preview": "5-bootstrap", "box": [126, 960, 125, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-bootstrap-installing", "box": [126, 897, 93, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-bootstrap-failed", "box": [126, 960, 125, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-bootstrap-done", "box": [126, 960, 125, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 1491, 125, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_step_connecting": [
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 735, 255, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_step_done": [
+    {"shot": "translate/9.png", "preview": "98-bootstrap-done", "box": [84, 1580, 657, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 1239, 799, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_step_downloading": [
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 903, 289, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_step_failed": [
+    {"shot": "translate/8.png", "preview": "97-bootstrap-failed", "box": [84, 1580, 195, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 1323, 238, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_step_index": [
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 819, 531, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_step_installing": [
+    {"shot": "translate/7.png", "preview": "96-bootstrap-installing", "box": [84, 1527, 176, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 1071, 213, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_step_paired": [
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 651, 542, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_step_pairing": [
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 567, 169, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_step_starting": [
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 1155, 400, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_step_verifying": [
+    {"shot": "translate/10.png", "preview": "99-bootstrap-steps", "box": [42, 987, 205, 63], "img_size": [1079, 2339]}
+  ],
+  "bootstrap_title": [
+    {"shot": "phone/5.png", "preview": "5-bootstrap", "box": [43, 47, 373, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-bootstrap-installing", "box": [43, 47, 373, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-bootstrap-failed", "box": [43, 47, 373, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-bootstrap-done", "box": [43, 47, 373, 74], "img_size": [1079, 2339]}
+  ],
   "cached_items": [
     {"shot": "phone/1.png", "preview": "1-status", "box": [84, 1062, 237, 42], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-status-permission-empty", "box": [84, 1061, 237, 42], "img_size": [1079, 2339]}

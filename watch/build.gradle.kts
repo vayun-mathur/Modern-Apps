@@ -24,6 +24,11 @@ dependencies {
     // The single WearLinkNode lives in the conduit service; the shared
     // conduit protocol/router/host live in :library:wearlink.
     implementation(project(":library:wearlink"))
+    // Bootstrap downloads the signed watch APKs from the first-party repo.
+    implementation(project(":library:network"))
+    // ADB wireless pairing needs RFC 5705 TLS key export, which only the
+    // Conscrypt library exposes as a public API on Android.
+    implementation(libs.conscryptAndroid)
     implementation(libs.kotlinx.coroutines.android)
     // Periodic conduit sync trigger (ConduitSyncWorker, 15 min).
     implementation(libs.androidx.work.runtime.ktx)

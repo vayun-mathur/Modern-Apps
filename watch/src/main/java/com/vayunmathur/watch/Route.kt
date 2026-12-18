@@ -21,4 +21,8 @@ sealed interface Route : NavKey {
     /** Watch faces: catalogue from the watch; tapping a face opens its system picker on the watch. */
     @Serializable
     data object Faces : Route
+
+    /** Bootstrap: install the watch conduit + app store onto a bare watch over ADB. */
+    @Serializable
+    data object Bootstrap : Route
 }

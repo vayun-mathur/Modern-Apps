@@ -35,6 +35,8 @@ import com.vayunmathur.library.wearlink.watchfaces.WatchFaceItem
 import com.vayunmathur.library.wearlink.watchfaces.WatchFacesState
 import com.vayunmathur.watch.R
 import com.vayunmathur.watch.platform.FacePreviews
+import com.vayunmathur.watch.platform.bootstrap.BootstrapProgress
+import com.vayunmathur.watch.platform.bootstrap.BootstrapStep
 
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 private const val FACE_PREVIEW_SIZE_PX = 72
@@ -249,6 +251,104 @@ class TranslatePreviews {
                         ),
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.lg),
                 )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "96-bootstrap-installing", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview96BootstrapInstalling() {
+        val sample =
+            com.vayunmathur.watch.platform.bootstrap.DiscoveredAdbService(
+                "adb-watch",
+                "192.168.1.20",
+                37000,
+                true,
+            )
+        DynamicTheme(darkTheme = true) {
+            BootstrapContent(
+                progress = BootstrapProgress(BootstrapStep.INSTALLING, "com.vayunmathur.watch", 0.5f),
+                pairingServices = listOf(sample),
+                selectedPairing = sample,
+                onScanPairing = {},
+                onSelectPairing = {},
+                pairingCode = "123456",
+                canPairAndInstall = true,
+                onPairingCodeChange = {},
+                onPairAndInstall = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "97-bootstrap-failed", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview97BootstrapFailed() {
+        DynamicTheme(darkTheme = true) {
+            BootstrapContent(
+                progress = BootstrapProgress(BootstrapStep.FAILED, "Connection refused"),
+                pairingServices = emptyList(),
+                selectedPairing = null,
+                onScanPairing = {},
+                onSelectPairing = {},
+                pairingCode = "123456",
+                canPairAndInstall = false,
+                onPairingCodeChange = {},
+                onPairAndInstall = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "98-bootstrap-done", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview98BootstrapDone() {
+        DynamicTheme(darkTheme = true) {
+            BootstrapContent(
+                progress = BootstrapProgress(BootstrapStep.DONE, "Pixel Watch", 1f),
+                pairingServices = emptyList(),
+                selectedPairing = null,
+                onScanPairing = {},
+                onSelectPairing = {},
+                pairingCode = "123456",
+                canPairAndInstall = false,
+                onPairingCodeChange = {},
+                onPairAndInstall = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99-bootstrap-steps", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99BootstrapSteps() {
+        DynamicTheme(darkTheme = true) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                listOf(
+                    R.string.bootstrap_instruction_1,
+                    R.string.bootstrap_instruction_2,
+                    R.string.bootstrap_instruction_3,
+                    R.string.bootstrap_instruction_4,
+                    R.string.bootstrap_step_pairing,
+                    R.string.bootstrap_step_paired,
+                    R.string.bootstrap_step_connecting,
+                    R.string.bootstrap_step_index,
+                    R.string.bootstrap_step_downloading,
+                    R.string.bootstrap_step_verifying,
+                    R.string.bootstrap_step_installing,
+                    R.string.bootstrap_step_starting,
+                    R.string.bootstrap_step_done,
+                    R.string.bootstrap_step_failed,
+                    R.string.bootstrap_scan_pairing_button,
+                    R.string.bootstrap_select_pairing_watch,
+                    R.string.bootstrap_pairing_empty,
+                    R.string.bootstrap_code_label,
+                    R.string.bootstrap_pair,
+                ).forEach { res -> Text(text = stringResource(res)) }
             }
         }
     }

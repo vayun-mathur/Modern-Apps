@@ -22,6 +22,7 @@ import com.vayunmathur.library.wearlink.conduit.ForegroundPromotion
 import com.vayunmathur.library.wearlink.conduit.startWithForegroundFallback
 import com.vayunmathur.watch.MainActivity
 import com.vayunmathur.watch.R
+import com.vayunmathur.watch.data.WatchPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -123,6 +124,13 @@ class ConduitService : Service() {
                 }
             }
         }
+        // Any live RFCOMM connection proves the watch companion is installed;
+        // persist setup completion so existing or re-bound watches never reopen
+        // the first-run setup wall.
+        scope.launch {
+            ConduitRuntime.state.first { it.linkState == ConduitProtocol.STATUS_CONNECTED }
+            runCatching { WatchPrefs.markSetupComplete(applicationContext) }
+        }
     }
 
     override fun onStartCommand(
@@ -131,6 +139,9 @@ class ConduitService : Service() {
         startId: Int,
     ): Int {
         tryPromoteForeground()
+        if (intent?.action == ACTION_RECONNECT) {
+            host.stop()
+        }
         host.start()
         // The sync scheduler runs regardless of foreground state:
         // background denial must not silence periodic sync.
@@ -261,7 +272,21 @@ class ConduitService : Service() {
          * host and retries promotion itself. Never throws to the
          * receiver, or boot would lose the dial loop entirely.
          */
-        fun start(context: Context) {
+        private const val ACTION_RECONNECT = "com.vayunmathur.watch.action.RECONNECT"
+
+        fun start(context: Context) = startInternal(context, action = null)
+
+        /**
+         * Start the conduit service and reset any active reconnect backoff so
+         * the dial loop connects immediately (used right after watch bootstrap
+         * installs and launches the companion app).
+         */
+        fun reconnect(context: Context) = startInternal(context, action = ACTION_RECONNECT)
+
+        private fun startInternal(
+            context: Context,
+            action: String?,
+        ) {
             val appContext = context.applicationContext
             if (!WearLinkPermissions.isGranted(appContext)) {
                 if (ConduitRuntime.state.value.linkState == ConduitProtocol.STATUS_STOPPED) {
@@ -274,7 +299,7 @@ class ConduitService : Service() {
                 markLoaded()
                 return
             }
-            val intent = Intent(appContext, ConduitService::class.java)
+            val intent = Intent(appContext, ConduitService::class.java).apply { this.action = action }
             val mode =
                 startWithForegroundFallback(
                     foregroundStart = { ContextCompat.startForegroundService(appContext, intent) },

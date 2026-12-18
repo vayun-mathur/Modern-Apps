@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 class RouteTest {
     @Test
     fun `every route is a nav key and round-trips through json`() {
-        val routes: List<Route> = listOf(Route.Loading, Route.Status, Route.Media, Route.Faces)
+        val routes: List<Route> = listOf(Route.Loading, Route.Status, Route.Media, Route.Faces, Route.Bootstrap)
         for (route in routes) {
             val navKey: NavKey = route
             assertEquals(route, navKey)

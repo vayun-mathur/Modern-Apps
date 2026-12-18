@@ -92,4 +92,47 @@
     <string name="face_action_content_description"><xliff:g id="action" example="Apply">%1$s</xliff:g>: <xliff:g id="face_name" example="Classic">%2$s</xliff:g></string>
     <!-- Banner/snackbar when the wristwatch is not connected, so faces cannot sync or change; watch is the device. -->
     <string name="faces_watch_disconnected">Watch not connected</string>
+
+    <!-- Bootstrap screen title and status-screen button: install the watch apps onto a bare wristwatch. -->
+    <string name="bootstrap_title">Set up a watch</string>
+    <!-- Bootstrap screen heading. -->
+    <string name="bootstrap_heading">Install Modern Apps on a new watch</string>
+    <!-- Bootstrap numbered instruction step 1: enable Developer options on the wristwatch. -->
+    <string name="bootstrap_instruction_1">1. On the watch, open Settings → System → About and tap Build number seven times.</string>
+    <!-- Bootstrap numbered instruction step 2: turn on Wireless debugging on the wristwatch. -->
+    <string name="bootstrap_instruction_2">2. Open Developer options and turn on Wireless debugging.</string>
+    <!-- Bootstrap numbered instruction step 3: open the pairing code screen on the wristwatch. -->
+    <string name="bootstrap_instruction_3">3. Tap Pair device with pairing code.</string>
+    <!-- Bootstrap numbered instruction step 4: scan, pick watch, enter code, and pair+install on this phone. -->
+    <string name="bootstrap_instruction_4">4. Below, tap Scan for watch, choose your watch, enter the pairing code, and tap Pair and install.</string>
+    <!-- Bootstrap button starting a Wi-Fi mDNS scan for watches showing a pairing code. -->
+    <string name="bootstrap_scan_pairing_button">Scan for watch</string>
+    <!-- Bootstrap dropdown field label for choosing a discovered wristwatch. -->
+    <string name="bootstrap_select_pairing_watch">Watch</string>
+    <!-- Bootstrap empty helper text before any pairing wristwatch has been found on Wi-Fi. -->
+    <string name="bootstrap_pairing_empty">Tap Scan for watch to find your watch.</string>
+    <!-- Bootstrap field label for the six-digit wireless pairing code shown on the wristwatch. -->
+    <string name="bootstrap_code_label">Pairing code</string>
+    <!-- Bootstrap primary button that pairs with the wristwatch and immediately installs the watch apps. -->
+    <string name="bootstrap_pair">Pair and install</string>
+    <!-- Bootstrap progress: pairing with the wristwatch over Wi-Fi. -->
+    <string name="bootstrap_step_pairing">Pairing…</string>
+    <!-- Bootstrap progress: wireless pairing succeeded; locating the watch's ADB connect port on Wi-Fi. -->
+    <string name="bootstrap_step_paired">Paired — finding ADB port…</string>
+    <!-- Bootstrap progress: connecting to the wristwatch. -->
+    <string name="bootstrap_step_connecting">Connecting…</string>
+    <!-- Bootstrap progress: reading the signed watch app catalogue. -->
+    <string name="bootstrap_step_index">Reading watch catalogue…</string>
+    <!-- Bootstrap progress: downloading a watch app. -->
+    <string name="bootstrap_step_downloading">Downloading…</string>
+    <!-- Bootstrap progress: verifying a downloaded watch app signature. -->
+    <string name="bootstrap_step_verifying">Verifying…</string>
+    <!-- Bootstrap progress: installing a watch app on the wristwatch. -->
+    <string name="bootstrap_step_installing">Installing…</string>
+    <!-- Bootstrap progress: starting the watch link on the wristwatch. -->
+    <string name="bootstrap_step_starting">Starting watch link…</string>
+    <!-- Bootstrap progress: setup finished; the wristwatch link should now connect. -->
+    <string name="bootstrap_step_done">Done — your watch should now connect.</string>
+    <!-- Bootstrap progress: setup failed; the detail line below explains why. -->
+    <string name="bootstrap_step_failed">Setup failed</string>
 </resources>
