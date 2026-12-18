@@ -1,11 +1,9 @@
-Rewind — your day, transcribed on-device
-
-Continuous on-device transcription from your watch, split by speaker and conversation, in a private daily journal on your phone.
+Continuous on-device transcription from your watch in a private daily journal
 
 Features:
-- Watch listens continuously (foreground service, you control it) and transcribes on-device
+- Continuous on-device watch transcription split by speaker and conversation
 - Speaker labels per conversation
-- Daily journal on the phone, searchable
-- 100% offline: no audio or transcript ever leaves your devices
+- Searchable daily journal on your phone
+- Audio is never saved; only text transcripts stay on your devices
 
-Audio is never saved; only text transcripts are kept, on your devices only.
+100% offline

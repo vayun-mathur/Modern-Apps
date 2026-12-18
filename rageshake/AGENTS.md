@@ -7,7 +7,7 @@ _Install: ./install <device> rageshake (release by default)._
 - Package roots present: domain, intents, service
 - Entry files: service/RageshakeService.kt (headless bound service; no launcher activity or UI)
 - Deps: :library:rageshake, :library:log
-- Metadata: none (headless MAOS system service, no store listing or screenshots)
+- Metadata: metadata_data/rageshake.md (present; headless MAOS system service, no screenshots)
 - Rust: no / screenshotTest: no
 
 ## Overview
