@@ -16,6 +16,7 @@ import com.vayunmathur.openassistant.domain.ToolLoopOutcome
 import com.vayunmathur.openassistant.domain.decodeWavMono16k
 import com.vayunmathur.openassistant.domain.fitConversation
 import com.vayunmathur.openassistant.domain.runToolLoop
+import com.vayunmathur.openassistant.domain.stripToolMarkup
 import com.vayunmathur.openassistant.domain.withA2uiBlock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -332,7 +333,11 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
                 // it on this assistant message.
                 val pendingUi = tools.consumePendingRenderUi()
                 val text = if (pendingUi != null) withA2uiBlock(outcome.text, pendingUi) else outcome.text
-                ChatResult.Reply(text, halted = false)
+                if (text.isNotBlank()) {
+                    ChatResult.Reply(text, halted = false)
+                } else {
+                    recoverBlankReply(model, conversation, request.system, onText)
+                }
             }
             is ToolLoopOutcome.Halted -> {
                 tools.consumePendingRenderUi()
@@ -353,6 +358,39 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
                 )
             }
         }
+    }
+
+    /**
+     * Plain-text fallback when the tool-enabled loop finished with no visible prose (e.g.
+     * exhausted tool rounds, emitted an unclosed tool call, or returned only stripped markup).
+     * Retries once greedily without tool declarations so the model answers directly in text
+     * rather than surfacing "Error: Empty reply."
+     */
+    private suspend fun recoverBlankReply(
+        model: TextModel,
+        conversation: List<Gemma4Handle.Turn>,
+        system: String,
+        onText: (String) -> Boolean,
+    ): ChatResult {
+        Log.status(TAG, "tool-enabled turn produced no visible text; retrying once without tools")
+        var halted = false
+        val reply = mutex.withLock {
+            onEngineThread(null) {
+                prefixKey = null
+                model.generate(
+                    conversation, system, emptyList(), CHAT_REPLY_LIMIT, "", Sampling.Greedy,
+                ) { raw ->
+                    val visible = stripToolMarkup(raw)
+                    if (!onText(visible)) {
+                        halted = true
+                        false
+                    } else {
+                        true
+                    }
+                }
+            }
+        } ?: return ChatResult.Unavailable
+        return ChatResult.Reply(stripToolMarkup(reply, streaming = false), halted = halted)
     }
 
     /** Single-turn structured extraction: greedy, no tools, no history. Null when unavailable. */

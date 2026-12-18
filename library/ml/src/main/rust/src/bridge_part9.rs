@@ -221,6 +221,22 @@ fn top_k_pairs(logits: &[f32], k: usize) -> Vec<f32> {
     ids.iter().flat_map(|&id| [logits[id as usize], id as f32]).collect()
 }
 
+/// Parse `[raw_logit, lo, hi] x k` triples from `HeadOut::TopK` into `[softcapped_logit, id, ...]`.
+fn parse_top_k_triples(triples: &[f32], k: usize, vocab: u32) -> Vec<f32> {
+    let mut pairs = Vec::with_capacity(k * 2);
+    for triple in triples.chunks_exact(3).take(k) {
+        if !triple[0].is_finite() {
+            break;
+        }
+        let Ok(id) = decode_token_id(triple[1], triple[2], vocab) else {
+            break;
+        };
+        pairs.push(gemma4::LOGIT_CAP * (triple[0] / gemma4::LOGIT_CAP).tanh());
+        pairs.push(id as f32);
+    }
+    pairs
+}
+
 #[cfg(test)]
 mod top_k_tests {
     #[test]
@@ -232,40 +248,15 @@ mod top_k_tests {
         let with_nan = [f32::NAN, 1.0, f32::NAN, 3.0];
         assert_eq!(super::top_k_pairs(&with_nan, 2), vec![3.0, 3.0, 1.0, 1.0]);
     }
-}
-impl Gemma4Handle {
-    /// One decode step whose head returns `[softcapped logit, id] x k`, highest first, ties by
-    /// lower id. On the device (`HeadOut::TopK`, 192 values back) when the head file is loaded
-    /// and `k` fits its 64; otherwise the full logits, selected on the host.
-    fn step_top_k(&mut self, token: u32, k: usize) -> Result<Vec<f32>, String> {
-        use crate::nets::gemma4_head::HeadOut;
-        let device = k <= crate::nets::gemma4::TOP_K as usize && self.head.is_some();
-        if !device {
-            let logits = self.step(token, true)?.ok_or("a decode step returned no logits")?;
-            return Ok(top_k_pairs(&logits, k));
-        }
-        let state = match self.fold_pending(token)? {
-            Some(state) => state,
-            None => {
-                let (hidden, per_layer) = self.gather(token)?;
-                self.decode_state(&hidden, &per_layer)?
-            }
-        };
-        let Some(head) = self.head.as_mut() else { return Err("the head disappeared".into()) };
-        let out = head.at(HeadOut::TopK)?.infer_raw_many(&[&state])?;
-        let triples = out.first().ok_or("the top-k head returned nothing")?;
-        let mut pairs = Vec::with_capacity(k * 2);
-        for triple in triples.chunks_exact(3).take(k) {
-            if !triple[0].is_finite() {
-                break;
-            }
-            let Ok(id) = decode_token_id(triple[1], triple[2], gemma4::VOCAB) else {
-                break;
-            };
-            pairs.push(gemma4::LOGIT_CAP * (triple[0] / gemma4::LOGIT_CAP).tanh());
-            pairs.push(id as f32);
-        }
-        Ok(pairs)
+
+    #[test]
+    fn parse_top_k_triples_stops_on_non_finite_or_invalid_id() {
+        let valid = [10.0, 7.0, 1.0, f32::NAN, 1.0, 0.0];
+        let pairs = super::parse_top_k_triples(&valid, 4, 262_144);
+        assert_eq!(pairs.len(), 2);
+        assert_eq!(pairs[1], 2055.0);
+        assert!(super::parse_top_k_triples(&[f32::NAN, 0.0, 0.0], 4, 262_144).is_empty());
+        assert!(super::parse_top_k_triples(&[-65504.0, 2047.0, 2047.0], 4, 262_144).is_empty());
     }
 }
 

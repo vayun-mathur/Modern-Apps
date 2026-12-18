@@ -291,6 +291,69 @@ impl Gemma4Handle {
         Ok(logits)
     }
 
+    /// One decode step whose head returns `[softcapped logit, id] x k`, highest first, ties by
+    /// lower id. Uses GPU `HeadOut::TopK` when available and `k <= TOP_K`, falling back in place
+    /// to `HeadOut::Logits` and host `tied_head_logits` on the already-computed hidden state so a
+    /// consumed KV position is never wasted and empty candidate lists are never returned as ok.
+    fn step_top_k(&mut self, token: u32, k: usize) -> Result<Vec<f32>, String> {
+        let device = k <= crate::nets::gemma4::TOP_K as usize && self.head.is_some();
+        if !device {
+            let logits = self.step(token, true)?.ok_or("a decode step returned no logits")?;
+            let pairs = top_k_pairs(&logits, k);
+            if pairs.is_empty() {
+                return Err("top-k produced no finite logits".into());
+            }
+            return Ok(pairs);
+        }
+        let state = match self.fold_pending(token)? {
+            Some(state) => state,
+            None => {
+                let (hidden, per_layer) = self.gather(token)?;
+                self.decode_state(&hidden, &per_layer)?
+            }
+        };
+        self.head_top_k(&state, k)
+    }
+
+    /// Top-k candidates for an already-computed final-normed `state`, with GPU-logits and
+    /// host tied-head fallbacks if `HeadOut::TopK` fails or yields no valid candidates.
+    fn head_top_k(&mut self, state: &[f32], k: usize) -> Result<Vec<f32>, String> {
+        match self.head_top_k_device(state, k) {
+            Ok(pairs) if !pairs.is_empty() => return Ok(pairs),
+            Ok(_) => {
+                log("gemma4 device top-k returned no valid candidates; falling back to logits head")
+            }
+            Err(e) => log(&format!("gemma4 device top-k failed ({e}); falling back to logits head")),
+        }
+        match self.head_logits(state) {
+            Ok(logits) => {
+                let pairs = top_k_pairs(&logits, k);
+                if !pairs.is_empty() {
+                    return Ok(pairs);
+                }
+                log("gemma4 logits head returned no finite logits");
+            }
+            Err(e) => log(&format!("gemma4 logits head failed ({e})")),
+        }
+        if self.head.is_some() && gemma4::embed::carries_head_table(self.embed.len()) {
+            let logits = self.tied_head_logits(state)?;
+            let pairs = top_k_pairs(&logits, k);
+            if !pairs.is_empty() {
+                return Ok(pairs);
+            }
+        }
+        Err("top-k produced no valid candidates".into())
+    }
+
+    fn head_top_k_device(&mut self, state: &[f32], k: usize) -> Result<Vec<f32>, String> {
+        use crate::nets::gemma4_head::HeadOut;
+        let Some(head) = self.head.as_mut() else {
+            return Err("the head disappeared".into());
+        };
+        let out = head.at(HeadOut::TopK)?.infer_raw_many(&[state])?;
+        let triples = out.first().ok_or("the top-k head returned nothing")?;
+        Ok(parse_top_k_triples(triples, k, gemma4::VOCAB))
+    }
 
     /// Reallocate the caches so at least `needed` positions fit. Returns the new capacity.
     ///

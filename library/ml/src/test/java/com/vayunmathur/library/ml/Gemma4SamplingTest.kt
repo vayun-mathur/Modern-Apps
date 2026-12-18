@@ -144,4 +144,44 @@ class Gemma4SamplingTest {
         assertEquals(0, sampleGemma4Logits(values, tiny, step = 0))
         assertEquals(0, sampleGemma4Logits(values, nanTemp, step = 0))
     }
+
+    @Test
+    fun `forbidden stop tokens are skipped when other valid tokens exist`() {
+        val logits = FloatArray(120) { -10f }
+        logits[106] = 15f // <turn|> highest
+        logits[1] = 14f   // <eos> second
+        logits[50] = 13f  // extra EOS third
+        logits[42] = 12f  // first non-stop token
+        val stop = Gemma4Handle.STOP
+        assertEquals(42, sampleGemma4Logits(logits, Sampling.Greedy, step = 0, forbidden = stop))
+        val hot = Sampling(topK = 64, topP = 0.95f, temperature = 1f, seed = 9L)
+        for (step in 0 until 20) {
+            val drawn = sampleGemma4Logits(logits, hot, step, forbidden = stop)
+            assertTrue(drawn !in stop, "step-0 forbidden stop token drawn from logits: $drawn")
+        }
+        val native = candidates(logits, GEMMA4_TOP_K_CANDIDATES)
+        assertEquals(42, sampleGemma4Candidates(native, Sampling.Greedy, step = 0, forbidden = stop))
+        for (step in 0 until 20) {
+            val drawn = sampleGemma4Candidates(native, hot, step, forbidden = stop)
+            assertTrue(drawn !in stop, "step-0 forbidden stop token drawn from candidates: $drawn")
+        }
+    }
+
+    @Test
+    fun `forbidden falls back to unfiltered tokens when every candidate is forbidden`() {
+        val onlyStop = floatArrayOf(10f, 106f, 8f, 1f)
+        assertEquals(106, sampleGemma4Candidates(onlyStop, Sampling.Greedy, step = 0, forbidden = Gemma4Handle.STOP))
+        val smallLogits = floatArrayOf(5f, 9f)
+        assertEquals(1, sampleGemma4Logits(smallLogits, Sampling.Greedy, step = 0, forbidden = intArrayOf(0, 1)))
+    }
+
+    @Test
+    fun `generation room respects sub-MAX_CONTEXT capacity tiers`() {
+        assertEquals(1024, gemma4GenerationRoom(limit = 1024, position = 6520, capacity = 8192))
+        assertEquals(100, gemma4GenerationRoom(limit = 1024, position = 8091, capacity = 8192))
+        assertEquals(0, gemma4GenerationRoom(limit = 1024, position = 8191, capacity = 8192))
+        assertEquals(0, gemma4GenerationRoom(limit = 1024, position = 8192, capacity = 8192))
+        // Unknown capacity (<= 0) falls back to maxContext.
+        assertEquals(1024, gemma4GenerationRoom(limit = 1024, position = 6520, capacity = -1))
+    }
 }

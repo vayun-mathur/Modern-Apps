@@ -56,15 +56,22 @@ data class Sampling(
  * Returns -1 when [logits] is empty rather than throwing: the generate loop treats it exactly
  * like a failed native step and stops.
  */
-fun sampleGemma4Logits(logits: FloatArray, config: Sampling, step: Int): Int {
+fun sampleGemma4Logits(
+    logits: FloatArray,
+    config: Sampling,
+    step: Int,
+    forbidden: IntArray = IntArray(0),
+): Int {
     if (logits.isEmpty()) return EMPTY_LOGITS_TOKEN
     if (!(config.temperature > 0f) || (config.topK <= 1 && config.topP >= 1f)) {
-        return argmaxGemma4(logits)
+        return argmaxGemma4(logits, forbidden)
     }
     // Descending logit order, skipping NaNs so a NaN never sorts above finite logits, then
     // truncated to top_k first: top_p then runs over at most k entries rather than all 262,144.
-    val order = logits.indices.filter { !logits[it].isNaN() }.sortedByDescending { logits[it] }
-    if (order.isEmpty()) return EMPTY_LOGITS_TOKEN
+    val valid = logits.indices.filter { !logits[it].isNaN() }
+    if (valid.isEmpty()) return EMPTY_LOGITS_TOKEN
+    val filtered = if (forbidden.isEmpty()) valid else valid.filter { it !in forbidden }.ifEmpty { valid }
+    val order = filtered.sortedByDescending { logits[it] }
     val pool = if (config.topK in 1 until order.size) order.subList(0, config.topK) else order
     val weights = softmaxWeights(logits, pool, config.temperature)
     val kept = topPKept(weights, config.topP)
@@ -86,24 +93,38 @@ const val GEMMA4_TOP_K_CANDIDATES = 64
  * first. Draws exactly the token [sampleGemma4Logits] would from the full logits whenever
  * `config.topK` is at most the candidate count: the pool, its weights and the draw are the same.
  */
-fun sampleGemma4Candidates(candidates: FloatArray, config: Sampling, step: Int): Int {
+fun sampleGemma4Candidates(
+    candidates: FloatArray,
+    config: Sampling,
+    step: Int,
+    forbidden: IntArray = IntArray(0),
+): Int {
     if (candidates.size < 2) return EMPTY_LOGITS_TOKEN
     val count = candidates.size / 2
     val validLogits = ArrayList<Float>(count)
     val validIds = ArrayList<Int>(count)
+    val fallbackLogits = ArrayList<Float>(count)
+    val fallbackIds = ArrayList<Int>(count)
     for (i in 0 until count) {
         val logit = candidates[i * 2]
         val id = candidates[i * 2 + 1]
         if (!logit.isNaN() && id.isFinite()) {
-            validLogits.add(logit)
-            validIds.add(id.toInt())
+            val tokenId = id.toInt()
+            fallbackLogits.add(logit)
+            fallbackIds.add(tokenId)
+            if (forbidden.isEmpty() || tokenId !in forbidden) {
+                validLogits.add(logit)
+                validIds.add(tokenId)
+            }
         }
     }
-    if (validIds.isEmpty()) return EMPTY_LOGITS_TOKEN
-    if (!(config.temperature > 0f) || (config.topK <= 1 && config.topP >= 1f)) return validIds[0]
-    val take = if (config.topK in 1 until validIds.size) config.topK else validIds.size
-    val pool = validIds.subList(0, take)
-    val weights = softmaxOver(validLogits.subList(0, take), config.temperature)
+    val chosenLogits = if (validIds.isNotEmpty()) validLogits else fallbackLogits
+    val chosenIds = if (validIds.isNotEmpty()) validIds else fallbackIds
+    if (chosenIds.isEmpty()) return EMPTY_LOGITS_TOKEN
+    if (!(config.temperature > 0f) || (config.topK <= 1 && config.topP >= 1f)) return chosenIds[0]
+    val take = if (config.topK in 1 until chosenIds.size) config.topK else chosenIds.size
+    val pool = chosenIds.subList(0, take)
+    val weights = softmaxOver(chosenLogits.subList(0, take), config.temperature)
     val kept = topPKept(weights, config.topP)
     return drawFromPool(pool, weights, kept, config.seed + step)
 }
@@ -167,15 +188,42 @@ private fun drawFromPool(
 private const val EMPTY_LOGITS_TOKEN = -1
 
 /** The most likely token, and nothing else. Shared with the temperature-0 path above. */
-private fun argmaxGemma4(logits: FloatArray): Int {
+private fun argmaxGemma4(logits: FloatArray, forbidden: IntArray = IntArray(0)): Int {
     var best = -1
     var peak = Float.NEGATIVE_INFINITY
+    var fallback = -1
+    var fallbackPeak = Float.NEGATIVE_INFINITY
     for (index in logits.indices) {
         val value = logits[index]
-        if (!value.isNaN() && (best < 0 || value > peak)) {
+        if (value.isNaN()) continue
+        if (fallback < 0 || value > fallbackPeak) {
+            fallback = index
+            fallbackPeak = value
+        }
+        if ((forbidden.isEmpty() || index !in forbidden) && (best < 0 || value > peak)) {
             best = index
             peak = value
         }
     }
-    return if (best < 0) EMPTY_LOGITS_TOKEN else best
+    return when {
+        best >= 0 -> best
+        fallback >= 0 -> fallback
+        else -> EMPTY_LOGITS_TOKEN
+    }
+}
+
+/**
+ * Decode token budget given caller [limit], current KV [position], and allocated [capacity].
+ * Uses [capacity] when known (> 0) so decoding never walks past a sub-MAX_CONTEXT tier.
+ */
+internal fun gemma4GenerationRoom(
+    limit: Int,
+    position: Int,
+    capacity: Int,
+    maxContext: Int = Gemma4Handle.MAX_CONTEXT,
+): Int {
+    val safeLimit = limit.coerceAtLeast(0)
+    val effectiveCap = if (capacity > 0) minOf(capacity, maxContext) else maxContext
+    val available = (effectiveCap - position.coerceAtLeast(0) - 1).coerceAtLeast(0)
+    return minOf(safeLimit, available)
 }

@@ -508,4 +508,52 @@ class MamlChatEngineFakeModelTest {
             "expected trimming, got ${fake.lastConversation.size} of ${history.size + 1}")
         e.close()
     }
+
+    @Test fun blankToolLoopTurnRecoversViaPlainTextFallbackAndReseedsPrefix() = runBlocking {
+        val observedToolCounts = mutableListOf<Int>()
+        val fake = FakeTextModel()
+        var call = 0
+        val recording = object : MamlChatEngine.TextModel by fake {
+            override fun generate(
+                conversation: List<Gemma4Handle.Turn>, system: String?,
+                tools: List<Gemma4Handle.ToolDeclaration>, limit: Int,
+                continuation: String, sampling: Sampling, onToken: (String) -> Boolean,
+            ): String? {
+                observedToolCounts += tools.size
+                call++
+                return if (call == 1) {
+                    // Unclosed tool call with no prose leaves visible text blank.
+                    "<|tool_call>call:get_memories{"
+                } else {
+                    onToken("I can help with notes, calendar, and more.")
+                    "I can help with notes, calendar, and more."
+                }
+            }
+        }
+        val e = MamlChatEngine(File(ctx.cacheDir, "fake-model"))
+        e.textModelOpener = { recording to null }
+        val result = e.chat(ChatRequest("sys", emptyList(), "What are your capabilities?"), tools()) { true }
+        assertEquals(ChatResult.Reply("I can help with notes, calendar, and more.", halted = false), result)
+        assertEquals(2, observedToolCounts.size)
+        assertTrue(observedToolCounts[0] > 0, "first round runs with tool declarations")
+        assertEquals(0, observedToolCounts[1], "blank-reply fallback runs without tools")
+        // Next turn must re-seed the baked prefix because the no-tools fallback replaced the KV cache.
+        val beforeLoads = fake.prefixLoads
+        e.chat(ChatRequest("sys", emptyList(), "second question"), tools()) { true }
+        assertEquals(beforeLoads + 1, fake.prefixLoads, "next turn must re-seed prefix after no-tools fallback")
+        e.close()
+    }
+
+    @Test fun blankFallbackNativeFailureSurfacesUnavailable() = runBlocking {
+        var call = 0
+        val fake = FakeTextModel(script = { _, _ ->
+            call++
+            if (call == 1) "" else null
+        })
+        val e = engine(fake)
+        val result = e.chat(ChatRequest("sys", emptyList(), "What are your capabilities?"), tools()) { true }
+        assertEquals(ChatResult.Unavailable, result)
+        assertEquals(2, call)
+        e.close()
+    }
 }

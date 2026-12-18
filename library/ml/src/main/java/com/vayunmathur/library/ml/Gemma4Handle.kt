@@ -387,14 +387,22 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         onToken: (String) -> Boolean
     ): String? {
         val safeLimit = limit.coerceAtLeast(0)
+        val capacity = MlNative.capacityGemma4(handle)
+        val room = gemma4GenerationRoom(safeLimit, position, capacity)
+        if (safeLimit > 0 && room <= 0) {
+            Log.status(TAG, "no room to generate at position $position (capacity $capacity)")
+            return null
+        }
         val produced = ArrayList<Int>(safeLimit)
         val fed = ArrayList<Int>(safeLimit)
         var next = tail.ids.last()
-        val room = minOf(safeLimit, remaining - 1)
         var step = 0
         var failed = false
         while (step < room) {
-            val token = nextToken(next, sampling, step)
+            // Forbid STOP on step 0 so a stochastic tail draw (or borderline <turn|>) never
+            // terminates a turn with zero tokens when valid candidates exist.
+            val forbidden = if (produced.isEmpty()) STOP else EMPTY_FORBIDDEN
+            val token = nextToken(next, sampling, step, forbidden)
             if (token == null) {
                 failed = true
                 break
@@ -412,30 +420,42 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         // the next turn never reuses a desynced cache.
         cachedIds = if (failed) null else cachedIds?.let { it + fed.toIntArray() }
         if (failed) cachedLeadingIds = null
+        // Surface a native failure before the first token as null (engine failure) rather than an
+        // empty string, so callers reset/retry instead of showing "Error: Empty reply."
+        if (failed && produced.isEmpty()) {
+            Log.status(TAG, "generation failed before producing any token at position $position")
+            return null
+        }
         return decode(produced.toIntArray())
     }
 
     /** One generation step: greedy native step, or a sampled draw from native candidates. */
-    private fun nextToken(next: Int, sampling: Sampling?, step: Int): Int? {
+    private fun nextToken(
+        next: Int,
+        sampling: Sampling?,
+        step: Int,
+        forbidden: IntArray = EMPTY_FORBIDDEN,
+    ): Int? {
         val token = when {
             sampling == null -> MlNative.stepGemma4(handle, next)
             sampling.topK in 1..GEMMA4_TOP_K_CANDIDATES -> {
                 val before = MlNative.positionGemma4(handle)
                 val candidates = MlNative.topKGemma4(handle, next, GEMMA4_TOP_K_CANDIDATES)
                 when {
-                    candidates != null -> sampleGemma4Candidates(candidates, sampling, step)
+                    candidates != null && candidates.size >= 2 ->
+                        sampleGemma4Candidates(candidates, sampling, step, forbidden)
                     // Only when the failed call did not consume the token: feeding it again
                     // after it reached the cache would put it there twice.
                     MlNative.positionGemma4(handle) == before -> {
                         val logits = MlNative.logitsGemma4(handle, next) ?: return null
-                        sampleGemma4Logits(logits, sampling, step)
+                        sampleGemma4Logits(logits, sampling, step, forbidden)
                     }
                     else -> return null
                 }
             }
             else -> {
                 val logits = MlNative.logitsGemma4(handle, next) ?: return null
-                sampleGemma4Logits(logits, sampling, step)
+                sampleGemma4Logits(logits, sampling, step, forbidden)
             }
         }
         return if (token < 0) null else token
@@ -817,6 +837,7 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
          * model run on emitting turn markers until the token budget stopped it instead.
          */
         val STOP = intArrayOf(1, 106, 50)
+        private val EMPTY_FORBIDDEN = IntArray(0)
 
         /**
          * The markers [encodePrompt] honours, and which user text therefore cannot spell.
