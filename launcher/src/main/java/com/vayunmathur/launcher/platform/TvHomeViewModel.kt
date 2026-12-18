@@ -166,11 +166,13 @@ class TvHomeViewModel internal constructor(
         _home.update { current ->
             if (current.movingKey != null) return@update current
             val unchanged = !coldLoad && hasSameTvContent(current, tiles, snapshot.inputs, hasStore)
+            val installedSorted = snapshot.entries.sortedBy { it.label.lowercase() }
             if (unchanged) {
                 current.copy(
                     loading = false,
                     lastFocusedPackage = snapshot.settings.lastFocusedPackage,
                     systemSettingsAvailable = snapshot.settingsAvailable,
+                    allInstalledApps = installedSorted,
                 )
             } else {
                 current.copy(
@@ -180,6 +182,7 @@ class TvHomeViewModel internal constructor(
                     loading = false,
                     lastFocusedPackage = snapshot.settings.lastFocusedPackage,
                     systemSettingsAvailable = snapshot.settingsAvailable,
+                    allInstalledApps = installedSorted,
                 )
             }
         }
@@ -268,6 +271,33 @@ class TvHomeViewModel internal constructor(
         }
         Log.status(TAG, "openNetworkSettings failed: no settings intent resolved")
         AppMessages.show("Could not open network settings")
+    }
+
+    // --- TV search ---
+
+    fun openSearch() {
+        _home.update { current ->
+            current.copy(
+                showSearch = true,
+                searchQuery = "",
+                editingKey = null,
+                movingKey = null,
+                showAddMenu = false,
+            )
+        }
+    }
+
+    fun closeSearch() {
+        _home.update { current -> current.copy(showSearch = false, searchQuery = "") }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _home.update { current -> current.copy(searchQuery = query) }
+    }
+
+    fun openSearchResult(pkg: String) {
+        closeSearch()
+        openTile(pkg)
     }
 
     // --- edit mode ---

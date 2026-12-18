@@ -63,6 +63,9 @@ class RemoteProtocolTest {
         assertEquals(TvKeyCode.ENTER, TvKeyCode.keyCodeForAscii('\n'))
         assertNull(TvKeyCode.keyCodeForAscii('€'))
 
+        assertEquals("YouPipe", TvKeyCode.friendlyAppName("com.vayunmathur.youpipe"))
+        assertEquals("Uniflix", TvKeyCode.friendlyAppName("com.vayunmathur.uniflix"))
+        assertEquals("App Store", TvKeyCode.friendlyAppName("com.vayunmathur.appstore"))
         assertEquals("YouTube", TvKeyCode.friendlyAppName("com.google.android.youtube.tv"))
         assertEquals("Netflix", TvKeyCode.friendlyAppName("com.netflix.ninja"))
         assertEquals("Home", TvKeyCode.friendlyAppName("com.google.android.apps.tv.launcherx"))

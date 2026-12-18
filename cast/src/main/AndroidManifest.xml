@@ -107,6 +107,12 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ma-tv" android:host="cast" />
+            </intent-filter>
         </activity>
         <!-- Launcher entry as an alias so MAOS can hide it (there the app's own screen-sharing UI
              is redundant - the OS drives casting) without disabling MainActivity, which is still

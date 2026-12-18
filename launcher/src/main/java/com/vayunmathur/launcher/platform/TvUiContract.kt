@@ -45,5 +45,11 @@ data class TvHomeState(
     val lastFocusedPackage: String? = null,
     /** True when a system settings activity resolves; the Settings tile disables otherwise. */
     val systemSettingsAvailable: Boolean = false,
+    /** All installed TV apps sorted by label, backing the in-launcher Search overlay. */
+    val allInstalledApps: List<TvAppEntry> = emptyList(),
+    /** True while the TV search overlay is open (triggered by KEYCODE_SEARCH). */
+    val showSearch: Boolean = false,
+    /** Live filter query inside the TV search overlay. */
+    val searchQuery: String = "",
 )
 

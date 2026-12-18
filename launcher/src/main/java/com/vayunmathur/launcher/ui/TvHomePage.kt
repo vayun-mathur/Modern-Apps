@@ -34,6 +34,9 @@ fun TvHomePage(
         onPickAddCandidate = viewModel::pickAddCandidate,
         onUninstallOrInfo = viewModel::uninstallOrInfo,
         onFocusTile = viewModel::noteFocus,
+        onSearchQueryChange = viewModel::updateSearchQuery,
+        onPickSearchResult = viewModel::openSearchResult,
+        onCloseSearch = viewModel::closeSearch,
         onRequestHomeRole = remember(viewModel, context) {
             { context.findActivity()?.let { viewModel.requestHomeRole(it) } }
         },

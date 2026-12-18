@@ -14,6 +14,7 @@ import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -163,6 +164,26 @@ class MainActivity : MaActivity(), ActivityBridge {
     override fun onStop() {
         if (!routedToWear && !tvMode) viewModel.onStopImpl()
         super.onStop()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (!routedToWear && tvMode) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_SETTINGS -> {
+                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                        tvViewModel.openSettings()
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_SEARCH -> {
+                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                        tvViewModel.openSearch()
+                    }
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

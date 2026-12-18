@@ -590,14 +590,14 @@ object TvKeyCode {
     fun friendlyAppName(packageName: String): String =
         when (packageName) {
             "" -> ""
+            "com.vayunmathur.youpipe" -> "YouPipe"
+            "com.vayunmathur.uniflix" -> "Uniflix"
+            "com.vayunmathur.home" -> "Home"
+            "com.vayunmathur.appstore" -> "App Store"
+            "com.vayunmathur.cast" -> "Cast"
+            "com.vayunmathur.launcher" -> "Launcher"
             "com.google.android.youtube.tv" -> "YouTube"
             "com.netflix.ninja" -> "Netflix"
-            "com.amazon.amazonvideo.livingroom" -> "Prime Video"
-            "com.disney.disneyplus" -> "Disney+"
-            "com.spotify.tv.android" -> "Spotify"
-            "com.plexapp.android" -> "Plex"
-            "tv.twitch.android.app" -> "Twitch"
-            "org.jellyfin.androidtv" -> "Jellyfin"
             "com.google.android.apps.tv.launcherx",
             "com.google.android.tvlauncher",
             -> "Home"
@@ -617,13 +617,11 @@ data class TvQuickApp(
 object TvQuickApps {
     val PRESETS: List<TvQuickApp> =
         listOf(
-            TvQuickApp("YouTube", "https://www.youtube.com"),
-            TvQuickApp("Netflix", "https://www.netflix.com/title"),
-            TvQuickApp("Prime Video", "https://app.primevideo.com"),
-            TvQuickApp("Disney+", "https://www.disneyplus.com"),
-            TvQuickApp("Spotify", "https://open.spotify.com"),
-            TvQuickApp("Plex", "https://app.plex.tv"),
-            TvQuickApp("Twitch", "https://www.twitch.tv"),
-            TvQuickApp("Play Store", "https://play.google.com/store"),
+            TvQuickApp("YouPipe", "ma-tv://youpipe"),
+            TvQuickApp("Uniflix", "ma-tv://uniflix"),
+            TvQuickApp("Home", "ma-tv://home"),
+            TvQuickApp("App Store", "ma-tv://appstore"),
+            TvQuickApp("Cast", "ma-tv://cast"),
+            TvQuickApp("Launcher", "ma-tv://launcher"),
         )
 }

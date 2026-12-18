@@ -129,7 +129,7 @@
     <!-- Apps launcher dialog. -->
     <string name="apps_dialog_title">Launch on TV</string>
     <string name="apps_custom_label">Custom app link or URL</string>
-    <string name="apps_custom_placeholder">https://www.youtube.com</string>
+    <string name="apps_custom_placeholder">ma-tv://youpipe</string>
     <string name="apps_action_open">Open</string>
 
     <!-- Forget TV dialog. -->

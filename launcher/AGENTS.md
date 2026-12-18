@@ -204,6 +204,7 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/ui/TvInputsRow.kt
 - com/vayunmathur/launcher/ui/TvActionsRow.kt
 - com/vayunmathur/launcher/ui/TvEditMenu.kt
+- com/vayunmathur/launcher/ui/TvSearchDialog.kt — TV app search overlay opened by `KEYCODE_SEARCH` (`MainActivity.dispatchKeyEvent` also routes `KEYCODE_SETTINGS` to `TvHomeViewModel.openSettings()`)
 - com/vayunmathur/launcher/ui/components/TvBannerTile.kt
 - TV listing screenshots are the `group = "tv"` previews in `src/screenshotTest/.../ui/TvMetadataPreviews.kt`, collected by `:launcher:metadata` into `metadata_data/photos/launcher/tv/`
 

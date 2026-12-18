@@ -85,7 +85,7 @@
   ],
   "action_close": [
     {"shot": "translate/4.png", "preview": "13-keyboard-dialog", "box": [660, 667, 94, 53], "img_size": [1079, 819]},
-    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [657, 909, 94, 53], "img_size": [1079, 1061]},
+    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [657, 762, 94, 53], "img_size": [1079, 914]},
     {"shot": "translate/15.png", "preview": "25-keyboard-fallback", "box": [660, 667, 94, 53], "img_size": [1079, 819]}
   ],
   "app_name": [
@@ -96,16 +96,16 @@
     {"shot": "translate/9.png", "preview": "18-local-network-blocked", "box": [43, 47, 282, 74], "img_size": [1079, 2339]}
   ],
   "apps_action_open": [
-    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [867, 909, 86, 53], "img_size": [1079, 1061]}
+    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [867, 762, 86, 53], "img_size": [1079, 914]}
   ],
   "apps_custom_label": [
-    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [105, 704, 465, 63], "img_size": [1079, 1061]}
+    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [105, 557, 465, 63], "img_size": [1079, 914]}
   ],
   "apps_custom_placeholder": [
-    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 993, 515, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/16.png", "preview": "26-transient-messages", "box": [42, 993, 312, 63], "img_size": [1079, 2339]}
   ],
   "apps_dialog_title": [
-    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [63, 63, 388, 84], "img_size": [1079, 1061]}
+    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [63, 63, 388, 84], "img_size": [1079, 914]}
   ],
   "control_apps": [
     {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [561, 1545, 126, 126], "img_size": [1079, 2339]},
@@ -146,6 +146,7 @@
   "control_home": [
     {"shot": "phone/2.png", "preview": "2-remote-dpad", "box": [466, 1103, 147, 147], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-remote-touchpad", "box": [466, 1103, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "14-apps-dialog", "box": [659, 226, 98, 53], "img_size": [1079, 914]},
     {"shot": "translate/11.png", "preview": "21-remote-standby-muted", "box": [466, 1103, 147, 147], "img_size": [1079, 2339]},
     {"shot": "translate/12.png", "preview": "22-remote-repair-states", "box": [466, 1187, 147, 147], "img_size": [1079, 2339]},
     {"shot": "translate/13.png", "preview": "23-remote-disconnected", "box": [466, 1187, 147, 147], "img_size": [1079, 2339]}

@@ -52,11 +52,15 @@ fun TvHomeScreen(
     onUninstallOrInfo: (String) -> Unit,
     onRequestHomeRole: () -> Unit,
     onFocusTile: (String) -> Unit = {},
+    onSearchQueryChange: (String) -> Unit = {},
+    onPickSearchResult: (String) -> Unit = {},
+    onCloseSearch: () -> Unit = {},
 ) {
     Box(
         modifier = Modifier.fillMaxSize().background(TvHomeBackground),
     ) {
-        BackHandler(enabled = state.editingKey != null) { onCloseEditMenu() }
+        BackHandler(enabled = state.showSearch) { onCloseSearch() }
+        BackHandler(enabled = !state.showSearch && state.editingKey != null) { onCloseEditMenu() }
         BackHandler(enabled = state.editingKey == null && state.movingKey != null) {
             onCancelMove()
         }
@@ -106,6 +110,12 @@ fun TvHomeScreen(
             onUninstallOrInfo = { state.editingKey?.let(onUninstallOrInfo) },
             onPickAddCandidate = onPickAddCandidate,
             onCloseAddMenu = onCloseEditMenu,
+        )
+        TvSearchDialog(
+            state = state,
+            onQueryChange = onSearchQueryChange,
+            onPickApp = onPickSearchResult,
+            onDismiss = onCloseSearch,
         )
     }
 }
