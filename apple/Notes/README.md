@@ -95,6 +95,7 @@ processing task after local edits. Scheduling only.
 
 - `com.apple.security.application-groups`: `group.<team>.everysync.shared` (envelope IPC + blob store).
 - `keychain-access-groups`: `$(AppIdentifierPrefix)com.vayunmathur.everysync.shared`.
+- `com.apple.security.hardened-process*`: Enhanced Security + hardware memory tagging (`checked-allocations`, enforcing mode; requires the Enhanced Security capability on the App ID in Apple Developer Portal).
 - `NSExtension` (`com.apple.share-services`) on the Share-extension target, sharing the App Group.
 - No camera/photo-library keys in this shell (image blocks reference shared-store files; capture UI adds its own usage strings later).
 
@@ -113,7 +114,7 @@ encrypt envelopes, or invent block types. All of that is `NoteBlocks.kt` +
 | `PencilKitMapping.swift` | `PKStroke` <-> `InkStroke` unit conversion only (no merge/hash/crypto) |
 | `ShareExtension.swift` | `com.apple.share-services` target; XCFramework parsers -> envelope IPC |
 | `Info.plist.reference` | BGTask id, `everysync://join` scheme (no camera keys in this shell) |
-| `Notes.entitlements.reference` | App Group + shared Keychain group (shared with the extension) |
+| `Notes.entitlements.reference` | App Group + shared Keychain group + Enhanced Security / MIE (shared with the extension) |
 | `../Shared/EnvelopeIPC.swift` | SQLite IPC store (shared with Passwords/Hub) |
 | `../Shared/BlobStore.swift` | Blob sidecar: image bytes by `fileName` (shared) |
 | `../Shared/KeychainSecureStore.swift` | Keychain layout contract (Kotlin implements) |

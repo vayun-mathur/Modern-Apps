@@ -95,6 +95,7 @@ Scheduling only — cycles run in the XCFramework.
 - `NSContactsUsageDescription` — contacts sink.
 - `com.apple.security.application-groups`: `group.<team>.everysync.shared` (envelope IPC store).
 - `keychain-access-groups`: `$(AppIdentifierPrefix)com.vayunmathur.everysync.shared`.
+- `com.apple.security.hardened-process*`: Enhanced Security + hardware memory tagging (`checked-allocations`, enforcing mode; requires the Enhanced Security capability on the App ID in Apple Developer Portal).
 - `UIBackgroundModes`: `fetch` + `processing` (BGTaskScheduler periodic work).
 
 ## Swift must NOT
@@ -114,7 +115,7 @@ stores out — nothing else.
 | `CalendarSink.swift` | `RemoteEvent` -> `EKEvent` + composite `uid␀recurrenceId` sync keys |
 | `SyncIdMap.swift` | Hub-local syncId<->system-identifier map + known-set (tombstone detection) |
 | `Info.plist.reference` | Reminders/Calendars/Contacts/FaceID strings, BGTask ids, `remote-notification` (pull trigger only), `everysync://join` scheme |
-| `Hub.entitlements.reference` | App Group + shared Keychain group + `aps-environment` |
+| `Hub.entitlements.reference` | App Group + shared Keychain group + `aps-environment` + Enhanced Security / MIE |
 | `../Shared/EnvelopeIPC.swift` | SQLite IPC store (owned by the hub, read by shells) |
 | `../Shared/BlobStore.swift` | Blob sidecar (shared) |
 | `../Shared/KeychainSecureStore.swift` | Keychain layout contract (Kotlin implements) |

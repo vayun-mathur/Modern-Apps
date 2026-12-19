@@ -2,6 +2,7 @@ version: 1
 bundleID: cc.findfamily.app.1
 product: FindFamily
 infoPath: FindFamilyiOS/Info.plist
+entitlementsPath: FindFamilyiOS/FindFamily.entitlements
 # Requires the vayun-mathur/xtool fork. actool does not exist on Linux, so the
 # catalog is compiled on a Mac by scripts/assets.sh and committed. The fork copies
 # every file in compiledDir into the .app (except *.sha256 and the partial plist)

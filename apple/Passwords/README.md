@@ -68,6 +68,7 @@ in the XCFramework.
 - `com.apple.security.application-groups`: `group.<team>.everysync.shared` (envelope IPC).
 - `keychain-access-groups`: `$(AppIdentifierPrefix)com.vayunmathur.everysync.shared`.
 - `com.apple.developer.authentication-services.autofill-credential-provider` = YES (extension target).
+- `com.apple.security.hardened-process*`: Enhanced Security + hardware memory tagging (`checked-allocations`, enforcing mode; app + extension targets; requires the Enhanced Security capability on the App IDs in Apple Developer Portal).
 
 ## Swift must NOT
 
@@ -83,8 +84,8 @@ exists in `everysync-core`, delete the Swift copy.
 | `CredentialProvider.swift` | `ASCredentialProviderViewController`; reads over XPC, ranks via `DomainMatch` |
 | `PasswordsXPCService.swift` | `com.vayunmathur.everysync.envelope-ipc` — exactly the 3 IPC ops |
 | `Info.plist.reference` | Face ID string, BGTask id, `everysync://join` scheme |
-| `Passwords.entitlements.reference` | App Group + shared Keychain group |
-| `CredentialProvider.entitlements.reference` | Autofill entitlement (extension target only) |
+| `Passwords.entitlements.reference` | App Group + shared Keychain group + Enhanced Security / MIE |
+| `CredentialProvider.entitlements.reference` | Autofill entitlement + Enhanced Security / MIE (extension target only) |
 | `../Shared/EnvelopeIPC.swift` | SQLite IPC store (shared with Notes/Hub) |
 | `../Shared/BlobStore.swift` | Blob sidecar (shared) |
 | `../Shared/KeychainSecureStore.swift` | Keychain layout contract (Kotlin implements) |

@@ -4,8 +4,9 @@ SwiftUI iOS app (adaptive iPhone bottom panel and iPad sidebar layout), bundle `
 
 ## Layout
 - `Package.swift`: SwiftPM library target `FindFamily` rooted at `FindFamilyiOS/` (xtool requires a library product).
-- `xtool.yml`: bundle id, `infoPath`, and `assetCatalog.compiledDir` (only in the `vayun-mathur/xtool` fork).
+- `xtool.yml`: bundle id, `infoPath`, `entitlementsPath`, and `assetCatalog.compiledDir` (only in the `vayun-mathur/xtool` fork).
 - `FindFamilyiOS/Info.plist`: no `$(...)` build settings and no version keys; xtool fills in the bundle keys.
+- `FindFamilyiOS/FindFamily.entitlements`: Enhanced Security + hardware memory tagging (MIE / EMTE) opt-in (`com.apple.security.hardened-process`, `enhanced-security-version-string` `"2"`, `hardened-heap`, `dyld-ro`, `platform-restrictions-string` `"2"`, `checked-allocations` in enforcing mode without `soft-mode`). Requires the Enhanced Security capability on the App ID in Apple Developer Portal for device/App Store provisioning profiles.
 - `Resources/`: `Assets.car` + loose icon PNG + `assets-partial-Info.plist`, built from `FindFamilyiOS/Assets.xcassets`.
 - `FindFamilyiOS/Crypto/PQCStubs.c` is excluded from the build (unreferenced; documents the future Rust PQC link).
 

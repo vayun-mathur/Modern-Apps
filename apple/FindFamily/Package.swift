@@ -18,6 +18,7 @@ let package = Package(
             // SwiftPM cannot mix C into a Swift target.
             exclude: [
                 "Info.plist",
+                "FindFamily.entitlements",
                 "Assets.xcassets",
                 "Preview Content",
                 "Crypto/PQCStubs.c",
