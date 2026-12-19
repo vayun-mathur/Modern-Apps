@@ -60,6 +60,7 @@ internal fun BoxScope.MainFabOverlay(
     lightScheme: ColorScheme,
     inPreview: Boolean,
 ) {
+    if (state.watchSelected) return
     // FAB floats just above the sheet peek, lifting as the sheet expands.
     // Wrapped in the light scheme so it reads correctly over the light map.
     Box(

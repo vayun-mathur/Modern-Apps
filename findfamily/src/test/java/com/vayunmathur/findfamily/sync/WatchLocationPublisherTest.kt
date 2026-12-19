@@ -173,4 +173,34 @@ class WatchLocationPublisherTest {
         assertNotNull(loc)
         assertEquals(51.5074, loc.latitude, 1e-6)
     }
+
+    @Test
+    fun publishIncludesSpeedAndDedupesConcurrentForceWake() = runBlocking {
+        Shadows.shadowOf(app).grantPermissions(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        )
+        val lm = ctx.getSystemService(LocationManager::class.java)
+        val shadowLm = Shadows.shadowOf(lm)
+        shadowLm.setProviderEnabled(LocationManager.NETWORK_PROVIDER, true)
+        WatchLocationPublisher.singleFixOverride = { _, _, provider ->
+            Location(provider).apply {
+                latitude = 37.7749
+                longitude = -122.4194
+                accuracy = 8f
+                speed = 4.2f
+                time = fixedNow
+            }
+        }
+        val published = mutableListOf<WearWatchLocation>()
+        WatchLocationPublisher.putDataOverride = { published.add(it); true }
+
+        assertTrue(WatchLocationPublisher.publishNowSuspend(ctx, force = true, dedupeRecentForce = true))
+        assertEquals(1, published.size)
+        assertEquals(4.2f, published.single().speedMps)
+
+        // Second immediate forced wake within dedupe window is a no-op returning true.
+        assertTrue(WatchLocationPublisher.publishNowSuspend(ctx, force = true, dedupeRecentForce = true))
+        assertEquals(1, published.size)
+    }
 }

@@ -11,6 +11,8 @@ import com.vayunmathur.findfamily.data.Waypoint
 import com.vayunmathur.findfamily.data.toGeoPoint
 import com.vayunmathur.findfamily.ui.dialogs.GpsFallbackWarningDialog
 import com.vayunmathur.library.map.CameraState
+import com.vayunmathur.library.map.GeoPoint
+import com.vayunmathur.library.wearlink.findfamily.WearWatchLocation
 
 @Composable
 internal fun MainPageEffects(
@@ -20,6 +22,8 @@ internal fun MainPageEffects(
     userPositions: Map<Long, LocationValue>,
     selectedWaypointId: Long?,
     waypoints: List<Waypoint>,
+    watchSelected: Boolean = false,
+    watchLocation: WearWatchLocation? = null,
     showGpsWarning: Boolean,
     onShowGpsWarning: (Boolean) -> Unit,
 ) {
@@ -29,10 +33,10 @@ internal fun MainPageEffects(
     // across rotation/process-death, or the user panned before the fix arrived), and
     // after the first centring so later fixes never fight the user's gestures.
     var centredOnSelf by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(selfUserId, userPositions, selectedUserId, selectedWaypointId) {
+    LaunchedEffect(selfUserId, userPositions, selectedUserId, selectedWaypointId, watchSelected) {
         if (centredOnSelf) return@LaunchedEffect
         if (selfUserId <= 0L) return@LaunchedEffect
-        if (selectedUserId != null || (selectedWaypointId != null && selectedWaypointId != 0L)) {
+        if (selectedUserId != null || watchSelected || (selectedWaypointId != null && selectedWaypointId != 0L)) {
             centredOnSelf = true
             return@LaunchedEffect
         }
@@ -74,6 +78,19 @@ internal fun MainPageEffects(
                     camera.position.copy(
                         target = it,
                         zoom = 15.0
+                    )
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(watchSelected) {
+        if (watchSelected) {
+            watchLocation?.let { watch ->
+                camera.animateTo(
+                    camera.position.copy(
+                        target = GeoPoint(watch.lonE7 / 1e7, watch.latE7 / 1e7),
+                        zoom = 15.0,
                     )
                 )
             }

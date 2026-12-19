@@ -34,6 +34,8 @@ data class FamilyListUiState(
     val userNamesByLocationName: Map<String, List<String>> = emptyMap(),
     /** Owner's paired watch companion fix (conduit, local only — never published to members). */
     val watchLocation: WearWatchLocation? = null,
+    /** Resolved saved-place or geocoded label for [watchLocation], when known. */
+    val watchPlaceName: String? = null,
     val isRinging: Boolean = false,
     val companionPresent: Boolean = false,
 )
@@ -42,21 +44,19 @@ data class FamilyListUiState(
  * Family-sheet callbacks. Every method has a no-op default so a preview can render the
  * sheet without supplying behaviour — [Noop] is the whole implementation a preview needs.
  *
- * [selectUser] and [beginEditWaypoint] are navigation actions (they push
- * `Route.PersonSheet` / `Route.WaypointSheet`); the caller that owns the back
+ * [selectUser], [selectWatch], and [beginEditWaypoint] are navigation actions (they push
+ * `Route.PersonSheet` / `Route.WatchSheet` / `Route.WaypointSheet`); the caller that owns the back
  * stack supplies them. [FindFamilyViewModel] implements only the pure
  * data change ([deleteTemporaryLink], plus the waypoint-form prefill behind
  * `beginEditWaypoint`).
  */
 interface FamilyListActions {
     fun selectUser(userId: Long) {}
+    fun selectWatch() {}
     fun acceptRequest(userId: Long) {}
     fun copyLink(link: TemporaryLink) {}
     fun deleteTemporaryLink(link: TemporaryLink) {}
     fun beginEditWaypoint(waypoint: Waypoint) {}
-    fun ringWatch() {}
-    fun stopRinging() {}
-    fun findWatch() {}
 
     /** No-op [FamilyListActions] for previews. */
     companion object {
@@ -82,7 +82,8 @@ data class PersonUiState(
     val connectedUsers: List<User> = emptyList(),
     /** Owner's watch companion fix, only meaningful on the self sheet. */
     val watchLocation: WearWatchLocation? = null,
-    val isRinging: Boolean = false,
+    /** Resolved saved-place or geocoded label for [watchLocation], when known. */
+    val watchPlaceName: String? = null,
 )
 
 /** Person-sheet callbacks. Same no-op-default arrangement as [FamilyListActions]. */
@@ -107,13 +108,33 @@ interface PersonActions {
 
     /** Opt in or out of acting as a finder for other people's powered-off devices. */
     fun setCrowdFinding(enabled: Boolean) {}
-    fun ringWatch() {}
-    fun stopRinging() {}
-    fun findWatch() {}
+
+    /** Open the owner's paired watch detail sheet (`Route.WatchSheet`). */
+    fun selectWatch() {}
 
     /** No-op [PersonActions] for previews. */
     companion object {
         val Noop: PersonActions = object : PersonActions {}
+    }
+}
+
+/** Everything the paired watch detail sheet (`Route.WatchSheet`) draws. */
+data class WatchUiState(
+    val watchLocation: WearWatchLocation? = null,
+    val placeName: String? = null,
+    val distanceMeters: Double? = null,
+    val isRinging: Boolean = false,
+)
+
+/** Watch detail sheet callbacks. Same no-op-default arrangement as [PersonActions]. */
+interface WatchActions {
+    fun ringWatch() {}
+    fun stopRinging() {}
+    fun findWatch() {}
+
+    /** No-op [WatchActions] for previews. */
+    companion object {
+        val Noop: WatchActions = object : WatchActions {}
     }
 }
 
@@ -122,8 +143,8 @@ interface PersonActions {
  * the family sheet, the top-bar contents and the floating action button. It carries plain
  * data only — no ViewModel — so both the real app and the store-listing previews can build it.
  *
- * The selected person/place lives in the back stack (`Route.PersonSheet` /
- * `Route.WaypointSheet` overlay routes); their entries deliver the panel
+ * The selected person/watch/place lives in the back stack (`Route.PersonSheet` /
+ * `Route.WatchSheet` / `Route.WaypointSheet` overlay routes); their entries deliver the panel
  * content into the host's bottom panel (see `MainSheetContent`), so this
  * state carries the selected ids only as map data (highlight, camera, FAB,
  * top bar, sheet sizing) — never to swap panel content itself.
@@ -140,12 +161,14 @@ data class MainPageUiState(
     val selectedUserId: Long? = null,
     /** Waypoint of the `Route.WaypointSheet` overlay on top (0 = new place), or null. */
     val selectedWaypointId: Long? = null,
+    /** True while `Route.WatchSheet` is the active overlay panel over the live map. */
+    val watchSelected: Boolean = false,
     /** True when Find Nearby (UWB) can be offered for the selected person. */
     val canFindNearby: Boolean = false,
 ) {
     /** True when the bottom panel shows the family list. */
     val nothingSelected: Boolean
-        get() = selectedUserId == null && selectedWaypointId == null
+        get() = selectedUserId == null && selectedWaypointId == null && !watchSelected
 }
 
 /**

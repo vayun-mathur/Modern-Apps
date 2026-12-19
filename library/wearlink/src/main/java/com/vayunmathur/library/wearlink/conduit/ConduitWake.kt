@@ -49,6 +49,7 @@ object ConduitWakeContract {
     ): Boolean =
         when (path) {
             WearFindFamilyProtocol.RING_PATH -> true
+            WearFindFamilyProtocol.REQUEST_WATCH_LOCATION_PATH -> true
             WearAssistantProtocol.QUERY_PATH -> true
             WearFindFamilyProtocol.DEVICE_UWB_PATH -> {
                 val msg =
@@ -67,7 +68,9 @@ object ConduitWakeContract {
     fun isMomentaryMessage(
         path: String,
         body: ByteArray,
-    ): Boolean = path == WearFindFamilyProtocol.RING_PATH
+    ): Boolean =
+        path == WearFindFamilyProtocol.RING_PATH ||
+            path == WearFindFamilyProtocol.REQUEST_WATCH_LOCATION_PATH
 
     /**
      * True when a watch message asks the phone app to publish a fresh snapshot,

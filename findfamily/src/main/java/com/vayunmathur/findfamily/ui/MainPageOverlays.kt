@@ -59,7 +59,7 @@ internal fun MapOverlayBar(
     )
 
     TopAppBarOverlay(
-        onNavigateBack = if (state.selectedUserId != null || state.selectedWaypointId != null) {
+        onNavigateBack = if (state.selectedUserId != null || state.selectedWaypointId != null || state.watchSelected) {
             { actions.onNavigateBack() }
         } else null,
         actions = overlayActions,

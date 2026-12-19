@@ -46,14 +46,8 @@ import com.vayunmathur.findfamily.data.radians
 import com.vayunmathur.findfamily.data.toGeoPoint
 import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.data.WatchDeviceLocationStore
-import com.vayunmathur.library.ui.IconWatch
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Alignment as ComposeAlignment
-import com.vayunmathur.library.ui.invisibleClickable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.vayunmathur.library.map.CameraState
@@ -79,6 +73,7 @@ fun MapView(
     camera: CameraState,
     onUserClick: (Long) -> Unit,
     onMapClick: () -> Unit,
+    onWatchClick: () -> Unit = {},
     selectedUser: SelectedUser? = null,
     selectedWaypoint: SelectedWaypoint? = null,
 ) {
@@ -180,23 +175,18 @@ fun MapView(
                             }
                         }
                     }
-                    // Owner's watch companion as a device marker — distinct from
-                    // person markers, local to this phone only (never published).
-                    run {
-                        watchLocation?.let { watch ->
-                            val watchPosition = GeoPoint(watch.lonE7 / 1e7, watch.latE7 / 1e7)
-                            MapMarker(watchPosition) {
-                                Column(
-                                    horizontalAlignment = ComposeAlignment.CenterHorizontally,
-                                    modifier = Modifier
-                                        .semantics(mergeDescendants = true) {}
-                                        .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
-                                        .padding(6.dp),
-                                ) {
-                                    IconWatch()
-                                    Text(stringResource(R.string.your_watch), style = MaterialTheme.typography.labelSmall)
-                                }
-                            }
+                    // Owner's watch companion marker — same circular avatar pin as
+                    // family members, with the watch glyph inside. Tapping opens
+                    // Route.WatchSheet. Local to this phone only (never published).
+                    watchLocation?.let { watch ->
+                        val watchPosition = GeoPoint(watch.lonE7 / 1e7, watch.latE7 / 1e7)
+                        val watchLabel = stringResource(R.string.your_watch)
+                        MapMarker(watchPosition) {
+                            WatchPicture(
+                                size = 70.dp,
+                                contentDescription = watchLabel,
+                                onClick = onWatchClick,
+                            )
                         }
                     }
                 }

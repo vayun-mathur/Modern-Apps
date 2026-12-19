@@ -86,6 +86,8 @@ class ConduitWakeAndClientTest {
                 .encodeToByteArray()
         assertTrue(ConduitWakeContract.isUrgentWakeMessage(WearFindFamilyProtocol.RING_PATH, ringBody))
         assertTrue(ConduitWakeContract.isMomentaryMessage(WearFindFamilyProtocol.RING_PATH, ringBody))
+        assertTrue(ConduitWakeContract.isUrgentWakeMessage(WearFindFamilyProtocol.REQUEST_WATCH_LOCATION_PATH, ByteArray(0)))
+        assertTrue(ConduitWakeContract.isMomentaryMessage(WearFindFamilyProtocol.REQUEST_WATCH_LOCATION_PATH, ByteArray(0)))
 
         val findReq =
             WearFindFamilyProtocol.json

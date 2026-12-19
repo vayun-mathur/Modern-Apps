@@ -71,10 +71,8 @@ fun FamilyListSheet(state: FamilyListUiState, actions: FamilyListActions) {
             item(key = "watch-device") {
                 WatchDeviceCard(
                     watchLocation = state.watchLocation,
-                    ringing = state.isRinging,
-                    onRingWatch = { actions.ringWatch() },
-                    onStopRinging = { actions.stopRinging() },
-                    onFindWatch = { actions.findWatch() },
+                    placeName = state.watchPlaceName,
+                    onClick = { actions.selectWatch() },
                 )
             }
         }

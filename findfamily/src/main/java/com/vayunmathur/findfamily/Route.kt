@@ -24,6 +24,10 @@ sealed interface Route: NavKey {
     data class PersonSheet(val userId: Long): Route
 
     @Serializable
+    /** Watch companion panel over the map: an overlay route for the owner's paired watch (device-only, never a member) with status details plus Find and Ring actions; back returns to the family list. */
+    data object WatchSheet: Route
+
+    @Serializable
     /** Waypoint (0 = create a new one) panel over the map: an overlay route rendering the saved-place editor in the host's bottom panel while the map stays reachable to move the place; back returns the panel to the family list. Not a dialog. */
     data class WaypointSheet(val waypointId: Long): Route
 

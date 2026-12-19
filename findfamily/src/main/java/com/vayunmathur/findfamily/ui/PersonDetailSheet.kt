@@ -46,10 +46,8 @@ fun PersonDetailSheet(
         if (selfUserId != 0L && user.id == selfUserId) {
             WatchDeviceCard(
                 watchLocation = state.watchLocation,
-                ringing = state.isRinging,
-                onRingWatch = { actions.ringWatch() },
-                onStopRinging = { actions.stopRinging() },
-                onFindWatch = { actions.findWatch() },
+                placeName = state.watchPlaceName,
+                onClick = { actions.selectWatch() },
             )
             Spacer(Modifier.height(4.dp))
         }

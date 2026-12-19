@@ -20,6 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlin.coroutines.resume
@@ -31,20 +33,27 @@ import kotlin.coroutines.resume
  * nothing when no provider/fix/permission exists: the phone's own position
  * remains the member location, exactly as before.
  *
- * Cadence/battery: publishes on app open, on conduit connect, and from the
- * periodic worker, gated by [WatchLocationCadence] (min 5 min / significant
- * move 100 m / max 15 min). The fix crosses only the conduit to the paired
- * phone as own-device awareness; it is never published to other members.
+ * Cadence/battery: publishes on app open, on conduit connect, on boot/wake,
+ * and from the periodic worker, gated by [WatchLocationCadence] (min 5 min /
+ * significant move 100 m / max 15 min). The fix crosses only the conduit to
+ * the paired phone as own-device awareness; it is never published to other
+ * members.
  */
 object WatchLocationPublisher {
     private const val TAG = "WatchLocationPublisher"
     private const val DEFAULT_ACTIVE_FIX_TIMEOUT_MS = 15_000L
     private const val DEFAULT_AWAIT_BOUND_TIMEOUT_MS = 5_000L
+    private const val FRESH_LAST_KNOWN_MS = 30_000L
+    private const val FORCED_DEDUPE_WINDOW_MS = 3_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val publishMutex = Mutex()
 
     @Volatile
     private var lastPublished: WearWatchLocation? = null
+
+    @Volatile
+    private var lastForcedPublishAtMillis: Long = 0L
 
     internal var activeFixTimeoutMs: Long = DEFAULT_ACTIVE_FIX_TIMEOUT_MS
     internal var clock: () -> Long = { System.currentTimeMillis() }
@@ -53,17 +62,37 @@ object WatchLocationPublisher {
 
     internal fun resetForTest() {
         lastPublished = null
+        lastForcedPublishAtMillis = 0L
         activeFixTimeoutMs = DEFAULT_ACTIVE_FIX_TIMEOUT_MS
         clock = { System.currentTimeMillis() }
         putDataOverride = null
         singleFixOverride = null
     }
 
-    fun publishNow(context: Context, force: Boolean = false) {
-        scope.launch { publishNowSuspend(context, force) }
+    internal fun hasLocationPermission(context: Context): Boolean {
+        val appContext = context.applicationContext
+        val hasFine = ContextCompat.checkSelfPermission(
+            appContext,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(
+            appContext,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+        return hasFine || hasCoarse
     }
 
-    suspend fun publishNowSuspend(context: Context, force: Boolean = false): Boolean {
+    fun publishNow(context: Context, force: Boolean = false, dedupeRecentForce: Boolean = false) {
+        scope.launch { publishNowSuspend(context, force = force, dedupeRecentForce = dedupeRecentForce) }
+    }
+
+    suspend fun publishNowSuspend(
+        context: Context,
+        force: Boolean = false,
+        activeFixTimeoutOverrideMs: Long? = null,
+        awaitBoundTimeoutMs: Long = DEFAULT_AWAIT_BOUND_TIMEOUT_MS,
+        dedupeRecentForce: Boolean = false,
+    ): Boolean = publishMutex.withLock {
         val appContext = context.applicationContext
         val hasFine = ContextCompat.checkSelfPermission(
             appContext,
@@ -75,37 +104,50 @@ object WatchLocationPublisher {
         ) == PackageManager.PERMISSION_GRANTED
         if (!hasFine && !hasCoarse) {
             Log.status(TAG, "no location permission on watch; not publishing")
-            return false
+            return@withLock false
         }
-        val location = currentLocation(appContext, hasFine = hasFine) ?: return false
+        val now = clock()
+        if (force && dedupeRecentForce && lastForcedPublishAtMillis > 0L && now - lastForcedPublishAtMillis < FORCED_DEDUPE_WINDOW_MS) {
+            return@withLock true
+        }
+        val timeoutMs = activeFixTimeoutOverrideMs ?: activeFixTimeoutMs
+        val location = currentLocation(appContext, hasFine = hasFine, preferFresh = force, timeoutMs = timeoutMs)
+            ?: return@withLock false
         val candidate = WearWatchLocation(
             latE7 = (location.latitude * 1e7).toInt(),
             lonE7 = (location.longitude * 1e7).toInt(),
             accuracyMeters = if (location.hasAccuracy()) location.accuracy.toInt() else -1,
             updatedAtMillis = if (location.time > 0) location.time else clock(),
             batteryPercent = batteryPercent(appContext),
+            speedMps = normalizeSpeedMps(location),
         )
         val last = lastPublished
         if (!force && !WatchLocationCadence.shouldPublish(last?.updatedAtMillis ?: 0L, last?.latE7, last?.lonE7, candidate)) {
-            return false
+            return@withLock false
         }
         val override = putDataOverride
         val sent = if (override != null) {
             override(candidate)
         } else {
             val client = WearLinkBridge.get(appContext)
-            if (!client.awaitBound(DEFAULT_AWAIT_BOUND_TIMEOUT_MS)) {
+            if (!client.awaitBound(awaitBoundTimeoutMs)) {
                 Log.status(TAG, "conduit not bound; cannot publish watch location")
-                return false
+                return@withLock false
             }
             client.putData(
                 WearFindFamilyProtocol.WATCH_LOCATION_PATH,
                 WearFindFamilyProtocol.json.encodeToString(candidate).encodeToByteArray(),
             )
         }
-        if (sent) lastPublished = candidate
-        return sent
+        if (sent) {
+            lastPublished = candidate
+            if (force) lastForcedPublishAtMillis = clock()
+        }
+        sent
     }
+
+    internal fun normalizeSpeedMps(location: Location): Float =
+        if (location.hasSpeed() && location.speed.isFinite() && location.speed >= 0f) location.speed else 0f
 
     internal fun normalizeBatteryPercent(raw: Int): Int = if (raw in 0..100) raw else -1
 
@@ -131,7 +173,12 @@ object WatchLocationPublisher {
         return candidates.filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
     }
 
-    internal suspend fun currentLocation(context: Context, hasFine: Boolean = true): Location? {
+    internal suspend fun currentLocation(
+        context: Context,
+        hasFine: Boolean = true,
+        preferFresh: Boolean = false,
+        timeoutMs: Long = activeFixTimeoutMs,
+    ): Location? {
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
         val providers = allowedProviders(lm, hasFine)
         val lastKnownProviders = if (hasFine) {
@@ -150,11 +197,12 @@ object WatchLocationPublisher {
                 lm.getLastKnownLocation(provider)
             }.getOrNull()
         }.maxByOrNull { it.time }
-        if (lastKnown != null && clock() - lastKnown.time < WatchLocationCadence.MIN_INTERVAL_MS) {
+        val maxLastKnownAgeMs = if (preferFresh) FRESH_LAST_KNOWN_MS else WatchLocationCadence.MIN_INTERVAL_MS
+        if (lastKnown != null && clock() - lastKnown.time < maxLastKnownAgeMs) {
             return lastKnown
         }
         for (provider in providers) {
-            val active = requestSingleFix(context, lm, provider)
+            val active = requestSingleFix(context, lm, provider, timeoutMs)
             if (active != null) return active
         }
         if (lastKnown == null) {
@@ -170,9 +218,10 @@ object WatchLocationPublisher {
         context: Context,
         lm: LocationManager,
         provider: String,
+        timeoutMs: Long,
     ): Location? {
-        singleFixOverride?.let { return withTimeoutOrNull(activeFixTimeoutMs) { it(context, lm, provider) } }
-        return withTimeoutOrNull(activeFixTimeoutMs) {
+        singleFixOverride?.let { return withTimeoutOrNull(timeoutMs) { it(context, lm, provider) } }
+        return withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine { cont ->
                 try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

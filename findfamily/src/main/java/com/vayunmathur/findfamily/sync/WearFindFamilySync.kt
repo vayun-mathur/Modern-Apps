@@ -180,6 +180,8 @@ class WearFindFamilySync private constructor(context: Context) {
                 if (present && !wasPresent) {
                     runCatching { publishSnapshot() }
                         .onFailure { Log.status(TAG, "publish on connect failed", it) }
+                    runCatching { requestWatchLocation() }
+                        .onFailure { Log.status(TAG, "request watch location on connect failed", it) }
                     startLiveCollectorsOnce()
                 }
             }
@@ -204,6 +206,19 @@ class WearFindFamilySync private constructor(context: Context) {
         ).encodeToByteArray(),
         requireAck = true,
     )
+
+    /** Ask the paired watch for a fresh background location fix (wakes the watch process if dead/frozen). */
+    suspend fun requestWatchLocation(): Boolean =
+        node.sendMessage(WearFindFamilyProtocol.REQUEST_WATCH_LOCATION_PATH, ByteArray(0), requireAck = false)
+
+    /** Non-blocking watch-location refresh (waits for conduit bind first). */
+    fun requestWatchLocationAsync() {
+        scope.launch {
+            start()
+            if (!node.awaitBound(5_000L)) return@launch
+            runCatching { requestWatchLocation() }
+        }
+    }
 
     /** Start UWB finding of the paired watch (device-only); false when UWB/conduit unavailable. */
     suspend fun startFindingWatch(): Boolean {

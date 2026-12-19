@@ -21,7 +21,7 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 - Live battery, speed, and dwell-time per person; UWB precision ranging where hardware supports it
 - Powered-off finding (BLE beacons) and a Quick Settings tile to stop sharing instantly
 **Architecture / data-flow:** Single `MainPage` UI + `platform/FindFamilyViewModel` over `data/FindFamilyRepository` (Room: users, waypoints, links, no-show alerts); live location flows through `platform/LocationTracking*` foreground service + BLE tracker protocol (`domain/Tracker*`, `platform/Tracker*`) and UWB ranging (`domain/Uwb*`, `platform/Uwb*`), relayed E2EE via `:library:e2ee-p2p` (`network/Networking*`). `onCreateBeforeContent`: validate deep-link/notification intents via `intents/MainActivityIntentContract`, then `NetworkClient.init(FIRST_PARTY)`.
-**Entry points + reading order:** `Route` (`Loading` / `MainPage` / `PersonSheet` / `WaypointSheet` / `PersonHistory` / `FirstRunSheet` / `AddPersonDialog` / `AddLinkDialog` / `AddTrackerDialog` / `MissingFeaturesDialog` / `NoShowAlertDialog` / `PermissionUpgradeDialog` / `UwbRangingPage`) → `Navigation.kt` → `ui/MainPage.kt` → `platform/FindFamilyViewModel.kt` → `data/FindFamilyRepository.kt`. Dialogs are routes: screens push `Route.…Dialog` and the entry renders the stateless `…Content` under `ui/dialogs/` unconditionally (all `DialogPage()`); `PersonDetailSheet` only requests the no-show dialog via its `onShowNoShowAlert` callback. Startup loading and person/waypoint/first-run selection are route-driven overlay panels, not dialogs: `Navigation` uses `rememberOverlayLoadingNavBackStack(host = Route.MainPage, loading = Route.Loading, ready = hasLoaded)` gated on `FindFamilyViewModel.hasLoaded` (flipped on the first Room users emission, even when empty) so the live map mounts immediately while `Loading` renders `ui/FindFamilyLoadingSheet` (`SheetLoadingContent`) in the bottom panel until initial data arrives, and `FirstRunSheet` / `noShowTarget` wait for `hasLoaded` before pushing. `Loading` / `PersonSheet` / `WaypointSheet` / `FirstRunSheet` are `OverlayPage()` routes whose entries render only their panel content, delivered by the navigation layer into the one persistent `MainPage` host's bottom panel (phone sheet in the repo's `FreeHeightBottomSheetScaffold`, expanded side panel), so the host — map and its single sheet state — is composed exactly once and the map stays reachable to move a saved place by dragging it; back pops the overlay and returns the panel to the family list. History is not a panel mode: `Route.PersonHistory` is a separate full screen with its own map and the history scrubber, pushed by the map's history FAB and popped by back to the live map page. Every route has a deterministic capture in `src/screenshotTest` (`MetadataPreviews`, `<n>-<route-kebab>`).
+**Entry points + reading order:** `Route` (`Loading` / `MainPage` / `PersonSheet` / `WatchSheet` / `WaypointSheet` / `PersonHistory` / `FirstRunSheet` / `AddPersonDialog` / `AddLinkDialog` / `AddTrackerDialog` / `MissingFeaturesDialog` / `NoShowAlertDialog` / `PermissionUpgradeDialog` / `SecurityCodeDialog` / `UwbRangingPage` / `DeviceFindWatch`) → `Navigation.kt` → `ui/MainPage.kt` → `platform/FindFamilyViewModel.kt` → `data/FindFamilyRepository.kt`. Dialogs are routes: screens push `Route.…Dialog` and the entry renders the stateless `…Content` under `ui/dialogs/` unconditionally (all `DialogPage()`); `PersonDetailSheet` only requests the no-show dialog via its `onShowNoShowAlert` callback. Startup loading and person/watch/waypoint/first-run selection are route-driven overlay panels, not dialogs: `Navigation` uses `rememberOverlayLoadingNavBackStack(host = Route.MainPage, loading = Route.Loading, ready = hasLoaded)` gated on `FindFamilyViewModel.hasLoaded` (flipped on the first Room users emission, even when empty) so the live map mounts immediately while `Loading` renders `ui/FindFamilyLoadingSheet` (`SheetLoadingContent`) in the bottom panel until initial data arrives, and `FirstRunSheet` / `noShowTarget` wait for `hasLoaded` before pushing. `Loading` / `PersonSheet` / `WatchSheet` / `WaypointSheet` / `FirstRunSheet` are `OverlayPage()` routes whose entries render only their panel content, delivered by the navigation layer into the one persistent `MainPage` host's bottom panel (phone sheet in the repo's `FreeHeightBottomSheetScaffold`, expanded side panel), so the host — map and its single sheet state — is composed exactly once and the map stays reachable to move a saved place by dragging it; back pops the overlay and returns the panel to the family list. History is not a panel mode: `Route.PersonHistory` is a separate full screen with its own map and the history scrubber, pushed by the map's history FAB and popped by back to the live map page. Every route has a deterministic capture in `src/screenshotTest` (`MetadataPreviews`, `<n>-<route-kebab>`).
 **Gotchas:**
 - Location permission spec must request fine AND coarse together (Android 12+ Precise/Approximate choice; fine alone is ignored), plus background location and `BLUETOOTH_SCAN` — the powered-off-finder scanner starts then dies without it
 - `singleTop` warm-start invites/UWB taps arrive via `onNewIntent`, not a fresh `onCreate`
@@ -38,11 +38,11 @@ touchscreen not-required and
 `com.google.android.wearable.standalone=false`; distribution is
 sideload/F-Droid, not Play's watch channel, so the APK installs on
 phones and watches alike. `platform/FormFactor.kt` reads
-`PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the sole
-launcher entry) forwards watches to `ui/WearMainActivity` before any
-phone state loads; phones get the map UI. Phone-only receivers gate
-on the same signal — `platform/BootReceiver` returns early on a
-watch, so phone location sharing never starts there.
+`PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the sole launcher entry) forwards watches to `ui/WearMainActivity` before any
+phone state loads; phones get the map UI. `platform/BootReceiver` gates on the same signal: on
+phones it restarts location sharing and no-show checks, while on watches it never starts phone
+location sharing and instead re-enqueues `sync/WatchLocationWorker` for background watch location
+sync.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps the whole phone root (`OfflineAware`, the permission gate and the `Navigation` host with its persistent map host) in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the map and overlay sheet render in a spatial panel; everywhere else they render directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this, so the watch experience is untouched. A 3D map in space is a follow-up; the headset experience is the panel only.
@@ -69,22 +69,31 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
   `sync/WearLinkBridge.kt`.
 - Own-device companion features (device surfaces only, never member/person
   surfaces): the paired watch is presented on the phone as "Your watch"
-  (device card in the family list and on the self sheet, plus a distinct
-  watch map marker), fed by the watch's conduit fix at
+  using the same card and circular map-pin styling as people (`ui/WatchPicture`,
+  `ui/WatchDeviceCard`, showing travelling speed and `BatteryBar` icon),
+  tapping either the card or the map pin opens its overlay detail route
+  `Route.WatchSheet` (`ui/WatchSheet` / `ui/WatchDetailSheet`) where Find
+  and Ring actions live. Fed by the watch's conduit fix at
   `/findfamily/watch-location` (`sync/WatchLocationPublisher`, cadence in
   `domain/WatchLocationCadence`: first fix, then 5 min / 100 m / 15 min,
-  via app-open + `sync/WatchLocationWorker`). That fix is own-device
-  awareness only: the member location published to other members is
-  always the phone's position and the watch fix never enters it. Ring is
-  device-only: phone rings watch / watch rings phone as conduit messages
-  at `/findfamily/ring` (`platform/RingController`, alarm-stream ringtone
-  + vibration, 60 s TTL on receive and 60 s auto-stop, notification Stop).
-  UWB precision finding is device-only: "Find watch" (`Route.DeviceFindWatch`
-  -> `ui/DeviceFindScreen`) / watch "Find phone", session params exchanged
-  over `/findfamily/device-uwb` (`sync/DeviceUwbCoordinator`,
-  `platform/DeviceUwbFinder` seam over the API-36 `UwbController`;
-  distance always, azimuth arrow when present; unavailable pairs degrade
-  honestly). Person/member panels never offer ring or UWB finding.
+  with `speedMps` and battery) running in the background even when FindFamily
+  is closed on the watch via `sync/WatchLocationWorker` (15-min periodic +
+  immediate fallback, scheduled on open, boot/replace, and wake), watch
+  `ACCESS_BACKGROUND_LOCATION` second-step permission request, watch
+  `ConduitSyncTriggerReceiver` handling, and phone-initiated urgent wake
+  messages at `/findfamily/request-watch-location` (`ConduitWakeReceiver`).
+  That fix is own-device awareness only: the member location published to
+  other members is always the phone's position and the watch fix never
+  enters it. Ring is device-only: phone rings watch / watch rings phone as
+  conduit messages at `/findfamily/ring` (`platform/RingController`,
+  alarm-stream ringtone + vibration, 60 s TTL on receive and 60 s auto-stop,
+  notification Stop). UWB precision finding is device-only: "Find watch"
+  (`Route.DeviceFindWatch` -> `ui/DeviceFindScreen`) / watch "Find phone",
+  session params exchanged over `/findfamily/device-uwb`
+  (`sync/DeviceUwbCoordinator`, `platform/DeviceUwbFinder` seam over the
+  API-36 `UwbController`; distance always, azimuth arrow when present;
+  unavailable pairs degrade honestly). Person/member panels never offer
+  ring or UWB finding.
 - Watch listing screenshots are the `group = "wear"` previews in
   `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by
   `:findfamily:metadata` into `metadata_data/photos/findfamily/wear/`.
@@ -119,14 +128,17 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/findfamily/domain/ForcedFixPolicy.kt — when a "still" sender forces a one-off fix
 ### device/ companion features (in sync/ + platform/ + domain/)
 - com/vayunmathur/findfamily/sync/WatchLocationPublisher.kt — watch-location acquisition (`LocationManager` preferring `FUSED_PROVIDER` -> `NETWORK_PROVIDER` -> `GPS_PROVIDER` plus `PASSIVE_PROVIDER` last-known fallback, permission-gated, cadence-gated)
-- com/vayunmathur/findfamily/sync/ConduitWakeReceiver.kt — urgent conduit wake receiver (`CONDUIT` permission) for `/findfamily/ring` and `/findfamily/device-uwb` on both phone and watch, waking dead or cached-frozen processes
-- com/vayunmathur/findfamily/sync/WatchLocationWorker.kt — 15-min periodic watch-location publish (watch only)
+- com/vayunmathur/findfamily/sync/ConduitWakeReceiver.kt — urgent conduit wake receiver (`CONDUIT` permission) for `/findfamily/ring`, `/findfamily/device-uwb`, and `/findfamily/request-watch-location` on phone and watch, waking dead or cached-frozen processes
+- com/vayunmathur/findfamily/sync/WatchLocationWorker.kt — 15-min periodic and immediate-fallback watch-location publish (watch only)
 - com/vayunmathur/findfamily/data/WatchDeviceLocationStore.kt — phone-side latest watch-companion fix (local only)
 - com/vayunmathur/findfamily/platform/RingController.kt — ring audio seam (`RingAudioPlayer`) + Android alarm-stream player, auto-stop, Stop notification
 - com/vayunmathur/findfamily/platform/DeviceUwbFinder.kt — UWB capability/ranging seam (`DeviceUwbRanger`)
 - com/vayunmathur/findfamily/sync/DeviceUwbCoordinator.kt — conduit session-param exchange + local ranging collection
 - com/vayunmathur/findfamily/domain/WatchLocationCadence.kt — watch cadence + `RingPolicy`; `domain/DeviceUwbFinding.kt` — smoothing/stale state
-- com/vayunmathur/findfamily/ui/WatchDeviceCard.kt — "Your watch" device card (Ring/Find device actions only)
+- com/vayunmathur/findfamily/ui/WatchPicture.kt — circular watch avatar matching `UserPicture`/`GreenCircle` (for card and map marker)
+- com/vayunmathur/findfamily/ui/WatchDeviceCard.kt — "Your watch" card matching `UserCard` (circular avatar, updated time/place, speed, `BatteryBar`; taps open `Route.WatchSheet`)
+- com/vayunmathur/findfamily/ui/WatchDetailSheet.kt — stateless watch detail panel (header card, distance/accuracy, Find watch / Ring watch / Stop ringing actions)
+- com/vayunmathur/findfamily/ui/WatchSheet.kt — `OverlayPage` route host for `Route.WatchSheet`
 - com/vayunmathur/findfamily/ui/DeviceFindScreen.kt — live UWB find view for the paired watch
 
 ### sync/ — wear companion (both sides in this APK)

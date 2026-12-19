@@ -117,7 +117,7 @@ over its conduit client, watch->phone). `ConduitWakeContract` (`ConduitWake.kt`)
 contract (`com.vayunmathur.watch.action.WAKE_MESSAGE`, `CONDUIT` signature
 permission, `FLAG_INCLUDE_STOPPED_PACKAGES | FLAG_RECEIVER_FOREGROUND`)
 that starts dead processes and unfreezes Android cached-frozen processes
-for momentary/urgent traffic (`/findfamily/ring`, `/findfamily/device-uwb`
+for momentary/urgent traffic (`/findfamily/ring`, `/findfamily/request-watch-location`, `/findfamily/device-uwb`
 `FIND_REQUEST`, `/openassistant/query`), while watch `*/request-sync` and
 `/maps/request-region` messages arriving on the phone host also fire
 `ConduitSync.ACTION` so dead/frozen phone apps wake to publish fresh

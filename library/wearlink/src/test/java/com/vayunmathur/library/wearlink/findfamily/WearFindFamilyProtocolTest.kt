@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.serialization.encodeToString
 
 class WearFindFamilyProtocolTest {
 
@@ -100,5 +101,25 @@ class WearFindFamilyProtocolTest {
         // Exact -180 deg difference wraps into (-180, 180] as +180 deg.
         val (antipodeEast, _) = wearRelativeOffsetMeters(0, 0, 0, -1_800_000_000)
         assertTrue(antipodeEast > 0.0, "expected -180 deg to wrap to +180 deg, got $antipodeEast")
+    }
+
+    @Test
+    fun watchLocationSpeedRoundTripsAndDefaultsForOlderPayloads() {
+        val withSpeed = WearWatchLocation(
+            latE7 = 377_749_000,
+            lonE7 = -1_224_194_000,
+            accuracyMeters = 8,
+            updatedAtMillis = now,
+            batteryPercent = 82,
+            speedMps = 3.5f,
+        )
+        val encoded = WearFindFamilyProtocol.json.encodeToString(withSpeed)
+        assertEquals(withSpeed, WearFindFamilyProtocol.json.decodeFromString<WearWatchLocation>(encoded))
+
+        val legacyJson =
+            """{"latE7":377749000,"lonE7":-1224194000,"accuracyMeters":10,"updatedAtMillis":1700000000000,"batteryPercent":70}"""
+        val decodedLegacy = WearFindFamilyProtocol.json.decodeFromString<WearWatchLocation>(legacyJson)
+        assertEquals(0f, decodedLegacy.speedMps)
+        assertEquals(70, decodedLegacy.batteryPercent)
     }
 }

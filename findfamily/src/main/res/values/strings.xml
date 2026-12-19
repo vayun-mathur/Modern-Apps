@@ -416,15 +416,19 @@
     <string name="noshow_save">Watch</string>
     <!-- NoShowAlertDialog: snackbar confirmation after the watch is saved. Sentence "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="noshow_scheduled">No-show watch set</string>
-    <!-- MapView: user sees or taps "Your watch"; "watch" here means a wristwatch / watch face, not to watch video. -->
+    <!-- MapView / WatchDeviceCard: user sees or taps "Your watch"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="your_watch">Your watch</string>
-    <!-- WatchDeviceCard: user sees or taps "Watch location {location}"; "watch" here means a wristwatch / watch face, not to watch video. -->
-    <string name="watch_device_location">Watch location <xliff:g id="location" example="Home">%1$s</xliff:g></string>
+    <!-- WatchDeviceCard: status line when watch location is known without a place name. {last_updated} = relative time, e.g. 5 minutes ago -->
+    <string name="watch_card_status">Updated <xliff:g id="last_updated" example="5 minutes ago">%1$s</xliff:g></string>
+    <!-- WatchDeviceCard: status block when watch location matches a saved place or address. {last_updated} = relative time, {location_name} = place name -->
+    <string name="watch_card_status_at_place">Updated <xliff:g id="last_updated" example="5 minutes ago">%1$s</xliff:g>\nAt <xliff:g id="location_name" example="Home">%2$s</xliff:g></string>
     <!-- WatchDeviceCard: user sees or taps "No location yet"; "watch" here means a wristwatch / watch face, not to watch video. -->
     <string name="watch_device_no_location">No location yet</string>
-    <!-- WatchDeviceCard: user sees or taps "Watch battery {battery_level}%%"; "watch" here means a wristwatch / watch face, not to watch video. -->
-    <string name="watch_device_battery">Watch battery <xliff:g id="battery_level" example="85">%1$d</xliff:g>%%</string>
-    <!-- WatchDeviceCard: user sees or taps "Ring watch"; "ring" here means make a phone/watch ring (sound), not a finger ring. -->
+    <!-- WatchDetailSheet: distance from phone to watch. {distance} = formatted distance, e.g. 12 m -->
+    <string name="watch_detail_distance"><xliff:g id="distance" example="12 m">%1$s</xliff:g> from phone</string>
+    <!-- WatchDetailSheet: horizontal accuracy of watch fix in meters. {meters} = accuracy radius in meters, e.g. 10 -->
+    <string name="watch_detail_accuracy">Accuracy ±<xliff:g id="meters" example="10">%1$d</xliff:g> m</string>
+    <!-- WatchDetailSheet: user sees or taps "Ring watch"; "ring" here means make a phone/watch ring (sound), not a finger ring. -->
     <string name="ring_watch">Ring watch</string>
     <!-- WearPeople: user sees or taps "Ring phone"; "ring" here means make a phone/watch ring (sound), not a finger ring. -->
     <string name="ring_phone">Ring phone</string>

@@ -48,6 +48,8 @@ import com.vayunmathur.findfamily.platform.MainPageActions
 import com.vayunmathur.findfamily.platform.MainPageUiState
 import com.vayunmathur.findfamily.platform.PersonActions
 import com.vayunmathur.findfamily.platform.PersonUiState
+import com.vayunmathur.findfamily.platform.WatchActions
+import com.vayunmathur.findfamily.platform.WatchUiState
 import com.vayunmathur.findfamily.platform.RangingSample
 import com.vayunmathur.findfamily.platform.UwbSessionManager
 import com.vayunmathur.findfamily.ui.dialogs.AcceptPersonContent
@@ -388,25 +390,31 @@ class TranslatePreviews {
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    val sampleWatch = WearWatchLocation(
+                        latE7 = 377_749_000,
+                        lonE7 = -1_224_194_000,
+                        accuracyMeters = 10,
+                        updatedAtMillis = FIXED_NOW_MILLIS - 120_000L,
+                        batteryPercent = 82,
+                        speedMps = 1.4f,
+                    )
                     WatchDeviceCard(
-                        watchLocation = WearWatchLocation(
-                            latE7 = 377_749_000,
-                            lonE7 = -1_224_194_000,
-                            accuracyMeters = 10,
-                            updatedAtMillis = FIXED_NOW_MILLIS - 120_000L,
-                            batteryPercent = 82,
-                        ),
-                        ringing = true,
-                        onRingWatch = {},
-                        onStopRinging = {},
-                        onFindWatch = {},
+                        watchLocation = sampleWatch,
+                        placeName = null,
+                        onClick = {},
                     )
                     WatchDeviceCard(
                         watchLocation = null,
-                        ringing = false,
-                        onRingWatch = {},
-                        onStopRinging = {},
-                        onFindWatch = {},
+                        onClick = {},
+                    )
+                    WatchDetailSheet(
+                        state = WatchUiState(
+                            watchLocation = sampleWatch,
+                            placeName = "Home",
+                            distanceMeters = 12.0,
+                            isRinging = true,
+                        ),
+                        actions = WatchActions.Noop,
                     )
                 }
             }

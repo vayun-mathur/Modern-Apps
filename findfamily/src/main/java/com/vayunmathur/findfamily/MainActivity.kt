@@ -159,6 +159,13 @@ class MainActivity : MaActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (!routedToWear) {
+            WearFindFamilySync.get(this).requestWatchLocationAsync()
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (routedToWear) return

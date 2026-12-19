@@ -66,12 +66,45 @@ class ConduitWakeReceiver : BroadcastReceiver() {
             return
         }
         val path = intent.getStringExtra(ConduitWakeContract.EXTRA_PATH) ?: return
-        val body = intent.getByteArrayExtra(ConduitWakeContract.EXTRA_BODY) ?: return
+        val body = intent.getByteArrayExtra(ConduitWakeContract.EXTRA_BODY) ?: ByteArray(0)
         val appContext = context.applicationContext
         val isWatch = FormFactor.isWatch(appContext)
         when (path) {
             WearFindFamilyProtocol.RING_PATH -> handleRingWake(appContext, isWatch, body)
             WearFindFamilyProtocol.DEVICE_UWB_PATH -> handleUwbWake(appContext, isWatch, body)
+            WearFindFamilyProtocol.REQUEST_WATCH_LOCATION_PATH ->
+                if (isWatch) handleWatchLocationWake(appContext)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun handleWatchLocationWake(appContext: Context) {
+        runCatching { WatchLocationWorker.enqueue(appContext) }
+            .onFailure { Log.status(TAG, "watch location worker enqueue on wake failed", it) }
+        if (!WatchLocationPublisher.hasLocationPermission(appContext)) return
+        val pending = goAsync()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        scope.launch {
+            try {
+                val published = WatchLocationPublisher.publishNowSuspend(
+                    appContext,
+                    force = true,
+                    activeFixTimeoutOverrideMs = WAKE_LOCATION_FIX_TIMEOUT_MS,
+                    awaitBoundTimeoutMs = WAKE_LOCATION_AWAIT_BOUND_MS,
+                    dedupeRecentForce = true,
+                )
+                if (!published) {
+                    runCatching { WatchLocationWorker.enqueueImmediate(appContext) }
+                        .onFailure { Log.status(TAG, "watch location immediate fallback enqueue failed", it) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.status(TAG, "conduit watch-location wake failed", e)
+            } finally {
+                pending?.finish()
+                scope.cancel()
+            }
         }
     }
 
@@ -134,5 +167,7 @@ class ConduitWakeReceiver : BroadcastReceiver() {
     companion object {
         private const val TAG = "ConduitWakeReceiver"
         private const val AWAIT_BOUND_TIMEOUT_MS = 5_000L
+        private const val WAKE_LOCATION_FIX_TIMEOUT_MS = 5_000L
+        private const val WAKE_LOCATION_AWAIT_BOUND_MS = 3_000L
     }
 }

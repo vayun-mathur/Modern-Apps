@@ -3,6 +3,7 @@ package com.vayunmathur.findfamily.sync
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.findfamily.data.WatchDeviceLocationStore
 import com.vayunmathur.findfamily.platform.FormFactor
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
@@ -58,26 +59,55 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        if (FormFactor.isWatch(context)) return
+        val isWatch = FormFactor.isWatch(context)
         val handled =
             ConduitSyncTriggerHandler.handle(
                 intent.action,
                 intent.getStringExtra(ConduitSync.EXTRA_APP_ID),
             ) {
-                val pending = goAsync()
                 val appContext = context.applicationContext
+                if (isWatch) {
+                    runCatching { WatchLocationWorker.enqueue(appContext) }
+                        .onFailure { Log.status(TAG, "watch location worker enqueue failed", it) }
+                    if (!WatchLocationPublisher.hasLocationPermission(appContext)) return@handle
+                    val pending = goAsync()
+                    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+                    scope.launch {
+                        try {
+                            WatchLocationPublisher.publishNowSuspend(
+                                appContext,
+                                force = false,
+                                activeFixTimeoutOverrideMs = WATCH_SYNC_FIX_TIMEOUT_MS,
+                                awaitBoundTimeoutMs = WATCH_SYNC_AWAIT_BOUND_MS,
+                            )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.status(TAG, "watch conduit sync trigger failed", e)
+                        } finally {
+                            pending?.finish()
+                            scope.cancel()
+                        }
+                    }
+                    return@handle
+                }
+                val pending = goAsync()
                 val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
                 scope.launch {
                     try {
                         val sync = WearFindFamilySync.get(appContext)
                         sync.start()
                         sync.awaitBoundAndPublish(timeoutMs = AWAIT_BOUND_TIMEOUT_MS)
+                        val latestWatchAt = WatchDeviceLocationStore.get(appContext).latest.value?.updatedAtMillis ?: 0L
+                        if (latestWatchAt <= 0L || System.currentTimeMillis() - latestWatchAt >= WATCH_REFRESH_STALE_MS) {
+                            sync.requestWatchLocation()
+                        }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         Log.status(TAG, "conduit sync trigger failed", e)
                     } finally {
-                        pending.finish()
+                        pending?.finish()
                         scope.cancel()
                     }
                 }
@@ -89,5 +119,8 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
     companion object {
         private const val TAG = "ConduitSyncTrigger"
         internal const val AWAIT_BOUND_TIMEOUT_MS = 7_000L
+        private const val WATCH_SYNC_FIX_TIMEOUT_MS = 5_000L
+        private const val WATCH_SYNC_AWAIT_BOUND_MS = 3_000L
+        private const val WATCH_REFRESH_STALE_MS = 10 * 60_000L
     }
 }

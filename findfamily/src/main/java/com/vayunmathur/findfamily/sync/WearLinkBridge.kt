@@ -51,6 +51,11 @@ object WearLinkBridge {
         val store = WearFindFamilyStore.get(context)
         val listener = object : WearLinkListener {
             override fun onMessage(path: String, body: ByteArray) {
+                if (path == WearFindFamilyProtocol.REQUEST_WATCH_LOCATION_PATH) {
+                    runCatching { WatchLocationWorker.enqueue(context) }
+                    WatchLocationPublisher.publishNow(context, force = true, dedupeRecentForce = true)
+                    return
+                }
                 if (path == WearFindFamilyProtocol.DEVICE_UWB_PATH) {
                     val message = runCatching {
                         WearFindFamilyProtocol.json.decodeFromString<WearDeviceUwbMessage>(body.decodeToString())

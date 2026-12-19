@@ -94,11 +94,14 @@ class WearFindFamilySyncWatchTest {
     }
 
     @Test
-    fun conduitSyncTriggerReceiverIgnoresWatchFormFactor() {
+    fun conduitSyncTriggerReceiverOnWatchDoesNotStartPhoneSync() {
         Shadows.shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_WATCH, true)
+        runCatching {
+            androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build())
+        }
         val receiver = ConduitSyncTriggerReceiver()
         val intent = Intent(ConduitSync.ACTION).putExtra(ConduitSync.EXTRA_APP_ID, ConduitSyncTriggerHandler.APP_ID)
-        // Must return early on watch without throwing or invoking goAsync().
+        // On watch, ConduitSyncTriggerReceiver arms watch background location sync, never phone WearFindFamilySync.
         receiver.onReceive(ctx, intent)
         assertFalse(WearFindFamilySync.get(ctx).isStarted)
     }

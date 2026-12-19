@@ -10,6 +10,7 @@ import com.vayunmathur.findfamily.ui.FindFamilyLoadingSheet
 import com.vayunmathur.findfamily.ui.FirstRunSheet
 import com.vayunmathur.findfamily.ui.MainPage
 import com.vayunmathur.findfamily.ui.PersonSheet
+import com.vayunmathur.findfamily.ui.WatchSheet
 import com.vayunmathur.findfamily.ui.WaypointSheet
 import com.vayunmathur.findfamily.ui.PersonHistoryPage
 import com.vayunmathur.findfamily.ui.UwbRangingScreen
@@ -102,7 +103,7 @@ fun Navigation(
     LaunchedEffect(hasLoaded, noShowTarget) {
         if (hasLoaded && noShowTarget != null) {
             backStack.pushOrReplace(Route.PersonSheet(noShowTarget.first)) {
-                it is Route.Loading || it is Route.PersonSheet || it is Route.WaypointSheet
+                it is Route.Loading || it is Route.PersonSheet || it is Route.WatchSheet || it is Route.WaypointSheet
             }
             onNoShowTargetConsumed()
         }
@@ -126,6 +127,9 @@ fun Navigation(
         // overlay and the panel returns to the family list.
         entry<Route.PersonSheet>(metadata = OverlayPage()) {
             PersonSheet(backStack, ffViewModel, platform, it.userId)
+        }
+        entry<Route.WatchSheet>(metadata = OverlayPage()) {
+            WatchSheet(backStack, ffViewModel)
         }
         entry<Route.WaypointSheet>(metadata = OverlayPage()) {
             WaypointSheet(backStack, ffViewModel, it.waypointId)

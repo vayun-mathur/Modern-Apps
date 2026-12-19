@@ -1,6 +1,7 @@
 package com.vayunmathur.findfamily.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ fun MainPage(
     val topRoute = backStack.backStack.lastOrNull()
     val selectedUserId = (topRoute as? Route.PersonSheet)?.userId
     val selectedWaypointId = (topRoute as? Route.WaypointSheet)?.waypointId
+    val watchSelected = topRoute is Route.WatchSheet
     var showGpsWarning by rememberSaveable { mutableStateOf(false) }
     val usingGpsFallback by ffViewModel.usingGpsFallback.collectAsState()
 
@@ -70,6 +72,19 @@ fun MainPage(
     val wearSyncState by WearFindFamilySync.get(context).state.collectAsState()
     val selfUserId by Networking.useridFlow.collectAsState()
 
+    val watchWaypointName = remember(watchLocation, waypoints) {
+        resolveWatchWaypointName(watchLocation, waypoints)
+    }
+    var geocodedWatchPlace by remember(watchLocation?.latE7, watchLocation?.lonE7) { mutableStateOf<String?>(null) }
+    LaunchedEffect(watchLocation?.latE7, watchLocation?.lonE7, watchWaypointName) {
+        geocodedWatchPlace = if (watchWaypointName == null && watchLocation != null) {
+            reverseGeocodeWatchPlace(context, watchLocation!!)
+        } else {
+            null
+        }
+    }
+    val watchPlaceName = watchWaypointName ?: geocodedWatchPlace
+
     // The selected contact (from the sheet route on top of the stack),
     // resolved from the full user list. Drives the map highlight.
     val selectedUser = selectedUserId?.let { id -> users.firstOrNull { it.id == id } }
@@ -87,6 +102,7 @@ fun MainPage(
         isLoading = topRoute is Route.Loading,
         selectedUserId = selectedUserId,
         selectedWaypointId = selectedWaypointId,
+        watchSelected = watchSelected,
         canFindNearby = selectedUserId != null && selfUserId != 0L && selectedUserId != selfUserId &&
             UwbSessionManager.isAvailable(context),
         familyList = FamilyListUiState(
@@ -97,6 +113,7 @@ fun MainPage(
             locationByUser = userPositions,
             userNamesByLocationName = usersByLocationName,
             watchLocation = watchLocation,
+            watchPlaceName = watchPlaceName,
             isRinging = isRinging,
             companionPresent = wearSyncState.companionPresent,
         ),
@@ -133,13 +150,19 @@ fun MainPage(
                 onUserClick = { userId ->
                     ffViewModel.mapState.clearHistoricalPosition()
                     backStack.pushOrReplace(Route.PersonSheet(userId)) {
-                        it is Route.Loading || it is Route.PersonSheet || it is Route.WaypointSheet
+                        it is Route.Loading || it is Route.PersonSheet || it is Route.WatchSheet || it is Route.WaypointSheet
+                    }
+                },
+                onWatchClick = {
+                    ffViewModel.mapState.clearHistoricalPosition()
+                    backStack.pushOrReplace(Route.WatchSheet) {
+                        it is Route.Loading || it is Route.PersonSheet || it is Route.WatchSheet || it is Route.WaypointSheet
                     }
                 },
                 onMapClick = {
                     // Tapping the map away from any marker returns the bottom
                     // panel to the family list.
-                    if (topRoute is Route.PersonSheet || topRoute is Route.WaypointSheet) {
+                    if (topRoute is Route.PersonSheet || topRoute is Route.WatchSheet || topRoute is Route.WaypointSheet) {
                         backStack.pop()
                     }
                 },
@@ -155,6 +178,8 @@ fun MainPage(
         userPositions = userPositions,
         selectedWaypointId = selectedWaypointId,
         waypoints = waypoints,
+        watchSelected = watchSelected,
+        watchLocation = watchLocation,
         showGpsWarning = showGpsWarning,
         onShowGpsWarning = { showGpsWarning = it },
     )

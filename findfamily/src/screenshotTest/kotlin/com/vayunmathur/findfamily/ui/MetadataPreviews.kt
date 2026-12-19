@@ -32,8 +32,11 @@ import com.vayunmathur.findfamily.platform.MainPageActions
 import com.vayunmathur.findfamily.platform.MainPageUiState
 import com.vayunmathur.findfamily.platform.PersonActions
 import com.vayunmathur.findfamily.platform.PersonUiState
+import com.vayunmathur.findfamily.platform.WatchActions
+import com.vayunmathur.findfamily.platform.WatchUiState
 import com.vayunmathur.findfamily.platform.UwbSessionManager
 import com.vayunmathur.findfamily.platform.RangingSample
+import com.vayunmathur.library.wearlink.findfamily.WearWatchLocation
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.HistoryScrubberCard
 import com.vayunmathur.library.ui.HistoryStep
@@ -180,7 +183,7 @@ class MetadataPreviews {
      * attribution moves to "© OpenStreetMap contributors · Protomaps" in the same change.
      */
     @Composable
-    private fun StaticMapBackdrop(showMarker: Boolean = true) {
+    private fun StaticMapBackdrop(showMarker: Boolean = true, showWatchMarker: Boolean = false) {
         val mapImage = remember {
             val stream = MetadataPreviews::class.java.getResourceAsStream("/preview_map_sf.png")
                 ?: error("preview_map_sf.png missing from screenshotTest resources")
@@ -193,7 +196,11 @@ class MetadataPreviews {
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )
-            if (showMarker) {
+            if (showWatchMarker) {
+                Box(Modifier.align(Alignment.Center)) {
+                    WatchPicture(64.dp)
+                }
+            } else if (showMarker) {
                 // Sample person marker over the map point the mosaic is centered on.
                 Box(Modifier.align(Alignment.Center)) {
                     UserPicture(maya, 64.dp)
@@ -500,6 +507,42 @@ class MetadataPreviews {
     fun Preview17SecurityCodeDialog() {
         DynamicTheme(darkTheme = true) {
             SecurityCodeContent("12345 67890 12345 67890 12345 67890", "Maya Chen") {}
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "18-watch-sheet", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview18WatchSheet() {
+        DynamicTheme(darkTheme = true) {
+            // Route.WatchSheet is an overlay route in the same persistent host panel.
+            MainPageContent(
+                state = MainPageUiState(
+                    familyList = sampleFamilyList(),
+                    watchSelected = true,
+                ),
+                familyActions = FamilyListActions.Noop,
+                actions = MainPageActions.Noop,
+                map = { StaticMapBackdrop(showMarker = false, showWatchMarker = true) },
+                overlayContent = {
+                    WatchDetailSheet(
+                        state = WatchUiState(
+                            watchLocation = WearWatchLocation(
+                                latE7 = 377_749_000,
+                                lonE7 = -1_224_194_000,
+                                accuracyMeters = 10,
+                                updatedAtMillis = now.toEpochMilliseconds() - 120_000L,
+                                batteryPercent = 82,
+                                speedMps = 1.4f,
+                            ),
+                            placeName = "Home",
+                            distanceMeters = 12.0,
+                            isRinging = true,
+                        ),
+                        actions = WatchActions.Noop,
+                    )
+                },
+            )
         }
     }
 }

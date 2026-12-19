@@ -23,10 +23,6 @@ import com.vayunmathur.findfamily.platform.PersonUiState
 import com.vayunmathur.findfamily.platform.Platform
 import com.vayunmathur.findfamily.platform.UwbSessionManager
 import com.vayunmathur.findfamily.data.WatchDeviceLocationStore
-import com.vayunmathur.findfamily.platform.RingController
-import com.vayunmathur.findfamily.sync.WearFindFamilySync
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 
@@ -59,9 +55,9 @@ fun PersonSheet(
     val crowdFindingEnabled by ffViewModel.crowdFindingEnabled.collectAsState()
     val connectedUsers by ffViewModel.connectedUsers.collectAsState()
     val watchLocationState by WatchDeviceLocationStore.get(LocalContext.current).latest.collectAsState()
-    val isRingingState by RingController.ringing.collectAsState()
-    val personScope = rememberCoroutineScope()
-    val personContext = LocalContext.current
+    val watchPlaceName = remember(watchLocationState, waypoints) {
+        resolveWatchWaypointName(watchLocationState, waypoints)
+    }
 
     val requestPickContact = platform.requestPickContact { name, photo ->
         ffViewModel.updateContactNamePhoto(userId, name, photo)
@@ -90,16 +86,10 @@ fun PersonSheet(
         ensureNotifications,
     ) {
         object : PersonActions by ffViewModel {
-            override fun ringWatch() {
-                personScope.launch { WearFindFamilySync.get(personContext).ringWatch() }
-            }
-
-            override fun stopRinging() {
-                RingController.stop(personContext)
-            }
-
-            override fun findWatch() {
-                backStack.add(Route.DeviceFindWatch)
+            override fun selectWatch() {
+                backStack.pushOrReplace(Route.WatchSheet) {
+                    it is Route.Loading || it is Route.PersonSheet || it is Route.WatchSheet || it is Route.WaypointSheet
+                }
             }
 
             override fun changeConnectedContact() = requestPickContact()
@@ -147,7 +137,7 @@ fun PersonSheet(
                             crowdFindingEnabled,
                             connectedUsers,
                             watchLocationState,
-                            isRingingState,
+                            watchPlaceName,
                         ),
                         personActions,
                         onShowNoShowAlert = { backStack.add(Route.NoShowAlertDialog(userId)) },

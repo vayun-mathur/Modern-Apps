@@ -2,8 +2,6 @@ package com.vayunmathur.findfamily.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.findfamily.Route
 import com.vayunmathur.findfamily.data.TemporaryLink
 import com.vayunmathur.findfamily.data.Waypoint
@@ -12,11 +10,8 @@ import com.vayunmathur.findfamily.platform.FamilyListActions
 import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.platform.MainPageActions
 import com.vayunmathur.findfamily.platform.Platform
-import com.vayunmathur.findfamily.platform.RingController
-import com.vayunmathur.findfamily.sync.WearFindFamilySync
 import com.vayunmathur.findfamily.ui.dialogs.encodeBase26
 import com.vayunmathur.library.util.NavBackStack
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun rememberMainPageActions(
@@ -30,38 +25,31 @@ internal fun rememberMainPageActions(
     // it already implements; the ones needing the nav stack or the clipboard go here.
     // Selection actions push the sheet destinations: the back stack is the
     // single place selection lives.
-    val ringContext = LocalContext.current
-    val ringScope = rememberCoroutineScope()
     val familyActions = remember(ffViewModel, backStack, platform) {
         object : FamilyListActions by ffViewModel {
             override fun selectUser(userId: Long) {
                 ffViewModel.mapState.clearHistoricalPosition()
                 backStack.pushOrReplace(Route.PersonSheet(userId)) {
-                    it is Route.Loading || it is Route.PersonSheet || it is Route.WaypointSheet
+                    it is Route.Loading || it is Route.PersonSheet || it is Route.WatchSheet || it is Route.WaypointSheet
+                }
+            }
+
+            override fun selectWatch() {
+                ffViewModel.mapState.clearHistoricalPosition()
+                backStack.pushOrReplace(Route.WatchSheet) {
+                    it is Route.Loading || it is Route.PersonSheet || it is Route.WatchSheet || it is Route.WaypointSheet
                 }
             }
 
             override fun beginEditWaypoint(waypoint: Waypoint) {
                 ffViewModel.beginEditWaypoint(waypoint)
                 backStack.pushOrReplace(Route.WaypointSheet(waypoint.id)) {
-                    it is Route.Loading || it is Route.PersonSheet || it is Route.WaypointSheet
+                    it is Route.Loading || it is Route.PersonSheet || it is Route.WatchSheet || it is Route.WaypointSheet
                 }
             }
 
             override fun acceptRequest(userId: Long) {
                 backStack.add(Route.AddPersonDialog(userId))
-            }
-
-            override fun ringWatch() {
-                ringScope.launch { WearFindFamilySync.get(ringContext).ringWatch() }
-            }
-
-            override fun stopRinging() {
-                RingController.stop(ringContext)
-            }
-
-            override fun findWatch() {
-                backStack.add(com.vayunmathur.findfamily.Route.DeviceFindWatch)
             }
 
             override fun copyLink(link: TemporaryLink) {
@@ -92,7 +80,7 @@ internal fun rememberMainPageActions(
         override fun beginCreateWaypoint() {
             ffViewModel.mapState.beginCreateWaypoint()
             backStack.pushOrReplace(Route.WaypointSheet(0L)) {
-                it is Route.Loading || it is Route.PersonSheet || it is Route.WaypointSheet
+                it is Route.Loading || it is Route.PersonSheet || it is Route.WatchSheet || it is Route.WaypointSheet
             }
         }
         override fun addLink() { backStack.add(Route.AddLinkDialog) }

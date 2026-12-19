@@ -57,6 +57,9 @@ object WearFindFamilyProtocol {
     /** Data-item path (watch -> phone): the watch companion's own fix ([WearWatchLocation]). Latest-wins. */
     const val WATCH_LOCATION_PATH = "/findfamily/watch-location"
 
+    /** Message path (phone -> watch): ask the watch to publish a fresh [WearWatchLocation] now. */
+    const val REQUEST_WATCH_LOCATION_PATH = "/findfamily/request-watch-location"
+
     /** Message path (both directions): ring the paired own device ([WearRingRequest]). Fire-and-forget, TTL-bound. */
     const val RING_PATH = "/findfamily/ring"
 
@@ -199,6 +202,8 @@ data class WearWatchLocation(
     val batteryPercent: Int = -1,
     val deviceKind: WearDeviceKind = WearDeviceKind.WATCH,
     val deviceLabel: String = "Watch",
+    /** Ground speed in metres per second (0f when stationary or absent from older watches). */
+    val speedMps: Float = 0f,
 )
 
 /**

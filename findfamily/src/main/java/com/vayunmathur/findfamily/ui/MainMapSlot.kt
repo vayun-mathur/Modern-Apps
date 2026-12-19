@@ -159,6 +159,7 @@ internal fun MainMapSlot(
     selectedWaypointId: Long?,
     waypointRange: String,
     onUserClick: (Long) -> Unit,
+    onWatchClick: () -> Unit,
     onMapClick: () -> Unit,
 ) {
     val selectedUserObj = if (selectedUserId != null) {
@@ -176,6 +177,7 @@ internal fun MainMapSlot(
         ffViewModel,
         camera = camera,
         onUserClick = onUserClick,
+        onWatchClick = onWatchClick,
         onMapClick = onMapClick,
         selectedUser = selectedUserObj,
         selectedWaypoint = selectedWaypointObj
