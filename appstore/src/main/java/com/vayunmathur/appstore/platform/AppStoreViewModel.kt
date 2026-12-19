@@ -160,6 +160,8 @@ class AppStoreViewModel(
     internal val searchResultsFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
     internal val searchFilterFlow =
         MutableStateFlow(savedStateHandle.get<String>(KEY_SEARCH_FILTER).toSourceFilter())
+    internal val libraryFilterFlow =
+        MutableStateFlow(savedStateHandle.get<String>(KEY_LIBRARY_FILTER).toSourceFilter())
     internal val isSearchingFlow = MutableStateFlow(false)
     internal val hasSearchedFlow = MutableStateFlow(false)
     /** Play's half of the last search failed (e.g. 429, issue #797); shown above the list. */
@@ -414,7 +416,10 @@ class AppStoreViewModel(
         ) { checking, checkedAt, message, hasLoaded ->
             LibraryStatus(checking, checkedAt, message, hasLoaded)
         },
-    ) { partitioned, rows, inputs, status ->
+        combine(libraryFilterFlow, wearSync.watchConnected) { filter, watchConnected ->
+            filter to watchConnected
+        },
+    ) { partitioned, rows, inputs, status, (filter, watchConnected) ->
         // Source attribution, highest priority first:
         //  1. Whatever the offline catalogue (Modern Apps / Proprietary / F-Droid / Izzy) recorded.
         //  2. Accrescent, for packages its signed allowlist vouches for.
@@ -442,10 +447,21 @@ class AppStoreViewModel(
         val upToDate = rows.installed
             .filterNot { it.packageName in updatingPackages }
             .mapNotNull { info -> sourceOf(info.packageName)?.let { info.toUnifiedApp(it) } }
-        LibraryUiState(
+        val activeFilter =
+            if (filter == SourceFilter.WATCH_FACES && !watchConnected) SourceFilter.ALL else filter
+        val (counts, filteredUpToDate) = computeLibraryFilterState(
             updates = partitioned.eligible,
             foreignUpdates = partitioned.foreign,
             upToDateApps = upToDate,
+            filter = activeFilter,
+        )
+        LibraryUiState(
+            updates = partitioned.eligible,
+            foreignUpdates = partitioned.foreign,
+            upToDateApps = filteredUpToDate,
+            filter = activeFilter,
+            counts = counts,
+            watchConnected = watchConnected,
             installedIcons = rows.icons,
             installedInfos = rows.installed.associateBy { it.packageName },
             stages = rows.stages,
@@ -557,6 +573,11 @@ class AppStoreViewModel(
     override fun setSearchFilter(filter: SourceFilter) {
         searchFilterFlow.value = filter
         savedStateHandle[KEY_SEARCH_FILTER] = filter.name
+    }
+
+    override fun setLibraryFilter(filter: SourceFilter) {
+        libraryFilterFlow.value = filter
+        savedStateHandle[KEY_LIBRARY_FILTER] = filter.name
     }
 
     // --- Detail -----------------------------------------------------------------------
@@ -696,6 +717,7 @@ class AppStoreViewModel(
         internal const val KEY_SELECTED_CATEGORY = "selected_category"
         internal const val KEY_SEARCH_QUERY = "search_query"
         internal const val KEY_SEARCH_FILTER = "search_filter"
+        internal const val KEY_LIBRARY_FILTER = "library_filter"
     }
 }
 

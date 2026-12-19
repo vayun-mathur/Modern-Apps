@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,6 +30,7 @@ import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.installer.InstallStage
 import com.vayunmathur.appstore.platform.LibraryActions
 import com.vayunmathur.appstore.platform.LibraryUiState
+import com.vayunmathur.appstore.platform.SourceFilter
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
@@ -41,11 +39,9 @@ import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconDownload
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.isMediumWidth
 
-private val LIBRARY_GRID_MIN_CELL = 320.dp
 private val UPDATE_ALL_MAX_WIDTH = 420.dp
 
 /**
@@ -63,7 +59,7 @@ fun LibraryScreen(
 ) {
     val anyInstalling = state.stages.values.any { it !is InstallStage.Failed }
     val totalUpdates = state.updates.size + state.foreignUpdates.size
-    val hasAnyRows = totalUpdates > 0 || state.upToDateApps.isNotEmpty()
+    val hasAnyRows = totalUpdates > 0 || state.upToDateApps.isNotEmpty() || state.filter != SourceFilter.ALL
     val useGrid = isMediumWidth()
     val expanded = isExpandedWidth()
 
@@ -227,7 +223,11 @@ private fun LibraryList(
                 )
             }
         }
-        if (state.upToDateApps.isNotEmpty()) {
+        val showInstalledSection =
+            state.upToDateApps.isNotEmpty() ||
+                state.filter != SourceFilter.ALL ||
+                (state.counts[SourceFilter.ALL] ?: 0) > 0
+        if (showInstalledSection) {
             item("installed-header") {
                 Text(
                     stringResource(R.string.installed),
@@ -235,6 +235,12 @@ private fun LibraryList(
                     modifier = Modifier
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                         .semantics { heading() },
+                )
+            }
+            item("installed-filters") {
+                LibrarySourceFilterCarousel(
+                    state = state,
+                    onSelect = { actions.setLibraryFilter(it) },
                 )
             }
             items(state.upToDateApps, key = { "installed-${it.packageName}" }) { app ->
@@ -252,84 +258,3 @@ private fun LibraryList(
     }
 }
 
-@Composable
-private fun LibraryGrid(
-    state: LibraryUiState,
-    totalUpdates: Int,
-    actions: LibraryActions,
-    onAppClick: (UnifiedApp) -> Unit,
-) {
-    LazyVerticalGrid(
-        columns = adaptiveGridCells(LIBRARY_GRID_MIN_CELL),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
-    ) {
-        if (totalUpdates > 0) {
-            item(key = "count", span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    pluralStringResource(R.plurals.updates_count, totalUpdates, totalUpdates),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .semantics { heading() },
-                )
-            }
-            items(state.updates, key = { it.packageName }) { app ->
-                UpdateRow(
-                    app = app,
-                    state = state,
-                    onAppClick = onAppClick,
-                    onInstall = { actions.install(app) },
-                )
-            }
-            if (state.foreignUpdates.isNotEmpty()) {
-                item(key = "foreign-header", span = { GridItemSpan(maxLineSpan) }) {
-                    SectionHeader(
-                        title = stringResource(R.string.updates_foreign_title),
-                        subtitle = stringResource(R.string.updates_foreign_subtitle),
-                    )
-                }
-                items(state.foreignUpdates, key = { "foreign-${it.packageName}" }) { app ->
-                    UpdateRow(
-                        app = app,
-                        state = state,
-                        onAppClick = onAppClick,
-                        onInstall = { actions.install(app) },
-                    )
-                }
-            }
-        } else if (!state.isChecking) {
-            item(key = "up-to-date-banner", span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    stringResource(R.string.all_apps_up_to_date),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .semantics { heading() },
-                )
-            }
-        }
-        if (state.upToDateApps.isNotEmpty()) {
-            item(key = "installed-header", span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    stringResource(R.string.installed),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .semantics { heading() },
-                )
-            }
-            items(state.upToDateApps, key = { "installed-${it.packageName}" }) { app ->
-                AppRow(
-                    app = app,
-                    isInstalled = true,
-                    stage = state.stages[app.packageName],
-                    installedIcon = state.installedIcons[app.packageName],
-                    showSummary = false,
-                    onClick = { onAppClick(app) },
-                    sharedKey = "appstore-app-${app.packageName}",
-                )
-            }
-        }
-    }
-}

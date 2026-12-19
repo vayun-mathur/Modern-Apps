@@ -156,7 +156,7 @@ stays outside it, so the watch and TV experiences are untouched.
 - com/vayunmathur/appstore/ui/AppTile.kt
 - com/vayunmathur/appstore/ui/AppComponents.kt
 - com/vayunmathur/appstore/ui/AppMeta.kt
-- com/vayunmathur/appstore/ui/LibraryPage.kt — merged Updates + installed-apps Library page (pending updates above up-to-date installed apps)
+- com/vayunmathur/appstore/ui/LibraryPage.kt — merged Updates + installed-apps Library page (pending updates above a source-repo filter chip carousel with total per-repo counts that filters only the installed-apps list below)
 - com/vayunmathur/appstore/ui/SourcesPage.kt
 - com/vayunmathur/appstore/ui/SourcesScreen.kt — stateless sources screen (previews/tests)
 - com/vayunmathur/appstore/ui/dialogs/UninstallDialog.kt — `Route.UninstallDialog` content

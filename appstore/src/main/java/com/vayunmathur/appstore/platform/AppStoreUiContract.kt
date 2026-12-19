@@ -159,8 +159,13 @@ data class LibraryUiState(
      * part of an Update All run (#885).
      */
     val foreignUpdates: List<UnifiedApp> = emptyList(),
-    /** Installed apps from enabled sources that have no pending update. */
+    /** Up-to-date installed apps matching [filter]. */
     val upToDateApps: List<UnifiedApp> = emptyList(),
+    /** Active source filter applied to [upToDateApps] only (never to pending updates above). */
+    val filter: SourceFilter = SourceFilter.ALL,
+    /** Total installed app counts per source across both pending updates above and installed apps below. */
+    val counts: Map<SourceFilter, Int> = emptyMap(),
+    val watchConnected: Boolean = false,
     val installedIcons: Map<String, Drawable> = emptyMap(),
     /** Currently-installed info per package, so update rows can show old → new version names. */
     val installedInfos: Map<String, InstalledInfo> = emptyMap(),
@@ -172,6 +177,26 @@ data class LibraryUiState(
     /** False until the first installed-apps sweep lands. */
     val hasLoaded: Boolean = true,
 )
+
+/**
+ * Pure source-count and installed-list filtering for the Library screen:
+ * counts span every attributed installed app (pending updates above plus
+ * up-to-date apps below), while [filter] narrows only [upToDateApps].
+ */
+internal fun computeLibraryFilterState(
+    updates: List<UnifiedApp>,
+    foreignUpdates: List<UnifiedApp>,
+    upToDateApps: List<UnifiedApp>,
+    filter: SourceFilter,
+): Pair<Map<SourceFilter, Int>, List<UnifiedApp>> {
+    val allAttributed = updates + foreignUpdates + upToDateApps
+    val counts = SourceFilter.entries.associateWith { sf ->
+        if (sf.source == null) allAttributed.size else allAttributed.count { it.source == sf.source }
+    }
+    val filteredUpToDate =
+        if (filter.source == null) upToDateApps else upToDateApps.filter { it.source == filter.source }
+    return counts to filteredUpToDate
+}
 
 /**
  * Callbacks shared by every screen that can show an app.
@@ -237,6 +262,7 @@ interface AppDetailActions : AppActions {
 interface LibraryActions : AppActions {
     fun checkForUpdates() {}
     fun updateAll() {}
+    fun setLibraryFilter(filter: SourceFilter) {}
 
     /** Provides a no-op LibraryActions for previews and defaults. */
     companion object {

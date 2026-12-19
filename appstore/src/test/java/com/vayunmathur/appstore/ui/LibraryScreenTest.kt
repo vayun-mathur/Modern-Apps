@@ -12,6 +12,8 @@ import com.vayunmathur.appstore.data.InstalledInfo
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.platform.LibraryActions
 import com.vayunmathur.appstore.platform.LibraryUiState
+import com.vayunmathur.appstore.platform.SourceFilter
+import com.vayunmathur.appstore.platform.computeLibraryFilterState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -107,9 +109,9 @@ class LibraryScreenTest {
         }
 
         rule.onNodeWithText("Alpha").assertIsDisplayed()
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Beta"))
+        rule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("Beta"))
         rule.onNodeWithText("Beta").assertIsDisplayed()
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Gamma"))
+        rule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("Gamma"))
         rule.onNodeWithText("Gamma").assertIsDisplayed()
         rule.onNodeWithText("Gamma").performClick()
         assertEquals("com.example.c", opened?.packageName)
@@ -145,5 +147,44 @@ class LibraryScreenTest {
         rule.setContent { LibraryScreen(state = state, actions = LibraryActions.Noop) }
 
         rule.onNodeWithText("Everything is up to date").assertDoesNotExist()
+    }
+
+    @Test
+    fun `source filter counts include updates above while filtering only installed below`() {
+        val updates = listOf(app("com.example.u1", "UpdFdroid", AppSource.FDROID))
+        val foreign = listOf(app("com.example.f1", "ForeignPlay", AppSource.PLAYSTORE))
+        val upToDate = listOf(
+            app("com.example.i1", "InstFdroid", AppSource.FDROID),
+            app("com.example.i2", "InstModern", AppSource.MODERN_APPS),
+        )
+        val (counts, filtered) = computeLibraryFilterState(
+            updates = updates,
+            foreignUpdates = foreign,
+            upToDateApps = upToDate,
+            filter = SourceFilter.FDROID,
+        )
+        assertEquals(4, counts[SourceFilter.ALL])
+        assertEquals(2, counts[SourceFilter.FDROID])
+        assertEquals(1, counts[SourceFilter.MODERN_APPS])
+        assertEquals(1, counts[SourceFilter.PLAYSTORE])
+        assertEquals(listOf("com.example.i1"), filtered.map { it.packageName })
+
+        var picked: SourceFilter? = null
+        val actions = object : LibraryActions {
+            override fun setLibraryFilter(filter: SourceFilter) {
+                picked = filter
+            }
+        }
+        val state = LibraryUiState(
+            updates = updates,
+            foreignUpdates = foreign,
+            upToDateApps = filtered,
+            filter = SourceFilter.FDROID,
+            counts = counts,
+        )
+        rule.setContent { LibraryScreen(state = state, actions = actions) }
+        rule.onNodeWithText("UpdFdroid").assertIsDisplayed()
+        rule.onNodeWithText("All (4)").assertIsDisplayed().performClick()
+        assertEquals(SourceFilter.ALL, picked)
     }
 }
