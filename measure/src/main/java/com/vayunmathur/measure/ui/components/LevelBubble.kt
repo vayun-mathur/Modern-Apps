@@ -81,14 +81,9 @@ private fun SurfaceBubble(
         drawLine(outline, Offset(center.x - radius, center.y), Offset(center.x + radius, center.y), 1f)
         drawLine(outline, Offset(center.x, center.y - radius), Offset(center.x, center.y + radius), 1f)
 
-        val nx = (rollDeg / MAX_DISPLAY_DEG).coerceIn(-1.0, 1.0).toFloat()
-        val ny = (-pitchDeg / MAX_DISPLAY_DEG).coerceIn(-1.0, 1.0).toFloat()
-        val mag = hypot(nx, ny).coerceAtMost(1f)
-        val norm = hypot(nx, ny)
-        val dirX = if (norm > 0f) nx / norm else 0f
-        val dirY = if (norm > 0f) ny / norm else 0f
+        val (offsetX, offsetY) = surfaceBubbleNormalizedOffset(pitchDeg, rollDeg)
         val travel = radius - bubbleRadius
-        val pos = Offset(center.x + dirX * mag * travel, center.y + dirY * mag * travel)
+        val pos = Offset(center.x + offsetX * travel, center.y + offsetY * travel)
 
         drawCircle(
             color = if (level) primary else primary.copy(alpha = 0.6f),
@@ -135,7 +130,7 @@ private fun EdgeBubble(
             style = Stroke(2f),
         )
 
-        val n = (angleDeg / MAX_DISPLAY_DEG).coerceIn(-1.0, 1.0).toFloat()
+        val n = edgeBubbleNormalizedOffset(angleDeg)
         val cx = w / 2f + n * (w / 2f - bubbleRadius)
         drawCircle(
             color = if (level) primary else primary.copy(alpha = 0.6f),
@@ -144,3 +139,27 @@ private fun EdgeBubble(
         )
     }
 }
+
+/**
+ * Normalised `(dx, dy)` canvas offset in `[-1, 1]` for the flat 2D bubble.
+ * Canvas `+x` is screen right and `+y` is screen down, so positive roll (right edge higher)
+ * moves `+x` and positive pitch (top edge higher) moves `-y`.
+ */
+internal fun surfaceBubbleNormalizedOffset(
+    pitchDeg: Double,
+    rollDeg: Double,
+): Pair<Float, Float> {
+    val nx = (rollDeg / MAX_DISPLAY_DEG).coerceIn(-1.0, 1.0).toFloat()
+    val ny = (-pitchDeg / MAX_DISPLAY_DEG).coerceIn(-1.0, 1.0).toFloat()
+    val norm = hypot(nx, ny)
+    if (norm <= 0f) return 0f to 0f
+    val mag = norm.coerceAtMost(1f)
+    return (nx / norm * mag) to (ny / norm * mag)
+}
+
+/**
+ * Normalised `dx` canvas offset in `[-1, 1]` along the horizontal bar (before `uiRotationDeg`).
+ * Positive [angleDeg] means the bar's right end is higher, so the bubble moves toward `+x`.
+ */
+internal fun edgeBubbleNormalizedOffset(angleDeg: Double): Float =
+    (angleDeg / MAX_DISPLAY_DEG).coerceIn(-1.0, 1.0).toFloat()

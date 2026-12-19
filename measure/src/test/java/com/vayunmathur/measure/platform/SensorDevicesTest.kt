@@ -89,6 +89,29 @@ class SensorDevicesTest {
         tilt.stop()
     }
 
+    @Test fun tiltSensorMatchesAndroidGravitySignConvention() {
+        addSensor(Sensor.TYPE_GRAVITY)
+        val tilt = TiltSensor(context)
+        tilt.start()
+
+        // Upright portrait: Android TYPE_GRAVITY points toward +Y (top edge).
+        tilt.onSensorChanged(event(Sensor.TYPE_GRAVITY, floatArrayOf(0f, 9.81f, 0f)))
+        val upright = tilt.tilt.value!!
+        assertFalse(upright.isFlat)
+        assertEquals(HeldOrientation.Portrait, upright.orientation)
+        assertEquals(0.0, upright.edgeAngleDeg, 1e-4)
+
+        // Flat, right edge higher (+X > 0, +Z > 0): rollDeg must be positive so the bubble moves right.
+        tilt.stop()
+        tilt.start()
+        tilt.onSensorChanged(event(Sensor.TYPE_GRAVITY, floatArrayOf(1.0f, 0f, 9.75f)))
+        val rightUp = tilt.tilt.value!!
+        assertTrue(rightUp.isFlat)
+        assertTrue(rightUp.rollDeg > 0.0, "right edge higher should yield positive rollDeg, got ${rightUp.rollDeg}")
+        assertEquals(0.0, rightUp.pitchDeg, 1e-4)
+        tilt.stop()
+    }
+
     // ---- ImuRecorder ----
 
     @Test fun imuNeedsBothSensorsAndPairsGyroWithAccel() {

@@ -126,7 +126,8 @@ class TiltSensor(
             sz += (z - sz) * ALPHA
         }
 
-        val r = LevelMath.fromGravity(sx, sy, sz)
+        val displayRot = displayRotationDeg()
+        val r = LevelMath.fromGravity(sx, sy, sz, displayRot)
         lastRawPitch = r.pitchDeg
         lastRawRoll = r.rollDeg
         lastRawEdge = r.edgeAngleDeg
@@ -138,7 +139,7 @@ class TiltSensor(
                 edgeAngleDeg = r.edgeAngleDeg - edgeOffset,
                 isFlat = r.isFlat,
                 orientation = r.orientation,
-                uiRotationDeg = LevelMath.uiRotation(r.quadrant, displayRotationDeg()),
+                uiRotationDeg = LevelMath.uiRotation(r.quadrant, displayRot),
             )
     }
 
