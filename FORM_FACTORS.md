@@ -93,7 +93,7 @@ faces are one grouped row. See *Coverage* below.
 | watch-faces/* (34 faces, grouped) | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
 | weather | ✅ | ✅ | ✅ | 🚧 | ✅ | ✅ |
 | web | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
-| youpipe | ✅ | ✅ | 🚧 | ✅ | ✅ | ❌ |
+| youpipe | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
 
 ## Definitions
 
@@ -176,6 +176,8 @@ faces are one grouped row. See *Coverage* below.
   - `vpn` Watch 🚧 — a connect/status toggle is a watch control.
   - `health` Watch ❌ — the Health watch app was removed by owner
     decision; phone sensors/charts are the experience.
+  - `youpipe` Watch ❌ — video streaming belongs on phone, tablet, TV,
+    and XR, not a watch.
 - TV: only `photos` 🚧 (leanback viewing) and `weather` 🚧 (ambient
   TV) join the existing TV ✅ apps; `maps` TV ❌ (no leanback job); every
   other former TV ❌ stays ❌ (TV is media/home/store/launcher/cast only).

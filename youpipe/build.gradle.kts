@@ -133,3 +133,32 @@ dependencies {
 
     testImplementation(libs.androidx.work.testing)
 }
+
+// YouPipe supports phone, tablet, TV and spatial (XR) form factors only — no Wear OS / watch build.
+// Guarded at task execution time (not configuration time) so repo-wide watch builds for other apps
+// still configure cleanly while any direct `:youpipe` watch build fails immediately.
+if (providers.gradleProperty("formFactor").orNull == "watch") {
+    val rejectWatchFormFactor = tasks.register("rejectWatchFormFactor") {
+        group = "verification"
+        description = "Fails watch form-factor builds for :youpipe."
+        doLast {
+            throw org.gradle.api.GradleException(
+                ":youpipe does not support -PformFactor=watch (supported: phone, tv, spatial).",
+            )
+        }
+    }
+    tasks.configureEach {
+        if (
+            name == "preBuild" ||
+            name == "preDevBuild" ||
+            name == "preReleaseBuild" ||
+            name == "assembleDev" ||
+            name == "assembleRelease" ||
+            name == "bundleRelease" ||
+            name == "packageDev" ||
+            name == "packageRelease"
+        ) {
+            dependsOn(rejectWatchFormFactor)
+        }
+    }
+}

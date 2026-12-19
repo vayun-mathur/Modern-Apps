@@ -2,13 +2,14 @@
 
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `youpipe/` + allowed shared modules. Do not root-scan.
 
-_Install: ./install youpipe (dev by default)._
+_Install: ./install <device> youpipe (release by default)._
 - TV banner: `android:banner="@drawable/tv_banner"` on the application and on `ui.tv.TvMainActivity` (Modern-Apps banner family PNGs in `drawable-xhdpi`/`drawable-xxhdpi`: shared #17191F background, red accent chip with the `play_arrow` launcher-icon symbol, white "YouPipe" wordmark); phone icons are unchanged.
 - Gradle: :youpipe / dir: youpipe/
 - Package roots present: ui, data, domain, platform, network, nativeext, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt, YouPipeApplication.kt
 - Deps: :library:image, :youpipe:extractor, :sdk:cast, :library:room, :library:work, :library:network, :library:xr
 - Metadata: metadata_data/youpipe.md (present)
+- Form factors: phone, tablet, TV (`ui.tv.TvMainActivity`), and Android XR (`SpatialAppHost`); no watch build (`-PformFactor=watch` is rejected)
 - Rust: yes / screenshotTest: yes
 
 ## Overview
@@ -205,7 +206,9 @@ category.
 
 ## Verify (this module only)
 ```
-./gradlew :youpipe:compileDevKotlin
-./gradlew :youpipe:lint
-./gradlew :youpipe:checkMetadata
+./gradlew :youpipe:compileDevKotlin -PformFactor=phone
+./gradlew :youpipe:lint :youpipe:lintVitalRelease -PformFactor=phone
+./gradlew :youpipe:testDevUnitTest -PformFactor=phone
+./gradlew :youpipe:compileReleaseKotlin -PformFactor=tv
+./gradlew checkMetadata -PformFactor=phone
 ```
