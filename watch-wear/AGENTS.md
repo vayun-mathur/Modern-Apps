@@ -57,17 +57,25 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   `service/MediaControlsBridge` over conduit appId `mediacontrols`
   (shared types in `:library:wearlink` `mediacontrols/`) in a single-screen
   non-scrolling three-band Now Playing layout (`ui/MediaControlsContent`,
-  `ui/MediaControlsTransportRow`, `ui/MediaControlsBottomRow`,
+  `ui/MediaControlsBackdrop`, `ui/MediaControlsTransportRow`,
+  `ui/MediaControlsBottomRow`,
   `ui/MediaControlsVolumeArc`, `ui/MediaControlsMoreContent`, sized by
   `domain/NowPlayingLayoutMetrics` with rotary step accumulation in
-  `domain/RotaryVolumeAccumulator`): top title/artist header clearing
-  `TimeText`, middle previous / play-pause (with circular progress ring) /
-  next transport band, bottom volume band with a center player-switcher
-  button when multiple sessions are active, and a right-edge curved volume
-  arc. Rotary crown rotation adjusts volume on Now Playing (with an
-  `onGenericMotionEvent` fallback in `MediaControlsActivity`) and scrolls
-  the round `ScalingLazyColumn` player switcher (`MediaControlsMoreContent`,
-  showing all active players with app name, track/artist subtitle, and
+  `domain/RotaryVolumeAccumulator` and multi-pass box blur in
+  `domain/PixelBoxBlur`): full-bleed blurred album art (received on
+  `/mediacontrols/artwork`, decoded and box-blurred off the main thread in
+  `MediaControlsBridge`, matched by active session id + hash, cleared when
+  absent or disconnected) with a dark readability scrim and tinted radial
+  fallback, top title/artist header clearing `TimeText`, middle previous /
+  play-pause (with circular progress ring) / next transport band, bottom
+  volume band with a center player-switcher button when multiple sessions
+  are active, and a right-edge curved volume arc. Rotary crown rotation
+  adjusts volume on Now Playing matching stock Wear OS direction (positive
+  `verticalScrollPixels` increases volume; Android's `RotaryEncoderInputMapper`
+  handles 180-degree wrist rotation automatically; `onGenericMotionEvent`
+  fallback in `MediaControlsActivity`) and scrolls the round
+  `ScalingLazyColumn` player switcher (`MediaControlsMoreContent`, showing
+  all active players with app name, track/artist subtitle, and
   playing/selected indicator) while that page is open. It sends
   transport/seek/volume/session-select ops back.
   `platform/MediaControlsNotifier` posts the ongoing, tappable

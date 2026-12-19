@@ -55,20 +55,20 @@ class WatchWearUiFormatTest {
     }
 
     @Test
-    fun `RotaryVolumeAccumulator maps upward crown rotation to positive volume steps and resets on reversal`() {
+    fun `RotaryVolumeAccumulator matches stock Wear OS scroll direction and resets on reversal`() {
         val acc = RotaryVolumeAccumulator(detentPx = 48f)
-        // Partial upward crown rotation (negative verticalScrollPixels) stays below threshold.
-        assertEquals(0, acc.onVerticalScrollPixels(-24f))
-        assertEquals(1, acc.onVerticalScrollPixels(-24f))
-        // Reversing direction clears partial remainder so downward turn responds cleanly.
-        assertEquals(0, acc.onVerticalScrollPixels(-20f))
-        assertEquals(-1, acc.onVerticalScrollPixels(48f))
+        // Positive verticalScrollPixels maps to volume up (matching stock Wear OS RotaryVolumeControls).
+        assertEquals(0, acc.onVerticalScrollPixels(24f))
+        assertEquals(1, acc.onVerticalScrollPixels(24f))
+        // Reversing direction clears partial remainder so opposing turn responds cleanly.
+        assertEquals(0, acc.onVerticalScrollPixels(20f))
+        assertEquals(-1, acc.onVerticalScrollPixels(-48f))
         // Fast spin clamps to +-5.
-        assertEquals(5, acc.onVerticalScrollPixels(-500f))
-        assertEquals(-5, acc.onVerticalScrollPixels(500f))
-        // Raw Android AXIS_SCROLL (+ = clockwise/up) matches Compose sign.
+        assertEquals(5, acc.onVerticalScrollPixels(500f))
+        assertEquals(-5, acc.onVerticalScrollPixels(-500f))
+        // Raw Android AXIS_SCROLL negates into verticalScrollPixels, matching AndroidComposeView.
         acc.reset()
-        assertEquals(1, acc.onAxisScroll(axisScroll = 0.5f, verticalScrollFactorPx = 96f))
-        assertEquals(-1, acc.onAxisScroll(axisScroll = -0.5f, verticalScrollFactorPx = 96f))
+        assertEquals(1, acc.onAxisScroll(axisScroll = -0.5f, verticalScrollFactorPx = 96f))
+        assertEquals(-1, acc.onAxisScroll(axisScroll = 0.5f, verticalScrollFactorPx = 96f))
     }
 }

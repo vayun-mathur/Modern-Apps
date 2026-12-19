@@ -183,4 +183,51 @@ class MediaSessionBridgeTest {
         assertEquals(5, clampAdjustVolumeSteps(20))
         assertEquals(5, clampAdjustVolumeSteps(Int.MAX_VALUE))
     }
+
+    @Test
+    fun `computeScaledDimensions preserves aspect ratio and never upscales`() {
+        assertEquals(64 to 64, computeScaledDimensions(64, 64, maxDim = 128))
+        assertEquals(128 to 64, computeScaledDimensions(512, 256, maxDim = 128))
+        assertEquals(64 to 128, computeScaledDimensions(256, 512, maxDim = 128))
+        assertEquals(128 to 1, computeScaledDimensions(10_000, 10, maxDim = 128))
+        assertEquals(0 to 0, computeScaledDimensions(0, 100, maxDim = 128))
+    }
+
+    @Test
+    fun `computeSampleSize returns power of two downsampling for large images`() {
+        assertEquals(1, computeSampleSize(128, 128, targetMaxDim = 128))
+        assertEquals(1, computeSampleSize(500, 500, targetMaxDim = 128))
+        assertEquals(2, computeSampleSize(512, 512, targetMaxDim = 128))
+        assertEquals(4, computeSampleSize(1024, 1024, targetMaxDim = 128))
+    }
+
+    @Test
+    fun `isAllowedArtworkUri permits only local content uris`() {
+        assertTrue(isAllowedArtworkUri("content://media/external/audio/albumart/42"))
+        assertTrue(isAllowedArtworkUri("CONTENT://com.example.music/art/1"))
+        assertFalse(isAllowedArtworkUri("https://example.com/cover.jpg"))
+        assertFalse(isAllowedArtworkUri("http://example.com/cover.jpg"))
+        assertFalse(isAllowedArtworkUri("file:///sdcard/cover.jpg"))
+        assertFalse(isAllowedArtworkUri(""))
+        assertFalse(isAllowedArtworkUri(null))
+    }
+
+    @Test
+    fun `ArtworkPublishDeduplicator publishes only on active session or hash change and force republish`() {
+        val dedup = ArtworkPublishDeduplicator()
+        assertTrue(dedup.shouldPublish("s1", "hash1"))
+        assertFalse(dedup.shouldPublish("s1", "hash1"))
+        // Track change (new hash) republishes.
+        assertTrue(dedup.shouldPublish("s1", "hash2"))
+        assertFalse(dedup.shouldPublish("s1", "hash2"))
+        // Switching session with same artwork hash republishes for the new sessionId.
+        assertTrue(dedup.shouldPublish("s2", "hash2"))
+        // Clearing artwork publishes once, then stays deduplicated.
+        assertTrue(dedup.shouldPublish("s2", ""))
+        assertFalse(dedup.shouldPublish("s2", ""))
+        assertFalse(dedup.shouldPublish("", ""))
+        // Force republish on reconnect always returns true.
+        assertTrue(dedup.shouldPublish("", "", forceRepublish = true))
+        assertTrue(dedup.shouldPublish("s2", "hash2", forceRepublish = true))
+    }
 }

@@ -59,20 +59,64 @@ class WearMediaControlsProtocolTest {
     }
 
     @Test
-    fun `appId is the route key of both exact paths`() {
+    fun `appId is the route key of all media controls paths`() {
         // The conduit routes by first path segment, so both Watch
         // halves must register this appId and publish/send on exactly
         // these paths or the host drops the traffic as unowned.
         assertEquals("mediacontrols", WearMediaControlsProtocol.APP_ID)
         assertEquals("/mediacontrols/state", WearMediaControlsProtocol.STATE_PATH)
+        assertEquals("/mediacontrols/artwork", WearMediaControlsProtocol.ARTWORK_PATH)
         assertEquals("/mediacontrols/op", WearMediaControlsProtocol.OP_PATH)
         assertEquals(
             WearMediaControlsProtocol.APP_ID,
             ConduitProtocol.routeKey(WearMediaControlsProtocol.STATE_PATH),
         )
+        assertEquals(
+            WearMediaControlsProtocol.APP_ID,
+            ConduitProtocol.routeKey(WearMediaControlsProtocol.ARTWORK_PATH),
+        )
         assertEquals(WearMediaControlsProtocol.APP_ID, ConduitProtocol.routeKey(WearMediaControlsProtocol.OP_PATH))
         assertTrue(ConduitProtocol.owns(WearMediaControlsProtocol.APP_ID, WearMediaControlsProtocol.STATE_PATH))
+        assertTrue(ConduitProtocol.owns(WearMediaControlsProtocol.APP_ID, WearMediaControlsProtocol.ARTWORK_PATH))
         assertTrue(ConduitProtocol.owns(WearMediaControlsProtocol.APP_ID, WearMediaControlsProtocol.OP_PATH))
+    }
+
+    @Test
+    fun `legacy snapshot json without artworkHash decodes with empty default`() {
+        val legacyJson =
+            """{"sessions":[{"id":"s1","title":"Old Song","isPlaying":true}],"activeSessionId":"s1","listenerGranted":true}"""
+        val decoded = WearMediaControlsProtocol.json.decodeFromString<MediaControlsState>(legacyJson)
+        assertEquals("", decoded.active?.artworkHash)
+        assertEquals("Old Song", decoded.active?.title)
+    }
+
+    @Test
+    fun `artwork payload round trips and rejects empty, malformed, or oversized inputs`() {
+        val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0x01, 0x02, 0xFF.toByte(), 0xD9.toByte())
+        val hash = computeArtworkHash(jpeg)
+        assertEquals(32, hash.length)
+        assertEquals(hash, computeArtworkHash(jpeg))
+        assertEquals("", computeArtworkHash(ByteArray(0)))
+
+        val payload = MediaArtworkPayload(sessionId = "session-1", artworkHash = hash, jpegBytes = jpeg)
+        val encoded = encodeMediaArtwork(payload)
+        assertTrue(encoded.isNotEmpty())
+        assertEquals(payload, decodeMediaArtwork(encoded))
+
+        // Empty artwork / clear bytes decode to null.
+        assertEquals(null, decodeMediaArtwork(ByteArray(0)))
+        assertTrue(encodeMediaArtwork(MediaArtworkPayload("", hash, jpeg)).isEmpty())
+        assertTrue(encodeMediaArtwork(MediaArtworkPayload("s1", hash, ByteArray(0))).isEmpty())
+
+        // Oversized JPEG is rejected on both encode and decode.
+        val oversized = ByteArray(WearMediaControlsProtocol.MAX_ARTWORK_BYTES + 1) { 0x5A }
+        assertTrue(encodeMediaArtwork(MediaArtworkPayload("s1", "h", oversized)).isEmpty())
+
+        // Wrong version or truncated frames return null instead of throwing.
+        val badVersion = encoded.copyOf().also { it[0] = 2 }
+        assertEquals(null, decodeMediaArtwork(badVersion))
+        assertEquals(null, decodeMediaArtwork(encoded.copyOf(3)))
+        assertEquals(null, decodeMediaArtwork(encoded.copyOf(encoded.size - jpeg.size)))
     }
 
     private class FakeDownstream : ConduitDownstream {

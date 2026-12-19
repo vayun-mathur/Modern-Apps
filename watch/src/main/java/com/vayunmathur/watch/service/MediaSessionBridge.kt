@@ -152,6 +152,8 @@ object MediaSessionBridge {
 
     @Volatile private var publishChannel = Channel<MediaControlsState>(Channel.CONFLATED)
 
+    @Volatile private var artworkChannel = Channel<ByteArray>(Channel.CONFLATED)
+
     @Volatile private var node: WearLinkClientNode? = null
 
     @Volatile private var appContext: Context? = null
@@ -159,11 +161,29 @@ object MediaSessionBridge {
     private var stateScope: CoroutineScope? = null
     private var ioScope: CoroutineScope? = null
     private var publisherJob: Job? = null
+    private var artworkPublisherJob: Job? = null
     private var linkObserverJob: Job? = null
 
     private var controllers: List<MediaController> = emptyList()
     private var selectedSessionId: String? = null
     private var sessionsListenerRegistered = false
+    private val artworkDeduplicator = ArtworkPublishDeduplicator()
+    private var cachedArtwork: CachedActiveArtwork? = null
+    private var artworkDirty = true
+
+    private data class TrackArtworkSignature(
+        val title: String,
+        val artist: String,
+        val album: String,
+        val artUri: String?,
+        val hasInlineBitmap: Boolean,
+    )
+
+    private data class CachedActiveArtwork(
+        val sessionId: String,
+        val signature: TrackArtworkSignature,
+        val extracted: ExtractedArtwork?,
+    )
 
     private val listener =
         object : WearLinkListener {
@@ -184,14 +204,14 @@ object MediaSessionBridge {
         object : MediaController.Callback() {
             override fun onPlaybackStateChanged(state: PlaybackState?) = refresh()
 
-            override fun onMetadataChanged(metadata: MediaMetadata?) = refresh()
+            override fun onMetadataChanged(metadata: MediaMetadata?) = refresh(artworkChanged = true)
 
             override fun onAudioInfoChanged(info: MediaController.PlaybackInfo) = refresh()
 
-            override fun onSessionDestroyed() = refresh()
+            override fun onSessionDestroyed() = refresh(artworkChanged = true)
         }
 
-    private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { refresh() }
+    private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { refresh(artworkChanged = true) }
 
     fun start(context: Context) {
         val ctx = context.applicationContext
@@ -212,7 +232,7 @@ object MediaSessionBridge {
                         WearMediaControlsProtocol.APP_ID,
                         listener,
                     ).also { node = it }
-                ensurePublisherStartedLocked(activeIoScope, publishChannel)
+                ensurePublisherStartedLocked(activeIoScope, publishChannel, artworkChannel)
                 observeLinkLocked(activeIoScope, activeNode)
                 activeNode
             }
@@ -223,7 +243,7 @@ object MediaSessionBridge {
         // death, and the conduit host drops sends from unregistered
         // clients.
         client.start()
-        refresh()
+        refresh(artworkChanged = true)
     }
 
     /** Release bridge coroutines, conduit binding, and media session listeners. */
@@ -232,6 +252,7 @@ object MediaSessionBridge {
         val oldStateScope: CoroutineScope?
         val oldIoScope: CoroutineScope?
         val oldChannel: Channel<MediaControlsState>
+        val oldArtworkChannel: Channel<ByteArray>
         val oldContext: Context?
         synchronized(lifecycleLock) {
             oldNode = node
@@ -242,18 +263,26 @@ object MediaSessionBridge {
             ioScope = null
             publisherJob?.cancel()
             publisherJob = null
+            artworkPublisherJob?.cancel()
+            artworkPublisherJob = null
             linkObserverJob?.cancel()
             linkObserverJob = null
             oldChannel = publishChannel
             publishChannel = Channel(Channel.CONFLATED)
+            oldArtworkChannel = artworkChannel
+            artworkChannel = Channel(Channel.CONFLATED)
             oldContext = appContext
         }
         oldChannel.close()
+        oldArtworkChannel.close()
         oldIoScope?.cancel()
         oldStateScope?.cancel()
         oldNode?.stop()
-        if (oldContext != null) {
-            synchronized(stateLock) {
+        synchronized(stateLock) {
+            cachedArtwork = null
+            artworkDirty = true
+            artworkDeduplicator.reset()
+            if (oldContext != null) {
                 clearControllersLocked(oldContext)
             }
         }
@@ -262,23 +291,47 @@ object MediaSessionBridge {
     private fun ensurePublisherStartedLocked(
         activeIoScope: CoroutineScope,
         channel: Channel<MediaControlsState>,
+        artChannel: Channel<ByteArray>,
     ) {
-        if (publisherJob?.isActive == true) return
-        publisherJob =
-            activeIoScope.launch {
-                for (snapshot in channel) {
-                    try {
-                        node?.putData(
-                            WearMediaControlsProtocol.STATE_PATH,
-                            WearMediaControlsProtocol.json.encodeToString(snapshot).encodeToByteArray(),
-                        )
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (expected: Exception) {
-                        Log.status(TAG, "media state publish failed: ${expected.message}")
+        if (publisherJob?.isActive != true) {
+            publisherJob =
+                activeIoScope.launch {
+                    for (snapshot in channel) {
+                        try {
+                            node?.putData(
+                                WearMediaControlsProtocol.STATE_PATH,
+                                WearMediaControlsProtocol.json.encodeToString(snapshot).encodeToByteArray(),
+                            )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (expected: Exception) {
+                            Log.status(TAG, "media state publish failed: ${expected.message}")
+                        }
                     }
                 }
-            }
+        }
+        if (artworkPublisherJob?.isActive != true) {
+            artworkPublisherJob =
+                activeIoScope.launch {
+                    for (artworkBytes in artChannel) {
+                        try {
+                            val delivered =
+                                node?.putData(
+                                    WearMediaControlsProtocol.ARTWORK_PATH,
+                                    artworkBytes,
+                                ) == true
+                            if (!delivered) {
+                                synchronized(stateLock) { artworkDeduplicator.reset() }
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (expected: Exception) {
+                            synchronized(stateLock) { artworkDeduplicator.reset() }
+                            Log.status(TAG, "media artwork publish failed: ${expected.message}")
+                        }
+                    }
+                }
+        }
     }
 
     /**
@@ -301,17 +354,23 @@ object MediaSessionBridge {
                 var wasConnected = false
                 client.state.collect { linkState ->
                     val connected = linkState is WearLinkState.Connected
-                    if (connected && !wasConnected) refresh()
+                    if (connected && !wasConnected) {
+                        refresh(artworkChanged = true, forceArtworkRepublish = true)
+                    }
                     wasConnected = connected
                 }
             }
     }
 
-    fun refresh() {
+    fun refresh(
+        artworkChanged: Boolean = false,
+        forceArtworkRepublish: Boolean = false,
+    ) {
         val activeStateScope = synchronized(lifecycleLock) { stateScope } ?: return
         activeStateScope.launch {
             synchronized(stateLock) {
-                refreshLocked()
+                if (artworkChanged) artworkDirty = true
+                refreshLocked(forceArtworkRepublish = forceArtworkRepublish)
             }
         }
     }
@@ -335,7 +394,7 @@ object MediaSessionBridge {
         sessionsListenerRegistered = false
     }
 
-    private fun refreshLocked() {
+    private fun refreshLocked(forceArtworkRepublish: Boolean = false) {
         val context = appContext ?: return
         val granted = isListenerGranted(context)
         var effectiveGranted = granted
@@ -379,11 +438,22 @@ object MediaSessionBridge {
         if (selectedSessionId != null && snapshots.none { it.id == selectedSessionId }) {
             selectedSessionId = null
         }
+        val activeSessionId = resolveActiveSessionId(snapshots, selectedSessionId)
+        val activeArtwork = resolveActiveArtworkLocked(context, activeSessionId)
+        val activeHash = activeArtwork?.artworkHash.orEmpty()
+        val snapshotsWithArtwork =
+            if (activeHash.isEmpty()) {
+                snapshots
+            } else {
+                snapshots.map { snap ->
+                    if (snap.id == activeSessionId) snap.copy(artworkHash = activeHash) else snap
+                }
+            }
         val audio = context.getSystemService(AudioManager::class.java)
         val next =
             MediaControlsState(
-                sessions = snapshots,
-                activeSessionId = resolveActiveSessionId(snapshots, selectedSessionId),
+                sessions = snapshotsWithArtwork,
+                activeSessionId = activeSessionId,
                 listenerGranted = effectiveGranted,
                 volume = runCatching { audio?.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrNull() ?: 0,
                 maxVolume = runCatching { audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrNull() ?: 0,
@@ -391,6 +461,45 @@ object MediaSessionBridge {
             )
         _state.value = next
         publishChannel.trySend(next)
+        if (artworkDeduplicator.shouldPublish(activeSessionId, activeHash, forceRepublish = forceArtworkRepublish)) {
+            artworkChannel.trySend(activeArtwork?.wireBytes ?: ByteArray(0))
+        }
+    }
+
+    private fun resolveActiveArtworkLocked(
+        context: Context,
+        activeSessionId: String,
+    ): ExtractedArtwork? {
+        if (activeSessionId.isEmpty()) {
+            cachedArtwork = null
+            artworkDirty = false
+            return null
+        }
+        val controller = controllers.firstOrNull { it.sessionId() == activeSessionId }
+        val meta = controller?.let { runCatching { it.metadata }.getOrNull() }
+        if (meta == null) {
+            cachedArtwork = null
+            artworkDirty = false
+            return null
+        }
+        val signature =
+            TrackArtworkSignature(
+                title = meta.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
+                artist =
+                    meta.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                        ?: meta.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty(),
+                album = meta.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty(),
+                artUri = extractArtworkUriString(meta),
+                hasInlineBitmap = extractInlineArtworkBitmap(meta) != null,
+            )
+        val cached = cachedArtwork
+        if (!artworkDirty && cached != null && cached.sessionId == activeSessionId && cached.signature == signature) {
+            return cached.extracted
+        }
+        val extracted = extractActiveArtwork(context, activeSessionId, meta)
+        cachedArtwork = CachedActiveArtwork(activeSessionId, signature, extracted)
+        artworkDirty = false
+        return extracted
     }
 
     private fun applyOpLocked(op: MediaControlOp) {
@@ -408,6 +517,7 @@ object MediaSessionBridge {
                 if (op.kind == MediaOpKind.SELECT_SESSION) {
                     if (op.sessionId.isNotEmpty() && controllers.any { it.sessionId() == op.sessionId }) {
                         selectedSessionId = op.sessionId
+                        artworkDirty = true
                     }
                     refreshLocked()
                     return

@@ -1,7 +1,7 @@
 package com.vayunmathur.watch.wear.ui
 
+import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,8 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalConfiguration
@@ -57,7 +55,6 @@ import com.vayunmathur.watch.wear.domain.computeNowPlayingMetrics
 import kotlinx.coroutines.delay
 
 private const val MEDIA_CONTENT_TAG = "MediaControlsContent"
-private const val BACKDROP_PRIMARY_ALPHA = 0.16f
 private const val EMPTY_BODY_WIDTH_FRACTION = 0.78f
 private const val MILLIS_PER_SECOND = 1000L
 private const val SECONDS_PER_HOUR = 3600L
@@ -96,6 +93,7 @@ internal fun formatMediaTime(ms: Long): String {
 fun MediaControlsContent(
     state: MediaControlsState,
     onOp: (MediaControlOp) -> Unit,
+    artwork: Bitmap? = null,
     initialShowMore: Boolean = false,
     focusRequestTick: Int = 0,
     showMoreTimeText: Boolean = false,
@@ -166,22 +164,12 @@ fun MediaControlsContent(
         }
     }
 
-    val backdropBrush =
-        Brush.radialGradient(
-            colors =
-                listOf(
-                    MaterialTheme.colors.primary.copy(alpha = BACKDROP_PRIMARY_ALPHA),
-                    Color.Transparent,
-                ),
-        )
-
     // onRotaryScrollEvent must precede focusRequester/focusable so Compose's
     // ancestor walk from the focused FocusTargetNode reaches this handler.
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(backdropBrush)
                 .onRotaryScrollEvent { event ->
                     val volumeDelta = rotaryAccumulator.onVerticalScrollPixels(event.verticalScrollPixels)
                     if (volumeDelta != 0) {
@@ -197,6 +185,7 @@ fun MediaControlsContent(
                 }.focusRequester(focusRequester)
                 .focusable(),
     ) {
+        MediaControlsBackdrop(artwork = artwork, showArtwork = session != null)
         if (session == null) {
             EmptyNowPlayingContent(listenerGranted = state.listenerGranted)
         } else {

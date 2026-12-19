@@ -70,9 +70,11 @@ host (as the watch half does), so `mediacontrols` is registered
 whenever the host runs, not only while `MainActivity` or the listener
 is alive. The bridge snapshots active `MediaController`s, publishes
 `MediaControlsState` over the conduit (appId `mediacontrols`, shared
-types in `:library:wearlink` `mediacontrols/`), republishes on every
-conduit connect, and applies watch
-transport/seek/volume ops on the real controllers and `AudioManager`.
+types in `:library:wearlink` `mediacontrols/`), extracts and downscales
+active-session album art via `service/MediaArtworkExtractor` (<=128 px
+JPEG, deduplicated by `(sessionId, artworkHash)` on `/mediacontrols/artwork`
+and cleared when absent), republishes on every conduit connect, and applies
+watch transport/seek/volume ops on the real controllers and `AudioManager`.
 The `Media` route (`ui/MediaControlsScreen`) shows grant state and
 sessions and offers the `ACTION_NOTIFICATION_LISTENER_SETTINGS`
 trampoline. No privileged media permission is used.
@@ -142,6 +144,7 @@ if overlay access is absent) before entering setup or status.
 - com/vayunmathur/watch/service/ConduitSyncScheduler.kt
 - com/vayunmathur/watch/service/ConduitSyncWorker.kt
 - com/vayunmathur/watch/service/MediaNotificationListenerService.kt
+- com/vayunmathur/watch/service/MediaArtworkExtractor.kt
 - com/vayunmathur/watch/service/MediaSessionBridge.kt
 - com/vayunmathur/watch/service/WatchFacesBridge.kt — watchfaces conduit client (catalogue in, select/push ops out)
 ### platform/ — boot restart, open-on-phone fallback + face previews

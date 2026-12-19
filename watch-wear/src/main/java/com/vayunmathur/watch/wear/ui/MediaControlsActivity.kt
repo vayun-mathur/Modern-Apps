@@ -74,6 +74,7 @@ class MediaControlsActivity : ComponentActivity() {
                         },
                     ) {
                         val state by MediaControlsBridge.state.collectAsState()
+                        val artwork by MediaControlsBridge.artwork.collectAsState()
                         val lifecycleOwner = LocalLifecycleOwner.current
                         var resumeFocusTick by remember { mutableIntStateOf(0) }
                         DisposableEffect(lifecycleOwner) {
@@ -95,6 +96,7 @@ class MediaControlsActivity : ComponentActivity() {
                             MediaControlsContent(
                                 state = state,
                                 onOp = MediaControlsBridge::sendOp,
+                                artwork = artwork,
                                 focusRequestTick = resumeFocusTick + windowFocusTick.intValue,
                                 showMoreTimeText = true,
                                 onOtherPlayersOpenChanged = { open ->

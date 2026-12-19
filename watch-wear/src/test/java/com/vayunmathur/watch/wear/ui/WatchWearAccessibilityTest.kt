@@ -1,5 +1,6 @@
 package com.vayunmathur.watch.wear.ui
 
+import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -222,11 +224,11 @@ class WatchWearAccessibilityTest {
         // Single active player hides the center Other players switcher button.
         composeRule.onNodeWithContentDescription("Other players").assertDoesNotExist()
 
-        // Negative verticalScrollPixels corresponds to turning the crown upward (volume up).
-        composeRule.onRoot().performRotaryScrollInput { rotateToScrollVertically(-ROTARY_DETENT_DP) }
-        composeRule.onNodeWithContentDescription("Volume 9 of 15").assert(isPoliteLiveRegion)
-        // Positive verticalScrollPixels corresponds to turning the crown downward (volume down).
+        // Positive verticalScrollPixels increases volume (matching stock Wear OS RotaryVolumeControls).
         composeRule.onRoot().performRotaryScrollInput { rotateToScrollVertically(ROTARY_DETENT_DP) }
+        composeRule.onNodeWithContentDescription("Volume 9 of 15").assert(isPoliteLiveRegion)
+        // Negative verticalScrollPixels decreases volume.
+        composeRule.onRoot().performRotaryScrollInput { rotateToScrollVertically(-ROTARY_DETENT_DP) }
         composeRule.onNodeWithContentDescription("Volume 8 of 15").assert(isPoliteLiveRegion)
 
         assertEquals(
@@ -236,6 +238,36 @@ class WatchWearAccessibilityTest {
             ),
             sentOps,
         )
+    }
+
+    @Test
+    fun `media controls renders blurred album art backdrop only when active session has artwork`() {
+        var state by mutableStateOf(
+            MediaControlsState(
+                sessions = listOf(MediaSessionSnapshot(id = "s1", appLabel = "Music", title = "Track One", isPlaying = true)),
+                activeSessionId = "s1",
+                listenerGranted = true,
+                volume = 8,
+                maxVolume = 15,
+            ),
+        )
+        var artwork by mutableStateOf<Bitmap?>(Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888))
+        composeRule.setContent {
+            MaterialTheme {
+                MediaControlsContent(state = state, onOp = {}, artwork = artwork)
+            }
+        }
+
+        composeRule.onNodeWithTag(MEDIA_ARTWORK_BACKDROP_TAG).assertExists()
+
+        // Clearing artwork removes the backdrop and falls back to the radial tint.
+        artwork = null
+        composeRule.onNodeWithTag(MEDIA_ARTWORK_BACKDROP_TAG).assertDoesNotExist()
+
+        // Empty state never renders artwork even if a bitmap is passed.
+        artwork = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+        state = MediaControlsState(listenerGranted = true)
+        composeRule.onNodeWithTag(MEDIA_ARTWORK_BACKDROP_TAG).assertDoesNotExist()
     }
 
     @Test

@@ -1,18 +1,25 @@
 package com.vayunmathur.watch.wear.service
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
+import com.vayunmathur.library.wearlink.mediacontrols.MediaArtworkPayload
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlOp
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
 import com.vayunmathur.library.wearlink.mediacontrols.MediaOpQueue
 import com.vayunmathur.library.wearlink.mediacontrols.WearMediaControlsProtocol
+import com.vayunmathur.library.wearlink.mediacontrols.decodeMediaArtwork
+import com.vayunmathur.watch.wear.domain.boxBlurArgb
+import com.vayunmathur.watch.wear.domain.computeBackdropBlurRadius
 import com.vayunmathur.watch.wear.platform.MediaControlsNotifier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,14 +37,17 @@ import kotlinx.serialization.encodeToString
  * Pure state tracker handling the ConduitRouter registration order:
  * `ConduitRouter.register()` replays cached `MSG_ON_DATA` *before* delivering
  * the current `MSG_ON_STATUS`. When the bridge registers while the link is
- * already `Connected`, stashing the initial replay (while still `Stopped`)
- * prevents discarding live media state, while still ensuring stale data is
- * never surfaced when the following status turns out to be offline.
+ * already `Connected`, stashing the initial state and artwork replays (while
+ * still `Stopped`) prevents discarding live media state, while still ensuring
+ * stale data is never surfaced when the following status turns out to be offline.
  */
 internal class MediaBridgeStateTracker {
     private var linkState: WearLinkState = WearLinkState.Stopped
     private var pendingReplay: MediaControlsState? = null
+    private var hasPendingArtworkReplay = false
+    private var pendingArtworkReplay: MediaArtworkPayload? = null
     private var current: MediaControlsState = MediaControlsState()
+    private var currentArtwork: MediaArtworkPayload? = null
 
     /** Process an inbound media snapshot; returns the new state to publish, or null if deferred. */
     @Synchronized
@@ -55,7 +65,31 @@ internal class MediaBridgeStateTracker {
             else -> {
                 pendingReplay = null
                 current = MediaControlsState()
+                currentArtwork = null
                 current
+            }
+        }
+
+    /** Process an inbound artwork payload (or null when cleared); returns true if live artwork should update. */
+    @Synchronized
+    fun onArtwork(payload: MediaArtworkPayload?): Boolean =
+        when (linkState) {
+            is WearLinkState.Connected -> {
+                hasPendingArtworkReplay = false
+                pendingArtworkReplay = null
+                currentArtwork = payload
+                true
+            }
+            WearLinkState.Stopped -> {
+                hasPendingArtworkReplay = true
+                pendingArtworkReplay = payload
+                false
+            }
+            else -> {
+                hasPendingArtworkReplay = false
+                pendingArtworkReplay = null
+                currentArtwork = null
+                true
             }
         }
 
@@ -67,6 +101,11 @@ internal class MediaBridgeStateTracker {
         if (nextLinkState is WearLinkState.Connected) {
             val replayed = pendingReplay
             pendingReplay = null
+            if (!wasConnected && hasPendingArtworkReplay) {
+                currentArtwork = pendingArtworkReplay
+            }
+            hasPendingArtworkReplay = false
+            pendingArtworkReplay = null
             if (!wasConnected && replayed != null) {
                 current = replayed
                 return current
@@ -74,14 +113,28 @@ internal class MediaBridgeStateTracker {
             return null
         }
         pendingReplay = null
+        hasPendingArtworkReplay = false
+        pendingArtworkReplay = null
         current = MediaControlsState()
+        currentArtwork = null
         return current
+    }
+
+    /** Returns the active session's matching artwork payload, or null when absent, mismatched, or offline. */
+    @Synchronized
+    fun activeArtworkPayload(): MediaArtworkPayload? {
+        if (linkState !is WearLinkState.Connected) return null
+        val active = current.active ?: return null
+        if (active.artworkHash.isEmpty()) return null
+        val artwork = currentArtwork ?: return null
+        if (artwork.sessionId != active.id || artwork.artworkHash != active.artworkHash) return null
+        return artwork
     }
 }
 
 /**
- * Watch half of media controls: receives phone session snapshots over
- * the conduit (appId `mediacontrols`), keeps the ongoing notification
+ * Watch half of media controls: receives phone session snapshots and blurred-backdrop
+ * album artwork over the conduit (appId `mediacontrols`), keeps the ongoing notification
  * live, and sends transport ops back to the phone bridge.
  *
  * Ops tapped before the conduit client is bound or the peer link is
@@ -93,8 +146,12 @@ internal class MediaBridgeStateTracker {
 object MediaControlsBridge {
     private const val TAG = "MediaControlsBridge"
     private var scope: CoroutineScope = newScope()
+    private var decodeScope: CoroutineScope = newDecodeScope()
     private val _state = MutableStateFlow(MediaControlsState())
     val state: StateFlow<MediaControlsState> = _state.asStateFlow()
+
+    private val _artwork = MutableStateFlow<Bitmap?>(null)
+    val artwork: StateFlow<Bitmap?> = _artwork.asStateFlow()
 
     private val stateTracker = MediaBridgeStateTracker()
     private val pendingOps = MediaOpQueue()
@@ -108,26 +165,43 @@ object MediaControlsBridge {
 
     @Volatile private var appContext: Context? = null
 
+    private var artworkDecodeJob: Job? = null
+    private var desiredArtworkKey: Pair<String, String>? = null
+    private var decodedArtworkKey: Pair<String, String>? = null
+
     private val listener =
         object : WearLinkListener {
             override fun onData(
                 path: String,
                 body: ByteArray,
             ) {
-                if (path != WearMediaControlsProtocol.STATE_PATH) return
-                val decoded =
-                    try {
-                        WearMediaControlsProtocol.json.decodeFromString<MediaControlsState>(body.decodeToString())
-                    } catch (e: SerializationException) {
-                        Log.status(TAG, "Ignoring malformed media state payload (${body.size} bytes)", e)
-                        return
-                    } catch (e: IllegalArgumentException) {
-                        Log.status(TAG, "Ignoring invalid media state payload (${body.size} bytes)", e)
-                        return
-                    }
-                stateTracker.onData(decoded)?.let { applyState(it) }
+                when (path) {
+                    WearMediaControlsProtocol.STATE_PATH -> handleStateData(body)
+                    WearMediaControlsProtocol.ARTWORK_PATH -> handleArtworkData(body)
+                }
             }
         }
+
+    private fun handleStateData(body: ByteArray) {
+        val decoded =
+            try {
+                WearMediaControlsProtocol.json.decodeFromString<MediaControlsState>(body.decodeToString())
+            } catch (e: SerializationException) {
+                Log.status(TAG, "Ignoring malformed media state payload (${body.size} bytes)", e)
+                return
+            } catch (e: IllegalArgumentException) {
+                Log.status(TAG, "Ignoring invalid media state payload (${body.size} bytes)", e)
+                return
+            }
+        stateTracker.onData(decoded)?.let { applyState(it) }
+    }
+
+    private fun handleArtworkData(body: ByteArray) {
+        val payload = decodeMediaArtwork(body)
+        if (stateTracker.onArtwork(payload)) {
+            reconcileArtwork()
+        }
+    }
 
     fun start(context: Context) {
         val applicationContext = context.applicationContext
@@ -136,6 +210,9 @@ object MediaControlsBridge {
                 appContext = applicationContext
                 if (!scope.isActive) {
                     scope = newScope()
+                }
+                if (!decodeScope.isActive) {
+                    decodeScope = newDecodeScope()
                 }
                 node ?: WearLinkClientNode(applicationContext, WearMediaControlsProtocol.APP_ID, listener)
                     .also { node = it }
@@ -147,19 +224,28 @@ object MediaControlsBridge {
         observeLink(client)
     }
 
-    /** Release the conduit binding and cancel active observer/flush coroutines. */
+    /** Release the conduit binding and cancel active observer/flush/decode coroutines. */
     fun stop() {
         val clientToStop: WearLinkClientNode?
         val scopeToCancel: CoroutineScope
+        val decodeScopeToCancel: CoroutineScope
         synchronized(this) {
             clientToStop = node
             node = null
             observingLink = false
             flushing = false
+            artworkDecodeJob?.cancel()
+            artworkDecodeJob = null
+            desiredArtworkKey = null
+            decodedArtworkKey = null
             scopeToCancel = scope
             scope = newScope()
+            decodeScopeToCancel = decodeScope
+            decodeScope = newDecodeScope()
         }
+        _artwork.value = null
         scopeToCancel.cancel()
+        decodeScopeToCancel.cancel()
         clientToStop?.stop()
         flushGeneration.update { it + 1L }
     }
@@ -167,6 +253,60 @@ object MediaControlsBridge {
     private fun applyState(next: MediaControlsState) {
         _state.value = next
         appContext?.let { MediaControlsNotifier.update(it, next) }
+        reconcileArtwork()
+    }
+
+    private fun reconcileArtwork() {
+        val payload = stateTracker.activeArtworkPayload()
+        if (payload == null) {
+            synchronized(this) {
+                artworkDecodeJob?.cancel()
+                artworkDecodeJob = null
+                desiredArtworkKey = null
+                decodedArtworkKey = null
+            }
+            _artwork.value = null
+            return
+        }
+        val targetKey = payload.sessionId to payload.artworkHash
+        val activeDecodeScope =
+            synchronized(this) {
+                if (desiredArtworkKey == targetKey && (decodedArtworkKey == targetKey || artworkDecodeJob?.isActive == true)) {
+                    return
+                }
+                desiredArtworkKey = targetKey
+                artworkDecodeJob?.cancel()
+                if (!decodeScope.isActive) {
+                    decodeScope = newDecodeScope()
+                }
+                decodeScope
+            }
+        val jpegCopy = payload.jpegBytes.copyOf()
+        val job =
+            activeDecodeScope.launch {
+                val blurred = decodeAndBlurArtwork(jpegCopy)
+                val shouldApply =
+                    synchronized(this@MediaControlsBridge) {
+                        if (desiredArtworkKey == targetKey) {
+                            decodedArtworkKey = if (blurred != null) targetKey else null
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                if (shouldApply) {
+                    _artwork.value = blurred
+                } else if (blurred != null && !blurred.isRecycled) {
+                    blurred.recycle()
+                }
+            }
+        synchronized(this) {
+            if (desiredArtworkKey == targetKey) {
+                artworkDecodeJob = job
+            } else {
+                job.cancel()
+            }
+        }
     }
 
     private fun observeLink(client: WearLinkClientNode) {
@@ -182,7 +322,12 @@ object MediaControlsBridge {
         activeScope.launch {
             var wasConnected = false
             client.state.collect { linkState ->
-                stateTracker.onLinkState(linkState)?.let { applyState(it) }
+                val nextState = stateTracker.onLinkState(linkState)
+                if (nextState != null) {
+                    applyState(nextState)
+                } else {
+                    reconcileArtwork()
+                }
                 val connected = linkState is WearLinkState.Connected
                 if (connected && !wasConnected) {
                     flushPending()
@@ -298,4 +443,47 @@ object MediaControlsBridge {
     }
 
     private fun newScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private fun newDecodeScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+}
+
+/** Decodes [jpegBytes] into an ARGB_8888 bitmap capped to <=128 px and applies a smooth multi-pass box blur. */
+internal fun decodeAndBlurArtwork(jpegBytes: ByteArray): Bitmap? {
+    if (jpegBytes.isEmpty()) return null
+    val decodeOpts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
+    val decoded =
+        runCatching {
+            BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size, decodeOpts)
+        }.getOrNull() ?: return null
+    if (decoded.width <= 0 || decoded.height <= 0) {
+        decoded.recycle()
+        return null
+    }
+    val maxDim = WearMediaControlsProtocol.MAX_ARTWORK_DIMENSION_PX
+    val longest = maxOf(decoded.width, decoded.height)
+    val working =
+        if (longest > maxDim) {
+            val scale = maxDim.toFloat() / longest.toFloat()
+            val w = (decoded.width * scale).toInt().coerceIn(1, maxDim)
+            val h = (decoded.height * scale).toInt().coerceIn(1, maxDim)
+            val scaled = runCatching { Bitmap.createScaledBitmap(decoded, w, h, true) }.getOrNull()
+            decoded.recycle()
+            scaled ?: return null
+        } else {
+            decoded
+        }
+    return try {
+        val w = working.width
+        val h = working.height
+        val pixels = IntArray(w * h)
+        working.getPixels(pixels, 0, w, 0, 0, w, h)
+        val blurred = boxBlurArgb(pixels, w, h, computeBackdropBlurRadius(w, h))
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        out.setPixels(blurred, 0, w, 0, 0, w, h)
+        out
+    } finally {
+        if (!working.isRecycled) {
+            working.recycle()
+        }
+    }
 }
