@@ -155,7 +155,7 @@ brotli = "0.1.2"
 # jump; grpc-okhttp pulls its own tree, so this is pinned independently.
 okhttp = "4.12.0"
 # TLS for ADB wireless pairing (public library API for RFC 5705 key export).
-conscrypt = "2.8.0"
+conscrypt = "2.10.0"
 # Standalone library from the AGP toolchain (com.android.tools.build), not the plugin —
 # :appstore uses it at runtime to verify APK source stamps.
 apksig = "9.4.1"
