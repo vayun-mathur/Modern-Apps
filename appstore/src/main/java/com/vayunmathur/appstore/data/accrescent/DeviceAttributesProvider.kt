@@ -3,6 +3,7 @@ package com.vayunmathur.appstore.data.accrescent
 import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.util.DisplayMetrics
 import android.view.WindowManager
@@ -25,15 +26,19 @@ class DeviceAttributesProvider(private val context: Context) {
         DeviceAttributes.newBuilder().setSpec(deviceSpec()).build()
 
     /**
-     * True on Android TV / Google TV: the leanback system feature is present and no
-     * touchscreen is. Reused by the Play and F-Droid paths for TV-compat filtering —
-     * the catalog servers each have their own notion of compatibility, but "am I a TV"
-     * is one client-side fact.
+     * True on Android TV / Google TV: either the leanback system feature or
+     * [Configuration.UI_MODE_TYPE_TELEVISION] is present (including TV devices
+     * and emulators that also report [PackageManager.FEATURE_TOUCHSCREEN]).
+     * Reused by the Play and F-Droid paths for TV-compat filtering — the
+     * catalog servers each have their own notion of compatibility, but
+     * "am I a TV" is one client-side fact.
      */
     fun isTv(): Boolean = try {
         val pm = context.packageManager
-        pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK) &&
-            !pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
+        val uiModeType = context.resources?.configuration?.uiMode
+            ?.and(Configuration.UI_MODE_TYPE_MASK)
+        pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            uiModeType == Configuration.UI_MODE_TYPE_TELEVISION
     } catch (_: Exception) {
         false
     }

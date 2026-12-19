@@ -50,7 +50,7 @@ class TvUpdateAllEligibleTest {
                     source = AppSource.MODERN_APPS,
                     name = "This Store",
                     versionCode = 99_999_999L,
-                    repoUrl = DefaultRepos.MODERN_APPS.url,
+                    repoUrl = DefaultRepos.TV_VARIANTS.url,
                 ).toEntity(),
             )
         }

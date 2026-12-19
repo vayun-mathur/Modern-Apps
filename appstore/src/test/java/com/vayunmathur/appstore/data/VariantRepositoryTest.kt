@@ -7,10 +7,7 @@ import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 
 /**
- * The variant repos carry the same packages as the catalog at (ideally) the
- * same versionCode. The one hard rule is that a variant may never be older
- * than the catalog row it replaces: a stale variant repo must degrade to
- * installing the base build, never to a downgrade.
+ * Variant repository lookup, target-ABI override, and persisted package-set cache.
  */
 class VariantRepositoryTest {
 
@@ -22,26 +19,51 @@ class VariantRepositoryTest {
     )
 
     @Test
-    fun `picks the variant at the catalog version`() {
-        val apps = mapOf("com.example" to app("com.example", 42))
-        assertEquals(42L, VariantRepository.pickVariant(apps, "com.example", 42)?.versionCode)
-    }
+    fun `lookup returns Found even across publish version skew, Absent on miss, and Unavailable on error`() =
+        runBlocking {
+            val dir = Files.createTempDirectory("variant-repo-lookup").toFile()
+            try {
+                val fixedNow = 1_785_566_534_600L
+                val repo = VariantRepository(
+                    context = null,
+                    cacheDir = dir,
+                    fetchIndexOverride = { kind ->
+                        when (kind) {
+                            VariantRepository.Kind.WATCH -> mapOf("com.example" to app("com.example", 41))
+                            VariantRepository.Kind.SPATIAL -> null
+                            VariantRepository.Kind.TV -> emptyMap()
+                        }
+                    },
+                    clockMs = { fixedNow },
+                )
+
+                val found = repo.lookup("com.example", VariantRepository.Kind.WATCH)
+                assertEquals(VariantRepository.LookupResult.Found(app("com.example", 41)), found)
+                assertEquals(
+                    VariantRepository.LookupResult.Absent,
+                    repo.lookup("com.example.missing", VariantRepository.Kind.WATCH),
+                )
+                assertEquals(
+                    VariantRepository.LookupResult.Absent,
+                    repo.lookup("com.example", VariantRepository.Kind.TV),
+                )
+                assertEquals(
+                    VariantRepository.LookupResult.Unavailable,
+                    repo.lookup("com.example", VariantRepository.Kind.SPATIAL),
+                )
+            } finally {
+                dir.deleteRecursively()
+            }
+        }
 
     @Test
-    fun `picks a newer variant`() {
-        val apps = mapOf("com.example" to app("com.example", 43))
-        assertEquals(43L, VariantRepository.pickVariant(apps, "com.example", 42)?.versionCode)
-    }
-
-    @Test
-    fun `rejects a stale variant`() {
-        val apps = mapOf("com.example" to app("com.example", 41))
-        assertNull(VariantRepository.pickVariant(apps, "com.example", 42))
-    }
-
-    @Test
-    fun `absent package has no variant`() {
-        assertNull(VariantRepository.pickVariant(emptyMap(), "com.example", 1))
+    fun `watch variant fetch targets watch ABIs while spatial and tv use host ABIs`() {
+        assertEquals(
+            listOf("armeabi-v7a", "arm64-v8a"),
+            VariantRepository.targetAbisFor(VariantRepository.Kind.WATCH),
+        )
+        assertNull(VariantRepository.targetAbisFor(VariantRepository.Kind.SPATIAL))
+        assertNull(VariantRepository.targetAbisFor(VariantRepository.Kind.TV))
     }
 
     @Test

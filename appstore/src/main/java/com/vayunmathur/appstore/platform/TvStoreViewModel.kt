@@ -18,6 +18,7 @@ import com.vayunmathur.appstore.data.InstalledAppsRepository
 import com.vayunmathur.appstore.data.PlayStoreLinks
 import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.VariantRepository
 import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.installer.InstallCoordinator
 import com.vayunmathur.appstore.data.installer.InstallEvents
@@ -58,18 +59,26 @@ class TvStoreViewModel(
     accrescentOverride: AccrescentRepository? = null,
 ) : ViewModel() {
 
-    internal val catalog = CatalogRepository(context, db, viewModelScope)
+    internal val catalog = CatalogRepository(context, db, viewModelScope, isTvDevice = { true })
     internal val play = playOverride ?: PlayRepository(context)
     internal val accrescent = accrescentOverride ?: AccrescentRepository(context, db)
     internal val installedRepo = InstalledAppsRepository(context, viewModelScope)
     internal val settings = SettingsRepository(context, viewModelScope)
-    internal val installer = InstallCoordinator(context, db, play, accrescent, viewModelScope) {
-        ApkCertificates.selfSigners(context)
-    }
+    internal val installer = InstallCoordinator(
+        context = context,
+        db = db,
+        play = play,
+        accrescent = accrescent,
+        scope = viewModelScope,
+        variantRepository = VariantRepository(context),
+        localKindOverride = { VariantRepository.Kind.TV },
+        isTvOverride = { true },
+        ownSigningCertificates = { ApkCertificates.selfSigners(context) },
+    )
 
     val autoInstallUpdates = settings.autoInstallUpdates
 
-    val enabledSourcesFlow = MutableStateFlow(AppSource.DEFAULT_ENABLED)
+    val enabledSourcesFlow = MutableStateFlow(AppSource.DEFAULT_ENABLED - AppSource.WATCH_FACES)
     internal val sectionsFlow = MutableStateFlow<List<TvSection>>(emptyList())
     internal val categoriesFlow = MutableStateFlow<List<String>>(emptyList())
     internal val selectedCategoryFlow = MutableStateFlow<String?>(null)
@@ -274,12 +283,13 @@ class TvStoreViewModel(
         hasLoadedLibraryFlow,
     ) { index, installed, icons, inputs, hasLoaded ->
         fun sourceOf(pkg: String): AppSource? {
+            val enabled = inputs.enabled - AppSource.WATCH_FACES
             index[pkg]?.source?.let { runCatching { AppSource.valueOf(it) }.getOrNull() }
-                ?.takeIf { it in inputs.enabled }?.let { return it }
-            if (AppSource.ACCRESCENT in inputs.enabled && pkg in inputs.accrescentPackages) {
+                ?.takeIf { it in enabled }?.let { return it }
+            if (AppSource.ACCRESCENT in enabled && pkg in inputs.accrescentPackages) {
                 return AppSource.ACCRESCENT
             }
-            if (AppSource.PLAYSTORE in inputs.enabled && pkg in inputs.playPackages) {
+            if (AppSource.PLAYSTORE in enabled && pkg in inputs.playPackages) {
                 return AppSource.PLAYSTORE
             }
             return null
@@ -314,7 +324,7 @@ class TvStoreViewModel(
 
     init {
         viewModelScope.launch { initializeStore() }
-        viewModelScope.launch { loadAccrescent(settings.readEnabledSources()) }
+        viewModelScope.launch { loadAccrescent(settings.readEnabledSources() - AppSource.WATCH_FACES) }
         viewModelScope.launch {
             combine(catalog.packageIndex, installedRepo.updatable) { _, _ -> Unit }
                 .collect {
@@ -504,11 +514,13 @@ class TvStoreViewModel(
      * rows and whatever it had already contributed to the screens.
      */
     fun setSourceEnabled(source: AppSource, enabled: Boolean) {
+        if (source == AppSource.WATCH_FACES) return
         viewModelScope.launch {
             // In-memory state first: the screens (and anything observing the
             // flows) agree with the toggle as soon as this coroutine runs,
             // instead of after the DataStore write and cache purge below.
-            val next = if (enabled) enabledSourcesFlow.value + source else enabledSourcesFlow.value - source
+            val next = (if (enabled) enabledSourcesFlow.value + source else enabledSourcesFlow.value - source) -
+                AppSource.WATCH_FACES
             enabledSourcesFlow.value = next
             if (!enabled) forgetSource(source)
             settings.setSourceEnabled(source, enabled)

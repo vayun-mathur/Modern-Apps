@@ -57,8 +57,8 @@ class TvUpdateCheckTest {
                     name = "This Store",
                     versionCode = 99_999_999L,
                     // Purges key on the repo URL, not the source: the row
-                    // must carry the Modern Apps repo it claims to be from.
-                    repoUrl = com.vayunmathur.appstore.data.DefaultRepos.MODERN_APPS.url,
+                    // must carry the TV Modern Apps repo it claims to be from.
+                    repoUrl = DefaultRepos.TV_VARIANTS.url,
                 ).toEntity(),
             )
         }

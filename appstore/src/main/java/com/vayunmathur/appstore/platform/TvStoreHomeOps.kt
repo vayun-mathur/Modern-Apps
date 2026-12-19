@@ -43,7 +43,7 @@ internal suspend fun TvStoreViewModel.initializeStore() {
     var enabled = emptySet<AppSource>()
     var hasLocalOffline = false
     try {
-        enabled = settings.readEnabledSources()
+        enabled = settings.readEnabledSources() - AppSource.WATCH_FACES
         enabledSourcesFlow.value = enabled
         // Drop disabled sources' cached rows before anything reads the catalogue:
         // sync only purges when it runs, so a disabled offline source's rows would
@@ -102,7 +102,7 @@ internal suspend fun TvStoreViewModel.initializeStore() {
  * Progress reports through the existing status line the browse screen already shows.
  */
 internal suspend fun TvStoreViewModel.syncIfNeverSyncedImpl() {
-    val enabled = enabledSourcesFlow.value
+    val enabled = enabledSourcesFlow.value - AppSource.WATCH_FACES
     if (enabled.intersect(TV_OFFLINE_SOURCES).isEmpty()) return
     if (hasOfflineCatalogue()) {
         // The offline gate stays quiet, but Accrescent is network-backed: refresh its
@@ -178,7 +178,7 @@ internal fun TvStoreViewModel.loadHomeImpl() {
 internal suspend fun TvStoreViewModel.loadHomeSuspend() {
     isLoadingFlow.value = true
     try {
-        refreshHomeSections(enabledSourcesFlow.value)
+        refreshHomeSections(enabledSourcesFlow.value - AppSource.WATCH_FACES)
     } finally {
         isLoadingFlow.value = false
     }

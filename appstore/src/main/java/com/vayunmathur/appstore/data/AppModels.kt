@@ -316,16 +316,15 @@ object DefaultRepos {
     )
 
     /**
-     * Variant repositories: same packages as [MODERN_APPS], but the watch /
-     * spatial form-factor builds of those apps. These are **not** catalog
-     * sources (never in [ALL], no Sources toggle, never synced into the
-     * catalogue — `CachedAppEntity` is keyed by package alone, so a second
-     * catalog copy of the same package would overwrite the first). They
-     * exist only for install-time variant selection: see
-     * [VariantRepository], which looks a package up here and swaps the
-     * download URL/hash/size before the installer runs. Signed with the
-     * same key as the other first-party repos; static-only like
-     * [WATCH_FACES].
+     * Variant repositories: same packages as [MODERN_APPS], built for a
+     * dedicated form factor (`-PformFactor=watch|spatial|tv`) and signed with
+     * the same release key.
+     *
+     * [WATCH_VARIANTS] and [SPATIAL_VARIANTS] are never catalog sources
+     * (never in [ALL]); [VariantRepository] looks packages up there for watch
+     * sync and Android XR installs. [TV_VARIANTS] supplies [AppSource.MODERN_APPS]
+     * directly in [ALL_TV] on Android TV / Google TV so TV catalog sync receives
+     * dual-ABI (`arm64-v8a` + `armeabi-v7a`) leanback APKs.
      */
     val WATCH_VARIANTS = RepoDescriptor(
         url = "https://static.maproj.org/fdroid-watch/repo",
@@ -346,7 +345,7 @@ object DefaultRepos {
         supportsReproducibilityFeed = false,
     )
 
-    /** TV (leanback) counterpart of [WATCH_VARIANTS]. */
+    /** TV (leanback) counterpart of [MODERN_APPS], synced directly on TVs via [ALL_TV]. */
     val TV_VARIANTS = RepoDescriptor(
         url = "https://static.maproj.org/fdroid-tv/repo",
         displayName = "Modern Apps (TV builds)",
@@ -357,6 +356,16 @@ object DefaultRepos {
     )
 
     val ALL: List<RepoDescriptor> = listOf(FDROID, MODERN_APPS, PROPRIETARY, IZZY, WATCH_FACES)
+
+    /**
+     * Offline repositories synced on Android TV / Google TV: [TV_VARIANTS]
+     * (`fdroid-tv/repo`) takes the [AppSource.MODERN_APPS] slot and
+     * [WATCH_FACES] is excluded.
+     */
+    val ALL_TV: List<RepoDescriptor> = listOf(FDROID, TV_VARIANTS, PROPRIETARY, IZZY)
+
+    /** Offline catalog repositories for this device form factor. */
+    fun forCatalog(isTv: Boolean): List<RepoDescriptor> = if (isTv) ALL_TV else ALL
 
     /** Cache key written by the retired GitHub releases provider. */
     const val LEGACY_MODERN_APPS_REPO_KEY = "https://github.com/vayun-mathur/Modern-Apps"

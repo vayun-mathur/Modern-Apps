@@ -51,7 +51,7 @@ internal fun TvStoreSourcesScreen(
     onSetSourceEnabled: (AppSource, Boolean) -> Unit = { _, _ -> },
     onSetAutoInstall: (Boolean) -> Unit = {},
 ) {
-    val noneEnabled = AppSource.TOGGLEABLE.none { it in enabledSources }
+    val noneEnabled = SOURCES_IN_ORDER.none { it.source in enabledSources }
     TvGrid(columns = 1, modifier = modifier.fillMaxSize()) {
         tvFullWidth(key = "header") {
             TvScreenHeader(title = stringResource(R.string.nav_sources))

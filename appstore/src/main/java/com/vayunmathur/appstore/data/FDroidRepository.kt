@@ -85,6 +85,7 @@ object FDroidRepository {
         repoUrl: String,
         entry: VerifiedEntry,
         source: AppSource,
+        targetAbis: List<String>? = null,
         resolveReproducible: suspend () -> (packageName: String, versionCode: Long) -> Boolean,
     ): IndexResult = withContext(Dispatchers.IO) {
         val base = repoUrl.trimEnd('/')
@@ -97,9 +98,10 @@ object FDroidRepository {
                 throw java.io.IOException("index-v2.json hash does not match the signed entry.json")
             }
             val isReproducible = resolveReproducible()
+            val effectiveAbis = targetAbis ?: deviceAbis()
             IndexResult(
                 apps = AppProvider.filterTargetSdk(
-                    parseV2Streaming(indexFile, base, source, isReproducible),
+                    parseV2Streaming(indexFile, base, source, effectiveAbis, isReproducible),
                 ),
                 signerSha256 = entry.signerSha256,
                 indexSha256 = entry.indexSha256,
@@ -114,17 +116,20 @@ object FDroidRepository {
      *
      * Every app's newest version is imported with [source]; [isReproducible]
      * only *tags* whether that version was independently reproduced (surfaced as a badge),
-     * it never drops a version or a package.
+     * it never drops a version or a package. When [targetAbis] is non-null, version
+     * selection matches those ABIs instead of the host device's [Build.SUPPORTED_ABIS]
+     * (used when a 64-bit-only phone fetches the 32-bit watch variant repo).
      */
     suspend fun fetchRepoIndex(
         context: Context,
         repoUrl: String,
         pinnedFingerprint: String,
         source: AppSource,
+        targetAbis: List<String>? = null,
         isReproducible: (packageName: String, versionCode: Long) -> Boolean,
     ): IndexResult {
         val entry = fetchVerifiedEntry(context, repoUrl, pinnedFingerprint)
-        return fetchIndexFromEntry(context, repoUrl, entry, source) { isReproducible }
+        return fetchIndexFromEntry(context, repoUrl, entry, source, targetAbis) { isReproducible }
     }
 
     private fun newWorkDir(context: Context, base: String): File {
@@ -194,6 +199,7 @@ object FDroidRepository {
         file: File,
         repoBase: String,
         source: AppSource,
+        targetAbis: List<String>,
         isReproducible: (String, Long) -> Boolean,
     ): List<UnifiedApp> {
         val result = mutableListOf<UnifiedApp>()
@@ -202,7 +208,7 @@ object FDroidRepository {
             r.beginObject()
             while (r.hasNext()) {
                 if (r.nextName() == PACKAGES_KEY) {
-                    readPackagesV2(r, repoBase, source, isReproducible, result)
+                    readPackagesV2(r, repoBase, source, targetAbis, isReproducible, result)
                 } else {
                     r.skipValue()
                 }
@@ -216,6 +222,7 @@ object FDroidRepository {
         r: JsonReader,
         repoBase: String,
         source: AppSource,
+        targetAbis: List<String>,
         isReproducible: (String, Long) -> Boolean,
         result: MutableList<UnifiedApp>,
     ) {
@@ -223,7 +230,7 @@ object FDroidRepository {
         while (r.hasNext()) {
             val pkg = r.nextName()
             try {
-                val app = parsePackageV2(r, pkg, repoBase, source, isReproducible)
+                val app = parsePackageV2(r, pkg, repoBase, source, targetAbis, isReproducible)
                 if (app != null) result.add(app)
             } catch (expected: Exception) {
                 Log.status(TAG, "Skipping malformed v2 package $pkg: ${expected.message}")
@@ -307,6 +314,7 @@ object FDroidRepository {
         packageName: String,
         repoBase: String,
         source: AppSource,
+        targetAbis: List<String>,
         isReproducible: (String, Long) -> Boolean,
     ): UnifiedApp? {
         // reader at BEGIN_OBJECT of package
@@ -331,9 +339,9 @@ object FDroidRepository {
         // indexes them either; this covers indexes synced before that change.
         b.versions.removeAll { isDynamiteModule(it.fileName) }
 
-        // Nothing this device can run — drop the package rather than advertising an entry
-        // that has no installable APK behind it.
-        val latest = selectVersion(b.versions, deviceAbis) ?: return null
+        // Nothing the target device can run — drop the package rather than advertising an
+        // entry that has no installable APK behind it.
+        val latest = selectVersion(b.versions, targetAbis) ?: return null
 
         // Split-set versions install as a set: when the chosen entry requires
         // splits, every indexed file sharing its versionCode belongs in the
@@ -675,7 +683,7 @@ object FDroidRepository {
 
     private const val TV_CATEGORY = "TV"
 
-    private val deviceAbis: List<String> by lazy { Build.SUPPORTED_ABIS?.toList().orEmpty() }
+    private fun deviceAbis(): List<String> = Build.SUPPORTED_ABIS?.toList().orEmpty()
 
     /**
      * Whether this indexed file is a Play Dynamite runtime module rather than an

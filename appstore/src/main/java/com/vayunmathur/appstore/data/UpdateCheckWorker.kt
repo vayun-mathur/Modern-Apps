@@ -116,7 +116,10 @@ class UpdateCheckWorker(
             settings = SettingsRepository(context, scope),
         )
         try {
-            val enabled = env.settings.readEnabledSources()
+            val isTv = DeviceAttributesProvider(context.applicationContext).isTv()
+            val enabled = env.settings.readEnabledSources().let {
+                if (isTv) it - AppSource.WATCH_FACES else it
+            }
 
             // Drop disabled sources' cached rows before the index is read: the last sync
             // may predate the toggle, and nothing else purges on this path (#845).

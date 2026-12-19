@@ -91,6 +91,7 @@ rustNativeTests {
             "com.vayunmathur.appstore.data.installer.InstallCoordinatorPlayTest",
             "com.vayunmathur.appstore.data.installer.InstallCoordinatorSplitInstallTest",
             "com.vayunmathur.appstore.data.installer.InstallCoordinatorTest",
+            "com.vayunmathur.appstore.data.installer.InstallCoordinatorVariantResolutionTest",
             "com.vayunmathur.appstore.data.play.PlayRepositoryAuthFailureTest",
             "com.vayunmathur.appstore.data.play.PlayRepositoryRestoreTest",
             "com.vayunmathur.appstore.data.play.PlayRestorePersistedTest",

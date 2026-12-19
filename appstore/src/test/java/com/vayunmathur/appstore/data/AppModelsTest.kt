@@ -126,6 +126,21 @@ class AppModelsTest {
     }
 
     @Test
+    fun `tv catalog repos source modern apps from fdroid-tv and exclude watch faces`() {
+        assertEquals(DefaultRepos.ALL_TV, DefaultRepos.forCatalog(isTv = true))
+        assertEquals(DefaultRepos.ALL, DefaultRepos.forCatalog(isTv = false))
+        assertEquals(
+            setOf(AppSource.FDROID, AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.IZZY),
+            DefaultRepos.ALL_TV.map { it.source }.toSet(),
+        )
+        val tvModern = DefaultRepos.ALL_TV.single { it.source == AppSource.MODERN_APPS }
+        assertEquals(DefaultRepos.TV_VARIANTS, tvModern)
+        assertEquals("https://static.maproj.org/fdroid-tv/repo", tvModern.url)
+        assertEquals(DefaultRepos.MODERN_APPS.pinnedFingerprint, tvModern.pinnedFingerprint)
+        assertTrue(DefaultRepos.ALL_TV.none { it.source == AppSource.WATCH_FACES })
+    }
+
+    @Test
     fun `own repos are served from the static bucket, legacy origins kept for migration`() {
         assertEquals("https://static.maproj.org/fdroid/repo", DefaultRepos.MODERN_APPS.url)
         assertEquals("https://static.maproj.org/proprietary/repo", DefaultRepos.PROPRIETARY.url)

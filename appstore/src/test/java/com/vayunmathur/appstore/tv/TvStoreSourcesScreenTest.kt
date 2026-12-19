@@ -56,6 +56,17 @@ class TvStoreSourcesScreenTest {
     }
 
     @Test
+    fun `only watch faces in enabled set still shows all sources off on tv`() {
+        rule.setContent {
+            TvStoreSourcesScreen(
+                enabledSources = setOf(AppSource.WATCH_FACES),
+                autoInstallUpdates = false,
+            )
+        }
+        assertTrue(exists("All sources are off"))
+    }
+
+    @Test
     fun `all sources enabled renders without the warning`() {
         rule.setContent {
             TvStoreSourcesScreen(

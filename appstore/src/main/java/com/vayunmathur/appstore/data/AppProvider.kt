@@ -64,6 +64,7 @@ object AppProvider {
     fun filterTvCompatible(isTv: Boolean, apps: List<UnifiedApp>): List<UnifiedApp> {
         if (!isTv) return apps
         return apps.filter { app ->
+            if (app.source == AppSource.WATCH_FACES) return@filter false
             if (app.tvCompatible == false) return@filter false
             !requiresPhoneHardware(app.requiredFeatures)
         }

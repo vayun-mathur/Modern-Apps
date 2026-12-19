@@ -46,6 +46,19 @@ class TvCompatibleFilterTest {
     }
 
     @Test
+    fun `tv hides watch faces`() {
+        val face = UnifiedApp(
+            packageName = "com.vayunmathur.watchface.classic",
+            source = AppSource.WATCH_FACES,
+            name = "Classic Face",
+            tvCompatible = null,
+        )
+        val tvApp = app(tvCompatible = true)
+        assertEquals(listOf(tvApp), AppProvider.filterTvCompatible(true, listOf(face, tvApp)))
+        assertEquals(listOf(face, tvApp), AppProvider.filterTvCompatible(false, listOf(face, tvApp)))
+    }
+
+    @Test
     fun `tv hides phone-only hardware`() {
         val apps = listOf(
             app(requiredFeatures = listOf("android.hardware.telephony")),

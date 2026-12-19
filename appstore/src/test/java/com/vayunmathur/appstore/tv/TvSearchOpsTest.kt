@@ -92,4 +92,23 @@ class TvSearchOpsTest {
                 vm.search.value.query.isEmpty()
         }
     }
+
+    @Test
+    fun `tv excludes watch faces from enabled sources and search results`() {
+        assertTrue(AppSource.WATCH_FACES !in vm.enabledSourcesFlow.value)
+        runBlocking {
+            db.cachedAppDao().upsert(
+                UnifiedApp(
+                    packageName = "com.vayunmathur.watchface.classic",
+                    source = AppSource.WATCH_FACES,
+                    name = "Classic Watch Face",
+                    repoUrl = DefaultRepos.WATCH_FACES.url,
+                ).toEntity(),
+            )
+        }
+        vm.enabledSourcesFlow.value = setOf(AppSource.MODERN_APPS, AppSource.WATCH_FACES)
+        vm.setSearch("Classic")
+        pumpUntil("watch face excluded", stepMs = 400L) { vm.search.value.hasSearched }
+        assertTrue(vm.search.value.results.none { it.source == AppSource.WATCH_FACES })
+    }
 }

@@ -130,4 +130,46 @@ class CatalogTvLimitTest {
             repo(isTv = false).modernApps.first { it.isNotEmpty() }.map { it.packageName }.toSet(),
         )
     }
+
+    @Test
+    fun `tv sync uses fdroid-tv repo, prunes phone modern apps and watch faces, and never queries watch faces`() =
+        runTest {
+            val requestedUrls = mutableListOf<String>()
+            FDroidRepository.downloadOverride = { url, _ ->
+                requestedUrls += url
+                throw java.io.IOException("offline test double for $url")
+            }
+            try {
+                // Seed leftover phone MODERN_APPS and WATCH_FACES rows from an earlier build.
+                db.cachedAppDao().upsertAll(
+                    listOf(
+                        entity("com.example.phoneonly", name = "Phone Modern", tvCompatible = true)
+                            .copy(source = AppSource.MODERN_APPS.name, repoUrl = DefaultRepos.MODERN_APPS.url),
+                        entity("com.vayunmathur.watchface.classic", name = "Classic Face", tvCompatible = null)
+                            .copy(source = AppSource.WATCH_FACES.name, repoUrl = DefaultRepos.WATCH_FACES.url),
+                    ),
+                )
+                val tv = repo(isTv = true)
+                // Even before sync, TV catalog reads exclude WATCH_FACES.
+                assertEquals(emptyList(), tv.searchLocal("Classic Face"))
+                assertNull(tv.byPackage("com.vayunmathur.watchface.classic"))
+                assertEquals(emptyList(), tv.allBySource(AppSource.WATCH_FACES))
+
+                val steps = mutableListOf<SyncStep>()
+                val report = tv.sync(setOf(AppSource.MODERN_APPS, AppSource.WATCH_FACES)) { steps += it }
+                assertEquals(listOf(SyncStep.MODERN_APPS), steps)
+                assertEquals(
+                    listOf("${DefaultRepos.TV_VARIANTS.url}/entry.jar"),
+                    requestedUrls,
+                )
+                assertEquals(true, AppSource.WATCH_FACES in report.skipped)
+                assertEquals(
+                    DefaultRepos.ALL_TV.mapTo(mutableSetOf()) { it.url },
+                    db.repoDao().all().mapTo(mutableSetOf()) { it.url },
+                )
+                assertEquals(emptyList(), db.cachedAppDao().all())
+            } finally {
+                FDroidRepository.downloadOverride = null
+            }
+        }
 }

@@ -7,9 +7,12 @@ import com.aurora.gplayapi.exceptions.GooglePlayException
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.DownloadCache
 import com.vayunmathur.appstore.data.PinnedStampEntity
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.VariantRepository
+import com.vayunmathur.appstore.data.WatchCatalogFilter
 import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.accrescent.IncompatibleDeviceException
 import com.vayunmathur.appstore.data.play.CertUtil
@@ -63,26 +66,48 @@ sealed interface InstallStage {
  * hash, while Play requires an account, a purchase call and a delivery response
  * that names the files.
  */
-class InstallCoordinator(
+class InstallCoordinator internal constructor(
     private val context: Context,
     private val db: AppDatabase,
     private val play: PlayRepository,
     private val accrescent: AccrescentRepository,
     scope: CoroutineScope,
+    private val variantRepository: VariantRepository,
+    private val localKindOverride: (() -> VariantRepository.Kind?)?,
+    private val isTvOverride: (() -> Boolean)?,
     private val ownSigningCertificates: () -> Set<String>,
 ) {
+    constructor(
+        context: Context,
+        db: AppDatabase,
+        play: PlayRepository,
+        accrescent: AccrescentRepository,
+        scope: CoroutineScope,
+        ownSigningCertificates: () -> Set<String>,
+    ) : this(
+        context = context,
+        db = db,
+        play = play,
+        accrescent = accrescent,
+        scope = scope,
+        variantRepository = VariantRepository(context),
+        localKindOverride = null,
+        isTvOverride = null,
+        ownSigningCertificates = ownSigningCertificates,
+    )
+
     private val sessionInstaller = SessionInstaller(context)
     private val playDownloader = PlayDownloader(context)
-    private val variantRepository = com.vayunmathur.appstore.data.VariantRepository(context)
 
     /**
      * Whether this device is a TV. Read once: the leanback feature set cannot change
      * without a reboot, and every install consults it for the TV-compat gate.
      */
     private val isTv: Boolean by lazy {
-        com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider(
-            context.applicationContext
-        ).isTv()
+        isTvOverride?.invoke()
+            ?: com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider(
+                context.applicationContext,
+            ).isTv()
     }
 
     /**
@@ -94,7 +119,7 @@ class InstallCoordinator(
      */
     private fun tvRefusal(app: UnifiedApp): String? {
         if (!isTv) return null
-        if (app.source == com.vayunmathur.appstore.data.AppSource.ACCRESCENT) return null
+        if (app.source == AppSource.ACCRESCENT) return null
         if (app.tvCompatible == false) {
             return "this app is not marked TV-compatible, so it is hidden on TV"
         }
@@ -104,15 +129,50 @@ class InstallCoordinator(
         return null
     }
 
+    private class VariantUnavailableException(message: String) : IOException(message)
+
     /**
-     * This device's form-factor build of [app], or [app] itself when this
-     * device takes the base build, the app is not from our own repo, or no
-     * current variant exists. Only Modern Apps rows have variants.
+     * Resolve this device's form-factor build of [app] for [AppSource.MODERN_APPS].
+     *
+     * Never silently falls back to the phone APK (`fdroid/repo`) on a fetch error
+     * or publish version skew:
+     * - [VariantRepository.Kind.TV]: rows already sourced from `fdroid-tv/repo`
+     *   pass through directly; any other Modern Apps row resolves from `Kind.TV`
+     *   and fails closed if absent or unreachable.
+     * - [VariantRepository.Kind.WATCH]: resolves from `Kind.WATCH` and fails
+     *   closed if absent or unreachable.
+     * - [VariantRepository.Kind.SPATIAL]: resolves from `Kind.SPATIAL`; uses the
+     *   spatial APK whenever present (even during publish version skew), fails
+     *   closed if the spatial repo is unreachable, and falls back to [app] only
+     *   when the verified spatial index cleanly omits this package.
      */
-    private suspend fun resolveVariant(app: UnifiedApp): UnifiedApp {
+    internal suspend fun resolveVariant(app: UnifiedApp): UnifiedApp {
         if (app.source != AppSource.MODERN_APPS) return app
-        val kind = variantRepository.localKind() ?: return app
-        return variantRepository.variantFor(app.packageName, kind, app.versionCode) ?: app
+        val kind = localKindOverride?.invoke() ?: variantRepository.localKind() ?: return app
+        if (kind == VariantRepository.Kind.TV &&
+            app.repoUrl?.trimEnd('/') == DefaultRepos.TV_VARIANTS.url.trimEnd('/')
+        ) {
+            return app
+        }
+        return when (val result = variantRepository.lookup(app.packageName, kind)) {
+            is VariantRepository.LookupResult.Found ->
+                result.app.copy(name = result.app.name.ifBlank { app.name })
+            VariantRepository.LookupResult.Absent -> when (kind) {
+                VariantRepository.Kind.SPATIAL -> app
+                VariantRepository.Kind.TV ->
+                    throw VariantUnavailableException(NO_TV_VARIANT_REASON)
+                VariantRepository.Kind.WATCH ->
+                    throw VariantUnavailableException(WatchCatalogFilter.NO_WATCH_VARIANT_REASON)
+            }
+            VariantRepository.LookupResult.Unavailable ->
+                throw VariantUnavailableException(unavailableReason(kind))
+        }
+    }
+
+    private fun unavailableReason(kind: VariantRepository.Kind): String = when (kind) {
+        VariantRepository.Kind.WATCH -> "could not reach the watch app repository"
+        VariantRepository.Kind.SPATIAL -> "could not reach the spatial app repository"
+        VariantRepository.Kind.TV -> "could not reach the TV app repository"
     }
 
     private val stageLock = Any()
@@ -174,18 +234,8 @@ class InstallCoordinator(
     // failure from gRPC, auth dispensers or Room must fail the row, never crash (#812).
     @Suppress("TooGenericExceptionCaught")
     suspend fun install(app: UnifiedApp, unarchiveId: Int? = null): SessionInstaller.Outcome {
-        // Pre-download TV-compat refusal, mirroring the catalogue filter: on a TV, a
-        // listing the catalogue already marked incompatible (or naming phone-only
-        // hardware) is refused before any bytes download. This is a fast path only —
-        // the downloaded APK is still re-checked by InstallVerifier.checkLeanback, so a
-        // lying listing cannot bypass the gate by carrying no metadata.
         if (isBusy(app.packageName)) {
             return SessionInstaller.Outcome(false, VerificationResult.Rejected("already installing"))
-        }
-        tvRefusal(app)?.let { reason ->
-            val outcome = SessionInstaller.Outcome(false, VerificationResult.Rejected(reason))
-            record(app.packageName, outcome.verification)
-            return finishInstall(app.packageName, outcome)
         }
         // Watch faces install only on a watch, through the wear send
         // pipeline; never run the phone/TV installer for one.
@@ -200,13 +250,16 @@ class InstallCoordinator(
         if (!tryBeginInstall(app.packageName)) {
             return SessionInstaller.Outcome(false, VerificationResult.Rejected("already installing"))
         }
-        // Form-factor variant: on a watch or XR headset, swap the catalog
-        // (phone) row for this device's build from the variant repo. The
-        // variant row carries its own URL/hash/size, so everything below
-        // verifies and downloads the variant exactly as it would the base.
-        // No variant (or lookup failure) installs the base build.
-        val effectiveApp = resolveVariant(app)
         return try {
+            // Resolve the form-factor variant BEFORE tvRefusal so a cached phone
+            // Modern Apps row on TV resolves to its leanback build from
+            // fdroid-tv/repo rather than being rejected on phone metadata.
+            val effectiveApp = resolveVariant(app)
+            tvRefusal(effectiveApp)?.let { reason ->
+                val outcome = SessionInstaller.Outcome(false, VerificationResult.Rejected(reason))
+                record(app.packageName, outcome.verification)
+                return finishInstall(app.packageName, outcome)
+            }
             val outcome = when (effectiveApp.source) {
                 AppSource.PLAYSTORE -> installFromPlay(effectiveApp, unarchiveId)
                 AppSource.ACCRESCENT -> installFromAccrescent(effectiveApp, unarchiveId)
@@ -217,6 +270,13 @@ class InstallCoordinator(
         } catch (e: CancellationException) {
             clear(app.packageName)
             throw e
+        } catch (e: VariantUnavailableException) {
+            val outcome = SessionInstaller.Outcome(
+                false,
+                VerificationResult.Rejected(e.message ?: "no compatible build is available"),
+            )
+            record(app.packageName, outcome.verification)
+            finishInstall(app.packageName, outcome)
         } catch (e: IOException) {
             failInstall(app.packageName, e)
         } catch (e: SecurityException) {
@@ -647,6 +707,7 @@ class InstallCoordinator(
         private const val HTTP_OK_MIN = 200
         private const val HTTP_OK_MAX = 299
         private const val COPY_BUFFER_SIZE = 64 * 1024
+        private const val NO_TV_VARIANT_REASON = "no TV version is available for this app"
     }
 }
 

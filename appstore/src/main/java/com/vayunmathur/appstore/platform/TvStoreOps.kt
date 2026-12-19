@@ -100,7 +100,7 @@ internal fun TvStoreViewModel.setSearchImpl(query: String) {
         isSearchingFlow.value = true
         searchPlayErrorFlow.value = ""
         try {
-            val enabled = enabledSourcesFlow.value
+            val enabled = enabledSourcesFlow.value - AppSource.WATCH_FACES
             val trimmed = query.trim()
 
             val local = catalog.searchLocal(trimmed).filter { it.source in enabled }
@@ -140,7 +140,7 @@ internal fun TvStoreViewModel.checkForUpdatesImpl() {
     if (isCheckingUpdatesFlow.value) return
     viewModelScope.launch {
         try {
-            val enabled = enabledSourcesFlow.value
+            val enabled = enabledSourcesFlow.value - AppSource.WATCH_FACES
             isCheckingUpdatesFlow.value = true
             statusMessageFlow.value = context.getString(R.string.updates_checking)
 

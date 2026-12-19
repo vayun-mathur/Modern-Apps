@@ -80,9 +80,10 @@ class WearSyncManager internal constructor(
     private val watchVariantIndexLookup: (suspend () -> Map<String, UnifiedApp>?)? = null,
     /** Test seam: pre-seeded watch-variant package set for unit tests. */
     initialWatchVariantPackages: Set<String>? = null,
+    /** Test seam: inject a custom [VariantRepository] for unit tests. */
+    private val variantRepository: VariantRepository = VariantRepository(context.applicationContext),
 ) {
     private val appContext = context.applicationContext
-    private val variantRepository = VariantRepository(appContext)
 
     /** Holds singleton access, timeout constants, and the default APK downloader. */
     companion object {
@@ -91,6 +92,7 @@ class WearSyncManager internal constructor(
         private const val READ_TIMEOUT_MS = 120_000
         private const val HTTP_OK_MIN = 200
         private const val HTTP_OK_MAX = 299
+        internal const val WATCH_REPO_UNAVAILABLE_REASON = "could not reach the watch app repository"
 
         @Volatile
         private var instance: WearSyncManager? = null
@@ -392,6 +394,7 @@ class WearSyncManager internal constructor(
                 // must explicitly declare android.hardware.type.watch.
                 val effectiveApp = resolveWatchVariant(app)
                     ?: throw IOException(WatchCatalogFilter.NO_WATCH_VARIANT_REASON)
+                noteCatalogVersion(effectiveApp.packageName, effectiveApp.versionCode)
                 val file = stageApk(effectiveApp)
                 offerAndStream(effectiveApp, file)
                 applyEvent(app.packageName, PhoneWearEvent.SendFinished(true))
@@ -412,19 +415,23 @@ class WearSyncManager internal constructor(
     /**
      * The watch build of [app], or null when [app] has no watch build:
      * - [AppSource.WATCH_FACES]: the face APK itself.
-     * - [AppSource.MODERN_APPS]: the matching row from `fdroid-watch/repo` (never
-     *   falls back to the phone APK).
+     * - [AppSource.MODERN_APPS]: the matching row from `fdroid-watch/repo`
+     *   (accepted even when its versionCode briefly lags the phone repo during
+     *   a release rollout; throws [IOException] if the watch repo is
+     *   unreachable and never falls back to the phone APK).
      * - Other sources: [app] itself only when it declares `android.hardware.type.watch`.
      */
     internal suspend fun resolveWatchVariant(app: UnifiedApp): UnifiedApp? = when (app.source) {
         AppSource.WATCH_FACES -> app
         AppSource.MODERN_APPS -> {
             watchVariantLookup?.let { lookup -> return lookup(app) }
-            variantRepository.variantFor(
-                app.packageName,
-                VariantRepository.Kind.WATCH,
-                app.versionCode,
-            )
+            when (val result = variantRepository.lookup(app.packageName, VariantRepository.Kind.WATCH)) {
+                is VariantRepository.LookupResult.Found ->
+                    result.app.copy(name = result.app.name.ifBlank { app.name })
+                VariantRepository.LookupResult.Absent -> null
+                VariantRepository.LookupResult.Unavailable ->
+                    throw IOException(WATCH_REPO_UNAVAILABLE_REASON)
+            }
         }
         else -> app.takeIf { it.declaresWatchFeature() }
     }

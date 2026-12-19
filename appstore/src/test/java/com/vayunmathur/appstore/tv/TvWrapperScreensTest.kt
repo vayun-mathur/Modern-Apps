@@ -16,8 +16,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
+import com.vayunmathur.appstore.data.FDroidRepository
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.toEntity
+import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +46,9 @@ class TvWrapperScreensTest {
 
     @BeforeTest
     fun setUp() {
+        FDroidRepository.downloadOverride = { url, _ ->
+            throw java.io.IOException("offline test double for $url")
+        }
         val app = ApplicationProvider.getApplicationContext<Application>()
         ownPackage = app.packageName
         val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
@@ -57,11 +62,16 @@ class TvWrapperScreensTest {
                     source = AppSource.MODERN_APPS,
                     name = "This Store",
                     versionCode = 99_999_999L,
-                    repoUrl = DefaultRepos.MODERN_APPS.url,
+                    repoUrl = DefaultRepos.TV_VARIANTS.url,
                 ).toEntity(),
             )
         }
         vm = TvStoreViewModel(app, db)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        FDroidRepository.downloadOverride = null
     }
 
     private fun exists(text: String) =

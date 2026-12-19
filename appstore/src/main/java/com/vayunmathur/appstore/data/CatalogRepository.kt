@@ -59,11 +59,12 @@ class CatalogRepository(
     private val db: AppDatabase,
     scope: CoroutineScope,
     /** Test seam: lets unit tests substitute loopback signed repos while keeping production fixed. */
-    private val descriptors: List<RepoDescriptor> = DefaultRepos.ALL,
+    private val descriptors: List<RepoDescriptor>? = null,
     /**
      * Whether this device is a TV — the only thing that may limit catalogue
-     * results to TV-compatible apps. Defaults to the device's leanback
-     * feature set (see [com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider.isTv]);
+     * results to TV-compatible apps and switch [AppSource.MODERN_APPS] to
+     * [DefaultRepos.TV_VARIANTS]. Defaults to the device's leanback / TV mode
+     * (see [com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider.isTv]);
      * tests fake it to pin the TV and phone behaviours.
      */
     private val isTvDevice: () -> Boolean = {
@@ -74,6 +75,16 @@ class CatalogRepository(
 ) {
     private val appContext = context.applicationContext
 
+    /**
+     * Whether this device is a TV. Read once: the leanback feature set cannot change
+     * without a reboot, and every catalogue read and sync below consults it.
+     */
+    private val isTv: Boolean by lazy { isTvDevice() }
+
+    private val activeDescriptors: List<RepoDescriptor> by lazy {
+        descriptors ?: DefaultRepos.forCatalog(isTv)
+    }
+
     private data class SyncEntry(
         val step: SyncStep,
         val descriptor: RepoDescriptor,
@@ -81,7 +92,7 @@ class CatalogRepository(
     )
 
     private val syncEntries: List<SyncEntry> by lazy {
-        val bySource = descriptors.associateBy { it.source }
+        val bySource = activeDescriptors.associateBy { it.source }
         SYNC_ORDER.mapNotNull { (step, source) ->
             bySource[source]?.let { descriptor ->
                 SyncEntry(step, descriptor, FDroidAppProvider(db, appContext, descriptor))
@@ -91,13 +102,6 @@ class CatalogRepository(
 
     private val fdroidProvider: FDroidAppProvider?
         get() = syncEntries.find { it.descriptor.source == AppSource.FDROID }?.provider
-
-    /**
-     * Whether this device is a TV. Read once: the leanback feature set cannot change
-     * without a reboot, and every catalogue read below consults it for TV-compat
-     * filtering.
-     */
-    private val isTv: Boolean by lazy { isTvDevice() }
 
     private fun List<UnifiedApp>.filterTv(): List<UnifiedApp> =
         AppProvider.filterTvCompatible(isTv, this)
@@ -286,10 +290,11 @@ class CatalogRepository(
         enabled: Set<AppSource>,
         onProgress: (SyncStep) -> Unit = {},
     ): SyncReport = withContext(Dispatchers.IO) {
+        val effectiveEnabled = if (isTv) enabled - AppSource.WATCH_FACES else enabled
         ensureDefaultRepos()
-        purgeDisabled(enabled)
+        purgeDisabled(effectiveEnabled)
 
-        val enabledEntries = syncEntries.filter { it.descriptor.source in enabled }
+        val enabledEntries = syncEntries.filter { it.descriptor.source in effectiveEnabled }
         // Fetch, verify, and parse all enabled repos concurrently, while reporting
         // progress in deterministic precedence order as each deferred settles.
         val prepared = coroutineScope {
@@ -328,6 +333,7 @@ class CatalogRepository(
             }
         }
 
+        val syncedSources = enabledEntries.mapTo(mutableSetOf()) { it.descriptor.source }
         SyncReport(
             fdroidCount = counts[SyncStep.FDROID],
             fdroidReproducible = fdroidProvider?.lastReproducibleCount ?: 0,
@@ -336,7 +342,7 @@ class CatalogRepository(
             izzyCount = counts[SyncStep.IZZY],
             watchFacesCount = counts[SyncStep.WATCH_FACES],
             skipped = DefaultRepos.ALL.mapNotNullTo(mutableSetOf()) {
-                it.source.takeIf { source -> source !in enabled }
+                it.source.takeIf { source -> source !in syncedSources }
             },
         )
     }
@@ -349,20 +355,24 @@ class CatalogRepository(
      * it, and re-enabling it should not have to re-derive the pin.
      */
     suspend fun purgeDisabled(enabled: Set<AppSource>) = withContext(Dispatchers.IO) {
-        descriptors.filterNot { it.source in enabled }.forEach {
+        val effectiveEnabled = if (isTv) enabled - AppSource.WATCH_FACES else enabled
+        activeDescriptors.filterNot { it.source in effectiveEnabled }.forEach {
             db.cachedAppDao().deleteByRepo(it.url)
+        }
+        if (isTv) {
+            db.cachedAppDao().deleteByRepo(DefaultRepos.WATCH_FACES.url)
         }
     }
 
     /** Seed the fixed repository set and prune rows left by older configurations. */
     private suspend fun ensureDefaultRepos() {
         val existing = db.repoDao().all()
-        val supportedUrls = descriptors.mapTo(mutableSetOf()) { it.url }
+        val supportedUrls = activeDescriptors.mapTo(mutableSetOf()) { it.url }
         existing.filterNot { it.url in supportedUrls }.forEach {
             db.repoDao().deleteByUrl(it.url)
             db.cachedAppDao().deleteByRepo(it.url)
         }
-        descriptors.filter { descriptor ->
+        activeDescriptors.filter { descriptor ->
             existing.none { it.url == descriptor.url }
         }.forEach { db.repoDao().upsert(it.toEntity()) }
 
@@ -382,6 +392,20 @@ class CatalogRepository(
         db.cachedAppDao().deleteByRepo(DefaultRepos.LEGACY_PROPRIETARY_ORIGIN_URL)
         db.repoDao().deleteByUrl(DefaultRepos.LEGACY_MODERN_APPS_ORIGIN_URL)
         db.repoDao().deleteByUrl(DefaultRepos.LEGACY_PROPRIETARY_ORIGIN_URL)
+
+        if (isTv) {
+            // TVs source MODERN_APPS from DefaultRepos.TV_VARIANTS (fdroid-tv/repo)
+            // and never sync WATCH_FACES: prune any phone/watch-face rows left over
+            // from earlier configurations.
+            if (DefaultRepos.MODERN_APPS.url !in supportedUrls) {
+                db.cachedAppDao().deleteByRepo(DefaultRepos.MODERN_APPS.url)
+                db.repoDao().deleteByUrl(DefaultRepos.MODERN_APPS.url)
+            }
+            if (DefaultRepos.WATCH_FACES.url !in supportedUrls) {
+                db.cachedAppDao().deleteByRepo(DefaultRepos.WATCH_FACES.url)
+                db.repoDao().deleteByUrl(DefaultRepos.WATCH_FACES.url)
+            }
+        }
     }
 
     private companion object {

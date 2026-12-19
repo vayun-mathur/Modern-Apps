@@ -12,16 +12,20 @@ import kotlinx.serialization.json.Json
 /**
  * Form-factor variant selection and watch-variant discovery for Modern Apps.
  *
- * The catalogue only ever holds the phone (base) build of each app, from
- * [DefaultRepos.MODERN_APPS]. Apps that also publish a watch, spatial, or TV
- * build put it in a separate signed repo ([DefaultRepos.WATCH_VARIANTS] /
- * [DefaultRepos.SPATIAL_VARIANTS] / [DefaultRepos.TV_VARIANTS]) that is never
- * a catalog source: this repository fetches its index through the same
- * signed-entry.jar path as every other F-Droid-format repo
- * ([FDroidRepository.fetchRepoIndex], fingerprint pinned), keeps the parsed
- * rows in memory, and persists the verified package set under `cacheDir` so
- * offline watch-catalog filtering still knows which Modern Apps actually have
- * a watch build.
+ * Phone and spatial catalogues hold the base builds from
+ * [DefaultRepos.MODERN_APPS], while Android TV catalogues sync directly from
+ * [DefaultRepos.TV_VARIANTS]. Apps that publish a watch, spatial, or TV build
+ * put it in a dedicated signed repo ([DefaultRepos.WATCH_VARIANTS] /
+ * [DefaultRepos.SPATIAL_VARIANTS] / [DefaultRepos.TV_VARIANTS]): this
+ * repository fetches its index through the same signed-entry.jar path as every
+ * other F-Droid-format repo ([FDroidRepository.fetchRepoIndex], fingerprint
+ * pinned), keeps the parsed rows in memory, and persists the verified package
+ * set under `cacheDir` so offline watch-catalog filtering still knows which
+ * Modern Apps actually have a watch build.
+ *
+ * When fetching [Kind.WATCH] from a phone, version selection targets
+ * [WATCH_TARGET_ABIS] (`armeabi-v7a`, `arm64-v8a`) rather than the phone's own
+ * ABIs so 64-bit-only phones keep 32-bit watch APKs carrying native libraries.
  *
  * Callers swap the whole [UnifiedApp] before downloading, so the variant's
  * own hash and signer set (identical signing key, so the same trust) are
@@ -42,6 +46,18 @@ class VariantRepository internal constructor(
     /** The kind of device an install targets. */
     enum class Kind { WATCH, SPATIAL, TV }
 
+    /** Outcome of looking up one package in a form-factor variant repository. */
+    sealed interface LookupResult {
+        /** Verified form-factor build published in the variant repository. */
+        data class Found(val app: UnifiedApp) : LookupResult
+
+        /** The variant repository loaded cleanly and does not list this package. */
+        data object Absent : LookupResult
+
+        /** The variant repository could not be fetched or verified. */
+        data object Unavailable : LookupResult
+    }
+
     private val appContext: Context? = context?.applicationContext
 
     private data class CachedIndex(val fetchedAtMs: Long, val apps: Map<String, UnifiedApp>)
@@ -61,18 +77,19 @@ class VariantRepository internal constructor(
     }
 
     /**
-     * The [kind] build of [packageName] at [atLeastVersionCode], or null
-     * when the variant repo has none that is new enough. A variant older
-     * than the catalog row is never offered: it would install an old
-     * version over a newer listing.
+     * Look up the [kind] build of [packageName], distinguishing a present
+     * variant ([LookupResult.Found]) from a clean miss ([LookupResult.Absent])
+     * and an unreachable/unverified repo ([LookupResult.Unavailable]).
+     *
+     * Any verified build listed in the variant repo is returned regardless of
+     * temporary version-code skew against the phone repo during a release
+     * rollout, so callers never silently install a phone APK onto a watch, TV,
+     * or XR headset.
      */
-    suspend fun variantFor(packageName: String, kind: Kind, atLeastVersionCode: Long): UnifiedApp? {
-        val apps = variantIndex(kind) ?: return null
-        val variant = pickVariant(apps, packageName, atLeastVersionCode)
-        if (variant == null && apps.containsKey(packageName)) {
-            Log.status(TAG, "ignoring stale $kind variant of $packageName (below $atLeastVersionCode)")
-        }
-        return variant
+    suspend fun lookup(packageName: String, kind: Kind): LookupResult {
+        val apps = variantIndex(kind) ?: return LookupResult.Unavailable
+        val variant = apps[packageName] ?: return LookupResult.Absent
+        return LookupResult.Found(variant)
     }
 
     /**
@@ -134,6 +151,7 @@ class VariantRepository internal constructor(
                 repoUrl = descriptor.url,
                 pinnedFingerprint = descriptor.pinnedFingerprint,
                 source = AppSource.MODERN_APPS,
+                targetAbis = targetAbisFor(kind),
                 isReproducible = { _, _ -> false },
             ).apps.associateBy { it.packageName }
         } catch (expected: kotlinx.coroutines.CancellationException) {
@@ -172,7 +190,7 @@ class VariantRepository internal constructor(
         }.getOrNull()
     }
 
-    /** Holds cache TTL, spatial feature name, and pure variant-selection helpers. */
+    /** Holds cache TTL, spatial feature name, and target-ABI overrides for variant repos. */
     companion object {
         private const val TAG = "VariantRepository"
         private const val CACHE_TTL_MS = 60 * 60 * 1000L
@@ -182,14 +200,14 @@ class VariantRepository internal constructor(
         const val SPATIAL_FEATURE = "android.software.xr.api.spatial"
 
         /**
-         * The pure selection rule: the variant for [packageName] only when
-         * it is at least as new as the catalog row it replaces (a stale
-         * variant repo must never downgrade an install).
+         * Watch target ABIs when a phone parses [DefaultRepos.WATCH_VARIANTS]:
+         * prefer `armeabi-v7a` (matching `-PformFactor=watch` / Pixel Watch),
+         * while also accepting `arm64-v8a`, dual-ABI, and universal watch APKs.
          */
-        internal fun pickVariant(
-            apps: Map<String, UnifiedApp>,
-            packageName: String,
-            atLeastVersionCode: Long,
-        ): UnifiedApp? = apps[packageName]?.takeIf { it.versionCode >= atLeastVersionCode }
+        internal val WATCH_TARGET_ABIS: List<String> = listOf("armeabi-v7a", "arm64-v8a")
+
+        /** ABI override for [kind], or null to use the local device's ABIs. */
+        internal fun targetAbisFor(kind: Kind): List<String>? =
+            if (kind == Kind.WATCH) WATCH_TARGET_ABIS else null
     }
 }

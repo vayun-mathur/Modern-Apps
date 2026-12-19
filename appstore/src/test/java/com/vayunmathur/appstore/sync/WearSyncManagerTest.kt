@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppProvider
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.VariantRepository
 import com.vayunmathur.appstore.data.security.InstallRequirement
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.library.wearlink.appstore.ApkHash
@@ -272,4 +273,40 @@ class WearSyncManagerTest {
         )
         assertNull(freshManager.prepareCatalogPayload(listOf(testApp(pkg = "com.vayunmathur.notes"))))
     }
+
+    @Test
+    fun `resolveWatchVariant accepts valid watch build during rollout version skew and fails closed when unreachable`() =
+        runBlocking {
+            val app = ApplicationProvider.getApplicationContext<Application>()
+            val laggingWatchBuild = testApp(pkg = "com.vayunmathur.maps", versionCode = 99L)
+                .copy(apkUrl = "https://static.maproj.org/fdroid-watch/repo/maps-watch-release.apk")
+            val skewedRepo = VariantRepository(
+                context = null,
+                cacheDir = app.cacheDir,
+                fetchIndexOverride = { mapOf(laggingWatchBuild.packageName to laggingWatchBuild) },
+            )
+            val skewedManager = WearSyncManager(
+                context = app,
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                variantRepository = skewedRepo,
+            )
+            val phoneRow = testApp(pkg = "com.vayunmathur.maps", versionCode = 100L)
+            assertEquals(laggingWatchBuild, skewedManager.resolveWatchVariant(phoneRow))
+            assertNull(skewedManager.resolveWatchVariant(testApp(pkg = "com.vayunmathur.calculator", versionCode = 100L)))
+
+            val offlineRepo = VariantRepository(
+                context = null,
+                cacheDir = app.cacheDir,
+                fetchIndexOverride = { null },
+            )
+            val offlineManager = WearSyncManager(
+                context = app,
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                variantRepository = offlineRepo,
+            )
+            val err = assertFailsWith<IOException> {
+                offlineManager.resolveWatchVariant(phoneRow)
+            }
+            assertEquals(WearSyncManager.WATCH_REPO_UNAVAILABLE_REASON, err.message)
+        }
 }

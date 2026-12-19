@@ -124,6 +124,38 @@ class FDroidFetchRepoIndexTest {
                 }
               }
             },
+            "com.example.watch32": {
+              "metadata": {"name": {"en-US": "Watch Native 32"}},
+              "versions": {
+                "v1": {
+                  "added": 1000,
+                  "file": {"name": "/watch32_1.apk", "sha256": "$apkSha", "size": 500},
+                  "manifest": {
+                    "versionName": "1.0",
+                    "versionCode": 10,
+                    "usesSdk": {"targetSdkVersion": 35},
+                    "nativecode": ["armeabi-v7a"],
+                    "features": [{"name": "android.hardware.type.watch"}]
+                  }
+                }
+              }
+            },
+            "com.example.tvdual": {
+              "metadata": {"name": {"en-US": "TV Dual ABI"}},
+              "versions": {
+                "v1": {
+                  "added": 1000,
+                  "file": {"name": "/tvdual_1.apk", "sha256": "$apkSha", "size": 600},
+                  "manifest": {
+                    "versionName": "1.0",
+                    "versionCode": 10,
+                    "usesSdk": {"targetSdkVersion": 35},
+                    "nativecode": ["arm64-v8a", "armeabi-v7a"],
+                    "features": [{"name": "android.software.leanback"}]
+                  }
+                }
+              }
+            },
             "com.example.noversion": {
               "metadata": {"name": {"en-US": "No Version"}},
               "versions": {}
@@ -257,4 +289,39 @@ class FDroidFetchRepoIndexTest {
         }
         assertTrue(e.message!!.contains("hash"), e.message!!)
     }
+
+    @Test
+    fun `targetAbis override lets a 64-bit-only phone parse 32-bit watch APKs and 32-bit TVs parse dual-ABI TV APKs`() =
+        runTest {
+            val phoneOnly64 = FDroidRepository.fetchRepoIndex(
+                context = context(),
+                repoUrl = repoUrl,
+                pinnedFingerprint = fingerprint,
+                source = AppSource.MODERN_APPS,
+                targetAbis = listOf("arm64-v8a"),
+            ) { _, _ -> false }
+            assertTrue(phoneOnly64.apps.none { it.packageName == "com.example.watch32" })
+
+            val watchOn64BitPhone = FDroidRepository.fetchRepoIndex(
+                context = context(),
+                repoUrl = repoUrl,
+                pinnedFingerprint = fingerprint,
+                source = AppSource.MODERN_APPS,
+                targetAbis = VariantRepository.WATCH_TARGET_ABIS,
+            ) { _, _ -> false }
+            val watch32 = watchOn64BitPhone.apps.singleOrNull { it.packageName == "com.example.watch32" }
+            assertTrue(watch32 != null, "32-bit watch APK was dropped under WATCH_TARGET_ABIS")
+            assertEquals("$repoUrl/watch32_1.apk", watch32.apkUrl)
+
+            val tv32Bit = FDroidRepository.fetchRepoIndex(
+                context = context(),
+                repoUrl = repoUrl,
+                pinnedFingerprint = fingerprint,
+                source = AppSource.MODERN_APPS,
+                targetAbis = listOf("armeabi-v7a"),
+            ) { _, _ -> false }
+            val tvDual = tv32Bit.apps.singleOrNull { it.packageName == "com.example.tvdual" }
+            assertTrue(tvDual != null, "dual-ABI TV APK was dropped on 32-bit TV")
+            assertEquals(true, tvDual.tvCompatible)
+        }
 }

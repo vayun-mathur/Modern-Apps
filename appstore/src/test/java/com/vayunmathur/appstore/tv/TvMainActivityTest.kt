@@ -13,8 +13,15 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
+import com.vayunmathur.appstore.data.AppProvider
+import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.DefaultRepos
+import com.vayunmathur.appstore.data.FDroidRepository
+import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.toEntity
 import com.vayunmathur.library.util.databases
 import kotlin.test.Test
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
@@ -33,13 +40,16 @@ private class TvSeedRule : TestRule {
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {
         override fun evaluate() {
             val app = ApplicationProvider.getApplicationContext<Application>()
+            FDroidRepository.downloadOverride = { url, _ ->
+                throw java.io.IOException("offline test double for $url")
+            }
             runCatching {
                 androidx.work.WorkManager.initialize(
                     app,
                     androidx.work.Configuration.Builder().build(),
                 )
             }
-            synchronized(databases) {
+            val db = synchronized(databases) {
                 databases[AppDatabase::class] as? AppDatabase
                     ?: Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
                         .setDriver(BundledSQLiteDriver())
@@ -47,7 +57,24 @@ private class TvSeedRule : TestRule {
                         .build()
                         .also { databases[AppDatabase::class] = it }
             }
-            base.evaluate()
+            runBlocking {
+                db.cachedAppDao().upsert(
+                    UnifiedApp(
+                        packageName = "com.vayunmathur.tvseed",
+                        source = AppSource.MODERN_APPS,
+                        name = "TV Seed",
+                        versionCode = 1L,
+                        repoUrl = DefaultRepos.TV_VARIANTS.url,
+                        requiredFeatures = listOf(AppProvider.FEATURE_LEANBACK),
+                        tvCompatible = true,
+                    ).toEntity().copy(lastUpdated = 1_000L),
+                )
+            }
+            try {
+                base.evaluate()
+            } finally {
+                FDroidRepository.downloadOverride = null
+            }
         }
     }
 }
@@ -72,12 +99,18 @@ class TvMainActivityTest {
         // waits below already do).
         composeRule.waitUntil(timeoutMillis = 15_000) {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-            composeRule.onAllNodesWithText("Home").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("New from Modern Apps", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
         for (label in listOf("Home", "Search", "Updates", "Library", "Sources")) {
             composeRule.onNodeWithText(label).assertIsDisplayed()
         }
+        // Enter the rail first (Home's TvInitialFocus moved focus into the
+        // content grid, so the rail's focusRestorer lands on Home before
+        // moving to Library — matching real D-pad LEFT then DOWN).
+        composeRule.onNodeWithText("Home").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Library").performSemanticsAction(SemanticsActions.RequestFocus)
         // The destination content lands via viewModelScope (Dispatchers.Main):
         // Robolectric's paused main looper only runs when idled, and the
