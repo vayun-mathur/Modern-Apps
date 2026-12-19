@@ -71,6 +71,7 @@ androidComponents {
 }
 
 dependencies {
+    implementation(project(":library:ui"))
     implementation(project(":library:wearlink"))
     implementation(libs.androidx.wear.watchface)
     implementation(libs.androidx.wear.watchfacepush)

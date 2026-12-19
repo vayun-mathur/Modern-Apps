@@ -15,7 +15,9 @@ import androidx.wear.compose.material.MaterialTheme
 import com.vayunmathur.library.wearlink.conduit.ConduitCounters
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSnapshot
+import com.vayunmathur.library.wearlink.mediacontrols.MediaControlOp
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
+import com.vayunmathur.library.wearlink.mediacontrols.MediaOpKind
 import com.vayunmathur.library.wearlink.mediacontrols.MediaSessionSnapshot
 import com.vayunmathur.library.wearlink.watchfaces.WatchFaceItem
 import com.vayunmathur.library.wearlink.watchfaces.WatchFacesState
@@ -23,6 +25,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -103,7 +106,8 @@ class WatchWearAccessibilityTest {
     }
 
     @Test
-    fun `media controls screen exposes headings, spoken progress, and live volume`() {
+    fun `media controls screen exposes single-screen controls, spoken progress, and live volume`() {
+        val sentOps = mutableListOf<MediaControlOp>()
         val state =
             MediaControlsState(
                 sessions =
@@ -116,6 +120,11 @@ class WatchWearAccessibilityTest {
                             isPlaying = true,
                             positionMs = 65_000L,
                             durationMs = 220_000L,
+                            canPlay = true,
+                            canPause = true,
+                            canSkipNext = true,
+                            canSkipPrevious = true,
+                            canSeek = true,
                         ),
                         MediaSessionSnapshot(
                             id = "s2",
@@ -131,13 +140,91 @@ class WatchWearAccessibilityTest {
             )
         composeRule.setContent {
             MaterialTheme {
-                MediaControlsContent(state = state, onOp = {})
+                MediaControlsContent(state = state, onOp = { sentOps += it })
+            }
+        }
+
+        composeRule.onNodeWithText("Track One").assert(isHeading())
+        composeRule.onNodeWithContentDescription("Playback position 1:05 of 3:40").assertExists()
+        composeRule.onNodeWithContentDescription("Volume 8 of 15").assert(isPoliteLiveRegion)
+
+        composeRule.onNodeWithContentDescription("Pause").performClick()
+        composeRule.onNodeWithContentDescription("Previous").performClick()
+        composeRule.onNodeWithContentDescription("Next").performClick()
+        composeRule.onNodeWithContentDescription("Volume down").performClick()
+        composeRule.onNodeWithContentDescription("Volume up").performClick()
+
+        assertEquals(
+            listOf(
+                MediaControlOp(MediaOpKind.PLAY_PAUSE, sessionId = "s1"),
+                MediaControlOp(MediaOpKind.SKIP_PREVIOUS, sessionId = "s1"),
+                MediaControlOp(MediaOpKind.SKIP_NEXT, sessionId = "s1"),
+                MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = -1),
+                MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = 1),
+            ),
+            sentOps,
+        )
+
+        composeRule.onNodeWithContentDescription("Other players").performClick()
+        composeRule.onNodeWithText("Other players").assert(isHeading())
+        composeRule.onNodeWithText("Episode Two").performClick()
+        assertEquals(MediaControlOp(MediaOpKind.SELECT_SESSION, sessionId = "s2"), sentOps.last())
+    }
+
+    @Test
+    fun `media controls empty state exposes heading and polite live message`() {
+        composeRule.setContent {
+            MaterialTheme {
+                MediaControlsContent(
+                    state = MediaControlsState(listenerGranted = true),
+                    onOp = {},
+                )
             }
         }
 
         composeRule.onNodeWithText("Media controls").assert(isHeading())
-        composeRule.onNodeWithContentDescription("Position 1:05 of 3:40").assertExists()
-        composeRule.onNodeWithContentDescription("Volume 8 of 15").assert(isPoliteLiveRegion)
+        composeRule.onNodeWithText("Nothing playing").assert(isPoliteLiveRegion)
+    }
+
+    @Test
+    fun `media controls places seek actions on transport band when skip is unavailable`() {
+        val sentOps = mutableListOf<MediaControlOp>()
+        val state =
+            MediaControlsState(
+                sessions =
+                    listOf(
+                        MediaSessionSnapshot(
+                            id = "pod1",
+                            appLabel = "Podcasts",
+                            title = "Episode One",
+                            isPlaying = false,
+                            canPlay = true,
+                            canSeek = true,
+                        ),
+                    ),
+                activeSessionId = "pod1",
+                listenerGranted = true,
+                volume = 6,
+                maxVolume = 15,
+            )
+        composeRule.setContent {
+            MaterialTheme {
+                MediaControlsContent(state = state, onOp = { sentOps += it })
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Play").performClick()
+        composeRule.onNodeWithContentDescription("Back 10s").performClick()
+        composeRule.onNodeWithContentDescription("Forward 10s").performClick()
+
+        assertEquals(
+            listOf(
+                MediaControlOp(MediaOpKind.PLAY_PAUSE, sessionId = "pod1"),
+                MediaControlOp(MediaOpKind.SEEK_BY, sessionId = "pod1", deltaMs = -10_000L),
+                MediaControlOp(MediaOpKind.SEEK_BY, sessionId = "pod1", deltaMs = 10_000L),
+            ),
+            sentOps,
+        )
     }
 
     @Test

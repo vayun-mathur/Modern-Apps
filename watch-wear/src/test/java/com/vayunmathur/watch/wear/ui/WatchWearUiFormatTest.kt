@@ -2,9 +2,12 @@ package com.vayunmathur.watch.wear.ui
 
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.watch.wear.R
+import com.vayunmathur.watch.wear.domain.computeNowPlayingMetrics
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class WatchWearUiFormatTest {
     @Test
@@ -31,5 +34,22 @@ class WatchWearUiFormatTest {
         assertEquals(R.string.link_state_not_installed, linkStateLabelRes(ConduitProtocol.STATUS_NOT_INSTALLED))
         assertEquals(R.string.link_state_unavailable, linkStateLabelRes(ConduitProtocol.STATUS_UNAVAILABLE))
         assertNull(linkStateLabelRes("CustomState"))
+    }
+
+    @Test
+    fun `computeNowPlayingMetrics scales three-band layout for large and small watch screens`() {
+        val large = computeNowPlayingMetrics(screenHeightDp = 227, screenWidthDp = 227)
+        assertTrue(large.isLargeScreen)
+        assertEquals(30f, large.topPaddingDp)
+        assertEquals(80f, large.controlRowHeightDp)
+        assertEquals(73.5f, large.headerHeightDp)
+        assertTrue(large.headerHeightDp + large.controlRowHeightDp < 227f)
+
+        val small = computeNowPlayingMetrics(screenHeightDp = 192, screenWidthDp = 192)
+        assertFalse(small.isLargeScreen)
+        assertEquals(24f, small.topPaddingDp)
+        assertEquals(64f, small.controlRowHeightDp)
+        assertEquals(68f, small.headerHeightDp)
+        assertTrue(small.headerHeightDp + small.controlRowHeightDp < 192f)
     }
 }

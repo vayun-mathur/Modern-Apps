@@ -31,7 +31,6 @@ import com.vayunmathur.watch.wear.service.WatchFaceSpec
 private const val WEAR_ROUND = "spec:width=227dp,height=227dp,dpi=320"
 private const val WEAR_TALL = "spec:width=227dp,height=900dp,dpi=320"
 private const val WEAR_FACES_TALL = "spec:width=227dp,height=1400dp,dpi=320"
-private const val WEAR_MEDIA_TALL = "spec:width=227dp,height=1800dp,dpi=320"
 
 /** Non-store translation-context previews covering every UI string in watch-wear. */
 class TranslatePreviews {
@@ -166,7 +165,7 @@ class TranslatePreviews {
     }
 
     @PreviewTest
-    @Preview(name = "93-media-playing", device = WEAR_MEDIA_TALL, group = "translate")
+    @Preview(name = "93-media-playing", device = WEAR_ROUND, group = "translate")
     @Composable
     fun Preview93MediaPlaying() {
         WearTranslateFrame {
@@ -209,7 +208,7 @@ class TranslatePreviews {
     }
 
     @PreviewTest
-    @Preview(name = "94-media-paused", device = WEAR_TALL, group = "translate")
+    @Preview(name = "94-media-paused", device = WEAR_ROUND, group = "translate")
     @Composable
     fun Preview94MediaPaused() {
         WearTranslateFrame {
@@ -226,6 +225,7 @@ class TranslatePreviews {
                                     artist = "Chopin",
                                     isPlaying = false,
                                     canPlay = true,
+                                    canSeek = true,
                                 ),
                             ),
                         activeSessionId = "s1",
@@ -234,6 +234,79 @@ class TranslatePreviews {
                         maxVolume = 15,
                     ),
                 onOp = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99-media-more-players", device = WEAR_TALL, group = "translate")
+    @Composable
+    fun Preview99MediaMorePlayers() {
+        WearTranslateFrame {
+            MediaControlsContent(
+                state =
+                    MediaControlsState(
+                        sessions =
+                            listOf(
+                                MediaSessionSnapshot(
+                                    id = "s1",
+                                    appLabel = "Music",
+                                    packageName = "com.vayunmathur.music",
+                                    title = "Morning Jazz",
+                                    artist = "Miles",
+                                    isPlaying = true,
+                                    canSkipNext = true,
+                                    canSkipPrevious = true,
+                                    canSeek = true,
+                                ),
+                                MediaSessionSnapshot(
+                                    id = "s2",
+                                    appLabel = "Podcasts",
+                                    packageName = "com.example.podcasts",
+                                    title = "Daily Briefing",
+                                    isPlaying = false,
+                                ),
+                            ),
+                        activeSessionId = "s1",
+                        listenerGranted = true,
+                        volume = 8,
+                        maxVolume = 15,
+                    ),
+                onOp = {},
+                initialShowMore = true,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "100-media-more-single", device = WEAR_TALL, group = "translate")
+    @Composable
+    fun Preview100MediaMoreSingle() {
+        WearTranslateFrame {
+            MediaControlsContent(
+                state =
+                    MediaControlsState(
+                        sessions =
+                            listOf(
+                                MediaSessionSnapshot(
+                                    id = "s1",
+                                    appLabel = "Music",
+                                    packageName = "com.vayunmathur.music",
+                                    title = "Morning Jazz",
+                                    artist = "Miles",
+                                    isPlaying = true,
+                                    canSkipNext = true,
+                                    canSkipPrevious = true,
+                                    canSeek = true,
+                                ),
+                            ),
+                        activeSessionId = "s1",
+                        listenerGranted = true,
+                        volume = 8,
+                        maxVolume = 15,
+                    ),
+                onOp = {},
+                initialShowMore = true,
             )
         }
     }

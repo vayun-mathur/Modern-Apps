@@ -1,41 +1,64 @@
 package com.vayunmathur.watch.wear.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.AutoCenteringParams
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.ListHeader
 import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Text
-import com.vayunmathur.library.wearlink.WearFilledButton
+import com.vayunmathur.library.ui.IconMusicNote
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlOp
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
-import com.vayunmathur.library.wearlink.mediacontrols.MediaOpKind
+import com.vayunmathur.library.wearlink.mediacontrols.MediaSessionSnapshot
 import com.vayunmathur.watch.wear.R
+import com.vayunmathur.watch.wear.domain.NowPlayingLayoutMetrics
+import com.vayunmathur.watch.wear.domain.computeNowPlayingMetrics
+
+private const val BACKDROP_PRIMARY_ALPHA = 0.16f
+private const val EMPTY_BODY_WIDTH_FRACTION = 0.78f
+private const val MILLIS_PER_SECOND = 1000L
+private const val SECONDS_PER_HOUR = 3600L
+private const val SECONDS_PER_MINUTE = 60L
+
+private val TITLE_ICON_SIZE = 14.dp
+private val TITLE_ICON_GAP = 4.dp
+private val EMPTY_ICON_SIZE = 28.dp
 
 /** Formats a media timestamp in milliseconds as `m:ss` or `h:mm:ss`. */
 internal fun formatMediaTime(ms: Long): String {
-    val totalSeconds = ms.coerceAtLeast(0L) / 1000L
-    val hours = totalSeconds / 3600L
-    val minutes = (totalSeconds % 3600L) / 60L
-    val seconds = totalSeconds % 60L
+    val totalSeconds = ms.coerceAtLeast(0L) / MILLIS_PER_SECOND
+    val hours = totalSeconds / SECONDS_PER_HOUR
+    val minutes = (totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
+    val seconds = totalSeconds % SECONDS_PER_MINUTE
     val sec = seconds.toString().padStart(2, '0')
     return if (hours > 0L) {
         val min = minutes.toString().padStart(2, '0')
@@ -45,226 +68,173 @@ internal fun formatMediaTime(ms: Long): String {
     }
 }
 
-/** Pure rendering of the bridged media state (screenshot fixture surface). */
+/**
+ * Single-screen non-scrolling Wear OS Now Playing layout matching stock
+ * Wear OS Media Controls: top title/artist header band, central transport
+ * band with circular progress ring around Play/Pause, bottom volume and
+ * overflow/player-switcher band, and a right-edge curved volume arc.
+ */
 @Composable
 fun MediaControlsContent(
     state: MediaControlsState,
     onOp: (MediaControlOp) -> Unit,
+    initialShowMore: Boolean = false,
 ) {
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    val fallbackTitle = stringResource(R.string.media_controls)
-    Box(modifier = Modifier.fillMaxSize()) {
-        ScalingLazyColumn(
-            state = listState,
-            contentPadding = WATCH_WEAR_LIST_CONTENT_PADDING,
-            autoCentering = AutoCenteringParams(itemIndex = 0),
-            // Enclosing MediaControlsActivity binds the rotary crown to phone volume.
-            rotaryScrollableBehavior = null,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            item {
-                ListHeader {
-                    Text(
-                        fallbackTitle,
-                        modifier = Modifier.semantics { heading() },
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+    val configuration = LocalConfiguration.current
+    val metrics =
+        remember(configuration.screenHeightDp, configuration.screenWidthDp) {
+            computeNowPlayingMetrics(configuration.screenHeightDp, configuration.screenWidthDp)
+        }
+    val session = state.active
+    var showMore by remember(session?.id, initialShowMore) { mutableStateOf(initialShowMore && session != null) }
+
+    if (showMore && session != null) {
+        BackHandler { showMore = false }
+        MediaControlsMoreContent(
+            state = state,
+            session = session,
+            onOp = onOp,
+            onClose = { showMore = false },
+        )
+        return
+    }
+
+    val backdropBrush =
+        Brush.radialGradient(
+            colors =
+                listOf(
+                    MaterialTheme.colors.primary.copy(alpha = BACKDROP_PRIMARY_ALPHA),
+                    Color.Transparent,
+                ),
+        )
+
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(backdropBrush),
+    ) {
+        if (session == null) {
+            EmptyNowPlayingContent(listenerGranted = state.listenerGranted)
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Top,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                NowPlayingHeaderBand(session = session, metrics = metrics)
+                MediaControlsTransportRow(session = session, metrics = metrics, onOp = onOp)
+                MediaControlsBottomRow(
+                    state = state,
+                    session = session,
+                    metrics = metrics,
+                    onOp = onOp,
+                    onOpenMore = { showMore = true },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
             }
-            val session = state.active
-            if (session == null) {
-                item {
-                    Text(
-                        stringResource(
-                            if (state.listenerGranted) R.string.media_nothing else R.string.media_grant_phone,
-                        ),
-                        style = MaterialTheme.typography.caption1,
-                        color = MaterialTheme.colors.onSurfaceVariant,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .semantics { liveRegion = LiveRegionMode.Polite },
-                        textAlign = TextAlign.Center,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            } else {
-                val primaryTitle =
-                    session.title
-                        .ifBlank { session.appLabel }
-                        .ifBlank { fallbackTitle }
-                val subtitle =
-                    listOfNotNull(
-                        session.artist.takeIf { it.isNotBlank() },
-                        session.appLabel.takeIf { it.isNotBlank() && session.title.isNotBlank() },
-                    ).joinToString(" · ")
-                item {
-                    Text(
-                        primaryTitle,
-                        style = MaterialTheme.typography.title3,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (subtitle.isNotEmpty()) {
-                    item {
-                        Text(
-                            subtitle,
-                            style = MaterialTheme.typography.caption1,
-                            color = MaterialTheme.colors.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (session.durationMs > 0L) {
-                    item {
-                        val posText = formatMediaTime(session.positionMs)
-                        val durText = formatMediaTime(session.durationMs)
-                        val spokenProgress = stringResource(R.string.media_progress_cd, posText, durText)
-                        Text(
-                            stringResource(R.string.media_progress, posText, durText),
-                            style = MaterialTheme.typography.caption2,
-                            color = MaterialTheme.colors.onSurfaceVariant,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp)
-                                    .semantics { contentDescription = spokenProgress },
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                item {
-                    WearFilledButton(
-                        label = stringResource(if (session.isPlaying) R.string.media_pause else R.string.media_play),
-                        onClick = { onOp(MediaControlOp(MediaOpKind.PLAY_PAUSE, sessionId = session.id)) },
-                    )
-                }
-                if (session.canSkipNext) {
-                    item {
-                        WearFilledButton(
-                            label = stringResource(R.string.media_next),
-                            onClick = { onOp(MediaControlOp(MediaOpKind.SKIP_NEXT, sessionId = session.id)) },
-                        )
-                    }
-                }
-                if (session.canSkipPrevious) {
-                    item {
-                        WearFilledButton(
-                            label = stringResource(R.string.media_previous),
-                            onClick = { onOp(MediaControlOp(MediaOpKind.SKIP_PREVIOUS, sessionId = session.id)) },
-                        )
-                    }
-                }
-                if (session.canSeek) {
-                    item {
-                        WearFilledButton(
-                            label = stringResource(R.string.media_fwd10),
-                            onClick = {
-                                onOp(MediaControlOp(MediaOpKind.SEEK_BY, sessionId = session.id, deltaMs = 10_000L))
-                            },
-                        )
-                    }
-                    item {
-                        WearFilledButton(
-                            label = stringResource(R.string.media_back10),
-                            onClick = {
-                                onOp(MediaControlOp(MediaOpKind.SEEK_BY, sessionId = session.id, deltaMs = -10_000L))
-                            },
-                        )
-                    }
-                }
-                if (state.maxVolume > 0) {
-                    item {
-                        val clampedVolume = state.volume.coerceIn(0, state.maxVolume)
-                        val spokenVolume = stringResource(R.string.media_volume_cd, clampedVolume, state.maxVolume)
-                        Text(
-                            stringResource(R.string.media_volume, clampedVolume, state.maxVolume),
-                            style = MaterialTheme.typography.caption1,
-                            color = MaterialTheme.colors.onSurfaceVariant,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp)
-                                    .semantics {
-                                        contentDescription = spokenVolume
-                                        liveRegion = LiveRegionMode.Polite
-                                    },
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                item {
-                    WearFilledButton(
-                        label = stringResource(R.string.media_vol_up),
-                        onClick = { onOp(MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = 1)) },
-                    )
-                }
-                item {
-                    WearFilledButton(
-                        label = stringResource(R.string.media_vol_down),
-                        onClick = { onOp(MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = -1)) },
-                    )
-                }
-                val otherSessions = state.sessions.filter { it.id != session.id }
-                if (otherSessions.isNotEmpty()) {
-                    item {
-                        ListHeader {
-                            Text(
-                                stringResource(R.string.media_other_players),
-                                modifier = Modifier.semantics { heading() },
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    items(otherSessions, key = { it.id }) { other ->
-                        val otherTitle =
-                            other.title
-                                .ifBlank { other.appLabel }
-                                .ifBlank { fallbackTitle }
-                        val otherApp = other.appLabel.takeIf { it.isNotBlank() && other.title.isNotBlank() }
-                        Chip(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                            onClick = { onOp(MediaControlOp(MediaOpKind.SELECT_SESSION, sessionId = other.id)) },
-                            label = {
-                                Text(
-                                    otherTitle,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            secondaryLabel =
-                                if (otherApp != null) {
-                                    {
-                                        Text(
-                                            otherApp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                        )
-                    }
-                }
+            MediaControlsVolumeArc(volume = state.volume, maxVolume = state.maxVolume)
+        }
+    }
+}
+
+@Composable
+private fun EmptyNowPlayingContent(listenerGranted: Boolean) {
+    val fallbackTitle = stringResource(R.string.media_controls)
+    val body = stringResource(if (listenerGranted) R.string.media_nothing else R.string.media_grant_phone)
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IconMusicNote(
+            modifier = Modifier.size(EMPTY_ICON_SIZE).clearAndSetSemantics {},
+            tint = MaterialTheme.colors.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            fallbackTitle,
+            style = MaterialTheme.typography.title3,
+            modifier = Modifier.semantics { heading() },
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            body,
+            style = MaterialTheme.typography.caption1,
+            color = MaterialTheme.colors.onSurfaceVariant,
+            modifier =
+                Modifier
+                    .fillMaxWidth(EMPTY_BODY_WIDTH_FRACTION)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun NowPlayingHeaderBand(
+    session: MediaSessionSnapshot,
+    metrics: NowPlayingLayoutMetrics,
+) {
+    val fallbackTitle = stringResource(R.string.media_controls)
+    val primaryTitle =
+        session.title
+            .ifBlank { session.appLabel }
+            .ifBlank { fallbackTitle }
+    val subtitle =
+        listOfNotNull(
+            session.artist.takeIf { it.isNotBlank() },
+            session.appLabel.takeIf { it.isNotBlank() && session.title.isNotBlank() },
+        ).joinToString(" · ")
+
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(metrics.headerHeightDp.dp)
+                .padding(top = metrics.topPaddingDp.dp, bottom = metrics.headerBottomPaddingDp.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(metrics.titleWidthFraction),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconMusicNote(
+                    modifier = Modifier.size(TITLE_ICON_SIZE).clearAndSetSemantics {},
+                    tint = MaterialTheme.colors.primary,
+                )
+                Spacer(Modifier.width(TITLE_ICON_GAP))
+                Text(
+                    primaryTitle,
+                    style = MaterialTheme.typography.title3,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.basicMarquee().semantics { heading() },
+                )
+            }
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.caption1,
+                    color = MaterialTheme.colors.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(metrics.subtitleWidthFraction),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-        PositionIndicator(scalingLazyListState = listState)
     }
 }

@@ -50,8 +50,15 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   `@mipmap/ic_launcher_media_controls`, plus the `MEDIA_CONTROLS`
   entry, never the conduit status activity) renders phone sessions bridged by
   `service/MediaControlsBridge` over conduit appId `mediacontrols`
-  (shared types in `:library:wearlink` `mediacontrols/`) and sends
-  transport/seek/volume ops back; rotary crown adjusts volume.
+  (shared types in `:library:wearlink` `mediacontrols/`) in a single-screen
+  non-scrolling three-band Now Playing layout (`ui/MediaControlsContent`,
+  `ui/MediaControlsTransportRow`, `ui/MediaControlsBottomRow`,
+  `ui/MediaControlsVolumeArc`, `ui/MediaControlsMoreContent`, sized by
+  `domain/NowPlayingLayoutMetrics`): top title/artist header clearing
+  `TimeText`, middle previous / play-pause (with circular progress ring) /
+  next transport band, bottom volume and optional overflow/player-switcher
+  band, and a right-edge curved volume arc. It sends transport/seek/volume
+  ops back; rotary crown adjusts volume.
   `platform/MediaControlsNotifier` posts the ongoing, tappable
   notification while a session exists (content intent to
   `MediaControlsActivity`, play/pause + next actions via

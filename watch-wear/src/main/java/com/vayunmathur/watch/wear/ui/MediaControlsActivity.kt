@@ -31,8 +31,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.Vignette
-import androidx.wear.compose.material.VignettePosition
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlOp
 import com.vayunmathur.library.wearlink.mediacontrols.MediaOpKind
@@ -70,7 +68,6 @@ class MediaControlsActivity : ComponentActivity() {
             MaterialTheme {
                 Scaffold(
                     timeText = { TimeText() },
-                    vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
                 ) {
                     val state by MediaControlsBridge.state.collectAsState()
                     val focusRequester = remember { FocusRequester() }

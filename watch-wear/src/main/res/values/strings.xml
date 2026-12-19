@@ -78,6 +78,11 @@
     <string name="media_progress_cd">Playback position <xliff:g id="elapsed" example="01:15">%1$s</xliff:g> of <xliff:g id="duration" example="03:40">%2$s</xliff:g></string>
     <!-- Section/button label in media screen for other media sessions. Players: media player apps/sessions, not people. -->
     <string name="media_other_players">Other players</string>
+    <!-- Button label/heading in media screen opening secondary seek and player controls. More: additional controls. -->
+    <string name="media_more">More controls</string>
+    <!-- Spoken content description for the close action on the media secondary controls overlay. Close: dismiss overlay. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="media_close">Close</string>
     <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Analog: hands dial, not an analog signal. -->
     <string name="face_analog">Watch Analog</string>
     <!-- Face name in WatchFaceSpec, manifest service label and face list. Watch: timepiece noun. Pilot: aviation-style dial, not a person who flies. -->

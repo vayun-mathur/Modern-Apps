@@ -10,12 +10,12 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Watch (wear) comprehensive e2e: conduit status and the face catalogue,
@@ -40,7 +40,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class WatchWearFacesE2eTest {
-
     @Test
     fun launch_showsConduitStatusWithFacesEntry() {
         val device = launchWearMain(faces = false)
@@ -118,8 +117,7 @@ class WatchWearFacesE2eTest {
         }
     }
 
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
+    private fun packageName(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
 
     private fun launchWearMain(faces: Boolean): UiDevice {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -130,11 +128,12 @@ class WatchWearFacesE2eTest {
             targetContext.packageManager,
             targetContext.packageName,
         )
-        val intent = Intent(Intent.ACTION_MAIN).apply {
-            component = ComponentName(targetContext.packageName, MAIN_ACTIVITY_CLASS)
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (faces) putExtra(EXTRA_SHOW_FACES, true)
-        }
+        val intent =
+            Intent(Intent.ACTION_MAIN).apply {
+                component = ComponentName(targetContext.packageName, MAIN_ACTIVITY_CLASS)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (faces) putExtra(EXTRA_SHOW_FACES, true)
+            }
         targetContext.startActivity(intent)
         assertNotNull(
             "wear main screen never appeared; the app may have crashed on launch",
@@ -143,7 +142,10 @@ class WatchWearFacesE2eTest {
         return device
     }
 
-    private fun pollUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+    private fun pollUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
         while (System.nanoTime() < deadline) {
             if (condition()) return true
@@ -152,7 +154,10 @@ class WatchWearFacesE2eTest {
         return condition()
     }
 
-    private fun scrollToObject(device: UiDevice, selector: androidx.test.uiautomator.BySelector): UiObject2? {
+    private fun scrollToObject(
+        device: UiDevice,
+        selector: androidx.test.uiautomator.BySelector,
+    ): UiObject2? {
         repeat(MAX_SCROLLS) {
             device.findObject(selector)?.let { return it }
             device.swipe(
@@ -172,11 +177,12 @@ class WatchWearFacesE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -206,12 +212,13 @@ class WatchWearFacesE2eTest {
         private const val PICKER_UNAVAILABLE = "System watch face picker unavailable"
 
         /** A few of the 34 bundled faces (res/values/strings.xml face_* labels). */
-        private val KNOWN_FACES = listOf(
-            "Watch Analog",
-            "Watch Pilot",
-            "Watch Concentric",
-            "Watch Digital Bold",
-            "Watch Modular",
-        )
+        private val KNOWN_FACES =
+            listOf(
+                "Watch Analog",
+                "Watch Pilot",
+                "Watch Concentric",
+                "Watch Digital Bold",
+                "Watch Modular",
+            )
     }
 }

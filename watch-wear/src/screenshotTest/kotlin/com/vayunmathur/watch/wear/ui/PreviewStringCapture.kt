@@ -27,13 +27,14 @@ internal fun PreviewStringCapture(content: @Composable () -> Unit) {
     }
     val previewName = remember { findPreviewMethodName() }
     val view = LocalView.current
-    val dump = remember(captureDir, previewName, view) {
-        {
-            if (previewName != null) {
-                dumpSemantics(File(captureDir), previewName, view)
+    val dump =
+        remember(captureDir, previewName, view) {
+            {
+                if (previewName != null) {
+                    dumpSemantics(File(captureDir), previewName, view)
+                }
             }
         }
-    }
     Box(modifier = Modifier.onGloballyPositioned { dump() }) { content() }
     SideEffect { dump() }
 }
@@ -45,7 +46,11 @@ private fun findPreviewMethodName(): String? {
     return null
 }
 
-private fun dumpSemantics(dir: File, previewName: String, view: View) {
+private fun dumpSemantics(
+    dir: File,
+    previewName: String,
+    view: View,
+) {
     val root = (view as? RootForTest)?.semanticsOwner?.unmergedRootSemanticsNode ?: return
     val loc = IntArray(2)
     view.getLocationInWindow(loc)
@@ -79,7 +84,15 @@ private fun dumpSemantics(dir: File, previewName: String, view: View) {
     if (!out.exists() || payload.length >= out.length()) out.writeText(payload)
 }
 
-private fun append(lines: MutableList<String>, kind: String, x: Int, y: Int, w: Int, h: Int, raw: String) {
+private fun append(
+    lines: MutableList<String>,
+    kind: String,
+    x: Int,
+    y: Int,
+    w: Int,
+    h: Int,
+    raw: String,
+) {
     val clean = WHITESPACE_RUN.replace(raw, " ").trim()
     if (clean.isNotEmpty()) lines.add("$kind\t$x\t$y\t$w\t$h\t$clean")
 }
