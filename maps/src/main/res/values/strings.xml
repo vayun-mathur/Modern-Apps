@@ -1,5 +1,8 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Used in AndroidManifest launcher label: app name 'Maps' (noun, product name). -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label -->
+    <string name="app_name">Maps</string>
+    <!-- Used in NavigationTts spoken guidance: announces next maneuver after a distance; {distance}=distance, {instruction}=instruction. -->
     <!-- STRING CATEGORY: tts -->
     <string name="tts_in_distance">In <xliff:g id="distance" example="1 kilometer">%1$s</xliff:g>, <xliff:g id="instruction" example="Turn left onto Main St">%2$s</xliff:g></string>
     <!-- Used in NavigationTts spoken guidance (plurals): maneuver in {meters} metres; {instruction}=instruction. -->
