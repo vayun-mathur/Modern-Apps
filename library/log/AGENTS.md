@@ -23,7 +23,7 @@
 - com/vayunmathur/library/log/BreadcrumbBuffer.kt — bounded in-memory ring of UI/lifecycle breadcrumbs plus live route back stack (class names only), updated by `MainNavigation`, `AppMessages`, and `WearShellActivity`
 - com/vayunmathur/library/log/RageshakeContributors.kt — SPI registry allowing apps and libraries to contribute PII-free diagnostic sections to `rageshake.zip` (`extras/`) and tracking process uptime
 - com/vayunmathur/library/log/CrashCapture.kt — default uncaught-exception handler: persists last 3 crashes to `filesDir/crashes/last_crash.txt` (rotation, never throws), then chains to the previous handler
-- com/vayunmathur/library/log/MaInitProvider.kt — dev-gate init + `CrashCapture.install` via manifest merger
+- com/vayunmathur/library/log/MaInitProvider.kt — dev-gate init + `CrashCapture.install` via manifest merger (`AndroidManifest.xml` also sets `android:memtagMode="async"` on `<application>` for all apps)
 
 ## Verify (this module only)
 ```

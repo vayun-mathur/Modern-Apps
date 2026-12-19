@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Merged into every app: auto-wires Log.init without a per-app Application subclass. -->
-    <application>
+    <!-- Merged into every app: auto-wires Log.init without a per-app Application subclass
+         and opts every app into ARM MTE (async = asymmetric mode on FEAT_MTE3 hardware
+         such as Pixel 8+, async fallback on MTE2). -->
+    <application android:memtagMode="async">
         <provider
             android:name=".MaInitProvider"
             android:authorities="${applicationId}.mainit"
