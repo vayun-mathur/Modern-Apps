@@ -74,7 +74,11 @@ class PreviewFrameProcessor(private val encoder: PreviewJpegEncoder) {
     fun process(argb: IntArray, srcWidth: Int, srcHeight: Int): EncodedPreview? {
         if (srcWidth <= 0 || srcHeight <= 0 || argb.size < srcWidth * srcHeight) return null
         val (width, height) = previewDimensions(srcWidth, srcHeight)
-        val pixels = downscaleArgb(argb, srcWidth, srcHeight, width, height)
+        val pixels = if (width == srcWidth && height == srcHeight && argb.size == width * height) {
+            argb
+        } else {
+            downscaleArgb(argb, srcWidth, srcHeight, width, height)
+        }
         val quality = nextQuality
         val jpeg = encoder.encode(pixels, width, height, quality)
         nextQuality = when {

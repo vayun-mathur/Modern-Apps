@@ -1,7 +1,5 @@
 package com.vayunmathur.camera.domain
 
-import kotlin.math.roundToInt
-
 /**
  * Pure YUV_420_888 -> ARGB conversion: the sensor-oriented pixel math a
  * Camera2 analysis frame needs to feed a `Bitmap` consumer
@@ -106,20 +104,28 @@ object Yuv420ToArgb {
         val vRowStride = vPlane.rowStride
         val vPixelStride = vPlane.pixelStride
 
+        val yColOffsets = IntArray(dstWidth) { dstX ->
+            ((dstX.toLong() * srcWidth / dstWidth).toInt()) * yPixelStride
+        }
+        val uColOffsets = IntArray(dstWidth) { dstX ->
+            (((dstX.toLong() * srcWidth / dstWidth).toInt()) ushr 1) * uPixelStride
+        }
+        val vColOffsets = IntArray(dstWidth) { dstX ->
+            (((dstX.toLong() * srcWidth / dstWidth).toInt()) ushr 1) * vPixelStride
+        }
+
         val out = IntArray(dstWidth * dstHeight)
         var offset = 0
         for (dstY in 0 until dstHeight) {
             val srcY = (dstY.toLong() * srcHeight / dstHeight).toInt()
             val yRowOffset = srcY * yRowStride
-            val chromaRow = srcY / 2
+            val chromaRow = srcY ushr 1
             val uRowOffset = chromaRow * uRowStride
             val vRowOffset = chromaRow * vRowStride
             for (dstX in 0 until dstWidth) {
-                val srcX = (dstX.toLong() * srcWidth / dstWidth).toInt()
-                val chromaCol = srcX / 2
-                val y = yBuf.get(yRowOffset + srcX * yPixelStride).toInt() and 0xFF
-                val u = uBuf.get(uRowOffset + chromaCol * uPixelStride).toInt() and 0xFF
-                val v = vBuf.get(vRowOffset + chromaCol * vPixelStride).toInt() and 0xFF
+                val y = yBuf.get(yRowOffset + yColOffsets[dstX]).toInt() and 0xFF
+                val u = uBuf.get(uRowOffset + uColOffsets[dstX]).toInt() and 0xFF
+                val v = vBuf.get(vRowOffset + vColOffsets[dstX]).toInt() and 0xFF
                 out[offset++] = argb(y, u, v)
             }
         }
@@ -134,12 +140,13 @@ object Yuv420ToArgb {
     }
 
     private fun argb(y: Int, u: Int, v: Int): Int {
-        val yScaled = 1.164f * (y - 16)
-        val uCentred = u - 128
-        val vCentred = v - 128
-        val r = (yScaled + 1.596f * vCentred).roundToInt().coerceIn(0, 255)
-        val g = (yScaled - 0.813f * vCentred - 0.391f * uCentred).roundToInt().coerceIn(0, 255)
-        val b = (yScaled + 2.018f * uCentred).roundToInt().coerceIn(0, 255)
+        val c = y - 16
+        val d = u - 128
+        val e = v - 128
+        val y298 = 298 * c + 128
+        val r = ((y298 + 409 * e) shr 8).coerceIn(0, 255)
+        val g = ((y298 - 100 * d - 208 * e) shr 8).coerceIn(0, 255)
+        val b = ((y298 + 516 * d) shr 8).coerceIn(0, 255)
         return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
     }
 }

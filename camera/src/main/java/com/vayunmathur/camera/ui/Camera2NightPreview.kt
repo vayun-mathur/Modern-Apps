@@ -119,7 +119,7 @@ internal fun Camera2NightPreview(
     )
 }
 
-private const val WEAR_NIGHT_PREVIEW_POLL_MS = 200L
+private const val WEAR_NIGHT_PREVIEW_POLL_MS = 50L
 
 /**
  * Executor + bridge + extension session for one resolved Camera2 id; built

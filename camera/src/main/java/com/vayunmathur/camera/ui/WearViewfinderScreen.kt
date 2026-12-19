@@ -12,8 +12,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -58,8 +59,8 @@ fun WearViewfinderScreen(store: WearCameraStore) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val connected by store.linkConnected.collectAsState()
     val state by store.state.collectAsState()
-    val previewJpeg by store.previewJpeg.collectAsState()
     val rotation by store.previewRotation.collectAsState()
+    var decoded by remember(store) { mutableStateOf<Bitmap?>(null) }
 
     // Keep the watch display awake while framing a live viewfinder.
     DisposableEffect(view) {
@@ -81,14 +82,19 @@ fun WearViewfinderScreen(store: WearCameraStore) {
         }
     }
 
-    // Decode incoming JPEG frames off the main thread; clear immediately when null.
-    val decoded by produceState<Bitmap?>(initialValue = null, key1 = previewJpeg) {
-        val bytes = previewJpeg
-        if (bytes == null) {
-            value = null
-        } else {
-            value = withContext(Dispatchers.Default) {
-                runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
+    // Decode latest JPEG frame off the main thread in RGB_565 (half the memory
+    // and GPU upload bandwidth of ARGB_8888, one recomposition per frame).
+    LaunchedEffect(store) {
+        val decodeOptions = BitmapFactory.Options().apply {
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+        store.previewJpeg.collect { bytes ->
+            decoded = if (bytes == null) {
+                null
+            } else {
+                withContext(Dispatchers.Default) {
+                    runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptions) }.getOrNull()
+                }
             }
         }
     }

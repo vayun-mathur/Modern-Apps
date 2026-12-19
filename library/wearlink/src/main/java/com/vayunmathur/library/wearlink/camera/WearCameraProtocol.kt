@@ -49,20 +49,20 @@ object WearCameraProtocol {
     const val PREVIEW_FRAME_PATH = "/camera/preview-frame"
 
     /** Widest preview/thumbnail frame the watch is ever sent, in pixels. */
-    const val PREVIEW_MAX_WIDTH = 320
+    const val PREVIEW_MAX_WIDTH = 240
 
     /** Nominal preview rate; the phone adapts inside [MIN_FPS]..[MAX_FPS]. */
-    const val PREVIEW_NOMINAL_FPS = 5
-    const val PREVIEW_MIN_FPS = 2
-    const val PREVIEW_MAX_FPS = 8
+    const val PREVIEW_NOMINAL_FPS = 20
+    const val PREVIEW_MIN_FPS = 5
+    const val PREVIEW_MAX_FPS = 30
 
     /** JPEG quality bounds for the adaptive preview/thumbnail encoder. */
-    const val PREVIEW_JPEG_QUALITY = 60
-    const val PREVIEW_MIN_JPEG_QUALITY = 40
-    const val PREVIEW_MAX_JPEG_QUALITY = 75
+    const val PREVIEW_JPEG_QUALITY = 50
+    const val PREVIEW_MIN_JPEG_QUALITY = 35
+    const val PREVIEW_MAX_JPEG_QUALITY = 65
 
     /** Encoded preview frames larger than this lower the next quality step. */
-    const val PREVIEW_LARGE_FRAME_BYTES = 24_000
+    const val PREVIEW_LARGE_FRAME_BYTES = 10_000
 
     /**
      * Modes the watch may switch to remotely. PANORAMA/PHOTOSPHERE are

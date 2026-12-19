@@ -36,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -233,15 +234,27 @@ class AndroidPhoneCameraLauncher(private val context: Context) : PhoneCameraLaun
     }
 }
 
-/** Android JPEG encoder behind the pure pipeline seam (Bitmap.compress). */
+/** Android JPEG encoder behind the pure pipeline seam (Bitmap.compress with buffer reuse). */
 private object BitmapPreviewEncoder : PreviewJpegEncoder {
-    override fun encode(argb: IntArray, width: Int, height: Int, quality: Int): ByteArray {
-        val bitmap = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888)
-        val out = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
-        bitmap.recycle()
-        return out.toByteArray()
-    }
+    private val lock = Any()
+    private var reusableBitmap: Bitmap? = null
+    private val reusableOut = ByteArrayOutputStream(16 * 1024)
+
+    override fun encode(argb: IntArray, width: Int, height: Int, quality: Int): ByteArray =
+        synchronized(lock) {
+            val current = reusableBitmap
+            val bitmap =
+                if (current != null && !current.isRecycled && current.width == width && current.height == height) {
+                    current
+                } else {
+                    current?.let { if (!it.isRecycled) it.recycle() }
+                    Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { reusableBitmap = it }
+                }
+            bitmap.setPixels(argb, 0, width, 0, 0, width, height)
+            reusableOut.reset()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, reusableOut)
+            reusableOut.toByteArray()
+        }
 }
 
 /** One raw analysis frame waiting for the preview pump (sensor-oriented ARGB). */
@@ -284,7 +297,6 @@ class WearCameraSync private constructor(context: Context) {
     companion object {
         private const val TAG = "WearCameraSync"
         private const val STATE_PUBLISH_INTERVAL_MS = 250L
-        private const val PREVIEW_POLL_MS = 20L
         private const val NANOS_PER_MS = 1_000_000L
         private const val SYNC_CONNECT_SETTLE_MS = 500L
 
@@ -402,6 +414,7 @@ class WearCameraSync private constructor(context: Context) {
     @Volatile
     private var previewWanted = false
     private val previewSlot = LatestOnlySlot<RawPreviewFrame>()
+    private val previewSignal = Channel<Unit>(Channel.CONFLATED)
     private val previewRate = AdaptivePreviewRate()
     private val previewProcessor = PreviewFrameProcessor(BitmapPreviewEncoder)
     private var previewJob: Job? = null
@@ -605,8 +618,10 @@ class WearCameraSync private constructor(context: Context) {
                         dstWidth,
                         dstHeight,
                     )
-                    if (argb != null) {
+                    if (argb != null &&
                         previewSlot.offer(RawPreviewFrame(argb, dstWidth, dstHeight, frame.rotationDegrees))
+                    ) {
+                        previewSignal.trySend(Unit)
                     }
                 }
             }
@@ -618,7 +633,9 @@ class WearCameraSync private constructor(context: Context) {
                         if (width > 0 && height > 0) {
                             val argb = IntArray(width * height)
                             bitmap.getPixels(argb, 0, width, 0, 0, width, height)
-                            previewSlot.offer(RawPreviewFrame(argb, width, height, rotationDegrees))
+                            if (previewSlot.offer(RawPreviewFrame(argb, width, height, rotationDegrees))) {
+                                previewSignal.trySend(Unit)
+                            }
                         }
                     }
                 } finally {
@@ -655,7 +672,7 @@ class WearCameraSync private constructor(context: Context) {
         while (previewWanted) {
             val raw = previewSlot.take()
             if (raw == null) {
-                delay(PREVIEW_POLL_MS)
+                previewSignal.receive()
                 continue
             }
             val startedAt = System.nanoTime()
@@ -673,7 +690,10 @@ class WearCameraSync private constructor(context: Context) {
                 rotationDegrees = raw.rotationDegrees,
                 jpeg = encoded.jpeg,
             )
-            val sent = node.sendMessage(WearCameraProtocol.PREVIEW_FRAME_PATH, body)
+            // requireAck = true keeps at most one preview frame in flight on the RFCOMM
+            // socket while ConduitOutboundQueue coalesces newer frames to the single
+            // latest one, eliminating Bluetooth kernel TX bufferbloat.
+            val sent = node.sendMessage(WearCameraProtocol.PREVIEW_FRAME_PATH, body, requireAck = true)
             val durationMs = (System.nanoTime() - startedAt) / NANOS_PER_MS
             if (sent) previewRate.onFrameSent(durationMs) else previewRate.onSendFailed()
             val waitMs = (previewRate.intervalMillis - durationMs).coerceAtLeast(0L)

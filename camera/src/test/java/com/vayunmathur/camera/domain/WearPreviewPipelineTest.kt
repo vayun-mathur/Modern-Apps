@@ -24,10 +24,10 @@ class WearPreviewPipelineTest {
 
     @Test
     fun dimensionsCapWidthAndNeverUpscale() {
-        assertEquals(320 to 240, previewDimensions(1280, 960))
-        assertEquals(320 to 180, previewDimensions(640, 360))
-        assertEquals(320 to 320, previewDimensions(480, 480))
-        assertEquals(240 to 180, previewDimensions(240, 180))
+        assertEquals(240 to 180, previewDimensions(1280, 960))
+        assertEquals(240 to 135, previewDimensions(640, 360))
+        assertEquals(240 to 240, previewDimensions(480, 480))
+        assertEquals(160 to 120, previewDimensions(160, 120))
         assertEquals(1 to 1, previewDimensions(0, 0))
     }
 
@@ -37,10 +37,10 @@ class WearPreviewPipelineTest {
         val processor = PreviewFrameProcessor(encoder)
         val argb = IntArray(1280 * 960) { it }
         val encoded = processor.process(argb, 1280, 960)!!
-        assertEquals(320, encoded.width)
-        assertEquals(240, encoded.height)
+        assertEquals(240, encoded.width)
+        assertEquals(180, encoded.height)
         // Exactly one encode, at watch size — never a full-size encode first.
-        assertEquals(listOf(Triple(320, 240, WearCameraProtocol.PREVIEW_JPEG_QUALITY)), encoder.calls)
+        assertEquals(listOf(Triple(240, 180, WearCameraProtocol.PREVIEW_JPEG_QUALITY)), encoder.calls)
         assertNull(processor.process(IntArray(3), 1280, 960))
         assertNull(processor.process(argb, 0, 960))
     }
@@ -56,16 +56,16 @@ class WearPreviewPipelineTest {
     @Test
     fun qualityAdaptsDownOnLargeFramesAndUpOnSmall() {
         val large = PreviewFrameProcessor(RecordingEncoder(jpegSize = WearCameraProtocol.PREVIEW_LARGE_FRAME_BYTES + 1))
-        val argb = IntArray(320 * 240)
-        large.process(argb, 320, 240)
+        val argb = IntArray(240 * 180)
+        large.process(argb, 240, 180)
         assertEquals(WearCameraProtocol.PREVIEW_JPEG_QUALITY - 5, large.nextQuality)
 
         val small = PreviewFrameProcessor(RecordingEncoder(jpegSize = 100))
-        small.process(argb, 320, 240)
+        small.process(argb, 240, 180)
         assertEquals(WearCameraProtocol.PREVIEW_JPEG_QUALITY + 5, small.nextQuality)
 
         // Floor holds under repeated large frames.
-        repeat(20) { large.process(argb, 320, 240) }
+        repeat(20) { large.process(argb, 240, 180) }
         assertEquals(WearCameraProtocol.PREVIEW_MIN_JPEG_QUALITY, large.nextQuality)
     }
 
@@ -87,20 +87,20 @@ class WearPreviewPipelineTest {
     fun adaptiveRateBacksOffWhenSendExceedsIntervalAndRecovers() {
         val rate = AdaptivePreviewRate()
         assertEquals(WearCameraProtocol.PREVIEW_NOMINAL_FPS, rate.fps)
-        // A send slower than the 200 ms interval at 5 fps steps down.
-        rate.onFrameSent(durationMillis = 250L)
-        assertEquals(4, rate.fps)
+        // A send slower than the nominal interval steps down.
+        rate.onFrameSent(durationMillis = rate.intervalMillis + 50L)
+        assertEquals(WearCameraProtocol.PREVIEW_NOMINAL_FPS - 1, rate.fps)
         rate.onSendFailed()
-        assertEquals(3, rate.fps)
+        assertEquals(WearCameraProtocol.PREVIEW_NOMINAL_FPS - 2, rate.fps)
         // Sustained fast sends (under half the interval) recover one step
         // per streak of four, capped at the max.
-        repeat(4) { rate.onFrameSent(durationMillis = 10L) }
-        assertEquals(4, rate.fps)
-        repeat(40) { rate.onFrameSent(durationMillis = 10L) }
+        repeat(4) { rate.onFrameSent(durationMillis = 1L) }
+        assertEquals(WearCameraProtocol.PREVIEW_NOMINAL_FPS - 1, rate.fps)
+        repeat(80) { rate.onFrameSent(durationMillis = 1L) }
         assertEquals(WearCameraProtocol.PREVIEW_MAX_FPS, rate.fps)
         // Floor holds.
-        repeat(20) { rate.onSendFailed() }
+        repeat(40) { rate.onSendFailed() }
         assertEquals(WearCameraProtocol.PREVIEW_MIN_FPS, rate.fps)
-        assertEquals(500L, rate.intervalMillis)
+        assertEquals(1_000L / WearCameraProtocol.PREVIEW_MIN_FPS, rate.intervalMillis)
     }
 }

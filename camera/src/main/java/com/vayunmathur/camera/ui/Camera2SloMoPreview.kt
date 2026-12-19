@@ -100,4 +100,4 @@ internal fun Camera2SloMoPreview(
     )
 }
 
-private const val WEAR_SLOMO_PREVIEW_POLL_MS = 200L
+private const val WEAR_SLOMO_PREVIEW_POLL_MS = 50L
