@@ -88,7 +88,7 @@ class WearClockUiRegressionTest {
     }
 
     @Test
-    fun wearWorldClockScreenHandlesDuplicateCityNamesWithoutCrashing() {
+    fun wearHomeScreenShowsWorldClocksAndHandlesDuplicateCityNamesWithoutCrashing() {
         val store = WearClockStore.get(ctx)
         store.setSnapshot(
             WearClockSnapshot(
@@ -102,10 +102,15 @@ class WearClockUiRegressionTest {
         )
         rule.setContent {
             MaterialTheme {
-                WearWorldClockScreen(store = store)
+                WearHomeScreen(store = store)
             }
         }
+        rule.onNodeWithText(ctx.getString(R.string.wear_world_clock)).assertExists()
         assertEquals(2, rule.onAllNodesWithText("Portland").fetchSemanticsNodes().size)
+        // Clock is standalone: no cross-app navigation chips to Alarms, Timers, or Stopwatch.
+        assertEquals(0, rule.onAllNodesWithText(ctx.getString(R.string.wear_alarms)).fetchSemanticsNodes().size)
+        assertEquals(0, rule.onAllNodesWithText(ctx.getString(R.string.wear_timers)).fetchSemanticsNodes().size)
+        assertEquals(0, rule.onAllNodesWithText(ctx.getString(R.string.wear_stopwatch)).fetchSemanticsNodes().size)
     }
 
     @Test

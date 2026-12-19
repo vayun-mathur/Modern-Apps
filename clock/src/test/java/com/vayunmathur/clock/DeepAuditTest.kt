@@ -159,7 +159,7 @@ class DeepAuditTest {
         rule.onNodeWithText("Run").assertExists()
         rule.onNodeWithText("Standup").assertExists()
         rule.onNodeWithText("Wind down").assertExists()
-        rule.onNodeWithContentDescription("Toggle alarm Run, 06:30").assertExists()
+        rule.onNodeWithContentDescription(ctx.getString(R.string.cd_toggle_alarm, "Run, 06:30")).assertExists()
     }
 
     @Test

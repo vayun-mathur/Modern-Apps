@@ -33,4 +33,5 @@
     <string name="wear_ringing_timer">Timer finished</string>
     <string name="wear_snooze">Snooze %1$d min</string>
     <string name="wear_dismiss">Dismiss</string>
+    <string name="wear_open_on_phone">Open on phone</string>
 </resources>

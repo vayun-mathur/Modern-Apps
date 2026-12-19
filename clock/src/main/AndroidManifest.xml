@@ -138,15 +138,35 @@
             android:foregroundServiceType="mediaPlayback"
             android:directBootAware="true"
             android:exported="false" />
-        <!-- Watch experience: entered only via MainActivity's watch routing
-             (no launcher filter of its own), plus its ringing surface and
-             watch-local alarm/timer receivers. All are inert on a phone:
-             WearBootReceiver gates on the watch feature, and the rest are
-             reached only from watch-armed schedules. -->
+        <!-- Watch experience: four standalone activities (Clock, Alarm, Timer,
+             Stopwatch), plus the ringing surface and watch-local alarm/timer
+             receivers. On phone builds these activities are non-exported and
+             never appear in the launcher; the watch form-factor overlay
+             (src/watch/AndroidManifest.xml) promotes all four to separate
+             MAIN/LAUNCHER entries with distinct task affinities and icons. -->
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
-            android:taskAffinity=""
+            android:launchMode="singleTask"
+            android:taskAffinity="com.vayunmathur.clock.watch.clock"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+        <activity
+            android:name=".ui.WearAlarmActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.vayunmathur.clock.watch.alarm"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+        <activity
+            android:name=".ui.WearTimerActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.vayunmathur.clock.watch.timer"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+        <activity
+            android:name=".ui.WearStopwatchActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.vayunmathur.clock.watch.stopwatch"
             android:theme="@android:style/Theme.Material.NoActionBar" />
         <activity
             android:name=".ui.WearRingActivity"

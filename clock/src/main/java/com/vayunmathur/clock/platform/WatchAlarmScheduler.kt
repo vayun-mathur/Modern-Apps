@@ -10,7 +10,7 @@ import com.vayunmathur.clock.domain.ArmFailureRecord
 import com.vayunmathur.clock.domain.ArmedAlarmRecord
 import com.vayunmathur.clock.domain.ArmedSnoozeRecord
 import com.vayunmathur.clock.domain.DisplayOnlyReason
-import com.vayunmathur.clock.ui.WearMainActivity
+import com.vayunmathur.clock.ui.WearAlarmActivity
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.clock.WearClockAlarm
 import com.vayunmathur.library.wearlink.clock.WearClockSnapshot
@@ -96,7 +96,7 @@ object WatchAlarmScheduler {
                     PendingIntent.getActivity(
                         context,
                         alarmId.toInt(),
-                        Intent(context, WearMainActivity::class.java),
+                        Intent(context, WearAlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     )
                 manager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerMillis, show), pending)

@@ -32,7 +32,9 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
+import androidx.wear.compose.material.TimeText
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.WearClockStore
 import com.vayunmathur.clock.domain.WATCH_TIMER_PRESETS_MILLIS
@@ -52,12 +54,11 @@ internal val WEAR_DETAIL_LIST_CONTENT_PADDING =
     PaddingValues(top = 32.dp, bottom = 48.dp, start = 10.dp, end = 10.dp)
 
 /**
- * Watch-native timers, a detail route pushed over the pager from the
- * main clock page: presets start a real countdown on this watch, armed
- * with its AlarmManager — it rings here even with the phone absent. A
- * timer is only shown running after the scheduler accepted it. System
- * back in the shell pops back to the pager; timers keep running from
- * the persisted store either way.
+ * Standalone watch Timer root screen: presets start a real countdown on this
+ * watch, armed with its AlarmManager — it rings here even with the phone
+ * absent. A timer is only shown running after the scheduler accepted it.
+ * Back exits the Timer app cleanly while timers keep running from the
+ * persisted store.
  */
 @Composable
 fun WearTimersScreen(
@@ -87,122 +88,124 @@ fun WearTimersScreen(
     }
 
     val listState = rememberTransformingLazyColumnState()
-    TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
-        item(key = "header-timers") {
-            Text(
-                stringResource(R.string.wear_timers),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .semantics { heading() },
-            )
-        }
-        note?.let { text ->
-            item(key = "note-timers") {
+    Scaffold(timeText = { TimeText() }) {
+        TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
+            item(key = "header-timers") {
                 Text(
-                    text,
-                    style = MaterialTheme.typography.body2,
+                    stringResource(R.string.wear_timers),
+                    style = MaterialTheme.typography.title3,
                     textAlign = TextAlign.Center,
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
+                            .semantics { heading() },
                 )
             }
-        }
-        // Emit each timer's status Chip and its red Delete button as separate
-        // TransformingLazyColumn items — Wear Compose 1.7 discards sibling
-        // Placeables within a single item slot.
-        persisted.timers.forEach { timer ->
-            val remainingMillis = watchTimerRemainingMillis(timer, nowMillis, elapsedNow)
-            val isFinished = timer.finished || remainingMillis <= 0L
-            item(key = "timer-${timer.id}") {
-                WearTimerStatusChip(
-                    timer = timer,
-                    remainingMillis = remainingMillis,
-                    isFinished = isFinished,
-                    onPause = {
-                        WatchTimerScheduler.cancel(context, timer.id)
-                        store.upsertTimer(
-                            pauseWatchTimer(
-                                timer,
-                                System.currentTimeMillis(),
-                                SystemClock.elapsedRealtime(),
-                            ),
-                        )
-                    },
-                    onResumeOrRestart = {
-                        val started =
-                            resumeOrRestartWatchTimer(
-                                timer,
+            note?.let { text ->
+                item(key = "note-timers") {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.body2,
+                        textAlign = TextAlign.Center,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+            }
+            // Emit each timer's status Chip and its red Delete button as separate
+            // TransformingLazyColumn items — Wear Compose 1.7 discards sibling
+            // Placeables within a single item slot.
+            persisted.timers.forEach { timer ->
+                val remainingMillis = watchTimerRemainingMillis(timer, nowMillis, elapsedNow)
+                val isFinished = timer.finished || remainingMillis <= 0L
+                item(key = "timer-${timer.id}") {
+                    WearTimerStatusChip(
+                        timer = timer,
+                        remainingMillis = remainingMillis,
+                        isFinished = isFinished,
+                        onPause = {
+                            WatchTimerScheduler.cancel(context, timer.id)
+                            store.upsertTimer(
+                                pauseWatchTimer(
+                                    timer,
+                                    System.currentTimeMillis(),
+                                    SystemClock.elapsedRealtime(),
+                                ),
+                            )
+                        },
+                        onResumeOrRestart = {
+                            val started =
+                                resumeOrRestartWatchTimer(
+                                    timer,
+                                    System.currentTimeMillis(),
+                                    SystemClock.elapsedRealtime(),
+                                )
+                            if (WatchTimerScheduler.schedule(context, started)) {
+                                store.upsertTimer(started)
+                                note = null
+                            } else {
+                                note = scheduleFailedText
+                            }
+                        },
+                    )
+                }
+                item(key = "timer-del-${timer.id}") {
+                    WearDeleteButton(
+                        label = stringResource(R.string.wear_delete),
+                        onClick = {
+                            WatchTimerScheduler.cancel(context, timer.id)
+                            store.removeTimer(timer.id)
+                        },
+                        icon = { IconDelete(tint = LocalContentColor.current) },
+                    )
+                }
+            }
+            item(key = "header-presets") {
+                Text(
+                    stringResource(R.string.wear_timer_presets),
+                    style = MaterialTheme.typography.caption1,
+                    textAlign = TextAlign.Center,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                            .semantics { heading() },
+                )
+            }
+            items(WATCH_TIMER_PRESETS_MILLIS, key = { "preset-$it" }) { preset ->
+                Chip(
+                    onClick = {
+                        val maxExistingId =
+                            store.state.value.timers
+                                .maxOfOrNull { it.id } ?: 0L
+                        val id = maxOf(System.nanoTime() / 1_000_000L, maxExistingId + 1L)
+                        val timer =
+                            startWatchTimer(
+                                WatchTimer(
+                                    id = id,
+                                    label = formatWatchDuration(preset),
+                                    totalMillis = preset,
+                                    remainingMillis = preset,
+                                ),
                                 System.currentTimeMillis(),
                                 SystemClock.elapsedRealtime(),
                             )
-                        if (WatchTimerScheduler.schedule(context, started)) {
-                            store.upsertTimer(started)
+                        if (WatchTimerScheduler.schedule(context, timer)) {
+                            store.upsertTimer(timer)
                             note = null
                         } else {
                             note = scheduleFailedText
                         }
                     },
+                    label = { Text(formatWatchDuration(preset), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    colors = ChipDefaults.secondaryChipColors(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
             }
-            item(key = "timer-del-${timer.id}") {
-                WearDeleteButton(
-                    label = stringResource(R.string.wear_delete),
-                    onClick = {
-                        WatchTimerScheduler.cancel(context, timer.id)
-                        store.removeTimer(timer.id)
-                    },
-                    icon = { IconDelete(tint = LocalContentColor.current) },
-                )
-            }
-        }
-        item(key = "header-presets") {
-            Text(
-                stringResource(R.string.wear_timer_presets),
-                style = MaterialTheme.typography.caption1,
-                textAlign = TextAlign.Center,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                        .semantics { heading() },
-            )
-        }
-        items(WATCH_TIMER_PRESETS_MILLIS, key = { "preset-$it" }) { preset ->
-            Chip(
-                onClick = {
-                    val maxExistingId =
-                        store.state.value.timers
-                            .maxOfOrNull { it.id } ?: 0L
-                    val id = maxOf(System.nanoTime() / 1_000_000L, maxExistingId + 1L)
-                    val timer =
-                        startWatchTimer(
-                            WatchTimer(
-                                id = id,
-                                label = formatWatchDuration(preset),
-                                totalMillis = preset,
-                                remainingMillis = preset,
-                            ),
-                            System.currentTimeMillis(),
-                            SystemClock.elapsedRealtime(),
-                        )
-                    if (WatchTimerScheduler.schedule(context, timer)) {
-                        store.upsertTimer(timer)
-                        note = null
-                    } else {
-                        note = scheduleFailedText
-                    }
-                },
-                label = { Text(formatWatchDuration(preset), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
         }
     }
 }

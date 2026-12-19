@@ -27,7 +27,9 @@ import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
+import androidx.wear.compose.material.TimeText
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.WearClockStore
 import com.vayunmathur.clock.domain.WatchStopwatch
@@ -38,10 +40,9 @@ import com.vayunmathur.clock.domain.watchStopwatchElapsedMillis
 import kotlinx.coroutines.delay
 
 /**
- * Watch-native stopwatch, a detail route pushed over the pager from
- * the main clock page: dual-base elapsed, laps, persisted across
- * process death. System back in the shell pops back to the pager;
- * the stopwatch keeps its persisted state either way.
+ * Standalone watch Stopwatch root screen: dual-base elapsed, laps, persisted
+ * across process death. Back exits the Stopwatch app cleanly while the
+ * stopwatch keeps its persisted state.
  */
 @Composable
 fun WearStopwatchScreen(
@@ -104,76 +105,84 @@ internal fun WearStopwatchContent(
     onReset: () -> Unit,
 ) {
     val listState = rememberTransformingLazyColumnState()
-    TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
-        item {
-            Text(
-                formatWatchStopwatch(elapsed),
-                style = MaterialTheme.typography.display2,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            )
-        }
-        item {
-            Chip(
-                onClick = onToggle,
-                label = {
-                    Text(
-                        stringResource(
-                            if (stopwatch.running) R.string.wear_pause else R.string.wear_start,
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                colors = ChipDefaults.primaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
-        if (stopwatch.running) {
+    Scaffold(timeText = { TimeText() }) {
+        TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
             item {
-                Chip(
-                    onClick = onLap,
-                    label = { Text(stringResource(R.string.wear_lap), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    colors = ChipDefaults.secondaryChipColors(),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                Text(
+                    formatWatchStopwatch(elapsed),
+                    style = MaterialTheme.typography.display2,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }
-        }
-        if (elapsed > 0 || stopwatch.lapsMillis.isNotEmpty()) {
             item {
                 Chip(
-                    onClick = onReset,
+                    onClick = onToggle,
                     label = {
                         Text(
-                            stringResource(R.string.wear_reset),
+                            stringResource(
+                                if (stopwatch.running) R.string.wear_pause else R.string.wear_start,
+                            ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
-                    colors = ChipDefaults.secondaryChipColors(),
+                    colors = ChipDefaults.primaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
             }
-        }
-        items(
-            stopwatch.lapsMillis.indices
-                .reversed()
-                .toList(),
-            key = { it },
-        ) { index ->
-            val lap = stopwatch.lapsMillis[index]
-            val formattedLap = formatWatchStopwatch(lap)
-            val lapDesc = stringResource(R.string.cd_wear_lap_row, index + 1, formattedLap)
-            Text(
-                formattedLap,
-                style = MaterialTheme.typography.body2,
-                textAlign = TextAlign.Center,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 2.dp)
-                        .semantics { contentDescription = lapDesc },
-            )
+            if (stopwatch.running) {
+                item {
+                    Chip(
+                        onClick = onLap,
+                        label = {
+                            Text(
+                                stringResource(R.string.wear_lap),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        colors = ChipDefaults.secondaryChipColors(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    )
+                }
+            }
+            if (elapsed > 0 || stopwatch.lapsMillis.isNotEmpty()) {
+                item {
+                    Chip(
+                        onClick = onReset,
+                        label = {
+                            Text(
+                                stringResource(R.string.wear_reset),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        colors = ChipDefaults.secondaryChipColors(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    )
+                }
+            }
+            items(
+                stopwatch.lapsMillis.indices
+                    .reversed()
+                    .toList(),
+                key = { it },
+            ) { index ->
+                val lap = stopwatch.lapsMillis[index]
+                val formattedLap = formatWatchStopwatch(lap)
+                val lapDesc = stringResource(R.string.cd_wear_lap_row, index + 1, formattedLap)
+                Text(
+                    formattedLap,
+                    style = MaterialTheme.typography.body2,
+                    textAlign = TextAlign.Center,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 2.dp)
+                            .semantics { contentDescription = lapDesc },
+                )
+            }
         }
     }
 }

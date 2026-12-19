@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <!-- Watch APK exposes four separate, disconnected launcher entries
+             (Clock, Alarm, Timer, Stopwatch). MainActivity stays exported for
+             system AlarmClock intents and Wear Tile taps, without a launcher
+             icon of its own. -->
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
+            android:exported="true"
+            android:theme="@style/Theme.General"
+            tools:node="replace">
+            <intent-filter>
+                <action android:name="android.intent.action.SHOW_ALARMS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SET_ALARM" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SET_TIMER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.WearMainActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:launchMode="singleTask"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:taskAffinity="com.vayunmathur.clock.watch.clock"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            tools:node="replace">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.WearAlarmActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_alarm"
+            android:label="@string/label_alarm"
+            android:launchMode="singleTask"
+            android:roundIcon="@mipmap/ic_launcher_alarm_round"
+            android:taskAffinity="com.vayunmathur.clock.watch.alarm"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            tools:node="replace">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.WearTimerActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_timer"
+            android:label="@string/label_timer"
+            android:launchMode="singleTask"
+            android:roundIcon="@mipmap/ic_launcher_timer_round"
+            android:taskAffinity="com.vayunmathur.clock.watch.timer"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            tools:node="replace">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.WearStopwatchActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_stopwatch"
+            android:label="@string/channel_stopwatch_name"
+            android:launchMode="singleTask"
+            android:roundIcon="@mipmap/ic_launcher_stopwatch_round"
+            android:taskAffinity="com.vayunmathur.clock.watch.stopwatch"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            tools:node="replace">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

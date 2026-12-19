@@ -5,7 +5,7 @@
 _Install: ./install clock (dev by default)._
 - Gradle: :clock / dir: clock/
 - Package roots present: ui, data, domain, platform, intents, service, widget, sync
-- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
+- Entry files: MainActivity.kt (phone launcher + system AlarmClock intent router), Route.kt, Navigation.kt, ui/WearMainActivity.kt (watch Clock), ui/WearAlarmActivity.kt (watch Alarm), ui/WearTimerActivity.kt (watch Timer), ui/WearStopwatchActivity.kt (watch Stopwatch)
 - Deps: :library:widgets, :library:room, :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/clock.md (present)
 - Rust: no / screenshotTest: yes
@@ -19,21 +19,11 @@ _Install: ./install clock (dev by default)._
 **Architecture / data-flow:** `ui/` tab pages (phone: four sibling tabs — clock (main clock face above world clocks) / alarms / timer / stopwatch — with a horizontal swipe on the content region switching between the clock and alarm routes only, the bottom bar staying still) → `platform/ClockViewModel` (+ `ClockUiContract`) → `data/ClockRepository` over Room; scheduling via `platform/AlarmScheduler` → `AlarmReceiver` → `AlarmActivity` + `service/AlarmSoundService`, re-armed by `BootReceiver`. Timer/stopwatch actions arrive from notifications via `*ActionReceiver`s.
 **Entry points + reading order:** `Route` (clock/alarm swipe group plus timer/stopwatch tabs) → `MainActivity.kt` → `Navigation.kt` → `ui/ClockTabs.kt` → `platform/ClockViewModel.kt` → `platform/AlarmScheduler.kt`.
 
-## One APK, two form factors (phone + watch)
-This module is the single Clock APK for phones and watches: same
-`applicationId = "com.vayunmathur.clock"` and signing on both, as the
-WearLink handshake requires. The manifest deliberately declares no
-`android.hardware.type.watch` feature (required=true would block
-phones; required=false is disallowed for this feature), plus
-touchscreen not-required and
-`com.google.android.wearable.standalone=false`; distribution is
-sideload/F-Droid, not Play's watch channel, so the APK installs on
-phones and watches alike. `platform/FormFactor.kt`
-reads `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the
-sole launcher entry) forwards watches to `ui/WearMainActivity` before
-any phone state loads; phones get the tab UI. Boot restore is split the
-same way — `platform/BootReceiver` (phone) and
-`platform/WearBootReceiver` (watch) each gate on `FormFactor`.
+## One module, per-form-factor APKs (phone + watch)
+This module builds dedicated phone (`-PformFactor=phone`) and watch (`-PformFactor=watch`) APKs with the same `applicationId = "com.vayunmathur.clock"` and signing, as the WearLink handshake requires.
+- **Phone APK** uses `src/main/AndroidManifest.xml`: `MainActivity` is the sole `MAIN`/`LAUNCHER` entry and hosts the four-tab phone UI; the four watch activities stay `exported="false"` with no launcher filters.
+- **Watch APK** overlays `src/watch/AndroidManifest.xml` and `src/watch/res/` via `common-conventions-app`: `MainActivity` drops `LAUNCHER` (staying exported for system AlarmClock intents and Wear Tile taps, routing via `FormFactor` to the matching standalone watch activity), and four separate, disconnected `MAIN`/`LAUNCHER` activities appear in the Wear OS launcher — **Clock** (`ui/WearMainActivity`, `@mipmap/ic_launcher`), **Alarm** (`ui/WearAlarmActivity`, `@mipmap/ic_launcher_alarm`), **Timer** (`ui/WearTimerActivity`, `@mipmap/ic_launcher_timer`), and **Stopwatch** (`ui/WearStopwatchActivity`, `@mipmap/ic_launcher_stopwatch`) — each with its own `taskAffinity` (`com.vayunmathur.clock.watch.*`) and `launchMode="singleTask"`.
+- Boot restore is split on `FormFactor`: `platform/BootReceiver` (phone) and `platform/WearBootReceiver` (watch).
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps the phone UI (the banner and `Navigation` column) in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the clock UI renders in a spatial panel; everywhere else it renders directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this, so the watch experience is untouched.
@@ -47,7 +37,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - **Open on phone:** the watch request (`/<appId>/open-on-phone` conduit message; camera: `OPEN_ON_PHONE` op) is handled live by the sync message listener when this app is registered, and otherwise the phone conduit host broadcasts `OpenOnPhoneContract.ACTION` (package-addressed, `CONDUIT` signature permission) to `sync/OpenOnPhoneReceiver`, which launches the main activity as a new task — no phone process needs to be running first.
 
 ## Watch experience (in this module)
-- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute`: the root `Home` is a swipe pager (`ui/WearPagerScreen` + `ui/WearClockPage`: main clock face, world clock, alarms) and `AlarmDetail`, `Timers` and `Stopwatch` push over it on the shell back stack from the main clock page, popping back to the pager page left. World clocks are synced/display-only; alarms are synced and armed on the watch by `platform/WatchAlarmScheduler` (armed proof in `domain/WearAlarmState.kt`); timers + stopwatch are watch-native (`platform/WatchTimerScheduler`, `domain/WatchTimerState.kt`). The pager uses the Material 1 wear generation the repo ships (foundation `HorizontalPager` + Material `Scaffold` TimeText/page-indicator, `TransformingLazyColumn` per page); see `ui/WearPagerScreen.kt` for the Material 3 hierarchy mapping.
+- Four standalone, disconnected watch launcher apps extend `ui/WearClockShellActivity` (a `WearShellActivity` base that warms `WearClockStore`, `WatchRingNotifier`, and `WearLinkBridge` and requests notification permission on API 33+), with zero cross-app navigation between them; Back or swipe-to-dismiss at any root exits that app cleanly:
+  - **Clock** (`ui/WearMainActivity` → `ui/WearHomeScreen`): current local time and date above the synced world-clock list, plus an "Open on phone" action to manage world clocks on the paired phone.
+  - **Alarm** (`ui/WearAlarmActivity` → `ui/WearAlarmRoute` → `ui/WearAlarmsScreen` + `ui/WearAlarmDetailScreen`): synced alarms armed on the watch by `platform/WatchAlarmScheduler` (armed proof in `domain/WearAlarmState.kt`), pushing `WearAlarmRoute.Detail(alarmId)` within its own task.
+  - **Timer** (`ui/WearTimerActivity` → `ui/WearTimersScreen`): watch-native countdown timers (`platform/WatchTimerScheduler`, `domain/WatchTimerState.kt`).
+  - **Stopwatch** (`ui/WearStopwatchActivity` → `ui/WearStopwatchScreen`): watch-native stopwatch with laps (`domain/WatchTimerState.kt`).
 - Watch state persists atomically in device-protected storage via `data/WearClockStore` (`wear-clock.json`, Direct Boot aware); `ui/WearRingActivity` + `service/WearRingService` + `platform/WatchRingNotifier` are the ringing surface.
 - Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:clock:metadata` into `metadata_data/photos/clock/wear/`; phone shots use the `phone` bucket.
 **Gotchas:**
@@ -110,8 +104,12 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/clock/sync/WearClockSync.kt — phone conduit client node; snapshot publish, watch-state receive, request-sync handling
 - com/vayunmathur/clock/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive + watch arming reconcile, watch-state publish
 ### Watch experience (ui/ + platform/ + data/ + domain/)
-- com/vayunmathur/clock/ui/WearMainActivity.kt — watch entry (WearShellActivity)
-- com/vayunmathur/clock/ui/WearRoute.kt, WearClockPage.kt, WearPagerScreen.kt, WearHomeScreen.kt, WearWorldClockScreen.kt, WearAlarmsScreen.kt, WearAlarmDetailScreen.kt, WearTimersScreen.kt, WearStopwatchScreen.kt, WearRingActivity.kt, WearRingScreen.kt
+- com/vayunmathur/clock/ui/WearClockShellActivity.kt — shared WearShellActivity base for the four standalone watch apps
+- com/vayunmathur/clock/ui/WearMainActivity.kt — watch Clock launcher (local clock + world clocks)
+- com/vayunmathur/clock/ui/WearAlarmActivity.kt, WearAlarmRoute.kt — watch Alarm launcher + detail route
+- com/vayunmathur/clock/ui/WearTimerActivity.kt — watch Timer launcher
+- com/vayunmathur/clock/ui/WearStopwatchActivity.kt — watch Stopwatch launcher
+- com/vayunmathur/clock/ui/WearHomeScreen.kt, WearAlarmsScreen.kt, WearAlarmDetailScreen.kt, WearTimersScreen.kt, WearStopwatchScreen.kt, WearRingActivity.kt, WearRingScreen.kt
 - com/vayunmathur/clock/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 - com/vayunmathur/clock/platform/WearBootReceiver.kt — watch boot/package-replaced/timezone restore (gated to watches)
 - com/vayunmathur/clock/platform/WatchAlarmScheduler.kt, WatchAlarmReceiver.kt, WatchTimerScheduler.kt, WatchTimerReceiver.kt, WatchRingNotifier.kt

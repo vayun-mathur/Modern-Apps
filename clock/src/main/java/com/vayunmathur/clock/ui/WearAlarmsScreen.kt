@@ -22,7 +22,9 @@ import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
+import androidx.wear.compose.material.TimeText
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.WearClockStore
 import com.vayunmathur.clock.domain.WearAlarmDisplayState
@@ -32,15 +34,16 @@ import com.vayunmathur.clock.domain.resolveWearAlarmDisplay
 import com.vayunmathur.library.wearlink.clock.WearClockAlarm
 
 /**
- * Pager page: synced alarms. A row says "Armed on watch" only when the
- * store holds arming proof for it; everything else is labelled
- * display-only with its reason — the phone's enabled flag alone never
- * earns the armed label. Tapping a row pushes alarm detail over the pager.
+ * Standalone watch Alarm root screen: synced alarms. A row says "Armed" only
+ * when the store holds arming proof for it; everything else is labelled
+ * display-only with its reason — the phone's enabled flag alone never earns
+ * the armed label. Tapping a row pushes [WearAlarmRoute.Detail] inside the
+ * Alarm task.
  */
 @Composable
 fun WearAlarmsScreen(
     store: WearClockStore,
-    contentPadding: PaddingValues = PaddingValues(),
+    contentPadding: PaddingValues = WEAR_DETAIL_LIST_CONTENT_PADDING,
     onOpenAlarm: (Long) -> Unit,
 ) {
     val persisted by store.state.collectAsState()
@@ -66,42 +69,44 @@ internal fun WearAlarmsContent(
     persisted: com.vayunmathur.clock.data.WearClockPersisted,
     nowMillis: Long,
     is24Hour: Boolean = false,
-    contentPadding: PaddingValues = PaddingValues(),
+    contentPadding: PaddingValues = WEAR_DETAIL_LIST_CONTENT_PADDING,
     onOpenAlarm: (Long) -> Unit,
 ) {
     val listState = rememberTransformingLazyColumnState()
-    TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
-        item {
-            Text(
-                stringResource(R.string.wear_alarms),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .semantics { heading() },
-            )
-        }
-        if (persisted.snapshot.alarms.isEmpty()) {
+    Scaffold(timeText = { TimeText() }) {
+        TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
             item {
                 Text(
-                    stringResource(R.string.wear_alarms_empty),
-                    style = MaterialTheme.typography.body2,
+                    stringResource(R.string.wear_alarms),
+                    style = MaterialTheme.typography.title3,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .semantics { heading() },
                 )
             }
-        } else {
-            items(persisted.snapshot.alarms, key = { it.alarmId }) { alarm ->
-                val state =
-                    resolveWearAlarmDisplay(
-                        alarm,
-                        persisted.armedRecords.firstOrNull { it.alarmId == alarm.alarmId },
-                        persisted.armFailures.firstOrNull { it.alarmId == alarm.alarmId },
-                        nowMillis,
+            if (persisted.snapshot.alarms.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.wear_alarms_empty),
+                        style = MaterialTheme.typography.body2,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     )
-                WearAlarmChip(alarm, state, is24Hour) { onOpenAlarm(alarm.alarmId) }
+                }
+            } else {
+                items(persisted.snapshot.alarms, key = { it.alarmId }) { alarm ->
+                    val state =
+                        resolveWearAlarmDisplay(
+                            alarm,
+                            persisted.armedRecords.firstOrNull { it.alarmId == alarm.alarmId },
+                            persisted.armFailures.firstOrNull { it.alarmId == alarm.alarmId },
+                            nowMillis,
+                        )
+                    WearAlarmChip(alarm, state, is24Hour) { onOpenAlarm(alarm.alarmId) }
+                }
             }
         }
     }

@@ -195,6 +195,12 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
             cacheDir.set(materialSymbolsCache)
         }
         variant.sources.res?.addGeneratedSourceDirectory(gen, GenerateLauncherIconTask::outputDir)
+        // Optional per-form-factor manifest overlay (e.g. src/watch/AndroidManifest.xml)
+        // merged on top of src/main/AndroidManifest.xml when building for that form factor.
+        val formFactorManifest = File(projectDir, "src/$formFactor/AndroidManifest.xml")
+        if (formFactorManifest.isFile) {
+            variant.sources.manifests.addStaticManifestFile(formFactorManifest.absolutePath)
+        }
         // Form-factor manifest entries are injected here rather than
         // hand-written per app. Spatial builds get the XR uses-features
         // plus the FULL_SPACE_MANAGED start mode (see InjectXrManifestTask;
@@ -365,6 +371,10 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
     // (Generated res dirs are NOT scanned by extractSupportedLocales, so this must be a
     // real res source directory.)
     sourceSets.getByName("main").res.directories.add(File(rootDir, "build-logic/shared-res").absolutePath)
+    val formFactorResDir = File(projectDir, "src/$formFactor/res")
+    if (formFactorResDir.isDirectory) {
+        sourceSets.getByName("main").res.directories.add(formFactorResDir.absolutePath)
+    }
 
     ndkVersion = NDK_VERSION
 
