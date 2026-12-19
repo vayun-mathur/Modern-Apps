@@ -111,8 +111,11 @@ on open.
 **Initial permissions gate:** `MainActivity.Content` wraps `Navigation()`
 in the shared `AppPermissionsGate` (`:library:ui`) requiring
 `BLUETOOTH_CONNECT`, `POST_NOTIFICATIONS` (API 33+), `NEARBY_WIFI_DEVICES`
-(API 33+), `ACCESS_LOCAL_NETWORK` (API 37+), and `NotificationListener`
-access before entering setup or status.
+(API 33+), `ACCESS_LOCAL_NETWORK` (API 37+), `NotificationListener`, and
+`Overlay` (`SYSTEM_ALERT_WINDOW`, for direct background launch of phone
+companion apps on watch "Open on phone" taps, with
+`platform/OpenOnPhoneNotifier` posting a tappable fallback notification
+if overlay access is absent) before entering setup or status.
 **Entry points + reading order:** `Route` (`Loading` resolves to `Bootstrap` until `WatchPrefs.isSetupComplete`, then `Status` once `ConduitService.hasLoaded` emits) → `MainActivity.kt`
 → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/WatchLoadingScreen.kt`) → `ui/WatchStatusScreen.kt`; service side:
 `service/ConduitService.kt` → `:library:wearlink` conduit package.
@@ -141,8 +144,9 @@ access before entering setup or status.
 - com/vayunmathur/watch/service/MediaNotificationListenerService.kt
 - com/vayunmathur/watch/service/MediaSessionBridge.kt
 - com/vayunmathur/watch/service/WatchFacesBridge.kt — watchfaces conduit client (catalogue in, select/push ops out)
-### platform/ — boot restart + face previews
+### platform/ — boot restart, open-on-phone fallback + face previews
 - com/vayunmathur/watch/platform/BootReceiver.kt
+- com/vayunmathur/watch/platform/OpenOnPhoneNotifier.kt — tappable fallback notification for watch open-on-phone requests when overlay access is absent
 - com/vayunmathur/watch/platform/FacePreviews.kt — own-face preview resource map + cached bitmap decoding
 ### domain/bootstrap/ — bare-watch ADB bootstrap (pure, spec formats)
 - com/vayunmathur/watch/domain/bootstrap/AdbProtocol.kt — ADB wire framing

@@ -201,6 +201,7 @@ internal class ConduitOutboundQueue(
 class ConduitHost(
     private val context: Context,
     private val role: WearLinkRole,
+    private val onOpenOnPhoneFallback: OpenOnPhoneFallback? = null,
 ) {
     private class ClientRegistration(
         val appId: String,
@@ -295,6 +296,11 @@ class ConduitHost(
                 body: ByteArray,
             ) {
                 val appId = ConduitProtocol.routeKey(path)
+                if (OpenOnPhoneContract.shouldLaunchFromHost(role, path, body)) {
+                    dispatchOpenOnPhoneFromHost(OpenOnPhoneContract.appIdForPath(path), path, body)
+                    publishSnapshot()
+                    return
+                }
                 val openAppId =
                     if (OpenOnPhoneContract.isOpenRequest(path, body)) {
                         OpenOnPhoneContract.appIdForPath(path)
@@ -587,6 +593,20 @@ class ConduitHost(
      * target's manifest receiver launches its main activity; an absent app
      * is tolerated exactly like a sync trigger to an absent app.
      */
+    private fun dispatchOpenOnPhoneFromHost(
+        appId: String,
+        path: String,
+        body: ByteArray,
+    ) {
+        if (appId.isEmpty()) return
+        val targetPackage = OpenOnPhoneContract.targetPackage(appId, router.registeredPackages())
+        val entityId = OpenOnPhoneContract.entityIdFor(path, body)
+        val result = OpenOnPhoneLauncher.launchFromHost(context, targetPackage, entityId, onOpenOnPhoneFallback)
+        if (result == OpenOnPhoneLauncher.HostLaunchResult.RESTRICTED && !router.onPeerMessage(path, body)) {
+            dispatchOpenOnPhone(appId, path, body)
+        }
+    }
+
     private fun dispatchOpenOnPhone(
         appId: String,
         path: String,

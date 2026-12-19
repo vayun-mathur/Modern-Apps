@@ -7,6 +7,15 @@
     <!-- Foreground-service notification body; 'Watch link active' means the wristwatch connection is live, not watching content. -->
     <!-- STRING SCREENSHOT EXCEPTION: Foreground conduit service notification body in ConduitService (non-Compose OS notification). -->
     <string name="conduit_notification_text">Watch link active</string>
+    <!-- Notification channel name for fallback notifications when the wristwatch asks to open a phone app without overlay permission. -->
+    <!-- STRING SCREENSHOT EXCEPTION: NotificationChannel name in OpenOnPhoneNotifier (non-Compose OS notification). -->
+    <string name="open_on_phone_channel_name">Open on phone</string>
+    <!-- Fallback notification title asking to open a phone app requested from the wristwatch. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Notification title in OpenOnPhoneNotifier (non-Compose OS notification). -->
+    <string name="open_on_phone_notification_title">Open <xliff:g id="app_name" example="Notes">%1$s</xliff:g></string>
+    <!-- Fallback notification body shown when Display over other apps is not granted on the Watch app. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Notification body in OpenOnPhoneNotifier (non-Compose OS notification). -->
+    <string name="open_on_phone_notification_text">Tap to open from your watch</string>
     <!-- Status screen line 'Link: X' where {state} is a link-state label; link is the phone-to-wristwatch Bluetooth connection. -->
     <string name="link_state">Link: <xliff:g id="state" example="Connected">%1$s</xliff:g></string>
     <!-- Status screen link-state label: the phone is connected to the paired wristwatch; value fills link_state. -->

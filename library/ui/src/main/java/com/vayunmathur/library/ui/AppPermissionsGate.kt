@@ -163,6 +163,13 @@ private fun RequirementRow(
                 onRequest = { SpecialAccess.requestAllFilesAccess(context) },
             )
         }
+        PermissionRequirement.Overlay -> {
+            GateRow(
+                nameRes = LibraryUiR.string.permission_name_overlay,
+                purposeRes = LibraryUiR.string.permission_purpose_overlay,
+                onRequest = { SpecialAccess.requestOverlay(context) },
+            )
+        }
         PermissionRequirement.NotificationListener -> {
             GateRow(
                 nameRes = LibraryUiR.string.permission_name_notification_listener,

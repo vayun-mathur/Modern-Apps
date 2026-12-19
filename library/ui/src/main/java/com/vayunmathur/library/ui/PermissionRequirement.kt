@@ -50,6 +50,11 @@ sealed interface PermissionRequirement {
         override fun isGranted(context: Context): Boolean = SpecialAccess.hasAllFilesAccess()
     }
 
+    /** "Display over other apps" access for launching apps from the background. */
+    data object Overlay : PermissionRequirement {
+        override fun isGranted(context: Context): Boolean = SpecialAccess.hasOverlay(context)
+    }
+
     /** Notification-listener access for reading other apps' notifications. */
     data object NotificationListener : PermissionRequirement {
         override fun isGranted(context: Context): Boolean =

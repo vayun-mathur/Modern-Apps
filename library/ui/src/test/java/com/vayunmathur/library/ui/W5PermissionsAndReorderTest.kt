@@ -46,6 +46,8 @@ class W5PermissionsAndReorderTest {
 
     @Test fun exactAlarmsRowRenders() = gateShowsOneFace(PermissionRequirement.ExactAlarms)
 
+    @Test fun overlayRowRenders() = gateShowsOneFace(PermissionRequirement.Overlay)
+
     @Test fun notificationListenerRowRenders() = gateShowsOneFace(PermissionRequirement.NotificationListener)
 
     @Test fun vpnRowRenders() = gateShowsOneFace(PermissionRequirement.Vpn)
@@ -76,6 +78,7 @@ class W5PermissionsAndReorderTest {
                     title = "Gate",
                     requirements = listOf(
                         PermissionRequirement.ExactAlarms,
+                        PermissionRequirement.Overlay,
                         PermissionRequirement.NotificationListener,
                         PermissionRequirement.Vpn,
                         PermissionRequirement.FullScreenIntent,

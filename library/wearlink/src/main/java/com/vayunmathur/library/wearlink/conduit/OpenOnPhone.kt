@@ -3,11 +3,14 @@ package com.vayunmathur.library.wearlink.conduit
 import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WEAR_OPEN_ON_PHONE_PATH_SUFFIX
+import com.vayunmathur.library.wearlink.WearLinkRole
 import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
 import com.vayunmathur.library.wearlink.camera.WearOpKind
 import com.vayunmathur.library.wearlink.camera.decodeWearCameraOp
@@ -86,6 +89,23 @@ object OpenOnPhoneContract {
         body: ByteArray,
     ): Boolean = isOpenOnPhonePath(path) || isCameraOpenOnPhone(path, body)
 
+    /**
+     * True when the conduit host itself should launch the target phone app.
+     *
+     * On Android 14+ target apps woken in the background have no BAL exemption
+     * (`BAL_BLOCK`), whether stopped or cached; the phone Watch conduit host
+     * holds `SYSTEM_ALERT_WINDOW` (`BAL_ALLOW_SAW_PERMISSION`) and launches
+     * each app's exported `MainActivity` directly.
+     */
+    fun shouldLaunchFromHost(
+        role: WearLinkRole,
+        path: String,
+        body: ByteArray,
+    ): Boolean = role == WearLinkRole.PHONE && isOpenRequest(path, body)
+
+    /** Default exported launcher activity class name for a merged app package. */
+    fun defaultActivityClassName(targetPackage: String): String = "$targetPackage.MainActivity"
+
     /** Conduit appId a request path is addressed to. */
     fun appIdForPath(path: String): String = ConduitProtocol.routeKey(path)
 
@@ -139,8 +159,19 @@ object OpenOnPhoneContract {
     )
 }
 
+/** Fallback callback when the host lacks overlay permission to start an activity directly. */
+typealias OpenOnPhoneFallback = (targetPackage: String, entityId: String, launchIntent: Intent) -> Boolean
+
 /** Android launcher behind each app's open-on-phone receiver and sync handler. */
 object OpenOnPhoneLauncher {
+    /** Outcome of launching a target phone app from the phone Watch conduit host. */
+    enum class HostLaunchResult {
+        LAUNCHED,
+        NOTIFIED,
+        RESTRICTED,
+        FAILED,
+    }
+
     /** Build the launch intent for [activityClass] from a pure [OpenOnPhoneContract.LaunchSpec]. */
     fun buildIntent(
         context: Context,
@@ -155,20 +186,79 @@ object OpenOnPhoneLauncher {
     }
 
     /**
+     * Build the cross-package launch intent for [targetPackage]'s exported
+     * `MainActivity`, falling back to its launcher activity if needed.
+     */
+    fun buildPackageIntent(
+        context: Context,
+        targetPackage: String,
+        entityId: String,
+    ): Intent {
+        val activityClassName = OpenOnPhoneContract.defaultActivityClassName(targetPackage)
+        val spec = OpenOnPhoneContract.launchSpec(activityClassName, entityId)
+        val explicit =
+            Intent().apply {
+                component = ComponentName(targetPackage, spec.activityClassName)
+                flags = spec.flags
+                putExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID, spec.entityId)
+            }
+        val pm = context.packageManager
+        val resolved = runCatching { pm?.resolveActivity(explicit, 0) }.getOrNull()
+        if (resolved != null) return explicit
+        val fallback = runCatching { pm?.getLaunchIntentForPackage(targetPackage) }.getOrNull()
+        return fallback?.apply {
+            flags = spec.flags
+            putExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID, spec.entityId)
+        } ?: explicit
+    }
+
+    /** True when this process holds `SYSTEM_ALERT_WINDOW` (`BAL_ALLOW_SAW_PERMISSION`). */
+    fun canLaunchFromBackground(context: Context): Boolean =
+        runCatching { Settings.canDrawOverlays(context) }.getOrDefault(false)
+
+    /**
+     * Launch [targetPackage] directly from the phone Watch conduit host.
+     *
+     * When the host holds `SYSTEM_ALERT_WINDOW`, `startActivity` succeeds under
+     * `BAL_ALLOW_SAW_PERMISSION` even when [targetPackage] is stopped or cached.
+     * Otherwise [onBackgroundRestricted] posts a tappable notification carrying
+     * the same intent so the tap never drops silently under `BAL_BLOCK`.
+     */
+    fun launchFromHost(
+        context: Context,
+        targetPackage: String,
+        entityId: String,
+        onBackgroundRestricted: OpenOnPhoneFallback? = null,
+        canLaunchBackground: (Context) -> Boolean = ::canLaunchFromBackground,
+    ): HostLaunchResult {
+        val activityClassName = OpenOnPhoneContract.defaultActivityClassName(targetPackage)
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!claimLaunch(activityClassName, entityId, now)) {
+            return HostLaunchResult.LAUNCHED
+        }
+        val intent = buildPackageIntent(context, targetPackage, entityId)
+        if (canLaunchBackground(context)) {
+            if (startActivitySafely(context, intent, activityClassName)) {
+                return HostLaunchResult.LAUNCHED
+            }
+            releaseLaunch(activityClassName, entityId, now)
+            return HostLaunchResult.FAILED
+        }
+        if (onBackgroundRestricted?.invoke(targetPackage, entityId, intent) == true) {
+            return HostLaunchResult.NOTIFIED
+        }
+        releaseLaunch(activityClassName, entityId, now)
+        return HostLaunchResult.RESTRICTED
+    }
+
+    /**
      * Launch [activityClass] as a new task; false when the platform refuses.
      *
-     * On Android 14+ (the repo targets SDK 37) a plain `startActivity`
-     * from a manifest broadcast receiver with no foreground/BAL privilege
-     * can be blocked as a background activity start. The durable path is
-     * a self-sent [PendingIntent] whose options explicitly allow the
-     * background start (`MODE_BACKGROUND_ACTIVITY_START_ALLOWED`,
-     * set both as creator and as sender mode — this self-PendingIntent
-     * pattern is the documented way for a receiver/notification-style
-     * caller to earn the BAL grant on Android 14+, confirmed on-device
-     * 2026-12-06 where a plain receiver `startActivity` was logged
-     * `BAL_BLOCK`); the direct start remains as a fallback if the
-     * pending-intent send itself fails. Duplicate taps/retransmits for
-     * the same activity+entity inside [DEDUPE_WINDOW_MS] are suppressed.
+     * On Android 14+ creator and sender BAL modes must live on separate
+     * [ActivityOptions] bundles (Android 15+ throws `IllegalArgumentException`
+     * if the sender mode is present when creating a [PendingIntent]). Duplicate
+     * taps/retransmits for the same activity+entity inside [DEDUPE_WINDOW_MS]
+     * are suppressed.
      */
     fun launch(
         context: Context,
@@ -184,12 +274,16 @@ object OpenOnPhoneLauncher {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 val sent =
                     try {
-                        val options =
+                        val creatorOptions =
                             ActivityOptions
                                 .makeBasic()
                                 .setPendingIntentCreatorBackgroundActivityStartMode(
                                     ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
-                                ).setPendingIntentBackgroundActivityStartMode(
+                                )
+                        val senderOptions =
+                            ActivityOptions
+                                .makeBasic()
+                                .setPendingIntentBackgroundActivityStartMode(
                                     ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
                                 )
                         val pending =
@@ -198,9 +292,9 @@ object OpenOnPhoneLauncher {
                                 entityId.hashCode(),
                                 intent,
                                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                                options.toBundle(),
+                                creatorOptions.toBundle(),
                             )
-                        pending.send(options.toBundle())
+                        pending.send(senderOptions.toBundle())
                         true
                     } catch (expected: PendingIntent.CanceledException) {
                         safeStatus("PendingIntent open-on-phone canceled for ${activityClass.name}", expected)

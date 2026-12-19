@@ -77,17 +77,19 @@ bounded queue for unregistered apps, status fan-out, counters),
 `WearLinkClientNode` (drop-in `WearLinkNode` replacement over the
 conduit binding; reports `NotInstalled`/`Unavailable` when the Watch
 app is absent), `OpenOnPhoneContract`/`OpenOnPhoneLauncher` (the
-watch open-on-phone wake: a `/<appId>/open-on-phone` message, or
-camera's `OPEN_ON_PHONE` op, for an app with no live registration is
-turned by `ConduitHost` into a package-addressed, signature-permission
-broadcast carrying `FLAG_INCLUDE_STOPPED_PACKAGES` that the app's
-manifest receiver (all fifteen open apps, email, securemail and wallet
-included) answers by launching its main activity as a new task through
-a background-start-allowed `PendingIntent` on Android 14+; a
-registered app handles the message in its sync listener and is not
-broadcast to, and unregistered open requests — the camera op included
-— are never queued for stale replay; `OpenOnPhoneManifestContractTest`
-pins every app's receiver, permission, package and send path), and
+watch open-on-phone handoff: on `WearLinkRole.PHONE`, `ConduitHost`
+handles `/<appId>/open-on-phone` and camera's `OPEN_ON_PHONE` op
+directly by launching the target app's exported `MainActivity` with
+`EXTRA_ENTITY_ID` under `SYSTEM_ALERT_WINDOW` (`BAL_ALLOW_SAW_PERMISSION`),
+so stopped and cached/backgrounded phone apps open reliably on Android
+14+; when overlay permission is absent, the host delegates to its
+tappable-notification fallback (`OpenOnPhoneNotifier`) and only falls
+back to live-client delivery or the package-addressed `CONDUIT`
+broadcast when no fallback is installed; per-app `OpenOnPhoneLauncher.launch`
+separates creator and sender `ActivityOptions` for Android 15+
+`PendingIntent` validation, and unregistered open requests are never
+queued for stale replay; `OpenOnPhoneManifestContractTest` pins every
+app's receiver, permission, package and send path), and
 `ConduitHost`/`ConduitRuntime` used by the two
 Watch apps' `ConduitService`s (the phone host is created with
 `WearLinkRole.PHONE`, the watch host with `WearLinkRole.WATCH`),

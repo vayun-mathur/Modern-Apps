@@ -22,6 +22,9 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
+    <!-- Allows the phone Watch conduit host to launch companion apps' exported MainActivity
+         when the watch sends an Open-on-phone handoff (Android 14+ BAL_ALLOW_SAW_PERMISSION). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <permission
         android:name="com.vayunmathur.watch.permissions.CONDUIT"

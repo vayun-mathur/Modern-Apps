@@ -70,6 +70,7 @@ class MainActivity : MaActivity() {
                         add(PermissionRequirement.Runtime(arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK)))
                     }
                     add(PermissionRequirement.NotificationListener)
+                    add(PermissionRequirement.Overlay)
                 }
             }
         AppPermissionsGate(

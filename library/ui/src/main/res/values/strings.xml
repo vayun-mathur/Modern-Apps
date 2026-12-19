@@ -343,6 +343,10 @@
     <string name="permission_name_all_files">All files</string>
     <!-- Shared library: UI – AppPermissionsGate: purpose for the all-files-access row. Noun phrase -->
     <string name="permission_purpose_all_files">All device files</string>
+    <!-- Shared library: UI – AppPermissionsGate: headline for the display-over-other-apps row. Noun phrase -->
+    <string name="permission_name_overlay">Display over other apps</string>
+    <!-- Shared library: UI – AppPermissionsGate: purpose for the display-over-other-apps row. Verb phrase -->
+    <string name="permission_purpose_overlay">Open apps from the background</string>
     <!-- Shared library: UI – AppPermissionsGate: headline for the notification-listener row. Noun phrase -->
     <string name="permission_name_notification_listener">Notification access</string>
     <!-- Shared library: UI – AppPermissionsGate: purpose for the notification-listener row. Noun phrase -->

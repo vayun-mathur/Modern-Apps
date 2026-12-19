@@ -1,6 +1,7 @@
 package com.vayunmathur.library.wearlink.conduit
 
 import android.content.Intent
+import com.vayunmathur.library.wearlink.WearLinkRole
 import com.vayunmathur.library.wearlink.camera.WearCameraOp
 import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
 import com.vayunmathur.library.wearlink.camera.WearOpKind
@@ -103,5 +104,18 @@ class OpenOnPhoneTest {
         assertTrue(spec.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         assertTrue(spec.flags and Intent.FLAG_ACTIVITY_CLEAR_TOP != 0)
         assertTrue(spec.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP != 0)
+    }
+
+    @Test
+    fun `phone conduit host owns open-on-phone launches, watch host does not`() {
+        val openOp = encodeWearCameraOp(WearCameraOp(WearOpKind.OPEN_ON_PHONE))
+        assertTrue(OpenOnPhoneContract.shouldLaunchFromHost(WearLinkRole.PHONE, "/notes/open-on-phone", ByteArray(0)))
+        assertTrue(OpenOnPhoneContract.shouldLaunchFromHost(WearLinkRole.PHONE, WearCameraProtocol.OP_PATH, openOp))
+        assertFalse(OpenOnPhoneContract.shouldLaunchFromHost(WearLinkRole.WATCH, "/notes/open-on-phone", ByteArray(0)))
+        assertFalse(OpenOnPhoneContract.shouldLaunchFromHost(WearLinkRole.PHONE, "/notes/op", ByteArray(0)))
+        assertEquals(
+            "com.vayunmathur.camera.MainActivity",
+            OpenOnPhoneContract.defaultActivityClassName("com.vayunmathur.camera"),
+        )
     }
 }

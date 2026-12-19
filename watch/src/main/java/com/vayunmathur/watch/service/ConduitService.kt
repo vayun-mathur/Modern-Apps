@@ -23,6 +23,7 @@ import com.vayunmathur.library.wearlink.conduit.startWithForegroundFallback
 import com.vayunmathur.watch.MainActivity
 import com.vayunmathur.watch.R
 import com.vayunmathur.watch.data.WatchPrefs
+import com.vayunmathur.watch.platform.OpenOnPhoneNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -89,7 +90,14 @@ class ConduitService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        host = ConduitHost(applicationContext, WearLinkRole.PHONE)
+        host =
+            ConduitHost(
+                applicationContext,
+                WearLinkRole.PHONE,
+                onOpenOnPhoneFallback = { targetPackage, entityId, launchIntent ->
+                    OpenOnPhoneNotifier.post(applicationContext, targetPackage, entityId, launchIntent)
+                },
+            )
         // The media bridge is a conduit client of this host (appId
         // mediacontrols). Start it with the host, not only from the
         // transient MainActivity or the notification listener: after

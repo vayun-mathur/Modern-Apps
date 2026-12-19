@@ -60,6 +60,13 @@ object SpecialAccess {
         context.launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri(context)))
     }
 
+    /** "Display over other apps" access, for launching companion apps from the background. */
+    fun hasOverlay(context: Context): Boolean = Settings.canDrawOverlays(context)
+
+    fun requestOverlay(context: Context) {
+        context.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri(context)))
+    }
+
     /** Notification listener access, for reading other apps' notifications. */
     fun hasNotificationListener(context: Context): Boolean =
         Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
