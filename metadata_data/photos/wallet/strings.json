@@ -2,7 +2,8 @@
   "app_name": [
     {"shot": "phone/1.png", "preview": "1-pass-list", "box": [43, 47, 159, 74], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-loading", "box": [43, 47, 159, 74], "img_size": [1079, 2339]},
-    {"shot": "wear/1.png", "preview": "1-wear-list-round", "box": [44, 129, 366, 38], "img_size": [454, 454]},
+    {"shot": "wear/1.png", "preview": "1-wear-list-round", "box": [32, 12, 390, 33], "img_size": [454, 454]},
+    {"shot": "wear/2.png", "preview": "2-wear-detail-round", "box": [32, 12, 390, 33], "img_size": [454, 454]},
     {"shot": "translate/1.png", "preview": "90-pass-list-empty", "box": [43, 47, 159, 74], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [43, 47, 159, 74], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-wallet-snackbars", "box": [43, 47, 159, 74], "img_size": [1079, 2339]}
@@ -30,7 +31,7 @@
   ],
   "pass_barcode_qr": [
     {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [307, 678, 465, 465], "img_size": [1079, 2339]},
-    {"shot": "wear/2.png", "preview": "2-wear-detail-round", "box": [139, 400, 175, 54], "img_size": [454, 454]}
+    {"shot": "wear/2.png", "preview": "2-wear-detail-round", "box": [115, 324, 224, 130], "img_size": [454, 454]}
   ],
   "pass_cancel": [
     {"shot": "phone/3.png", "preview": "3-delete-pass", "box": [681, 395, 113, 53], "img_size": [1079, 547]}

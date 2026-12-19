@@ -1,1201 +1,1201 @@
 {
   "a11y_activity_rings_summary": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [84, 42, 368, 368], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [84, 42, 368, 368], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [228, 24, 210, 210], "img_size": [1920, 1200]}
   ],
   "a11y_bar_chart_summary": [
-    {"shot": "translate/46.png", "preview": "94-bar-chart-selected", "box": [42, 263, 879, 462], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [42, 738, 879, 462], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [144, 421, 789, 264], "img_size": [1920, 1200]}
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [42, 738, 879, 462], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [144, 421, 789, 264], "img_size": [1920, 1200]},
+    {"shot": "translate/5.png", "preview": "94-bar-chart-selected", "box": [42, 263, 879, 462], "img_size": [1079, 2339]}
   ],
   "a11y_clear_field": [
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [880, 400, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [880, 400, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_line_chart_summary": [
-    {"shot": "phone/20.png", "preview": "4-bar-chart-details-heart-rate", "box": [42, 559, 879, 462], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-bar-chart-details-heart-rate", "box": [42, 559, 879, 462], "img_size": [1079, 2339]}
   ],
   "a11y_next_day": [
-    {"shot": "translate/48.png", "preview": "96-sleep-graph-and-header", "box": [735, 200, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/7.png", "preview": "96-sleep-graph-and-header", "box": [735, 200, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_next_period": [
-    {"shot": "translate/45.png", "preview": "93-bar-chart-empty", "box": [735, 347, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [824, 347, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "phone/20.png", "preview": "4-bar-chart-details-heart-rate", "box": [735, 221, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [736, 198, 60, 60], "img_size": [1920, 1200]}
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [824, 347, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bar-chart-details-heart-rate", "box": [735, 221, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [736, 198, 60, 60], "img_size": [1920, 1200]},
+    {"shot": "translate/4.png", "preview": "93-bar-chart-empty", "box": [735, 347, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_previous_day": [
-    {"shot": "translate/48.png", "preview": "96-sleep-graph-and-header", "box": [241, 200, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/7.png", "preview": "96-sleep-graph-and-header", "box": [241, 200, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_previous_period": [
-    {"shot": "translate/45.png", "preview": "93-bar-chart-empty", "box": [241, 347, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [152, 347, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "phone/20.png", "preview": "4-bar-chart-details-heart-rate", "box": [241, 221, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [348, 198, 60, 60], "img_size": [1920, 1200]}
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [152, 347, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bar-chart-details-heart-rate", "box": [241, 221, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [348, 198, 60, 60], "img_size": [1920, 1200]},
+    {"shot": "translate/4.png", "preview": "93-bar-chart-empty", "box": [241, 347, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_record_dose_taken": [
-    {"shot": "translate/16.png", "preview": "115-medical-expanded-sections", "box": [880, 829, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/26.png", "preview": "115-medical-expanded-sections", "box": [880, 829, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_remove_attachment": [
-    {"shot": "translate/26.png", "preview": "125-edit-vaccination-bottom", "box": [359, 1075, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/36.png", "preview": "125-edit-vaccination-bottom", "box": [359, 1075, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_select_unit": [
-    {"shot": "translate/9.png", "preview": "108-ingredient-quantity-dialog", "box": [63, 399, 953, 168], "img_size": [1079, 819]},
-    {"shot": "translate/10.png", "preview": "109-hydration-liters", "box": [817, 221, 199, 126], "img_size": [1079, 609]},
-    {"shot": "translate/11.png", "preview": "110-hydration-ounces", "box": [785, 221, 231, 126], "img_size": [1079, 609]},
-    {"shot": "translate/12.png", "preview": "111-hydration-cups", "box": [826, 221, 190, 126], "img_size": [1079, 609]},
-    {"shot": "phone/10.png", "preview": "19-log-hydration-dialog", "box": [757, 221, 259, 126], "img_size": [1079, 609]}
+    {"shot": "phone/16.png", "preview": "19-log-hydration-dialog", "box": [757, 221, 259, 126], "img_size": [1079, 609]},
+    {"shot": "translate/19.png", "preview": "108-ingredient-quantity-dialog", "box": [63, 399, 953, 168], "img_size": [1079, 819]},
+    {"shot": "translate/20.png", "preview": "109-hydration-liters", "box": [817, 221, 199, 126], "img_size": [1079, 609]},
+    {"shot": "translate/21.png", "preview": "110-hydration-ounces", "box": [785, 221, 231, 126], "img_size": [1079, 609]},
+    {"shot": "translate/22.png", "preview": "111-hydration-cups", "box": [826, 221, 190, 126], "img_size": [1079, 609]}
   ],
   "a11y_selected_bar": [
-    {"shot": "translate/46.png", "preview": "94-bar-chart-selected", "box": [482, 210, 52, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/5.png", "preview": "94-bar-chart-selected", "box": [482, 210, 52, 63], "img_size": [1079, 2339]}
   ],
   "a11y_standalone_meal_toggle": [
-    {"shot": "phone/16.png", "preview": "24-ingredients", "box": [754, 95, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "phone/21.png", "preview": "24-ingredients", "box": [754, 95, 105, 105], "img_size": [1079, 2339]}
   ],
   "about_you": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 42, 201, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 42, 201, 63], "img_size": [1079, 2339]}
   ],
   "about_you_pregnancy_question": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 178, 358, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 178, 358, 63], "img_size": [1079, 2339]}
   ],
   "about_you_smoking_question": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 502, 302, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "118-smoking-status-localized", "box": [63, 63, 428, 84], "img_size": [1079, 978]},
-    {"shot": "phone/14.png", "preview": "22-smoking-status-dialog", "box": [63, 63, 428, 84], "img_size": [1079, 978]}
+    {"shot": "phone/19.png", "preview": "22-smoking-status-dialog", "box": [63, 63, 428, 84], "img_size": [1079, 978]},
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 502, 302, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "118-smoking-status-localized", "box": [63, 63, 428, 84], "img_size": [1079, 978]}
   ],
   "add": [
-    {"shot": "translate/3.png", "preview": "102-recipes-empty", "box": [389, 1223, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/4.png", "preview": "103-food-db-and-ingredients-empty", "box": [378, 1675, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "104-recipe-editor-create", "box": [939, 457, 66, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "105-recipe-editor-edit", "box": [939, 457, 66, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [901, 2203, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [901, 2203, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [901, 780, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [901, 380, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/1.png", "preview": "10-body", "box": [890, 1982, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "13-recipe-editor", "box": [939, 289, 66, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/18.png", "preview": "2-nutrition-details", "box": [890, 1982, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-nutrition-details", "box": [890, 1982, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "10-body", "box": [890, 1982, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "13-recipe-editor", "box": [939, 289, 66, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "102-recipes-empty", "box": [389, 1223, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "103-food-db-and-ingredients-empty", "box": [378, 1675, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-recipe-editor-create", "box": [939, 457, 66, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "105-recipe-editor-edit", "box": [939, 457, 66, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [901, 2203, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [901, 2203, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [901, 780, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [901, 380, 63, 63], "img_size": [1079, 2339]}
   ],
   "add_allergy": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [800, 1357, 184, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [148, 47, 282, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [800, 1357, 184, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [148, 47, 282, 74], "img_size": [1079, 2339]}
   ],
   "add_condition": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [757, 1525, 227, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/34.png", "preview": "133-add-condition-recurrence", "box": [148, 47, 352, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [757, 1525, 227, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/44.png", "preview": "133-add-condition-recurrence", "box": [148, 47, 352, 74], "img_size": [1079, 2339]}
   ],
   "add_lab_result": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [757, 1693, 227, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [148, 47, 348, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [757, 1693, 227, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [148, 47, 348, 74], "img_size": [1079, 2339]}
   ],
   "add_medication": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [728, 2029, 256, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [148, 47, 399, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [148, 47, 399, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [728, 2029, 256, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [148, 47, 399, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [148, 47, 399, 74], "img_size": [1079, 2339]}
   ],
   "add_vaccination": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [722, 1189, 262, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [148, 47, 407, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [722, 1189, 262, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [148, 47, 407, 74], "img_size": [1079, 2339]}
   ],
   "add_your_first_ingredient": [
-    {"shot": "translate/4.png", "preview": "103-food-db-and-ingredients-empty", "box": [462, 1680, 239, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "103-food-db-and-ingredients-empty", "box": [462, 1680, 239, 53], "img_size": [1079, 2339]}
   ],
   "allergies": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [211, 652, 173, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [211, 652, 173, 63], "img_size": [1079, 2339]}
   ],
   "allergy_category_biologic": [
-    {"shot": "translate/33.png", "preview": "132-allergy-env-biologic", "box": [84, 495, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/43.png", "preview": "132-allergy-env-biologic", "box": [84, 495, 911, 168], "img_size": [1079, 2339]}
   ],
   "allergy_category_environment": [
-    {"shot": "translate/33.png", "preview": "132-allergy-env-biologic", "box": [84, 295, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/43.png", "preview": "132-allergy-env-biologic", "box": [84, 295, 911, 168], "img_size": [1079, 2339]}
   ],
   "allergy_category_food": [
-    {"shot": "translate/32.png", "preview": "131-edit-allergy-food", "box": [84, 295, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/42.png", "preview": "131-edit-allergy-food", "box": [84, 295, 911, 168], "img_size": [1079, 2339]}
   ],
   "allergy_criticality_high": [
-    {"shot": "translate/32.png", "preview": "131-edit-allergy-food", "box": [84, 864, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/42.png", "preview": "131-edit-allergy-food", "box": [84, 864, 911, 168], "img_size": [1079, 2339]}
   ],
   "allergy_criticality_low": [
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [84, 843, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [84, 843, 911, 168], "img_size": [1079, 2339]}
   ],
   "allergy_criticality_unknown": [
-    {"shot": "phone/13.png", "preview": "21-pregnancy-status-dialog", "box": [147, 221, 182, 63], "img_size": [1079, 841]},
-    {"shot": "phone/14.png", "preview": "22-smoking-status-dialog", "box": [147, 221, 182, 63], "img_size": [1079, 978]}
+    {"shot": "phone/18.png", "preview": "21-pregnancy-status-dialog", "box": [147, 221, 182, 63], "img_size": [1079, 841]},
+    {"shot": "phone/19.png", "preview": "22-smoking-status-dialog", "box": [147, 221, 182, 63], "img_size": [1079, 978]}
   ],
   "answer_unknown": [
-    {"shot": "translate/19.png", "preview": "118-smoking-status-localized", "box": [147, 221, 212, 63], "img_size": [1079, 978]}
+    {"shot": "translate/29.png", "preview": "118-smoking-status-localized", "box": [147, 221, 212, 63], "img_size": [1079, 978]}
   ],
   "app_name": [
-    {"shot": "translate/42.png", "preview": "90-permissions-wall", "box": [43, 47, 166, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/43.png", "preview": "91-health-connect-update-failed", "box": [42, 221, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [43, 47, 166, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/22.png", "preview": "7-health-connect-required", "box": [42, 221, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-health-connect-required", "box": [42, 221, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-permissions-wall", "box": [43, 47, 166, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-health-connect-update-failed", "box": [42, 221, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [43, 47, 166, 74], "img_size": [1079, 2339]}
   ],
   "attach_file": [
-    {"shot": "translate/26.png", "preview": "125-edit-vaccination-bottom", "box": [231, 1259, 359, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/36.png", "preview": "125-edit-vaccination-bottom", "box": [231, 1259, 359, 53], "img_size": [1079, 2339]}
   ],
   "attachment_untitled": [
-    {"shot": "translate/26.png", "preview": "125-edit-vaccination-bottom", "box": [116, 1096, 232, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/36.png", "preview": "125-edit-vaccination-bottom", "box": [116, 1096, 232, 63], "img_size": [1079, 2339]}
   ],
   "audit_2_3_week": [
-    {"shot": "phone/12.png", "preview": "20-social-history-answer-dialog", "box": [147, 853, 386, 63], "img_size": [1079, 1336]}
+    {"shot": "phone/17.png", "preview": "20-social-history-answer-dialog", "box": [147, 853, 386, 63], "img_size": [1079, 1336]}
   ],
   "audit_2_4_month": [
-    {"shot": "phone/12.png", "preview": "20-social-history-answer-dialog", "box": [147, 716, 411, 63], "img_size": [1079, 1336]}
+    {"shot": "phone/17.png", "preview": "20-social-history-answer-dialog", "box": [147, 716, 411, 63], "img_size": [1079, 1336]}
   ],
   "audit_4_plus_week": [
-    {"shot": "phone/12.png", "preview": "20-social-history-answer-dialog", "box": [147, 990, 463, 63], "img_size": [1079, 1336]}
+    {"shot": "phone/17.png", "preview": "20-social-history-answer-dialog", "box": [147, 990, 463, 63], "img_size": [1079, 1336]}
   ],
   "audit_monthly_or_less": [
-    {"shot": "phone/12.png", "preview": "20-social-history-answer-dialog", "box": [147, 579, 305, 63], "img_size": [1079, 1336]}
+    {"shot": "phone/17.png", "preview": "20-social-history-answer-dialog", "box": [147, 579, 305, 63], "img_size": [1079, 1336]}
   ],
   "calories": [
-    {"shot": "translate/1.png", "preview": "100-nutrition-empty-fab", "box": [494, 168, 135, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/18.png", "preview": "2-nutrition-details", "box": [494, 168, 135, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-nutrition-details", "box": [494, 168, 135, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "100-nutrition-empty-fab", "box": [494, 168, 135, 53], "img_size": [1079, 2339]}
   ],
   "cancel": [
-    {"shot": "translate/7.png", "preview": "106-ingredient-search-results", "box": [871, 1864, 113, 53], "img_size": [1079, 2016]},
-    {"shot": "translate/8.png", "preview": "107-ingredient-search-empty", "box": [871, 1864, 113, 53], "img_size": [1079, 2016]},
-    {"shot": "translate/9.png", "preview": "108-ingredient-quantity-dialog", "box": [592, 667, 113, 53], "img_size": [1079, 819]},
-    {"shot": "translate/10.png", "preview": "109-hydration-liters", "box": [644, 457, 113, 53], "img_size": [1079, 609]},
-    {"shot": "translate/11.png", "preview": "110-hydration-ounces", "box": [644, 457, 113, 53], "img_size": [1079, 609]},
-    {"shot": "translate/12.png", "preview": "111-hydration-cups", "box": [644, 457, 113, 53], "img_size": [1079, 609]},
-    {"shot": "translate/13.png", "preview": "112-log-meal-recipe", "box": [644, 625, 113, 53], "img_size": [1079, 777]},
-    {"shot": "translate/14.png", "preview": "113-log-meal-ingredient", "box": [644, 773, 113, 53], "img_size": [1079, 925]},
-    {"shot": "translate/19.png", "preview": "118-smoking-status-localized", "box": [871, 826, 113, 53], "img_size": [1079, 978]},
-    {"shot": "translate/20.png", "preview": "119-social-drugs-dialog", "box": [871, 1352, 113, 53], "img_size": [1079, 1504]},
-    {"shot": "translate/21.png", "preview": "120-social-housing-dialog", "box": [871, 932, 113, 53], "img_size": [1079, 1084]},
-    {"shot": "translate/22.png", "preview": "121-social-food-worried-dialog", "box": [871, 1078, 113, 53], "img_size": [1079, 1230]},
-    {"shot": "translate/23.png", "preview": "122-social-food-ran-out-dialog", "box": [871, 1078, 113, 53], "img_size": [1079, 1230]},
-    {"shot": "translate/24.png", "preview": "123-social-transport-dialog", "box": [871, 1237, 113, 53], "img_size": [1079, 1389]},
-    {"shot": "phone/9.png", "preview": "18-log-body-metric-dialog", "box": [644, 457, 113, 53], "img_size": [1079, 609]},
-    {"shot": "phone/10.png", "preview": "19-log-hydration-dialog", "box": [644, 457, 113, 53], "img_size": [1079, 609]},
-    {"shot": "phone/12.png", "preview": "20-social-history-answer-dialog", "box": [871, 1184, 113, 53], "img_size": [1079, 1336]},
-    {"shot": "phone/13.png", "preview": "21-pregnancy-status-dialog", "box": [871, 689, 113, 53], "img_size": [1079, 841]},
-    {"shot": "phone/14.png", "preview": "22-smoking-status-dialog", "box": [871, 826, 113, 53], "img_size": [1079, 978]},
-    {"shot": "phone/15.png", "preview": "23-rename-ingredient-dialog", "box": [644, 520, 113, 53], "img_size": [1079, 672]}
+    {"shot": "phone/15.png", "preview": "18-log-body-metric-dialog", "box": [644, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "phone/16.png", "preview": "19-log-hydration-dialog", "box": [644, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "phone/17.png", "preview": "20-social-history-answer-dialog", "box": [871, 1184, 113, 53], "img_size": [1079, 1336]},
+    {"shot": "phone/18.png", "preview": "21-pregnancy-status-dialog", "box": [871, 689, 113, 53], "img_size": [1079, 841]},
+    {"shot": "phone/19.png", "preview": "22-smoking-status-dialog", "box": [871, 826, 113, 53], "img_size": [1079, 978]},
+    {"shot": "phone/20.png", "preview": "23-rename-ingredient-dialog", "box": [644, 520, 113, 53], "img_size": [1079, 672]},
+    {"shot": "translate/17.png", "preview": "106-ingredient-search-results", "box": [871, 1864, 113, 53], "img_size": [1079, 2016]},
+    {"shot": "translate/18.png", "preview": "107-ingredient-search-empty", "box": [871, 1864, 113, 53], "img_size": [1079, 2016]},
+    {"shot": "translate/19.png", "preview": "108-ingredient-quantity-dialog", "box": [592, 667, 113, 53], "img_size": [1079, 819]},
+    {"shot": "translate/20.png", "preview": "109-hydration-liters", "box": [644, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "translate/21.png", "preview": "110-hydration-ounces", "box": [644, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "translate/22.png", "preview": "111-hydration-cups", "box": [644, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "translate/23.png", "preview": "112-log-meal-recipe", "box": [644, 625, 113, 53], "img_size": [1079, 777]},
+    {"shot": "translate/24.png", "preview": "113-log-meal-ingredient", "box": [644, 773, 113, 53], "img_size": [1079, 925]},
+    {"shot": "translate/29.png", "preview": "118-smoking-status-localized", "box": [871, 826, 113, 53], "img_size": [1079, 978]},
+    {"shot": "translate/30.png", "preview": "119-social-drugs-dialog", "box": [871, 1352, 113, 53], "img_size": [1079, 1504]},
+    {"shot": "translate/31.png", "preview": "120-social-housing-dialog", "box": [871, 932, 113, 53], "img_size": [1079, 1084]},
+    {"shot": "translate/32.png", "preview": "121-social-food-worried-dialog", "box": [871, 1078, 113, 53], "img_size": [1079, 1230]},
+    {"shot": "translate/33.png", "preview": "122-social-food-ran-out-dialog", "box": [871, 1078, 113, 53], "img_size": [1079, 1230]},
+    {"shot": "translate/34.png", "preview": "123-social-transport-dialog", "box": [871, 1237, 113, 53], "img_size": [1079, 1389]}
   ],
   "choose_a_condition": [
-    {"shot": "translate/34.png", "preview": "133-add-condition-recurrence", "box": [126, 358, 383, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/44.png", "preview": "133-add-condition-recurrence", "box": [126, 358, 383, 63], "img_size": [1079, 2339]}
   ],
   "choose_a_lab_test": [
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [126, 358, 274, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [126, 358, 274, 63], "img_size": [1079, 2339]}
   ],
   "choose_a_medication": [
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [126, 358, 419, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [126, 358, 419, 63], "img_size": [1079, 2339]}
   ],
   "choose_a_strength": [
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [126, 537, 555, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [126, 537, 555, 63], "img_size": [1079, 2339]}
   ],
   "choose_a_vaccine": [
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [126, 358, 348, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [126, 358, 348, 63], "img_size": [1079, 2339]}
   ],
   "choose_an_allergen": [
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [126, 558, 379, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [126, 558, 379, 63], "img_size": [1079, 2339]}
   ],
   "condition_status_recurrence": [
-    {"shot": "translate/34.png", "preview": "133-add-condition-recurrence", "box": [84, 643, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/44.png", "preview": "133-add-condition-recurrence", "box": [84, 643, 911, 168], "img_size": [1079, 2339]}
   ],
   "condition_status_remission": [
-    {"shot": "translate/36.png", "preview": "135-condition-remission", "box": [84, 643, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/46.png", "preview": "135-condition-remission", "box": [84, 643, 911, 168], "img_size": [1079, 2339]}
   ],
   "condition_status_resolved": [
-    {"shot": "translate/35.png", "preview": "134-edit-condition-resolved", "box": [84, 643, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/45.png", "preview": "134-edit-condition-resolved", "box": [84, 643, 911, 168], "img_size": [1079, 2339]}
   ],
   "conditions": [
-    {"shot": "translate/16.png", "preview": "115-medical-expanded-sections", "box": [211, 42, 214, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/26.png", "preview": "115-medical-expanded-sections", "box": [211, 42, 214, 63], "img_size": [1079, 2339]}
   ],
   "confirm": [
-    {"shot": "translate/9.png", "preview": "108-ingredient-quantity-dialog", "box": [821, 667, 132, 53], "img_size": [1079, 819]}
+    {"shot": "translate/19.png", "preview": "108-ingredient-quantity-dialog", "box": [821, 667, 132, 53], "img_size": [1079, 819]}
   ],
   "create_recipe": [
-    {"shot": "translate/5.png", "preview": "104-recipe-editor-create", "box": [148, 47, 351, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/15.png", "preview": "104-recipe-editor-create", "box": [148, 47, 351, 74], "img_size": [1079, 2339]}
   ],
   "create_your_first_recipe": [
-    {"shot": "translate/3.png", "preview": "102-recipes-empty", "box": [473, 1228, 218, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "102-recipes-empty", "box": [473, 1228, 218, 53], "img_size": [1079, 2339]}
   ],
   "custom_name": [
-    {"shot": "phone/15.png", "preview": "23-rename-ingredient-dialog", "box": [105, 252, 210, 42], "img_size": [1079, 672]}
+    {"shot": "phone/20.png", "preview": "23-rename-ingredient-dialog", "box": [105, 252, 210, 42], "img_size": [1079, 672]}
   ],
   "cvx_retired": [
-    {"shot": "translate/40.png", "preview": "139-catalog-picker-states", "box": [42, 454, 174, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/50.png", "preview": "139-catalog-picker-states", "box": [42, 454, 174, 42], "img_size": [1079, 2339]}
   ],
   "dash_value_format": [
-    {"shot": "translate/48.png", "preview": "96-sleep-graph-and-header", "box": [42, 475, 322, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "14-sleep-details", "box": [42, 139, 322, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/20.png", "preview": "4-bar-chart-details-heart-rate", "box": [169, 378, 417, 139], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "4-bar-chart-details-heart-rate", "box": [169, 378, 417, 139], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "14-sleep-details", "box": [42, 139, 322, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-sleep-graph-and-header", "box": [42, 475, 322, 53], "img_size": [1079, 2339]}
   ],
   "date_range": [
-    {"shot": "translate/50.png", "preview": "98-exercise-full-card", "box": [126, 389, 357, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/6.png", "preview": "15-exercise-details", "box": [126, 221, 357, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [267, 368, 546, 63], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [414, 210, 316, 36], "img_size": [1920, 1200]}
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [267, 368, 546, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "15-exercise-details", "box": [126, 221, 357, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [414, 210, 316, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/9.png", "preview": "98-exercise-full-card", "box": [126, 389, 357, 53], "img_size": [1079, 2339]}
   ],
   "day_initial_friday": [
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [793, 1080, 21, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [793, 1080, 21, 53], "img_size": [1079, 2339]}
   ],
   "day_initial_monday": [
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [259, 1080, 32, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [259, 1080, 32, 53], "img_size": [1079, 2339]}
   ],
   "day_initial_saturday": [
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [133, 1080, 23, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [133, 1080, 23, 53], "img_size": [1079, 2339]}
   ],
   "day_initial_sunday": [
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [133, 1080, 23, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [133, 1080, 23, 53], "img_size": [1079, 2339]}
   ],
   "day_initial_thursday": [
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [396, 1080, 23, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [396, 1080, 23, 53], "img_size": [1079, 2339]}
   ],
   "day_initial_tuesday": [
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [396, 1080, 23, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [396, 1080, 23, 53], "img_size": [1079, 2339]}
   ],
   "day_initial_wednesday": [
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [523, 1080, 33, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [523, 1080, 33, 53], "img_size": [1079, 2339]}
   ],
   "decline_to_answer": [
-    {"shot": "translate/24.png", "preview": "123-social-transport-dialog", "box": [147, 1043, 452, 63], "img_size": [1079, 1389]}
+    {"shot": "translate/34.png", "preview": "123-social-transport-dialog", "box": [147, 1043, 452, 63], "img_size": [1079, 1389]}
   ],
   "delete": [
-    {"shot": "translate/2.png", "preview": "101-nutrition-breakdown-fallback", "box": [901, 447, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "105-recipe-editor-edit", "box": [922, 641, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "117-medical-delete-dialog", "box": [634, 226, 105, 53], "img_size": [834, 378]},
-    {"shot": "phone/2.png", "preview": "11-nutrition-full-breakdown", "box": [901, 279, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "12-recipes", "box": [901, 116, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "13-recipe-editor", "box": [922, 473, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/16.png", "preview": "24-ingredients", "box": [901, 116, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/8.png", "preview": "11-nutrition-full-breakdown", "box": [901, 279, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "12-recipes", "box": [901, 116, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "13-recipe-editor", "box": [922, 473, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/21.png", "preview": "24-ingredients", "box": [901, 116, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "101-nutrition-breakdown-fallback", "box": [901, 447, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "105-recipe-editor-edit", "box": [922, 641, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "117-medical-delete-dialog", "box": [634, 226, 105, 53], "img_size": [834, 378]}
   ],
   "delete_record_confirm": [
-    {"shot": "translate/18.png", "preview": "117-medical-delete-dialog", "box": [63, 63, 708, 84], "img_size": [834, 378]}
+    {"shot": "translate/28.png", "preview": "117-medical-delete-dialog", "box": [63, 63, 708, 84], "img_size": [834, 378]}
   ],
   "dose_due_title": [
-    {"shot": "phone/21.png", "preview": "6-dose-reminder", "box": [418, 870, 243, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "6-dose-reminder", "box": [418, 870, 243, 63], "img_size": [1079, 2339]}
   ],
   "dose_snooze": [
-    {"shot": "phone/21.png", "preview": "6-dose-reminder", "box": [479, 1486, 121, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "6-dose-reminder", "box": [479, 1486, 121, 53], "img_size": [1079, 2339]}
   ],
   "dose_taken": [
-    {"shot": "phone/21.png", "preview": "6-dose-reminder", "box": [490, 1328, 99, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "6-dose-reminder", "box": [490, 1328, 99, 53], "img_size": [1079, 2339]}
   ],
   "dose_times": [
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [126, 2118, 193, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [126, 2118, 193, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [126, 695, 193, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [126, 295, 193, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [126, 2118, 193, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [126, 2118, 193, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [126, 695, 193, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [126, 295, 193, 42], "img_size": [1079, 2339]}
   ],
   "edit_allergy": [
-    {"shot": "translate/32.png", "preview": "131-edit-allergy-food", "box": [148, 47, 277, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/33.png", "preview": "132-allergy-env-biologic", "box": [148, 47, 277, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/42.png", "preview": "131-edit-allergy-food", "box": [148, 47, 277, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/43.png", "preview": "132-allergy-env-biologic", "box": [148, 47, 277, 74], "img_size": [1079, 2339]}
   ],
   "edit_condition": [
-    {"shot": "translate/35.png", "preview": "134-edit-condition-resolved", "box": [148, 47, 348, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/36.png", "preview": "135-condition-remission", "box": [148, 47, 348, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/45.png", "preview": "134-edit-condition-resolved", "box": [148, 47, 348, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/46.png", "preview": "135-condition-remission", "box": [148, 47, 348, 74], "img_size": [1079, 2339]}
   ],
   "edit_lab_result": [
-    {"shot": "translate/38.png", "preview": "137-edit-lab-result-pdf", "box": [148, 47, 343, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/48.png", "preview": "137-edit-lab-result-pdf", "box": [148, 47, 343, 74], "img_size": [1079, 2339]}
   ],
   "edit_medication": [
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [148, 47, 395, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [148, 47, 395, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [148, 47, 395, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [148, 47, 395, 74], "img_size": [1079, 2339]}
   ],
   "edit_recipe": [
-    {"shot": "translate/6.png", "preview": "105-recipe-editor-edit", "box": [148, 47, 282, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/16.png", "preview": "105-recipe-editor-edit", "box": [148, 47, 282, 74], "img_size": [1079, 2339]}
   ],
   "edit_vaccination": [
-    {"shot": "translate/26.png", "preview": "125-edit-vaccination-bottom", "box": [148, 47, 403, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/36.png", "preview": "125-edit-vaccination-bottom", "box": [148, 47, 403, 74], "img_size": [1079, 2339]}
   ],
   "field_allergen": [
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [126, 516, 115, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/32.png", "preview": "131-edit-allergy-food", "box": [126, 495, 121, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [126, 516, 115, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "131-edit-allergy-food", "box": [126, 495, 121, 42], "img_size": [1079, 2339]}
   ],
   "field_allergy_category": [
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [126, 295, 71, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/32.png", "preview": "131-edit-allergy-food", "box": [126, 295, 71, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/33.png", "preview": "132-allergy-env-biologic", "box": [126, 295, 71, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [126, 295, 71, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "131-edit-allergy-food", "box": [126, 295, 71, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/43.png", "preview": "132-allergy-env-biologic", "box": [126, 295, 71, 42], "img_size": [1079, 2339]}
   ],
   "field_condition": [
-    {"shot": "translate/34.png", "preview": "133-add-condition-recurrence", "box": [126, 316, 133, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/35.png", "preview": "134-edit-condition-resolved", "box": [126, 316, 133, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/36.png", "preview": "135-condition-remission", "box": [126, 316, 133, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/44.png", "preview": "133-add-condition-recurrence", "box": [126, 316, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/45.png", "preview": "134-edit-condition-resolved", "box": [126, 316, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/46.png", "preview": "135-condition-remission", "box": [126, 316, 133, 42], "img_size": [1079, 2339]}
   ],
   "field_criticality": [
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [126, 843, 117, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/32.png", "preview": "131-edit-allergy-food", "box": [126, 864, 117, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [126, 843, 117, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "131-edit-allergy-food", "box": [126, 864, 117, 42], "img_size": [1079, 2339]}
   ],
   "field_date_given": [
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [126, 664, 145, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [126, 664, 145, 42], "img_size": [1079, 2339]}
   ],
   "field_diagnosed": [
-    {"shot": "translate/34.png", "preview": "133-add-condition-recurrence", "box": [126, 864, 145, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/35.png", "preview": "134-edit-condition-resolved", "box": [126, 864, 145, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/36.png", "preview": "135-condition-remission", "box": [126, 864, 145, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/44.png", "preview": "133-add-condition-recurrence", "box": [126, 864, 145, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/45.png", "preview": "134-edit-condition-resolved", "box": [126, 864, 145, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/46.png", "preview": "135-condition-remission", "box": [126, 864, 145, 42], "img_size": [1079, 2339]}
   ],
   "field_dosage": [
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [126, 1612, 151, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [126, 1549, 111, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [126, 1612, 151, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [126, 1549, 111, 42], "img_size": [1079, 2339]}
   ],
   "field_dose": [
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [126, 1654, 101, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "125-edit-vaccination-bottom", "box": [126, 295, 75, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [126, 1654, 101, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-edit-vaccination-bottom", "box": [126, 295, 75, 42], "img_size": [1079, 2339]}
   ],
   "field_due_date": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 340, 177, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 340, 177, 63], "img_size": [1079, 2339]}
   ],
   "field_ended": [
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [126, 1222, 86, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [126, 1222, 86, 42], "img_size": [1079, 2339]}
   ],
   "field_first_noticed": [
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [126, 1264, 173, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/32.png", "preview": "131-edit-allergy-food", "box": [126, 1285, 173, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [126, 1264, 173, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "131-edit-allergy-food", "box": [126, 1285, 173, 42], "img_size": [1079, 2339]}
   ],
   "field_lab_test": [
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [126, 316, 59, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [126, 316, 59, 42], "img_size": [1079, 2339]}
   ],
   "field_lot_number": [
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [126, 1054, 227, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [126, 1054, 227, 63], "img_size": [1079, 2339]}
   ],
   "field_medication": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [644, 2024, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/16.png", "preview": "115-medical-expanded-sections", "box": [105, 687, 53, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [126, 316, 153, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [126, 316, 153, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [84, 295, 911, 168], "img_size": [1079, 2339]},
-    {"shot": "phone/21.png", "preview": "6-dose-reminder", "box": [508, 765, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/5.png", "preview": "6-dose-reminder", "box": [508, 765, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [644, 2024, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "115-medical-expanded-sections", "box": [105, 687, 53, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [126, 316, 153, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [126, 316, 153, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [84, 295, 911, 168], "img_size": [1079, 2339]}
   ],
   "field_note": [
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [126, 2054, 95, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "125-edit-vaccination-bottom", "box": [126, 695, 71, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [126, 1812, 95, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [126, 1749, 71, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [126, 1485, 95, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/32.png", "preview": "131-edit-allergy-food", "box": [126, 1506, 95, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/34.png", "preview": "133-add-condition-recurrence", "box": [126, 1254, 95, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/35.png", "preview": "134-edit-condition-resolved", "box": [126, 1433, 95, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/36.png", "preview": "135-condition-remission", "box": [126, 1254, 95, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [126, 1454, 95, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [126, 2054, 95, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-edit-vaccination-bottom", "box": [126, 695, 71, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [126, 1812, 95, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [126, 1749, 71, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [126, 1485, 95, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "131-edit-allergy-food", "box": [126, 1506, 95, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/44.png", "preview": "133-add-condition-recurrence", "box": [126, 1254, 95, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/45.png", "preview": "134-edit-condition-resolved", "box": [126, 1433, 95, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/46.png", "preview": "135-condition-remission", "box": [126, 1254, 95, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [126, 1454, 95, 63], "img_size": [1079, 2339]}
   ],
   "field_performer": [
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [126, 1854, 168, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "125-edit-vaccination-bottom", "box": [126, 495, 125, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [126, 1854, 168, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-edit-vaccination-bottom", "box": [126, 495, 125, 42], "img_size": [1079, 2339]}
   ],
   "field_planned_end": [
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [126, 1222, 240, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [84, 400, 240, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [126, 1222, 240, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [84, 400, 240, 42], "img_size": [1079, 2339]}
   ],
   "field_reaction": [
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [126, 1106, 175, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/32.png", "preview": "131-edit-allergy-food", "box": [126, 1064, 130, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [126, 1106, 175, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "131-edit-allergy-food", "box": [126, 1064, 130, 42], "img_size": [1079, 2339]}
   ],
   "field_reference_high": [
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [597, 843, 148, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [597, 843, 148, 42], "img_size": [1079, 2339]}
   ],
   "field_reference_low": [
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [126, 843, 190, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [126, 843, 190, 42], "img_size": [1079, 2339]}
   ],
   "field_resolved": [
-    {"shot": "translate/35.png", "preview": "134-edit-condition-resolved", "box": [84, 643, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/45.png", "preview": "134-edit-condition-resolved", "box": [84, 643, 911, 168], "img_size": [1079, 2339]}
   ],
   "field_result": [
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [84, 558, 105, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [84, 558, 105, 53], "img_size": [1079, 2339]}
   ],
   "field_route": [
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [126, 1454, 116, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [126, 1454, 116, 63], "img_size": [1079, 2339]}
   ],
   "field_site": [
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [126, 1254, 76, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [126, 1254, 76, 63], "img_size": [1079, 2339]}
   ],
   "field_started": [
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [126, 1043, 101, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [126, 1043, 101, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [126, 1043, 101, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [126, 1043, 101, 42], "img_size": [1079, 2339]}
   ],
   "field_status": [
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [126, 822, 95, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [126, 822, 95, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [84, 168, 95, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/34.png", "preview": "133-add-condition-recurrence", "box": [126, 643, 95, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/35.png", "preview": "134-edit-condition-resolved", "box": [126, 643, 95, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/36.png", "preview": "135-condition-remission", "box": [126, 643, 95, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [126, 822, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [126, 822, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [84, 168, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/44.png", "preview": "133-add-condition-recurrence", "box": [126, 643, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/45.png", "preview": "134-edit-condition-resolved", "box": [126, 643, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/46.png", "preview": "135-condition-remission", "box": [126, 643, 95, 42], "img_size": [1079, 2339]}
   ],
   "field_strength_and_form": [
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [126, 495, 251, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [126, 495, 251, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [126, 495, 251, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [126, 495, 251, 42], "img_size": [1079, 2339]}
   ],
   "field_taken_on": [
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [126, 1233, 125, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [126, 1233, 125, 42], "img_size": [1079, 2339]}
   ],
   "field_unit": [
-    {"shot": "translate/9.png", "preview": "108-ingredient-quantity-dialog", "box": [105, 399, 60, 42], "img_size": [1079, 819]},
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [744, 643, 60, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/19.png", "preview": "108-ingredient-quantity-dialog", "box": [105, 399, 60, 42], "img_size": [1079, 819]},
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [744, 643, 60, 42], "img_size": [1079, 2339]}
   ],
   "field_vaccine": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [638, 1184, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [126, 316, 110, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [638, 1184, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [126, 316, 110, 42], "img_size": [1079, 2339]}
   ],
   "food_database": [
-    {"shot": "translate/4.png", "preview": "103-food-db-and-ingredients-empty", "box": [84, 252, 291, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "106-ingredient-search-results", "box": [84, 633, 203, 42], "img_size": [1079, 2016]}
+    {"shot": "translate/14.png", "preview": "103-food-db-and-ingredients-empty", "box": [84, 252, 291, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "106-ingredient-search-results", "box": [84, 633, 203, 42], "img_size": [1079, 2016]}
   ],
   "food_database_absent": [
-    {"shot": "translate/4.png", "preview": "103-food-db-and-ingredients-empty", "box": [84, 336, 720, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "103-food-db-and-ingredients-empty", "box": [84, 336, 720, 42], "img_size": [1079, 2339]}
   ],
   "food_database_attribution": [
-    {"shot": "translate/7.png", "preview": "106-ingredient-search-results", "box": [63, 1722, 657, 42], "img_size": [1079, 2016]},
-    {"shot": "translate/8.png", "preview": "107-ingredient-search-empty", "box": [63, 1722, 657, 42], "img_size": [1079, 2016]}
+    {"shot": "translate/17.png", "preview": "106-ingredient-search-results", "box": [63, 1722, 657, 42], "img_size": [1079, 2016]},
+    {"shot": "translate/18.png", "preview": "107-ingredient-search-empty", "box": [63, 1722, 657, 42], "img_size": [1079, 2016]}
   ],
   "food_database_preparing": [
-    {"shot": "translate/4.png", "preview": "103-food-db-and-ingredients-empty", "box": [84, 610, 571, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "103-food-db-and-ingredients-empty", "box": [84, 610, 571, 42], "img_size": [1079, 2339]}
   ],
   "food_database_retry": [
-    {"shot": "translate/4.png", "preview": "103-food-db-and-ingredients-empty", "box": [147, 952, 88, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "103-food-db-and-ingredients-empty", "box": [147, 952, 88, 53], "img_size": [1079, 2339]}
   ],
   "freq_daily": [
-    {"shot": "translate/20.png", "preview": "119-social-drugs-dialog", "box": [147, 1158, 404, 63], "img_size": [1079, 1504]}
+    {"shot": "translate/30.png", "preview": "119-social-drugs-dialog", "box": [147, 1158, 404, 63], "img_size": [1079, 1504]}
   ],
   "freq_monthly": [
-    {"shot": "translate/20.png", "preview": "119-social-drugs-dialog", "box": [147, 884, 160, 63], "img_size": [1079, 1504]}
+    {"shot": "translate/30.png", "preview": "119-social-drugs-dialog", "box": [147, 884, 160, 63], "img_size": [1079, 1504]}
   ],
   "freq_never": [
-    {"shot": "translate/20.png", "preview": "119-social-drugs-dialog", "box": [147, 610, 114, 63], "img_size": [1079, 1504]},
-    {"shot": "phone/12.png", "preview": "20-social-history-answer-dialog", "box": [147, 442, 114, 63], "img_size": [1079, 1336]},
-    {"shot": "phone/14.png", "preview": "22-smoking-status-dialog", "box": [147, 358, 114, 63], "img_size": [1079, 978]}
+    {"shot": "phone/17.png", "preview": "20-social-history-answer-dialog", "box": [147, 442, 114, 63], "img_size": [1079, 1336]},
+    {"shot": "phone/19.png", "preview": "22-smoking-status-dialog", "box": [147, 358, 114, 63], "img_size": [1079, 978]},
+    {"shot": "translate/30.png", "preview": "119-social-drugs-dialog", "box": [147, 610, 114, 63], "img_size": [1079, 1504]}
   ],
   "freq_once_or_twice": [
-    {"shot": "translate/20.png", "preview": "119-social-drugs-dialog", "box": [147, 747, 271, 63], "img_size": [1079, 1504]}
+    {"shot": "translate/30.png", "preview": "119-social-drugs-dialog", "box": [147, 747, 271, 63], "img_size": [1079, 1504]}
   ],
   "freq_weekly": [
-    {"shot": "translate/20.png", "preview": "119-social-drugs-dialog", "box": [147, 1021, 139, 63], "img_size": [1079, 1504]}
+    {"shot": "translate/30.png", "preview": "119-social-drugs-dialog", "box": [147, 1021, 139, 63], "img_size": [1079, 1504]}
   ],
   "full_screen_intent_needed": [
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [126, 1685, 629, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [126, 1685, 629, 126], "img_size": [1079, 2339]}
   ],
   "full_screen_intent_settings_unavailable": [
-    {"shot": "translate/41.png", "preview": "140-medical-snackbars", "box": [84, 2207, 650, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/51.png", "preview": "140-medical-snackbars", "box": [84, 2207, 650, 53], "img_size": [1079, 2339]}
   ],
   "grant_full_screen": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [840, 258, 92, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [829, 1722, 92, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [840, 258, 92, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [829, 1722, 92, 53], "img_size": [1079, 2339]}
   ],
   "grant_permissions": [
-    {"shot": "translate/42.png", "preview": "90-permissions-wall", "box": [360, 1180, 360, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "90-permissions-wall", "box": [360, 1180, 360, 63], "img_size": [1079, 2339]}
   ],
   "grant_permissions_rationale": [
-    {"shot": "translate/42.png", "preview": "90-permissions-wall", "box": [126, 1275, 827, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "90-permissions-wall", "box": [126, 1275, 827, 53], "img_size": [1079, 2339]}
   ],
   "health_connect_install_action": [
-    {"shot": "phone/22.png", "preview": "7-health-connect-required", "box": [612, 2218, 362, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-health-connect-required", "box": [612, 2218, 362, 53], "img_size": [1079, 2339]}
   ],
   "health_connect_install_failed": [
-    {"shot": "translate/43.png", "preview": "91-health-connect-update-failed", "box": [42, 728, 962, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/2.png", "preview": "91-health-connect-update-failed", "box": [42, 728, 962, 53], "img_size": [1079, 2339]}
   ],
   "health_connect_required_subtitle": [
-    {"shot": "phone/22.png", "preview": "7-health-connect-required", "box": [42, 580, 995, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-health-connect-required", "box": [42, 580, 995, 126], "img_size": [1079, 2339]}
   ],
   "health_connect_required_title": [
-    {"shot": "phone/22.png", "preview": "7-health-connect-required", "box": [42, 316, 995, 232], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-health-connect-required", "box": [42, 316, 995, 232], "img_size": [1079, 2339]}
   ],
   "health_connect_update_action": [
-    {"shot": "translate/43.png", "preview": "91-health-connect-update-failed", "box": [596, 2218, 378, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/2.png", "preview": "91-health-connect-update-failed", "box": [596, 2218, 378, 53], "img_size": [1079, 2339]}
   ],
   "health_connect_update_subtitle": [
-    {"shot": "translate/43.png", "preview": "91-health-connect-update-failed", "box": [42, 580, 705, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/2.png", "preview": "91-health-connect-update-failed", "box": [42, 580, 705, 63], "img_size": [1079, 2339]}
   ],
   "health_connect_update_title": [
-    {"shot": "translate/43.png", "preview": "91-health-connect-update-failed", "box": [42, 316, 995, 232], "img_size": [1079, 2339]}
+    {"shot": "translate/2.png", "preview": "91-health-connect-update-failed", "box": [42, 316, 995, 232], "img_size": [1079, 2339]}
   ],
   "hours_minutes_format": [
-    {"shot": "translate/48.png", "preview": "96-sleep-graph-and-header", "box": [42, 336, 329, 139], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "14-sleep-details", "box": [42, 0, 394, 139], "img_size": [1079, 2339]},
-    {"shot": "phone/11.png", "preview": "1-today", "box": [849, 621, 146, 63], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [815, 354, 85, 36], "img_size": [1920, 1200]}
+    {"shot": "phone/1.png", "preview": "1-today", "box": [849, 621, 146, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "14-sleep-details", "box": [42, 0, 394, 139], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [815, 354, 85, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/7.png", "preview": "96-sleep-graph-and-header", "box": [42, 336, 329, 139], "img_size": [1079, 2339]}
   ],
   "housing_none": [
-    {"shot": "translate/21.png", "preview": "120-social-housing-dialog", "box": [147, 738, 683, 63], "img_size": [1079, 1084]}
+    {"shot": "translate/31.png", "preview": "120-social-housing-dialog", "box": [147, 738, 683, 63], "img_size": [1079, 1084]}
   ],
   "housing_steady": [
-    {"shot": "translate/21.png", "preview": "120-social-housing-dialog", "box": [147, 442, 545, 63], "img_size": [1079, 1084]}
+    {"shot": "translate/31.png", "preview": "120-social-housing-dialog", "box": [147, 442, 545, 63], "img_size": [1079, 1084]}
   ],
   "housing_worried": [
-    {"shot": "translate/21.png", "preview": "120-social-housing-dialog", "box": [147, 558, 869, 126], "img_size": [1079, 1084]}
+    {"shot": "translate/31.png", "preview": "120-social-housing-dialog", "box": [147, 558, 869, 126], "img_size": [1079, 1084]}
   ],
   "hvs_never_true": [
-    {"shot": "translate/22.png", "preview": "121-social-food-worried-dialog", "box": [147, 884, 204, 63], "img_size": [1079, 1230]},
-    {"shot": "translate/23.png", "preview": "122-social-food-ran-out-dialog", "box": [147, 884, 204, 63], "img_size": [1079, 1230]}
+    {"shot": "translate/32.png", "preview": "121-social-food-worried-dialog", "box": [147, 884, 204, 63], "img_size": [1079, 1230]},
+    {"shot": "translate/33.png", "preview": "122-social-food-ran-out-dialog", "box": [147, 884, 204, 63], "img_size": [1079, 1230]}
   ],
   "hvs_often_true": [
-    {"shot": "translate/22.png", "preview": "121-social-food-worried-dialog", "box": [147, 610, 199, 63], "img_size": [1079, 1230]},
-    {"shot": "translate/23.png", "preview": "122-social-food-ran-out-dialog", "box": [147, 610, 199, 63], "img_size": [1079, 1230]}
+    {"shot": "translate/32.png", "preview": "121-social-food-worried-dialog", "box": [147, 610, 199, 63], "img_size": [1079, 1230]},
+    {"shot": "translate/33.png", "preview": "122-social-food-ran-out-dialog", "box": [147, 610, 199, 63], "img_size": [1079, 1230]}
   ],
   "hvs_sometimes_true": [
-    {"shot": "translate/22.png", "preview": "121-social-food-worried-dialog", "box": [147, 747, 315, 63], "img_size": [1079, 1230]},
-    {"shot": "translate/23.png", "preview": "122-social-food-ran-out-dialog", "box": [147, 747, 315, 63], "img_size": [1079, 1230]}
+    {"shot": "translate/32.png", "preview": "121-social-food-worried-dialog", "box": [147, 747, 315, 63], "img_size": [1079, 1230]},
+    {"shot": "translate/33.png", "preview": "122-social-food-ran-out-dialog", "box": [147, 747, 315, 63], "img_size": [1079, 1230]}
   ],
   "hydration_cups": [
-    {"shot": "translate/12.png", "preview": "111-hydration-cups", "box": [847, 258, 85, 53], "img_size": [1079, 609]}
+    {"shot": "translate/22.png", "preview": "111-hydration-cups", "box": [847, 258, 85, 53], "img_size": [1079, 609]}
   ],
   "hydration_liters": [
-    {"shot": "translate/10.png", "preview": "109-hydration-liters", "box": [838, 258, 94, 53], "img_size": [1079, 609]}
+    {"shot": "translate/20.png", "preview": "109-hydration-liters", "box": [838, 258, 94, 53], "img_size": [1079, 609]}
   ],
   "hydration_milliliters": [
-    {"shot": "phone/10.png", "preview": "19-log-hydration-dialog", "box": [778, 258, 154, 53], "img_size": [1079, 609]}
+    {"shot": "phone/16.png", "preview": "19-log-hydration-dialog", "box": [778, 258, 154, 53], "img_size": [1079, 609]}
   ],
   "hydration_ounces": [
-    {"shot": "translate/11.png", "preview": "110-hydration-ounces", "box": [806, 258, 126, 53], "img_size": [1079, 609]}
+    {"shot": "translate/21.png", "preview": "110-hydration-ounces", "box": [806, 258, 126, 53], "img_size": [1079, 609]}
   ],
   "import_lab_pdf": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [739, 1861, 245, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [739, 1861, 245, 53], "img_size": [1079, 2339]}
   ],
   "ingredient": [
-    {"shot": "translate/14.png", "preview": "113-log-meal-ingredient", "box": [262, 437, 172, 42], "img_size": [1079, 925]}
+    {"shot": "translate/24.png", "preview": "113-log-meal-ingredient", "box": [262, 437, 172, 42], "img_size": [1079, 925]}
   ],
   "ingredients": [
-    {"shot": "translate/4.png", "preview": "103-food-db-and-ingredients-empty", "box": [148, 47, 283, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "104-recipe-editor-create", "box": [42, 452, 220, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "105-recipe-editor-edit", "box": [42, 452, 220, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "13-recipe-editor", "box": [42, 284, 220, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "13-recipe-editor", "box": [42, 284, 220, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "103-food-db-and-ingredients-empty", "box": [148, 47, 283, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-recipe-editor-create", "box": [42, 452, 220, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "105-recipe-editor-edit", "box": [42, 452, 220, 63], "img_size": [1079, 2339]}
   ],
   "kcal": [
-    {"shot": "translate/1.png", "preview": "100-nutrition-empty-fab", "box": [494, 221, 251, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/18.png", "preview": "2-nutrition-details", "box": [494, 221, 325, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-nutrition-details", "box": [494, 221, 325, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "100-nutrition-empty-fab", "box": [494, 221, 251, 63], "img_size": [1079, 2339]}
   ],
   "kcal_2": [
-    {"shot": "translate/1.png", "preview": "100-nutrition-empty-fab", "box": [240, 174, 57, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/18.png", "preview": "2-nutrition-details", "box": [240, 174, 57, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-nutrition-details", "box": [240, 174, 57, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "100-nutrition-empty-fab", "box": [240, 174, 57, 42], "img_size": [1079, 2339]}
   ],
   "lab_import_confirm": [
-    {"shot": "translate/39.png", "preview": "138-lab-import-review", "box": [848, 58, 188, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/49.png", "preview": "138-lab-import-review", "box": [848, 58, 188, 53], "img_size": [1079, 2339]}
   ],
   "lab_import_delete_pdf": [
-    {"shot": "translate/38.png", "preview": "137-edit-lab-result-pdf", "box": [116, 680, 182, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/48.png", "preview": "137-edit-lab-result-pdf", "box": [116, 680, 182, 53], "img_size": [1079, 2339]}
   ],
   "lab_import_from_pdf": [
-    {"shot": "translate/38.png", "preview": "137-edit-lab-result-pdf", "box": [84, 390, 395, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/39.png", "preview": "138-lab-import-review", "box": [84, 380, 293, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/48.png", "preview": "137-edit-lab-result-pdf", "box": [84, 390, 395, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/49.png", "preview": "138-lab-import-review", "box": [84, 380, 293, 42], "img_size": [1079, 2339]}
   ],
   "lab_import_new_test": [
-    {"shot": "translate/39.png", "preview": "138-lab-import-review", "box": [84, 689, 120, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/49.png", "preview": "138-lab-import-review", "box": [84, 689, 120, 42], "img_size": [1079, 2339]}
   ],
   "lab_import_pdf_gone": [
-    {"shot": "translate/38.png", "preview": "137-edit-lab-result-pdf", "box": [84, 970, 467, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/48.png", "preview": "137-edit-lab-result-pdf", "box": [84, 970, 467, 63], "img_size": [1079, 2339]}
   ],
   "lab_import_remove": [
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [316, 2211, 47, 47], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [316, 2211, 47, 47], "img_size": [1079, 2339]},
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [316, 788, 47, 47], "img_size": [1079, 2339]},
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [316, 388, 47, 47], "img_size": [1079, 2339]},
-    {"shot": "translate/39.png", "preview": "138-lab-import-review", "box": [831, 343, 132, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [316, 2211, 47, 47], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [316, 2211, 47, 47], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [316, 788, 47, 47], "img_size": [1079, 2339]},
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [316, 388, 47, 47], "img_size": [1079, 2339]},
+    {"shot": "translate/49.png", "preview": "138-lab-import-review", "box": [831, 343, 132, 53], "img_size": [1079, 2339]}
   ],
   "lab_import_review_title": [
-    {"shot": "translate/39.png", "preview": "138-lab-import-review", "box": [148, 47, 456, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/49.png", "preview": "138-lab-import-review", "box": [148, 47, 456, 74], "img_size": [1079, 2339]}
   ],
   "lab_import_source_pdf": [
-    {"shot": "translate/38.png", "preview": "137-edit-lab-result-pdf", "box": [84, 210, 192, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/48.png", "preview": "137-edit-lab-result-pdf", "box": [84, 210, 192, 53], "img_size": [1079, 2339]}
   ],
   "lab_import_view_pdf": [
-    {"shot": "translate/38.png", "preview": "137-edit-lab-result-pdf", "box": [147, 522, 157, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/48.png", "preview": "137-edit-lab-result-pdf", "box": [147, 522, 157, 53], "img_size": [1079, 2339]}
   ],
   "lab_import_working": [
-    {"shot": "translate/41.png", "preview": "140-medical-snackbars", "box": [84, 1733, 233, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/51.png", "preview": "140-medical-snackbars", "box": [84, 1733, 233, 53], "img_size": [1079, 2339]}
   ],
   "lab_results": [
-    {"shot": "translate/16.png", "preview": "115-medical-expanded-sections", "box": [211, 362, 221, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/26.png", "preview": "115-medical-expanded-sections", "box": [211, 362, 221, 63], "img_size": [1079, 2339]}
   ],
   "label_active": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [552, 174, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [552, 174, 87, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [495, 99, 50, 24], "img_size": [1920, 1200]}
   ],
   "label_awake": [
-    {"shot": "translate/48.png", "preview": "96-sleep-graph-and-header", "box": [42, 591, 91, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "14-sleep-details", "box": [190, 455, 131, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/11.png", "preview": "14-sleep-details", "box": [190, 455, 131, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-sleep-graph-and-header", "box": [42, 591, 91, 42], "img_size": [1079, 2339]}
   ],
   "label_blood_pressure_unit": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [897, 1059, 98, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [897, 1059, 98, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [842, 604, 58, 24], "img_size": [1920, 1200]}
   ],
   "label_core": [
-    {"shot": "translate/48.png", "preview": "96-sleep-graph-and-header", "box": [42, 843, 64, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "14-sleep-details", "box": [190, 645, 92, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/11.png", "preview": "14-sleep-details", "box": [190, 645, 92, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-sleep-graph-and-header", "box": [42, 843, 64, 42], "img_size": [1079, 2339]}
   ],
   "label_deep": [
-    {"shot": "translate/48.png", "preview": "96-sleep-graph-and-header", "box": [42, 969, 69, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "14-sleep-details", "box": [190, 740, 101, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/11.png", "preview": "14-sleep-details", "box": [190, 740, 101, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-sleep-graph-and-header", "box": [42, 969, 69, 42], "img_size": [1079, 2339]}
   ],
   "label_elevation": [
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1092, 418, 106, 36], "img_size": [1920, 1200]}
   ],
   "label_floors": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [211, 2057, 125, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [211, 2057, 125, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1092, 333, 72, 36], "img_size": [1920, 1200]}
   ],
   "label_mindfulness": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [552, 305, 169, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [552, 305, 169, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [495, 174, 98, 24], "img_size": [1920, 1200]}
   ],
   "label_rem": [
-    {"shot": "translate/48.png", "preview": "96-sleep-graph-and-header", "box": [42, 717, 62, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "14-sleep-details", "box": [190, 550, 91, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/11.png", "preview": "14-sleep-details", "box": [190, 550, 91, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-sleep-graph-and-header", "box": [42, 717, 62, 42], "img_size": [1079, 2339]}
   ],
   "lap": [
-    {"shot": "translate/50.png", "preview": "98-exercise-full-card", "box": [126, 1086, 593, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98-exercise-full-card", "box": [126, 1086, 593, 53], "img_size": [1079, 2339]}
   ],
   "laps": [
-    {"shot": "translate/50.png", "preview": "98-exercise-full-card", "box": [126, 1011, 79, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98-exercise-full-card", "box": [126, 1011, 79, 53], "img_size": [1079, 2339]}
   ],
   "loading": [
-    {"shot": "translate/49.png", "preview": "97-sleep-loading", "box": [445, 1191, 190, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/8.png", "preview": "97-sleep-loading", "box": [445, 1191, 190, 63], "img_size": [1079, 2339]}
   ],
   "log_body_metric": [
-    {"shot": "phone/9.png", "preview": "18-log-body-metric-dialog", "box": [63, 63, 316, 84], "img_size": [1079, 609]}
+    {"shot": "phone/15.png", "preview": "18-log-body-metric-dialog", "box": [63, 63, 316, 84], "img_size": [1079, 609]}
   ],
   "log_hydration": [
-    {"shot": "translate/10.png", "preview": "109-hydration-liters", "box": [63, 63, 393, 84], "img_size": [1079, 609]},
-    {"shot": "translate/11.png", "preview": "110-hydration-ounces", "box": [63, 63, 393, 84], "img_size": [1079, 609]},
-    {"shot": "translate/12.png", "preview": "111-hydration-cups", "box": [63, 63, 393, 84], "img_size": [1079, 609]},
-    {"shot": "phone/10.png", "preview": "19-log-hydration-dialog", "box": [63, 63, 393, 84], "img_size": [1079, 609]}
+    {"shot": "phone/16.png", "preview": "19-log-hydration-dialog", "box": [63, 63, 393, 84], "img_size": [1079, 609]},
+    {"shot": "translate/20.png", "preview": "109-hydration-liters", "box": [63, 63, 393, 84], "img_size": [1079, 609]},
+    {"shot": "translate/21.png", "preview": "110-hydration-ounces", "box": [63, 63, 393, 84], "img_size": [1079, 609]},
+    {"shot": "translate/22.png", "preview": "111-hydration-cups", "box": [63, 63, 393, 84], "img_size": [1079, 609]}
   ],
   "log_meal": [
-    {"shot": "translate/13.png", "preview": "112-log-meal-recipe", "box": [63, 63, 258, 84], "img_size": [1079, 777]},
-    {"shot": "translate/14.png", "preview": "113-log-meal-ingredient", "box": [63, 63, 258, 84], "img_size": [1079, 925]}
+    {"shot": "translate/23.png", "preview": "112-log-meal-recipe", "box": [63, 63, 258, 84], "img_size": [1079, 777]},
+    {"shot": "translate/24.png", "preview": "113-log-meal-ingredient", "box": [63, 63, 258, 84], "img_size": [1079, 925]}
   ],
   "meal_fallback": [
-    {"shot": "translate/2.png", "preview": "101-nutrition-breakdown-fallback", "box": [84, 426, 97, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "101-nutrition-breakdown-fallback", "box": [84, 426, 97, 63], "img_size": [1079, 2339]}
   ],
   "meals_cal": [
-    {"shot": "phone/18.png", "preview": "2-nutrition-details", "box": [126, 857, 364, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-nutrition-details", "box": [126, 857, 364, 63], "img_size": [1079, 2339]}
   ],
   "medical_empty": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [891, 484, 104, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [891, 484, 104, 63], "img_size": [1079, 2339]}
   ],
   "medication_catalog_absent": [
-    {"shot": "translate/40.png", "preview": "139-catalog-picker-states", "box": [42, 243, 497, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/50.png", "preview": "139-catalog-picker-states", "box": [42, 243, 497, 42], "img_size": [1079, 2339]}
   ],
   "medication_status_active": [
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [84, 822, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [84, 822, 911, 168], "img_size": [1079, 2339]}
   ],
   "medication_status_completed": [
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [84, 822, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [84, 822, 911, 168], "img_size": [1079, 2339]}
   ],
   "medication_status_stopped": [
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [42, 168, 995, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [42, 168, 995, 168], "img_size": [1079, 2339]}
   ],
   "metric_active_calories": [
-    {"shot": "translate/46.png", "preview": "94-bar-chart-selected", "box": [148, 47, 379, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [253, 358, 297, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/5.png", "preview": "94-bar-chart-selected", "box": [148, 47, 379, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [253, 358, 297, 63], "img_size": [1079, 2339]}
   ],
   "metric_basal_metabolic_rate": [
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [253, 506, 421, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [253, 506, 421, 63], "img_size": [1079, 2339]}
   ],
   "metric_blood_glucose": [
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [253, 950, 287, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [253, 950, 287, 63], "img_size": [1079, 2339]}
   ],
   "metric_blood_pressure": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [211, 1043, 302, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [211, 1043, 302, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [300, 595, 174, 36], "img_size": [1920, 1200]}
   ],
   "metric_body_fat": [
-    {"shot": "phone/1.png", "preview": "10-body", "box": [211, 433, 174, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "10-body", "box": [211, 433, 174, 63], "img_size": [1079, 2339]}
   ],
   "metric_body_water_mass": [
-    {"shot": "phone/1.png", "preview": "10-body", "box": [211, 877, 347, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "10-body", "box": [211, 877, 347, 63], "img_size": [1079, 2339]}
   ],
   "metric_bone_mass": [
-    {"shot": "phone/1.png", "preview": "10-body", "box": [211, 729, 221, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "10-body", "box": [211, 729, 221, 63], "img_size": [1079, 2339]}
   ],
   "metric_breathing_rate": [
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [253, 1394, 292, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [253, 1394, 292, 63], "img_size": [1079, 2339]}
   ],
   "metric_distance": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [211, 1909, 175, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [211, 1909, 175, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1092, 248, 101, 36], "img_size": [1920, 1200]}
   ],
   "metric_elevation_gained": [
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [253, 654, 332, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [253, 654, 332, 63], "img_size": [1079, 2339]}
   ],
   "metric_energy_burned": [
-    {"shot": "translate/45.png", "preview": "93-bar-chart-empty", "box": [148, 47, 364, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [253, 210, 286, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/4.png", "preview": "93-bar-chart-empty", "box": [148, 47, 364, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [253, 210, 286, 63], "img_size": [1079, 2339]}
   ],
   "metric_exercise_duration": [
-    {"shot": "translate/50.png", "preview": "98-exercise-full-card", "box": [148, 47, 211, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/51.png", "preview": "99-exercise-empty", "box": [148, 47, 211, 74], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1092, 588, 97, 36], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1092, 588, 97, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/9.png", "preview": "98-exercise-full-card", "box": [148, 47, 211, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-exercise-empty", "box": [148, 47, 211, 74], "img_size": [1079, 2339]}
   ],
   "metric_floors_climbed": [
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [253, 802, 300, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [253, 802, 300, 63], "img_size": [1079, 2339]}
   ],
   "metric_heart_rate": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [211, 895, 212, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/20.png", "preview": "4-bar-chart-details-heart-rate", "box": [148, 47, 271, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [211, 895, 212, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bar-chart-details-heart-rate", "box": [148, 47, 271, 74], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [300, 510, 123, 36], "img_size": [1920, 1200]}
   ],
   "metric_heart_rate_variability": [
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [253, 1542, 422, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [253, 1542, 422, 63], "img_size": [1079, 2339]}
   ],
   "metric_height": [
-    {"shot": "phone/1.png", "preview": "10-body", "box": [211, 285, 131, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "10-body", "box": [211, 285, 131, 63], "img_size": [1079, 2339]}
   ],
   "metric_hydration": [
-    {"shot": "translate/2.png", "preview": "101-nutrition-breakdown-fallback", "box": [84, 730, 776, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "11-nutrition-full-breakdown", "box": [84, 1134, 776, 63], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1092, 673, 111, 36], "img_size": [1920, 1200]}
+    {"shot": "phone/8.png", "preview": "11-nutrition-full-breakdown", "box": [84, 1134, 776, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1092, 673, 111, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/12.png", "preview": "101-nutrition-breakdown-fallback", "box": [84, 730, 776, 63], "img_size": [1079, 2339]}
   ],
   "metric_lean_body_mass": [
-    {"shot": "phone/1.png", "preview": "10-body", "box": [211, 581, 328, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "10-body", "box": [211, 581, 328, 63], "img_size": [1079, 2339]}
   ],
   "metric_oxygen_saturation": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [211, 1191, 363, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [211, 1191, 363, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [300, 680, 208, 36], "img_size": [1920, 1200]}
   ],
   "metric_resting_heart_rate": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [211, 1339, 374, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [211, 1339, 374, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [300, 765, 215, 36], "img_size": [1920, 1200]}
   ],
   "metric_skin_temp_variation": [
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [253, 1246, 397, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [253, 1246, 397, 63], "img_size": [1079, 2339]}
   ],
   "metric_sleep": [
-    {"shot": "translate/48.png", "preview": "96-sleep-graph-and-header", "box": [148, 47, 140, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/49.png", "preview": "97-sleep-loading", "box": [148, 47, 140, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/11.png", "preview": "1-today", "box": [211, 621, 110, 63], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [300, 354, 63, 36], "img_size": [1920, 1200]}
+    {"shot": "phone/1.png", "preview": "1-today", "box": [211, 621, 110, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [300, 354, 63, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/7.png", "preview": "96-sleep-graph-and-header", "box": [148, 47, 140, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-sleep-loading", "box": [148, 47, 140, 74], "img_size": [1079, 2339]}
   ],
   "metric_steps": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [552, 43, 78, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [148, 47, 144, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [552, 43, 78, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [148, 47, 144, 74], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [84, 27, 85, 42], "img_size": [1920, 1200]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [495, 24, 45, 24], "img_size": [1920, 1200]}
   ],
   "metric_vo2_max": [
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [253, 1098, 180, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [253, 1098, 180, 63], "img_size": [1079, 2339]}
   ],
   "metric_weight": [
-    {"shot": "phone/1.png", "preview": "10-body", "box": [211, 137, 137, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/9.png", "preview": "18-log-body-metric-dialog", "box": [105, 189, 102, 42], "img_size": [1079, 609]}
+    {"shot": "phone/7.png", "preview": "10-body", "box": [211, 137, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/15.png", "preview": "18-log-body-metric-dialog", "box": [105, 189, 102, 42], "img_size": [1079, 609]}
   ],
   "metric_wheelchair_pushes": [
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1092, 503, 216, 36], "img_size": [1920, 1200]}
   ],
   "nav_body": [
-    {"shot": "phone/1.png", "preview": "10-body", "box": [635, 2281, 75, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/11.png", "preview": "1-today", "box": [635, 2281, 75, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/17.png", "preview": "25-loading", "box": [635, 2281, 75, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/18.png", "preview": "2-nutrition-details", "box": [635, 2281, 75, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [635, 2281, 75, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/20.png", "preview": "4-bar-chart-details-heart-rate", "box": [635, 2281, 75, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [635, 2281, 75, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-nutrition-details", "box": [635, 2281, 75, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [635, 2281, 75, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bar-chart-details-heart-rate", "box": [635, 2281, 75, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "10-body", "box": [635, 2281, 75, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/22.png", "preview": "25-loading", "box": [635, 2281, 75, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [1178, 1167, 44, 24], "img_size": [1920, 1200]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1178, 1167, 44, 24], "img_size": [1920, 1200]}
   ],
   "nav_medical": [
-    {"shot": "translate/41.png", "preview": "140-medical-snackbars", "box": [43, 47, 201, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/1.png", "preview": "10-body", "box": [882, 2281, 119, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/11.png", "preview": "1-today", "box": [882, 2281, 119, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/17.png", "preview": "25-loading", "box": [882, 2281, 119, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/18.png", "preview": "2-nutrition-details", "box": [882, 2281, 119, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [882, 2281, 119, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/20.png", "preview": "4-bar-chart-details-heart-rate", "box": [882, 2281, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [882, 2281, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-nutrition-details", "box": [882, 2281, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [882, 2281, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bar-chart-details-heart-rate", "box": [882, 2281, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "10-body", "box": [882, 2281, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/22.png", "preview": "25-loading", "box": [882, 2281, 119, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [1644, 1167, 71, 24], "img_size": [1920, 1200]},
-    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1644, 1167, 71, 24], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1644, 1167, 71, 24], "img_size": [1920, 1200]},
+    {"shot": "translate/51.png", "preview": "140-medical-snackbars", "box": [43, 47, 201, 74], "img_size": [1079, 2339]}
   ],
   "nav_medication": [
-    {"shot": "translate/16.png", "preview": "115-medical-expanded-sections", "box": [211, 682, 246, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/26.png", "preview": "115-medical-expanded-sections", "box": [211, 682, 246, 63], "img_size": [1079, 2339]}
   ],
   "nav_nutrition": [
-    {"shot": "phone/1.png", "preview": "10-body", "box": [337, 2281, 133, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/11.png", "preview": "1-today", "box": [337, 2281, 133, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/17.png", "preview": "25-loading", "box": [337, 2281, 133, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/18.png", "preview": "2-nutrition-details", "box": [337, 2281, 133, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [337, 2281, 133, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/20.png", "preview": "4-bar-chart-details-heart-rate", "box": [337, 2281, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [337, 2281, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-nutrition-details", "box": [337, 2281, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [337, 2281, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bar-chart-details-heart-rate", "box": [337, 2281, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "10-body", "box": [337, 2281, 133, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/22.png", "preview": "25-loading", "box": [337, 2281, 133, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [681, 1167, 78, 24], "img_size": [1920, 1200]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [681, 1167, 78, 24], "img_size": [1920, 1200]}
   ],
   "nav_today": [
-    {"shot": "translate/2.png", "preview": "101-nutrition-breakdown-fallback", "box": [42, 189, 995, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/48.png", "preview": "96-sleep-graph-and-header", "box": [356, 221, 368, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/1.png", "preview": "10-body", "box": [89, 2281, 90, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/11.png", "preview": "1-today", "box": [89, 2281, 90, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/17.png", "preview": "25-loading", "box": [89, 2281, 90, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/18.png", "preview": "2-nutrition-details", "box": [89, 2281, 90, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [89, 2281, 90, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/20.png", "preview": "4-bar-chart-details-heart-rate", "box": [89, 2281, 90, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [89, 2281, 90, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-nutrition-details", "box": [89, 2281, 90, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [89, 2281, 90, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bar-chart-details-heart-rate", "box": [89, 2281, 90, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "10-body", "box": [89, 2281, 90, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/22.png", "preview": "25-loading", "box": [89, 2281, 90, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [213, 1167, 53, 24], "img_size": [1920, 1200]},
-    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [213, 1167, 53, 24], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [213, 1167, 53, 24], "img_size": [1920, 1200]},
+    {"shot": "translate/7.png", "preview": "96-sleep-graph-and-header", "box": [356, 221, 368, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "101-nutrition-breakdown-fallback", "box": [42, 189, 995, 63], "img_size": [1079, 2339]}
   ],
   "no_data_available": [
-    {"shot": "translate/45.png", "preview": "93-bar-chart-empty", "box": [229, 751, 621, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/4.png", "preview": "93-bar-chart-empty", "box": [229, 751, 621, 63], "img_size": [1079, 2339]}
   ],
   "no_end_date": [
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [126, 1264, 241, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [126, 1264, 241, 63], "img_size": [1079, 2339]}
   ],
   "no_matches": [
-    {"shot": "translate/40.png", "preview": "139-catalog-picker-states", "box": [42, 338, 203, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/50.png", "preview": "139-catalog-picker-states", "box": [42, 338, 203, 53], "img_size": [1079, 2339]}
   ],
   "no_meals_logged_today": [
-    {"shot": "translate/1.png", "preview": "100-nutrition-empty-fab", "box": [126, 857, 458, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/11.png", "preview": "100-nutrition-empty-fab", "box": [126, 857, 458, 63], "img_size": [1079, 2339]}
   ],
   "no_results_found": [
-    {"shot": "translate/8.png", "preview": "107-ingredient-search-empty", "box": [440, 620, 200, 63], "img_size": [1079, 2016]}
+    {"shot": "translate/18.png", "preview": "107-ingredient-search-empty", "box": [440, 620, 200, 63], "img_size": [1079, 2016]}
   ],
   "no_workouts": [
-    {"shot": "translate/51.png", "preview": "99-exercise-empty", "box": [325, 1222, 430, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-exercise-empty", "box": [325, 1222, 430, 63], "img_size": [1079, 2339]}
   ],
   "not_answered": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 790, 204, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "119-social-drugs-dialog", "box": [147, 473, 276, 63], "img_size": [1079, 1504]},
-    {"shot": "translate/21.png", "preview": "120-social-housing-dialog", "box": [147, 305, 276, 63], "img_size": [1079, 1084]},
-    {"shot": "translate/22.png", "preview": "121-social-food-worried-dialog", "box": [147, 473, 276, 63], "img_size": [1079, 1230]},
-    {"shot": "translate/23.png", "preview": "122-social-food-ran-out-dialog", "box": [147, 473, 276, 63], "img_size": [1079, 1230]},
-    {"shot": "translate/24.png", "preview": "123-social-transport-dialog", "box": [147, 473, 276, 63], "img_size": [1079, 1389]},
-    {"shot": "phone/12.png", "preview": "20-social-history-answer-dialog", "box": [147, 305, 276, 63], "img_size": [1079, 1336]}
+    {"shot": "phone/17.png", "preview": "20-social-history-answer-dialog", "box": [147, 305, 276, 63], "img_size": [1079, 1336]},
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 790, 204, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/30.png", "preview": "119-social-drugs-dialog", "box": [147, 473, 276, 63], "img_size": [1079, 1504]},
+    {"shot": "translate/31.png", "preview": "120-social-housing-dialog", "box": [147, 305, 276, 63], "img_size": [1079, 1084]},
+    {"shot": "translate/32.png", "preview": "121-social-food-worried-dialog", "box": [147, 473, 276, 63], "img_size": [1079, 1230]},
+    {"shot": "translate/33.png", "preview": "122-social-food-ran-out-dialog", "box": [147, 473, 276, 63], "img_size": [1079, 1230]},
+    {"shot": "translate/34.png", "preview": "123-social-transport-dialog", "box": [147, 473, 276, 63], "img_size": [1079, 1389]}
   ],
   "not_recorded": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 403, 192, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [126, 1306, 259, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/35.png", "preview": "134-edit-condition-resolved", "box": [126, 1085, 259, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 403, 192, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [126, 1306, 259, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/45.png", "preview": "134-edit-condition-resolved", "box": [126, 1085, 259, 63], "img_size": [1079, 2339]}
   ],
   "nutrition_breakdown": [
-    {"shot": "translate/2.png", "preview": "101-nutrition-breakdown-fallback", "box": [148, 47, 514, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "101-nutrition-breakdown-fallback", "box": [148, 47, 514, 74], "img_size": [1079, 2339]}
   ],
   "on_these_days": [
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [84, 958, 232, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [84, 958, 232, 53], "img_size": [1079, 2339]}
   ],
   "original_1": [
-    {"shot": "phone/15.png", "preview": "23-rename-ingredient-dialog", "box": [63, 189, 300, 42], "img_size": [1079, 672]}
+    {"shot": "phone/20.png", "preview": "23-rename-ingredient-dialog", "box": [63, 189, 300, 42], "img_size": [1079, 672]}
   ],
   "past_medications": [
-    {"shot": "translate/16.png", "preview": "115-medical-expanded-sections", "box": [211, 1017, 348, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/26.png", "preview": "115-medical-expanded-sections", "box": [211, 1017, 348, 63], "img_size": [1079, 2339]}
   ],
   "permissions_rationale_body": [
-    {"shot": "translate/44.png", "preview": "92-permissions-rationale", "box": [42, 284, 995, 212], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-permissions-rationale", "box": [42, 284, 995, 212], "img_size": [1079, 2339]}
   ],
   "permissions_rationale_close": [
-    {"shot": "translate/1.png", "preview": "100-nutrition-empty-fab", "box": [890, 2150, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "125-edit-vaccination-bottom", "box": [380, 1096, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [901, 421, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/44.png", "preview": "92-permissions-rationale", "box": [493, 586, 94, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-permissions-rationale", "box": [493, 586, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "100-nutrition-empty-fab", "box": [890, 2150, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-edit-vaccination-bottom", "box": [380, 1096, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [901, 421, 63, 63], "img_size": [1079, 2339]}
   ],
   "permissions_rationale_heading": [
-    {"shot": "translate/44.png", "preview": "92-permissions-rationale", "box": [42, 189, 710, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-permissions-rationale", "box": [42, 189, 710, 63], "img_size": [1079, 2339]}
   ],
   "permissions_rationale_title": [
-    {"shot": "translate/44.png", "preview": "92-permissions-rationale", "box": [148, 47, 715, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-permissions-rationale", "box": [148, 47, 715, 74], "img_size": [1079, 2339]}
   ],
   "phr_permission_action": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [840, 258, 92, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [840, 258, 92, 53], "img_size": [1079, 2339]}
   ],
   "phr_permission_body": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [84, 294, 651, 106], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [84, 294, 651, 106], "img_size": [1079, 2339]}
   ],
   "phr_permission_title": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [84, 168, 651, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [84, 168, 651, 126], "img_size": [1079, 2339]}
   ],
   "phr_permission_unavailable": [
-    {"shot": "translate/41.png", "preview": "140-medical-snackbars", "box": [84, 2049, 718, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/51.png", "preview": "140-medical-snackbars", "box": [84, 2049, 718, 53], "img_size": [1079, 2339]}
   ],
   "phr_unavailable": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [84, 42, 550, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [84, 42, 550, 42], "img_size": [1079, 2339]}
   ],
   "picker_unavailable": [
-    {"shot": "translate/41.png", "preview": "140-medical-snackbars", "box": [84, 1891, 404, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/51.png", "preview": "140-medical-snackbars", "box": [84, 1891, 404, 53], "img_size": [1079, 2339]}
   ],
   "pregnancy_not_pregnant": [
-    {"shot": "phone/13.png", "preview": "21-pregnancy-status-dialog", "box": [147, 495, 261, 63], "img_size": [1079, 841]}
+    {"shot": "phone/18.png", "preview": "21-pregnancy-status-dialog", "box": [147, 495, 261, 63], "img_size": [1079, 841]}
   ],
   "pregnancy_pregnant": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 241, 133, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/13.png", "preview": "21-pregnancy-status-dialog", "box": [147, 358, 180, 63], "img_size": [1079, 841]}
+    {"shot": "phone/18.png", "preview": "21-pregnancy-status-dialog", "box": [147, 358, 180, 63], "img_size": [1079, 841]},
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 241, 133, 42], "img_size": [1079, 2339]}
   ],
   "preparing_medication_catalog": [
-    {"shot": "translate/40.png", "preview": "139-catalog-picker-states", "box": [42, 179, 260, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/50.png", "preview": "139-catalog-picker-states", "box": [42, 179, 260, 42], "img_size": [1079, 2339]}
   ],
   "quantity": [
-    {"shot": "translate/9.png", "preview": "108-ingredient-quantity-dialog", "box": [105, 189, 124, 42], "img_size": [1079, 819]},
-    {"shot": "translate/10.png", "preview": "109-hydration-liters", "box": [105, 189, 124, 42], "img_size": [1079, 609]},
-    {"shot": "translate/11.png", "preview": "110-hydration-ounces", "box": [105, 189, 124, 42], "img_size": [1079, 609]},
-    {"shot": "translate/12.png", "preview": "111-hydration-cups", "box": [105, 189, 124, 42], "img_size": [1079, 609]},
-    {"shot": "phone/10.png", "preview": "19-log-hydration-dialog", "box": [105, 189, 124, 42], "img_size": [1079, 609]}
+    {"shot": "phone/16.png", "preview": "19-log-hydration-dialog", "box": [105, 189, 124, 42], "img_size": [1079, 609]},
+    {"shot": "translate/19.png", "preview": "108-ingredient-quantity-dialog", "box": [105, 189, 124, 42], "img_size": [1079, 819]},
+    {"shot": "translate/20.png", "preview": "109-hydration-liters", "box": [105, 189, 124, 42], "img_size": [1079, 609]},
+    {"shot": "translate/21.png", "preview": "110-hydration-ounces", "box": [105, 189, 124, 42], "img_size": [1079, 609]},
+    {"shot": "translate/22.png", "preview": "111-hydration-cups", "box": [105, 189, 124, 42], "img_size": [1079, 609]}
   ],
   "quantity_x_100g": [
-    {"shot": "translate/14.png", "preview": "113-log-meal-ingredient", "box": [105, 505, 254, 42], "img_size": [1079, 925]}
+    {"shot": "translate/24.png", "preview": "113-log-meal-ingredient", "box": [105, 505, 254, 42], "img_size": [1079, 925]}
   ],
   "recipe_name": [
-    {"shot": "translate/5.png", "preview": "104-recipe-editor-create", "box": [84, 273, 263, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "105-recipe-editor-edit", "box": [84, 210, 194, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "13-recipe-editor", "box": [84, 42, 194, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "13-recipe-editor", "box": [84, 42, 194, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-recipe-editor-create", "box": [84, 273, 263, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "105-recipe-editor-edit", "box": [84, 210, 194, 42], "img_size": [1079, 2339]}
   ],
   "recipes": [
-    {"shot": "translate/3.png", "preview": "102-recipes-empty", "box": [148, 47, 200, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "102-recipes-empty", "box": [148, 47, 200, 74], "img_size": [1079, 2339]}
   ],
   "remind_me": [
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [84, 1538, 742, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [84, 1538, 742, 63], "img_size": [1079, 2339]}
   ],
   "rename_ingredient": [
-    {"shot": "phone/15.png", "preview": "23-rename-ingredient-dialog", "box": [63, 63, 526, 84], "img_size": [1079, 672]}
+    {"shot": "phone/20.png", "preview": "23-rename-ingredient-dialog", "box": [63, 63, 526, 84], "img_size": [1079, 672]}
   ],
   "repeat_days": [
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [84, 1137, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [84, 1137, 911, 168], "img_size": [1079, 2339]}
   ],
   "repeat_every": [
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [126, 937, 189, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [126, 537, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [126, 937, 189, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [126, 537, 189, 42], "img_size": [1079, 2339]}
   ],
   "repeat_weeks": [
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [84, 737, 911, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [84, 737, 911, 168], "img_size": [1079, 2339]}
   ],
   "reps": [
-    {"shot": "translate/50.png", "preview": "98-exercise-full-card", "box": [126, 827, 109, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98-exercise-full-card", "box": [126, 827, 109, 42], "img_size": [1079, 2339]}
   ],
   "route_recorded": [
-    {"shot": "translate/50.png", "preview": "98-exercise-full-card", "box": [179, 601, 232, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98-exercise-full-card", "box": [179, 601, 232, 42], "img_size": [1079, 2339]}
   ],
   "save": [
-    {"shot": "translate/10.png", "preview": "109-hydration-liters", "box": [873, 457, 80, 53], "img_size": [1079, 609]},
-    {"shot": "translate/11.png", "preview": "110-hydration-ounces", "box": [873, 457, 80, 53], "img_size": [1079, 609]},
-    {"shot": "translate/12.png", "preview": "111-hydration-cups", "box": [873, 457, 80, 53], "img_size": [1079, 609]},
-    {"shot": "translate/13.png", "preview": "112-log-meal-recipe", "box": [873, 625, 80, 53], "img_size": [1079, 777]},
-    {"shot": "translate/14.png", "preview": "113-log-meal-ingredient", "box": [873, 773, 80, 53], "img_size": [1079, 925]},
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "125-edit-vaccination-bottom", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/32.png", "preview": "131-edit-allergy-food", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/34.png", "preview": "133-add-condition-recurrence", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/35.png", "preview": "134-edit-condition-resolved", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/36.png", "preview": "135-condition-remission", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/38.png", "preview": "137-edit-lab-result-pdf", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/9.png", "preview": "18-log-body-metric-dialog", "box": [873, 457, 80, 53], "img_size": [1079, 609]},
-    {"shot": "phone/10.png", "preview": "19-log-hydration-dialog", "box": [873, 457, 80, 53], "img_size": [1079, 609]},
-    {"shot": "phone/15.png", "preview": "23-rename-ingredient-dialog", "box": [873, 520, 80, 53], "img_size": [1079, 672]}
+    {"shot": "phone/15.png", "preview": "18-log-body-metric-dialog", "box": [873, 457, 80, 53], "img_size": [1079, 609]},
+    {"shot": "phone/16.png", "preview": "19-log-hydration-dialog", "box": [873, 457, 80, 53], "img_size": [1079, 609]},
+    {"shot": "phone/20.png", "preview": "23-rename-ingredient-dialog", "box": [873, 520, 80, 53], "img_size": [1079, 672]},
+    {"shot": "translate/20.png", "preview": "109-hydration-liters", "box": [873, 457, 80, 53], "img_size": [1079, 609]},
+    {"shot": "translate/21.png", "preview": "110-hydration-ounces", "box": [873, 457, 80, 53], "img_size": [1079, 609]},
+    {"shot": "translate/22.png", "preview": "111-hydration-cups", "box": [873, 457, 80, 53], "img_size": [1079, 609]},
+    {"shot": "translate/23.png", "preview": "112-log-meal-recipe", "box": [873, 625, 80, 53], "img_size": [1079, 777]},
+    {"shot": "translate/24.png", "preview": "113-log-meal-ingredient", "box": [873, 773, 80, 53], "img_size": [1079, 925]},
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-edit-vaccination-bottom", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "131-edit-allergy-food", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/44.png", "preview": "133-add-condition-recurrence", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/45.png", "preview": "134-edit-condition-resolved", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/46.png", "preview": "135-condition-remission", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [952, 58, 80, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/48.png", "preview": "137-edit-lab-result-pdf", "box": [952, 58, 80, 53], "img_size": [1079, 2339]}
   ],
   "save_recipe": [
-    {"shot": "translate/5.png", "preview": "104-recipe-editor-create", "box": [440, 2208, 200, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "105-recipe-editor-edit", "box": [440, 2208, 200, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "13-recipe-editor", "box": [440, 2208, 200, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "13-recipe-editor", "box": [440, 2208, 200, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-recipe-editor-create", "box": [440, 2208, 200, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "105-recipe-editor-edit", "box": [440, 2208, 200, 53], "img_size": [1079, 2339]}
   ],
   "saved_locally": [
-    {"shot": "translate/7.png", "preview": "106-ingredient-search-results", "box": [84, 399, 189, 42], "img_size": [1079, 2016]}
+    {"shot": "translate/17.png", "preview": "106-ingredient-search-results", "box": [84, 399, 189, 42], "img_size": [1079, 2016]}
   ],
   "search": [
-    {"shot": "translate/7.png", "preview": "106-ingredient-search-results", "box": [105, 189, 101, 42], "img_size": [1079, 2016]},
-    {"shot": "translate/8.png", "preview": "107-ingredient-search-empty", "box": [105, 189, 101, 42], "img_size": [1079, 2016]},
-    {"shot": "translate/40.png", "preview": "139-catalog-picker-states", "box": [285, 53, 137, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "106-ingredient-search-results", "box": [105, 189, 101, 42], "img_size": [1079, 2016]},
+    {"shot": "translate/18.png", "preview": "107-ingredient-search-empty", "box": [105, 189, 101, 42], "img_size": [1079, 2016]},
+    {"shot": "translate/50.png", "preview": "139-catalog-picker-states", "box": [285, 53, 137, 63], "img_size": [1079, 2339]}
   ],
   "search_ingredient": [
-    {"shot": "translate/7.png", "preview": "106-ingredient-search-results", "box": [63, 63, 489, 84], "img_size": [1079, 2016]},
-    {"shot": "translate/8.png", "preview": "107-ingredient-search-empty", "box": [63, 63, 489, 84], "img_size": [1079, 2016]}
+    {"shot": "translate/17.png", "preview": "106-ingredient-search-results", "box": [63, 63, 489, 84], "img_size": [1079, 2016]},
+    {"shot": "translate/18.png", "preview": "107-ingredient-search-empty", "box": [63, 63, 489, 84], "img_size": [1079, 2016]}
   ],
   "section_attachments": [
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [84, 2275, 211, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "125-edit-vaccination-bottom", "box": [84, 979, 211, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [84, 2275, 211, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-edit-vaccination-bottom", "box": [84, 979, 211, 53], "img_size": [1079, 2339]}
   ],
   "section_body_composition": [
-    {"shot": "phone/1.png", "preview": "10-body", "box": [42, 21, 995, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "10-body", "box": [42, 21, 995, 53], "img_size": [1079, 2339]}
   ],
   "section_details": [
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [84, 906, 114, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "125-edit-vaccination-bottom", "box": [84, 210, 114, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [84, 1464, 114, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [84, 1464, 114, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [84, 758, 114, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/32.png", "preview": "131-edit-allergy-food", "box": [84, 779, 114, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/34.png", "preview": "133-add-condition-recurrence", "box": [84, 1106, 114, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/35.png", "preview": "134-edit-condition-resolved", "box": [84, 1285, 114, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/36.png", "preview": "135-condition-remission", "box": [84, 1106, 114, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [84, 906, 114, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-edit-vaccination-bottom", "box": [84, 210, 114, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [84, 1464, 114, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [84, 1464, 114, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [84, 758, 114, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "131-edit-allergy-food", "box": [84, 779, 114, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/44.png", "preview": "133-add-condition-recurrence", "box": [84, 1106, 114, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/45.png", "preview": "134-edit-condition-resolved", "box": [84, 1285, 114, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/46.png", "preview": "135-condition-remission", "box": [84, 1106, 114, 53], "img_size": [1079, 2339]}
   ],
   "section_dosage_timing": [
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [84, 2033, 196, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [84, 2033, 196, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [84, 610, 196, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/30.png", "preview": "129-medication-timing-weekly", "box": [84, 210, 196, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [84, 2033, 196, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [84, 2033, 196, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [84, 610, 196, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/40.png", "preview": "129-medication-timing-weekly", "box": [84, 210, 196, 53], "img_size": [1079, 2339]}
   ],
   "section_last_night": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [42, 505, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [42, 505, 995, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [204, 288, 720, 30], "img_size": [1920, 1200]}
   ],
   "section_latest_vitals": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [42, 779, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [42, 779, 995, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [204, 444, 720, 30], "img_size": [1920, 1200]}
   ],
   "section_logged": [
-    {"shot": "translate/2.png", "preview": "101-nutrition-breakdown-fallback", "box": [42, 315, 995, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "11-nutrition-full-breakdown", "box": [42, 147, 995, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/8.png", "preview": "11-nutrition-full-breakdown", "box": [42, 147, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "101-nutrition-breakdown-fallback", "box": [42, 315, 995, 53], "img_size": [1079, 2339]}
   ],
   "section_nutrient_breakdown": [
-    {"shot": "translate/2.png", "preview": "101-nutrition-breakdown-fallback", "box": [42, 630, 995, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "11-nutrition-full-breakdown", "box": [42, 462, 995, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/8.png", "preview": "11-nutrition-full-breakdown", "box": [42, 462, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "101-nutrition-breakdown-fallback", "box": [42, 630, 995, 53], "img_size": [1079, 2339]}
   ],
   "section_quick_stats": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [42, 1497, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [42, 1497, 995, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [996, 12, 720, 30], "img_size": [1920, 1200]}
   ],
   "section_reminders": [
-    {"shot": "translate/29.png", "preview": "128-medication-stopped-and-reminders", "box": [84, 1421, 177, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/39.png", "preview": "128-medication-stopped-and-reminders", "box": [84, 1421, 177, 53], "img_size": [1079, 2339]}
   ],
   "section_sleep_stages": [
-    {"shot": "translate/48.png", "preview": "96-sleep-graph-and-header", "box": [84, 1158, 911, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "14-sleep-details", "box": [84, 339, 911, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/11.png", "preview": "14-sleep-details", "box": [84, 339, 911, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-sleep-graph-and-header", "box": [84, 1158, 911, 53], "img_size": [1079, 2339]}
   ],
   "section_what": [
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/31.png", "preview": "130-add-allergy-medication", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/32.png", "preview": "131-edit-allergy-food", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/33.png", "preview": "132-allergy-env-biologic", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/34.png", "preview": "133-add-condition-recurrence", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/35.png", "preview": "134-edit-condition-resolved", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/36.png", "preview": "135-condition-remission", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [84, 210, 85, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/41.png", "preview": "130-add-allergy-medication", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "131-edit-allergy-food", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/43.png", "preview": "132-allergy-env-biologic", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/44.png", "preview": "133-add-condition-recurrence", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/45.png", "preview": "134-edit-condition-resolved", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/46.png", "preview": "135-condition-remission", "box": [84, 210, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [84, 210, 85, 53], "img_size": [1079, 2339]}
   ],
   "section_when": [
-    {"shot": "translate/25.png", "preview": "124-add-vaccination-top", "box": [84, 558, 93, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/27.png", "preview": "126-add-medication-top", "box": [84, 737, 93, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/28.png", "preview": "127-edit-medication-completed", "box": [84, 737, 93, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/34.png", "preview": "133-add-condition-recurrence", "box": [84, 558, 93, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/35.png", "preview": "134-edit-condition-resolved", "box": [84, 558, 93, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/36.png", "preview": "135-condition-remission", "box": [84, 558, 93, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [84, 1127, 93, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/35.png", "preview": "124-add-vaccination-top", "box": [84, 558, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "126-add-medication-top", "box": [84, 737, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "127-edit-medication-completed", "box": [84, 737, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/44.png", "preview": "133-add-condition-recurrence", "box": [84, 558, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/45.png", "preview": "134-edit-condition-resolved", "box": [84, 558, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/46.png", "preview": "135-condition-remission", "box": [84, 558, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [84, 1127, 93, 53], "img_size": [1079, 2339]}
   ],
   "segments": [
-    {"shot": "translate/50.png", "preview": "98-exercise-full-card", "box": [126, 699, 165, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98-exercise-full-card", "box": [126, 699, 165, 53], "img_size": [1079, 2339]}
   ],
   "select_recipe": [
-    {"shot": "translate/13.png", "preview": "112-log-meal-recipe", "box": [63, 189, 953, 147], "img_size": [1079, 777]}
+    {"shot": "translate/23.png", "preview": "112-log-meal-recipe", "box": [63, 189, 953, 147], "img_size": [1079, 777]}
   ],
   "servings": [
-    {"shot": "translate/13.png", "preview": "112-log-meal-recipe", "box": [105, 357, 127, 42], "img_size": [1079, 777]}
+    {"shot": "translate/23.png", "preview": "112-log-meal-recipe", "box": [105, 357, 127, 42], "img_size": [1079, 777]}
   ],
   "set_quantity_for_format": [
-    {"shot": "translate/9.png", "preview": "108-ingredient-quantity-dialog", "box": [63, 63, 766, 84], "img_size": [1079, 819]}
+    {"shot": "translate/19.png", "preview": "108-ingredient-quantity-dialog", "box": [63, 63, 766, 84], "img_size": [1079, 819]}
   ],
   "sleep_stage_graph_summary": [
-    {"shot": "translate/48.png", "preview": "96-sleep-graph-and-header", "box": [154, 591, 883, 420], "img_size": [1079, 2339]}
+    {"shot": "translate/7.png", "preview": "96-sleep-graph-and-header", "box": [154, 591, 883, 420], "img_size": [1079, 2339]}
   ],
   "smoking_current": [
-    {"shot": "translate/19.png", "preview": "118-smoking-status-localized", "box": [147, 632, 345, 63], "img_size": [1079, 978]}
+    {"shot": "translate/29.png", "preview": "118-smoking-status-localized", "box": [147, 632, 345, 63], "img_size": [1079, 978]}
   ],
   "smoking_former": [
-    {"shot": "translate/19.png", "preview": "118-smoking-status-localized", "box": [147, 495, 300, 63], "img_size": [1079, 978]}
+    {"shot": "translate/29.png", "preview": "118-smoking-status-localized", "box": [147, 495, 300, 63], "img_size": [1079, 978]}
   ],
   "smoking_never": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 565, 210, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "118-smoking-status-localized", "box": [147, 358, 283, 63], "img_size": [1079, 978]}
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 565, 210, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "118-smoking-status-localized", "box": [147, 358, 283, 63], "img_size": [1079, 978]}
   ],
   "social_alcohol": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 664, 784, 126], "img_size": [1079, 2339]},
-    {"shot": "phone/12.png", "preview": "20-social-history-answer-dialog", "box": [63, 63, 953, 168], "img_size": [1079, 1336]}
+    {"shot": "phone/17.png", "preview": "20-social-history-answer-dialog", "box": [63, 63, 953, 168], "img_size": [1079, 1336]},
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 664, 784, 126], "img_size": [1079, 2339]}
   ],
   "social_drugs": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 889, 784, 252], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "119-social-drugs-dialog", "box": [63, 63, 953, 336], "img_size": [1079, 1504]}
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 889, 784, 252], "img_size": [1079, 2339]},
+    {"shot": "translate/30.png", "preview": "119-social-drugs-dialog", "box": [63, 63, 953, 336], "img_size": [1079, 1504]}
   ],
   "social_food_ran_out": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 1690, 784, 189], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "122-social-food-ran-out-dialog", "box": [63, 63, 953, 336], "img_size": [1079, 1230]}
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 1690, 784, 189], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "122-social-food-ran-out-dialog", "box": [63, 63, 953, 336], "img_size": [1079, 1230]}
   ],
   "social_food_worried": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 1402, 784, 189], "img_size": [1079, 2339]},
-    {"shot": "translate/22.png", "preview": "121-social-food-worried-dialog", "box": [63, 63, 953, 336], "img_size": [1079, 1230]}
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 1402, 784, 189], "img_size": [1079, 2339]},
+    {"shot": "translate/32.png", "preview": "121-social-food-worried-dialog", "box": [63, 63, 953, 336], "img_size": [1079, 1230]}
   ],
   "social_housing": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 1240, 745, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "120-social-housing-dialog", "box": [63, 63, 953, 168], "img_size": [1079, 1084]}
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 1240, 745, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/31.png", "preview": "120-social-housing-dialog", "box": [63, 63, 953, 168], "img_size": [1079, 1084]}
   ],
   "social_transport": [
-    {"shot": "translate/17.png", "preview": "116-medical-about-you", "box": [211, 1978, 784, 189], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "123-social-transport-dialog", "box": [63, 63, 953, 336], "img_size": [1079, 1389]}
+    {"shot": "translate/27.png", "preview": "116-medical-about-you", "box": [211, 1978, 784, 189], "img_size": [1079, 2339]},
+    {"shot": "translate/34.png", "preview": "123-social-transport-dialog", "box": [63, 63, 953, 336], "img_size": [1079, 1389]}
   ],
   "tab_day": [
-    {"shot": "translate/45.png", "preview": "93-bar-chart-empty", "box": [103, 204, 63, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [103, 204, 63, 53], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [222, 117, 37, 30], "img_size": [1920, 1200]}
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [103, 204, 63, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [222, 117, 37, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/4.png", "preview": "93-bar-chart-empty", "box": [103, 204, 63, 53], "img_size": [1079, 2339]}
   ],
   "tab_month": [
-    {"shot": "translate/45.png", "preview": "93-bar-chart-empty", "box": [619, 204, 107, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [619, 204, 107, 53], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [1169, 117, 63, 30], "img_size": [1920, 1200]}
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [619, 204, 107, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [1169, 117, 63, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/4.png", "preview": "93-bar-chart-empty", "box": [619, 204, 107, 53], "img_size": [1079, 2339]}
   ],
   "tab_week": [
-    {"shot": "translate/45.png", "preview": "93-bar-chart-empty", "box": [359, 204, 90, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [358, 204, 91, 53], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [694, 117, 53, 30], "img_size": [1920, 1200]}
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [358, 204, 91, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [694, 117, 53, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/4.png", "preview": "93-bar-chart-empty", "box": [359, 204, 90, 53], "img_size": [1079, 2339]}
   ],
   "tab_year": [
-    {"shot": "translate/45.png", "preview": "93-bar-chart-empty", "box": [905, 204, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [905, 204, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [1659, 117, 43, 30], "img_size": [1920, 1200]}
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [905, 204, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [1659, 117, 43, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/4.png", "preview": "93-bar-chart-empty", "box": [905, 204, 74, 53], "img_size": [1079, 2339]}
   ],
   "transport_medical": [
-    {"shot": "translate/24.png", "preview": "123-social-transport-dialog", "box": [147, 589, 869, 126], "img_size": [1079, 1389]}
+    {"shot": "translate/34.png", "preview": "123-social-transport-dialog", "box": [147, 589, 869, 126], "img_size": [1079, 1389]}
   ],
   "transport_no": [
-    {"shot": "translate/24.png", "preview": "123-social-transport-dialog", "box": [147, 906, 57, 63], "img_size": [1079, 1389]}
+    {"shot": "translate/34.png", "preview": "123-social-transport-dialog", "box": [147, 906, 57, 63], "img_size": [1079, 1389]}
   ],
   "transport_non_medical": [
-    {"shot": "translate/24.png", "preview": "123-social-transport-dialog", "box": [147, 769, 728, 63], "img_size": [1079, 1389]}
+    {"shot": "translate/34.png", "preview": "123-social-transport-dialog", "box": [147, 769, 728, 63], "img_size": [1079, 1389]}
   ],
   "unit_bpm": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [930, 911, 65, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/20.png", "preview": "4-bar-chart-details-heart-rate", "box": [597, 422, 100, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [930, 911, 65, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-bar-chart-details-heart-rate", "box": [597, 422, 100, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [861, 519, 39, 24], "img_size": [1920, 1200]}
   ],
   "unit_cal": [
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [908, 226, 45, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/11.png", "preview": "1-today", "box": [638, 232, 45, 42], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [545, 132, 26, 24], "img_size": [1920, 1200]}
+    {"shot": "phone/1.png", "preview": "1-today", "box": [638, 232, 45, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [545, 132, 26, 24], "img_size": [1920, 1200]},
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [908, 226, 45, 42], "img_size": [1079, 2339]}
   ],
   "unit_cm": [
-    {"shot": "phone/1.png", "preview": "10-body", "box": [949, 301, 46, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "10-body", "box": [949, 301, 46, 42], "img_size": [1079, 2339]}
   ],
   "unit_fl": [
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [931, 818, 22, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/11.png", "preview": "1-today", "box": [973, 2073, 22, 42], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1680, 342, 12, 24], "img_size": [1920, 1200]}
+    {"shot": "phone/1.png", "preview": "1-today", "box": [973, 2073, 22, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1680, 342, 12, 24], "img_size": [1920, 1200]},
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [931, 818, 22, 42], "img_size": [1079, 2339]}
   ],
   "unit_kg": [
-    {"shot": "phone/1.png", "preview": "10-body", "box": [960, 153, 35, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/9.png", "preview": "18-log-body-metric-dialog", "box": [927, 252, 47, 63], "img_size": [1079, 609]}
+    {"shot": "phone/7.png", "preview": "10-body", "box": [960, 153, 35, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/15.png", "preview": "18-log-body-metric-dialog", "box": [927, 252, 47, 63], "img_size": [1079, 609]}
   ],
   "unit_km": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [949, 1925, 46, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [949, 1925, 46, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1665, 257, 27, 24], "img_size": [1920, 1200]}
   ],
   "unit_m": [
-    {"shot": "translate/47.png", "preview": "95-metric-catalog-rows", "box": [925, 670, 28, 42], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1675, 427, 17, 24], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1675, 427, 17, 24], "img_size": [1920, 1200]},
+    {"shot": "translate/6.png", "preview": "95-metric-catalog-rows", "box": [925, 670, 28, 42], "img_size": [1079, 2339]}
   ],
   "unit_min": [
-    {"shot": "phone/11.png", "preview": "1-today", "box": [613, 363, 56, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-today", "box": [613, 363, 56, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [531, 207, 33, 24], "img_size": [1920, 1200]}
   ],
   "unit_ml": [
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1664, 682, 28, 24], "img_size": [1920, 1200]}
   ],
   "unit_per_day_avg_format": [
-    {"shot": "phone/19.png", "preview": "3-bar-chart-details", "box": [528, 548, 381, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-bar-chart-details", "box": [528, 548, 381, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "5-bar-chart-details-expanded", "box": [420, 313, 216, 36], "img_size": [1920, 1200]}
   ],
   "unit_percent": [
-    {"shot": "translate/37.png", "preview": "136-add-lab-result", "box": [702, 643, 293, 168], "img_size": [1079, 2339]},
-    {"shot": "phone/1.png", "preview": "10-body", "box": [971, 449, 24, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/11.png", "preview": "1-today", "box": [971, 1207, 24, 42], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [886, 689, 14, 24], "img_size": [1920, 1200]}
+    {"shot": "phone/1.png", "preview": "1-today", "box": [971, 1207, 24, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "10-body", "box": [971, 449, 24, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [886, 689, 14, 24], "img_size": [1920, 1200]},
+    {"shot": "translate/47.png", "preview": "136-add-lab-result", "box": [702, 643, 293, 168], "img_size": [1079, 2339]}
   ],
   "unit_pushes": [
     {"shot": "large-tablet/2.png", "preview": "8-today-expanded", "box": [1630, 512, 62, 24], "img_size": [1920, 1200]}
   ],
   "use_typed_name": [
-    {"shot": "translate/40.png", "preview": "139-catalog-picker-states", "box": [42, 675, 338, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/50.png", "preview": "139-catalog-picker-states", "box": [42, 675, 338, 63], "img_size": [1079, 2339]}
   ],
   "vaccinations": [
-    {"shot": "translate/15.png", "preview": "114-medical-overview-fab", "box": [211, 484, 258, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-medical-overview-fab", "box": [211, 484, 258, 63], "img_size": [1079, 2339]}
   ],
   "view_full_breakdown": [
-    {"shot": "translate/1.png", "preview": "100-nutrition-empty-fab", "box": [126, 920, 334, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/18.png", "preview": "2-nutrition-details", "box": [126, 920, 334, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-nutrition-details", "box": [126, 920, 334, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "100-nutrition-empty-fab", "box": [126, 920, 334, 53], "img_size": [1079, 2339]}
   ],
   "workout_fallback": [
-    {"shot": "translate/50.png", "preview": "98-exercise-full-card", "box": [263, 273, 125, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/6.png", "preview": "15-exercise-details", "box": [263, 105, 125, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/12.png", "preview": "15-exercise-details", "box": [263, 105, 125, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-exercise-full-card", "box": [263, 273, 125, 42], "img_size": [1079, 2339]}
   ]
 }

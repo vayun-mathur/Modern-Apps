@@ -5,15 +5,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.LocalContentColor
-import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.wearlink.WearDeleteButton
@@ -42,15 +38,7 @@ fun WearTodoConfirmDeleteScreen(
 /** Stateless confirmation behind [WearTodoConfirmDeleteScreen]: actions are parameters for previews. */
 @Composable
 internal fun WearTodoConfirmDeleteContent(onConfirm: () -> Unit, onCancel: () -> Unit) {
-    WearListScaffold(title = stringResource(R.string.wear_delete)) {
-        item {
-            Text(
-                stringResource(R.string.wear_delete_confirm),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).semantics { heading() },
-            )
-        }
+    WearListScaffold(title = stringResource(R.string.wear_delete_confirm)) {
         item {
             Chip(
                 onClick = onCancel,

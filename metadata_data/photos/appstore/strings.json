@@ -36,7 +36,7 @@
     {"shot": "translate/24.png", "preview": "114-tv-updates", "box": [832, 485, 497, 57], "img_size": [1920, 1080]}
   ],
   "app_name": [
-    {"shot": "wear/1.png", "preview": "1-store-round", "box": [44, 122, 366, 38], "img_size": [454, 454]}
+    {"shot": "wear/1.png", "preview": "1-store-round", "box": [32, 12, 390, 33], "img_size": [454, 454]}
   ],
   "archived_data_kept": [
     {"shot": "translate/17.png", "preview": "107-detail-archived-wear", "box": [295, 588, 490, 42], "img_size": [1079, 2339]}
@@ -169,7 +169,7 @@
     {"shot": "phone/3.png", "preview": "3-search", "box": [354, 697, 32, 32], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "5-library", "box": [42, 557, 141, 53], "img_size": [1079, 2339]},
     {"shot": "phone/6.png", "preview": "8-browse", "box": [436, 304, 32, 32], "img_size": [1079, 2339]},
-    {"shot": "wear/1.png", "preview": "1-store-round", "box": [64, 351, 95, 28], "img_size": [454, 454]},
+    {"shot": "wear/1.png", "preview": "1-store-round", "box": [64, 251, 95, 28], "img_size": [454, 454]},
     {"shot": "translate/12.png", "preview": "102-updates-foreign", "box": [436, 429, 32, 32], "img_size": [1079, 2339]}
   ],
   "installed_2": [
@@ -370,7 +370,7 @@
     {"shot": "translate/14.png", "preview": "104-update-check-active", "box": [84, 63, 537, 63], "img_size": [1079, 2339]}
   ],
   "share_app_text": [
-    {"shot": "wear/1.png", "preview": "1-store-round", "box": [64, 215, 326, 60], "img_size": [454, 454]}
+    {"shot": "wear/1.png", "preview": "1-store-round", "box": [64, 115, 326, 60], "img_size": [454, 454]}
   ],
   "source_chip_accrescent": [
     {"shot": "phone/5.png", "preview": "7-sources", "box": [84, 1358, 223, 63], "img_size": [1079, 2339]},

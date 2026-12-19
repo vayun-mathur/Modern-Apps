@@ -3,36 +3,36 @@
     {"shot": "translate/20.png", "preview": "999-cast-connected", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_cast_connecting": [
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_cast_preparing": [
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_dismiss": [
-    {"shot": "translate/16.png", "preview": "996-audio-preview-error", "box": [0, 0, 1079, 2339], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "996-audio-preview-error", "box": [0, 0, 1079, 2339], "img_size": [1079, 2339]}
   ],
   "a11y_open_album": [
-    {"shot": "phone/3.png", "preview": "5-song", "box": [74, 1526, 193, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "5-song", "box": [74, 1526, 193, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [74, 1392, 193, 53], "img_size": [3360, 2100]},
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [74, 1526, 193, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "992-now-playing-lyrics-empty", "box": [74, 1526, 193, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [74, 1526, 193, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [74, 1526, 193, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [74, 1526, 193, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "992-now-playing-lyrics-empty", "box": [74, 1526, 193, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [74, 1526, 193, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [74, 1526, 193, 53], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "999-cast-connected", "box": [74, 1526, 193, 53], "img_size": [1079, 2339]}
   ],
   "a11y_open_artist": [
-    {"shot": "phone/3.png", "preview": "5-song", "box": [74, 1463, 293, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "5-song", "box": [74, 1463, 293, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [74, 1329, 293, 63], "img_size": [3360, 2100]},
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [74, 1463, 293, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "992-now-playing-lyrics-empty", "box": [74, 1463, 293, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [74, 1463, 293, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [74, 1463, 293, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [74, 1463, 293, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "992-now-playing-lyrics-empty", "box": [74, 1463, 293, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [74, 1463, 293, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [74, 1463, 293, 63], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "999-cast-connected", "box": [74, 1463, 293, 63], "img_size": [1079, 2339]}
   ],
   "a11y_open_now_playing": [
-    {"shot": "phone/1.png", "preview": "14-loading", "box": [0, 2003, 1079, 168], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "1-home", "box": [0, 2003, 1079, 168], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "6-album-detail", "box": [0, 2171, 1079, 168], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [0, 2003, 1079, 168], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "6-album-detail", "box": [0, 2171, 1079, 168], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "14-loading", "box": [0, 2003, 1079, 168], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "PreviewArtistDetail", "box": [0, 2171, 1079, 168], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-empty-songs", "box": [0, 2003, 1079, 168], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-empty-albums", "box": [0, 2003, 1079, 168], "img_size": [1079, 2339]},
@@ -41,118 +41,118 @@
     {"shot": "translate/5.png", "preview": "94-artist-detail", "box": [0, 2171, 1079, 168], "img_size": [1079, 2339]},
     {"shot": "translate/6.png", "preview": "95-playlist-detail", "box": [0, 2171, 1079, 168], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "96-album-detail-info", "box": [0, 2171, 1079, 168], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "993-unknown-metadata-queue", "box": [0, 2171, 1079, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "993-unknown-metadata-queue", "box": [0, 2171, 1079, 168], "img_size": [1079, 2339]}
   ],
   "a11y_remove_from_playlist": [
     {"shot": "translate/6.png", "preview": "95-playlist-detail", "box": [880, 1479, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_repeat_all": [
-    {"shot": "phone/3.png", "preview": "5-song", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "5-song", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [85, 1855, 105, 105], "img_size": [3360, 2100]},
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "999-cast-connected", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_repeat_off": [
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "992-now-playing-lyrics-empty", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "992-now-playing-lyrics-empty", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_repeat_one": [
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_seek_bar": [
-    {"shot": "phone/3.png", "preview": "5-song", "box": [48, 1718, 983, 116], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "5-song", "box": [48, 1718, 983, 116], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [48, 1550, 920, 116], "img_size": [3360, 2100]},
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [48, 1718, 983, 116], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "992-now-playing-lyrics-empty", "box": [48, 1718, 983, 116], "img_size": [1079, 2339]},
-    {"shot": "translate/16.png", "preview": "996-audio-preview-error", "box": [90, 1159, 899, 116], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [48, 1718, 983, 116], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [48, 1718, 983, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [48, 1718, 983, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "992-now-playing-lyrics-empty", "box": [48, 1718, 983, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "996-audio-preview-error", "box": [90, 1159, 899, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [48, 1718, 983, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [48, 1718, 983, 116], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "999-cast-connected", "box": [48, 1718, 983, 116], "img_size": [1079, 2339]}
   ],
   "a11y_seek_position": [
-    {"shot": "phone/3.png", "preview": "5-song", "box": [74, 1713, 931, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "5-song", "box": [74, 1713, 931, 126], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [74, 1545, 868, 126], "img_size": [3360, 2100]},
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [74, 1713, 931, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "992-now-playing-lyrics-empty", "box": [74, 1713, 931, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [74, 1713, 931, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [74, 1713, 931, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [74, 1713, 931, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "992-now-playing-lyrics-empty", "box": [74, 1713, 931, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [74, 1713, 931, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [74, 1713, 931, 126], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "999-cast-connected", "box": [74, 1713, 931, 126], "img_size": [1079, 2339]}
   ],
   "a11y_show_album_art": [
-    {"shot": "translate/12.png", "preview": "992-now-playing-lyrics-empty", "box": [74, 302, 931, 931], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "992-now-playing-lyrics-empty", "box": [74, 302, 931, 931], "img_size": [1079, 2339]}
   ],
   "a11y_show_lyrics": [
-    {"shot": "phone/3.png", "preview": "5-song", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "5-song", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [74, 267, 868, 868], "img_size": [3360, 2100]},
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "999-cast-connected", "box": [74, 302, 931, 931], "img_size": [1079, 2339]}
   ],
   "a11y_shuffle_all": [
-    {"shot": "phone/2.png", "preview": "1-home", "box": [890, 1814, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [890, 1814, 147, 147], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [3171, 1911, 147, 147], "img_size": [3360, 2100]}
   ],
   "a11y_shuffle_off": [
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "992-now-playing-lyrics-empty", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "992-now-playing-lyrics-empty", "box": [85, 2059, 105, 105], "img_size": [1079, 2339]}
   ],
   "a11y_shuffle_on": [
-    {"shot": "phone/3.png", "preview": "5-song", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "5-song", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [827, 1855, 105, 105], "img_size": [3360, 2100]},
-    {"shot": "translate/12.png", "preview": "992-now-playing-lyrics-empty", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "992-now-playing-lyrics-empty", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "999-cast-connected", "box": [890, 2059, 105, 105], "img_size": [1079, 2339]}
   ],
   "album_info_format": [
     {"shot": "translate/7.png", "preview": "96-album-detail-info", "box": [84, 1051, 369, 106], "img_size": [1079, 2339]}
   ],
   "app_name": [
-    {"shot": "wear/1.png", "preview": "1-home-round", "box": [44, 129, 366, 38], "img_size": [454, 454]},
-    {"shot": "phone/1.png", "preview": "14-loading", "box": [103, 2197, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "1-home", "box": [103, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "wear/1.png", "preview": "1-home-round", "box": [32, 12, 390, 33], "img_size": [454, 454]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [103, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "14-loading", "box": [103, 2197, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-empty-songs", "box": [103, 2197, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-empty-albums", "box": [103, 2197, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-empty-artists", "box": [103, 2197, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-empty-playlists", "box": [103, 2197, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/16.png", "preview": "996-audio-preview-error", "box": [116, 965, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "996-audio-preview-error", "box": [116, 965, 63, 63], "img_size": [1079, 2339]}
   ],
   "artist_info_format": [
-    {"shot": "phone/4.png", "preview": "6-album-detail", "box": [84, 1104, 369, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "6-album-detail", "box": [84, 1104, 369, 53], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "PreviewArtistDetail", "box": [84, 1051, 235, 53], "img_size": [1079, 2339]},
     {"shot": "translate/5.png", "preview": "94-artist-detail", "box": [84, 1051, 235, 53], "img_size": [1079, 2339]}
   ],
   "audio_preview_default_title": [
-    {"shot": "translate/16.png", "preview": "996-audio-preview-error", "box": [211, 965, 626, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "996-audio-preview-error", "box": [211, 965, 626, 63], "img_size": [1079, 2339]}
   ],
   "audio_preview_error": [
-    {"shot": "translate/16.png", "preview": "996-audio-preview-error", "box": [116, 1080, 302, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "996-audio-preview-error", "box": [116, 1080, 302, 42], "img_size": [1079, 2339]}
   ],
   "cancel": [
     {"shot": "translate/8.png", "preview": "97-add-to-playlist-dialog", "box": [698, 898, 113, 53], "img_size": [1079, 1050]},
     {"shot": "translate/9.png", "preview": "98-create-playlist-dialog", "box": [678, 457, 113, 53], "img_size": [1079, 609]},
-    {"shot": "translate/10.png", "preview": "990-rename-playlist-dialog", "box": [652, 457, 113, 53], "img_size": [1079, 609]},
-    {"shot": "translate/21.png", "preview": "99-delete-playlist-dialog", "box": [337, 342, 113, 53], "img_size": [735, 494]}
+    {"shot": "translate/10.png", "preview": "99-delete-playlist-dialog", "box": [337, 342, 113, 53], "img_size": [735, 494]},
+    {"shot": "translate/11.png", "preview": "990-rename-playlist-dialog", "box": [652, 457, 113, 53], "img_size": [1079, 609]}
   ],
   "car_empty": [
-    {"shot": "translate/19.png", "preview": "9991-car-browse-translate", "box": [32, 150, 68, 24], "img_size": [1024, 600]}
+    {"shot": "translate/21.png", "preview": "9991-car-browse-translate", "box": [32, 150, 68, 24], "img_size": [1024, 600]}
   ],
   "car_item_count": [
-    {"shot": "translate/19.png", "preview": "9991-car-browse-translate", "box": [104, 92, 48, 20], "img_size": [1024, 600]}
+    {"shot": "translate/21.png", "preview": "9991-car-browse-translate", "box": [104, 92, 48, 20], "img_size": [1024, 600]}
   ],
   "cast_connect_failed": [
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [84, 2207, 381, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [84, 2207, 381, 53], "img_size": [1079, 2339]}
   ],
   "cast_picker_unavailable": [
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [84, 2207, 384, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [84, 2207, 384, 53], "img_size": [1079, 2339]}
   ],
   "content_desc_album_art": [
-    {"shot": "phone/1.png", "preview": "14-loading", "box": [32, 2024, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "1-home", "box": [32, 2024, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "5-song", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "6-album-detail", "box": [198, 168, 683, 683], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [32, 2024, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "5-song", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "6-album-detail", "box": [198, 168, 683, 683], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "14-loading", "box": [32, 2024, 126, 126], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "PreviewArtistDetail", "box": [32, 2192, 126, 126], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [1953, 210, 105, 105], "img_size": [3360, 2100]},
     {"shot": "translate/1.png", "preview": "90-empty-songs", "box": [32, 2024, 126, 126], "img_size": [1079, 2339]},
@@ -162,10 +162,10 @@
     {"shot": "translate/5.png", "preview": "94-artist-detail", "box": [32, 2192, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/6.png", "preview": "95-playlist-detail", "box": [32, 2192, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "96-album-detail-info", "box": [198, 168, 683, 683], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "993-unknown-metadata-queue", "box": [32, 2192, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "993-unknown-metadata-queue", "box": [32, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [74, 302, 931, 931], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "999-cast-connected", "box": [74, 302, 931, 931], "img_size": [1079, 2339]}
   ],
   "content_desc_album_art_grid": [
@@ -178,21 +178,21 @@
   ],
   "delete": [
     {"shot": "translate/6.png", "preview": "95-playlist-detail", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "99-delete-playlist-dialog", "box": [535, 342, 105, 53], "img_size": [735, 494]}
+    {"shot": "translate/10.png", "preview": "99-delete-playlist-dialog", "box": [535, 342, 105, 53], "img_size": [735, 494]}
   ],
   "dialog_add_to_playlist": [
-    {"shot": "wear/8.png", "preview": "8-add-to-playlist-round", "box": [44, 129, 366, 38], "img_size": [454, 454]},
-    {"shot": "phone/2.png", "preview": "1-home", "box": [932, 210, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "6-album-detail", "box": [880, 1669, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "wear/8.png", "preview": "8-add-to-playlist-round", "box": [32, 12, 390, 33], "img_size": [454, 454]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [932, 210, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "6-album-detail", "box": [880, 1669, 105, 105], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "PreviewArtistDetail", "box": [880, 1879, 105, 105], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [3213, 210, 105, 105], "img_size": [3360, 2100]},
     {"shot": "translate/5.png", "preview": "94-artist-detail", "box": [880, 1879, 105, 105], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "96-album-detail-info", "box": [880, 1669, 105, 105], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-add-to-playlist-dialog", "box": [63, 63, 404, 84], "img_size": [1079, 1050]},
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [890, 1422, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "992-now-playing-lyrics-empty", "box": [890, 1422, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [890, 1422, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [890, 1422, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [890, 1422, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "992-now-playing-lyrics-empty", "box": [890, 1422, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [890, 1422, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [890, 1422, 105, 105], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "999-cast-connected", "box": [890, 1422, 105, 105], "img_size": [1079, 2339]}
   ],
   "dialog_create_playlist": [
@@ -200,13 +200,13 @@
   ],
   "dialog_delete_playlist": [
     {"shot": "translate/6.png", "preview": "95-playlist-detail", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "99-delete-playlist-dialog", "box": [63, 63, 395, 84], "img_size": [735, 494]}
+    {"shot": "translate/10.png", "preview": "99-delete-playlist-dialog", "box": [63, 63, 395, 84], "img_size": [735, 494]}
   ],
   "dialog_delete_playlist_confirm": [
-    {"shot": "translate/21.png", "preview": "99-delete-playlist-dialog", "box": [63, 189, 273, 53], "img_size": [735, 494]}
+    {"shot": "translate/10.png", "preview": "99-delete-playlist-dialog", "box": [63, 189, 273, 53], "img_size": [735, 494]}
   ],
   "dialog_rename_playlist": [
-    {"shot": "translate/10.png", "preview": "990-rename-playlist-dialog", "box": [63, 63, 448, 84], "img_size": [1079, 609]}
+    {"shot": "translate/11.png", "preview": "990-rename-playlist-dialog", "box": [63, 63, 448, 84], "img_size": [1079, 609]}
   ],
   "empty_albums_message": [
     {"shot": "translate/2.png", "preview": "91-empty-albums", "box": [217, 1023, 646, 53], "img_size": [1079, 2339]}
@@ -233,29 +233,29 @@
     {"shot": "translate/1.png", "preview": "90-empty-songs", "box": [413, 928, 254, 63], "img_size": [1079, 2339]}
   ],
   "go_to_source": [
-    {"shot": "phone/3.png", "preview": "5-song", "box": [784, 58, 252, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "5-song", "box": [784, 58, 252, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [1553, 58, 252, 53], "img_size": [3360, 2100]},
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [784, 58, 252, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [784, 58, 252, 53], "img_size": [1079, 2339]}
   ],
   "grant_audio_permissions": [
-    {"shot": "translate/14.png", "preview": "994-permissions-audio", "box": [233, 1059, 614, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/15.png", "preview": "994-permissions-audio", "box": [233, 1059, 614, 63], "img_size": [1079, 2339]}
   ],
   "grant_storage_permissions": [
-    {"shot": "translate/15.png", "preview": "995-permissions-storage", "box": [279, 1059, 521, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/16.png", "preview": "995-permissions-storage", "box": [279, 1059, 521, 63], "img_size": [1079, 2339]}
   ],
   "home": [
-    {"shot": "phone/1.png", "preview": "14-loading", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "1-home", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "14-loading", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-empty-songs", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-empty-albums", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-empty-artists", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-empty-playlists", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]}
   ],
   "label_album": [
-    {"shot": "phone/1.png", "preview": "14-loading", "box": [61, 2053, 69, 69], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "1-home", "box": [61, 2053, 69, 69], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "5-song", "box": [284, 512, 512, 512], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "6-album-detail", "box": [84, 935, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [61, 2053, 69, 69], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "5-song", "box": [284, 512, 512, 512], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "6-album-detail", "box": [84, 935, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "14-loading", "box": [61, 2053, 69, 69], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "PreviewArtistDetail", "box": [352, 322, 376, 376], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [1977, 234, 58, 58], "img_size": [3360, 2100]},
     {"shot": "translate/1.png", "preview": "90-empty-songs", "box": [61, 2053, 69, 69], "img_size": [1079, 2339]},
@@ -265,25 +265,25 @@
     {"shot": "translate/5.png", "preview": "94-artist-detail", "box": [352, 322, 376, 376], "img_size": [1079, 2339]},
     {"shot": "translate/6.png", "preview": "95-playlist-detail", "box": [61, 2221, 69, 69], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "96-album-detail-info", "box": [84, 935, 89, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [284, 512, 512, 512], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "993-unknown-metadata-queue", "box": [61, 2221, 69, 69], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [284, 512, 512, 512], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [284, 512, 512, 512], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [284, 512, 512, 512], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "993-unknown-metadata-queue", "box": [61, 2221, 69, 69], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [284, 512, 512, 512], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [284, 512, 512, 512], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "999-cast-connected", "box": [284, 512, 512, 512], "img_size": [1079, 2339]}
   ],
   "label_albums": [
-    {"shot": "wear/1.png", "preview": "1-home-round", "box": [64, 322, 108, 35], "img_size": [454, 454]},
-    {"shot": "wear/3.png", "preview": "3-albums-round", "box": [44, 129, 366, 38], "img_size": [454, 454]},
-    {"shot": "phone/1.png", "preview": "14-loading", "box": [346, 2281, 114, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "1-home", "box": [346, 2281, 114, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-car-browse", "box": [133, 30, 50, 20], "img_size": [1024, 600]},
+    {"shot": "wear/1.png", "preview": "1-home-round", "box": [64, 215, 108, 35], "img_size": [454, 454]},
+    {"shot": "wear/3.png", "preview": "3-albums-round", "box": [32, 12, 390, 33], "img_size": [454, 454]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [346, 2281, 114, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-car-browse", "box": [133, 30, 50, 20], "img_size": [1024, 600]},
+    {"shot": "phone/6.png", "preview": "14-loading", "box": [346, 2281, 114, 42], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "PreviewArtistDetail", "box": [42, 1442, 168, 63], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-empty-songs", "box": [346, 2281, 114, 42], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-empty-albums", "box": [346, 2281, 114, 42], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-empty-artists", "box": [346, 2281, 114, 42], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-empty-playlists", "box": [346, 2281, 114, 42], "img_size": [1079, 2339]},
     {"shot": "translate/5.png", "preview": "94-artist-detail", "box": [42, 1442, 168, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "9991-car-browse-translate", "box": [16, 28, 57, 20], "img_size": [1024, 600]}
+    {"shot": "translate/21.png", "preview": "9991-car-browse-translate", "box": [16, 28, 57, 20], "img_size": [1024, 600]}
   ],
   "label_artist": [
     {"shot": "phone/8.png", "preview": "PreviewArtistDetail", "box": [84, 935, 77, 42], "img_size": [1079, 2339]},
@@ -296,48 +296,49 @@
     {"shot": "translate/6.png", "preview": "95-playlist-detail", "box": [84, 935, 101, 42], "img_size": [1079, 2339]}
   ],
   "label_queue": [
-    {"shot": "wear/7.png", "preview": "7-queue-round", "box": [44, 129, 366, 38], "img_size": [454, 454]},
+    {"shot": "wear/7.png", "preview": "7-queue-round", "box": [32, 12, 390, 33], "img_size": [454, 454]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [1237, 226, 106, 53], "img_size": [3360, 2100]},
-    {"shot": "translate/13.png", "preview": "993-unknown-metadata-queue", "box": [63, 43, 106, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "993-unknown-metadata-queue", "box": [63, 43, 106, 53], "img_size": [1079, 2339]}
   ],
   "label_shuffle": [
-    {"shot": "phone/2.png", "preview": "1-home", "box": [932, 1856, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "5-song", "box": [911, 2080, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "6-album-detail", "box": [780, 1310, 116, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [932, 1856, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "5-song", "box": [911, 2080, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "6-album-detail", "box": [780, 1310, 116, 53], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "PreviewArtistDetail", "box": [780, 1257, 116, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [848, 1876, 63, 63], "img_size": [3360, 2100]},
     {"shot": "translate/5.png", "preview": "94-artist-detail", "box": [780, 1257, 116, 53], "img_size": [1079, 2339]},
     {"shot": "translate/6.png", "preview": "95-playlist-detail", "box": [780, 1257, 116, 53], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "96-album-detail-info", "box": [780, 1310, 116, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "991-now-playing-repeat-one", "box": [911, 2080, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "992-now-playing-lyrics-empty", "box": [911, 2080, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "997-cast-connecting-error", "box": [911, 2080, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "998-cast-preparing-picker-error", "box": [911, 2080, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "991-now-playing-repeat-one", "box": [911, 2080, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "992-now-playing-lyrics-empty", "box": [911, 2080, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "997-cast-connecting-error", "box": [911, 2080, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "998-cast-preparing-picker-error", "box": [911, 2080, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "999-cast-connected", "box": [911, 2080, 63, 63], "img_size": [1079, 2339]}
   ],
   "label_songs": [
-    {"shot": "phone/4.png", "preview": "6-album-detail", "box": [42, 1495, 140, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-car-browse", "box": [311, 30, 41, 20], "img_size": [1024, 600]},
+    {"shot": "phone/3.png", "preview": "6-album-detail", "box": [42, 1495, 140, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-car-browse", "box": [311, 30, 41, 20], "img_size": [1024, 600]},
     {"shot": "phone/8.png", "preview": "PreviewArtistDetail", "box": [42, 1747, 140, 63], "img_size": [1079, 2339]},
     {"shot": "translate/5.png", "preview": "94-artist-detail", "box": [42, 1747, 140, 63], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "96-album-detail-info", "box": [42, 1495, 140, 63], "img_size": [1079, 2339]}
   ],
   "nav_artists": [
-    {"shot": "wear/1.png", "preview": "1-home-round", "box": [100, 426, 75, 27], "img_size": [454, 454]},
-    {"shot": "wear/4.png", "preview": "4-artists-round", "box": [44, 129, 366, 38], "img_size": [454, 454]},
-    {"shot": "phone/1.png", "preview": "14-loading", "box": [621, 2281, 102, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "1-home", "box": [621, 2281, 102, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-car-browse", "box": [231, 30, 44, 20], "img_size": [1024, 600]},
+    {"shot": "wear/1.png", "preview": "1-home-round", "box": [64, 327, 96, 35], "img_size": [454, 454]},
+    {"shot": "wear/4.png", "preview": "4-artists-round", "box": [32, 12, 390, 33], "img_size": [454, 454]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [621, 2281, 102, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-car-browse", "box": [231, 30, 44, 20], "img_size": [1024, 600]},
+    {"shot": "phone/6.png", "preview": "14-loading", "box": [621, 2281, 102, 42], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-empty-songs", "box": [621, 2281, 102, 42], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-empty-albums", "box": [621, 2281, 102, 42], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-empty-artists", "box": [621, 2281, 102, 42], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-empty-playlists", "box": [621, 2281, 102, 42], "img_size": [1079, 2339]}
   ],
   "nav_playlists": [
-    {"shot": "wear/5.png", "preview": "5-playlists-round", "box": [44, 129, 366, 38], "img_size": [454, 454]},
-    {"shot": "phone/1.png", "preview": "14-loading", "box": [876, 2281, 130, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "1-home", "box": [876, 2281, 130, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-car-browse", "box": [28, 30, 57, 20], "img_size": [1024, 600]},
+    {"shot": "wear/1.png", "preview": "1-home-round", "box": [102, 431, 93, 23], "img_size": [454, 454]},
+    {"shot": "wear/5.png", "preview": "5-playlists-round", "box": [32, 12, 390, 33], "img_size": [454, 454]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [876, 2281, 130, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "5-car-browse", "box": [28, 30, 57, 20], "img_size": [1024, 600]},
+    {"shot": "phone/6.png", "preview": "14-loading", "box": [876, 2281, 130, 42], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-empty-songs", "box": [876, 2281, 130, 42], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-empty-albums", "box": [876, 2281, 130, 42], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-empty-artists", "box": [876, 2281, 130, 42], "img_size": [1079, 2339]},
@@ -348,7 +349,7 @@
     {"shot": "translate/8.png", "preview": "97-add-to-playlist-dialog", "box": [105, 693, 246, 63], "img_size": [1079, 1050]}
   ],
   "no_lyrics_available": [
-    {"shot": "translate/12.png", "preview": "992-now-playing-lyrics-empty", "box": [359, 736, 362, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "992-now-playing-lyrics-empty", "box": [359, 736, 362, 63], "img_size": [1079, 2339]}
   ],
   "num_songs_format": [
     {"shot": "translate/6.png", "preview": "95-playlist-detail", "box": [84, 1051, 133, 53], "img_size": [1079, 2339]}
@@ -357,33 +358,33 @@
     {"shot": "translate/8.png", "preview": "97-add-to-playlist-dialog", "box": [915, 898, 50, 53], "img_size": [1079, 1050]}
   ],
   "play": [
-    {"shot": "phone/2.png", "preview": "1-home", "box": [42, 231, 42, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "6-album-detail", "box": [289, 1310, 71, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [42, 231, 42, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "6-album-detail", "box": [289, 1310, 71, 53], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "PreviewArtistDetail", "box": [289, 1257, 71, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [1890, 231, 42, 63], "img_size": [3360, 2100]},
     {"shot": "translate/5.png", "preview": "94-artist-detail", "box": [289, 1257, 71, 53], "img_size": [1079, 2339]},
     {"shot": "translate/6.png", "preview": "95-playlist-detail", "box": [289, 1257, 71, 53], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "96-album-detail-info", "box": [289, 1310, 71, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/16.png", "preview": "996-audio-preview-error", "box": [509, 1312, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "996-audio-preview-error", "box": [509, 1312, 63, 63], "img_size": [1079, 2339]}
   ],
   "playlist_name_hint": [
     {"shot": "translate/9.png", "preview": "98-create-playlist-dialog", "box": [105, 252, 268, 63], "img_size": [1079, 609]},
-    {"shot": "translate/10.png", "preview": "990-rename-playlist-dialog", "box": [105, 189, 201, 42], "img_size": [1079, 609]}
+    {"shot": "translate/11.png", "preview": "990-rename-playlist-dialog", "box": [105, 189, 201, 42], "img_size": [1079, 609]}
   ],
   "rename": [
-    {"shot": "translate/10.png", "preview": "990-rename-playlist-dialog", "box": [850, 457, 134, 53], "img_size": [1079, 609]}
+    {"shot": "translate/11.png", "preview": "990-rename-playlist-dialog", "box": [850, 457, 134, 53], "img_size": [1079, 609]}
   ],
   "search": [
-    {"shot": "wear/9.png", "preview": "9-search-round", "box": [44, 133, 366, 38], "img_size": [454, 454]},
-    {"shot": "phone/1.png", "preview": "14-loading", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "1-home", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "wear/9.png", "preview": "9-search-round", "box": [32, 12, 390, 33], "img_size": [454, 454]},
+    {"shot": "phone/1.png", "preview": "1-home", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "14-loading", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "13-song-expanded", "box": [2028, 53, 137, 63], "img_size": [3360, 2100]}
   ],
   "unknown_artist": [
     {"shot": "translate/5.png", "preview": "94-artist-detail", "box": [84, 977, 388, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "993-unknown-metadata-queue", "box": [190, 2261, 227, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "993-unknown-metadata-queue", "box": [190, 2261, 227, 42], "img_size": [1079, 2339]}
   ],
   "unknown_title": [
-    {"shot": "translate/13.png", "preview": "993-unknown-metadata-queue", "box": [190, 2208, 235, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "993-unknown-metadata-queue", "box": [190, 2208, 235, 53], "img_size": [1079, 2339]}
   ]
 }

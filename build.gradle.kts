@@ -225,10 +225,13 @@ tasks.register("verifyLibraryBoundaries") {
         ":library:ocr" to ":library:ml",
         ":library:room" to ":library",
         ":library:tv" to ":library",
+        ":library:rageshake" to ":library:log",
         ":library:tv" to ":library:ui",
         ":library:ui" to ":library",
+        ":library:ui" to ":library:rageshake",
         ":library:widgets" to ":library",
         ":library:work" to ":library",
+        ":library:xr-stub" to ":library:log",
         ":sdk:controller" to ":library:e2ee-p2p",
         ":cast:protocol" to ":library:e2ee-p2p",
     )
@@ -251,7 +254,8 @@ tasks.register("verifyLibraryBoundaries") {
         // aosp-stubs is compile-only; log is added to every library by the
         // convention plugin and declares nothing.
         val skipDirs = setOf(".git", ".gradle", ".kotlin", "build", "build-logic", "analysis",
-            "personal", "target", "third_party", "node_modules", "scripts", "firmware")
+            "personal", "target", "third_party", "node_modules", "scripts", "firmware",
+            "communicate-dev")
         val libraryPlugin = Regex("""id\("common-conventions-(library|kmp)"\)""")
         val libraryDirs = projectRoot.walkTopDown()
             .maxDepth(3)

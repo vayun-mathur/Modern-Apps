@@ -114,14 +114,15 @@
     {"shot": "translate/11.png", "preview": "99b-wear-stopwatch-laps", "box": [44, 380, 366, 33], "img_size": [454, 454]}
   ],
   "channel_alarms_name": [
-    {"shot": "translate/12.png", "preview": "99c-wear-alarm-detail-snackbar", "box": [44, 205, 366, 38], "img_size": [454, 454]}
+    {"shot": "translate/12.png", "preview": "99c-wear-alarm-detail-snackbar", "box": [32, 12, 390, 33], "img_size": [454, 454]}
   ],
   "channel_stopwatch_name": [
     {"shot": "phone/1.png", "preview": "1-clock", "box": [862, 2281, 158, 42], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-alarm", "box": [862, 2281, 158, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-timer", "box": [862, 2281, 158, 42], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-stopwatch", "box": [862, 2281, 158, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/10.png", "preview": "10-loading", "box": [862, 2281, 158, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "10-loading", "box": [862, 2281, 158, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "99b-wear-stopwatch-laps", "box": [32, 12, 390, 33], "img_size": [454, 454]}
   ],
   "defaults_for_new_alarms": [
     {"shot": "phone/5.png", "preview": "5-alarm-settings", "box": [42, 210, 391, 53], "img_size": [1079, 2339]},

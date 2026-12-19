@@ -1,6 +1,5 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name displayed in launcher -->
-    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher label -->
     <string name="app_name">Calendar</string>
 
     <!-- Calendar layout picker: long display names for calendar view modes -->

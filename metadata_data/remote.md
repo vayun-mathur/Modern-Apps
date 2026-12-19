@@ -7,4 +7,4 @@ Features:
 - Hardware phone volume buttons adjust TV volume while connected
 - Keyboard text input and quick app launcher
 
-100% local — no cloud or account required
+100% offline

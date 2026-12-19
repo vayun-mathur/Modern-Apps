@@ -3,13 +3,13 @@
     {"shot": "translate/1.png", "preview": "90-add-password-empty", "box": [148, 47, 367, 74], "img_size": [1079, 2339]}
   ],
   "cable_bluetooth_disabled_message": [
-    {"shot": "translate/16.png", "preview": "997-cable-bluetooth-disabled", "box": [84, 2207, 503, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "997-cable-bluetooth-disabled", "box": [84, 2207, 503, 53], "img_size": [1079, 2339]}
   ],
   "cable_bluetooth_unsupported_message": [
-    {"shot": "translate/17.png", "preview": "998-cable-bluetooth-unsupported", "box": [84, 2207, 691, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/18.png", "preview": "998-cable-bluetooth-unsupported", "box": [84, 2207, 691, 53], "img_size": [1079, 2339]}
   ],
   "cable_status_failed": [
-    {"shot": "translate/18.png", "preview": "999-cable-request-failed", "box": [84, 2207, 238, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/19.png", "preview": "999-cable-request-failed", "box": [84, 2207, 238, 53], "img_size": [1079, 2339]}
   ],
   "cancel": [
     {"shot": "phone/5.png", "preview": "5-vault-password-dialog", "box": [698, 457, 113, 53], "img_size": [1079, 609]},
@@ -43,47 +43,47 @@
   ],
   "import_csv_warning": [
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/14.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "996-settings-sync-error-generic", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [84, 252, 595, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 252, 595, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "996-settings-sync-error-generic", "box": [84, 252, 595, 42], "img_size": [1079, 2339]}
   ],
   "import_passwords": [
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/14.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "996-settings-sync-error-generic", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [84, 189, 366, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 189, 366, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "996-settings-sync-error-generic", "box": [84, 189, 366, 63], "img_size": [1079, 2339]}
   ],
   "import_source_apple": [
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [95, 1171, 284, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [95, 1171, 284, 53], "img_size": [1079, 2339]}
   ],
   "import_source_bitwarden": [
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [95, 415, 165, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [95, 415, 165, 53], "img_size": [1079, 2339]}
   ],
   "import_source_chrome": [
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [95, 541, 253, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [95, 541, 253, 53], "img_size": [1079, 2339]}
   ],
   "import_source_dashlane": [
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [95, 1045, 152, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [95, 1045, 152, 53], "img_size": [1079, 2339]}
   ],
   "import_source_firefox": [
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [95, 667, 114, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [95, 667, 114, 53], "img_size": [1079, 2339]}
   ],
   "import_source_lastpass": [
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [95, 793, 152, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [95, 793, 152, 53], "img_size": [1079, 2339]}
   ],
   "import_source_one_password": [
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [95, 919, 183, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [95, 919, 183, 53], "img_size": [1079, 2339]}
   ],
   "import_source_proton_pass": [
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [95, 1297, 200, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [95, 1297, 200, 53], "img_size": [1079, 2339]}
   ],
   "importing": [
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 315, 166, 42], "img_size": [1079, 2339]}
@@ -231,20 +231,20 @@
     {"shot": "translate/2.png", "preview": "91-edit-website-invalid", "box": [925, 58, 80, 53], "img_size": [1079, 2339]}
   ],
   "saved": [
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 882, 88, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 882, 88, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 882, 88, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 882, 88, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/14.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 882, 88, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "996-settings-sync-error-generic", "box": [84, 882, 88, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [84, 882, 88, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [84, 882, 88, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 882, 88, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 882, 88, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 882, 88, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 882, 88, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 882, 88, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "996-settings-sync-error-generic", "box": [84, 882, 88, 42], "img_size": [1079, 2339]}
   ],
   "search": [
     {"shot": "phone/1.png", "preview": "1-menu", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "8-loading", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/16.png", "preview": "997-cable-bluetooth-disabled", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "998-cable-bluetooth-unsupported", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999-cable-request-failed", "box": [180, 53, 137, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "997-cable-bluetooth-disabled", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "998-cable-bluetooth-unsupported", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999-cable-request-failed", "box": [180, 53, 137, 63], "img_size": [1079, 2339]}
   ],
   "section_passkeys": [
     {"shot": "phone/2.png", "preview": "2-password-page", "box": [74, 1363, 186, 63], "img_size": [1079, 2339]}
@@ -264,100 +264,100 @@
     {"shot": "phone/1.png", "preview": "1-menu", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "8-loading", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "993-settings-sync-error-file-missing", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-settings-sync-error-wrong-password", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/14.png", "preview": "995-settings-sync-error-verify-failed", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "996-settings-sync-error-generic", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/16.png", "preview": "997-cable-bluetooth-disabled", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "998-cable-bluetooth-unsupported", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999-cable-request-failed", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [148, 47, 208, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "993-settings-sync-error-file-missing", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "994-settings-sync-error-wrong-password", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "995-settings-sync-error-verify-failed", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "996-settings-sync-error-generic", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "997-cable-bluetooth-disabled", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "998-cable-bluetooth-unsupported", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999-cable-request-failed", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
   ],
   "show": [
     {"shot": "phone/3.png", "preview": "3-password-edit-page", "box": [882, 890, 91, 53], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-edit-website-invalid", "box": [882, 964, 91, 53], "img_size": [1079, 2339]}
   ],
   "sync_choose_file": [
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [95, 951, 321, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [95, 951, 321, 53], "img_size": [1079, 2339]}
   ],
   "sync_create_file": [
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [95, 1077, 244, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [95, 1077, 244, 53], "img_size": [1079, 2339]}
   ],
   "sync_enable": [
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 561, 423, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 519, 423, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 519, 423, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 519, 423, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 519, 423, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/14.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 519, 423, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "996-settings-sync-error-generic", "box": [84, 519, 423, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [84, 519, 423, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [84, 519, 423, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 519, 423, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 519, 423, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 519, 423, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 519, 423, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 519, 423, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "996-settings-sync-error-generic", "box": [84, 519, 423, 63], "img_size": [1079, 2339]}
   ],
   "sync_enable_description": [
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 624, 598, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 582, 598, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 582, 598, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 582, 598, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 582, 598, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/14.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 582, 598, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "996-settings-sync-error-generic", "box": [84, 582, 598, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [84, 582, 598, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [84, 582, 598, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 582, 598, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 582, 598, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 582, 598, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 582, 598, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 582, 598, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "996-settings-sync-error-generic", "box": [84, 582, 598, 42], "img_size": [1079, 2339]}
   ],
   "sync_error_file_missing": [
-    {"shot": "translate/12.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 1095, 379, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 1095, 379, 42], "img_size": [1079, 2339]}
   ],
   "sync_error_generic": [
-    {"shot": "translate/15.png", "preview": "996-settings-sync-error-generic", "box": [84, 1095, 526, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/16.png", "preview": "996-settings-sync-error-generic", "box": [84, 1095, 526, 42], "img_size": [1079, 2339]}
   ],
   "sync_error_quarantined": [
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 1095, 575, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 1095, 575, 42], "img_size": [1079, 2339]}
   ],
   "sync_error_verify_failed": [
-    {"shot": "translate/14.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 1095, 587, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/15.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 1095, 587, 42], "img_size": [1079, 2339]}
   ],
   "sync_error_wrong_password": [
-    {"shot": "translate/13.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 1095, 338, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 1095, 338, 42], "img_size": [1079, 2339]}
   ],
   "sync_file": [
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 711, 185, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 669, 185, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 669, 185, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 669, 185, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 669, 185, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/14.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 669, 185, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "996-settings-sync-error-generic", "box": [84, 669, 185, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [84, 669, 185, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [84, 669, 185, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 669, 185, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 669, 185, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 669, 185, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 669, 185, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 669, 185, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "996-settings-sync-error-generic", "box": [84, 669, 185, 63], "img_size": [1079, 2339]}
   ],
   "sync_file_none": [
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 774, 229, 42], "img_size": [1079, 2339]}
   ],
   "sync_last": [
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 1011, 191, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 969, 191, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 969, 191, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 969, 191, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 969, 191, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/14.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 969, 191, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "996-settings-sync-error-generic", "box": [84, 969, 191, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [84, 969, 191, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [84, 969, 191, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 969, 191, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 969, 191, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 969, 191, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 969, 191, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 969, 191, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "996-settings-sync-error-generic", "box": [84, 969, 191, 63], "img_size": [1079, 2339]}
   ],
   "sync_never": [
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 1074, 85, 42], "img_size": [1079, 2339]}
   ],
   "sync_now": [
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 1182, 190, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 1140, 190, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 1364, 190, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 1214, 190, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 1214, 190, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/14.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 1214, 190, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "996-settings-sync-error-generic", "box": [84, 1214, 190, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [84, 1140, 190, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [84, 1140, 190, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 1140, 190, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 1364, 190, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 1214, 190, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 1214, 190, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 1214, 190, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "996-settings-sync-error-generic", "box": [84, 1214, 190, 63], "img_size": [1079, 2339]}
   ],
   "sync_quarantine_description": [
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 1256, 458, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 1256, 458, 42], "img_size": [1079, 2339]}
   ],
   "sync_quarantine_dialog": [
     {"shot": "phone/6.png", "preview": "6-resolve-quarantine-dialog", "box": [63, 189, 953, 106], "img_size": [1079, 547]}
@@ -367,28 +367,28 @@
   ],
   "sync_quarantine_title": [
     {"shot": "phone/6.png", "preview": "6-resolve-quarantine-dialog", "box": [63, 63, 567, 84], "img_size": [1079, 547]},
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 1193, 401, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 1193, 401, 63], "img_size": [1079, 2339]}
   ],
   "sync_section": [
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 466, 185, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 424, 185, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 424, 185, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 424, 185, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 424, 185, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/14.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 424, 185, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "996-settings-sync-error-generic", "box": [84, 424, 185, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [84, 424, 185, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [84, 424, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 424, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 424, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 424, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 424, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 424, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "996-settings-sync-error-generic", "box": [84, 424, 185, 53], "img_size": [1079, 2339]}
   ],
   "sync_vault_password": [
     {"shot": "phone/5.png", "preview": "5-vault-password-dialog", "box": [63, 63, 434, 84], "img_size": [1079, 609]},
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 861, 309, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 819, 309, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "992-settings-sync-quarantined", "box": [84, 819, 309, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 819, 309, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 819, 309, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/14.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 819, 309, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "996-settings-sync-error-generic", "box": [84, 819, 309, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "99-settings-import-menu", "box": [84, 819, 309, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-settings-import-menu", "box": [84, 819, 309, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "991-settings-kdbx-file-menu", "box": [84, 819, 309, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "992-settings-sync-quarantined", "box": [84, 819, 309, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "993-settings-sync-error-file-missing", "box": [84, 819, 309, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "994-settings-sync-error-wrong-password", "box": [84, 819, 309, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "995-settings-sync-error-verify-failed", "box": [84, 819, 309, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "996-settings-sync-error-generic", "box": [84, 819, 309, 63], "img_size": [1079, 2339]}
   ],
   "sync_vault_password_unset": [
     {"shot": "translate/9.png", "preview": "98-settings-default", "box": [84, 924, 127, 42], "img_size": [1079, 2339]}

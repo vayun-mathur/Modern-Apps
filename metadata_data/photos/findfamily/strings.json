@@ -39,8 +39,8 @@
     {"shot": "translate/15.png", "preview": "93-add-tracker-binding-failed", "box": [42, 42, 374, 95], "img_size": [1079, 971]}
   ],
   "app_name": [
-    {"shot": "wear/1.png", "preview": "1-people-round", "box": [44, 161, 366, 38], "img_size": [454, 454]},
-    {"shot": "translate/42.png", "preview": "921-wear-phone-actions", "box": [44, 374, 366, 38], "img_size": [454, 880]},
+    {"shot": "wear/1.png", "preview": "1-people-round", "box": [32, 12, 390, 33], "img_size": [454, 454]},
+    {"shot": "translate/42.png", "preview": "921-wear-phone-actions", "box": [32, 12, 390, 33], "img_size": [454, 880]},
     {"shot": "translate/43.png", "preview": "922-snackbars", "box": [43, 47, 291, 74], "img_size": [1079, 2339]},
     {"shot": "translate/44.png", "preview": "923-relative-time-phrases", "box": [43, 47, 291, 74], "img_size": [1079, 2339]}
   ],
@@ -231,7 +231,7 @@
     {"shot": "translate/28.png", "preview": "907-uwb-start", "box": [393, 1096, 293, 74], "img_size": [1079, 2339]}
   ],
   "find_phone": [
-    {"shot": "translate/42.png", "preview": "921-wear-phone-actions", "box": [187, 674, 136, 30], "img_size": [454, 880]}
+    {"shot": "translate/42.png", "preview": "921-wear-phone-actions", "box": [181, 329, 157, 35], "img_size": [454, 880]}
   ],
   "find_watch": [
     {"shot": "phone/6.png", "preview": "15-device-find-watch", "box": [148, 47, 277, 74], "img_size": [1079, 2339]},
@@ -412,7 +412,7 @@
     {"shot": "translate/22.png", "preview": "901-accept-person-dialogs", "box": [398, 1067, 284, 53], "img_size": [1079, 2339]}
   ],
   "ring_phone": [
-    {"shot": "translate/42.png", "preview": "921-wear-phone-actions", "box": [193, 814, 113, 25], "img_size": [454, 880]}
+    {"shot": "translate/42.png", "preview": "921-wear-phone-actions", "box": [179, 501, 160, 35], "img_size": [454, 880]}
   ],
   "ring_watch": [
     {"shot": "translate/19.png", "preview": "97-watch-device-cards", "box": [491, 927, 182, 53], "img_size": [1079, 2339]}
@@ -451,7 +451,7 @@
   ],
   "stop_ringing": [
     {"shot": "translate/19.png", "preview": "97-watch-device-cards", "box": [441, 1064, 198, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/42.png", "preview": "921-wear-phone-actions", "box": [174, 577, 170, 34], "img_size": [454, 880]}
+    {"shot": "translate/42.png", "preview": "921-wear-phone-actions", "box": [173, 225, 172, 35], "img_size": [454, 880]}
   ],
   "time_days_ago": [
     {"shot": "translate/44.png", "preview": "923-relative-time-phrases", "box": [64, 898, 217, 63], "img_size": [1079, 2339]}
@@ -555,7 +555,7 @@
   ],
   "uwb_unavailable_pair": [
     {"shot": "translate/39.png", "preview": "918-device-find-unavailable", "box": [63, 1191, 953, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/42.png", "preview": "921-wear-phone-actions", "box": [90, 739, 274, 45], "img_size": [454, 880]}
+    {"shot": "translate/42.png", "preview": "921-wear-phone-actions", "box": [44, 402, 366, 60], "img_size": [454, 880]}
   ],
   "view_person_details_content_description": [
     {"shot": "translate/18.png", "preview": "96-user-cards-sources-links", "box": [32, 32, 1015, 274], "img_size": [1079, 2339]}

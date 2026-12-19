@@ -105,7 +105,7 @@
     {"shot": "translate/3.png", "preview": "92-panorama-and-status", "box": [439, 289, 202, 63], "img_size": [1079, 2339]}
   ],
   "app_name": [
-    {"shot": "wear/2.png", "preview": "2-viewfinder-round", "box": [203, 326, 48, 48], "img_size": [454, 454]},
+    {"shot": "wear/2.png", "preview": "2-viewfinder-round", "box": [204, 334, 48, 48], "img_size": [454, 454]},
     {"shot": "large-tablet/1.png", "preview": "1-wide-controls-expanded", "box": [1389, 1137, 30, 30], "img_size": [1920, 1200]},
     {"shot": "phone/1.png", "preview": "2-camera", "box": [451, 2239, 53, 53], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-video-recording", "box": [901, 1892, 63, 63], "img_size": [1079, 2339]}
@@ -173,6 +173,8 @@
     {"shot": "phone/1.png", "preview": "2-camera", "box": [594, 2097, 89, 63], "img_size": [1079, 2339]}
   ],
   "mode_photo": [
+    {"shot": "wear/2.png", "preview": "2-viewfinder-round", "box": [209, 254, 55, 24], "img_size": [454, 454]},
+    {"shot": "wear/3.png", "preview": "3-viewfinder-video-round", "box": [209, 254, 55, 24], "img_size": [454, 454]},
     {"shot": "large-tablet/1.png", "preview": "1-wide-controls-expanded", "box": [1363, 1056, 61, 36], "img_size": [1920, 1200]},
     {"shot": "phone/1.png", "preview": "2-camera", "box": [409, 2097, 101, 63], "img_size": [1079, 2339]}
   ],
@@ -181,6 +183,8 @@
     {"shot": "phone/1.png", "preview": "2-camera", "box": [767, 2097, 119, 63], "img_size": [1079, 2339]}
   ],
   "mode_portrait": [
+    {"shot": "wear/2.png", "preview": "2-viewfinder-round", "box": [110, 254, 71, 24], "img_size": [454, 454]},
+    {"shot": "wear/3.png", "preview": "3-viewfinder-video-round", "box": [110, 254, 71, 24], "img_size": [454, 454]},
     {"shot": "large-tablet/1.png", "preview": "1-wide-controls-expanded", "box": [1239, 1056, 76, 36], "img_size": [1920, 1200]},
     {"shot": "phone/1.png", "preview": "2-camera", "box": [194, 2097, 131, 63], "img_size": [1079, 2339]}
   ],
@@ -191,7 +195,8 @@
     {"shot": "translate/1.png", "preview": "90-video-recording", "box": [774, 2097, 180, 63], "img_size": [1079, 2339]}
   ],
   "mode_video": [
-    {"shot": "wear/3.png", "preview": "3-viewfinder-video-round", "box": [203, 326, 48, 48], "img_size": [454, 454]},
+    {"shot": "wear/2.png", "preview": "2-viewfinder-round", "box": [292, 254, 53, 24], "img_size": [454, 454]},
+    {"shot": "wear/3.png", "preview": "3-viewfinder-video-round", "box": [292, 254, 53, 24], "img_size": [454, 454]},
     {"shot": "large-tablet/1.png", "preview": "1-wide-controls-expanded", "box": [1461, 1137, 30, 30], "img_size": [1920, 1200]},
     {"shot": "phone/1.png", "preview": "2-camera", "box": [577, 2239, 53, 53], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-video-recording", "box": [331, 2097, 100, 63], "img_size": [1079, 2339]}
