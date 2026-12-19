@@ -2,7 +2,9 @@ plugins { id("common-conventions-app"); id("common-conventions-preview-metadata"
 launcherIcon { symbol = "history" }
 nativeAbis { armv7 = true }
 android {
-    defaultConfig { applicationId = "com.vayunmathur.rewind" }
+    defaultConfig {
+        applicationId = "com.vayunmathur.rewind"
+    }
     androidResources {
         // AssetManager.openFd throws for deflated entries; StreamingAsrHandle streams .maml weights via fd.
         noCompress += "maml"
