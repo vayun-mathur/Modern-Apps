@@ -24,6 +24,7 @@ import com.vayunmathur.email.platform.resolveAuth
 import com.vayunmathur.email.platform.imapServer
 import com.vayunmathur.email.platform.loginUser
 import com.vayunmathur.email.platform.AppLifecycleTracker
+import com.vayunmathur.email.platform.BootReceiver
 import com.vayunmathur.email.platform.EmailNotifications
 import com.vayunmathur.email.widget.EmailWidget
 import com.vayunmathur.library.util.ensureNotificationChannel
@@ -70,6 +71,14 @@ class ImapIdleService : Service() {
         Log.status(TAG, "startForeground failed: $reason", cause)
         stopSelf()
         return START_NOT_STICKY
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.status(TAG, "FGS timeout for type=$fgsType; stopping IDLE service cleanly")
+        applicationContext.getSharedPreferences(BootReceiver.PREFS, Context.MODE_PRIVATE)
+            .edit { putBoolean(BootReceiver.KEY_PENDING, true) }
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
@@ -546,7 +555,7 @@ class ImapIdleService : Service() {
 
     private fun foregroundServiceType(): Int {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING
         } else 0
     }
 

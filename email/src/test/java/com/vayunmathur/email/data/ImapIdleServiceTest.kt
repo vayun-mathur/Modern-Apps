@@ -72,6 +72,20 @@ class ImapIdleServiceTest {
     }
 
     @Test
+    fun `onTimeout stops service cleanly and marks idle restart pending`() {
+        val prefs = context.getSharedPreferences(
+            com.vayunmathur.email.platform.BootReceiver.PREFS,
+            android.content.Context.MODE_PRIVATE,
+        )
+        prefs.edit().remove(com.vayunmathur.email.platform.BootReceiver.KEY_PENDING).commit()
+        val controller = Robolectric.buildService(ImapIdleService::class.java)
+        val service = controller.create().get()
+        service.onTimeout(1, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING)
+        assertTrue(prefs.getBoolean(com.vayunmathur.email.platform.BootReceiver.KEY_PENDING, false))
+        controller.destroy()
+    }
+
+    @Test
     fun `idle refresh constants are sane`() {
         assertEquals(24L * 60 * 1000, ImapIdleService.IDLE_REFRESH_MS)
         assertEquals(5L * 60 * 1000, ImapIdleService.FALLBACK_NO_IDLE_POLL_MS)
