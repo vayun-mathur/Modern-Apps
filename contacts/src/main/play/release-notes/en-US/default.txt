@@ -1,0 +1,6 @@
+• capture SIM index string in listing metadata (#890)
+• make favourite star work on SIM contacts (#970)
+• show raw SIM index on SIM contacts (#890)
+• show duplicated SIM contacts per entry (#968)
+• publish fast contact list before hydrating full details and photos
+• publish fast contact list before hydrating full details and photos

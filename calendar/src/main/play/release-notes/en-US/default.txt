@@ -1,0 +1,4 @@
+• create a default calendar when none is writable
+• fix day view flickering between Sunday and today
+• parallelize startup loads and avoid full event scan before home
+• parallelize startup loads and avoid full event scan before home

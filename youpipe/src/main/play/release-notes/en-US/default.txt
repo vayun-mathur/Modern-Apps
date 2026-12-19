@@ -1,0 +1,3 @@
+• remove watch build support
+• defer startup pruning, stream local recs first, and parallelize sub fetches
+• defer startup pruning, stream local recs first, and parallelize sub fetches

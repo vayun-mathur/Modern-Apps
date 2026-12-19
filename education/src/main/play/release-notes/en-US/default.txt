@@ -1,0 +1,2 @@
+• load content packs and Room repository concurrently at startup
+• load content packs and Room repository concurrently at startup

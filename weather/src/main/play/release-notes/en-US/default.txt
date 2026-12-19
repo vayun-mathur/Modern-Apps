@@ -1,0 +1,3 @@
+• redesign watch UI to match Pixel Weather layout
+• decode cached forecasts off-main and pool/parallelize WxStatic fetches
+• decode cached forecasts off-main and pool/parallelize WxStatic fetches

@@ -1,0 +1,2 @@
+• batch prefs snapshot and defer background tabs and folder restore
+• batch prefs snapshot and defer background tabs and folder restore

@@ -1,0 +1,1 @@
+• add currency picker search and last-updated timestamp (#975)

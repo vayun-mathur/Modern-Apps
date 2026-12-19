@@ -1,0 +1,5 @@
+• unify watch card/map pin, add WatchSheet route, and sync in background
+• run the 15-minute check on the heartbeat, no exact alarms
+• curate store screenshots to the useful screens
+• link-only sharing, name-only receiving
+• unify iOS and Android into one app on a shared core

@@ -1,0 +1,1 @@
+• restore app_name string in values/strings.xml

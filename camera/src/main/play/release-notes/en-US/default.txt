@@ -1,0 +1,8 @@
+• add portrait mode to watch viewfinder swiper
+• add horizontal swipe between photo and video on watch
+• unblock Camera2Analysis thread to cut watch viewfinder latency
+• cut watch viewfinder latency and raise live frame rate
+• use high-res native-aspect stills and crop motion photos (#988)
+• fix intermittent 180-degree front photos (#932)
+• remove dated boot logo from splash screen (#958)
+• pano and sphere are back-camera only

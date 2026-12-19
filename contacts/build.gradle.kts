@@ -16,6 +16,8 @@ nativeAbis {
 
 android {
     defaultConfig {
+        versionCode = 20261218
+        versionName = "v2.7.0"
         applicationId = "com.vayunmathur.contacts"
     }
     // vCard parser tests call the real Log facade on the JVM: without this every

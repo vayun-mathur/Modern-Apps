@@ -1,0 +1,9 @@
+• format defaultConfig block multiline for release version injection
+• stream data continuously, never wait for recording end
+• phone never records, watch-only capture
+• capture service marks recording active on start
+• auto-start recording, watch-only status screen, history icon
+• correct watch-log docs to Bluetooth conduit
+• remove network probe from capture logs
+• fix watch crash probing network without permission
+• forward watch logs to phone diagnostics

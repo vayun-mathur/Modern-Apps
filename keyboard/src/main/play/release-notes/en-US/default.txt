@@ -1,0 +1,2 @@
+• swipe from backspace to select and delete (#677)
+• better bottom row, two-row popups, space slide (#555)

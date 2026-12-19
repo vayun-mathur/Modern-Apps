@@ -1,0 +1,5 @@
+• fix empty reply on decode and tool-loop edge cases (#978)
+• enroll wake-word keyphrase from Settings
+• request CAPTURE_AUDIO_HOTWORD for SoundTrigger
+• run hotword detection service in an isolated process
+• DSP wake word via SoundTrigger (proper Android path)

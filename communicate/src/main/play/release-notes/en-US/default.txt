@@ -1,0 +1,6 @@
+• add blocked number via dialog instead of inline field
+• settings page with individual number blocking (#955)
+• composer claims IME insets itself (#982)
+• add block hidden and unsaved number options (#955)
+• parallelize startup thread loads and cache Google Voice threads
+• parallelize startup thread loads and cache Google Voice threads

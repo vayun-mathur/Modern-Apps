@@ -1,0 +1,7 @@
+• fix form-factor repo sourcing across watch, TV, and XR
+• filter watch catalog and controls to real watch-variant apps
+• merge updates and library into one tab and fix proprietary precedence
+• resume Play downloads after a mid-stream connection abort
+• Play search dispenses its own session instead of finding nothing
+• handle Settings App details store link (#972)
+• unblock startup icon/network work and parallelize repo sync

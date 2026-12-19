@@ -1,0 +1,8 @@
+• HTML parser resyncs after malformed attribute quotes
+• extractor no longer prunes prose-heavy paywall/sidebar/taboola wrappers
+• ktlint formatting for two test files
+• story page lists most recent sources first
+• reader actions move to the app bar
+• make Local actually local (representative filing, city-tight matching)
+• filter ingest by device languages, render before DB write, and drop FTS4
+• speed up startup, category switching, search, bookmarks, and reader

@@ -1,0 +1,2 @@
+• launch phone apps directly from conduit host
+• bootstrap a bare watch from the phone Watch app

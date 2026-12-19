@@ -1,0 +1,2 @@
+• defer startup DB maintenance until after initial load
+• defer startup DB maintenance until after initial load

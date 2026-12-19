@@ -1,0 +1,2 @@
+• launch MA TV apps and handle Settings/Search in TV launcher
+• new phone-only Google TV LAN remote control app

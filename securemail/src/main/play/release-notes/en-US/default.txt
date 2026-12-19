@@ -1,0 +1,1 @@
+• switch MailSocketService to remoteMessaging FGS and guard timeouts

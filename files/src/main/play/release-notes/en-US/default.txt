@@ -1,0 +1,2 @@
+• parallelize home startup reads and stream recents off critical path
+• parallelize home startup reads and stream recents off critical path

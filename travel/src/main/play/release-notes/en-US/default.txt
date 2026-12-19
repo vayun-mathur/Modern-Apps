@@ -1,0 +1,2 @@
+• unblock FlightsHome startup from secondary Room tables
+• unblock FlightsHome startup from secondary Room tables

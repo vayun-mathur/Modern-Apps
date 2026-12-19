@@ -10,6 +10,8 @@ launcherIcon {
 
 android {
     defaultConfig {
+        versionCode = 20261218
+        versionName = "v2.7.0"
         applicationId = "com.vayunmathur.cast"
     }
     // MediaProxyServer is sockets and lifecycle, and every branch of it logs. Its teardown is worth

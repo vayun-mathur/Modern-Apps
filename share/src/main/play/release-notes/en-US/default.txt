@@ -1,0 +1,2 @@
+• remove 1.5s Route.Loading delay while keeping scanning state
+• remove 1.5s Route.Loading delay while keeping scanning state

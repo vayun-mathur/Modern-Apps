@@ -7,6 +7,8 @@ launcherIcon {
 }
 android {
     defaultConfig {
+        versionCode = 20261218
+        versionName = "v2.7.0"
         applicationId = "com.vayunmathur.auto"
     }
 }

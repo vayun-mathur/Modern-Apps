@@ -1,0 +1,4 @@
+• cast-style launcher, MAOS Limits tab, custom wind-down
+• Day/Week bottom nav, swipeable date pager, launcher entry
+• cache launchable app labels for instant startup
+• cache launchable app labels for instant startup

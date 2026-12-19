@@ -1,0 +1,2 @@
+• parallelize keystore and config startup reads and defer Bip39 warmup
+• parallelize keystore and config startup reads and defer Bip39 warmup

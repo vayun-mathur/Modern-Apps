@@ -1,0 +1,7 @@
+• deduplicate tv_paired into cast_connected_to
+• merge cast/tv receiver into cast (phone and TV only)
+• fall back to H.264 when the TV has no AV1/H.265 decoder (#977)
+• restore MAOS launcher hiding lost in the boilerplate refactor
+• restore MAOS launcher hiding lost in the boilerplate refactor
+• remove 1.5s Route.Loading delay while keeping scanning state
+• remove 1.5s Route.Loading delay while keeping scanning state

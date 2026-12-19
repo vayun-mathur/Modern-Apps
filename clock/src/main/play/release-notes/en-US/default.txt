@@ -1,0 +1,4 @@
+• split watch UI into four standalone launcher apps
+• merge clock and world clock into one tab
+• gate startup loading per tab and lazy-load cities.bin
+• gate startup loading per tab and lazy-load cities.bin

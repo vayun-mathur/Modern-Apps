@@ -1,0 +1,2 @@
+• derive aggregate flows in memory and parallelize startup checks
+• derive aggregate flows in memory and parallelize startup checks

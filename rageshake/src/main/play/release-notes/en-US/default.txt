@@ -1,0 +1,2 @@
+• add standalone headless MAOS rageshake system app
+• shake-to-report for every app, saved as a zip
