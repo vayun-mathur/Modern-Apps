@@ -27,9 +27,9 @@ import com.vayunmathur.games.nonogram.platform.NonogramUiState
 import com.vayunmathur.games.nonogram.platform.SettingsActions
 import com.vayunmathur.games.nonogram.platform.SettingsUiState
 import com.vayunmathur.games.nonogram.ui.NonogramGameScreen
-import com.vayunmathur.games.nonogram.ui.SettingsScreen
 import com.vayunmathur.games.nonogram.ui.components.BoardZoom
 import com.vayunmathur.games.nonogram.ui.components.NonogramBoard
+import com.vayunmathur.games.nonogram.ui.dialogs.DailyReminderDialog
 import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ConfirmDialog
@@ -49,7 +49,7 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 /**
  * Translator context previews (`group = "translate"`) covering every UI state not shown in the
  * store listing shots: solved daily, out-of-hearts, cross-mode hint, generation error, restart
- * confirmation dialog, mode chooser menu, settings, and zoomed board reset-zoom target.
+ * confirmation dialog, mode chooser menu, daily reminder dialog, and zoomed board reset-zoom target.
  */
 class TranslatePreviews {
     @PreviewTest
@@ -142,7 +142,7 @@ class TranslatePreviews {
             NonogramGameScreen(
                 state = derivedState(game, canUndo = true),
                 actions = NonogramGameActions.Noop,
-                onOpenSettings = {},
+                onOpenReminders = {},
                 onOpenGameCenter = {},
             )
             ConfirmDialog(
@@ -178,7 +178,7 @@ class TranslatePreviews {
                 NonogramGameScreen(
                     state = derivedState(game, canUndo = true),
                     actions = NonogramGameActions.Noop,
-                    onOpenSettings = {},
+                    onOpenReminders = {},
                     onOpenGameCenter = {},
                 )
                 Surface(
@@ -212,11 +212,11 @@ class TranslatePreviews {
     }
 
     @PreviewTest
-    @Preview(name = "96-settings", device = PHONE, group = "translate", showSystemUi = true)
+    @Preview(name = "96-daily-reminder-dialog", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview96Settings() {
+    fun Preview96DailyReminderDialog() {
         DynamicTheme(darkTheme = true) {
-            SettingsScreen(
+            DailyReminderDialog(
                 state =
                     SettingsUiState(
                         reminderEnabled = true,
@@ -224,7 +224,7 @@ class TranslatePreviews {
                         reminderMinute = 0,
                     ),
                 actions = SettingsActions.Noop,
-                onBack = {},
+                onDismiss = {},
             )
         }
     }
@@ -254,7 +254,6 @@ class TranslatePreviews {
                 actions = {
                     GameTopBarActions(
                         onOpenGameCenter = {},
-                        onOpenSettings = {},
                     )
                 },
             ) { padding ->
@@ -282,7 +281,7 @@ class TranslatePreviews {
             NonogramGameScreen(
                 state = state,
                 actions = NonogramGameActions.Noop,
-                onOpenSettings = {},
+                onOpenReminders = {},
                 onOpenGameCenter = {},
             )
         }

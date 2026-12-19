@@ -11,7 +11,6 @@ import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.IconDashboard
 import com.vayunmathur.library.ui.IconHistory
-import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.util.NavBackStack
@@ -165,13 +164,6 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "6-settings", device = PHONE, group = "phone", showSystemUi = true)
-    @Composable
-    fun Preview6Settings() {
-        ChromePreview(selectedTab = 2)
-    }
-
-    @PreviewTest
     @Preview(name = "7-detail", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview7Detail() {
@@ -292,7 +284,6 @@ class MetadataPreviews {
             val tabs = listOf<RouteTab<Route>>(
                 RouteTab(Route.Tunnels, "Tunnels") { IconDashboard() },
                 RouteTab(Route.LoggingTopApps, "Logging") { IconHistory() },
-                RouteTab(Route.Settings, "Settings") { IconSettings() },
             )
             TabbedPagerScaffold(
                 backStack = backStack,
@@ -306,30 +297,26 @@ class MetadataPreviews {
 
     /**
      * The app's real tab chrome around preview screen content: the same
-     * [TabbedPagerScaffold] with the same Tunnels/Logging/Settings tabs `VpnTabs`
-     * declares. The Settings tab only needs a back stack (its actions fire intents
-     * on click), so it renders for real; only the selected tab is literal.
+     * [TabbedPagerScaffold] with the same Tunnels/Logging tabs `VpnTabs`
+     * declares.
      */
     @Composable
     private fun ChromePreview(selectedTab: Int, loggingTab: Int = 0) {
         DynamicTheme(darkTheme = true) {
             val startRoute: Route = when (selectedTab) {
                 1 -> LOGGING_SIBLINGS[loggingTab]
-                2 -> Route.Settings
                 else -> Route.Tunnels
             }
             val backStack = NavBackStack(arrayOf(startRoute))
             val tabs = listOf<RouteTab<Route>>(
                 RouteTab(Route.Tunnels, "Tunnels") { IconDashboard() },
                 RouteTab(LOGGING_SIBLINGS[loggingTab], "Logging") { IconHistory() },
-                RouteTab(Route.Settings, "Settings") { IconSettings() },
             )
             TabbedPagerScaffold(backStack = backStack, tabs = tabs) { route ->
                 when (route) {
                     Route.LoggingMostVisited -> MostVisitedLeaderboard(domainsByCount)
                     Route.LoggingTopDomains -> TopDomainsLeaderboard(domainsByBytes)
                     is Route.Logging -> TopAppsLeaderboard(topApps)
-                    Route.Settings -> SettingsPage(backStack = backStack)
                     else -> ConfigListContent(
                         configs = tunnels,
                         connectingId = 1L,

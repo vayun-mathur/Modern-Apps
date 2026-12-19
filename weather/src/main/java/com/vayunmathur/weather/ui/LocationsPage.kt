@@ -1,62 +1,53 @@
 package com.vayunmathur.weather.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconBack
-import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.IconDragHandle
-import com.vayunmathur.library.ui.IconSearch
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.ListItemDefaults
-import com.vayunmathur.library.ui.LazyListScaffold
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.ModalBottomSheet
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TopAppBar
-import com.vayunmathur.library.ui.TopAppBarDefaults
-import com.vayunmathur.library.ui.SheetValue
-import com.vayunmathur.library.ui.rememberBottomSheetState
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.room.SqlCipherDbCodec
+import com.vayunmathur.library.ui.BackupButtons
+import com.vayunmathur.library.util.BackupFormat
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.ZipBackupFormat
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.Route
 import com.vayunmathur.weather.data.SavedLocation
-import com.vayunmathur.weather.ui.components.LocationItem
-import com.vayunmathur.weather.ui.components.UseDeviceLocationCard
+import com.vayunmathur.weather.data.weatherDbConfigs
 import com.vayunmathur.weather.platform.LocationRow
 import com.vayunmathur.weather.platform.LocationsUiState
-import com.vayunmathur.weather.platform.WeatherActions
 import com.vayunmathur.weather.platform.WeatherViewModel
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import com.vayunmathur.library.ui.ReorderableItem
-import com.vayunmathur.library.ui.draggableHandle
-import com.vayunmathur.library.ui.rememberReorderableLazyListState
-import com.vayunmathur.library.ui.animatedDp
+import java.io.InputStream
+import java.io.OutputStream
+
+/**
+ * Lazy [BackupFormat] so SQLCipher keystore lookup (`weatherDbConfigs`) runs on
+ * `Dispatchers.IO` only when the user actually triggers an export or import,
+ * never on the main thread during composition.
+ */
+private object WeatherBackupFormat : BackupFormat {
+    override val mimeType: String = "application/zip"
+    override val defaultFileName: String = "backup.zip"
+    override val needsPassword: Boolean = false
+
+    private fun delegate(context: Context): ZipBackupFormat =
+        ZipBackupFormat(
+            dbConfigs = weatherDbConfigs(context),
+            dbCodec = SqlCipherDbCodec,
+        )
+
+    override suspend fun export(context: Context, password: String?, outputStream: OutputStream) {
+        delegate(context).export(context, password, outputStream)
+    }
+
+    override suspend fun import(context: Context, password: String?, inputStream: InputStream) {
+        delegate(context).import(context, password, inputStream)
+    }
+}
 
 /**
  * Binds [WeatherViewModel] and the back stack to the stateless [LocationsScreen].
@@ -114,7 +105,6 @@ fun LocationsPage(
         onClose = onClose,
         onSearchLocation = { backStack.add(Route.SearchLocation) },
         onUseDeviceLocation = onAddCurrentLocation,
-        onOpenSettings = { backStack.add(Route.Settings) },
+        topBarActions = { BackupButtons(format = WeatherBackupFormat) },
     )
 }
-

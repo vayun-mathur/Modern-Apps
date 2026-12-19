@@ -36,7 +36,7 @@ import org.junit.runner.RunWith
 class FeatureGapE2eTest {
 
     @Test
-    fun settings_dailyReminderToggle_isPresentAndTappable_checkedStateNotObservable() {
+    fun dailyReminderDialog_toggle_isPresentAndTappable_checkedStateNotObservable() {
         val (device, packageName) = launchApp()
 
         assertNotNull(
@@ -44,16 +44,16 @@ class FeatureGapE2eTest {
             device.wait(Until.findObject(By.text(MARK_MODE_FILL)), CONTENT_TIMEOUT_MS),
         )
 
-        val settingsButton = device.wait(Until.findObject(By.desc(SETTINGS_BUTTON_DESC)), CONTENT_TIMEOUT_MS)
-        assertNotNull("settings button never appeared on the nonogram board", settingsButton)
-        settingsButton!!.click()
+        val reminderButton = device.wait(Until.findObject(By.desc(REMINDER_TITLE)), CONTENT_TIMEOUT_MS)
+        assertNotNull("reminder button never appeared on the nonogram board", reminderButton)
+        reminderButton!!.click()
 
         assertNotNull(
-            "settings screen never appeared",
-            device.wait(Until.findObject(By.text(SETTINGS_TITLE)), CONTENT_TIMEOUT_MS),
+            "reminder dialog never appeared",
+            device.wait(Until.findObject(By.text(REMINDER_TITLE)), CONTENT_TIMEOUT_MS),
         )
         val toggleRow = device.wait(Until.findObject(By.text(DAILY_REMINDER_LABEL)), CONTENT_TIMEOUT_MS)
-        assertNotNull("daily reminder toggle never appeared in settings", toggleRow)
+        assertNotNull("daily reminder toggle never appeared in dialog", toggleRow)
 
         // Flip it. Its checked state is not text-observable, so the honest
         // assertion is that the row survives the tap and the app stays in front.
@@ -151,8 +151,7 @@ class FeatureGapE2eTest {
         private const val MARK_MODE_FILL = "Fill"
         private const val MODE_DAILY_LABEL = "Daily"
         private const val LEVEL_TITLE_PREFIX = "Level"
-        private const val SETTINGS_BUTTON_DESC = "Settings"
-        private const val SETTINGS_TITLE = "Settings"
+        private const val REMINDER_TITLE = "Daily reminder"
         private const val DAILY_REMINDER_LABEL = "Daily puzzle reminder"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 

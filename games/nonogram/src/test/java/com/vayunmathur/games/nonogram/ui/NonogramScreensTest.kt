@@ -616,27 +616,25 @@ class NonogramScreensTest {
         }
     }
 
-    @Test fun settingsPageWithRealViewModelRenders() {
+    @Test fun dailyReminderDialogPageWithRealViewModelRenders() {
         val vm =
             com.vayunmathur.games.nonogram.platform.NonogramViewModel(
                 androidx.test.core.app.ApplicationProvider
                     .getApplicationContext<android.app.Application>(),
             )
         try {
-            var backed = false
-            rule.setContent { SettingsPage(vm, onBack = { backed = true }) }
-            // Await the title (pumping Robolectric's paused main looper,
-            // which the real VM's collectors run on) instead of asserting
-            // the first frame: under load the first composition lands
-            // late and the immediate assert raced it.
-            // Semantics wait on the terminal node (the Settings title),
-            // idling the paused main looper on every check so the real
-            // VM's collectors can land (shared helper, no wall-clock poll).
-            rule.awaitSemantics("settings title") {
-                rule.onAllNodesWithText(str(R.string.settings)).fetchSemanticsNodes().isNotEmpty()
+            var dismissed = false
+            rule.setContent {
+                com.vayunmathur.games.nonogram.ui.dialogs.DailyReminderDialogPage(
+                    vm,
+                    onDismiss = { dismissed = true },
+                )
             }
-            rule.onNodeWithText(str(R.string.settings)).assertExists()
-            assertTrue(!backed)
+            rule.awaitSemantics("reminder title") {
+                rule.onAllNodesWithText(str(R.string.daily_reminder_title)).fetchSemanticsNodes().isNotEmpty()
+            }
+            rule.onNodeWithText(str(R.string.daily_reminder_title)).assertExists()
+            assertTrue(!dismissed)
         } finally {
             // No ViewModelStore.clear(): cancelling the scope can cancel
             // an in-flight DataStore edit and strand the store (see
@@ -644,7 +642,7 @@ class NonogramScreensTest {
         }
     }
 
-    @Test fun settingsScreenRendersAndToggles() {
+    @Test fun dailyReminderDialogRendersAndToggles() {
         var enabled: Boolean? = null
         var time: Pair<Int, Int>? = null
         val actions =
@@ -660,8 +658,14 @@ class NonogramScreensTest {
                     time = hour to minute
                 }
             }
-        rule.setContent { SettingsScreen(SettingsUiState(false, 20, 0), actions, {}) }
-        rule.onNodeWithText(str(R.string.settings)).assertExists()
+        rule.setContent {
+            com.vayunmathur.games.nonogram.ui.dialogs.DailyReminderDialog(
+                SettingsUiState(false, 20, 0),
+                actions,
+                {},
+            )
+        }
+        rule.onNodeWithText(str(R.string.daily_reminder_title)).assertExists()
         assertTrue(enabled == null && time == null)
     }
 }

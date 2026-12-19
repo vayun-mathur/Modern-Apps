@@ -118,6 +118,18 @@ internal fun LocalLocationContent(
         }
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
+                item(key = "title") {
+                    Text(
+                        stringResource(R.string.local_location_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .semantics { heading() },
+                    )
+                }
                 if (current != null) {
                     item {
                         ListItem(

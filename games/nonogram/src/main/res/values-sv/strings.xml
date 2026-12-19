@@ -12,6 +12,5 @@
         </plurals>
     <string name="next_level">Nästa nivå</string>
     <string name="restart">Starta om</string>
-    <string name="settings">Inställningar</string>
     <string name="undo">Ångra</string>
 </resources>

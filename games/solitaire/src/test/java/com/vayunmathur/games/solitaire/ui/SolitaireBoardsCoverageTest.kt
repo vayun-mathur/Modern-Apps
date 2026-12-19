@@ -231,18 +231,20 @@ class SolitaireBoardsCoverageTest {
     }
 
     @Test
-    fun settingsScreenSelectsFourColourScheme() {
+    fun homeScreenTogglesFourColourDeck() {
         var chosen: CardColorScheme? = null
         composeRule.setContent {
-            SettingsScreen(
+            HomeScreenContent(
+                continueMode = null,
                 cardColorScheme = CardColorScheme.TWO_COLOUR,
+                statsForMode = { com.vayunmathur.games.solitaire.data.GameStats() },
                 onCardColorSchemeChange = { chosen = it },
-                onBack = {},
+                onOpenGameCenter = {},
+                onContinue = {},
+                onNewGame = {},
             )
         }
-        composeRule.onNodeWithText("Card Colours").assertIsDisplayed()
-        composeRule.onNodeWithText("Card Colours").performClick()
-        composeRule.onNodeWithText("Four colours (colourblind friendly)").performClick()
+        composeRule.onNodeWithText("4-color deck").assertIsDisplayed().performClick()
         assertEquals(CardColorScheme.FOUR_COLOUR, chosen)
     }
 

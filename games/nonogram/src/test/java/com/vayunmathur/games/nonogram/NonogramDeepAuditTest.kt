@@ -256,7 +256,7 @@ class NonogramDeepAuditTest {
             NonogramGameScreen(
                 state = NonogramUiState(game = crossGame(filled = setOf(1)), level = 2, canUndo = true),
                 actions = NonogramGameActions.Noop,
-                onOpenSettings = {},
+                onOpenReminders = {},
                 onOpenGameCenter = {},
             )
         }
@@ -280,7 +280,7 @@ class NonogramDeepAuditTest {
             NonogramGameScreen(
                 state = NonogramUiState(game = crossGame(), level = 2, markMode = MarkMode.FILL),
                 actions = a,
-                onOpenSettings = {},
+                onOpenReminders = {},
                 onOpenGameCenter = {},
             )
         }
@@ -305,7 +305,7 @@ class NonogramDeepAuditTest {
             NonogramGameScreen(
                 state = NonogramUiState(game = crossGame(filled = answer), level = 2),
                 actions = NonogramGameActions.Noop,
-                onOpenSettings = {},
+                onOpenReminders = {},
                 onOpenGameCenter = {},
             )
         }

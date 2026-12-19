@@ -93,5 +93,4 @@
     <string name="gusts">阵风 <xliff:g id="gusts" example="18 km/h">%1$s</xliff:g></string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="clear">清除</string>
-    <string name="settings">设置</string>
 </resources>

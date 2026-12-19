@@ -25,8 +25,8 @@ import kotlin.test.assertEquals
 
 /**
  * Feed screen chrome: the search field IS the top app bar (no "News"
- * title), saved/settings stay reachable as bar actions (there is no
- * Sources entry point — Settings is a separate surface), and typing/clearing
+ * title), saved/location stay reachable as bar actions (there is no
+ * Sources entry point), and typing/clearing
  * drives the same hoisted query state as before. The repository fetch
  * always fails, so the feed stays empty and no network is touched; the
  * 250ms debounce runs on the main looper, advanced via the shadow clock.
@@ -49,7 +49,7 @@ class FeedScreenTest {
 
     private fun setFeed(
         onOpenSaved: () -> Unit = {},
-        onOpenSettings: () -> Unit = {},
+        onOpenLocalLocation: () -> Unit = {},
     ) {
         val viewModel = viewModel()
         rule.setContent {
@@ -57,7 +57,7 @@ class FeedScreenTest {
                 viewModel = viewModel,
                 onOpenArticle = {},
                 onOpenSaved = onOpenSaved,
-                onOpenSettings = onOpenSettings,
+                onOpenLocalLocation = onOpenLocalLocation,
             )
         }
         rule.waitForIdle()
@@ -68,10 +68,10 @@ class FeedScreenTest {
         // The search field occupies the top bar; the "News" title is gone.
         rule.onNodeWithText("Search").assertIsDisplayed()
         assertEquals(0, rule.onAllNodesWithText("News").fetchSemanticsNodes().size)
-        // Saved/Settings navigation remains reachable; no Sources
+        // Saved/Location navigation remains reachable; no Sources
         // entry point remains anywhere on the feed.
         rule.onNodeWithContentDescription("Saved").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Settings").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Location").assertIsDisplayed()
         assertEquals(
             0,
             rule.onAllNodesWithText("Sources").fetchSemanticsNodes().size,
@@ -108,7 +108,7 @@ class FeedScreenTest {
 
     private fun setLocalEmpty(
         location: String?,
-        onOpenSettings: () -> Unit = {},
+        onOpenLocalLocation: () -> Unit = {},
     ) {
         rule.setContent {
             FeedContent(
@@ -126,17 +126,17 @@ class FeedScreenTest {
                 onToggleBookmark = {},
                 onOpenSaved = {},
                 onOpenStory = {},
-                onOpenSettings = onOpenSettings,
+                onOpenLocalLocation = onOpenLocalLocation,
             )
         }
     }
 
     @Test fun localWithoutLocationSaysItIsEmptyUntilSet() {
-        var openedSettings = 0
-        setLocalEmpty(null, onOpenSettings = { openedSettings++ })
-        rule.onNodeWithText("Set your location in Settings for local news.").assertIsDisplayed()
-        rule.onNodeWithText("Open Settings").assertIsDisplayed().performClick()
-        assertEquals(1, openedSettings)
+        var openedLocation = 0
+        setLocalEmpty(null, onOpenLocalLocation = { openedLocation++ })
+        rule.onNodeWithText("Set your location for local news.").assertIsDisplayed()
+        rule.onNodeWithText("Set location").assertIsDisplayed().performClick()
+        assertEquals(1, openedLocation)
     }
 
     @Test fun localWithLocationButNoNewsNamesThePlace() {
@@ -146,29 +146,29 @@ class FeedScreenTest {
 
     @Test fun topBarActionsNavigate() {
         var saved = 0
-        var settings = 0
-        setFeed(onOpenSaved = { saved++ }, onOpenSettings = { settings++ })
+        var location = 0
+        setFeed(onOpenSaved = { saved++ }, onOpenLocalLocation = { location++ })
         rule.onNodeWithContentDescription("Saved").performClick()
-        rule.onNodeWithContentDescription("Settings").performClick()
+        rule.onNodeWithContentDescription("Location").performClick()
         assertEquals(1, saved)
-        assertEquals(1, settings)
+        assertEquals(1, location)
     }
 
     @Test fun loadingScreenRendersChromeWithoutEmptyState() {
         var saved = 0
-        var settings = 0
+        var location = 0
         rule.setContent {
             NewsLoadingScreen(
                 onOpenSaved = { saved++ },
-                onOpenSettings = { settings++ },
+                onOpenLocalLocation = { location++ },
             )
         }
         rule.onNodeWithText("Search").assertIsDisplayed()
         rule.onNodeWithText("All").assertIsDisplayed()
         rule.onNodeWithContentDescription("Saved").performClick()
-        rule.onNodeWithContentDescription("Settings").performClick()
+        rule.onNodeWithContentDescription("Location").performClick()
         assertEquals(1, saved)
-        assertEquals(1, settings)
+        assertEquals(1, location)
         assertEquals(0, rule.onAllNodesWithText("No articles yet", substring = true).fetchSemanticsNodes().size)
     }
 

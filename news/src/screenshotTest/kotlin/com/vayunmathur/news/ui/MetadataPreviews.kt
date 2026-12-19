@@ -25,7 +25,7 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  * release build picks them up. News has no wear companion, so there is no `wear/` bucket.
  *
  * Route coverage: every `Route` leaf has a capture here, named
- * `<number>-<route-key>` (`6-story`, `7-settings`, `8-local-location`, …);
+ * `<number>-<route-key>` (`6-story`, `8-local-location`, …);
  * `RouteScreenshotCoverageTest` reflects over `Route` and fails when one is
  * missing. See `docs/screenshot-coverage.md`.
  *
@@ -80,13 +80,6 @@ class MetadataPreviews {
     @Composable
     fun Preview6Story() {
         PreviewTheme { StoryFixture() }
-    }
-
-    @PreviewTest
-    @Preview(name = "7-settings", device = PHONE, group = "phone", showSystemUi = true)
-    @Composable
-    fun Preview7Settings() {
-        PreviewTheme { SettingsFixture() }
     }
 
     @PreviewTest
@@ -169,7 +162,7 @@ private fun FeedFixture() {
         onToggleBookmark = {},
         onOpenSaved = {},
         onOpenStory = {},
-        onOpenSettings = {},
+        onOpenLocalLocation = {},
     )
 }
 
@@ -222,15 +215,6 @@ private fun StoryFixture() {
         onOpenArticle = {},
         onToggleBookmark = {},
         onBack = {},
-    )
-}
-
-@Composable
-private fun SettingsFixture() {
-    SettingsContent(
-        localLocation = "Leeds, United Kingdom",
-        onBack = {},
-        onOpenLocalLocation = {},
     )
 }
 

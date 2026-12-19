@@ -3,5 +3,4 @@
         <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">İptal et</string>
     <string name="delete">Sil</string>
-    <string name="settings">Ayarlar</string>
 </resources>

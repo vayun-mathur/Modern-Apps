@@ -52,6 +52,5 @@
         </plurals>
     <string name="next_level">Następny poziom</string>
     <string name="restart">Restart</string>
-    <string name="settings">Ustawienia</string>
     <string name="undo">Cofnij</string>
 </resources>

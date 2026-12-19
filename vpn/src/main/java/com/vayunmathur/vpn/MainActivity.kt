@@ -92,9 +92,7 @@ class MainActivity : MaActivity() {
         when (val parsed = VpnIntentContract.parseLaunchIntent(this, intent)) {
             is VpnIntentContract.LaunchIntent.ImportConfig -> vm.importFromUri(this, parsed.uri)
             is VpnIntentContract.LaunchIntent.RejectedImport -> AppMessages.show(parsed.message)
-            VpnIntentContract.LaunchIntent.OpenMain,
-            VpnIntentContract.LaunchIntent.OpenSettings,
-            -> Unit
+            VpnIntentContract.LaunchIntent.OpenMain -> Unit
         }
     }
 

@@ -9,21 +9,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.games.nonogram.platform.NonogramViewModel
 import com.vayunmathur.games.nonogram.ui.NonogramGamePage
-import com.vayunmathur.games.nonogram.ui.SettingsPage
+import com.vayunmathur.games.nonogram.ui.dialogs.DailyReminderDialogPage
 import com.vayunmathur.library.ui.AchievementNotification
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.GameCenterScreen
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.GameHubComposeHook
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.OpenSettingsIfRequested
 import com.vayunmathur.library.util.rememberNavBackStack
 
 @Composable
 fun Navigation(viewModel: NonogramViewModel) {
     val backStack = rememberNavBackStack<Route>(Route.Game)
-    // Launching from App Info's settings cog deep-links straight to Settings.
-    backStack.OpenSettingsIfRequested(Route.Settings)
     val achievementsManager by viewModel.achievementsManager.collectAsState()
     val newAchievement = achievementsManager?.newAchievement?.collectAsState()?.value
     achievementsManager?.let { GameHubComposeHook("nonogram", it) }
@@ -46,8 +44,8 @@ fun Navigation(viewModel: NonogramViewModel) {
                     ) {}
                 }
             }
-            entry<Route.Settings> {
-                SettingsPage(viewModel = viewModel, onBack = { backStack.pop() })
+            entry<Route.DailyReminderDialog>(metadata = DialogPage()) {
+                DailyReminderDialogPage(viewModel = viewModel, onDismiss = { backStack.pop() })
             }
         }
         newAchievement?.let {

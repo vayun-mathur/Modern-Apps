@@ -61,7 +61,7 @@ private const val DAY = 24 * HOUR
  * `PlayOnTv` (controller-pad discovery) on phone, plus the dashboard on
  * large-tablet.
  * Exceptions (no stateless slice; GameHubViewModel over Room): `Achievements`,
- * `AchievementsForGame`, `GameDetail`, `Activity` and `Settings` are not
+ * `AchievementsForGame`, `GameDetail` and `Activity` are not
  * preview-rendered. The Yuu editor's 3D avatar surface is the screen's own
  * preview seam as already rendered by `Preview7YuuEditor`.
  */

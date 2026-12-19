@@ -1,6 +1,5 @@
 package com.vayunmathur.weather.ui
 
-import android.app.Application
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -9,11 +8,9 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.library.intents.weather.MAX_FORECAST_LOCATION_CHARS
 import com.vayunmathur.weather.data.SavedLocation
-import com.vayunmathur.weather.data.WeatherPrefs
 import com.vayunmathur.weather.domain.TemperatureUnit
 import com.vayunmathur.weather.domain.WeatherMetric
 import com.vayunmathur.weather.domain.WindUnit
@@ -32,15 +29,11 @@ import com.vayunmathur.weather.ui.components.DailyCard
 import com.vayunmathur.weather.ui.components.HourlyCard
 import com.vayunmathur.weather.ui.components.blocks.SunBlock
 import com.vayunmathur.weather.ui.components.blocks.WindBlock
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 class AuditFixesTest {
@@ -106,17 +99,6 @@ class AuditFixesTest {
             validatedLocationQuery(LocationQueryInput("  $longName  ")).length,
         )
     }
-
-    @Test
-    fun weatherPrefsRecoversFromCorruptFile() =
-        runTest {
-            val app = ApplicationProvider.getApplicationContext<Application>()
-            val dsFile = File(app.filesDir, "datastore/weather.preferences_pb")
-            dsFile.parentFile?.mkdirs()
-            dsFile.writeBytes(byteArrayOf(0xFF.toByte(), 0x00, 0x01, 0x02, 0x7F))
-            val prefs = WeatherPrefs(app)
-            assertTrue(prefs.backgroundRefresh.first())
-        }
 
     @Test
     fun weatherMapStateSaverRoundTripsMetricAndTimeIndex() {

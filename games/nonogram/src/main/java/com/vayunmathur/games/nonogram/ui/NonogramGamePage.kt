@@ -22,7 +22,7 @@ fun NonogramGamePage(
     NonogramGameScreen(
         state = uiState,
         actions = viewModel,
-        onOpenSettings = { backStack.add(Route.Settings) },
+        onOpenReminders = { backStack.add(Route.DailyReminderDialog) },
         onOpenGameCenter = { backStack.add(Route.GameCenter) },
     )
 }

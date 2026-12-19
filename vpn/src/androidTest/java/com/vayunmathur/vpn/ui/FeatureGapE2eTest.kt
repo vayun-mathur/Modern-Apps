@@ -132,18 +132,17 @@ class FeatureGapE2eTest {
     }
 
     @Test
-    fun settingsToggle_honestSystemActionRows_noInAppToggleFaked() {
+    fun tunnelsOverflowMenu_showsBypassAndAlwaysOnActions() {
         val device = launchApp()
         if (!reachTunnels(device)) {
             waitText(device, GATE)
             return
         }
-        clickText(device, SETTINGS_TAB)
-        waitText(device, SETTINGS_TAB)
+        val overflow = device.wait(Until.findObject(By.desc(OVERFLOW_DESC)), SHORT_MS)
+        assertNotNull("overflow menu button never appeared", overflow)
+        overflow!!.click()
         waitText(device, ALWAYS_ON)
         waitText(device, BYPASS_LIST)
-        // Honest naming: Always-On is a system-settings action, not an
-        // in-app switch. It is asserted present, not tapped into success.
         assertEquals(packageName(), device.currentPackageName)
     }
 
@@ -172,7 +171,9 @@ class FeatureGapE2eTest {
     }
 
     private fun openBypassList(device: UiDevice) {
-        clickText(device, SETTINGS_TAB)
+        val overflow = device.wait(Until.findObject(By.desc(OVERFLOW_DESC)), SHORT_MS)
+        assertNotNull("overflow menu button never appeared", overflow)
+        overflow!!.click()
         waitText(device, BYPASS_LIST)
         clickText(device, BYPASS_LIST)
     }
@@ -290,7 +291,7 @@ class FeatureGapE2eTest {
         const val TOP_DOMAINS = "Top domains"
         const val NO_TRAFFIC = "No traffic yet"
         const val NO_DOMAINS = "No domains yet"
-        const val SETTINGS_TAB = "Settings"
+        const val OVERFLOW_DESC = "More"
         const val ALWAYS_ON = "Always-On VPN"
         const val DELETE_ALL_DESC = "Delete all logs"
         const val DELETE_ALL_TITLE = "Delete all logs?"

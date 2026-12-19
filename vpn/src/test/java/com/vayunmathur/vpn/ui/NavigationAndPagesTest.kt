@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -54,7 +55,7 @@ class NavigationAndPagesTest {
         return VpnViewModel(app, dao, VpnViewModelTest.FakeLogDao())
     }
 
-    @Test fun navigationTabsAndSettingsToBypass() {
+    @Test fun navigationTabsAndOverflowToBypass() {
         val vm = seededVm()
         rule.setContent { DynamicTheme { Navigation(vm) } }
         rule.waitUntil(timeoutMillis = 10000) {
@@ -62,11 +63,13 @@ class NavigationAndPagesTest {
         }
         rule.onNodeWithText("Logging").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Tunnels").performClick()
         rule.waitForIdle()
-        // Settings rows appear; open the bypass list
+        rule.onNodeWithContentDescription("More").performClick()
+        rule.waitForIdle()
+        // Overflow menu items appear; open the bypass list
         val bypass = rule.onAllNodes(hasText("Bypass list")).fetchSemanticsNodes()
-        assertTrue(bypass.isNotEmpty(), "settings should show Bypass list row")
+        assertTrue(bypass.isNotEmpty(), "overflow menu should show Bypass list item")
         rule.onNodeWithText("Bypass list").performClick()
         rule.waitUntil(timeoutMillis = 10000) {
             rule.onAllNodes(hasText("Apps that bypass the VPN", substring = true)).fetchSemanticsNodes().isNotEmpty() ||
@@ -136,7 +139,6 @@ class NavigationAndPagesTest {
             com.vayunmathur.vpn.Route.LoggingTopApps,
             com.vayunmathur.vpn.Route.LoggingMostVisited,
             com.vayunmathur.vpn.Route.LoggingTopDomains,
-            com.vayunmathur.vpn.Route.Settings,
             com.vayunmathur.vpn.Route.Detail(1L),
             com.vayunmathur.vpn.Route.BypassList,
             com.vayunmathur.vpn.Route.GeoPicker,
@@ -169,7 +171,6 @@ class NavigationAndPagesTest {
         rule.onNodeWithText("VPN").assertIsDisplayed()
         rule.onNodeWithText("Tunnels").assertIsDisplayed()
         rule.onNodeWithText("Logging").assertIsDisplayed()
-        rule.onNodeWithText("Settings").assertIsDisplayed()
         rule.onNodeWithText("No tunnels yet").assertDoesNotExist()
         vm.setHasLoadedForTest(true)
         rule.waitUntil(timeoutMillis = 8000) {

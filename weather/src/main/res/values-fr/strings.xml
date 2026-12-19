@@ -90,5 +90,4 @@
     <string name="moon_phase_waning_crescent">Dernier croissant</string>
     <string name="set_units">Unités</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
-    <string name="settings">Paramètres</string>
 </resources>

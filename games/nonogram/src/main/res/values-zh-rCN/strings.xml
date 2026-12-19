@@ -2,6 +2,5 @@
 <resources>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">取消</string>
-    <string name="settings">设置</string>
     <string name="undo">撤销</string>
 </resources>

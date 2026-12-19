@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 class MainActivityTest {
     @Test fun routesSerializeRoundTrip() {
         val json = kotlinx.serialization.json.Json
-        for (route in listOf(Route.Game, Route.GameCenter, Route.Settings)) {
+        for (route in listOf(Route.Game, Route.GameCenter, Route.DailyReminderDialog)) {
             val text = json.encodeToString(Route.serializer(), route)
             assertEquals(route, json.decodeFromString(Route.serializer(), text))
         }
@@ -21,8 +21,8 @@ class MainActivityTest {
 
     @Test fun routesAreDistinctObjects() {
         assertEquals(Route.Game, Route.Game)
-        assertTrue(Route.Game != Route.Settings)
-        assertTrue(Route.GameCenter != Route.Settings)
+        assertTrue(Route.Game != Route.DailyReminderDialog)
+        assertTrue(Route.GameCenter != Route.DailyReminderDialog)
     }
 
     @Test

@@ -14,7 +14,7 @@ sealed interface Route : NavKey {
     @Serializable
     data object GameCenter : Route
 
-    /** Destination for the Nonogram settings screen. */
+    /** Dialog destination for configuring the daily puzzle reminder. */
     @Serializable
-    data object Settings : Route
+    data object DailyReminderDialog : Route
 }

@@ -9,12 +9,10 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="all">Kõik</string>
     <string name="cancel">Katkesta</string>
-    <string name="clear">Tühjenda</string>
     <string name="delete">Kustuta</string>
     <string name="name">Nimi</string>
     <string name="none">Puudub</string>
     <string name="play">Mängi/esita</string>
     <string name="save">Salvesta</string>
     <string name="search">Otsi</string>
-    <string name="settings">Seadistused</string>
 </resources>

@@ -80,7 +80,6 @@ _Install: ./install games/hub (dev by default)._
 - com/vayunmathur/games/hub/ui/screens/ActivityFeedScreen.kt
 - com/vayunmathur/games/hub/ui/screens/ProfileScreen.kt
 - com/vayunmathur/games/hub/ui/screens/ProfilePage.kt
-- com/vayunmathur/games/hub/ui/screens/SettingsScreen.kt
 - com/vayunmathur/games/hub/ui/screens/PlayOnTvScreen.kt
 - com/vayunmathur/games/hub/ui/screens/ControllerPad.kt — phone-as-controller discovery, pairing, and seating panes
 - com/vayunmathur/games/hub/ui/screens/ControllerPadPane.kt — seated gamepad deck (portrait + wide/landscape)

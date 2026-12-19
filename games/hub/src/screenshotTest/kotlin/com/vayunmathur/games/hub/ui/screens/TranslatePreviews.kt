@@ -45,7 +45,6 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.FilterChip
@@ -67,7 +66,7 @@ private const val DAY = 24 * HOUR
 /**
  * Translation-only screenshot previews (`group = "translate"`) for `:games:hub`
  * covering every UI string state not already rendered by [MetadataPreviews]:
- * achievements, activity feed, game detail, settings, dialogs, snackbars,
+ * achievements, activity feed, game detail, dialogs, snackbars,
  * Play-on-TV controller states, and Yuu editor categories.
  */
 class TranslatePreviews {
@@ -396,39 +395,6 @@ class TranslatePreviews {
                     Text(stringResource(R.string.game_unavailable, "Solitaire"))
                 }
             }
-        }
-    }
-
-    @PreviewTest
-    @Preview(name = "99-settings", device = PHONE, group = "translate", showSystemUi = true)
-    @Composable
-    fun Preview99Settings() {
-        DynamicTheme(darkTheme = true) {
-            SettingsScreen(
-                onNavigateBack = {},
-                onClearAllData = {},
-            )
-        }
-    }
-
-    @PreviewTest
-    @Preview(name = "990-settings-confirm", device = PHONE, group = "translate", showSystemUi = true)
-    @Composable
-    fun Preview990SettingsConfirm() {
-        DynamicTheme(darkTheme = true) {
-            SettingsScreen(
-                onNavigateBack = {},
-                onClearAllData = {},
-            )
-            ConfirmDialog(
-                title = stringResource(R.string.clear_cache),
-                message = stringResource(R.string.this_will_delete_all_cached_games_achiev),
-                confirmLabel = stringResource(R.string.clear),
-                dismissLabel = stringResource(R.string.cancel),
-                destructive = true,
-                onConfirm = {},
-                onDismiss = {},
-            )
         }
     }
 

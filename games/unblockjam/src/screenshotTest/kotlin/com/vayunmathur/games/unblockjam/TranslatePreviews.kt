@@ -16,6 +16,7 @@ import com.vayunmathur.games.unblockjam.platform.GameUiState
 import com.vayunmathur.games.unblockjam.platform.SettingsActions
 import com.vayunmathur.games.unblockjam.platform.SettingsUiState
 import com.vayunmathur.games.unblockjam.ui.UnblockJamTheme
+import com.vayunmathur.games.unblockjam.ui.dialogs.DailyReminderDialog
 import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.PreviewStringCapture
@@ -111,7 +112,7 @@ class TranslatePreviews {
                             streak = 4L,
                         ),
                     onOpenDaily = {},
-                    onOpenSettings = {},
+                    onOpenReminders = {},
                 )
             }
         }
@@ -135,11 +136,11 @@ class TranslatePreviews {
     }
 
     @PreviewTest
-    @Preview(name = "92-settings", device = PHONE, group = "translate", showSystemUi = true)
+    @Preview(name = "92-daily-reminder-dialog", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview92Settings() {
+    fun Preview92DailyReminderDialog() {
         DynamicTheme(darkTheme = true) {
-            SettingsScreen(
+            DailyReminderDialog(
                 state =
                     SettingsUiState(
                         reminderEnabled = true,
@@ -147,7 +148,7 @@ class TranslatePreviews {
                         reminderMinute = 0,
                     ),
                 actions = SettingsActions.Noop,
-                onBack = {},
+                onDismiss = {},
             )
         }
     }

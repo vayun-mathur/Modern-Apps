@@ -5,7 +5,5 @@
     <string name="daily_challenge">التحدي اليومي</string>
     <string name="game_completed">مكتمل</string>
     <string name="restart">إعادة البدء</string>
-    <string name="setting_daily_reminder">تذكير باللغز اليومي</string>
-    <string name="settings">الإعدادات</string>
     <string name="undo">تراجع</string>
 </resources>

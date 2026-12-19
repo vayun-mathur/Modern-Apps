@@ -88,18 +88,6 @@ class ComprehensiveEffectE2eTest {
         assertEquals(packageName(), device.currentPackageName)
     }
 
-    @Test
-    fun settingsPage_opensFromTab() {
-        val device = launchApp()
-        if (!reachTunnels(device)) {
-            waitText(device, GATE)
-            return
-        }
-        clickText(device, "Settings")
-        waitAny(device, "Settings", "Bypass list", "Always-on VPN")
-        assertEquals(packageName(), device.currentPackageName)
-    }
-
     // --- gate handling ---
 
     /** Returns true if the Tunnels screen was reached, false if gate held. */

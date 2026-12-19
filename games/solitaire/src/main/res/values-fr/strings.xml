@@ -2,6 +2,5 @@
 <resources>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Annuler</string>
-    <string name="settings">Paramètres</string>
     <string name="undo">Annuler</string>
 </resources>

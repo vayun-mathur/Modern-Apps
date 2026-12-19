@@ -37,7 +37,7 @@ sealed interface Route : NavKey {
     @Serializable
     data object GameCenter : Route
 
-    /** Daily reminder settings destination. */
+    /** Dialog destination for configuring the daily puzzle reminder. */
     @Serializable
-    data object Settings : Route
+    data object DailyReminderDialog : Route
 }

@@ -122,7 +122,7 @@ class NavigationScreensTest {
         var openedPack: Int? = null
         var daily = 0
         var center = 0
-        var settings = 0
+        var reminders = 0
         rule.setContent {
             UnblockJamTheme {
                 PackScreen(
@@ -131,7 +131,7 @@ class NavigationScreensTest {
                     onOpenPack = { openedPack = it },
                     onOpenDaily = { daily++ },
                     onOpenGameCenter = { center++ },
-                    onOpenSettings = { settings++ },
+                    onOpenReminders = { reminders++ },
                 )
             }
         }
@@ -287,7 +287,7 @@ class NavigationScreensTest {
     }
 
     @Test
-    fun settingsScreenRendersWithActions() {
+    fun dailyReminderDialogRendersWithActions() {
         var enabledSeen: Boolean? = null
         var time: Pair<Int, Int>? = null
         val actions =
@@ -309,13 +309,13 @@ class NavigationScreensTest {
         assertEquals(true, enabledSeen)
         assertEquals(8 to 15, time)
         rule.setContent {
-            SettingsScreen(
+            com.vayunmathur.games.unblockjam.ui.dialogs.DailyReminderDialog(
                 state = SettingsUiState(reminderEnabled = false, reminderHour = 20, reminderMinute = 0),
                 actions = GameActionsNoopSettings,
-                onBack = {},
+                onDismiss = {},
             )
         }
-        rule.onNodeWithText(str(R.string.settings)).assertExists()
+        rule.onNodeWithText(str(R.string.daily_reminder_title)).assertExists()
     }
 
     @Test
@@ -372,13 +372,15 @@ class NavigationScreensTest {
     }
 
     @Test
-    fun settingsPageBoundToViewModelRendersReminderSection() {
+    fun dailyReminderDialogPageBoundToViewModelRendersReminderSection() {
         val vm = UnblockJamViewModel(app)
-        var back = 0
-        rule.setContent { SettingsPage(vm, onBack = { back++ }) }
-        rule.onNodeWithText(str(R.string.settings)).assertExists()
-        rule.onNodeWithText(str(R.string.setting_daily_reminder)).assertExists()
-        assertEquals(0, back)
+        var dismissed = 0
+        rule.setContent {
+            com.vayunmathur.games.unblockjam.ui.dialogs.DailyReminderDialogPage(vm, onDismiss = { dismissed++ })
+        }
+        rule.onNodeWithText(str(R.string.daily_reminder_title)).assertExists()
+        rule.onNodeWithText("Daily puzzle reminder").assertExists()
+        assertEquals(0, dismissed)
     }
 
     @Test

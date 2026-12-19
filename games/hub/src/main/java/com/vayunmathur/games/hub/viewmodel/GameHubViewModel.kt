@@ -333,15 +333,6 @@ class GameHubViewModel(
         private const val RECENT_ACTIVITY_LIMIT = 50
         private const val GAME_ACTIVITY_LIMIT = 30
     }
-
-    fun clearAllData() = launchIo("clearAllData") {
-        repository.games.clearGames()
-        repository.achievements.clearDefs()
-        repository.achievements.clearProgress()
-        repository.sessions.clearSessions()
-        repository.streaks.clearStreaks()
-        repository.activity.clearActivities()
-    }
 }
 
 /** Creates game hub view model instances. */

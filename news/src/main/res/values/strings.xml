@@ -14,10 +14,10 @@
     <string name="feed_empty_languages">No stories in your device languages yet. Pull to refresh.</string>
     <!-- FeedScreen Local chip label with the set location appended. {location} = location name. Local means nearby-region news. -->
     <string name="feed_local_with_location">Local · <xliff:g id="location" example="Seattle">%1$s</xliff:g></string>
-    <!-- FeedScreen Local empty state when no location is set in Settings. -->
-    <string name="feed_local_no_location">Set your location in Settings for local news.</string>
-    <!-- FeedScreen button in the Local empty state that opens Settings. Settings is the app settings screen. -->
-    <string name="feed_local_open_settings">Open Settings</string>
+    <!-- FeedScreen Local empty state when no location has been set. -->
+    <string name="feed_local_no_location">Set your location for local news.</string>
+    <!-- FeedScreen button in the Local empty state that opens the location picker. -->
+    <string name="feed_local_set_location">Set location</string>
     <!-- FeedScreen Local empty state for a set location with no news yet. {location} = location name. -->
     <string name="feed_local_empty">No news from <xliff:g id="location" example="Seattle">%1$s</xliff:g> yet.</string>
     <!-- Wide-screen feed detail placeholder prompting the user to pick a story to read. -->
@@ -61,12 +61,8 @@
     <string name="reader_sans">Sans</string>
     <!-- ReaderScreen error state when an article body cannot be loaded. -->
     <string name="reader_loading_failed">Could not load this article.</string>
-    <!-- SettingsScreen title and top-bar heading. -->
-    <string name="settings_title">Settings</string>
-    <!-- Settings row and LocalLocationScreen title for choosing the local-news location. -->
+    <!-- LocalLocationScreen title for choosing the local-news location. -->
     <string name="local_location_title">Local news location</string>
-    <!-- SettingsScreen description when no local-news location has been set. -->
-    <string name="local_location_unset">Not set</string>
     <!-- LocalLocationScreen row showing the current location. {location} = location name. -->
     <string name="local_location_current">Current: <xliff:g id="location" example="Seattle, WA">%1$s</xliff:g></string>
     <!-- LocalLocationScreen supporting text under the current location; tapping clears it. -->

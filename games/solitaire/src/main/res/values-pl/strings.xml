@@ -8,6 +8,5 @@
     <string name="hard">Trudny</string>
     <string name="medium">Średni</string>
     <string name="new_game">Nowa gra</string>
-    <string name="settings">Ustawienia</string>
     <string name="undo">Cofnij</string>
 </resources>

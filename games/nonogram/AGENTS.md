@@ -12,7 +12,7 @@ _Install: ./install <device> games/nonogram (release by default)._
 
 ## Overview
 **Purpose:** Picture-logic puzzles — fill from number clues to reveal the picture; gated levels + shared daily board; every puzzle solvable by reasoning alone. 100% offline.
-**Game shape:** `ui/` board + settings → `platform/NonogramViewModel` → `domain/` generator + solver → `data/` store; dailies via `:library:work`; achievements load asynchronously off-main (`achievements.json` on `Dispatchers.IO`) into `NonogramAchievementsManager` (managed `SupervisorJob` backfill scope, torn down in `onCleared`) → `:sdk:games` → hub.
+**Game shape:** `ui/` board + daily reminder dialog → `platform/NonogramViewModel` → `domain/` generator + solver → `data/` store; dailies via `:library:work`; achievements load asynchronously off-main (`achievements.json` on `Dispatchers.IO`) into `NonogramAchievementsManager` (managed `SupervisorJob` backfill scope, torn down in `onCleared`) → `:sdk:games` → hub.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/NonogramGameScreen.kt` → `platform/NonogramViewModel.kt` → `domain/NonogramGenerator.kt`.
 **Storage & state:** `data/NonogramDataStore.kt` owns the `"settings"` Preferences DataStore with `ReplaceFileCorruptionHandler` recovery, `IOException` fallback, and clamped defaults; `NonogramViewModel` persists generation retry attempts in `SavedStateHandle`; `NonogramGameScreen` preserves restart confirmation dialogs and `NonogramBoard` preserves zoom via `rememberSaveable`.
 **Adaptive layout & accessibility:** `NonogramGameScreen` renders board and controls side by side inside `DesktopMaxWidthContainer` on `Expanded` windows and medium/compact-height landscape windows (widening the board and side panel on tall `Expanded` tablets) and caps controls width in portrait; win/out-of-hearts banners use polite live regions and headings, hearts use a polite live region, clues carry row/column descriptions and completed states, zoomed boards expose a TalkBack zoom-reset action, and controls enforce >=48dp touch targets.
@@ -39,11 +39,11 @@ _Install: ./install <device> games/nonogram (release by default)._
 - com/vayunmathur/games/nonogram/platform/NonogramUiContract.kt
 - com/vayunmathur/games/nonogram/platform/NonogramAchievementsManager.kt
 - com/vayunmathur/games/nonogram/platform/AppBackupAgent.kt
-### ui/ — board + settings
+### ui/ — board + reminder dialog
 - com/vayunmathur/games/nonogram/ui/NonogramGameScreen.kt
 - com/vayunmathur/games/nonogram/ui/NonogramGamePage.kt
-- com/vayunmathur/games/nonogram/ui/SettingsPage.kt
-- com/vayunmathur/games/nonogram/ui/SettingsScreen.kt
+- com/vayunmathur/games/nonogram/ui/dialogs/DailyReminderDialog.kt
+- com/vayunmathur/games/nonogram/ui/dialogs/DailyReminderDialogPage.kt
 - com/vayunmathur/games/nonogram/ui/components/NonogramBoard.kt
 
 ## Verify (this module only)

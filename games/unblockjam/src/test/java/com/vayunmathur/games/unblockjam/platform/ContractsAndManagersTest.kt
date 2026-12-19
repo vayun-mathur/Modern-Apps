@@ -167,7 +167,7 @@ class ContractsAndManagersTest {
         roundTrip(Route.DailySelector as Route, Route.serializer())
         roundTrip(Route.DailyGame(4) as Route, Route.serializer())
         roundTrip(Route.GameCenter as Route, Route.serializer())
-        roundTrip(Route.Settings as Route, Route.serializer())
+        roundTrip(Route.DailyReminderDialog as Route, Route.serializer())
         assertEquals(3, Route.LevelSelector(3).packIndex)
         assertEquals(2, Route.Game(1, 2).levelIndex)
         assertEquals(4, Route.DailyGame(4).levelIndex)

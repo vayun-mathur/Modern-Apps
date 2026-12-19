@@ -116,7 +116,7 @@ class MetadataPreviews {
                         dailyStreak = streak,
                     ),
                 actions = NonogramGameActions.Noop,
-                onOpenSettings = {},
+                onOpenReminders = {},
                 onOpenGameCenter = {},
             )
         }

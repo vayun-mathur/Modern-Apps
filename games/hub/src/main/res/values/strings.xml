@@ -70,12 +70,6 @@
     <string name="edit_profile">Edit profile</string>
     <!-- ProfileScreen/ControllerPad: text-field label; display name=name shown to others, noun phrase. -->
     <string name="display_name">Display name</string>
-    <!-- SettingsScreen: data-management section header; data=stored app data, noun. -->
-    <string name="data">Data</string>
-    <!-- SettingsScreen: destructive action title; clear cache=delete cached data (clear=empty, verb), not transparent. -->
-    <string name="clear_cache">Clear cache</string>
-    <!-- SettingsScreen: clear-cache confirmation body; deletes cached games/achievements/activity. -->
-    <string name="this_will_delete_all_cached_games_achiev">Deletes cached games, achievements, and activity.</string>
     <!-- StreakIndicator: current streak text; {streak_days}=streak days; streak=consecutive days played. -->
     <string name="day_streak"><xliff:g id="streak_days" example="5">%1$s</xliff:g> day streak</string>
     <!-- StreakIndicator: longest streak text; {days}=longest consecutive days; longest=best streak. -->
@@ -346,8 +340,6 @@
     <string name="all">All</string>
     <!-- ProfileScreen edit dialog: dismiss button; cancel=discard changes/close without saving, verb. -->
     <string name="cancel">Cancel</string>
-    <!-- SettingsScreen: clear-cache confirmation button; clear=empty/delete cache (verb), not transparent. -->
-    <string name="clear">Clear</string>
     <!-- YuuScreen: overflow-menu delete action; delete=permanently remove a Yuu, verb. -->
     <string name="delete">Delete</string>
     <!-- GamesListScreen sort option / YuuEditor name field: name=display name; sort sense vs field label, noun. -->
@@ -360,6 +352,4 @@
     <string name="save">Save</string>
     <!-- Achievements/GamesListScreen: search-field placeholder; search=find by text, verb/noun placeholder. -->
     <string name="search">Search</string>
-    <!-- SettingsScreen: screen title; settings=app configuration options, noun plural. -->
-    <string name="settings">Settings</string>
 </resources>

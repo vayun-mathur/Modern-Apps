@@ -219,15 +219,15 @@ class TranslatePreviews {
     }
 
     @PreviewTest
-    @Preview(name = "102-settings-unset", device = PHONE, group = "translate", showSystemUi = true)
+    @Preview(name = "102-local-location-save-error", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview102SettingsUnset() {
+    fun Preview102LocalLocationSaveError() {
         TranslateTheme {
             WithSnackbar(message = stringResource(R.string.error_save_preference)) {
-                SettingsContent(
-                    localLocation = null,
+                LocalLocationContent(
+                    current = null,
+                    onSelect = {},
                     onBack = {},
-                    onOpenLocalLocation = {},
                 )
             }
         }
@@ -305,7 +305,7 @@ private fun TranslateFeed(
         onToggleBookmark = {},
         onOpenSaved = {},
         onOpenStory = {},
-        onOpenSettings = {},
+        onOpenLocalLocation = {},
         chipListState = rememberLazyListState(initialFirstVisibleItemIndex = chipIndex),
     )
 }

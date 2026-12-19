@@ -58,6 +58,22 @@
   "daily_come_back_tomorrow": [
     {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [215, 2265, 649, 53], "img_size": [1079, 2339]}
   ],
+  "daily_reminder_title": [
+    {"shot": "phone/1.png", "preview": "1-level", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-solved", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-daily", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-large", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-out-of-hearts", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-generation-failed", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-daily-reminder-dialog", "box": [63, 63, 400, 84], "img_size": [1079, 851]}
+  ],
+  "done": [
+    {"shot": "translate/7.png", "preview": "96-daily-reminder-dialog", "box": [898, 699, 85, 53], "img_size": [1079, 851]}
+  ],
   "game_daily_streak": [
     {"shot": "phone/3.png", "preview": "3-daily", "box": [440, 189, 200, 53], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [440, 189, 200, 53], "img_size": [1079, 2339]}
@@ -130,20 +146,6 @@
     {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [596, 2229, 121, 53], "img_size": [1079, 2339]},
     {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [691, 1264, 121, 53], "img_size": [1079, 2339]},
     {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [596, 2229, 121, 53], "img_size": [1079, 2339]}
-  ],
-  "settings": [
-    {"shot": "phone/1.png", "preview": "1-level", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-solved", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-daily", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/4.png", "preview": "4-large", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/1.png", "preview": "90-daily-solved", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/2.png", "preview": "91-out-of-hearts", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-cross-hint", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/4.png", "preview": "93-generation-failed", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-restart-dialog", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-mode-menu", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-zoomed", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
   ],
   "solved": [
     {"shot": "phone/2.png", "preview": "2-solved", "box": [447, 2086, 186, 74], "img_size": [1079, 2339]},

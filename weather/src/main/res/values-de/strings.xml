@@ -5,5 +5,4 @@
     <string name="confirm_delete">Löschen bestätigen</string>
     <string name="add_location">Ort hinzufügen</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
-    <string name="settings">Einstellungen</string>
 </resources>

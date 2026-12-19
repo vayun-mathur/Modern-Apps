@@ -71,7 +71,6 @@ _Install: ./install games/solitaire (dev by default)._
 - com/vayunmathur/games/solitaire/ui/GameActionBar.kt
 - com/vayunmathur/games/solitaire/ui/GameModeDisplayName.kt
 - com/vayunmathur/games/solitaire/ui/WinOverlay.kt
-- com/vayunmathur/games/solitaire/ui/SettingsScreen.kt
 - com/vayunmathur/games/solitaire/ui/dialogs/GameConfigDialog.kt
 
 ## Verify (this module only)

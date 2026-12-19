@@ -10,7 +10,6 @@ import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.weather.platform.WeatherViewModel
 import com.vayunmathur.weather.ui.HomePage
 import com.vayunmathur.weather.ui.SearchLocationPage
-import com.vayunmathur.weather.ui.SettingsPage
 import com.vayunmathur.weather.ui.WeatherLoadingScreen
 import com.vayunmathur.weather.ui.WeatherMapPage
 
@@ -30,12 +29,10 @@ fun Navigation(viewModel: WeatherViewModel) {
         entry<Route.Loading>(metadata = LoadingPage()) {
             WeatherLoadingScreen(
                 onSearchLocation = { backStack.add(Route.SearchLocation) },
-                onOpenSettings = { backStack.add(Route.Settings) },
             )
         }
         entry<Route.Home> { HomePage(backStack, viewModel, it.locationId) }
         entry<Route.SearchLocation>(metadata = DialogPage()) { SearchLocationPage(backStack, viewModel) }
-        entry<Route.Settings> { SettingsPage(backStack, viewModel) }
         entry<Route.WeatherMap> {
             WeatherMapPage(backStack, it.latitude, it.longitude, it.isoTime, it.metric)
         }

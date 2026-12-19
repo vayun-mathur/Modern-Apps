@@ -391,10 +391,6 @@ class ComposeScreensTest {
         assertEquals("Berlin", decoded.name)
         assertEquals("Temperature", decoded.metric)
         assertEquals(Route.SearchLocation, json.decodeFromString(Route.serializer(), json.encodeToString(Route.serializer(), Route.SearchLocation)))
-        assertEquals(
-            Route.Settings,
-            json.decodeFromString(Route.serializer(), json.encodeToString(Route.serializer(), Route.Settings)),
-        )
     }
 
     @Test fun weatherLoadingScreenKeepsChromeAndOmitsEmptyState() {

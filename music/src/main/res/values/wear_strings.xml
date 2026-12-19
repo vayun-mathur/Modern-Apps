@@ -25,9 +25,6 @@
     <string name="wear_albums">Albums</string>
     <string name="wear_artists">Artists</string>
     <string name="wear_playlists">Playlists</string>
-    <string name="wear_settings">Sync status</string>
-    <string name="wear_cached_pages">Cached pages: %1$d</string>
-    <string name="wear_pending_ops">Pending: %1$d</string>
     <string name="wear_add_to_playlist">Add to playlist</string>
     <string name="wear_nothing_playing">Nothing playing</string>
     <string name="wear_nothing_queued">Nothing queued</string>

@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
  * The Sources page was removed entirely: there is no Sources route,
  * no Sources screen class, and no sources-only ViewModel state. The
  * catalog data (SourceCatalog) stays — only the page is gone. The Local
- * news location setting lives on the Settings surface, not Sources.
+ * news location picker is reached directly via [Route.LocalLocation].
  */
 class NavigationTest {
     @Test fun routeDestinations_doNotIncludeSources() {
@@ -20,13 +20,15 @@ class NavigationTest {
             destinations.contains("Sources"),
             "Route must have no Sources destination, was: $destinations",
         )
+        assertFalse(
+            destinations.contains("Settings"),
+            "Route must have no Settings destination, was: $destinations",
+        )
         // The remaining destinations are untouched.
         assertTrue(destinations.contains("Loading"), "was: $destinations")
         assertTrue(destinations.contains("Feed"), "was: $destinations")
         assertTrue(destinations.contains("Reader"), "was: $destinations")
         assertTrue(destinations.contains("Saved"), "was: $destinations")
-        // Settings / LocalLocation (parallel settings surface) must stay.
-        assertTrue(destinations.contains("Settings"), "was: $destinations")
         assertTrue(destinations.contains("LocalLocation"), "was: $destinations")
     }
 

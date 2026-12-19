@@ -17,9 +17,8 @@ import com.vayunmathur.music.data.WearMusicStore
 import com.vayunmathur.music.sync.WearLinkBridge
 
 /**
- * Watch home: library navigation first (albums/artists/playlists/search/
- * now-playing/about), then the Songs page. Before this hub existed the
- * Albums/Artists/Playlists/Search/Settings routes were unreachable.
+ * Watch home: library navigation first (now-playing/albums/artists/playlists/
+ * search), then the Songs page.
  */
 @Composable
 fun WearHomeScreen(store: WearMusicStore, onRoute: (WearRoute) -> Unit) {
@@ -60,7 +59,6 @@ internal fun WearHomeContent(
     val artistsLabel = stringResource(R.string.wear_artists)
     val playlistsLabel = stringResource(R.string.wear_playlists)
     val searchLabel = stringResource(R.string.wear_search)
-    val settingsLabel = stringResource(R.string.wear_settings)
     val songsLabel = stringResource(R.string.wear_songs)
     WearListScaffold(title = appName) {
         wearNavItem(nowPlayingLabel, WearRoute.NowPlaying, onRoute)
@@ -68,7 +66,6 @@ internal fun WearHomeContent(
         wearNavItem(artistsLabel, WearRoute.Artists, onRoute)
         wearNavItem(playlistsLabel, WearRoute.Playlists, onRoute)
         wearNavItem(searchLabel, WearRoute.Search, onRoute)
-        wearNavItem(settingsLabel, WearRoute.Settings, onRoute)
         item { WearTitle(songsLabel) }
         wearTrackItems(
             onEnqueueOp = onEnqueueOp,

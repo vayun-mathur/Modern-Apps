@@ -42,7 +42,6 @@ import kotlinx.coroutines.launch
 fun WeatherLoadingScreen(
     drawerState: DrawerState = rememberDrawerState(DrawerValue.Closed),
     onSearchLocation: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val closeDrawer: () -> Unit = { scope.launch { drawerState.close() } }
@@ -56,10 +55,6 @@ fun WeatherLoadingScreen(
             onSearchLocation = {
                 closeDrawer()
                 onSearchLocation()
-            },
-            onOpenSettings = {
-                closeDrawer()
-                onOpenSettings()
             },
         )
     }

@@ -7,7 +7,6 @@ import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.OpenSettingsIfRequested
 import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.news.platform.NewsViewModel
 import com.vayunmathur.news.ui.FeedScreen
@@ -16,14 +15,12 @@ import com.vayunmathur.news.ui.NewsDetailPlaceholder
 import com.vayunmathur.news.ui.NewsLoadingScreen
 import com.vayunmathur.news.ui.ReaderScreen
 import com.vayunmathur.news.ui.SavedScreen
-import com.vayunmathur.news.ui.SettingsScreen
 import com.vayunmathur.news.ui.StoryScreen
 
 @Composable
 fun Navigation(viewModel: NewsViewModel) {
     val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
     val backStack = rememberLoadingNavBackStack(Route.Loading, hasLoaded, target = { Route.Feed })
-    backStack.OpenSettingsIfRequested(Route.Settings)
     MainNavigation(backStack) {
         entry<Route.Loading>(metadata = LoadingPage()) {
             val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
@@ -33,7 +30,7 @@ fun Navigation(viewModel: NewsViewModel) {
                 localLocation = localLocation,
                 onCategoryFilterChange = viewModel::setCategoryFilter,
                 onOpenSaved = { backStack.add(Route.Saved) },
-                onOpenSettings = { backStack.add(Route.Settings) },
+                onOpenLocalLocation = { backStack.add(Route.LocalLocation) },
             )
         }
         entry<Route.Feed>(metadata = ListPage(detailPlaceholder = { NewsDetailPlaceholder() })) {
@@ -43,7 +40,9 @@ fun Navigation(viewModel: NewsViewModel) {
                     backStack.pushOrReplace(Route.Story(id)) { it is Route.Story || it is Route.Reader }
                 },
                 onOpenSaved = { backStack.add(Route.Saved) },
-                onOpenSettings = { backStack.add(Route.Settings) },
+                onOpenLocalLocation = {
+                    backStack.pushOrReplace(Route.LocalLocation) { it is Route.LocalLocation }
+                },
             )
         }
         entry<Route.Story>(metadata = ListDetailPage()) {
@@ -59,15 +58,6 @@ fun Navigation(viewModel: NewsViewModel) {
         }
         entry<Route.LocalLocation>(metadata = ListDetailPage()) {
             LocalLocationScreen(viewModel = viewModel, onBack = { backStack.pop() })
-        }
-        entry<Route.Settings>(metadata = ListPage()) {
-            SettingsScreen(
-                viewModel = viewModel,
-                onBack = { backStack.pop() },
-                onOpenLocalLocation = {
-                    backStack.pushOrReplace(Route.LocalLocation) { it is Route.LocalLocation }
-                },
-            )
         }
         entry<Route.Saved>(metadata = ListPage(detailPlaceholder = { NewsDetailPlaceholder(saved = true) })) {
             SavedScreen(

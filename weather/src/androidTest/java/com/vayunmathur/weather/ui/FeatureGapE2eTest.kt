@@ -20,21 +20,18 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Feature-gap e2e: WeatherMap, Settings units, second-location switching
- * and the background-refresh toggle.
+ * Feature-gap e2e: WeatherMap and second-location switching.
  *
  * Seeding goes through the real [WeatherRepository] exactly like
  * ComprehensiveE2eTest.seedLocationAndForecast (a [SavedLocation] plus a
  * fixed [ForecastResponse] cache row per place), so Home renders
  * deterministic content with no network. Assertions are on EFFECTS: the
- * map's "Forecast time" slider, the home location actually changing
- * after picking the second saved place, and a switch state that survives
- * leaving Settings and returning. UiDevice polling, not compose-test.
+ * map's "Forecast time" slider and the home location actually changing
+ * after picking the second saved place. UiDevice polling, not compose-test.
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
@@ -85,40 +82,6 @@ class FeatureGapE2eTest {
     }
 
     // ------------------------------------------------------------------
-    // Settings: units follow the device regional settings. There is no
-    // in-app unit toggle (SettingsPage.kt): the page shows "Current
-    // units" with the live summary and a "Units" action whose description
-    // is "Device regional settings", opening the OS regional settings.
-    // ------------------------------------------------------------------
-
-    @Test
-    fun settings_showsCurrentUnitsAndRegionalUnitsAction() {
-        seedLocation(FIRST_NAME, FIRST_LAT, FIRST_LON, order = 0)
-        grantAll()
-        launch()
-        openSettings()
-
-        assertNotNull(
-            "Settings never showed Current units",
-            device.wait(Until.findObject(By.text("Current units")), CONTENT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "Settings never showed the Units action",
-            device.wait(Until.findObject(By.text("Units")), CONTENT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "Units action never showed its regional-settings description",
-            device.wait(Until.findObject(By.text("Device regional settings")), CONTENT_TIMEOUT_MS),
-        )
-        // The current-units summary itself is rendered (a degree unit).
-        assertNotNull(
-            "current-units summary never rendered a temperature unit",
-            device.wait(Until.findObject(By.textContains("°")), CONTENT_TIMEOUT_MS),
-        )
-        assertEquals(packageName, device.currentPackageName)
-    }
-
-    // ------------------------------------------------------------------
     // Locations: seed two places, switch to the second, Home follows.
     // ------------------------------------------------------------------
 
@@ -148,50 +111,6 @@ class FeatureGapE2eTest {
             "no rendered temperature for the second location",
             device.wait(Until.findObject(By.textContains("°")), CONTENT_TIMEOUT_MS),
         )
-        assertEquals(packageName, device.currentPackageName)
-    }
-
-    // ------------------------------------------------------------------
-    // Settings: background-refresh toggle persists across leaving.
-    // ------------------------------------------------------------------
-
-    @Test
-    fun settings_backgroundRefreshToggle_persistsAfterLeavingAndReturning() {
-        seedLocation(FIRST_NAME, FIRST_LAT, FIRST_LON, order = 0)
-        grantAll()
-        launch()
-        openSettings()
-
-        val before = switchNear("Background refresh")
-        assertNotNull("background-refresh switch never appeared", before)
-        assertNotNull(
-            "Settings never showed the refresh description",
-            device.wait(Until.findObject(By.text("Refresh saved locations hourly")), CONTENT_TIMEOUT_MS),
-        )
-        val wasChecked = before!!.isChecked
-        try {
-            clickSwitch(before)
-            assertTrue(
-                "background-refresh switch did not flip",
-                awaitSwitchStateNear("Background refresh", expected = !wasChecked),
-            )
-            device.pressBack()
-            Thread.sleep(SETTLE_MS)
-            // Back on Home; reopen Settings through the locations drawer.
-            openSettings()
-            val after = switchNear("Background refresh")
-            assertNotNull("background-refresh switch missing after returning", after)
-            assertEquals(
-                "background-refresh toggle did not persist after leaving and returning",
-                !wasChecked,
-                after!!.isChecked,
-            )
-        } finally {
-            val current = runCatching { switchNear("Background refresh") }.getOrNull()
-            if (current != null && current.isChecked != wasChecked) {
-                runCatching { clickSwitch(current) }
-            }
-        }
         assertEquals(packageName, device.currentPackageName)
     }
 
@@ -305,31 +224,6 @@ class FeatureGapE2eTest {
         )
     }
 
-    private fun openSettings() {
-        openLocations()
-        // The drawer's top-bar settings IconButton has no text/description:
-        // it is the clickable in the top bar at the right edge, beside the
-        // "Locations" heading.
-        val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
-        var opened = false
-        while (System.currentTimeMillis() < deadline && !opened) {
-            val heading = device.findObject(By.text("Locations"))
-            val candidates = device.findObjects(By.clickable(true)).orEmpty()
-                .filter {
-                    heading != null &&
-                        kotlin.math.abs(it.visibleBounds.centerY() - heading.visibleBounds.centerY()) < TOP_BAR_TOLERANCE_PX &&
-                        it.visibleBounds.centerX() > device.displayWidth / 2
-                }
-            if (candidates.isNotEmpty()) {
-                candidates.maxByOrNull { it.visibleBounds.centerX() }!!.click()
-                opened = device.wait(Until.findObject(By.text("Background refresh")), CONTENT_TIMEOUT_MS) != null
-            } else {
-                Thread.sleep(POLL_MS)
-            }
-        }
-        assertTrue("Settings never opened from the Locations drawer", opened)
-    }
-
     /** Rightmost small clickable in the metric sheet's title row. */
     private fun clickableInSheetHeader(): UiObject2? {
         val title = device.findObject(By.text("Temperature")) ?: return null
@@ -339,28 +233,6 @@ class FeatureGapE2eTest {
                     it.visibleBounds.centerX() > title.visibleBounds.centerX()
             }
         return candidates.maxByOrNull { it.visibleBounds.centerX() }
-    }
-
-    private fun switchNear(rowText: String): UiObject2? {
-        val row = device.wait(Until.findObject(By.text(rowText)), CONTENT_TIMEOUT_MS) ?: return null
-        val switches = device.findObjects(By.checkable(true)).orEmpty()
-        return switches.minByOrNull { kotlin.math.abs(it.visibleBounds.centerY() - row.visibleBounds.centerY()) }
-    }
-
-    private fun awaitSwitchStateNear(rowText: String, expected: Boolean): Boolean {
-        val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            val switch = switchNear(rowText) ?: break
-            if (switch.isChecked == expected) return true
-            Thread.sleep(POLL_MS)
-        }
-        return false
-    }
-
-    private fun clickSwitch(switch: UiObject2) {
-        val b = switch.visibleBounds
-        device.click(b.centerX(), b.centerY())
-        Thread.sleep(SETTLE_MS)
     }
 
     private fun grantAll() {
@@ -402,8 +274,6 @@ class FeatureGapE2eTest {
 
     private companion object {
         private const val CONTENT_TIMEOUT_MS = 90_000L
-        private const val SETTLE_MS = 400L
-        private const val POLL_MS = 250L
         private const val TOP_BAR_TOLERANCE_PX = 80
 
         private const val FIRST_NAME = "E2E Berlin"

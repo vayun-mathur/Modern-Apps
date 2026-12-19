@@ -1,20 +1,20 @@
-package com.vayunmathur.games.nonogram.ui
+package com.vayunmathur.games.unblockjam.ui.dialogs
 
 import android.Manifest
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import com.vayunmathur.games.nonogram.platform.NonogramViewModel
-import com.vayunmathur.games.nonogram.platform.SettingsActions
-import com.vayunmathur.games.nonogram.platform.SettingsUiState
+import com.vayunmathur.games.unblockjam.platform.SettingsActions
+import com.vayunmathur.games.unblockjam.platform.SettingsUiState
+import com.vayunmathur.games.unblockjam.platform.UnblockJamViewModel
 import com.vayunmathur.library.ui.rememberPermissionRequest
 
-/** Binds [NonogramViewModel] to the stateless [SettingsScreen]. */
+/** Binds [UnblockJamViewModel] to the stateless [DailyReminderDialog]. */
 @Composable
-fun SettingsPage(
-    viewModel: NonogramViewModel,
-    onBack: () -> Unit,
+fun DailyReminderDialogPage(
+    viewModel: UnblockJamViewModel,
+    onDismiss: () -> Unit,
 ) {
     val reminderEnabled by viewModel.reminderEnabled.collectAsState()
     val reminderMinutes by viewModel.reminderMinutesOfDay.collectAsState()
@@ -28,7 +28,7 @@ fun SettingsPage(
         }
     val requestNotifications = rememberPermissionRequest(notificationPermission)
 
-    SettingsScreen(
+    DailyReminderDialog(
         state =
             SettingsUiState(
                 reminderEnabled = reminderEnabled,
@@ -38,7 +38,7 @@ fun SettingsPage(
         actions =
             object : SettingsActions {
                 override fun setReminderEnabled(enabled: Boolean) {
-                    // Asked for lazily, on opt-in only, so the screen never blocks on a prompt.
+                    // Asked for lazily, on opt-in only, so the dialog never blocks on a prompt.
                     if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         requestNotifications()
                     }
@@ -50,6 +50,6 @@ fun SettingsPage(
                     minute: Int,
                 ) = viewModel.setReminderTime(hour, minute)
             },
-        onBack = onBack,
+        onDismiss = onDismiss,
     )
 }

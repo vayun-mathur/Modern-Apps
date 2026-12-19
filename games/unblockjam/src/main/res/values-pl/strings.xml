@@ -9,7 +9,5 @@
     <string name="daily_challenge">Codzienne wyzwanie</string>
     <string name="game_completed">Ukończono</string>
     <string name="restart">Restart</string>
-    <string name="setting_daily_reminder">Codzienne przypomnienie o łamigłówce</string>
-    <string name="settings">Ustawienia</string>
     <string name="undo">Cofnij</string>
 </resources>

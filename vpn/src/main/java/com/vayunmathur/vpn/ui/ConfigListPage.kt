@@ -18,6 +18,7 @@ import com.vayunmathur.vpn.R
 import com.vayunmathur.vpn.Route
 import com.vayunmathur.vpn.platform.VpnViewModel
 import com.vayunmathur.vpn.ui.components.launchSafely
+import com.vayunmathur.vpn.ui.components.openVpnSettings
 
 @Composable
 fun ConfigListPage(
@@ -90,5 +91,7 @@ fun ConfigListPage(
             }
             vm.delete(cfg)
         },
+        onBypassList = { backStack.add(Route.BypassList) },
+        onAlwaysOnVpn = { openVpnSettings(context) },
     )
 }

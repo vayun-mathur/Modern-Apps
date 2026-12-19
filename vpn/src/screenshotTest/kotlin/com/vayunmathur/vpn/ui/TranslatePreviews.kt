@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,12 +17,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDashboard
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconHistory
-import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.Surface
@@ -283,10 +284,45 @@ class TranslatePreviews {
         }
     }
 
+    @PreviewTest
+    @Preview(name = "101-tunnels-overflow-menu", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview101TunnelsOverflowMenu() {
+        DynamicTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize()) {
+                ConfigListContent(
+                    configs = listOf(sampleTunnel),
+                    connectingId = null,
+                    activeId = sampleTunnel.id,
+                )
+                Surface(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 80.dp, end = 8.dp)
+                            .width(200.dp),
+                    shape = RoundedCornerShape(4.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shadowElevation = 6.dp,
+                ) {
+                    Column {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.bypass_list)) },
+                            onClick = {},
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.always_on_vpn)) },
+                            onClick = {},
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     private fun previewTabs(): List<RouteTab<Route>> =
         listOf(
             RouteTab(Route.Tunnels, "Tunnels") { IconDashboard() },
             RouteTab(Route.LoggingTopApps, "Logging") { IconHistory() },
-            RouteTab(Route.Settings, "Settings") { IconSettings() },
         )
 }

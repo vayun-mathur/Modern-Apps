@@ -34,7 +34,4 @@ sealed interface WearRoute {
 
     /** Search (phone scaffold search on every tab), as its own watch page. */
     data object Search : WearRoute
-
-    /** About/library info (the phone has no settings page; see module report). */
-    data object Settings : WearRoute
 }

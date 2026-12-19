@@ -37,10 +37,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
             <!-- .mavpn bundles are ZIP files under a custom extension, so file
                  managers report them as zip/octet-stream (or with no useful
                  type): match on content/file URIs scoped by the .mavpn path,

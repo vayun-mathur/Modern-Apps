@@ -19,7 +19,6 @@ import com.vayunmathur.games.solitaire.platform.SolitaireActions
 import com.vayunmathur.games.solitaire.ui.GameBoardScreen
 import com.vayunmathur.games.solitaire.ui.HomeScreenContent
 import com.vayunmathur.games.solitaire.ui.ModePickerDialog
-import com.vayunmathur.games.solitaire.ui.SettingsScreen
 import com.vayunmathur.games.solitaire.ui.dialogs.GameConfigDialog
 import com.vayunmathur.library.ui.DynamicTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -194,39 +193,14 @@ class TranslatePreviews {
         }
     }
 
-    @PreviewTest
-    @Preview(name = "99a-settings-two", device = PHONE, group = "translate", showSystemUi = true)
-    @Composable
-    fun Preview99aSettingsTwo() {
-        DynamicTheme(darkTheme = true) {
-            SettingsScreen(
-                cardColorScheme = CardColorScheme.TWO_COLOUR,
-                onCardColorSchemeChange = {},
-                onBack = {},
-            )
-        }
-    }
-
-    @PreviewTest
-    @Preview(name = "99b-settings-four", device = PHONE, group = "translate", showSystemUi = true)
-    @Composable
-    fun Preview99bSettingsFour() {
-        DynamicTheme(darkTheme = true) {
-            SettingsScreen(
-                cardColorScheme = CardColorScheme.FOUR_COLOUR,
-                onCardColorSchemeChange = {},
-                onBack = {},
-            )
-        }
-    }
-
     @Composable
     private fun HomeBackdrop() {
         HomeScreenContent(
             continueMode = GameMode.KLONDIKE,
+            cardColorScheme = CardColorScheme.TWO_COLOUR,
             statsForMode = { mode -> SAMPLE_STATS[mode] ?: GameStats() },
+            onCardColorSchemeChange = {},
             onOpenGameCenter = {},
-            onOpenSettings = {},
             onContinue = {},
             onNewGame = {},
         )

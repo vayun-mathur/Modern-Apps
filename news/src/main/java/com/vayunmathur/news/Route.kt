@@ -33,8 +33,4 @@ sealed interface Route : NavKey {
     @Serializable
     /** Picker for the manually chosen Local news location preference. */
     data object LocalLocation : Route
-
-    @Serializable
-    /** News settings (holds the Local news location preference). */
-    data object Settings : Route
 }

@@ -144,17 +144,6 @@ class VpnComposeScreensTest {
         }
     }
 
-    @Test fun settingsPageRows() {
-        rule.setContent {
-            DynamicTheme {
-                val bs = rememberNavBackStack<Route>(Route.Tunnels)
-                SettingsPage(bs)
-            }
-        }
-        rule.waitForIdle()
-        rule.onRoot().captureToImage()
-    }
-
     @Test fun bypassListPageLoadsApps() {
         rule.setContent {
             DynamicTheme {
@@ -185,7 +174,6 @@ class VpnComposeScreensTest {
     @Test fun routeKeys() {
         assertEquals(Route.Logging(2), Route.Logging(tab = 2))
         assertEquals(Route.Tunnels, Route.Tunnels)
-        assertEquals(Route.Settings, Route.Settings)
         assertEquals(Route.Detail(5), Route.Detail(id = 5))
         assertEquals(Route.BypassList, Route.BypassList)
     }

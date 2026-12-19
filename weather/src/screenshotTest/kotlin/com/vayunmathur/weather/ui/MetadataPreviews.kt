@@ -467,18 +467,6 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "7-settings", device = PHONE, group = "phone", showSystemUi = true)
-    @Composable
-    fun Preview7Settings() {
-        DynamicTheme(darkTheme = true) {
-            SettingsContent(
-                backgroundRefresh = true,
-                units = DisplayUnits(),
-            )
-        }
-    }
-
-    @PreviewTest
     @Preview(name = "8-loading", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview8Loading() {

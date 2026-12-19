@@ -123,8 +123,9 @@ source names, sitemap keywords, downloaded bodies (`domain/NewsSearch`).
   malformed row drops only that source).
 - Local category (`domain/LocalNews`, `SourceCatalog.matchesFeedFilter`):
   the Local chip is a filter to the user's manually set location
-  (Settings → `Route.LocalLocation`, persisted by `NewsPrefs`; never
-  device location), not the catalog's whole Local bucket. A source
+  (`Route.LocalLocation`, reached directly from the feed top bar or Local
+  empty state and persisted by `NewsPrefs`; never device location), not
+  the catalog's whole Local bucket. A source
   passes only when its catalog `region` matches the set location
   component-wise with the trailing country in agreement (a city pick
   also passes statewide outlets of its state, and vice versa). With no
@@ -188,12 +189,12 @@ URLs and control characters; the server feed goes through
 `Networking.fetchServerFeedText` → `StaticMirror.getStatic` (`news.json`,
 R2 only, no origin fallback)) → `domain/` parsers and extractor (pure, no Android
 imports). Startup holds `Route.Loading` (`ui/NewsLoadingScreen.kt`, keeping
-the search bar, Saved/Settings actions, and category filter chips visible
+the search bar, Saved/Location actions, and category filter chips visible
 inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` with a
 clean empty body) via `rememberLoadingNavBackStack` until
 `NewsViewModel.hasLoaded` flips true on the first Room cache and
 local-location emission, then crossfades (`LoadingPage()`) to `Route.Feed`.
-On medium/expanded widths `MainNavigation` pairs `Feed`/`Saved`/`Settings`
+On medium/expanded widths `MainNavigation` pairs `Feed`/`Saved`
 (`ListPage`, with detail placeholders on `Feed` and `Saved`) beside
 `Story`/`Reader`/`LocalLocation` (`ListDetailPage`), replacing open detail
 entries in place; standalone wide feeds use an adaptive multi-column grid
@@ -204,7 +205,7 @@ and detail/reader/saved/location screens cap measure with
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside `OfflineAware`: on headsets with spatial UI the news UI renders in a spatial panel; everywhere else it renders directly, unchanged. News has no watch or TV routing, so no other entry point is affected.
 
 ## Entry points + reading order
-`Route` (`Loading` / `Feed` / `Story` / `Reader(url)` / `Saved` / `LocalLocation` / `Settings`) → `MainActivity.kt`
+`Route` (`Loading` / `Feed` / `Story` / `Reader(url)` / `Saved` / `LocalLocation`) → `MainActivity.kt`
 → `Navigation.kt` → `ui/NewsLoadingScreen.kt` + `ui/FeedScreen.kt` → `platform/NewsViewModel.kt` → `data/NewsRepository.kt`
 → `domain/SitemapParser.kt` + `domain/ArticleExtractor.kt`.
 
@@ -223,7 +224,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
   extractions usually mean the source changed its markup or paywall.
 
 ## Screenshot coverage
-Every `Route` leaf (`Loading`/`Feed`/`Story`/`Reader`/`Saved`/`LocalLocation`/`Settings`) has a capture in `src/screenshotTest` named `<n>-<route-key>`; the fatal `RouteScreenshotCoverage` lint enforces it (no exemptions here). News has no dialogs — dialog UI, if added, must be a `Route` destination with `DialogPage()` metadata, not state in a screen. Convention: `docs/screenshot-coverage.md`.
+Every `Route` leaf (`Loading`/`Feed`/`Story`/`Reader`/`Saved`/`LocalLocation`) has a capture in `src/screenshotTest` named `<n>-<route-key>`; the fatal `RouteScreenshotCoverage` lint enforces it (no exemptions here). News has no dialogs — dialog UI, if added, must be a `Route` destination with `DialogPage()` metadata, not state in a screen. Convention: `docs/screenshot-coverage.md`.
 
 ## Verify (this module only)
 ```

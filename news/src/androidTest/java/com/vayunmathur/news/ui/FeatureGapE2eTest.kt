@@ -28,13 +28,13 @@ import org.junit.runners.MethodSorters
  * whose catalog sources file under different categories (TechCrunch
  * is Technology, BBC News is World in `catalog/source_catalog.tsv`),
  * and the article-fetch seam returns fixed HTML per URL, so category
- * filtering, bookmarking, the Local location flow, Settings and the
+ * filtering, bookmarking, the Local location flow and the
  * reader controls all run against seeded Room rows with no network.
  *
  * The asserted labels are the app's own strings (see
  * `res/values/strings.xml`): "Technology", "Save for later",
  * "Saved for later", "Local news location",
- * "Local · %1$s", "No news from %1$s yet.", "Settings",
+ * "Local · %1$s", "No news from %1$s yet.",
  * "Font style" / "Serif" / "Larger text".
  */
 @RunWith(AndroidJUnit4::class)
@@ -119,25 +119,13 @@ class FeatureGapE2eTest {
             device.wait(Until.findObject(By.text(TECH_HEADLINE)), CONTENT_TIMEOUT_MS),
         )
 
-        openSettings()
-        clickText(LOCAL_LOCATION_TITLE)
-        assertNotNull(
-            "Local news location picker never opened",
-            device.wait(Until.findObject(By.text(LOCAL_LOCATION_TITLE)), CONTENT_TIMEOUT_MS),
-        )
+        openLocalLocation()
         // Filter the picker list, then tap the catalog region itself.
         val field = device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
         assertNotNull("location picker search field never appeared", field)
         field!!.click()
         field.setText(LOCATION_QUERY)
         clickText(FULL_LOCATION)
-
-        // Picking returns to Settings, which now shows the set location.
-        assertNotNull(
-            "Settings never showed the picked location",
-            device.wait(Until.findObject(By.text(FULL_LOCATION)), CONTENT_TIMEOUT_MS),
-        )
-        device.pressBack()
 
         clickText(LOCAL_CHIP_WITH_LOCATION)
         assertNotNull(
@@ -147,33 +135,6 @@ class FeatureGapE2eTest {
         assertNull(
             "seeded non-local headline leaked into the Local feed",
             device.wait(Until.findObject(By.text(TECH_HEADLINE)), SHORT_TIMEOUT_MS),
-        )
-        assertEquals(packageName, device.currentPackageName)
-    }
-
-    @Test
-    fun d_settingsScreen_showsLocalLocationRow() {
-        grantAll()
-        launch()
-        assertNotNull(
-            "feed never appeared before opening Settings",
-            device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS),
-        )
-
-        openSettings()
-
-        assertNotNull(
-            "Settings title never appeared",
-            device.wait(Until.findObject(By.text(SETTINGS_TITLE)), CONTENT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "Local news location settings row never appeared",
-            device.wait(Until.findObject(By.text(LOCAL_LOCATION_TITLE)), CONTENT_TIMEOUT_MS),
-        )
-        // The row's current value: unset, or the location test c set.
-        assertNotNull(
-            "Local news location row shows no current value",
-            waitAnyText(LOCATION_UNSET, FULL_LOCATION),
         )
         assertEquals(packageName, device.currentPackageName)
     }
@@ -267,12 +228,12 @@ class FeatureGapE2eTest {
         )
     }
 
-    private fun openSettings() {
-        // Feed top bar actions: Settings is the rightmost icon.
+    private fun openLocalLocation() {
+        // Feed top bar actions: Local location is the rightmost icon.
         clickTopBarAction(indexFromRight = 0)
         assertNotNull(
-            "Settings never opened from the feed",
-            device.wait(Until.findObject(By.text(SETTINGS_TITLE)), CONTENT_TIMEOUT_MS),
+            "Local news location picker never opened from the feed",
+            device.wait(Until.findObject(By.text(LOCAL_LOCATION_TITLE)), CONTENT_TIMEOUT_MS),
         )
     }
 
@@ -364,9 +325,7 @@ class FeatureGapE2eTest {
         private const val EDIT_TEXT_CLASS = "android.widget.EditText"
 
         private const val TECHNOLOGY_CHIP = "Technology"
-        private const val SETTINGS_TITLE = "Settings"
         private const val LOCAL_LOCATION_TITLE = "Local news location"
-        private const val LOCATION_UNSET = "Not set"
         private const val SAVE_FOR_LATER = "Save for later"
         private const val REMOVE_FROM_SAVED = "Remove from saved"
         private const val SAVED_TITLE = "Saved for later"

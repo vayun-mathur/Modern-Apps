@@ -9,7 +9,5 @@
     <string name="daily_challenge">Dagens utmaning</string>
     <string name="game_completed">Klar</string>
     <string name="restart">Starta om</string>
-    <string name="setting_daily_reminder">Daglig spelpåminnelse</string>
-    <string name="settings">Inställningar</string>
     <string name="undo">Ångra</string>
 </resources>

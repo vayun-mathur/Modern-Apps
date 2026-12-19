@@ -35,10 +35,6 @@ sealed interface Route : NavKey {
     @Serializable
     data object LoggingTopDomains : Route
 
-    /** The Settings tab: a sibling destination switched with `backStack.reset`. */
-    @Serializable
-    data object Settings : Route
-
     /** Immutable value describing detail; carries id. */
     @Serializable
     data class Detail(val id: Long) : Route

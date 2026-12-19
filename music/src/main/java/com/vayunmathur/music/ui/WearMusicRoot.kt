@@ -66,7 +66,6 @@ fun WearMusicRoot(store: WearMusicStore, route: WearRoute, onRoute: (WearRoute) 
         is WearRoute.AddToPlaylist -> WearAddToPlaylistScreen(store, current.musicId, onRoute)
         WearRoute.Queue -> WearQueueScreen(store)
         WearRoute.Search -> WearSearchScreen(store, onRoute)
-        WearRoute.Settings -> WearSettingsScreen(store)
     }
 }
 

@@ -37,8 +37,10 @@ import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.OverflowMenu
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.vpn.R
@@ -59,10 +61,24 @@ fun ConfigListContent(
     onToggleConnect: (VpnConfig) -> Unit = {},
     onOpen: (VpnConfig) -> Unit = {},
     onDelete: (VpnConfig) -> Unit = {},
+    onBypassList: () -> Unit = {},
+    onAlwaysOnVpn: () -> Unit = {},
 ) {
     val importDesc = stringResource(R.string.open_conf_file)
     LazyListScaffold(
         title = stringResource(R.string.app_name),
+        actions = {
+            OverflowMenu(icon = { IconMoreVert() }) {
+                Item(
+                    text = stringResource(R.string.bypass_list),
+                    onClick = onBypassList,
+                )
+                Item(
+                    text = stringResource(R.string.always_on_vpn),
+                    onClick = onAlwaysOnVpn,
+                )
+            }
+        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onImport,

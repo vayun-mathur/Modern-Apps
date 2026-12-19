@@ -12,11 +12,11 @@
     <string name="connected_status">● Connected</string>
     <!-- ConfigDetailPage: button that reveals the tunnel config in WireGuard .conf text form. -->
     <string name="export_as_conf">Export as .conf</string>
-    <!-- SettingsPage: row opening system settings for Always-On VPN, the OS keep-connected mode. -->
+    <!-- ConfigListContent overflow menu: item opening system settings for Always-On VPN, the OS keep-connected mode. -->
     <string name="always_on_vpn">Always-On VPN</string>
     <!-- BypassHelpers lockdown card: button opening the Android system VPN settings screen. -->
     <string name="open_system_vpn_settings">Open system VPN settings</string>
-    <!-- SettingsPage: row opening the per-app bypass picker. Bypass means route around the VPN tunnel. -->
+    <!-- ConfigListContent overflow menu: item opening the per-app bypass picker. Bypass means route around the VPN tunnel. -->
     <string name="bypass_list">Bypass list</string>
     <!-- BypassListPage: screen title; apps listed route around the VPN, not through it. -->
     <string name="bypass_list_title">Apps that bypass the VPN</string>
@@ -153,6 +153,4 @@
     <string name="delete">Delete</string>
     <!-- GeoPickerPage: search field placeholder for finding countries, cities, or servers. -->
     <string name="search">Search</string>
-    <!-- SettingsPage: screen title. Settings are the app's VPN preferences and related system rows. -->
-    <string name="settings">Settings</string>
 </resources>

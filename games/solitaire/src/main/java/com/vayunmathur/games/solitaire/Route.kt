@@ -16,7 +16,4 @@ sealed interface Route : NavKey {
     /** Game Center destination showing achievements and stats. */
     @Serializable
     data object GameCenter : Route
-    /** Settings destination for solitaire preferences. */
-    @Serializable
-    data object Settings : Route
 }

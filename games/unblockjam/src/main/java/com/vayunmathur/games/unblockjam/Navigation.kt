@@ -1,7 +1,5 @@
 package com.vayunmathur.games.unblockjam
 
-import android.Manifest
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,23 +42,22 @@ import com.vayunmathur.games.unblockjam.data.LevelPack
 import com.vayunmathur.games.unblockjam.platform.DailyProgress
 import com.vayunmathur.games.unblockjam.platform.GameActions
 import com.vayunmathur.games.unblockjam.platform.GameUiState
-import com.vayunmathur.games.unblockjam.platform.SettingsActions
-import com.vayunmathur.games.unblockjam.platform.SettingsUiState
 import com.vayunmathur.games.unblockjam.platform.UnblockJamViewModel
 import com.vayunmathur.games.unblockjam.ui.UnblockJamTheme
 import com.vayunmathur.games.unblockjam.ui.components.GameBoard
 import com.vayunmathur.games.unblockjam.ui.components.LevelTile
 import com.vayunmathur.games.unblockjam.ui.components.PackCard
+import com.vayunmathur.games.unblockjam.ui.dialogs.DailyReminderDialogPage
 import com.vayunmathur.library.ui.AchievementNotification
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ConfirmDialog
-import com.vayunmathur.library.ui.DailyReminderSettingsSection
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
-import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.GameCenterScreen
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconNotifications
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
@@ -71,19 +68,17 @@ import com.vayunmathur.library.ui.game.GameTopBarActions
 import com.vayunmathur.library.ui.game.LevelPickerBox
 import com.vayunmathur.library.ui.game.MovesBox
 import com.vayunmathur.library.ui.paneContentMargin
-import com.vayunmathur.library.ui.rememberPermissionRequest
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.GameHubComposeHook
 import com.vayunmathur.library.util.LevelStats
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.util.OpenSettingsIfRequested
 import com.vayunmathur.library.util.rememberNavBackStack
 
 @Composable
 fun Navigation(viewModel: UnblockJamViewModel) {
     val backStack = rememberNavBackStack<Route>(Route.PackSelector)
-    backStack.OpenSettingsIfRequested(Route.Settings)
     val newAchievement by viewModel.achievementsManager.newAchievement.collectAsState()
     val packs by viewModel.packs.collectAsState()
 
@@ -96,7 +91,7 @@ fun Navigation(viewModel: UnblockJamViewModel) {
                     backStack,
                     viewModel,
                     onOpenGameCenter = { backStack.add(Route.GameCenter) },
-                    onOpenSettings = { backStack.add(Route.Settings) },
+                    onOpenReminders = { backStack.add(Route.DailyReminderDialog) },
                 )
             }
             entry<Route.LevelSelector> {
@@ -123,12 +118,12 @@ fun Navigation(viewModel: UnblockJamViewModel) {
                     onBack = { backStack.pop() },
                 )
             }
-            entry<Route.Settings> {
+            entry<Route.DailyReminderDialog>(metadata = DialogPage()) {
                 // The board palette maps colorScheme.primary to the board surface, so it is a
                 // near-match for the background and unreadable as the accent shared settings rows
                 // paint their section headings with.
                 DynamicTheme {
-                    SettingsPage(viewModel, onBack = { backStack.pop() })
+                    DailyReminderDialogPage(viewModel, onDismiss = { backStack.pop() })
                 }
             }
         }
@@ -147,7 +142,7 @@ fun PackPage(
     backStack: NavBackStack<Route>,
     viewModel: UnblockJamViewModel,
     onOpenGameCenter: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenReminders: () -> Unit,
 ) {
     val packs by viewModel.packs.collectAsState()
     val dailyCompleted by viewModel.dailyCompleted.collectAsState()
@@ -158,9 +153,11 @@ fun PackPage(
         AppScaffold(
             title = stringResource(R.string.pack_selector),
             actions = {
+                IconButton(onClick = onOpenReminders) {
+                    IconNotifications(contentDescription = stringResource(R.string.daily_reminder_title))
+                }
                 GameTopBarActions(
                     onOpenGameCenter = onOpenGameCenter,
-                    onOpenSettings = onOpenSettings,
                 )
             },
             isRefreshing = true,
@@ -181,75 +178,8 @@ fun PackPage(
         onOpenPack = { backStack.add(Route.LevelSelector(it)) },
         onOpenDaily = { backStack.add(Route.DailySelector) },
         onOpenGameCenter = onOpenGameCenter,
-        onOpenSettings = onOpenSettings,
+        onOpenReminders = onOpenReminders,
     )
-}
-
-/** Binds [UnblockJamViewModel] to the stateless [SettingsScreen]. */
-@Composable
-fun SettingsPage(
-    viewModel: UnblockJamViewModel,
-    onBack: () -> Unit,
-) {
-    val reminderEnabled by viewModel.reminderEnabled.collectAsState()
-    val reminderMinutes by viewModel.reminderMinutesOfDay.collectAsState()
-
-    // POST_NOTIFICATIONS is a String constant inlined at compile time, so referencing
-    // it below API 33 is safe; it is only requested on API 33+ (see setReminderEnabled).
-    val notificationPermission =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.POST_NOTIFICATIONS
-        } else {
-            ""
-        }
-    val requestNotifications = rememberPermissionRequest(notificationPermission)
-
-    SettingsScreen(
-        state =
-            SettingsUiState(
-                reminderEnabled = reminderEnabled,
-                reminderHour = (reminderMinutes / 60).toInt(),
-                reminderMinute = (reminderMinutes % 60).toInt(),
-            ),
-        actions =
-            object : SettingsActions {
-                override fun setReminderEnabled(enabled: Boolean) {
-                    // Asked for lazily, on opt-in only, so the screen never blocks on a prompt.
-                    if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        requestNotifications()
-                    }
-                    viewModel.setReminderEnabled(enabled)
-                }
-
-                override fun setReminderTime(
-                    hour: Int,
-                    minute: Int,
-                ) = viewModel.setReminderTime(hour, minute)
-            },
-        onBack = onBack,
-    )
-}
-
-/** The settings screen, ViewModel-free so a preview can render it. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SettingsScreen(
-    state: SettingsUiState,
-    actions: SettingsActions,
-    onBack: () -> Unit,
-) {
-    DetailScaffold(
-        title = stringResource(R.string.settings),
-        onNavigateBack = onBack,
-    ) {
-        DailyReminderSettingsSection(
-            enabled = state.reminderEnabled,
-            hour = state.reminderHour,
-            minute = state.reminderMinute,
-            onEnabledChange = { actions.setReminderEnabled(it) },
-            onTimeChange = { hour, minute -> actions.setReminderTime(hour, minute) },
-        )
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -260,7 +190,7 @@ fun PackScreen(
     onOpenGameCenter: () -> Unit,
     daily: DailyProgress? = null,
     onOpenDaily: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
+    onOpenReminders: () -> Unit = {},
 ) {
     val widthClass = currentWindowWidthClass()
     val horizontalMargin = paneContentMargin()
@@ -273,9 +203,11 @@ fun PackScreen(
     AppScaffold(
         title = stringResource(R.string.pack_selector),
         actions = {
+            IconButton(onClick = onOpenReminders) {
+                IconNotifications(contentDescription = stringResource(R.string.daily_reminder_title))
+            }
             GameTopBarActions(
                 onOpenGameCenter = onOpenGameCenter,
-                onOpenSettings = onOpenSettings,
             )
         },
     ) { paddingValues ->

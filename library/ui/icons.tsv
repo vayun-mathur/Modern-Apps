@@ -348,3 +348,4 @@ IconVolumeDown	S	AutoMirrored.Filled.VolumeDown	Volume down	Decrease volume.
 IconFastRewind	S	Filled.FastRewind	Rewind	Rewind playback.
 IconFastForward	S	Filled.FastForward	Fast forward	Fast-forward playback.
 IconRemote	S	Filled.SettingsRemote	Remote	TV remote control.
+IconNotifications	T	Filled.Notifications	Notifications	A bell icon for reminders or notifications. [contentDescription] defaults to "Notifications"; pass the control's own label.

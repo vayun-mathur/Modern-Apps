@@ -15,11 +15,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.games.solitaire.platform.SolitaireViewModel
 import com.vayunmathur.games.solitaire.platform.dismissAchievementNotification
 import com.vayunmathur.games.solitaire.platform.saveInProgress
-import com.vayunmathur.games.solitaire.platform.setCardColorScheme
 import com.vayunmathur.games.solitaire.ui.GameScreen
 import com.vayunmathur.games.solitaire.ui.HomeScreen
 import com.vayunmathur.games.solitaire.ui.LocalCardColorScheme
-import com.vayunmathur.games.solitaire.ui.SettingsScreen
 import com.vayunmathur.library.ui.AchievementNotification
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.GameCenterScreen
@@ -62,13 +60,6 @@ fun Navigation(viewModel: SolitaireViewModel) {
                             onNavigateBack = { backStack.pop() },
                         ) {}
                     }
-                }
-                entry<Route.Settings> {
-                    SettingsScreen(
-                        cardColorScheme = cardColorScheme,
-                        onCardColorSchemeChange = { viewModel.setCardColorScheme(it) },
-                        onBack = { backStack.pop() },
-                    )
                 }
             }
             newAchievement?.let { AchievementNotification(it) { viewModel.dismissAchievementNotification() } }

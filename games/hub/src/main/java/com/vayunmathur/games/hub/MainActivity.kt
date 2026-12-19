@@ -22,7 +22,6 @@ import com.vayunmathur.games.hub.ui.screens.GamesListPage
 import com.vayunmathur.games.hub.ui.screens.HubLoadingScreen
 import com.vayunmathur.games.hub.ui.screens.PlayOnTvScreen
 import com.vayunmathur.games.hub.ui.screens.ProfilePage
-import com.vayunmathur.games.hub.ui.screens.SettingsScreen
 import com.vayunmathur.games.hub.ui.screens.YuuEditorPage
 import com.vayunmathur.games.hub.ui.screens.YuuPage
 import com.vayunmathur.games.hub.viewmodel.GameHubViewModel
@@ -72,8 +71,6 @@ sealed interface MainRoute : NavKey {
     @Serializable data class AchievementsForGame(val gameId: String) : MainRoute
     /** Activity feed route. */
     @Serializable data object Activity : MainRoute
-    /** Hub settings route. */
-    @Serializable data object Settings : MainRoute
     /** The phone-as-controller screen (hub hosts the SDK ControllerPad). */
     @Serializable data object PlayOnTv : MainRoute
     /** Route to create a new Yuu. */
@@ -205,12 +202,6 @@ private fun com.vayunmathur.library.util.EntryProviderScope<MainRoute>.detailEnt
                     viewModel = viewModel,
                     backStack = backStack,
                     onGameClick = { gid -> backStack.add(MainRoute.GameDetail(gid)) }
-                )
-            }
-            entry<MainRoute.Settings> {
-                SettingsScreen(
-                    viewModel = viewModel,
-                    backStack = backStack
                 )
             }
             entry<MainRoute.PlayOnTv> {

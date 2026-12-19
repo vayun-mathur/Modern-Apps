@@ -33,7 +33,6 @@ import com.vayunmathur.games.hub.data.entities.YuuFaceConfig
 import com.vayunmathur.games.hub.ui.screens.AchievementsScreen
 import com.vayunmathur.games.hub.ui.screens.ActivityFeedScreen
 import com.vayunmathur.games.hub.ui.screens.GameDetailScreen
-import com.vayunmathur.games.hub.ui.screens.SettingsScreen
 import com.vayunmathur.games.hub.ui.screens.YuuScreen
 import com.vayunmathur.games.hub.ui.yuu.YuuListActions
 import com.vayunmathur.games.hub.ui.yuu.YuuListUiState
@@ -169,26 +168,6 @@ class HubScreensPass3Test {
         rule.setContent { DynamicTheme { ActivityFeedScreen(vm) } }
         rule.onNodeWithText("Activity").assertIsDisplayed()
         rule.onAllNodesWithText("First Win")[0].assertIsDisplayed()
-    }
-
-    @Test
-    fun settingsClearCacheConfirmsAndClears() {
-        seedLibrary()
-        val stack = NavBackStack<MainRoute>(arrayOf(MainRoute.Dashboard, MainRoute.Settings))
-        rule.setContent { DynamicTheme { SettingsScreen(vm, stack) } }
-        rule.onNodeWithText("Settings").assertIsDisplayed()
-        rule.onNodeWithText("Clear cache").performClick()
-        // Confirm in the dialog (last Clear node).
-        val clears = rule.onAllNodesWithText("Clear").fetchSemanticsNodes()
-        assertTrue(clears.isNotEmpty())
-        rule.onAllNodesWithText("Clear")[clears.size - 1].performClick()
-        val deadline = System.currentTimeMillis() + 10_000
-        var cleared = false
-        while (System.currentTimeMillis() < deadline && !cleared) {
-            cleared = runBlocking { repo.games.getAllGames() }.none { it.gameId == "chess" }
-            if (!cleared) Thread.sleep(50)
-        }
-        assertTrue(cleared)
     }
 
     @Test

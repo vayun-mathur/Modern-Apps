@@ -12,7 +12,7 @@ import java.io.IOException
 
 /**
  * Validated IPC contract for every exported entry point in `:vpn`:
- * - [MainActivity] launch, App Info preferences, and `.conf`/`.mavpn` `ACTION_VIEW` intents
+ * - [MainActivity] launch and `.conf`/`.mavpn` `ACTION_VIEW` intents
  * - [VpnTunnelService] connect, disconnect, and Always-On restore commands
  *
  * All exported entry points consume only validated values produced here. Raw
@@ -36,9 +36,6 @@ object VpnIntentContract {
     sealed interface LaunchIntent {
         /** Open the normal Tunnels home destination. */
         data object OpenMain : LaunchIntent
-
-        /** Open directly to Settings (`ACTION_APPLICATION_PREFERENCES`). */
-        data object OpenSettings : LaunchIntent
 
         /** Import a validated `.conf` or `.mavpn` URI. */
         data class ImportConfig(
@@ -80,7 +77,6 @@ object VpnIntentContract {
     ): LaunchIntent {
         intent ?: return LaunchIntent.OpenMain
         return when (intent.action) {
-            Intent.ACTION_APPLICATION_PREFERENCES -> LaunchIntent.OpenSettings
             Intent.ACTION_VIEW -> {
                 val uri = intent.data
                     ?: return LaunchIntent.RejectedImport("Import failed: missing file")

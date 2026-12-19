@@ -91,5 +91,4 @@
     <string name="weather_blob_widget_description">Počasí v organickém bloku – velká teplota s ikonou, tmavě tyrkysové pozadí</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="clear">Smazat</string>
-    <string name="settings">Nastavení</string>
 </resources>

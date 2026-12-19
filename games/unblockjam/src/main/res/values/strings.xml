@@ -62,10 +62,10 @@
     <string name="game_completed">Completed</string>
     <!-- GameScreen buttons/dialog confirm: resets current puzzle to its start. Verb; restart puzzle, not app or device. -->
     <string name="restart">Restart</string>
-    <!-- SettingsScreen DailyReminderSettingsSection: daily puzzle reminder toggle label. Noun phrase; daily puzzle notice. -->
-    <string name="setting_daily_reminder">Daily puzzle reminder</string>
-    <!-- SettingsScreen: TopAppBar title for app preferences. Plural noun; settings = preferences. -->
-    <string name="settings">Settings</string>
+    <!-- DailyReminderDialog title and top-bar bell accessibility label: configuring the daily puzzle reminder. Noun phrase. -->
+    <string name="daily_reminder_title">Daily reminder</string>
+    <!-- DailyReminderDialog confirm button: closes the dialog after updating reminder preferences. Adjective. -->
+    <string name="done">Done</string>
     <!-- GameScreen GameActionButtons: button reversing the last block move. Verb; undo move, not cancel dialog. -->
     <string name="undo">Undo</string>
 </resources>

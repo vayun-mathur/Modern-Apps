@@ -18,7 +18,7 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.IconBookmark
 import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconSettings
+import com.vayunmathur.library.ui.IconLocationOn
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.news.R
@@ -26,7 +26,7 @@ import com.vayunmathur.news.domain.NewsCategory
 
 /**
  * Startup loading screen for `Route.Loading`: keeps the feed search bar,
- * Saved/Settings toolbar actions, and category filter chips visible inside
+ * Saved/Location toolbar actions, and category filter chips visible inside
  * [AppScaffold] with `isRefreshing = true` while leaving the feed body clean
  * (no empty-state text or skeleton boxes) until the initial Room cache lands.
  */
@@ -36,7 +36,7 @@ fun NewsLoadingScreen(
     localLocation: String? = null,
     onCategoryFilterChange: (NewsCategory?) -> Unit = {},
     onOpenSaved: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
+    onOpenLocalLocation: () -> Unit = {},
 ) {
     AppScaffold(
         title = "",
@@ -51,7 +51,7 @@ fun NewsLoadingScreen(
         refreshEnabled = false,
         actions = {
             IconButton(onClick = onOpenSaved) { IconBookmark() }
-            IconButton(onClick = onOpenSettings) { IconSettings() }
+            IconButton(onClick = onOpenLocalLocation) { IconLocationOn() }
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {

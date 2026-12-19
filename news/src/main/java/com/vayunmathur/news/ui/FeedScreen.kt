@@ -31,7 +31,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconLocationOn
 import com.vayunmathur.library.ui.IconNewspaper
 import com.vayunmathur.library.ui.IconSearch
-import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
@@ -59,7 +58,7 @@ fun FeedScreen(
     onOpenArticle: (String) -> Unit = {},
     onOpenSaved: () -> Unit,
     onOpenStory: (String) -> Unit = { onOpenArticle(it) },
-    onOpenSettings: () -> Unit = {},
+    onOpenLocalLocation: () -> Unit = {},
 ) {
     val stories by viewModel.stories.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
@@ -86,7 +85,7 @@ fun FeedScreen(
         onToggleBookmarkUrl = { url -> viewModel.toggleBookmarkByUrl(url) },
         onOpenSaved = onOpenSaved,
         onOpenStory = onOpenStory,
-        onOpenSettings = onOpenSettings,
+        onOpenLocalLocation = onOpenLocalLocation,
     )
 }
 
@@ -116,7 +115,7 @@ internal fun FeedContent(
     onToggleBookmarkUrl: ((String) -> Unit)? = null,
     onOpenSaved: () -> Unit,
     onOpenStory: (String) -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenLocalLocation: () -> Unit,
     chipListState: LazyListState = rememberLazyListState(),
 ) {
     val searching = searchQuery.isNotBlank()
@@ -136,7 +135,7 @@ internal fun FeedContent(
         onRefresh = onRefresh,
         actions = {
             IconButton(onClick = onOpenSaved) { IconBookmark() }
-            IconButton(onClick = onOpenSettings) { IconSettings() }
+            IconButton(onClick = onOpenLocalLocation) { IconLocationOn() }
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -230,8 +229,8 @@ internal fun FeedContent(
                     action =
                         if (needsLocation) {
                             {
-                                Button(onClick = onOpenSettings) {
-                                    Text(stringResource(R.string.feed_local_open_settings))
+                                Button(onClick = onOpenLocalLocation) {
+                                    Text(stringResource(R.string.feed_local_set_location))
                                 }
                             }
                         } else {

@@ -6,6 +6,5 @@
     <string name="pack_selector">Výběr balíčku</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Zrušit</string>
-    <string name="settings">Nastavení</string>
     <string name="undo">Vrátit zpět</string>
 </resources>

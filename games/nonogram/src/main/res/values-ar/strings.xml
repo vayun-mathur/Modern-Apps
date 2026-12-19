@@ -20,6 +20,5 @@
         </plurals>
     <string name="next_level">المستوى التالي</string>
     <string name="restart">إعادة البدء</string>
-    <string name="settings">الإعدادات</string>
     <string name="undo">تراجع</string>
 </resources>

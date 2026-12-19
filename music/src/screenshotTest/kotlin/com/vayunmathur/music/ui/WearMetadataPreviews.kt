@@ -27,7 +27,7 @@ private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"
  * Store listing images for the watch experience of `:music`, rendered from Compose previews instead of
  * from an instrumented test on a device. Every top-level route is captured at least
  * once: home, now-playing, albums, artists, playlists, track-list (album/artist/
- * playlist detail share this screen), queue, add-to-playlist, search, settings.
+ * playlist detail share this screen), queue, add-to-playlist, search.
  *
  * `./gradlew :music:metadata` renders these and copies the PNGs into
  * `metadata_data/photos/music/wear/` — the merged app's wear bucket — where the release build picks them up.
@@ -171,13 +171,6 @@ class WearMetadataPreviews {
                 onRoute = {},
             )
         }
-    }
-
-    @PreviewTest
-    @Preview(name = "10-settings-round", device = ROUND, group = "wear")
-    @Composable
-    fun Preview10SettingsRound() {
-        RoundPreview { WearSettingsContent(cachedPages = 4, pendingCount = 0) }
     }
 }
 

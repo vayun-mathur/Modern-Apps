@@ -15,6 +15,13 @@
     {"shot": "translate/1.png", "preview": "90-packs", "box": [84, 252, 500, 95], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-daily-challenge", "box": [148, 47, 387, 74], "img_size": [1079, 2339]}
   ],
+  "daily_reminder_title": [
+    {"shot": "translate/1.png", "preview": "90-packs", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-daily-reminder-dialog", "box": [63, 63, 400, 84], "img_size": [1079, 851]}
+  ],
+  "done": [
+    {"shot": "translate/3.png", "preview": "92-daily-reminder-dialog", "box": [898, 699, 85, 53], "img_size": [1079, 851]}
+  ],
   "exit": [
     {"shot": "phone/1.png", "preview": "1-board", "box": [892, 1206, 145, 142], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-level-solved", "box": [892, 1153, 145, 142], "img_size": [1079, 2339]},
@@ -54,13 +61,6 @@
   ],
   "restart_confirm_title": [
     {"shot": "translate/6.png", "preview": "95-restart-dialog", "box": [222, 985, 550, 84], "img_size": [1079, 2339]}
-  ],
-  "setting_daily_reminder": [
-    {"shot": "translate/3.png", "preview": "92-settings", "box": [84, 305, 425, 63], "img_size": [1079, 2339]}
-  ],
-  "settings": [
-    {"shot": "translate/1.png", "preview": "90-packs", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]}
   ],
   "undo": [
     {"shot": "phone/1.png", "preview": "1-board", "box": [357, 2208, 86, 53], "img_size": [1079, 2339]},

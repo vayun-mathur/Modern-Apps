@@ -8,7 +8,6 @@
     <string name="hard">صعب</string>
     <string name="medium">متوسط</string>
     <string name="new_game">لعبة جديدة</string>
-    <string name="settings">الإعدادات</string>
     <string name="time">الوقت</string>
     <string name="undo">تراجع</string>
 </resources>

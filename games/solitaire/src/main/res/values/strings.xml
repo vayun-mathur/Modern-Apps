@@ -57,12 +57,10 @@
     <!-- SpiderBoard: Top bar progress indicator for completed suits. {completed} = completed suits count string e.g. 2, always out of 8 -->
     <string name="completed_8">Completed: <xliff:g id="completed" example="2">%1$s</xliff:g>/8</string>
 
-    <!-- SettingsScreen: Label for the row choosing how suits are coloured on the card faces. Noun phrase -->
-    <string name="card_colors">Card Colours</string>
-    <!-- SettingsScreen: Card colour option, the traditional deck of red hearts/diamonds and black spades/clubs. Noun phrase -->
-    <string name="card_colors_two">Two colours (traditional)</string>
-    <!-- SettingsScreen: Card colour option, a colourblind-friendly deck giving each suit its own colour. Noun phrase -->
-    <string name="card_colors_four">Four colours (colourblind friendly)</string>
+    <!-- HomeScreen: Toggle title for the 4-color deck option (each suit gets its own color). Noun phrase -->
+    <string name="four_color_deck">4-color deck</string>
+    <!-- HomeScreen: Toggle description explaining the 4-color deck option. Imperative sentence -->
+    <string name="four_color_deck_description">Use a distinct color for each suit</string>
 
     <!-- DraggableCard: TalkBack description of a face-up card: rank name, suit name. -->
     <!-- STRING CATEGORY: accessibility -->
@@ -201,8 +199,6 @@
     <string name="medium">Medium</string>
     <!-- GameConfigDialog / HomeScreen / WinOverlay: button starting a fresh deal. Noun phrase -->
     <string name="new_game">New Game</string>
-    <!-- SettingsScreen title: app preferences screen. Noun, plural -->
-    <string name="settings">Settings</string>
     <!-- WinOverlay / GameBoardScreen: label before elapsed game duration, not clock time. Noun -->
     <string name="time">Time</string>
     <!-- GameActionBar: button reversing the last move, not cancel. Verb -->

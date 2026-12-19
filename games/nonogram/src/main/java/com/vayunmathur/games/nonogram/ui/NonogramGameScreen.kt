@@ -46,6 +46,8 @@ import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconNotifications
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.SegmentedButton
@@ -132,7 +134,7 @@ private fun LiveHeartsRow(remaining: Int) {
 fun NonogramGameScreen(
     state: NonogramUiState,
     actions: NonogramGameActions,
-    onOpenSettings: () -> Unit,
+    onOpenReminders: () -> Unit,
     onOpenGameCenter: () -> Unit,
 ) {
     val daily = state.mode == GameMode.DAILY
@@ -162,9 +164,11 @@ fun NonogramGameScreen(
         },
         alignment = AppBarAlignment.Center,
         actions = {
+            IconButton(onClick = onOpenReminders) {
+                IconNotifications(contentDescription = stringResource(R.string.daily_reminder_title))
+            }
             GameTopBarActions(
                 onOpenGameCenter = onOpenGameCenter,
-                onOpenSettings = onOpenSettings,
             )
         },
         isRefreshing = isLoading,

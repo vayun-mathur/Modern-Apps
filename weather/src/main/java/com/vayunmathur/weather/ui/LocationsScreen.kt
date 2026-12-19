@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,7 +38,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconDragHandle
 import com.vayunmathur.library.ui.IconSearch
-import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
@@ -76,7 +76,7 @@ fun LocationsScreen(
     onClose: () -> Unit = {},
     onSearchLocation: () -> Unit = {},
     onUseDeviceLocation: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
+    topBarActions: @Composable RowScope.() -> Unit = {},
     showCloseButton: Boolean = true,
     initialDeleteLocationId: Long? = null,
 ) {
@@ -143,11 +143,7 @@ fun LocationsScreen(
                         }
                     }
                 },
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        IconSettings(tint = MaterialTheme.colorScheme.onSurface)
-                    }
-                },
+                actions = topBarActions,
             )
         },
         bottomBar = {

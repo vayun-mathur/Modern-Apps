@@ -65,7 +65,6 @@ fun HomePage(
         // as Route.Loading rather than falling through to EmptyHome.
         WeatherLoadingScreen(
             onSearchLocation = { backStack.add(Route.SearchLocation) },
-            onOpenSettings = { backStack.add(Route.Settings) },
         )
         return
     }

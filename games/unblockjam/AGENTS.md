@@ -45,6 +45,8 @@ _Install: ./install <device> games/unblockjam (release by default)._
 - com/vayunmathur/games/unblockjam/ui/components/BlockAccessibility.kt
 - com/vayunmathur/games/unblockjam/ui/components/PackCard.kt
 - com/vayunmathur/games/unblockjam/ui/components/LevelTile.kt
+- com/vayunmathur/games/unblockjam/ui/dialogs/DailyReminderDialog.kt
+- com/vayunmathur/games/unblockjam/ui/dialogs/DailyReminderDialogPage.kt
 
 ## Verify (this module only)
 ```

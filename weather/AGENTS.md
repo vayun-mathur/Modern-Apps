@@ -60,7 +60,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### Root — entry + navigation
 - com/vayunmathur/weather/MainActivity.kt
 - com/vayunmathur/weather/Navigation.kt
-- com/vayunmathur/weather/Route.kt (`Loading` / `Home` / `SearchLocation` / `Settings` / `WeatherMap`)
+- com/vayunmathur/weather/Route.kt (`Loading` / `Home` / `SearchLocation` / `WeatherMap`)
 ### data/ — cache + repository + refresh
 - com/vayunmathur/weather/data/WeatherDatabase.kt
 - com/vayunmathur/weather/data/WeatherRepository.kt
@@ -69,7 +69,6 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/weather/data/WeatherCacheStore.kt
 - com/vayunmathur/weather/data/WeatherRefreshWorker.kt
 - com/vayunmathur/weather/data/SavedLocation.kt
-- com/vayunmathur/weather/data/WeatherPrefs.kt — the app's only preferences owner (`weather` DataStore, `SettingsDataStore`): background-refresh setting + backup format for the settings page
 ### domain/ + domain/map/ — pure formatting + map metadata (no Android)
 - com/vayunmathur/weather/domain/HomeLayout.kt — pure home width breakpoints (600/840dp): compact = modal drawer + single column, medium = full-width two-column forecast, expanded = bounded 280–360dp locations panel + two-column forecast; the home screen sizes itself from its available width, not the activity window; in expanded the panel is permanent, so the forecast's search bar renders without a drawer toggle and the locations panel omits its close button
 - com/vayunmathur/weather/domain/WmoCode.kt
@@ -105,7 +104,6 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/weather/intents/GetForecastIntent.kt — validated `WeatherForecastQuery` contract: named place resolves saved places first, then the catalogue (or an explicit coordinate pair); returns at most 5 days + 12 hourly summary entries, never raw series
 ### ui/ + ui/components/ + blocks/ — home, map, locations, metric blocks
 - com/vayunmathur/weather/ui/WeatherLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (responsive drawer/side-panel chrome, floating search bar, scaffold refresh indicator, clean empty body)
-- com/vayunmathur/weather/ui/SettingsPage.kt — settings (library `SettingsPage` DSL only) + stateless `SettingsContent` for previews
 - com/vayunmathur/weather/ui/HomePage.kt
 - com/vayunmathur/weather/ui/ForecastColumn.kt
 - com/vayunmathur/weather/ui/DeviceLocation.kt

@@ -17,7 +17,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDashboard
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconHistory
-import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.SwipeRouteHost
 import com.vayunmathur.library.ui.TabbedPagerScaffold
@@ -40,11 +39,10 @@ internal fun vpnTabs(loggingRoute: Route = Route.LoggingTopApps): List<RouteTab<
     listOf(
         RouteTab(Route.Tunnels, "Tunnels") { IconDashboard() },
         RouteTab(loggingRoute, "Logging") { IconHistory() },
-        RouteTab(Route.Settings, "Settings") { IconSettings() },
     )
 
 /**
- * The three top-level tabs as sibling routes. The route-backed
+ * The two top-level tabs as sibling routes. The route-backed
  * [TabbedPagerScaffold] owns the bottom tab bar / rail chrome — rendered
  * outside the navigation host, so it stays still while content
  * transitions — and switches tabs with `backStack.reset`, so each tab
@@ -132,7 +130,6 @@ fun VpnTabs(
                 entry<Route.Logging>(metadata = SiblingPage()) {
                     LoggingRedirectPage(backStack, vm, it.tab)
                 }
-                entry<Route.Settings>(metadata = SiblingPage()) { SettingsPage(backStack) }
                 entry<Route.Detail>(metadata = ListDetailPage() + MorphPage()) {
                     ConfigDetailPage(backStack, vm, it.id)
                 }

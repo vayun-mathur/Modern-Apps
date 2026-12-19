@@ -3,12 +3,10 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="all">Alla</string>
     <string name="cancel">Avbryt</string>
-    <string name="clear">Rensa</string>
     <string name="delete">Ta bort</string>
     <string name="name">Namn</string>
     <string name="none">Ingen</string>
     <string name="play">Spela</string>
     <string name="save">Spara</string>
     <string name="search">Sök</string>
-    <string name="settings">Inställningar</string>
 </resources>

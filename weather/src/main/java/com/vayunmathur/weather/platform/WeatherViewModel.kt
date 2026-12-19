@@ -12,7 +12,6 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.data.SavedLocation
 import com.vayunmathur.weather.data.WeatherCache
-import com.vayunmathur.weather.data.WeatherPrefs
 import com.vayunmathur.weather.data.WeatherRefreshWorker
 import com.vayunmathur.weather.data.WeatherRepository
 import com.vayunmathur.weather.data.weatherJson
@@ -30,10 +29,8 @@ import com.vayunmathur.weather.widget.WeatherGlanceWidget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -63,18 +60,6 @@ class WeatherViewModel(
     },
 ) : AndroidViewModel(application),
     WeatherActions {
-    /** The app's only preferences owner; the settings page binds through it. */
-    val prefs: WeatherPrefs = WeatherPrefs(application)
-
-    /** Background hourly refresh setting; true until the user turns it off. */
-    val backgroundRefresh: StateFlow<Boolean> =
-        prefs.backgroundRefresh
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
-
-    fun setBackgroundRefresh(enabled: Boolean) {
-        viewModelScope.launch { prefs.setBackgroundRefresh(enabled) }
-    }
-
     private val locationsFlow = repository.locations
     private val _savedLocations = MutableStateFlow<List<SavedLocation>?>(null)
     val savedLocations: StateFlow<List<SavedLocation>?> = _savedLocations.asStateFlow()
@@ -147,16 +132,8 @@ class WeatherViewModel(
                 }
             }
         }
-        // The hourly worker follows the background-refresh setting: schedule
-        // while it is on, cancel while it is off (the default is on).
         viewModelScope.launch(Dispatchers.IO) {
-            prefs.backgroundRefresh.collect { enabled ->
-                if (enabled) {
-                    WeatherRefreshWorker.scheduleHourlyRefresh(application)
-                } else {
-                    WeatherRefreshWorker.cancelHourlyRefresh(application)
-                }
-            }
+            WeatherRefreshWorker.scheduleHourlyRefresh(application)
         }
         viewModelScope.launch(Dispatchers.IO) {
             WearWeatherSync.get(application).start()

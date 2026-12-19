@@ -53,10 +53,6 @@ class AuditHardeningTest {
             VpnIntentContract.LaunchIntent.OpenMain,
             VpnIntentContract.parseLaunchIntent(app, null),
         )
-        assertEquals(
-            VpnIntentContract.LaunchIntent.OpenSettings,
-            VpnIntentContract.parseLaunchIntent(app, Intent(Intent.ACTION_APPLICATION_PREFERENCES)),
-        )
 
         val externalDir = createTempDirectory("vpn-contract-ext").toFile()
         try {

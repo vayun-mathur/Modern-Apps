@@ -26,11 +26,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.solitaire.R
 import com.vayunmathur.games.solitaire.Route
+import com.vayunmathur.games.solitaire.data.CardColorScheme
 import com.vayunmathur.games.solitaire.data.GameConfig
 import com.vayunmathur.games.solitaire.data.GameMode
 import com.vayunmathur.games.solitaire.data.GameStats
 import com.vayunmathur.games.solitaire.platform.SolitaireViewModel
 import com.vayunmathur.games.solitaire.platform.hasActiveGame
+import com.vayunmathur.games.solitaire.platform.setCardColorScheme
 import com.vayunmathur.games.solitaire.ui.dialogs.GameConfigDialog
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
@@ -41,6 +43,7 @@ import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.game.GameTopBarActions
@@ -70,13 +73,15 @@ fun HomeScreen(
     }
     val uiState by viewModel.uiState.collectAsState()
     val persistedMode by viewModel.resumableMode.collectAsState()
+    val cardColorScheme by viewModel.cardColorScheme.collectAsState()
     val continueMode =
         (if (viewModel.hasActiveGame()) uiState.gameMode else null) ?: persistedMode
     HomeScreenContent(
         continueMode = continueMode,
+        cardColorScheme = cardColorScheme,
         statsForMode = { mode -> viewModel.getStats(mode) },
+        onCardColorSchemeChange = { viewModel.setCardColorScheme(it) },
         onOpenGameCenter = { backStack.add(Route.GameCenter) },
-        onOpenSettings = { backStack.add(Route.Settings) },
         onContinue = { mode -> backStack.add(Route.Game(mode)) },
         onNewGame = { showGamePicker = true },
     )
@@ -107,9 +112,10 @@ fun HomeScreen(
 @Composable
 internal fun HomeScreenContent(
     continueMode: GameMode?,
+    cardColorScheme: CardColorScheme = CardColorScheme.TWO_COLOUR,
     statsForMode: (GameMode) -> GameStats,
+    onCardColorSchemeChange: (CardColorScheme) -> Unit = {},
     onOpenGameCenter: () -> Unit,
-    onOpenSettings: () -> Unit,
     onContinue: (GameMode) -> Unit,
     onNewGame: () -> Unit,
 ) {
@@ -120,7 +126,6 @@ internal fun HomeScreenContent(
         actions = {
             GameTopBarActions(
                 onOpenGameCenter = onOpenGameCenter,
-                onOpenSettings = onOpenSettings,
             )
         },
     ) { paddingValues ->
@@ -141,6 +146,17 @@ internal fun HomeScreenContent(
                     sideBySide = mediumWidth,
                     onContinue = onContinue,
                     onNewGame = onNewGame,
+                )
+                SettingsSwitchRow(
+                    title = stringResource(R.string.four_color_deck),
+                    supportingText = stringResource(R.string.four_color_deck_description),
+                    checked = cardColorScheme == CardColorScheme.FOUR_COLOUR,
+                    onCheckedChange = { enabled ->
+                        onCardColorSchemeChange(
+                            if (enabled) CardColorScheme.FOUR_COLOUR else CardColorScheme.TWO_COLOUR,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 val columns = if (expandedWidth) GameMode.entries.size else 2
                 GameMode.entries.chunked(columns).forEach { rowModes ->

@@ -13,6 +13,5 @@
         </plurals>
     <string name="next_level">Järgmine tase</string>
     <string name="restart">Alusta uuesti</string>
-    <string name="settings">Seadistused</string>
     <string name="undo">Võta tegevus tagasi</string>
 </resources>

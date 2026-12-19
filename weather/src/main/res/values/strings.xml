@@ -18,7 +18,7 @@
     <string name="current_location">Current location</string>
     <!-- LocationsScreen header and MainSearchBar action. Plural noun: saved places list. -->
     <string name="locations">Locations</string>
-    <!-- LocationsScreen/SettingsPage row opening system regional units. Noun: measurement units, not settings in general. -->
+    <!-- LocationsScreen button opening system regional units. Noun: measurement units, not settings in general. -->
     <string name="set_units">Units</string>
     <!-- LocationsScreen/Search dialog title and button opening place search. Verb phrase: search for a place. -->
     <string name="search_location">Search location</string>
@@ -198,18 +198,6 @@
     <!-- Widget picker description for blob widget. Compact widget showing temperature and condition. -->
     <!-- STRING SCREENSHOT EXCEPTION: AppWidget provider XML description shown by OS launcher widget picker, not Compose UI -->
     <string name="weather_blob_widget_description">Compact temperature and condition</string>
-    <!-- SettingsPage refresh section heading. Noun: data refresh section, not a refresh button. -->
-    <string name="settings_refresh">Refresh</string>
-    <!-- SettingsPage toggle title. Noun phrase: automatic refresh in background. -->
-    <string name="settings_background_refresh">Background refresh</string>
-    <!-- SettingsPage toggle description. Saved places refresh hourly in background. -->
-    <string name="settings_background_refresh_description">Refresh saved locations hourly</string>
-    <!-- SettingsPage display section heading. Noun: display/appearance section. -->
-    <string name="settings_display">Display</string>
-    <!-- SettingsPage units row title. Noun phrase: currently selected measurement units. -->
-    <string name="settings_current_units">Current units</string>
-    <!-- SettingsPage units row description. Device regional settings determine units. -->
-    <string name="settings_units_description">Device regional settings</string>
     <!-- WindBlock screen-reader wind direction. {direction}=compass point; wind blowing from that direction. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="wind_from">Wind from <xliff:g id="direction" example="NW">%1$s</xliff:g></string>
@@ -236,7 +224,7 @@
     <string name="map_time_slider">Forecast time</string>
     <!-- SearchLocationPage error when search fails. Message: place search could not complete. -->
     <string name="error_search_locations">Could not search locations</string>
-    <!-- SearchLocationPage/SettingsPage error opening system settings. Message: settings could not open. -->
+    <!-- SearchLocationPage error opening system settings. Message: settings could not open. -->
     <string name="error_open_settings">Could not open settings</string>
     <!-- WmoCode/CloudCoverBlock weather condition. Clear sky: cloudless, NOT erase/delete/empty. -->
     <string name="clear">Clear</string>
@@ -250,8 +238,6 @@
     <string name="retry">Retry</string>
     <!-- SearchLocationContent query field placeholder. Verb/noun hint: type to search places. -->
     <string name="search">Search</string>
-    <!-- SettingsPage screen title. Plural noun: app settings screen, not a single setting. -->
-    <string name="settings">Settings</string>
     <!-- WeatherMapPage fallback slider heading when no forecast time. Noun: forecast time label, not clock hour alone. -->
     <string name="time">Time</string>
     <!-- DailyCard/Car day label for current day. Noun/adverb: today, the current calendar day. -->
