@@ -245,4 +245,18 @@ class TvTranslatePreviews {
             }
         }
     }
+
+    @PreviewTest
+    @Preview(name = "100-connected", device = TV_TRANSLATE, group = "translate")
+    @Composable
+    fun Preview100Connected() {
+        PreviewStringCapture {
+            CastTvTheme {
+                ReceiverContent(
+                    route = Route.Connected(senderName = "Pixel 9"),
+                    state = translateState,
+                )
+            }
+        }
+    }
 }

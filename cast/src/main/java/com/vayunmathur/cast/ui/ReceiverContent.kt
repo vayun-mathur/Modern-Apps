@@ -116,7 +116,7 @@ private fun StartingScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun ConnectedScreen(senderName: String, modifier: Modifier = Modifier) {
     TvEmptyState(
-        title = stringResource(R.string.tv_paired, senderName),
+        title = stringResource(R.string.cast_connected_to, senderName),
         icon = { IconCastConnected() },
         modifier = modifier
             .fillMaxSize()

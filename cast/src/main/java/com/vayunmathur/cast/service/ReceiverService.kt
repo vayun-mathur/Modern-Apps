@@ -178,7 +178,7 @@ class ReceiverService : Service() {
 
     private fun statusText(phase: ReceiverPhase): String = when (phase) {
         is ReceiverPhase.Pairing -> getString(R.string.tv_notification_text_pairing)
-        is ReceiverPhase.Connected -> getString(R.string.tv_paired, phase.senderName)
+        is ReceiverPhase.Connected -> getString(R.string.cast_connected_to, phase.senderName)
         is ReceiverPhase.Mirroring ->
             getString(R.string.tv_mirroring, phase.sourceName)
         else -> getString(R.string.tv_ready_title)

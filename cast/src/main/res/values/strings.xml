@@ -173,8 +173,6 @@
     </plurals>
     <!-- PairingScreen notice after the code rotates on failed attempts; new code = fresh pairing code to type on the phone. -->
     <string name="tv_pair_new_code">New code — try again</string>
-    <!-- ConnectedScreen title and notification text after pairing succeeds; {device_name} = sender phone name, connected = paired cast session. -->
-    <string name="tv_paired">Connected to <xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g></string>
     <!-- ReceiverService notification text during screen mirroring; {device_name} = source phone name, receiving = showing its mirrored screen. -->
     <!-- STRING SCREENSHOT EXCEPTION: ReceiverService foreground notification text during mirroring, never rendered in Compose UI -->
     <string name="tv_mirroring">Receiving from <xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g></string>
