@@ -23,6 +23,7 @@ import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.installer.InstallCoordinator
 import com.vayunmathur.appstore.data.installer.InstallEvents
 import com.vayunmathur.appstore.data.installer.InstallStage
+import com.vayunmathur.appstore.data.highestPriorityOwners
 import com.vayunmathur.appstore.data.partitionUpdates
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.ApkCertificates
@@ -195,8 +196,9 @@ class TvStoreViewModel(
             playUpdatesFlow,
             accrescentUpdatesFlow,
             catalog.packageIndex,
-        ) { catalogUpdates, playUpdates, accrescentUpdates, index ->
-            Pair(Triple(catalogUpdates, playUpdates, accrescentUpdates), index)
+            accrescentPackagesFlow,
+        ) { catalogUpdates, playUpdates, accrescentUpdates, index, accIds ->
+            Triple(Triple(catalogUpdates, playUpdates, accrescentUpdates), index, accIds)
         },
         combine(installedRepo.apps, installedRepo.icons, installer.stages) { installed, icons, stages ->
             Triple(installed, icons, stages)
@@ -205,21 +207,17 @@ class TvStoreViewModel(
             Triple(checking, checkedAt, message)
         },
         enabledSourcesFlow,
-    ) { (rawUpdates, index), installedTriple, statusTriple, enabled ->
+    ) { (rawUpdates, index, accIds), installedTriple, statusTriple, enabled ->
         val (catalogUpdates, playUpdates, accrescentUpdates) = rawUpdates
         val (installed, icons, stages) = installedTriple
         val (checking, checkedAt, message) = statusTriple
-        val offlineOwned = index.filterValues { row ->
-            runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
-        }.keys
-        val pending = catalogUpdates +
-            playUpdates.filterNot { it.packageName in offlineOwned } +
-            accrescentUpdates
+        val owners = highestPriorityOwners(index, accIds, enabled)
         val partitioned = partitionUpdates(
-            pending = pending,
+            pending = catalogUpdates + accrescentUpdates + playUpdates,
             installed = installed.associateBy { it.packageName },
             enabled = enabled,
             ownPackage = context.packageName,
+            knownOwners = owners,
         )
         TvUpdatesUiState(
             updates = partitioned.eligible,

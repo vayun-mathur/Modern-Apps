@@ -28,6 +28,7 @@ import com.vayunmathur.appstore.data.SyncStep
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.UpdateCheckWorker
 import com.vayunmathur.appstore.data.WatchFaces
+import com.vayunmathur.appstore.data.highestPriorityOwners
 import com.vayunmathur.appstore.data.partitionUpdates
 import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.installer.InstallCoordinator
@@ -230,25 +231,17 @@ class AppStoreViewModel(
         ) { catalogUpdates, playUpdates, accrescentUpdates ->
             Triple(catalogUpdates, playUpdates, accrescentUpdates)
         },
-        catalog.packageIndex,
+        combine(catalog.packageIndex, accrescentPackagesFlow) { index, accIds -> index to accIds },
         installedRepo.apps,
         enabledSources,
-    ) { (catalogUpdates, playUpdates, accrescentUpdates), index, installed, enabled ->
-        // Any package owned by an enabled offline catalogue (Modern Apps, Proprietary,
-        // F-Droid, Izzy, Watch Faces) takes precedence over Play even when Play's
-        // in-memory update snapshot still holds an entry from before a sync completed
-        // or when the mirror is momentarily behind Play's newest build.
-        val offlineOwned = index.filterValues { row ->
-            runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
-        }.keys
-        val pending = catalogUpdates +
-            playUpdates.filterNot { it.packageName in offlineOwned } +
-            accrescentUpdates
+    ) { (catalogUpdates, playUpdates, accrescentUpdates), (index, accIds), installed, enabled ->
+        val owners = highestPriorityOwners(index, accIds, enabled)
         partitionUpdates(
-            pending = pending,
+            pending = catalogUpdates + accrescentUpdates + playUpdates,
             installed = installed.associateBy { it.packageName },
             enabled = enabled,
             ownPackage = context.packageName,
+            knownOwners = owners,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, PartitionedUpdates())
 

@@ -153,10 +153,29 @@ internal fun TvStoreViewModel.checkForUpdatesImpl() {
             // empty until Room emits, so a cold-start check reading .value sees no
             // packages and asks Play about every installed app.
             val index = catalog.indexSnapshot()
+            val offlineOwned = index.filterValues { row ->
+                runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
+            }.keys
             val installed = installedRepo.updatable.value
+
+            val accrescentOwned: Set<String>
+            if (AppSource.ACCRESCENT in enabled) {
+                accrescent.refreshRepoData()
+                val accrescentIds = accrescent.appIds()
+                if (accrescentIds.isNotEmpty()) accrescentPackagesFlow.value = accrescentIds
+                accrescentOwned = accrescentPackagesFlow.value
+                accrescentUpdatesFlow.value = installed
+                    .filter { it.packageName in accrescentOwned && it.packageName !in offlineOwned }
+                    .mapNotNull { inst -> accrescentUpdate(inst.packageName, inst.versionCode) }
+            } else {
+                accrescentOwned = emptySet()
+                accrescentUpdatesFlow.value = emptyList()
+                accrescentPackagesFlow.value = emptySet()
+            }
+
             if (AppSource.PLAYSTORE in enabled) {
                 val playCandidates = installed
-                    .filter { it.packageName !in index }
+                    .filter { it.packageName !in offlineOwned && it.packageName !in accrescentOwned }
                     .map { it.packageName }
                 // Fail soft: a refused/failed lookup (null) keeps the previous Play
                 // rows rather than wiping valid updates. Only an answered lookup
@@ -175,18 +194,6 @@ internal fun TvStoreViewModel.checkForUpdatesImpl() {
                 // A check with Play off must not leave a stale snapshot behind (#845).
                 playUpdatesFlow.value = emptyList()
                 playInstalledPackagesFlow.value = emptySet()
-            }
-
-            if (AppSource.ACCRESCENT in enabled) {
-                accrescent.refreshRepoData()
-                val accrescentIds = accrescent.appIds()
-                if (accrescentIds.isNotEmpty()) accrescentPackagesFlow.value = accrescentIds
-                accrescentUpdatesFlow.value = installed
-                    .filter { it.packageName in accrescentIds }
-                    .mapNotNull { inst -> accrescentUpdate(inst.packageName, inst.versionCode) }
-            } else {
-                accrescentUpdatesFlow.value = emptyList()
-                accrescentPackagesFlow.value = emptySet()
             }
 
             lastUpdateCheckFlow.value = System.currentTimeMillis()

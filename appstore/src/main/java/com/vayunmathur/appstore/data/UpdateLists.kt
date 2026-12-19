@@ -1,14 +1,14 @@
 package com.vayunmathur.appstore.data
+
 import com.vayunmathur.appstore.platform.merge
 
 /**
  * One update check's candidates, split by what "Update all" may touch (#885).
  *
- * The merge itself is unchanged (source precedence, device re-check); only the
- * tail partitions. [eligible] is what a bulk run attempts. [foreign] is newer
- * versions of packages another store (or adb) installed — a bulk run skips
- * these rather than spending a system confirmation dialog (or a doomed
- * failure) on each one, but an explicit tap still installs them.
+ * The merge enforces strict [AppSource.PRIORITY] ownership: if a package exists
+ * in any enabled higher-priority source (e.g. F-Droid or Accrescent), a
+ * lower-priority source (e.g. Play Store) never offers an update for it even
+ * when the lower-priority source publishes a newer version first.
  */
 data class PartitionedUpdates(
     val eligible: List<UnifiedApp> = emptyList(),
@@ -23,26 +23,60 @@ data class PartitionedUpdates(
 }
 
 /**
- * Merge raw per-source candidates the way the screens always have, then
- * partition for bulk updates. Pure Kotlin (no Android) so it unit-tests
- * without Robolectric.
+ * Compute each known package's highest-priority enabled [AppSource] across the
+ * offline Room catalogue (`MODERN_APPS`, `PROPRIETARY`, `WATCH_FACES`, `FDROID`,
+ * `IZZY`) and Accrescent's allowlist.
+ *
+ * Used by phone, TV, and background update checks so lower-priority sources
+ * never offer updates for a package that an enabled higher-priority source
+ * already lists.
+ */
+fun highestPriorityOwners(
+    offlineIndex: Map<String, PackageIndexRow>,
+    accrescentPackages: Set<String>,
+    enabled: Set<AppSource>,
+): Map<String, AppSource> {
+    val owners = HashMap<String, AppSource>(offlineIndex.size + accrescentPackages.size)
+    if (AppSource.ACCRESCENT in enabled) {
+        for (pkg in accrescentPackages) {
+            owners[pkg] = AppSource.ACCRESCENT
+        }
+    }
+    for ((pkg, row) in offlineIndex) {
+        val src = runCatching { AppSource.valueOf(row.source) }.getOrNull() ?: continue
+        if (src !in enabled) continue
+        val current = owners[pkg]
+        if (current == null || src.priority < current.priority) {
+            owners[pkg] = src
+        }
+    }
+    return owners
+}
+
+/**
+ * Merge raw per-source candidates strictly according to [AppSource.PRIORITY]
+ * ownership, then partition for bulk updates. Pure Kotlin (no Android) so it
+ * unit-tests without Robolectric.
  */
 fun partitionUpdates(
     pending: List<UnifiedApp>,
     installed: Map<String, InstalledInfo>,
     enabled: Set<AppSource>,
     ownPackage: String,
+    knownOwners: Map<String, AppSource> = emptyMap(),
 ): PartitionedUpdates {
     val fresh = pending
         // A disabled source contributes nothing, even if its in-memory snapshot
         // has not been cleared yet (issue #845).
         .filter { it.source in enabled }
-        // Re-check against what is on the device rather than trusting the
-        // lists: the Play half is a snapshot from the last network check. This
-        // runs BEFORE the per-package dedupe: a preferred source's snapshot row
-        // that the device has since caught up with (or passed) must not shadow
-        // another source's row that is still genuinely newer — deduping first
-        // would keep the stale row, drop it here, and lose the real update.
+        // Strict source-priority ownership: if a higher-priority enabled source
+        // lists this package at any version (even equal to installed), never
+        // offer an update from a lower-priority source.
+        .filter { app ->
+            val owner = knownOwners[app.packageName]
+            owner == null || owner !in enabled || app.source.priority <= owner.priority
+        }
+        // Re-check against what is on the device rather than trusting snapshots.
         .filter { app ->
             val installedVersion = installed[app.packageName]?.versionCode ?: return@filter false
             app.versionCode > installedVersion

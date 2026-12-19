@@ -140,24 +140,28 @@ class UpdateCheckWorker(
         enabled: Set<AppSource>,
     ): List<UnifiedApp> {
         val installed = env.installedRepo.updatable.value
+        val index = env.catalog.indexSnapshot()
+        val offlineOwned = index.filterValues { row ->
+            runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
+        }.keys
         val fromCatalog = env.catalog.updatesFor(installed)
-        val fromPlay = playUpdates(env, enabled, installed)
-        val fromAccrescent = accrescentUpdates(env, enabled, installed)
+        val (accrescentOwned, fromAccrescent) = accrescentUpdates(env, enabled, installed, offlineOwned)
+        val fromPlay = playUpdates(env, enabled, installed, offlineOwned + accrescentOwned)
+        val owners = highestPriorityOwners(index, accrescentOwned, enabled)
 
         // The surviving row's source decides which download-and-verify path the update takes,
-        // so it has to be the same precedence the rest of the store uses.
-        //
-        // The TV-compat filter is the single choke for every update stream: the offline
-        // catalogue and Play already filter at read time, but defence in depth keeps one
-        // place where a missed hook cannot re-offer an incompatible update every 12h.
-        // Accrescent needs no per-app filtering — its server already decides per-device —
-        // and passes through untouched.
+        // so it strictly obeys AppSource.PRIORITY ownership (a lower-priority source never
+        // offers an update for a package listed by any enabled higher-priority source).
         val isTv = com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider(
             context.applicationContext
         ).isTv()
         return com.vayunmathur.appstore.data.AppProvider.filterTvCompatible(
             isTv,
-            (fromCatalog + fromPlay + fromAccrescent)
+            (fromCatalog + fromAccrescent + fromPlay)
+                .filter { app ->
+                    val owner = owners[app.packageName]
+                    owner == null || app.source.priority <= owner.priority
+                }
                 .sortedBy { it.source.priority }
                 .distinctBy { it.packageName },
         )
@@ -167,15 +171,12 @@ class UpdateCheckWorker(
         env: CheckEnv,
         enabled: Set<AppSource>,
         installed: List<InstalledInfo>,
+        higherPriorityOwned: Set<String>,
     ): List<UnifiedApp> {
-        // Only Play can answer for packages the offline catalogues have never heard of.
+        // Only Play can answer for packages no higher-priority enabled source lists.
         if (AppSource.PLAYSTORE !in enabled) return emptyList()
-        // Direct DB read, not packageIndex.value: the worker's flow has no collector yet
-        // on a cold start, so .value would be empty and Play would be asked about every
-        // installed app — including ones the offline catalogue lists.
-        val index = env.catalog.indexSnapshot()
         val unknown = installed
-            .filter { it.packageName !in index }
+            .filter { it.packageName !in higherPriorityOwned }
             .map { it.packageName }
         // Null (lookup failed) reads as no Play contribution here rather than wiping:
         // the worker diffs the merged set against the last notification, so a failed
@@ -191,15 +192,15 @@ class UpdateCheckWorker(
         env: CheckEnv,
         enabled: Set<AppSource>,
         installed: List<InstalledInfo>,
-    ): List<UnifiedApp> {
+        offlineOwned: Set<String>,
+    ): Pair<Set<String>, List<UnifiedApp>> {
         // Accrescent: refresh its signed allowlist, then ask its API for a newer build of each
-        // installed package it vouches for. Auto-install still routes through InstallCoordinator,
-        // which re-verifies signer + min-version before committing.
-        if (AppSource.ACCRESCENT !in enabled) return emptyList()
+        // installed package it vouches for that is not owned by a higher-priority offline source.
+        if (AppSource.ACCRESCENT !in enabled) return emptySet<String>() to emptyList()
         env.accrescent.refreshRepoData()
         val accrescentIds = env.accrescent.appIds()
-        return installed
-            .filter { it.packageName in accrescentIds }
+        val updates = installed
+            .filter { it.packageName in accrescentIds && it.packageName !in offlineOwned }
             .mapNotNull { inst ->
                 val update = try {
                     env.accrescent.updateInfo(inst.packageName, inst.versionCode)
@@ -215,6 +216,7 @@ class UpdateCheckWorker(
                 )
                 details.copy(versionCode = update.versionCode, versionName = update.versionName)
             }
+        return accrescentIds to updates
     }
 
     private suspend fun reportUpdates(env: CheckEnv, updates: List<UnifiedApp>) {

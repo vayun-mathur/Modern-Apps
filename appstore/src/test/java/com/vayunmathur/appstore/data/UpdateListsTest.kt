@@ -136,4 +136,59 @@ class UpdateListsTest {
         )
         assertEquals(listOf("a"), result.eligible.map { it.packageName })
     }
+
+    @Test
+    fun `higher priority owner blocks lower priority updates even when ahead`() {
+        val owners = highestPriorityOwners(
+            offlineIndex = mapOf(
+                "fdroid.app" to PackageIndexRow("fdroid.app", AppSource.FDROID.name, 10L),
+                "ma.app" to PackageIndexRow("ma.app", AppSource.MODERN_APPS.name, 10L),
+            ),
+            accrescentPackages = setOf("fdroid.app", "acc.app"),
+            enabled = enabled,
+        )
+        assertEquals(AppSource.FDROID, owners["fdroid.app"])
+        assertEquals(AppSource.ACCRESCENT, owners["acc.app"])
+        assertEquals(AppSource.MODERN_APPS, owners["ma.app"])
+
+        val result = partitionUpdates(
+            pending = listOf(
+                app("fdroid.app", AppSource.PLAYSTORE, versionCode = 11L),
+                app("fdroid.app", AppSource.ACCRESCENT, versionCode = 11L),
+                app("acc.app", AppSource.PLAYSTORE, versionCode = 11L),
+                app("ma.app", AppSource.FDROID, versionCode = 11L),
+                app("play.only", AppSource.PLAYSTORE, versionCode = 11L),
+            ),
+            installed = mapOf(
+                "fdroid.app" to installed("fdroid.app", versionCode = 10L),
+                "acc.app" to installed("acc.app", versionCode = 10L),
+                "ma.app" to installed("ma.app", versionCode = 10L),
+                "play.only" to installed("play.only", versionCode = 10L),
+            ),
+            enabled = enabled,
+            ownPackage = self,
+            knownOwners = owners,
+        )
+        assertEquals(listOf("play.only"), result.actionable.map { it.packageName })
+    }
+
+    @Test
+    fun `disabled higher priority source does not block lower priority update`() {
+        val withoutFdroid = enabled - AppSource.FDROID
+        val owners = highestPriorityOwners(
+            offlineIndex = mapOf(
+                "fdroid.app" to PackageIndexRow("fdroid.app", AppSource.FDROID.name, 10L),
+            ),
+            accrescentPackages = emptySet(),
+            enabled = withoutFdroid,
+        )
+        val result = partitionUpdates(
+            pending = listOf(app("fdroid.app", AppSource.PLAYSTORE, versionCode = 11L)),
+            installed = mapOf("fdroid.app" to installed("fdroid.app", versionCode = 10L)),
+            enabled = withoutFdroid,
+            ownPackage = self,
+            knownOwners = owners,
+        )
+        assertEquals(listOf("fdroid.app"), result.actionable.map { it.packageName })
+    }
 }
