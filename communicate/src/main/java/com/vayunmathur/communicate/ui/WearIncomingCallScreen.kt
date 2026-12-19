@@ -1,21 +1,16 @@
 package com.vayunmathur.communicate.ui
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.AutoCenteringParams
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.LocalContentColor
@@ -26,6 +21,7 @@ import com.vayunmathur.communicate.data.WearCommunicateStore
 import com.vayunmathur.library.ui.IconCallEnd
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.wearlink.WearDeleteButton
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.communicate.WearIncomingCall
 
 /**
@@ -53,25 +49,7 @@ fun WearIncomingCallScreen(
 /** Stateless incoming-call behind [WearIncomingCallScreen]: call is a parameter for previews. */
 @Composable
 internal fun WearIncomingCallContent(call: WearIncomingCall, onDecline: () -> Unit, onDone: () -> Unit) {
-    ScalingLazyColumn(
-        state = rememberScalingLazyListState(),
-        autoCentering = AutoCenteringParams(itemIndex = 0),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        item {
-            Text(
-                stringResource(R.string.wear_incoming_call),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .semantics {
-                        heading()
-                        liveRegion = LiveRegionMode.Assertive
-                    },
-            )
-        }
+    WearListScaffold(title = stringResource(R.string.wear_incoming_call)) {
         item {
             Text(
                 call.displayName.ifBlank { call.line.name },
@@ -79,7 +57,10 @@ internal fun WearIncomingCallContent(call: WearIncomingCall, onDecline: () -> Un
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .semantics { liveRegion = LiveRegionMode.Assertive },
             )
         }
         item {

@@ -19,15 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.LocalContentColor
@@ -36,6 +32,7 @@ import androidx.wear.compose.material.Text
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.WearCommunicateStore
 import com.vayunmathur.library.ui.IconSend
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol
 
 /**
@@ -71,17 +68,7 @@ internal fun WearReplyContent(
     val textStyle = TextStyle(color = MaterialTheme.colors.onSurface)
     val fieldShape = RoundedCornerShape(12.dp)
 
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
-        item {
-            Text(
-                stringResource(R.string.wear_reply_hint),
-                style = MaterialTheme.typography.caption1,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-                    .semantics { heading() },
-            )
-        }
+    WearListScaffold(title = stringResource(R.string.wear_reply_hint)) {
         item {
             Box(
                 modifier = Modifier

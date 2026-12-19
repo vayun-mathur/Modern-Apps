@@ -17,9 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.LocalContentColor
@@ -30,6 +28,7 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.IconMobileArrowRight
 import com.vayunmathur.library.ui.IconSnooze
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.todo.WearTodoTask
 import com.vayunmathur.library.wearlink.todo.overlayPendingTasks
 import com.vayunmathur.library.wearlink.wearDeleteItem
@@ -111,7 +110,7 @@ internal fun WearTodoTaskContent(
     }
     val priorityMeta = task?.priority?.takeIf { it > 0 }?.let { stringResource(R.string.priority_n, it) }
 
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
+    WearListScaffold(title = stringResource(R.string.app_name)) {
         if (task == null) {
             item {
                 Text(

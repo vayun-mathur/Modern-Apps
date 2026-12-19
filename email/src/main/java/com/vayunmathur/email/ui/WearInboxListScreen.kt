@@ -1,6 +1,5 @@
 package com.vayunmathur.email.ui
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -13,7 +12,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
@@ -22,6 +20,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.email.R
 import com.vayunmathur.email.data.WearEmailStore
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.email.WearEmailMessage
 import java.text.DateFormat
 import java.util.Date
@@ -44,21 +43,11 @@ internal fun WearInboxListContent(
     pendingCount: Int,
     onOpenMessage: (String) -> Unit,
 ) {
-    val listState = rememberScalingLazyListState()
-    ScalingLazyColumn(
-        modifier = Modifier.fillMaxSize(),
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    WearListScaffold(
+        title = stringResource(R.string.app_name),
         state = listState,
     ) {
-        item {
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            )
-        }
         if (pendingCount > 0) {
             item {
                 Text(

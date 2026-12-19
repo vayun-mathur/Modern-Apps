@@ -1,6 +1,5 @@
 package com.vayunmathur.notes.ui
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -9,14 +8,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
@@ -26,6 +23,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.wearlink.WearFilledButton
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.notes.WearNote
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.data.WearNotesStore
@@ -53,23 +51,13 @@ internal fun WearNotesListContent(
     onOpenNote: (String) -> Unit,
     onCreateNote: () -> Unit,
 ) {
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val untitled = stringResource(R.string.untitled)
 
-    ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-        item {
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .semantics { heading() },
-            )
-        }
+    WearListScaffold(
+        title = stringResource(R.string.app_name),
+        state = listState,
+    ) {
         if (pendingCount > 0) {
             item {
                 Text(

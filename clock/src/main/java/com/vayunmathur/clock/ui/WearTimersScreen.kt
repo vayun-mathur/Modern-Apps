@@ -34,7 +34,6 @@ import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.WearClockStore
 import com.vayunmathur.clock.domain.WATCH_TIMER_PRESETS_MILLIS
@@ -46,6 +45,7 @@ import com.vayunmathur.clock.domain.startWatchTimer
 import com.vayunmathur.clock.domain.watchTimerRemainingMillis
 import com.vayunmathur.clock.platform.WatchTimerScheduler
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.wearlink.WearCurvedTitle
 import com.vayunmathur.library.wearlink.WearDeleteButton
 import kotlinx.coroutines.delay
 
@@ -88,20 +88,8 @@ fun WearTimersScreen(
     }
 
     val listState = rememberTransformingLazyColumnState()
-    Scaffold(timeText = { TimeText() }) {
+    Scaffold(timeText = { WearCurvedTitle(title = stringResource(R.string.wear_timers)) }) {
         TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
-            item(key = "header-timers") {
-                Text(
-                    stringResource(R.string.wear_timers),
-                    style = MaterialTheme.typography.title3,
-                    textAlign = TextAlign.Center,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
-                            .semantics { heading() },
-                )
-            }
             note?.let { text ->
                 item(key = "note-timers") {
                     Text(

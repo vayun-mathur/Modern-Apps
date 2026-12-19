@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="wear_world_clock">World clock</string>
     <string name="wear_alarms">Alarms</string>
     <string name="wear_timers">Timers</string>
     <string name="wear_stopwatch">Stopwatch</string>

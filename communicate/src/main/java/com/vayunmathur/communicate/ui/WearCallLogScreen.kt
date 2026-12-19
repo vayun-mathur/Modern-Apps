@@ -7,20 +7,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.WearCommunicateStore
+import com.vayunmathur.library.wearlink.WearListScaffold
 
 /** Unified call log, read-only: calling back and dialling stay on the phone. */
 @Composable
@@ -36,18 +33,7 @@ fun WearCallLogScreen(
 @Composable
 internal fun WearCallLogContent(snapshot: com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot, onBack: () -> Unit) {
 
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
-        item {
-            Text(
-                stringResource(R.string.wear_calls),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .semantics { heading() },
-            )
-        }
+    WearListScaffold(title = stringResource(R.string.wear_calls)) {
         if (snapshot.calls.isEmpty()) {
             item {
                 Text(

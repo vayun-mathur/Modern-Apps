@@ -105,7 +105,7 @@ class WearClockUiRegressionTest {
                 WearHomeScreen(store = store)
             }
         }
-        rule.onNodeWithText(ctx.getString(R.string.wear_world_clock)).assertExists()
+        assertEquals(0, rule.onAllNodesWithText("World clock").fetchSemanticsNodes().size)
         assertEquals(2, rule.onAllNodesWithText("Portland").fetchSemanticsNodes().size)
         // Clock is standalone: no cross-app navigation chips to Alarms, Timers, or Stopwatch.
         assertEquals(0, rule.onAllNodesWithText(ctx.getString(R.string.wear_alarms)).fetchSemanticsNodes().size)

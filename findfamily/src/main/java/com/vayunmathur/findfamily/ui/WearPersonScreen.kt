@@ -1,5 +1,6 @@
 package com.vayunmathur.findfamily.ui
 import com.vayunmathur.findfamily.sync.WearLinkBridge
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import com.vayunmathur.library.ui.IconMobileArrowRight
 import androidx.compose.runtime.rememberCoroutineScope
@@ -16,13 +17,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.LocalContentColor
-import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.findfamily.R
@@ -56,7 +53,7 @@ internal fun WearPersonContent(
     nowMillis: Long,
 ) {
     val now = nowMillis
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val noLocationText = stringResource(R.string.wear_no_location)
     val lines: List<String> = if (person == null) {
         emptyList()
@@ -68,17 +65,10 @@ internal fun WearPersonContent(
 
     val scope = rememberCoroutineScope()
 
-    ScalingLazyColumn(state = listState) {
-        item {
-            Text(
-                person?.name ?: "?",
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            )
-        }
+    WearListScaffold(
+        title = person?.name ?: stringResource(R.string.app_name),
+        state = listState,
+    ) {
         if (person == null) {
             item {
                 Text(

@@ -5,9 +5,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.music.WearMusicOp
 import com.vayunmathur.library.wearlink.music.WearPageId
 import com.vayunmathur.library.wearlink.music.WearPageKey
@@ -63,8 +62,7 @@ internal fun WearHomeContent(
     val searchLabel = stringResource(R.string.wear_search)
     val settingsLabel = stringResource(R.string.wear_settings)
     val songsLabel = stringResource(R.string.wear_songs)
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
-        item { WearTitle(appName) }
+    WearListScaffold(title = appName) {
         wearNavItem(nowPlayingLabel, WearRoute.NowPlaying, onRoute)
         wearNavItem(albumsLabel, WearRoute.Albums, onRoute)
         wearNavItem(artistsLabel, WearRoute.Artists, onRoute)

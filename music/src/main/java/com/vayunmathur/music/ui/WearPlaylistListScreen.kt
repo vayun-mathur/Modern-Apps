@@ -11,13 +11,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.itemsIndexed
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.music.WearPageId
 import com.vayunmathur.library.wearlink.music.WearPageKey
 import com.vayunmathur.library.wearlink.music.WearPageRequest
@@ -53,8 +52,7 @@ internal fun WearPlaylistListContent(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
-        item { WearTitle(stringResource(R.string.wear_playlists)) }
+    WearListScaffold(title = stringResource(R.string.wear_playlists)) {
         if (snapshot == null) {
             item { WearNote(wearWaitingNote(linkState), isLiveStatus = true) }
         } else if (snapshot.playlists.isEmpty()) {

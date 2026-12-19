@@ -6,9 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.music.WearPageKey
 import com.vayunmathur.music.R
 import com.vayunmathur.music.data.WearMusicStore
@@ -38,8 +37,7 @@ internal fun WearSettingsContent(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
-        item { WearTitle(stringResource(R.string.wear_settings)) }
+    WearListScaffold(title = stringResource(R.string.wear_settings)) {
         item { WearNote(stringResource(R.string.wear_cached_pages, cachedPages)) }
         item { WearNote(stringResource(R.string.wear_pending_ops, pendingCount)) }
         if (linkState !is WearLinkState.Connected) {

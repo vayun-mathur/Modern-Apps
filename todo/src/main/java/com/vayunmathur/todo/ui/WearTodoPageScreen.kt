@@ -9,21 +9,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.todo.WearTodoTask
 import com.vayunmathur.library.wearlink.todo.overlayPendingTasks
 import com.vayunmathur.todo.R
@@ -94,17 +92,7 @@ internal fun WearTodoPageContent(
     val doneState = stringResource(R.string.state_completed)
     val openState = stringResource(R.string.state_not_completed)
 
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
-        item {
-            Text(
-                title,
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).semantics { heading() },
-            )
-        }
+    WearListScaffold(title = title) {
         item {
             Chip(
                 onClick = onQuickAdd,

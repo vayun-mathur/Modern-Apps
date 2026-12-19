@@ -11,8 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -24,13 +22,13 @@ import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.WearClockStore
 import com.vayunmathur.clock.domain.WearAlarmDisplayState
 import com.vayunmathur.clock.domain.formatWearAlarmDays
 import com.vayunmathur.clock.domain.formatWearAlarmTime
 import com.vayunmathur.clock.domain.resolveWearAlarmDisplay
+import com.vayunmathur.library.wearlink.WearCurvedTitle
 import com.vayunmathur.library.wearlink.clock.WearClockAlarm
 
 /**
@@ -73,20 +71,8 @@ internal fun WearAlarmsContent(
     onOpenAlarm: (Long) -> Unit,
 ) {
     val listState = rememberTransformingLazyColumnState()
-    Scaffold(timeText = { TimeText() }) {
+    Scaffold(timeText = { WearCurvedTitle(title = stringResource(R.string.wear_alarms)) }) {
         TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
-            item {
-                Text(
-                    stringResource(R.string.wear_alarms),
-                    style = MaterialTheme.typography.title3,
-                    textAlign = TextAlign.Center,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
-                            .semantics { heading() },
-                )
-            }
             if (persisted.snapshot.alarms.isEmpty()) {
                 item {
                     Text(

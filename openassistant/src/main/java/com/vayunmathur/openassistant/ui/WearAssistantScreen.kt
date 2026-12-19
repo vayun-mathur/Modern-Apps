@@ -21,9 +21,11 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
 import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.ui.IconMic
 import com.vayunmathur.library.ui.IconStop
+import com.vayunmathur.library.wearlink.WearCurvedTitle
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.openassistant.R
 import com.vayunmathur.openassistant.domain.WearQueryState
@@ -49,42 +51,44 @@ fun WearAssistantScreen(
 ) {
     val speaking = state is WearQueryState.Speaking
     val busy = state is WearQueryState.Listening || state is WearQueryState.Thinking
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = statusText(state, linkState),
-            style = MaterialTheme.typography.body2,
-            textAlign = TextAlign.Center,
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis,
-        )
-        captionText(state)?.let { caption ->
-            Spacer(Modifier.height(6.dp))
+    Scaffold(timeText = { WearCurvedTitle(title = stringResource(R.string.app_name)) }) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(top = 34.dp, bottom = 20.dp, start = 20.dp, end = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
             Text(
-                text = caption,
-                style = MaterialTheme.typography.caption2,
+                text = statusText(state, linkState),
+                style = MaterialTheme.typography.body2,
                 textAlign = TextAlign.Center,
-                maxLines = 6,
+                maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        Spacer(Modifier.height(14.dp))
-        val buttonDesc = stringResource(if (speaking) R.string.cd_wear_stop else R.string.cd_wear_mic)
-        Button(
-            onClick = if (speaking) onStopSpeakingTap else onMicTap,
-            enabled = !busy,
-            colors = ButtonDefaults.primaryButtonColors(),
-            modifier = Modifier
-                .size(72.dp)
-                .semantics { contentDescription = buttonDesc },
-        ) {
-            if (speaking) IconStop() else IconMic()
+            captionText(state)?.let { caption ->
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = caption,
+                    style = MaterialTheme.typography.caption2,
+                    textAlign = TextAlign.Center,
+                    maxLines = 6,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            val buttonDesc = stringResource(if (speaking) R.string.cd_wear_stop else R.string.cd_wear_mic)
+            Button(
+                onClick = if (speaking) onStopSpeakingTap else onMicTap,
+                enabled = !busy,
+                colors = ButtonDefaults.primaryButtonColors(),
+                modifier = Modifier
+                    .size(72.dp)
+                    .semantics { contentDescription = buttonDesc },
+            ) {
+                if (speaking) IconStop() else IconMic()
+            }
         }
     }
 }

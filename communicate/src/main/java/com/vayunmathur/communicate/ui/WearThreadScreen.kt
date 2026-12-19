@@ -13,14 +13,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.LocalContentColor
@@ -34,6 +30,7 @@ import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconMarkRead
 import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.wearDeleteItem
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import kotlinx.coroutines.launch
@@ -102,21 +99,10 @@ internal fun WearThreadContent(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
-        item {
-            Text(
-                thread?.displayName?.ifBlank { thread.address }.orEmpty()
-                    .ifBlank { stringResource(R.string.app_name) },
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .semantics { heading() },
-            )
-        }
+    val threadTitle =
+        thread?.displayName?.ifBlank { thread.address }.orEmpty()
+            .ifBlank { stringResource(R.string.app_name) }
+    WearListScaffold(title = threadTitle) {
         if (thread == null) {
             item {
                 Text(

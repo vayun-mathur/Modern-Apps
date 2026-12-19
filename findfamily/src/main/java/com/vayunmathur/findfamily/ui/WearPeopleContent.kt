@@ -13,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -28,6 +27,7 @@ import com.vayunmathur.findfamily.domain.wearPersonSecondarySummary
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconRingDevice
 import com.vayunmathur.library.wearlink.WearFilledButton
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.findfamily.WearAlertKind
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot
 import com.vayunmathur.library.wearlink.findfamily.wearSnapshotIsStale
@@ -57,17 +57,12 @@ internal fun WearPeopleContent(
     val noLocationText = stringResource(R.string.wear_no_location)
     val now = nowMillis
     val self = snapshot.people.firstOrNull { it.isSelf }
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
 
-    ScalingLazyColumn(state = listState) {
-        item {
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            )
-        }
+    WearListScaffold(
+        title = stringResource(R.string.app_name),
+        state = listState,
+    ) {
         item {
             Text(
                 if (snapshot.sharingEnabled) stringResource(R.string.wear_sharing_on)

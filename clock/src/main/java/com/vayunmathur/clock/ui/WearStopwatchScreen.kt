@@ -29,7 +29,6 @@ import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.WearClockStore
 import com.vayunmathur.clock.domain.WatchStopwatch
@@ -37,6 +36,7 @@ import com.vayunmathur.clock.domain.formatWatchStopwatch
 import com.vayunmathur.clock.domain.pauseWatchStopwatch
 import com.vayunmathur.clock.domain.startWatchStopwatch
 import com.vayunmathur.clock.domain.watchStopwatchElapsedMillis
+import com.vayunmathur.library.wearlink.WearCurvedTitle
 import kotlinx.coroutines.delay
 
 /**
@@ -105,7 +105,7 @@ internal fun WearStopwatchContent(
     onReset: () -> Unit,
 ) {
     val listState = rememberTransformingLazyColumnState()
-    Scaffold(timeText = { TimeText() }) {
+    Scaffold(timeText = { WearCurvedTitle(title = stringResource(R.string.wear_stopwatch)) }) {
         TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
             item {
                 Text(

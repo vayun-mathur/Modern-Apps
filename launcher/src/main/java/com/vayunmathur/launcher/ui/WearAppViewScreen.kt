@@ -5,18 +5,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.LocalContentColor
-import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.ToggleChip
 import androidx.wear.compose.material.ToggleChipDefaults
@@ -25,6 +21,7 @@ import com.vayunmathur.launcher.domain.WearAppViewMode
 import com.vayunmathur.library.ui.IconApps
 import com.vayunmathur.library.ui.IconMobileArrowRight
 import com.vayunmathur.library.ui.IconSettings
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 
 /**
@@ -45,20 +42,7 @@ fun WearAppViewScreen(
 ) {
     val rows = listOf(WearAppViewMode.GRID, WearAppViewMode.LIST)
     val openOnPhoneLabel = stringResource(R.string.wear_open_on_phone)
-    ScalingLazyColumn {
-        item {
-            Text(
-                stringResource(R.string.wear_app_view),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp)
-                    .semantics { heading() },
-            )
-        }
+    WearListScaffold(title = stringResource(R.string.wear_app_view)) {
         items(rows, key = { it.name }) { rowMode ->
             Chip(
                 onClick = { onModeChange(rowMode) },

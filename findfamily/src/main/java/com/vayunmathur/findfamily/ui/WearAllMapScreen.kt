@@ -1,5 +1,6 @@
 package com.vayunmathur.findfamily.ui
 import com.vayunmathur.findfamily.sync.WearLinkBridge
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import com.vayunmathur.library.ui.IconMobileArrowRight
 import androidx.compose.runtime.rememberCoroutineScope
@@ -18,7 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
@@ -57,22 +57,17 @@ internal fun WearAllMapContent(
     onOpenPerson: (Long) -> Unit,
 ) {
     val now = nowMillis
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val located = snapshot.people.filter { it.latE7 != null && it.lonE7 != null }
 
     val context = LocalContext.current
 
     val scope = rememberCoroutineScope()
 
-    ScalingLazyColumn(state = listState) {
-        item {
-            Text(
-                stringResource(R.string.wear_map),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            )
-        }
+    WearListScaffold(
+        title = stringResource(R.string.wear_map),
+        state = listState,
+    ) {
         if (!connected || wearSnapshotIsStale(snapshot, now)) {
             item {
                 Text(

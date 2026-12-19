@@ -26,7 +26,12 @@
   granting for ordered requirements such as foreground → background
   location, `ON_RESUME` re-checking, special-access Settings intents,
   and permanent-denial App Settings fallback; shared English UI strings
-  live in `res/values/strings.xml`). Shared watch action buttons live in
+  live in `res/values/strings.xml`). Shared watch chrome lives in
+  `WearCurvedTitle.kt` (curved top-arc screen title at 12 o'clock on
+  round watches, centred top text on square watches, no clock time) and
+  `WearListScaffold.kt` (top-pinned `ScalingLazyColumn` with
+  `autoCentering = null`, `ItemStart`, `initialCenterItemIndex = 0`,
+  `PositionIndicator`, and `WearCurvedTitle`). Shared watch action buttons live in
   `WearActionButtons.kt` (centered filled `WearFilledButton`, red
   `WearDeleteButton`, and the `wearOpenOnPhoneItem`/`wearDeleteItem`
   list helpers; the open-on-phone conduit path suffix is

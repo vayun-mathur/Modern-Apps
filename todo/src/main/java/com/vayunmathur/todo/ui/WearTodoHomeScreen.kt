@@ -8,20 +8,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.todo.WearTodoCatalog
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.WearTodoStore
@@ -55,17 +53,7 @@ internal fun WearTodoHomeContent(
     onOpenPage: (String) -> Unit,
     onQuickAdd: () -> Unit,
 ) {
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
-        item {
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).semantics { heading() },
-            )
-        }
+    WearListScaffold(title = stringResource(R.string.app_name)) {
         if (pendingCount > 0) {
             item {
                 Text(

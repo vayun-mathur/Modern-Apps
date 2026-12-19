@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.MaterialTheme
@@ -43,6 +42,7 @@ import com.vayunmathur.calendar.data.WearCalendarStore
 import com.vayunmathur.calendar.domain.wearAgenda
 import com.vayunmathur.calendar.domain.wearEventDay
 import com.vayunmathur.library.ui.DateString
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.calendar.WearCalendarEvent
 import com.vayunmathur.library.wearlink.calendar.WearCalendarSnapshot
 import kotlinx.coroutines.delay
@@ -111,19 +111,12 @@ internal fun WearAgendaContent(
         Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(zone).date
     }
     val allDayLabel = stringResource(R.string.wear_all_day)
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
 
-    ScalingLazyColumn(state = listState) {
-        item {
-            Text(
-                DateString.dateWeekdayNoYear(today),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            )
-        }
+    WearListScaffold(
+        title = DateString.dateWeekdayNoYear(today),
+        state = listState,
+    ) {
         val unsynced = snapshot.generatedAtMillis == 0L && snapshot.events.isEmpty()
         val liveEmpty = agenda.today.isEmpty() && agenda.upcoming.isEmpty()
         if (unsynced) {

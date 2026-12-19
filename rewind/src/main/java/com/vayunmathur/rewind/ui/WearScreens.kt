@@ -3,7 +3,6 @@ package com.vayunmathur.rewind.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,9 +17,9 @@ import androidx.core.content.ContextCompat
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.ScalingLazyColumn
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.ui.IconMic
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.rewind.R
 import com.vayunmathur.rewind.data.RewindPrefs
 import com.vayunmathur.rewind.data.WearRewindStore
@@ -49,8 +48,8 @@ fun WearHomeScreen(store: WearRewindStore) {
             CaptureService.start(context)
         }
     }
-    ScalingLazyColumn(
-        modifier = Modifier.fillMaxSize(),
+    WearListScaffold(
+        title = stringResource(R.string.app_name),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

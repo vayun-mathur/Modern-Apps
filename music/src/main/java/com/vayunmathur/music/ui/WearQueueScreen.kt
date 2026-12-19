@@ -13,12 +13,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.itemsIndexed
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Text
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.music.WearMusicOp
 import com.vayunmathur.library.wearlink.music.WearOpKind
 import com.vayunmathur.library.wearlink.music.WearPlaybackState
@@ -44,8 +43,7 @@ internal fun WearQueueContent(
     val scope = rememberCoroutineScope()
     val unknownArtist = stringResource(R.string.unknown_artist)
     val playingLabel = stringResource(R.string.wear_playing)
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
-        item { WearTitle(stringResource(R.string.wear_queue)) }
+    WearListScaffold(title = stringResource(R.string.wear_queue)) {
         if (playback.queue.isEmpty()) {
             item { WearNote(stringResource(R.string.wear_nothing_queued)) }
         } else {

@@ -12,13 +12,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.LocalContentColor
@@ -35,6 +32,7 @@ import com.vayunmathur.clock.platform.WatchAlarmScheduler
 import com.vayunmathur.clock.sync.WearLinkBridge
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -99,19 +97,10 @@ internal fun WearAlarmDetailContent(
     onOpenExactSettings: () -> Unit,
     onOpenOnPhone: () -> Unit,
 ) {
-    ScalingLazyColumn(contentPadding = WEAR_DETAIL_LIST_CONTENT_PADDING) {
-        item {
-            Text(
-                stringResource(R.string.wear_alarms),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .semantics { heading() },
-            )
-        }
+    WearListScaffold(
+        title = stringResource(R.string.wear_alarms),
+        contentPadding = WEAR_DETAIL_LIST_CONTENT_PADDING,
+    ) {
         if (alarm == null) {
             item {
                 Text(

@@ -34,8 +34,8 @@ import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.ScalingLazyListAnchorType
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.foundation.rotary.rotaryScrollable
@@ -44,7 +44,6 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.Vignette
 import androidx.wear.compose.material.VignettePosition
 import com.vayunmathur.library.log.Log
@@ -53,7 +52,7 @@ private const val TAG = "WearPermissionsGate"
 private const val POST_NOTIFICATIONS_PERMISSION = "android.permission.POST_NOTIFICATIONS"
 
 private val WEAR_GATE_LIST_PADDING =
-    PaddingValues(top = 32.dp, bottom = 44.dp, start = 12.dp, end = 12.dp)
+    PaddingValues(top = 34.dp, bottom = 44.dp, start = 12.dp, end = 12.dp)
 
 private data class RuntimeLabelRule(
     val permissions: Set<String>,
@@ -302,9 +301,10 @@ private fun WearPermissionsGateLayout(
         }
     }
 
+    val gateTitle = stringResource(R.string.wear_permission_gate_title)
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        timeText = { if (showTimeText) TimeText() },
+        timeText = { if (showTimeText) WearCurvedTitle(title = gateTitle) },
         vignette = { if (showTimeText) Vignette(vignettePosition = VignettePosition.TopAndBottom) },
         positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
     ) {
@@ -317,7 +317,8 @@ private fun WearPermissionsGateLayout(
             ScalingLazyColumn(
                 state = listState,
                 contentPadding = WEAR_GATE_LIST_PADDING,
-                autoCentering = AutoCenteringParams(itemIndex = 0),
+                autoCentering = null,
+                anchorType = ScalingLazyListAnchorType.ItemStart,
                 rotaryScrollableBehavior = null,
                 modifier =
                     Modifier
@@ -327,7 +328,11 @@ private fun WearPermissionsGateLayout(
                             focusRequester = focusRequester,
                         ),
             ) {
-                wearGateItems(step = step, onGrantClick = onGrantClick)
+                wearGateItems(
+                    step = step,
+                    includeBodyHeader = !showTimeText,
+                    onGrantClick = onGrantClick,
+                )
             }
         }
     }
@@ -335,17 +340,20 @@ private fun WearPermissionsGateLayout(
 
 private fun androidx.wear.compose.foundation.lazy.ScalingLazyListScope.wearGateItems(
     step: GateStepUi,
+    includeBodyHeader: Boolean,
     onGrantClick: () -> Unit,
 ) {
-    item {
-        ListHeader {
-            Text(
-                text = stringResource(R.string.wear_permission_gate_title),
-                modifier = Modifier.semantics { heading() },
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+    if (includeBodyHeader) {
+        item {
+            ListHeader {
+                Text(
+                    text = stringResource(R.string.wear_permission_gate_title),
+                    modifier = Modifier.semantics { heading() },
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
     if (step.progress.totalSteps > 1) {

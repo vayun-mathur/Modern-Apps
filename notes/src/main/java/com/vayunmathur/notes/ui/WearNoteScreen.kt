@@ -1,6 +1,5 @@
 package com.vayunmathur.notes.ui
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -15,7 +14,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
@@ -24,6 +22,7 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.IconMobileArrowRight
 import com.vayunmathur.library.wearlink.WearFilledButton
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.notes.WearNote
 import com.vayunmathur.library.wearlink.notes.isEditableOnWatch
 import com.vayunmathur.library.wearlink.wearDeleteItem
@@ -67,13 +66,16 @@ internal fun WearNoteContent(
     onEdit: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val untitled = stringResource(R.string.untitled)
     val deleteLabel = stringResource(R.string.wear_delete)
 
-    ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    WearListScaffold(
+        title = stringResource(R.string.app_name),
+        state = listState,
+    ) {
         if (note == null) {
             item {
                 Text(

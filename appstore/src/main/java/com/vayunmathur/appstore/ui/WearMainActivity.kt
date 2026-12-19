@@ -15,7 +15,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
@@ -28,6 +27,7 @@ import com.vayunmathur.appstore.data.WearRow
 import com.vayunmathur.appstore.data.WearStore
 import com.vayunmathur.appstore.platform.WearInstaller
 import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.WearPermissionRequirement
 import com.vayunmathur.library.wearlink.WearShellActivity
 import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
@@ -133,21 +133,14 @@ internal fun WearStoreContent(
     rows: List<WearRow>,
     onInstall: (WearRow) -> Unit,
 ) {
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    ScalingLazyColumn(state = listState) {
-        item {
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            )
-        }
+    WearListScaffold(
+        title = stringResource(R.string.app_name),
+        state = listState,
+    ) {
         if (rows.isEmpty()) {
             item {
                 Text(

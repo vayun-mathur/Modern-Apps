@@ -1,6 +1,5 @@
 package com.vayunmathur.email.ui
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -13,7 +12,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.LocalContentColor
@@ -26,6 +24,7 @@ import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconMail
 import com.vayunmathur.library.ui.IconMobileArrowRight
 import com.vayunmathur.library.wearlink.WearFilledButton
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.email.WearEmailMessage
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import kotlinx.coroutines.launch
@@ -52,11 +51,11 @@ internal fun WearMessageContent(
     onToggleRead: (WearEmailMessage, Boolean) -> Unit,
     hasSyncedMessages: Boolean = false,
 ) {
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    ScalingLazyColumn(
-        modifier = Modifier.fillMaxSize(),
+    WearListScaffold(
+        title = stringResource(R.string.app_name),
         state = listState,
     ) {
         if (message == null) {

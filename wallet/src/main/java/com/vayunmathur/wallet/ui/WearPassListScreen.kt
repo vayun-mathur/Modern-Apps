@@ -8,17 +8,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.wallet.WearPass
 import com.vayunmathur.library.wearlink.wallet.isExpiredAt
 import com.vayunmathur.library.wearlink.wallet.orderWearPasses
@@ -42,17 +40,12 @@ internal fun WearPassListContent(
     nowMs: Long,
     onOpenPass: (String) -> Unit,
 ) {
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val ordered = orderWearPasses(passes, nowMs)
-    ScalingLazyColumn(state = listState) {
-        item {
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).semantics { heading() },
-            )
-        }
+    WearListScaffold(
+        title = stringResource(R.string.app_name),
+        state = listState,
+    ) {
         if (ordered.isEmpty()) {
             item {
                 Text(

@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
@@ -33,6 +32,7 @@ import com.vayunmathur.calendar.sync.WearLinkBridge
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconMobileArrowRight
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.calendar.WearCalendarEvent
 import com.vayunmathur.library.wearlink.wearDeleteItem
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
@@ -112,9 +112,12 @@ internal fun WearEventContent(
     val cancelLabel = stringResource(R.string.cancel)
     val deleteEventLabel = stringResource(R.string.wear_delete_event)
     val confirmDeleteLabel = stringResource(R.string.wear_confirm_delete)
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
 
-    ScalingLazyColumn(state = listState) {
+    WearListScaffold(
+        title = stringResource(R.string.app_name),
+        state = listState,
+    ) {
         if (event == null) {
             item {
                 Text(

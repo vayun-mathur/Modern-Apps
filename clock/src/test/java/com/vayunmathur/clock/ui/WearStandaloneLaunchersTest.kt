@@ -106,7 +106,7 @@ class WearStandaloneLaunchersTest {
             ),
         )
         ActivityScenario.launch(WearMainActivity::class.java).use { scenario ->
-            rule.onNodeWithText(ctx.getString(R.string.wear_world_clock)).assertExists()
+            assertEquals(0, rule.onAllNodesWithText("World clock").fetchSemanticsNodes().size)
             rule.onNodeWithText("Tokyo").assertExists()
             assertEquals(0, rule.onAllNodesWithText(ctx.getString(R.string.wear_alarms)).fetchSemanticsNodes().size)
             assertEquals(0, rule.onAllNodesWithText(ctx.getString(R.string.wear_timers)).fetchSemanticsNodes().size)

@@ -23,15 +23,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.platform.PackageUtils
 import com.vayunmathur.contacts.platform.WearDeviceCapabilities
@@ -42,6 +39,7 @@ import com.vayunmathur.library.ui.IconMail
 import com.vayunmathur.library.ui.IconMobileArrowRight
 import com.vayunmathur.library.ui.IconSms
 import com.vayunmathur.library.ui.IconVideoCamera
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.wearDeleteItem
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import com.vayunmathur.contacts.sync.WearLinkBridge
@@ -81,122 +79,120 @@ fun WearContactDetailScreen(
         phoneReachable = capabilities.phoneReachable,
         hasVideoHandler = capabilities.hasVideoHandler,
     )
-    Scaffold(timeText = { TimeText() }) {
-        ScalingLazyColumn {
-            item {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    WearContactAvatar(contact, Modifier.size(56.dp))
-                }
+    WearListScaffold(title = stringResource(R.string.app_name)) {
+        item {
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                WearContactAvatar(contact, Modifier.size(56.dp))
             }
+        }
+        item {
+            Text(
+                text = contact.name.ifBlank {
+                    contact.phones.firstOrNull() ?: stringResource(R.string.no_name)
+                },
+                style = MaterialTheme.typography.title3,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+        // Phones/emails are display text, not chips: a Chip with an empty
+        // onClick looks tappable but does nothing (this screen's own rule
+        // is "never a dead tap"). Long values wrap instead of truncating.
+        items(contact.phones) { phone ->
+            Text(
+                text = phone,
+                style = MaterialTheme.typography.body2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+            )
+        }
+        items(contact.emails) { email ->
+            Text(
+                text = email,
+                style = MaterialTheme.typography.body2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+            )
+        }
+        items(actions) { option ->
+            val secondary = actionSecondaryLabel(option)
+            Chip(
+                onClick = {
+                    runAction(context, option, contact) { request ->
+                        scope.launch {
+                            WearWatchStatePublisher.requestHandoff(context, request)
+                        }
+                    }
+                },
+                label = {
+                    Text(
+                        actionPrimaryLabel(option),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                secondaryLabel = secondary?.let { sub ->
+                    { Text(sub, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                },
+                icon = { actionIcon(option) },
+                colors = ChipDefaults.primaryChipColors(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            )
+        }
+        if (capabilities.phoneReachable) {
+            wearOpenOnPhoneItem(
+                onClick = {
+                    scope.launch {
+                        WearLinkBridge.get(context)
+                            .sendMessage(
+                                "/contacts/open-on-phone",
+                                contact.id.toString().encodeToByteArray(),
+                            )
+                    }
+                },
+                icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
+            )
+            if (confirmingDelete) {
+                item {
+                    Chip(
+                        onClick = { confirmingDelete = false },
+                        label = { Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        colors = ChipDefaults.secondaryChipColors(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    )
+                }
+                wearDeleteItem(
+                    label = "Confirm delete",
+                    onClick = {
+                        WearLinkBridge.dispatchDelete(context, contact.id)
+                        onDeleted()
+                    },
+                    icon = { IconDelete(tint = LocalContentColor.current) },
+                )
+            } else {
+                wearDeleteItem(
+                    label = "Delete contact",
+                    onClick = { confirmingDelete = true },
+                    icon = { IconDelete(tint = LocalContentColor.current) },
+                )
+            }
+        } else {
             item {
                 Text(
-                    text = contact.name.ifBlank {
-                        contact.phones.firstOrNull() ?: stringResource(R.string.no_name)
-                    },
-                    style = MaterialTheme.typography.title3,
+                    text = "Phone offline",
+                    style = MaterialTheme.typography.caption2,
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 )
-            }
-            // Phones/emails are display text, not chips: a Chip with an empty
-            // onClick looks tappable but does nothing (this screen's own rule
-            // is "never a dead tap"). Long values wrap instead of truncating.
-            items(contact.phones) { phone ->
-                Text(
-                    text = phone,
-                    style = MaterialTheme.typography.body2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-                )
-            }
-            items(contact.emails) { email ->
-                Text(
-                    text = email,
-                    style = MaterialTheme.typography.body2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-                )
-            }
-            items(actions) { option ->
-                val secondary = actionSecondaryLabel(option)
-                Chip(
-                    onClick = {
-                        runAction(context, option, contact) { request ->
-                            scope.launch {
-                                WearWatchStatePublisher.requestHandoff(context, request)
-                            }
-                        }
-                    },
-                    label = {
-                        Text(
-                            actionPrimaryLabel(option),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    secondaryLabel = secondary?.let { sub ->
-                        { Text(sub, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    },
-                    icon = { actionIcon(option) },
-                    colors = ChipDefaults.primaryChipColors(),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                )
-            }
-            if (capabilities.phoneReachable) {
-                wearOpenOnPhoneItem(
-                    onClick = {
-                        scope.launch {
-                            WearLinkBridge.get(context)
-                                .sendMessage(
-                                    "/contacts/open-on-phone",
-                                    contact.id.toString().encodeToByteArray(),
-                                )
-                        }
-                    },
-                    icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
-                )
-                if (confirmingDelete) {
-                    item {
-                        Chip(
-                            onClick = { confirmingDelete = false },
-                            label = { Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            colors = ChipDefaults.secondaryChipColors(),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                        )
-                    }
-                    wearDeleteItem(
-                        label = "Confirm delete",
-                        onClick = {
-                            WearLinkBridge.dispatchDelete(context, contact.id)
-                            onDeleted()
-                        },
-                        icon = { IconDelete(tint = LocalContentColor.current) },
-                    )
-                } else {
-                    wearDeleteItem(
-                        label = "Delete contact",
-                        onClick = { confirmingDelete = true },
-                        icon = { IconDelete(tint = LocalContentColor.current) },
-                    )
-                }
-            } else {
-                item {
-                    Text(
-                        text = "Phone offline",
-                        style = MaterialTheme.typography.caption2,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
-                }
             }
         }
     }

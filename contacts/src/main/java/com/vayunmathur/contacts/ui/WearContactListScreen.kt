@@ -21,17 +21,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.WearSnapshot
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.contacts.WearContact
 import com.vayunmathur.library.wearlink.contacts.WearContactSearch
 
@@ -46,95 +44,96 @@ fun WearContactListScreen(
     onQueryChange: (String) -> Unit,
     onContactClick: (WearContact) -> Unit,
 ) {
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val filtered = WearContactSearch.filter(snapshot.contacts, query)
-    Scaffold(timeText = { TimeText() }) {
-        ScalingLazyColumn(state = listState) {
-            item {
-                val searchLabel = stringResource(R.string.search)
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
-                    cursorBrush = SolidColor(MaterialTheme.colors.primary),
-                    decorationBox = { inner ->
-                        Box(
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            if (query.isEmpty()) {
-                                Text(
-                                    text = searchLabel,
-                                    color = Color.Gray,
-                                    fontSize = 14.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            inner()
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .semantics { contentDescription = searchLabel },
-                )
-            }
-            if (filtered.isEmpty()) {
-                item {
-                    Text(
-                        text = if (snapshot.contacts.isEmpty()) {
-                            "No contacts yet.\nSync from phone."
-                        } else {
-                            "No matches"
-                        },
-                        style = MaterialTheme.typography.body2,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                }
-            }
-            items(filtered, key = { it.id }) { contact ->
-                val primaryText = contact.name.ifBlank {
-                    contact.phones.firstOrNull() ?: stringResource(R.string.no_name)
-                }
-                val secondaryText = if (contact.name.isNotBlank()) {
-                    contact.phones.firstOrNull()
-                } else {
-                    contact.phones.getOrNull(1) ?: contact.emails.firstOrNull()
-                }
-                Chip(
-                    onClick = { onContactClick(contact) },
-                    icon = {
-                        WearContactAvatar(
-                            contact,
-                            Modifier.padding(2.dp).size(32.dp),
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = primaryText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    secondaryLabel = secondaryText?.let { sub ->
-                        {
+    WearListScaffold(
+        title = stringResource(R.string.app_name),
+        state = listState,
+    ) {
+        item {
+            val searchLabel = stringResource(R.string.search)
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+                cursorBrush = SolidColor(MaterialTheme.colors.primary),
+                decorationBox = { inner ->
+                    Box(
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        if (query.isEmpty()) {
                             Text(
-                                text = sub,
+                                text = searchLabel,
+                                color = Color.Gray,
+                                fontSize = 14.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        inner()
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .semantics { contentDescription = searchLabel },
+            )
+        }
+        if (filtered.isEmpty()) {
+            item {
+                Text(
+                    text = if (snapshot.contacts.isEmpty()) {
+                        "No contacts yet.\nSync from phone."
+                    } else {
+                        "No matches"
                     },
-                    colors = ChipDefaults.secondaryChipColors(),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    style = MaterialTheme.typography.body2,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
+        }
+        items(filtered, key = { it.id }) { contact ->
+            val primaryText = contact.name.ifBlank {
+                contact.phones.firstOrNull() ?: stringResource(R.string.no_name)
+            }
+            val secondaryText = if (contact.name.isNotBlank()) {
+                contact.phones.firstOrNull()
+            } else {
+                contact.phones.getOrNull(1) ?: contact.emails.firstOrNull()
+            }
+            Chip(
+                onClick = { onContactClick(contact) },
+                icon = {
+                    WearContactAvatar(
+                        contact,
+                        Modifier.padding(2.dp).size(32.dp),
+                    )
+                },
+                label = {
+                    Text(
+                        text = primaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                secondaryLabel = secondaryText?.let { sub ->
+                    {
+                        Text(
+                            text = sub,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                colors = ChipDefaults.secondaryChipColors(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            )
         }
     }
 }

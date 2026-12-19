@@ -15,8 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,7 +30,6 @@ import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.WearClockStore
 import com.vayunmathur.clock.domain.formatWearAlarmTime
@@ -109,7 +106,7 @@ internal fun WearHomeContent(
                 .toLocalDateTime(TimeZone.currentSystemDefault())
         }
     val listState = rememberTransformingLazyColumnState()
-    Scaffold(timeText = { TimeText() }) {
+    Scaffold {
         TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
             item(key = "local-time") {
                 Text(
@@ -128,18 +125,6 @@ internal fun WearHomeContent(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                )
-            }
-            item(key = "world-header") {
-                Text(
-                    stringResource(R.string.wear_world_clock),
-                    style = MaterialTheme.typography.title3,
-                    textAlign = TextAlign.Center,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 4.dp)
-                            .semantics { heading() },
                 )
             }
             if (worldClocks.isEmpty()) {

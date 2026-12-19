@@ -19,8 +19,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.LocalContentColor
@@ -36,6 +34,7 @@ import com.vayunmathur.library.ui.IconShuffle
 import com.vayunmathur.library.ui.IconSkipNext
 import com.vayunmathur.library.ui.IconSkipPrevious
 import com.vayunmathur.library.wearlink.WearFilledButton
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.music.WearMusicOp
 import com.vayunmathur.library.wearlink.music.WearOpKind
 import com.vayunmathur.library.wearlink.music.WearPlaybackState
@@ -86,8 +85,7 @@ internal fun WearNowPlayingContent(
         else -> stringResource(R.string.wear_repeat_off)
     }
 
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
-        item { WearTitle(stringResource(R.string.wear_now_playing)) }
+    WearListScaffold(title = stringResource(R.string.wear_now_playing)) {
         item {
             Text(
                 playback.title.ifEmpty { stringResource(R.string.wear_nothing_playing) },

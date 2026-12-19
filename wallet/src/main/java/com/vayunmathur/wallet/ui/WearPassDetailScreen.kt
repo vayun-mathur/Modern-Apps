@@ -14,13 +14,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.library.wearlink.wallet.WearPass
 import com.vayunmathur.library.wearlink.wallet.isExpiredAt
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
@@ -52,10 +52,13 @@ internal fun WearPassDetailContent(
     pass: WearPass?,
     nowMs: Long,
 ) {
-    val listState = rememberScalingLazyListState()
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    ScalingLazyColumn(state = listState) {
+    WearListScaffold(
+        title = stringResource(R.string.app_name),
+        state = listState,
+    ) {
         if (pass == null) {
             item {
                 Text(

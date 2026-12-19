@@ -10,8 +10,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.LocalContentColor
@@ -19,6 +17,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.wearlink.WearDeleteButton
+import com.vayunmathur.library.wearlink.WearListScaffold
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.WearTodoStore
 
@@ -43,7 +42,7 @@ fun WearTodoConfirmDeleteScreen(
 /** Stateless confirmation behind [WearTodoConfirmDeleteScreen]: actions are parameters for previews. */
 @Composable
 internal fun WearTodoConfirmDeleteContent(onConfirm: () -> Unit, onCancel: () -> Unit) {
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
+    WearListScaffold(title = stringResource(R.string.wear_delete)) {
         item {
             Text(
                 stringResource(R.string.wear_delete_confirm),

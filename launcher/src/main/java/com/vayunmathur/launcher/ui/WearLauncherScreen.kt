@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -29,13 +31,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.ScalingLazyListAnchorType
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.CircularProgressIndicator
 import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.PositionIndicator
+import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import com.vayunmathur.launcher.R
 import com.vayunmathur.launcher.data.WearLauncherStore
@@ -53,6 +57,7 @@ import com.vayunmathur.launcher.platform.WearPackageMonitor
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.IconFlashlight
 import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.wearlink.WearCurvedTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -186,31 +191,39 @@ internal fun WearLauncherContent(
     val flashlightLabel = stringResource(R.string.wear_flashlight)
     val appViewHint = stringResource(R.string.wear_app_view_hint)
 
-    ScalingLazyColumn(
-        state = listState,
+    Scaffold(
         modifier = Modifier
+            .fillMaxSize()
             .alpha(if (ambient) WearLauncherSpec.AMBIENT_DIM_ALPHA else 1f)
             .padding(start = WearLauncherSpec.ambientShiftDp(ambientTick).dp),
-        contentPadding = PaddingValues(
-            start = horizontalPadding,
-            top = WearLauncherSpec.topPaddingDp(configuration.screenHeightDp).dp,
-            end = horizontalPadding,
-        ),
+        timeText = {
+            Box(modifier = Modifier.fillMaxSize()) {
+                WearCurvedTitle(title = headerText)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .semantics { contentDescription = "$headerText. $appViewHint" }
+                        .combinedClickable(onClick = onOpenAppView, onLongClick = onOpenAppView),
+                )
+            }
+        },
+        positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
     ) {
-        item {
-            Text(
-                headerText,
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth()
-                    .padding(bottom = WearLauncherSpec.HEADER_BOTTOM_MARGIN_DP.dp)
-                    .semantics { contentDescription = "$headerText. $appViewHint" }
-                    .combinedClickable(onClick = onOpenAppView, onLongClick = onOpenAppView),
-            )
-        }
-        if (!hasLoaded && installedEmpty && installing.isEmpty()) {
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            autoCentering = null,
+            anchorType = ScalingLazyListAnchorType.ItemStart,
+            contentPadding = PaddingValues(
+                start = horizontalPadding,
+                top = maxOf(34f, WearLauncherSpec.topPaddingDp(configuration.screenHeightDp)).dp,
+                end = horizontalPadding,
+                bottom = 36.dp,
+            ),
+        ) {
+            if (!hasLoaded && installedEmpty && installing.isEmpty()) {
             item {
                 Box(
                     modifier = Modifier
@@ -286,6 +299,7 @@ internal fun WearLauncherContent(
                     }
                 }
             }
+        }
         }
     }
 }

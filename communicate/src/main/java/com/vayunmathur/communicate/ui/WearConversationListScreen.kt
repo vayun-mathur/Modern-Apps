@@ -8,20 +8,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.WearCommunicateStore
+import com.vayunmathur.library.wearlink.WearListScaffold
 
 /** Merged conversation list (all lines), most recent first, from the local snapshot (offline-safe). */
 @Composable
@@ -51,18 +48,7 @@ internal fun WearConversationListContent(
     onOpenPhoneOnly: () -> Unit,
 ) {
 
-    ScalingLazyColumn(state = rememberScalingLazyListState()) {
-        item {
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.title3,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .semantics { heading() },
-            )
-        }
+    WearListScaffold(title = stringResource(R.string.app_name)) {
         alert?.let { newMessage ->
             item {
                 Chip(
