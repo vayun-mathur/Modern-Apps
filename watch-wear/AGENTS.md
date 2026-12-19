@@ -79,7 +79,8 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   playing/selected indicator) while that page is open. It sends
   transport/seek/volume/session-select ops back.
   `platform/MediaControlsNotifier` posts the ongoing, tappable
-  notification while a session exists (content intent to
+  notification and `OngoingActivity` indicator only while a session is
+  actively playing (cancelling it when paused or idle) (content intent to
   `MediaControlsActivity`, play/pause + next actions via
   `platform/MediaControlReceiver`) and attaches a Wear OS
   `OngoingActivity` (animated equalizer icon `ic_media_ongoing_animated` /

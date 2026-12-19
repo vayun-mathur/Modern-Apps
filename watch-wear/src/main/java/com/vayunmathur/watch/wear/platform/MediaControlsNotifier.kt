@@ -44,7 +44,7 @@ object MediaControlsNotifier {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val session = state.active
         val key = state.toMediaSurfaceKey()
-        if (session == null || key == null) {
+        if (session == null || !session.isPlaying || key == null) {
             synchronized(this) {
                 lastPostedKey = null
                 hasPosted = false
