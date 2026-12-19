@@ -3,6 +3,7 @@ package com.vayunmathur.watch.wear.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,15 +16,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -35,19 +44,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.IconMusicNote
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlOp
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
+import com.vayunmathur.library.wearlink.mediacontrols.MediaOpKind
 import com.vayunmathur.library.wearlink.mediacontrols.MediaSessionSnapshot
 import com.vayunmathur.watch.wear.R
 import com.vayunmathur.watch.wear.domain.NowPlayingLayoutMetrics
+import com.vayunmathur.watch.wear.domain.RotaryVolumeAccumulator
 import com.vayunmathur.watch.wear.domain.computeNowPlayingMetrics
+import kotlinx.coroutines.delay
 
+private const val MEDIA_CONTENT_TAG = "MediaControlsContent"
 private const val BACKDROP_PRIMARY_ALPHA = 0.16f
 private const val EMPTY_BODY_WIDTH_FRACTION = 0.78f
 private const val MILLIS_PER_SECOND = 1000L
 private const val SECONDS_PER_HOUR = 3600L
 private const val SECONDS_PER_MINUTE = 60L
+private const val VOLUME_RECONCILE_DELAY_MS = 1200L
+
+internal const val ROTARY_DETENT_DP = 24f
 
 private val TITLE_ICON_SIZE = 14.dp
 private val TITLE_ICON_GAP = 4.dp
@@ -72,13 +89,17 @@ internal fun formatMediaTime(ms: Long): String {
  * Single-screen non-scrolling Wear OS Now Playing layout matching stock
  * Wear OS Media Controls: top title/artist header band, central transport
  * band with circular progress ring around Play/Pause, bottom volume and
- * overflow/player-switcher band, and a right-edge curved volume arc.
+ * optional player-switcher band, rotary crown volume control, and a
+ * right-edge curved volume arc.
  */
 @Composable
 fun MediaControlsContent(
     state: MediaControlsState,
     onOp: (MediaControlOp) -> Unit,
     initialShowMore: Boolean = false,
+    focusRequestTick: Int = 0,
+    showMoreTimeText: Boolean = false,
+    onOtherPlayersOpenChanged: (Boolean) -> Unit = {},
 ) {
     val configuration = LocalConfiguration.current
     val metrics =
@@ -86,17 +107,63 @@ fun MediaControlsContent(
             computeNowPlayingMetrics(configuration.screenHeightDp, configuration.screenWidthDp)
         }
     val session = state.active
-    var showMore by remember(session?.id, initialShowMore) { mutableStateOf(initialShowMore && session != null) }
+    val hasOtherPlayers = state.sessions.size > 1
+    var showOtherPlayers by remember(initialShowMore) {
+        mutableStateOf(initialShowMore && session != null && hasOtherPlayers)
+    }
+    LaunchedEffect(hasOtherPlayers, session) {
+        if ((!hasOtherPlayers || session == null) && showOtherPlayers) {
+            showOtherPlayers = false
+        }
+    }
+    LaunchedEffect(showOtherPlayers) {
+        onOtherPlayersOpenChanged(showOtherPlayers)
+    }
 
-    if (showMore && session != null) {
-        BackHandler { showMore = false }
+    var displayedVolume by remember(state.volume, state.maxVolume, state.generation) {
+        mutableIntStateOf(state.volume)
+    }
+    LaunchedEffect(displayedVolume, state.volume, state.generation) {
+        if (displayedVolume != state.volume) {
+            delay(VOLUME_RECONCILE_DELAY_MS)
+            displayedVolume = state.volume
+        }
+    }
+    val dispatchOp: (MediaControlOp) -> Unit = { op ->
+        if (op.kind == MediaOpKind.ADJUST_VOLUME && state.maxVolume > 0) {
+            displayedVolume = (displayedVolume + op.volumeDelta).coerceIn(0, state.maxVolume)
+        }
+        onOp(op)
+    }
+
+    if (showOtherPlayers && session != null && hasOtherPlayers) {
+        BackHandler { showOtherPlayers = false }
         MediaControlsMoreContent(
             state = state,
             session = session,
-            onOp = onOp,
-            onClose = { showMore = false },
+            onOp = dispatchOp,
+            onClose = { showOtherPlayers = false },
+            showTimeText = showMoreTimeText,
         )
         return
+    }
+
+    val density = LocalDensity.current
+    val rotaryAccumulator =
+        remember(density.density) {
+            RotaryVolumeAccumulator(detentPx = ROTARY_DETENT_DP * density.density)
+        }
+    val focusRequester = remember { FocusRequester() }
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(showOtherPlayers, focusRequestTick) {
+        if (!showOtherPlayers) {
+            rotaryAccumulator.reset()
+            try {
+                focusRequester.requestFocus()
+            } catch (e: IllegalStateException) {
+                Log.dev(MEDIA_CONTENT_TAG, "Rotary focus requester not yet attached", e)
+            }
+        }
     }
 
     val backdropBrush =
@@ -108,11 +175,27 @@ fun MediaControlsContent(
                 ),
         )
 
+    // onRotaryScrollEvent must precede focusRequester/focusable so Compose's
+    // ancestor walk from the focused FocusTargetNode reaches this handler.
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(backdropBrush),
+                .background(backdropBrush)
+                .onRotaryScrollEvent { event ->
+                    val volumeDelta = rotaryAccumulator.onVerticalScrollPixels(event.verticalScrollPixels)
+                    if (volumeDelta != 0) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        dispatchOp(
+                            MediaControlOp(
+                                MediaOpKind.ADJUST_VOLUME,
+                                volumeDelta = volumeDelta,
+                            ),
+                        )
+                    }
+                    event.verticalScrollPixels != 0f
+                }.focusRequester(focusRequester)
+                .focusable(),
     ) {
         if (session == null) {
             EmptyNowPlayingContent(listenerGranted = state.listenerGranted)
@@ -123,17 +206,18 @@ fun MediaControlsContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 NowPlayingHeaderBand(session = session, metrics = metrics)
-                MediaControlsTransportRow(session = session, metrics = metrics, onOp = onOp)
+                MediaControlsTransportRow(session = session, metrics = metrics, onOp = dispatchOp)
                 MediaControlsBottomRow(
                     state = state,
                     session = session,
                     metrics = metrics,
-                    onOp = onOp,
-                    onOpenMore = { showMore = true },
+                    onOp = dispatchOp,
+                    onOpenOtherPlayers = { showOtherPlayers = true },
                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                    displayedVolume = displayedVolume,
                 )
             }
-            MediaControlsVolumeArc(volume = state.volume, maxVolume = state.maxVolume)
+            MediaControlsVolumeArc(volume = displayedVolume, maxVolume = state.maxVolume)
         }
     }
 }

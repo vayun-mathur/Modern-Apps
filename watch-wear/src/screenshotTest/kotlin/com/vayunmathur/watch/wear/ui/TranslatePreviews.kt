@@ -29,6 +29,7 @@ import com.vayunmathur.watch.wear.R
 import com.vayunmathur.watch.wear.service.WatchFaceSpec
 
 private const val WEAR_ROUND = "spec:width=227dp,height=227dp,dpi=320"
+private const val WEAR_LIST_SHORT = "spec:width=227dp,height=340dp,dpi=320"
 private const val WEAR_TALL = "spec:width=227dp,height=900dp,dpi=320"
 private const val WEAR_FACES_TALL = "spec:width=227dp,height=1400dp,dpi=320"
 
@@ -239,7 +240,7 @@ class TranslatePreviews {
     }
 
     @PreviewTest
-    @Preview(name = "99-media-more-players", device = WEAR_TALL, group = "translate")
+    @Preview(name = "99-media-more-players", device = WEAR_LIST_SHORT, group = "translate")
     @Composable
     fun Preview99MediaMorePlayers() {
         WearTranslateFrame {
@@ -264,40 +265,8 @@ class TranslatePreviews {
                                     appLabel = "Podcasts",
                                     packageName = "com.example.podcasts",
                                     title = "Daily Briefing",
+                                    artist = "Newsroom",
                                     isPlaying = false,
-                                ),
-                            ),
-                        activeSessionId = "s1",
-                        listenerGranted = true,
-                        volume = 8,
-                        maxVolume = 15,
-                    ),
-                onOp = {},
-                initialShowMore = true,
-            )
-        }
-    }
-
-    @PreviewTest
-    @Preview(name = "100-media-more-single", device = WEAR_TALL, group = "translate")
-    @Composable
-    fun Preview100MediaMoreSingle() {
-        WearTranslateFrame {
-            MediaControlsContent(
-                state =
-                    MediaControlsState(
-                        sessions =
-                            listOf(
-                                MediaSessionSnapshot(
-                                    id = "s1",
-                                    appLabel = "Music",
-                                    packageName = "com.vayunmathur.music",
-                                    title = "Morning Jazz",
-                                    artist = "Miles",
-                                    isPlaying = true,
-                                    canSkipNext = true,
-                                    canSkipPrevious = true,
-                                    canSeek = true,
                                 ),
                             ),
                         activeSessionId = "s1",

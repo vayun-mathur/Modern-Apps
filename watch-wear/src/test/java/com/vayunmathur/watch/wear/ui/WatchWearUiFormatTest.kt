@@ -2,6 +2,7 @@ package com.vayunmathur.watch.wear.ui
 
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.watch.wear.R
+import com.vayunmathur.watch.wear.domain.RotaryVolumeAccumulator
 import com.vayunmathur.watch.wear.domain.computeNowPlayingMetrics
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,5 +52,23 @@ class WatchWearUiFormatTest {
         assertEquals(64f, small.controlRowHeightDp)
         assertEquals(68f, small.headerHeightDp)
         assertTrue(small.headerHeightDp + small.controlRowHeightDp < 192f)
+    }
+
+    @Test
+    fun `RotaryVolumeAccumulator maps upward crown rotation to positive volume steps and resets on reversal`() {
+        val acc = RotaryVolumeAccumulator(detentPx = 48f)
+        // Partial upward crown rotation (negative verticalScrollPixels) stays below threshold.
+        assertEquals(0, acc.onVerticalScrollPixels(-24f))
+        assertEquals(1, acc.onVerticalScrollPixels(-24f))
+        // Reversing direction clears partial remainder so downward turn responds cleanly.
+        assertEquals(0, acc.onVerticalScrollPixels(-20f))
+        assertEquals(-1, acc.onVerticalScrollPixels(48f))
+        // Fast spin clamps to +-5.
+        assertEquals(5, acc.onVerticalScrollPixels(-500f))
+        assertEquals(-5, acc.onVerticalScrollPixels(500f))
+        // Raw Android AXIS_SCROLL (+ = clockwise/up) matches Compose sign.
+        acc.reset()
+        assertEquals(1, acc.onAxisScroll(axisScroll = 0.5f, verticalScrollFactorPx = 96f))
+        assertEquals(-1, acc.onAxisScroll(axisScroll = -0.5f, verticalScrollFactorPx = 96f))
     }
 }

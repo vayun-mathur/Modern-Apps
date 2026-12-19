@@ -1,5 +1,8 @@
 package com.vayunmathur.watch.wear.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -10,7 +13,9 @@ import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performRotaryScrollInput
 import androidx.wear.compose.material.MaterialTheme
 import com.vayunmathur.library.wearlink.conduit.ConduitCounters
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
@@ -19,6 +24,7 @@ import com.vayunmathur.library.wearlink.mediacontrols.MediaControlOp
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
 import com.vayunmathur.library.wearlink.mediacontrols.MediaOpKind
 import com.vayunmathur.library.wearlink.mediacontrols.MediaSessionSnapshot
+import com.vayunmathur.library.wearlink.mediacontrols.reduceMediaState
 import com.vayunmathur.library.wearlink.watchfaces.WatchFaceItem
 import com.vayunmathur.library.wearlink.watchfaces.WatchFacesState
 import org.junit.Rule
@@ -167,8 +173,69 @@ class WatchWearAccessibilityTest {
 
         composeRule.onNodeWithContentDescription("Other players").performClick()
         composeRule.onNodeWithText("Other players").assert(isHeading())
+        composeRule.onNodeWithContentDescription("Back 10s").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Forward 10s").assertDoesNotExist()
+        composeRule.onNodeWithText("Music").assertIsSelected()
+        composeRule.onNodeWithText("Podcasts").assert(isNotSelected())
         composeRule.onNodeWithText("Episode Two").performClick()
         assertEquals(MediaControlOp(MediaOpKind.SELECT_SESSION, sessionId = "s2"), sentOps.last())
+    }
+
+    @Test
+    fun `media controls rotary crown adjusts volume and updates volume arc`() {
+        val sentOps = mutableListOf<MediaControlOp>()
+        var state by mutableStateOf(
+            MediaControlsState(
+                sessions =
+                    listOf(
+                        MediaSessionSnapshot(
+                            id = "s1",
+                            appLabel = "Music",
+                            title = "Track One",
+                            artist = "Artist",
+                            isPlaying = true,
+                            canPlay = true,
+                            canPause = true,
+                            canSkipNext = true,
+                            canSkipPrevious = true,
+                            canSeek = true,
+                        ),
+                    ),
+                activeSessionId = "s1",
+                listenerGranted = true,
+                volume = 8,
+                maxVolume = 15,
+            ),
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                MediaControlsContent(
+                    state = state,
+                    onOp = { op ->
+                        sentOps += op
+                        state = reduceMediaState(state, op)
+                    },
+                )
+            }
+        }
+
+        // Single active player hides the center Other players switcher button.
+        composeRule.onNodeWithContentDescription("Other players").assertDoesNotExist()
+
+        // Negative verticalScrollPixels corresponds to turning the crown upward (volume up).
+        composeRule.onRoot().performRotaryScrollInput { rotateToScrollVertically(-ROTARY_DETENT_DP) }
+        composeRule.onNodeWithContentDescription("Volume 9 of 15").assert(isPoliteLiveRegion)
+        // Positive verticalScrollPixels corresponds to turning the crown downward (volume down).
+        composeRule.onRoot().performRotaryScrollInput { rotateToScrollVertically(ROTARY_DETENT_DP) }
+        composeRule.onNodeWithContentDescription("Volume 8 of 15").assert(isPoliteLiveRegion)
+
+        assertEquals(
+            listOf(
+                MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = 1),
+                MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = -1),
+            ),
+            sentOps,
+        )
     }
 
     @Test

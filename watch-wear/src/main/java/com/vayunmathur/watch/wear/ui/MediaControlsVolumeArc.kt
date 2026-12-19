@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.MaterialTheme
+import com.vayunmathur.library.ui.animatedFloat
 import com.vayunmathur.watch.wear.R
 
 private const val VOLUME_TRACK_ALPHA = 0.18f
@@ -25,7 +26,8 @@ private val VOLUME_ARC_INSET = 4.dp
 
 /**
  * Right-edge curved volume gauge mirroring stock Wear OS rotary volume
- * feedback, announcing live volume changes politely to TalkBack.
+ * feedback, animating smoothly as volume changes and announcing updates
+ * politely to TalkBack.
  */
 @Composable
 fun MediaControlsVolumeArc(
@@ -35,7 +37,8 @@ fun MediaControlsVolumeArc(
     if (maxVolume <= 0) return
     val clampedVolume = volume.coerceIn(0, maxVolume)
     val spokenVolume = stringResource(R.string.media_volume_cd, clampedVolume, maxVolume)
-    val volumeFraction = clampedVolume.toFloat() / maxVolume.toFloat()
+    val targetFraction = clampedVolume.toFloat() / maxVolume.toFloat()
+    val volumeFraction = animatedFloat(targetFraction).coerceIn(0f, 1f)
     val trackColor = MaterialTheme.colors.onSurface.copy(alpha = VOLUME_TRACK_ALPHA)
     val activeColor = MaterialTheme.colors.primary
 

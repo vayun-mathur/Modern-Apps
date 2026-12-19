@@ -26,7 +26,6 @@ import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.ui.IconLibraryMusic
-import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.IconVolumeDown
 import com.vayunmathur.library.ui.IconVolumeOff
 import com.vayunmathur.library.ui.IconVolumeUp
@@ -41,9 +40,10 @@ private const val FOOTER_CAPTION_WIDTH_FRACTION = 0.62f
 private val BOTTOM_ICON_SIZE = 20.dp
 
 /**
- * Bottom band of the single-screen Now Playing layout: two or three compact
- * pill buttons (volume down, optional players/more overflow, volume up) plus
- * a single-line elapsed/duration or volume caption.
+ * Bottom band of the single-screen Now Playing layout: two compact volume pill
+ * buttons (`-` / `+`) with an optional center player-switcher button when more
+ * than one media player is active, plus a single-line elapsed/duration or
+ * volume caption.
  */
 @Composable
 fun MediaControlsBottomRow(
@@ -51,18 +51,17 @@ fun MediaControlsBottomRow(
     session: MediaSessionSnapshot,
     metrics: NowPlayingLayoutMetrics,
     onOp: (MediaControlOp) -> Unit,
-    onOpenMore: () -> Unit,
+    onOpenOtherPlayers: () -> Unit,
     modifier: Modifier = Modifier,
+    displayedVolume: Int = state.volume,
 ) {
-    val hasOtherPlayers = state.sessions.any { it.id != session.id }
-    val hasExtraSeek = session.canSeek && (session.canSkipPrevious || session.canSkipNext)
-    val showCenterOverflow = hasOtherPlayers || hasExtraSeek
+    val hasOtherPlayers = state.sessions.size > 1
     val volDownLabel = stringResource(R.string.media_vol_down)
     val volUpLabel = stringResource(R.string.media_vol_up)
-    val centerLabel = stringResource(if (hasOtherPlayers) R.string.media_other_players else R.string.media_more)
+    val otherPlayersLabel = stringResource(R.string.media_other_players)
     val horizontalInset =
-        if (showCenterOverflow) metrics.bottomThreeButtonInsetDp.dp else metrics.bottomTwoButtonInsetDp.dp
-    val isMuted = state.maxVolume > 0 && state.volume <= 0
+        if (hasOtherPlayers) metrics.bottomThreeButtonInsetDp.dp else metrics.bottomTwoButtonInsetDp.dp
+    val isMuted = state.maxVolume > 0 && displayedVolume <= 0
 
     Column(
         modifier = modifier.padding(top = metrics.bottomTopPaddingDp.dp),
@@ -83,15 +82,16 @@ fun MediaControlsBottomRow(
                 val iconMod = Modifier.size(BOTTOM_ICON_SIZE).clearAndSetSemantics {}
                 if (isMuted) IconVolumeOff(iconMod, tint) else IconVolumeDown(iconMod, tint)
             }
-            if (showCenterOverflow) {
+            if (hasOtherPlayers) {
                 BottomControlPill(
-                    label = centerLabel,
+                    label = otherPlayersLabel,
                     metrics = metrics,
-                    onClick = onOpenMore,
+                    onClick = onOpenOtherPlayers,
                 ) {
-                    val tint = LocalContentColor.current
-                    val iconMod = Modifier.size(BOTTOM_ICON_SIZE).clearAndSetSemantics {}
-                    if (hasOtherPlayers) IconLibraryMusic(iconMod, tint) else IconMoreVert(iconMod, tint)
+                    IconLibraryMusic(
+                        modifier = Modifier.size(BOTTOM_ICON_SIZE).clearAndSetSemantics {},
+                        tint = LocalContentColor.current,
+                    )
                 }
             }
             BottomControlPill(
@@ -106,7 +106,11 @@ fun MediaControlsBottomRow(
             }
         }
         Spacer(Modifier.height(2.dp))
-        NowPlayingFooterCaption(state = state, session = session)
+        NowPlayingFooterCaption(
+            displayedVolume = displayedVolume,
+            maxVolume = state.maxVolume,
+            session = session,
+        )
     }
 }
 
@@ -133,7 +137,8 @@ private fun BottomControlPill(
 
 @Composable
 private fun NowPlayingFooterCaption(
-    state: MediaControlsState,
+    displayedVolume: Int,
+    maxVolume: Int,
     session: MediaSessionSnapshot,
 ) {
     if (session.durationMs > 0L) {
@@ -152,10 +157,10 @@ private fun NowPlayingFooterCaption(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-    } else if (state.maxVolume > 0) {
-        val clampedVolume = state.volume.coerceIn(0, state.maxVolume)
+    } else if (maxVolume > 0) {
+        val clampedVolume = displayedVolume.coerceIn(0, maxVolume)
         Text(
-            stringResource(R.string.media_volume, clampedVolume, state.maxVolume),
+            stringResource(R.string.media_volume, clampedVolume, maxVolume),
             style = MaterialTheme.typography.caption2,
             color = MaterialTheme.colors.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(FOOTER_CAPTION_WIDTH_FRACTION),

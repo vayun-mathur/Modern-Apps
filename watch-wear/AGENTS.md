@@ -54,11 +54,17 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   non-scrolling three-band Now Playing layout (`ui/MediaControlsContent`,
   `ui/MediaControlsTransportRow`, `ui/MediaControlsBottomRow`,
   `ui/MediaControlsVolumeArc`, `ui/MediaControlsMoreContent`, sized by
-  `domain/NowPlayingLayoutMetrics`): top title/artist header clearing
+  `domain/NowPlayingLayoutMetrics` with rotary step accumulation in
+  `domain/RotaryVolumeAccumulator`): top title/artist header clearing
   `TimeText`, middle previous / play-pause (with circular progress ring) /
-  next transport band, bottom volume and optional overflow/player-switcher
-  band, and a right-edge curved volume arc. It sends transport/seek/volume
-  ops back; rotary crown adjusts volume.
+  next transport band, bottom volume band with a center player-switcher
+  button when multiple sessions are active, and a right-edge curved volume
+  arc. Rotary crown rotation adjusts volume on Now Playing (with an
+  `onGenericMotionEvent` fallback in `MediaControlsActivity`) and scrolls
+  the round `ScalingLazyColumn` player switcher (`MediaControlsMoreContent`,
+  showing all active players with app name, track/artist subtitle, and
+  playing/selected indicator) while that page is open. It sends
+  transport/seek/volume/session-select ops back.
   `platform/MediaControlsNotifier` posts the ongoing, tappable
   notification while a session exists (content intent to
   `MediaControlsActivity`, play/pause + next actions via
