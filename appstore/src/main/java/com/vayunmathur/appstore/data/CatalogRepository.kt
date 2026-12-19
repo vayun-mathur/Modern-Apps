@@ -121,6 +121,12 @@ class CatalogRepository(
             .map { rows -> rows.map { it.toUnifiedApp() }.filterTv() }
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
+    /** Cached listings from any source that explicitly declare Wear OS support. */
+    val watchFeatureApps: StateFlow<List<UnifiedApp>> =
+        db.cachedAppDao().byRequiredFeatureFlow(AppProvider.FEATURE_WATCH)
+            .map { rows -> rows.map { it.toUnifiedApp() } }
+            .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
     fun sourceOf(packageName: String): AppSource? =
         packageIndex.value[packageName]?.source?.let {
             runCatching { AppSource.valueOf(it) }.getOrNull()

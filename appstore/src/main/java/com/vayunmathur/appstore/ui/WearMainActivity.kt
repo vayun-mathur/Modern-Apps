@@ -73,8 +73,10 @@ class WearMainActivity : WearShellActivity<Unit, WearStore>(Unit) {
         }.getOrDefault(emptySet())
         store.reconcileInstallingSessions(activeSessions)
         resumeTick++
-        // Catch installs the system prompt completed while we were away.
+        // Catch installs the system prompt completed while we were away and pull
+        // the latest watch-variant catalog from the phone.
         store.publishWatchState()
+        com.vayunmathur.appstore.sync.WearLinkBridge.requestCatalogSync(this)
     }
 }
 

@@ -364,17 +364,20 @@ class AppStoreViewModel(
         val connected: Boolean,
         val states: Map<String, PhoneWearState>,
         val messages: Map<String, String>,
+        val watchVariantPackages: Set<String>?,
     )
 
     private val wearUi: StateFlow<WearUi> = combine(
         wearSync.watchConnected,
         wearSync.states,
         wearSync.messages,
-    ) { connected, states, messages -> WearUi(connected, states, messages) }
-        .stateIn(
-            viewModelScope, SharingStarted.Eagerly,
-            WearUi(false, emptyMap(), emptyMap()),
-        )
+        wearSync.watchVariantPackages,
+    ) { connected, states, messages, watchVariants ->
+        WearUi(connected, states, messages, watchVariants)
+    }.stateIn(
+        viewModelScope, SharingStarted.Eagerly,
+        WearUi(false, emptyMap(), emptyMap(), wearSync.watchVariantPackages.value),
+    )
 
     val detail: StateFlow<AppDetailUiState> = combine(
         detailAppFlow,
@@ -392,8 +395,9 @@ class AppStoreViewModel(
             installedIcon = rows.icons[pkg],
             isLoadingDetails = loading,
             watchConnected = wear.connected,
+            hasWatchVariant = app != null && wearSync.hasWatchVariant(app, wear.watchVariantPackages),
             wearState = pkg?.let { wear.states[it] } ?: PhoneWearState.NOT_DOWNLOADED,
-            wearIneligibleReason = app?.let { wearSync.eligibility(it) },
+            wearIneligibleReason = app?.let { wearSync.eligibility(it, wear.watchVariantPackages) },
             wearMessage = pkg?.let { wear.messages[it] },
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppDetailUiState())

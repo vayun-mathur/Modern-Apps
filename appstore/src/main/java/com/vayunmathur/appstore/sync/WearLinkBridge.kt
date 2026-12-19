@@ -137,7 +137,10 @@ object WearLinkBridge {
             var wasConnected = false
             client.state.collect { linkState ->
                 val connected = linkState is WearLinkState.Connected
-                if (connected && !wasConnected) publishWatchState(context)
+                if (connected && !wasConnected) {
+                    publishWatchState(context)
+                    requestCatalogSync(context)
+                }
                 wasConnected = connected
             }
         }
@@ -179,6 +182,13 @@ object WearLinkBridge {
                 WearSyncProtocol.json.encodeToString(store.watchState()).encodeToByteArray(),
             )
             if (!sent) Log.status(TAG, "watch state not delivered (no live session)")
+        }
+    }
+
+    /** Ask the phone to republish the current watch-only catalog snapshot. */
+    fun requestCatalogSync(context: Context) {
+        scope.launch {
+            get(context).sendMessage(WearSyncProtocol.REQUEST_SYNC_PATH, ByteArray(0))
         }
     }
 

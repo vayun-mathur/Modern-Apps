@@ -1,7 +1,11 @@
 package com.vayunmathur.appstore.sync
 
 import android.content.Context
+import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.VariantRepository
+import com.vayunmathur.appstore.data.WatchCatalogFilter
+import com.vayunmathur.appstore.data.WatchCatalogFilter.declaresWatchFeature
 import com.vayunmathur.appstore.data.installer.urlInstallRequirement
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.data.security.InstallRequirement
@@ -72,9 +76,13 @@ class WearSyncManager internal constructor(
     },
     /** Test seam: replaces the variant-repo lookup in [resolveWatchVariant]. */
     private val watchVariantLookup: (suspend (UnifiedApp) -> UnifiedApp?)? = null,
+    /** Test seam: replaces the variant-repo index lookup in [resolveWatchVariantState]. */
+    private val watchVariantIndexLookup: (suspend () -> Map<String, UnifiedApp>?)? = null,
+    /** Test seam: pre-seeded watch-variant package set for unit tests. */
+    initialWatchVariantPackages: Set<String>? = null,
 ) {
     private val appContext = context.applicationContext
-    private val variantRepository = com.vayunmathur.appstore.data.VariantRepository(appContext)
+    private val variantRepository = VariantRepository(appContext)
 
     /** Holds singleton access, timeout constants, and the default APK downloader. */
     companion object {
@@ -128,6 +136,11 @@ class WearSyncManager internal constructor(
                 )
                 return
             }
+            if (path == WearSyncProtocol.REQUEST_SYNC_PATH) {
+                val cached = lastCatalogApps
+                if (cached.isNotEmpty()) syncCatalog(cached)
+                return
+            }
             if (path != WearSyncProtocol.INSTALL_RESULT_PATH) return
             val result = runCatching {
                 WearSyncProtocol.json.decodeFromString<InstallResult>(body.decodeToString())
@@ -176,6 +189,13 @@ class WearSyncManager internal constructor(
     private val _messages = MutableStateFlow<Map<String, String>>(emptyMap())
     val messages: StateFlow<Map<String, String>> = _messages.asStateFlow()
 
+    private val _watchVariantPackages = MutableStateFlow<Set<String>?>(
+        initialWatchVariantPackages ?: variantRepository.cachedVariantPackages(VariantRepository.Kind.WATCH),
+    )
+
+    /** Packages verified to have a watch build in [com.vayunmathur.appstore.data.DefaultRepos.WATCH_VARIANTS]. */
+    val watchVariantPackages: StateFlow<Set<String>?> = _watchVariantPackages.asStateFlow()
+
     private val catalogVersions = MutableStateFlow<Map<String, Long>>(emptyMap())
 
     /** Acquire a lifecycle lease on the shared conduit client, starting it on 0 -> 1. */
@@ -215,8 +235,9 @@ class WearSyncManager internal constructor(
                 val wasConnected = _watchConnected.value
                 _watchConnected.value = connected
                 if (connected && !wasConnected) {
-                    // Republish on Connected so the watch never sits on a
-                    // stale catalog from before the link dropped.
+                    // Refresh the watch-variant index and republish on Connected so
+                    // the watch never sits on a stale catalog from before the link dropped.
+                    refreshWatchVariants()
                     val cached = lastCatalogApps
                     if (cached.isNotEmpty()) syncCatalog(cached)
                 }
@@ -240,15 +261,28 @@ class WearSyncManager internal constructor(
         _watchConnected.value = false
     }
 
+    /** Refresh the signed watch-variant index and republish if the known set changed. */
+    fun refreshWatchVariants(forceRefresh: Boolean = false) {
+        if (!node.isConnected && watchVariantIndexLookup == null) return
+        scope.launch(Dispatchers.IO) {
+            val before = _watchVariantPackages.value
+            val (_, after) = resolveWatchVariantState(forceRefresh)
+            if (after != null && after != before) {
+                val cached = lastCatalogApps
+                if (cached.isNotEmpty()) publishCatalog(cached)
+            }
+        }
+    }
+
     /** Publish the watch-eligible catalog snapshot so the watch can list it standalone. */
     fun syncCatalog(apps: List<UnifiedApp>) {
         if (apps.isEmpty()) return
         lastCatalogApps = apps
-        noteCatalogVersions(apps)
-        val payload = encodeCatalog(apps)
+        // Avoid fetching the watch-variant index on phones with no watch connected;
+        // startLocked() republishes lastCatalogApps as soon as the link connects.
+        if (!node.isConnected && watchVariantIndexLookup == null) return
         scope.launch(Dispatchers.IO) {
-            val sent = node.putData(WearSyncProtocol.CATALOG_PATH, payload)
-            if (!sent) Log.status(TAG, "catalog publish not delivered (no live WearLink session)")
+            publishCatalog(apps)
         }
     }
 
@@ -260,8 +294,7 @@ class WearSyncManager internal constructor(
     suspend fun syncCatalogNow(apps: List<UnifiedApp>): Boolean {
         if (apps.isEmpty()) return false
         lastCatalogApps = apps
-        noteCatalogVersions(apps)
-        val payload = encodeCatalog(apps)
+        val payload = withContext(Dispatchers.IO) { prepareCatalogPayload(apps) } ?: return false
         val linkState = if (node.isConnected) {
             node.state.value
         } else {
@@ -280,29 +313,61 @@ class WearSyncManager internal constructor(
         }
     }
 
-    private fun encodeCatalog(apps: List<UnifiedApp>): ByteArray {
-        val catalog = WearCatalog(
-            apps.filter { watchSendEligibility(it.apkUrl, it.splitFiles.size, it.sizeBytes) == null }
-                .map {
-                    WearCatalogApp(
-                        packageName = it.packageName,
-                        name = it.name,
-                        versionName = it.versionName,
-                        versionCode = it.versionCode,
-                        sizeBytes = it.sizeBytes,
-                    )
-                },
-        )
-        return WearSyncProtocol.json.encodeToString(catalog).encodeToByteArray()
+    /**
+     * Filter [apps] down to genuine watch-variant apps and encode the [WearCatalog]
+     * payload, or return null when the watch-variant index is not yet known so the
+     * caller defers publishing instead of leaking phone-only apps.
+     */
+    internal suspend fun prepareCatalogPayload(apps: List<UnifiedApp>): ByteArray? {
+        val (variants, packages) = resolveWatchVariantState(forceRefresh = false)
+        val filtered = WatchCatalogFilter.filterCatalog(apps, variants, packages) ?: return null
+        noteCatalogVersions(filtered)
+        return encodeWearCatalog(filtered)
     }
 
-    fun eligibility(app: UnifiedApp): String? =
-        watchSendEligibility(app.apkUrl, app.splitFiles.size, app.sizeBytes)
+    private suspend fun publishCatalog(apps: List<UnifiedApp>): Boolean {
+        val payload = prepareCatalogPayload(apps)
+        if (payload == null) {
+            Log.status(TAG, "watch variant index unavailable; deferring catalog publish")
+            return false
+        }
+        val sent = node.putData(WearSyncProtocol.CATALOG_PATH, payload)
+        if (!sent) Log.status(TAG, "catalog publish not delivered (no live WearLink session)")
+        return sent
+    }
+
+    private suspend fun resolveWatchVariantState(
+        forceRefresh: Boolean,
+    ): Pair<Map<String, UnifiedApp>?, Set<String>?> {
+        watchVariantIndexLookup?.let { lookup ->
+            val index = lookup()
+            val packages = index?.keys ?: _watchVariantPackages.value
+            if (packages != null) _watchVariantPackages.value = packages
+            return index to packages
+        }
+        val index = variantRepository.variantIndex(VariantRepository.Kind.WATCH, forceRefresh)
+        val packages = index?.keys
+            ?: variantRepository.cachedVariantPackages(VariantRepository.Kind.WATCH)
+            ?: _watchVariantPackages.value
+        if (packages != null) _watchVariantPackages.value = packages
+        return index to packages
+    }
+
+    /** True only when [app] genuinely has a watch build. */
+    fun hasWatchVariant(
+        app: UnifiedApp,
+        knownWatchVariants: Set<String>? = _watchVariantPackages.value,
+    ): Boolean = WatchCatalogFilter.hasWatchVariant(app, knownWatchVariants)
+
+    fun eligibility(
+        app: UnifiedApp,
+        knownWatchVariants: Set<String>? = _watchVariantPackages.value,
+    ): String? = WatchCatalogFilter.eligibility(app, knownWatchVariants)
 
     /**
-     * Download and verify [app]'s APK via [InstallVerifier] (into the wear staging
-     * dir), hash it, announce the [ApkOffer], then stream the raw bytes. The watch
-     * re-verifies on disk; this side reports SENDING -> ON_WATCH/FAILED honestly.
+     * Download and verify [app]'s watch APK via [InstallVerifier] (into the wear
+     * staging dir), hash it, announce the [ApkOffer], then stream the raw bytes.
+     * The watch re-verifies on disk; this side reports SENDING -> ON_WATCH/FAILED honestly.
      */
     fun sendToWatch(app: UnifiedApp) {
         noteCatalogVersion(app.packageName, app.versionCode)
@@ -321,12 +386,12 @@ class WearSyncManager internal constructor(
         applyEvent(app.packageName, PhoneWearEvent.SendStarted)
         scope.launch(Dispatchers.IO) {
             try {
-                // Send the watch build when one is published: the catalog
-                // row is the phone build, and staging it here would put
-                // phone native libraries (and no watch variant) on the
-                // watch. The variant row carries its own URL/hash/size,
-                // so staging and verification below work unchanged.
+                // Only send a genuine watch build: Modern Apps resolve from
+                // fdroid-watch/repo (never falling back to an arm64 phone APK),
+                // watch faces are already watch APKs, and third-party listings
+                // must explicitly declare android.hardware.type.watch.
                 val effectiveApp = resolveWatchVariant(app)
+                    ?: throw IOException(WatchCatalogFilter.NO_WATCH_VARIANT_REASON)
                 val file = stageApk(effectiveApp)
                 offerAndStream(effectiveApp, file)
                 applyEvent(app.packageName, PhoneWearEvent.SendFinished(true))
@@ -345,19 +410,23 @@ class WearSyncManager internal constructor(
     }
 
     /**
-     * The watch build of [app] from the variant repo, or [app] itself when
-     * none is published at this version. Only our own repo's apps have
-     * variants; a lookup failure falls back to the catalog build.
+     * The watch build of [app], or null when [app] has no watch build:
+     * - [AppSource.WATCH_FACES]: the face APK itself.
+     * - [AppSource.MODERN_APPS]: the matching row from `fdroid-watch/repo` (never
+     *   falls back to the phone APK).
+     * - Other sources: [app] itself only when it declares `android.hardware.type.watch`.
      */
-    internal suspend fun resolveWatchVariant(app: UnifiedApp): UnifiedApp {
-        if (app.source != com.vayunmathur.appstore.data.AppSource.MODERN_APPS) return app
-        watchVariantLookup?.let { lookup -> return lookup(app) ?: app }
-        return variantRepository
-            .variantFor(
+    internal suspend fun resolveWatchVariant(app: UnifiedApp): UnifiedApp? = when (app.source) {
+        AppSource.WATCH_FACES -> app
+        AppSource.MODERN_APPS -> {
+            watchVariantLookup?.let { lookup -> return lookup(app) }
+            variantRepository.variantFor(
                 app.packageName,
-                com.vayunmathur.appstore.data.VariantRepository.Kind.WATCH,
+                VariantRepository.Kind.WATCH,
                 app.versionCode,
-            ) ?: app
+            )
+        }
+        else -> app.takeIf { it.declaresWatchFeature() }
     }
 
     private suspend fun offerAndStream(app: UnifiedApp, file: File) {
@@ -408,7 +477,7 @@ class WearSyncManager internal constructor(
         val dir = File(appContext.cacheDir, "wear").apply { mkdirs() }
         val target = File(dir, "${app.packageName}.apk")
         if (!isFreshCachedApk(app, target)) {
-            downloadAndStageTmp(app, apkUrl, dir, target)
+            downloadAndStageTmp(app, apkUrl, dir, target, downloader)
         }
         val requirement = urlInstallRequirement(
             app = app,
@@ -421,54 +490,6 @@ class WearSyncManager internal constructor(
             throw SecurityException(verification.reason)
         }
         target
-    }
-
-    private fun isFreshCachedApk(app: UnifiedApp, target: File): Boolean {
-        val expectedHash = app.apkSha256 ?: return false
-        if (!target.isFile || target.length() <= 0L) return false
-        if (app.sizeBytes > 0L && target.length() != app.sizeBytes) return false
-        return ApkHash.sha256Hex(target).equals(expectedHash, ignoreCase = true)
-    }
-
-    private fun downloadAndStageTmp(
-        app: UnifiedApp,
-        apkUrl: String,
-        dir: File,
-        target: File,
-    ) {
-        val tmp = File(dir, "${app.packageName}.apk.tmp")
-        try {
-            tmp.delete()
-            downloader(apkUrl, tmp)
-            validateDownloadedTmp(app, tmp)
-            if (!moveIntoPlace(tmp, target)) {
-                throw IOException("could not stage downloaded APK")
-            }
-        } catch (expected: Exception) {
-            tmp.delete()
-            throw expected
-        }
-    }
-
-    private fun validateDownloadedTmp(app: UnifiedApp, tmp: File) {
-        val error = when {
-            !tmp.isFile || tmp.length() <= 0L -> "downloaded APK is empty"
-            app.sizeBytes > 0L && tmp.length() != app.sizeBytes ->
-                "downloaded ${tmp.length()} bytes, expected ${app.sizeBytes}"
-            tmp.length() > WearSyncProtocol.MAX_APK_BYTES ->
-                "downloaded APK is too large for the watch"
-            app.apkSha256 != null &&
-                !ApkHash.sha256Hex(tmp).equals(app.apkSha256, ignoreCase = true) ->
-                "downloaded APK does not match the catalog hash"
-            else -> null
-        }
-        if (error != null) throw IOException(error)
-    }
-
-    private fun moveIntoPlace(tmp: File, target: File): Boolean {
-        if (tmp.renameTo(target)) return true
-        if (target.exists() && target.delete() && tmp.renameTo(target)) return true
-        return false
     }
 
     internal fun reconcile(watchState: WatchState) {
@@ -530,4 +551,69 @@ class WearSyncManager internal constructor(
             current + apps.associate { it.packageName to it.versionCode }
         }
     }
+}
+
+private fun encodeWearCatalog(apps: List<UnifiedApp>): ByteArray {
+    val catalog = WearCatalog(
+        apps.filter { watchSendEligibility(it.apkUrl, it.splitFiles.size, it.sizeBytes) == null }
+            .map {
+                WearCatalogApp(
+                    packageName = it.packageName,
+                    name = it.name,
+                    versionName = it.versionName,
+                    versionCode = it.versionCode,
+                    sizeBytes = it.sizeBytes,
+                )
+            },
+    )
+    return WearSyncProtocol.json.encodeToString(catalog).encodeToByteArray()
+}
+
+private fun isFreshCachedApk(app: UnifiedApp, target: File): Boolean {
+    val expectedHash = app.apkSha256 ?: return false
+    if (!target.isFile || target.length() <= 0L) return false
+    if (app.sizeBytes > 0L && target.length() != app.sizeBytes) return false
+    return ApkHash.sha256Hex(target).equals(expectedHash, ignoreCase = true)
+}
+
+private fun downloadAndStageTmp(
+    app: UnifiedApp,
+    apkUrl: String,
+    dir: File,
+    target: File,
+    downloader: (String, File) -> Unit,
+) {
+    val tmp = File(dir, "${app.packageName}.apk.tmp")
+    try {
+        tmp.delete()
+        downloader(apkUrl, tmp)
+        validateDownloadedTmp(app, tmp)
+        if (!moveIntoPlace(tmp, target)) {
+            throw IOException("could not stage downloaded APK")
+        }
+    } catch (expected: Exception) {
+        tmp.delete()
+        throw expected
+    }
+}
+
+private fun validateDownloadedTmp(app: UnifiedApp, tmp: File) {
+    val error = when {
+        !tmp.isFile || tmp.length() <= 0L -> "downloaded APK is empty"
+        app.sizeBytes > 0L && tmp.length() != app.sizeBytes ->
+            "downloaded ${tmp.length()} bytes, expected ${app.sizeBytes}"
+        tmp.length() > WearSyncProtocol.MAX_APK_BYTES ->
+            "downloaded APK is too large for the watch"
+        app.apkSha256 != null &&
+            !ApkHash.sha256Hex(tmp).equals(app.apkSha256, ignoreCase = true) ->
+            "downloaded APK does not match the catalog hash"
+        else -> null
+    }
+    if (error != null) throw IOException(error)
+}
+
+private fun moveIntoPlace(tmp: File, target: File): Boolean {
+    if (tmp.renameTo(target)) return true
+    if (target.exists() && target.delete() && tmp.renameTo(target)) return true
+    return false
 }

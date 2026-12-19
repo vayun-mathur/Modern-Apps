@@ -193,14 +193,9 @@ internal fun AppStoreViewModel.observeWearCatalog() {
     viewModelScope.launch {
         combine(
             catalog.modernApps,
-            recentRowsFlow,
-            playSectionsFlow,
-            accrescentAppsFlow,
-        ) { modern, recent, playSections, accrescentApps ->
-            buildWearCatalogApps(
-                modern, recent.modern, recent.proprietary, recent.fdroid, recent.izzy,
-                playSections, accrescentApps,
-            )
+            catalog.watchFeatureApps,
+        ) { modern, watchFeature ->
+            buildWearCatalogApps(modern, watchFeature)
         }.collect { apps ->
             // Skip empty initial emissions before Room/home finishes loading so
             // startup never wipes the watch's persisted catalog.
@@ -211,22 +206,20 @@ internal fun AppStoreViewModel.observeWearCatalog() {
     }
 }
 
+/**
+ * Candidate listings for the watch catalog before [WearSyncManager] filters
+ * [AppSource.MODERN_APPS] against [DefaultRepos.WATCH_VARIANTS]: only Modern
+ * Apps (which may have watch builds in `fdroid-watch/repo`) and listings from
+ * other sources that explicitly declare `android.hardware.type.watch`. Phone-only
+ * feeds (Proprietary Play mirror, Play clusters, Accrescent, general F-Droid/Izzy
+ * recents) are never offered to the watch.
+ */
 internal fun buildWearCatalogApps(
     modern: List<UnifiedApp>,
-    modernRecent: List<UnifiedApp>,
-    proprietaryRecent: List<UnifiedApp>,
-    fdroidRecent: List<UnifiedApp>,
-    izzyRecent: List<UnifiedApp>,
-    playSections: List<AppSection>,
-    accrescent: List<UnifiedApp>,
+    watchFeatureApps: List<UnifiedApp>,
 ): List<UnifiedApp> = buildList {
     addAll(modern)
-    addAll(modernRecent)
-    addAll(proprietaryRecent)
-    playSections.forEach { addAll(it.apps) }
-    addAll(accrescent)
-    addAll(fdroidRecent)
-    addAll(izzyRecent)
+    addAll(watchFeatureApps)
 }.distinctBy { it.packageName }
 
 internal fun AppStoreViewModel.buildSections(
@@ -448,6 +441,7 @@ fun AppStoreViewModel.syncSources() {
         loadHome(enabled)
         loadAccrescent(enabled)
         installedRepo.refresh()
+        wearSync.refreshWatchVariants(forceRefresh = true)
     }
 }
 

@@ -333,6 +333,18 @@ interface CachedAppDao {
     @Query("SELECT * FROM CachedAppEntity WHERE source = :source ORDER BY name ASC")
     suspend fun bySourceAll(source: String): List<CachedAppEntity>
 
+    @Query(
+        "SELECT * FROM CachedAppEntity WHERE ',' || requiredFeatures || ',' " +
+            "LIKE '%,' || :feature || ',%' ORDER BY name ASC"
+    )
+    fun byRequiredFeatureFlow(feature: String): Flow<List<CachedAppEntity>>
+
+    @Query(
+        "SELECT * FROM CachedAppEntity WHERE ',' || requiredFeatures || ',' " +
+            "LIKE '%,' || :feature || ',%' ORDER BY name ASC"
+    )
+    suspend fun byRequiredFeatureAll(feature: String): List<CachedAppEntity>
+
     @Query("SELECT COUNT(*) FROM CachedAppEntity WHERE source = :source")
     suspend fun countBySource(source: String): Int
 

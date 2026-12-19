@@ -3,11 +3,11 @@ package com.vayunmathur.appstore.sync
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.appstore.data.AppProvider
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.AppStoreDatabaseRepository
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.toUnifiedApp
-import com.vayunmathur.appstore.platform.AppStoreViewModel
 import com.vayunmathur.appstore.platform.FormFactor
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.appstore.WearSyncProtocol
@@ -101,18 +101,15 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
 
     private suspend fun loadCachedCatalogApps(appContext: Context): List<UnifiedApp> {
         val dao = AppStoreDatabaseRepository.get(appContext).database.cachedAppDao()
-        val limit = AppStoreViewModel.RECENT_PER_SOURCE_LIMIT
         return buildList {
             addAll(dao.bySourceAll(AppSource.MODERN_APPS.name))
-            addAll(dao.recentlyUpdatedBySource(AppSource.PROPRIETARY.name, limit))
-            addAll(dao.recentlyUpdatedBySource(AppSource.FDROID.name, limit))
-            addAll(dao.recentlyUpdatedBySource(AppSource.IZZY.name, limit))
+            addAll(dao.byRequiredFeatureAll(AppProvider.FEATURE_WATCH))
         }.map { it.toUnifiedApp() }.distinctBy { it.packageName }
     }
 
     /** Holds logging tag and timeout constants for scheduled conduit push sync. */
     companion object {
         private const val TAG = "ConduitSyncTrigger"
-        internal const val SYNC_TIMEOUT_MS = 8_000L
+        internal const val SYNC_TIMEOUT_MS = 12_000L
     }
 }

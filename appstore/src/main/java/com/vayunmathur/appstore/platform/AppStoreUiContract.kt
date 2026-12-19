@@ -110,6 +110,8 @@ data class AppDetailUiState(
     val isLoadingDetails: Boolean = false,
     /** True when a watch running the Wear OS App Store is connected. */
     val watchConnected: Boolean = false,
+    /** True when [app] genuinely has a watch build and should show watch install controls. */
+    val hasWatchVariant: Boolean = true,
     /** This app's sync state on the watch; NOT_DOWNLOADED when unknown/absent. */
     val wearState: com.vayunmathur.library.wearlink.appstore.PhoneWearState =
         com.vayunmathur.library.wearlink.appstore.PhoneWearState.NOT_DOWNLOADED,

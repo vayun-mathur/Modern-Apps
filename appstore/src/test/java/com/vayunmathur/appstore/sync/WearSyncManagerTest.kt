@@ -2,6 +2,7 @@ package com.vayunmathur.appstore.sync
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.appstore.data.AppProvider
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.security.InstallRequirement
@@ -10,6 +11,8 @@ import com.vayunmathur.library.wearlink.appstore.ApkHash
 import com.vayunmathur.library.wearlink.appstore.PhoneWearState
 import com.vayunmathur.library.wearlink.appstore.WatchAppEntry
 import com.vayunmathur.library.wearlink.appstore.WatchState
+import com.vayunmathur.library.wearlink.appstore.WearCatalog
+import com.vayunmathur.library.wearlink.appstore.WearSyncProtocol
 import java.io.File
 import java.io.IOException
 import kotlin.test.Test
@@ -17,6 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -201,16 +205,71 @@ class WearSyncManagerTest {
     }
 
     @Test
-    fun `send to watch keeps catalog build when no variant and for other sources`() = runBlocking {
+    fun `send to watch refuses phone-only apps and allows watch faces and wear-feature third-party apps`() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val manager = WearSyncManager(
             context = app,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
             watchVariantLookup = { null },
         )
-        val own = testApp(pkg = "com.example.watch")
-        assertEquals(own, manager.resolveWatchVariant(own))
-        val thirdParty = testApp(pkg = "com.example.other", source = AppSource.FDROID)
-        assertEquals(thirdParty, manager.resolveWatchVariant(thirdParty))
+        val phoneOnlyOwn = testApp(pkg = "com.vayunmathur.calculator")
+        assertNull(manager.resolveWatchVariant(phoneOnlyOwn))
+
+        val healthcareProprietary = testApp(pkg = "epic.mychart.android", source = AppSource.PROPRIETARY)
+        assertNull(manager.resolveWatchVariant(healthcareProprietary))
+
+        val phoneOnlyThirdParty = testApp(pkg = "com.example.other", source = AppSource.FDROID)
+        assertNull(manager.resolveWatchVariant(phoneOnlyThirdParty))
+
+        val watchFace = testApp(pkg = "com.vayunmathur.watchface.classic", source = AppSource.WATCH_FACES)
+        assertEquals(watchFace, manager.resolveWatchVariant(watchFace))
+
+        val wearThirdParty = testApp(pkg = "org.example.wear", source = AppSource.FDROID)
+            .copy(requiredFeatures = listOf(AppProvider.FEATURE_WATCH))
+        assertEquals(wearThirdParty, manager.resolveWatchVariant(wearThirdParty))
+    }
+
+    @Test
+    fun `prepareCatalogPayload excludes proprietary healthcare apps and phone-only modern apps`() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val watchNotes = testApp(pkg = "com.vayunmathur.notes", versionCode = 10L, sizeBytes = 5_000_000L)
+            .copy(name = "Notes", apkUrl = "https://static.maproj.org/fdroid-watch/repo/notes-watch-release.apk")
+        val manager = WearSyncManager(
+            context = app,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            watchVariantIndexLookup = { mapOf(watchNotes.packageName to watchNotes) },
+        )
+
+        val payload = manager.prepareCatalogPayload(
+            listOf(
+                testApp(pkg = "com.vayunmathur.notes", versionCode = 10L, sizeBytes = 9_000_000L).copy(name = "Notes"),
+                testApp(pkg = "com.vayunmathur.calculator", versionCode = 10L).copy(name = "Calculator"),
+                testApp(pkg = "com.vayunmathur.health", versionCode = 10L).copy(name = "Health"),
+                testApp(pkg = "epic.mychart.android", source = AppSource.PROPRIETARY).copy(name = "MyChart"),
+                testApp(pkg = "org.kp.m", source = AppSource.PROPRIETARY).copy(name = "Kaiser Permanente"),
+                testApp(pkg = "com.aetna.aetnahealth", source = AppSource.PROPRIETARY).copy(name = "Aetna Health"),
+            ),
+        )
+        assertNotNull(payload)
+        val decoded = WearSyncProtocol.json.decodeFromString<WearCatalog>(payload.decodeToString())
+        assertEquals(listOf("com.vayunmathur.notes"), decoded.apps.map { it.packageName })
+        assertEquals(5_000_000L, decoded.apps.single().sizeBytes)
+        assertTrue(manager.hasWatchVariant(watchNotes))
+        assertFalse(manager.hasWatchVariant(testApp(pkg = "com.vayunmathur.calculator")))
+        assertFalse(manager.hasWatchVariant(testApp(pkg = "epic.mychart.android", source = AppSource.PROPRIETARY)))
+    }
+
+    @Test
+    fun `prepareCatalogPayload defers when watch variant index is unknown`() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        // Clear any leftover disk cache from other tests in Robolectric's shared cacheDir.
+        File(app.cacheDir, "variant-packages-watch.json").delete()
+        val freshManager = WearSyncManager(
+            context = app,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            watchVariantIndexLookup = { null },
+            initialWatchVariantPackages = null,
+        )
+        assertNull(freshManager.prepareCatalogPayload(listOf(testApp(pkg = "com.vayunmathur.notes"))))
     }
 }

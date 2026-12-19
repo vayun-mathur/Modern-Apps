@@ -32,6 +32,11 @@ object AppProvider {
     const val FEATURE_LEANBACK = "android.software.leanback"
 
     /**
+     * The `<uses-feature>` name marking an APK as built for Wear OS.
+     */
+    const val FEATURE_WATCH = "android.hardware.type.watch"
+
+    /**
      * Features that positively mark an APK as needing phone hardware a TV has not got.
      * Matched as substrings against each declared feature name, lowercased: F-Droid
      * publishes names like `android.hardware.telephony`, and Play's proto (where it

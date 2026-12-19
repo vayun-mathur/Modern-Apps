@@ -9,8 +9,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.R
+import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.WearRow
 import com.vayunmathur.appstore.data.WearStore
+import com.vayunmathur.appstore.platform.AppDetailActions
+import com.vayunmathur.appstore.platform.AppDetailUiState
+import com.vayunmathur.library.wearlink.appstore.PhoneWearState
 import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
 import com.vayunmathur.library.wearlink.appstore.WatchAppPhase
 import com.vayunmathur.library.wearlink.appstore.WearCatalog
@@ -106,5 +111,29 @@ class WearStoreScreenTest {
             )
         }
         rule.onNodeWithText(app.getString(R.string.wear_state_ready_requested)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `phone detail hides watch install controls when app has no watch variant`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val phoneOnly = UnifiedApp(
+            packageName = "com.vayunmathur.calculator",
+            source = AppSource.MODERN_APPS,
+            name = "Calculator",
+            apkUrl = "https://static.maproj.org/fdroid/repo/calculator.apk",
+        )
+        rule.setContent {
+            AppWearSection(
+                state = AppDetailUiState(
+                    app = phoneOnly,
+                    watchConnected = true,
+                    hasWatchVariant = false,
+                    wearState = PhoneWearState.NOT_DOWNLOADED,
+                ),
+                actions = AppDetailActions.Noop,
+            )
+        }
+        rule.onNodeWithText(app.getString(R.string.wear_title)).assertDoesNotExist()
+        rule.onNodeWithText(app.getString(R.string.wear_send)).assertDoesNotExist()
     }
 }

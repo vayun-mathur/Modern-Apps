@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wear_empty">Send an app from your phone.</string>
-    <string name="wear_state_listed">On phone — not sent</string>
+    <string name="wear_state_listed">Send from phone</string>
     <string name="wear_state_receiving">Receiving…</string>
     <string name="wear_state_rejected">Verification failed — resend</string>
     <string name="wear_state_ready">Ready — tap to install</string>

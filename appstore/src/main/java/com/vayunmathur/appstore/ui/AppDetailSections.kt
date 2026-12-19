@@ -156,8 +156,8 @@ internal fun AppInstallActions(
 }
 
 /**
- * The watch half of this listing: shown only when a watch is connected,
- * exposing whether this app can be sent and where the last send got to.
+ * The watch half of this listing: shown only when a watch is connected and
+ * this app genuinely has a watch build, exposing where the last send got to.
  * Installs are never silent — confirmation always happens on the watch.
  */
 @Composable
@@ -166,7 +166,7 @@ internal fun AppWearSection(
     actions: AppDetailActions,
 ) {
     val app = state.app ?: return
-    if (!state.watchConnected) return
+    if (!state.watchConnected || !state.hasWatchVariant) return
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {

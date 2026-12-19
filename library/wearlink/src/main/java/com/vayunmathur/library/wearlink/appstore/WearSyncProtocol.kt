@@ -48,6 +48,9 @@ object WearSyncProtocol {
     /** Message path (phone -> watch): ask the watch to republish [WATCH_STATE_PATH]. */
     const val REQUEST_STATE_PATH = "/appstore/request-state"
 
+    /** Message path (watch -> phone): ask the phone to republish [CATALOG_PATH]. */
+    const val REQUEST_SYNC_PATH = "/appstore/request-sync"
+
     /**
      * Message path (phone -> watch): ask the watch to surface its Install
      * action for the package named in the payload. This only *asks* — a person
