@@ -81,7 +81,18 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   `platform/MediaControlsNotifier` posts the ongoing, tappable
   notification while a session exists (content intent to
   `MediaControlsActivity`, play/pause + next actions via
-  `platform/MediaControlReceiver`). Watch-local session enumeration
+  `platform/MediaControlReceiver`) and attaches a Wear OS
+  `OngoingActivity` (animated equalizer icon `ic_media_ongoing_animated` /
+  static `ic_media_ongoing_static`, touch intent to
+  `MediaControlsActivity`, track-title status chip, player title) while
+  `active.isPlaying` is true, deduplicated by `domain/MediaSurfaceKey`
+  so periodic progress ticks do not restart the animation.
+  `service/MediaComplicationService` exposes a push-driven Now Playing
+  watch-face complication (`SHORT_TEXT`, `LONG_TEXT`, `SMALL_IMAGE`,
+  `MONOCHROMATIC_IMAGE`, `UPDATE_PERIOD_SECONDS = 0`) formatted by
+  `domain/MediaComplicationFormatter`, opening `MediaControlsActivity` on
+  tap; `MediaControlsBridge` requests complication refreshes only when
+  `MediaSurfaceKey` changes. Watch-local session enumeration
   is unavailable without a granted listener on Wear, so controls
   cover phone-bridged sessions.
 - Inbound data items are mirrored to the host's persistent

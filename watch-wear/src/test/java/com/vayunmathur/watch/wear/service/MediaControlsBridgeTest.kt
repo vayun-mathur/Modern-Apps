@@ -6,6 +6,8 @@ import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
 import com.vayunmathur.library.wearlink.mediacontrols.MediaSessionSnapshot
 import com.vayunmathur.watch.wear.domain.boxBlurArgb
 import com.vayunmathur.watch.wear.domain.computeBackdropBlurRadius
+import com.vayunmathur.watch.wear.domain.formatMediaComplication
+import com.vayunmathur.watch.wear.domain.toMediaSurfaceKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -122,5 +124,87 @@ class MediaControlsBridgeTest {
         assertEquals(9, computeBackdropBlurRadius(128, 128))
         assertEquals(6, computeBackdropBlurRadius(96, 96))
         assertEquals(2, computeBackdropBlurRadius(16, 16))
+    }
+
+    @Test
+    fun `toMediaSurfaceKey ignores progress, volume, and generation ticks but tracks metadata and play state`() {
+        val base =
+            MediaControlsState(
+                sessions =
+                    listOf(
+                        MediaSessionSnapshot(
+                            id = "s1",
+                            appLabel = "TIDAL",
+                            title = "Sledgehammer",
+                            artist = "Peter Gabriel",
+                            isPlaying = true,
+                            positionMs = 1_000L,
+                            durationMs = 240_000L,
+                        ),
+                    ),
+                activeSessionId = "s1",
+                volume = 6,
+                maxVolume = 15,
+                generation = 1L,
+            )
+        val tick =
+            base.copy(
+                sessions = listOf(base.sessions.first().copy(positionMs = 2_000L)),
+                volume = 9,
+                generation = 2L,
+            )
+        assertEquals(base.toMediaSurfaceKey(), tick.toMediaSurfaceKey())
+
+        val paused = base.copy(sessions = listOf(base.sessions.first().copy(isPlaying = false)))
+        assertFalse(base.toMediaSurfaceKey() == paused.toMediaSurfaceKey())
+
+        val nextTrack = base.copy(sessions = listOf(base.sessions.first().copy(title = "Red Rain")))
+        assertFalse(base.toMediaSurfaceKey() == nextTrack.toMediaSurfaceKey())
+
+        assertNull(MediaControlsState().toMediaSurfaceKey())
+    }
+
+    @Test
+    fun `formatMediaComplication formats active and idle playback states cleanly`() {
+        val idle =
+            formatMediaComplication(
+                state = MediaControlsState(),
+                notPlayingLabel = "Not playing",
+                idleShortLabel = "Now playing",
+                fallbackTitle = "Media controls",
+            )
+        assertFalse(idle.hasActiveSession)
+        assertFalse(idle.isPlaying)
+        assertEquals("Now playing", idle.shortText)
+        assertNull(idle.shortTitle)
+        assertEquals("Not playing", idle.longText)
+        assertNull(idle.longTitle)
+
+        val active =
+            formatMediaComplication(
+                state =
+                    MediaControlsState(
+                        sessions =
+                            listOf(
+                                MediaSessionSnapshot(
+                                    id = "s1",
+                                    appLabel = "TIDAL",
+                                    title = "Sledgehammer",
+                                    artist = "Peter Gabriel",
+                                    isPlaying = true,
+                                ),
+                            ),
+                        activeSessionId = "s1",
+                    ),
+                notPlayingLabel = "Not playing",
+                idleShortLabel = "Now playing",
+                fallbackTitle = "Media controls",
+            )
+        assertTrue(active.hasActiveSession)
+        assertTrue(active.isPlaying)
+        assertEquals("Sledgehammer", active.shortText)
+        assertEquals("Peter Gabriel", active.shortTitle)
+        assertEquals("Sledgehammer", active.longText)
+        assertEquals("Peter Gabriel • TIDAL", active.longTitle)
     }
 }

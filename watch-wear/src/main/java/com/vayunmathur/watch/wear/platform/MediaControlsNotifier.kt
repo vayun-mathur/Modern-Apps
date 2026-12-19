@@ -7,31 +7,48 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.wear.ongoing.OngoingActivity
+import androidx.wear.ongoing.Status
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
 import com.vayunmathur.library.wearlink.mediacontrols.MediaSessionSnapshot
 import com.vayunmathur.watch.wear.R
+import com.vayunmathur.watch.wear.domain.MediaSurfaceKey
+import com.vayunmathur.watch.wear.domain.toMediaSurfaceKey
 import com.vayunmathur.watch.wear.ui.MediaControlsActivity
 
 /**
  * The live watch surface: an ongoing, tappable notification while a
- * phone session exists (mirrors the stock app's ongoing media
- * notification). Its content intent opens [MediaControlsActivity] —
- * never the conduit status activity — and its actions forward
- * play/pause and next ops to the phone bridge.
+ * phone session exists, plus a Wear OS [OngoingActivity] bottom
+ * watch-face indicator while [MediaSessionSnapshot.isPlaying] is true.
+ * Its content/touch intent opens [MediaControlsActivity] — never the
+ * conduit status activity — and its actions forward play/pause and next
+ * ops to the phone bridge.
  */
 object MediaControlsNotifier {
     private const val TAG = "MediaControlsNotifier"
     private const val CHANNEL_ID = "media_controls"
     private const val NOTIFICATION_ID = 0x4D43
+    private const val STATUS_PART_TITLE = "title"
+    private const val STATUS_TEMPLATE = "#$STATUS_PART_TITLE#"
+
+    @Volatile private var lastPostedKey: MediaSurfaceKey? = null
+
+    @Volatile private var hasPosted: Boolean = false
 
     fun update(
         context: Context,
         state: MediaControlsState,
+        force: Boolean = false,
     ) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val session = state.active
-        if (session == null) {
+        val key = state.toMediaSurfaceKey()
+        if (session == null || key == null) {
+            synchronized(this) {
+                lastPostedKey = null
+                hasPosted = false
+            }
             try {
                 manager.cancel(NOTIFICATION_ID)
             } catch (e: SecurityException) {
@@ -39,6 +56,17 @@ object MediaControlsNotifier {
             }
             return
         }
+        val shouldPost =
+            synchronized(this) {
+                if (!force && hasPosted && lastPostedKey == key) {
+                    false
+                } else {
+                    lastPostedKey = key
+                    hasPosted = true
+                    true
+                }
+            }
+        if (!shouldPost) return
         try {
             manager.createNotificationChannel(
                 NotificationChannel(
@@ -49,7 +77,18 @@ object MediaControlsNotifier {
             )
             manager.notify(NOTIFICATION_ID, buildNotification(context, session))
         } catch (e: SecurityException) {
+            synchronized(this) {
+                hasPosted = false
+            }
             Log.status(TAG, "Failed to post media controls notification", e)
+        }
+    }
+
+    /** Clears deduplication state when the bridge stops so a fresh start always republishes. */
+    fun reset() {
+        synchronized(this) {
+            lastPostedKey = null
+            hasPosted = false
         }
     }
 
@@ -61,7 +100,8 @@ object MediaControlsNotifier {
             PendingIntent.getActivity(
                 context,
                 0,
-                Intent(context, MediaControlsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                Intent(context, MediaControlsActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         val title =
@@ -77,17 +117,21 @@ object MediaControlsNotifier {
             if (session.isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
         val playPauseLabel =
             context.getString(if (session.isPlaying) R.string.media_pause else R.string.media_play)
+        val smallIcon =
+            if (session.isPlaying) R.drawable.ic_media_ongoing_static else R.drawable.ic_media_complication
         val builder =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setSmallIcon(smallIcon)
                 .setContentTitle(title)
                 .setContentIntent(open)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
+                .setLocalOnly(true)
+                .setGroup(CHANNEL_ID)
                 .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
-                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .addAction(
                     playPauseIcon,
                     playPauseLabel,
@@ -99,6 +143,27 @@ object MediaControlsNotifier {
                 )
         if (subtitle.isNotEmpty()) {
             builder.setContentText(subtitle)
+        }
+        if (session.isPlaying) {
+            val status =
+                Status
+                    .Builder()
+                    .addTemplate(STATUS_TEMPLATE)
+                    .addPart(STATUS_PART_TITLE, Status.TextPart(title))
+                    .build()
+            val ongoingTitle =
+                session.appLabel
+                    .ifBlank { context.getString(R.string.media_controls) }
+            OngoingActivity
+                .Builder(context, NOTIFICATION_ID, builder)
+                .setStaticIcon(R.drawable.ic_media_ongoing_static)
+                .setAnimatedIcon(R.drawable.ic_media_ongoing_animated)
+                .setTouchIntent(open)
+                .setStatus(status)
+                .setTitle(ongoingTitle)
+                .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+                .build()
+                .apply(context)
         }
         return builder.build()
     }

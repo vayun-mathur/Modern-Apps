@@ -46,6 +46,16 @@
     <!-- Launcher label for MediaControlsActivity in manifest. Controls: playback controls, noun. -->
     <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest launcher activity label for MediaControlsActivity (OS launcher chrome, never rendered in Compose). -->
     <string name="media_controls_label">Media controls</string>
+    <!-- Watch-face complication provider name in manifest and picker preview. Now playing: currently active media playback. -->
+    <!-- STRING SCREENSHOT EXCEPTION: AndroidManifest complication provider label and watch-face complication fallback text (OS watch-face chrome, never rendered in Compose). -->
+    <string name="media_complication_label">Now playing</string>
+    <!-- Watch-face complication text when no media session is active. Not playing: idle playback state. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Wear OS watch-face complication idle state text (non-Compose OS watch face). -->
+    <string name="media_complication_not_playing">Not playing</string>
+    <!-- Spoken content description for the Now Playing watch-face complication with active track {track}. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <!-- STRING SCREENSHOT EXCEPTION: Wear OS watch-face complication content description (non-Compose OS watch face). -->
+    <string name="media_complication_cd">Now playing: <xliff:g id="track" example="Track title">%1$s</xliff:g></string>
     <!-- Empty media screen when listener granted but no session plays. Nothing playing: no media, not silence state. -->
     <string name="media_nothing">Nothing playing</string>
     <!-- Empty media screen prompt when listener not granted. Sense: enable notification access in phone settings. -->

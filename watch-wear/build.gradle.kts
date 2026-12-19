@@ -73,7 +73,9 @@ androidComponents {
 dependencies {
     implementation(project(":library:ui"))
     implementation(project(":library:wearlink"))
+    implementation(libs.androidx.wear.ongoing)
     implementation(libs.androidx.wear.watchface)
+    implementation(libs.androidx.wear.watchface.complications.data.source.ktx)
     implementation(libs.androidx.wear.watchfacepush)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.kotlin.test)

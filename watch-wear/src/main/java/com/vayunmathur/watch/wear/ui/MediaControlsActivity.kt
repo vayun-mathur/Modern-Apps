@@ -70,7 +70,7 @@ class MediaControlsActivity : ComponentActivity() {
                         onAllGranted = {
                             ConduitService.start(this@MediaControlsActivity)
                             MediaControlsBridge.start(this@MediaControlsActivity)
-                            MediaControlsNotifier.update(this@MediaControlsActivity, MediaControlsBridge.state.value)
+                            MediaControlsNotifier.update(this@MediaControlsActivity, MediaControlsBridge.state.value, force = true)
                         },
                     ) {
                         val state by MediaControlsBridge.state.collectAsState()

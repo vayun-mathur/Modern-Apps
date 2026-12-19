@@ -13,8 +13,10 @@ import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
 import com.vayunmathur.library.wearlink.mediacontrols.MediaOpQueue
 import com.vayunmathur.library.wearlink.mediacontrols.WearMediaControlsProtocol
 import com.vayunmathur.library.wearlink.mediacontrols.decodeMediaArtwork
+import com.vayunmathur.watch.wear.domain.MediaSurfaceKey
 import com.vayunmathur.watch.wear.domain.boxBlurArgb
 import com.vayunmathur.watch.wear.domain.computeBackdropBlurRadius
+import com.vayunmathur.watch.wear.domain.toMediaSurfaceKey
 import com.vayunmathur.watch.wear.platform.MediaControlsNotifier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -168,6 +170,8 @@ object MediaControlsBridge {
     private var artworkDecodeJob: Job? = null
     private var desiredArtworkKey: Pair<String, String>? = null
     private var decodedArtworkKey: Pair<String, String>? = null
+    private var hasPushedComplication = false
+    private var lastComplicationKey: MediaSurfaceKey? = null
 
     private val listener =
         object : WearLinkListener {
@@ -238,11 +242,14 @@ object MediaControlsBridge {
             artworkDecodeJob = null
             desiredArtworkKey = null
             decodedArtworkKey = null
+            hasPushedComplication = false
+            lastComplicationKey = null
             scopeToCancel = scope
             scope = newScope()
             decodeScopeToCancel = decodeScope
             decodeScope = newDecodeScope()
         }
+        MediaControlsNotifier.reset()
         _artwork.value = null
         scopeToCancel.cancel()
         decodeScopeToCancel.cancel()
@@ -252,8 +259,32 @@ object MediaControlsBridge {
 
     private fun applyState(next: MediaControlsState) {
         _state.value = next
-        appContext?.let { MediaControlsNotifier.update(it, next) }
+        val context = appContext
+        if (context != null) {
+            MediaControlsNotifier.update(context, next)
+            requestComplicationUpdateIfChanged(context, next)
+        }
         reconcileArtwork()
+    }
+
+    private fun requestComplicationUpdateIfChanged(
+        context: Context,
+        next: MediaControlsState,
+    ) {
+        val nextKey = next.toMediaSurfaceKey()
+        val shouldRequest =
+            synchronized(this) {
+                if (hasPushedComplication && lastComplicationKey == nextKey) {
+                    false
+                } else {
+                    hasPushedComplication = true
+                    lastComplicationKey = nextKey
+                    true
+                }
+            }
+        if (shouldRequest) {
+            MediaComplicationService.requestUpdateAll(context)
+        }
     }
 
     private fun reconcileArtwork() {
