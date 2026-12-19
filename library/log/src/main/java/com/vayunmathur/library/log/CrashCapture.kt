@@ -97,6 +97,7 @@ object CrashCapture {
         val target = File(dir, LAST_CRASH_FILE_NAME)
         target.writeText(renderCrash(thread, throwable, appVersion, nowMillis))
         prune(dir)
+        LogBuffer.persistSnapshot(filesDir)
         target
     }.getOrNull()
 
@@ -120,6 +121,16 @@ object CrashCapture {
             append('\n')
             append("stack:\n")
             append(throwable.stackTraceToString())
+            val crumbs = BreadcrumbBuffer.tailText(20)
+            if (crumbs.isNotEmpty()) {
+                append("\nrecent_breadcrumbs:\n")
+                append(crumbs)
+            }
+            val recentLogs = LogBuffer.tailText(60)
+            if (recentLogs.isNotEmpty()) {
+                append("\nrecent_logs:\n")
+                append(recentLogs)
+            }
         }
     }
 

@@ -45,6 +45,7 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import com.vayunmathur.library.log.BreadcrumbBuffer
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -604,6 +605,11 @@ fun <T : NavKey> MainNavigation(
         )
 
     val resolvedContentColor = resolveNavContentColor(resolvedContainerColor)
+
+    val routeNames = backStack.backStack.map { it::class.simpleName ?: "Unknown" }
+    LaunchedEffect(routeNames) {
+        BreadcrumbBuffer.updateRouteStack(routeNames)
+    }
 
     NavMessageDrain(snackbarHostState)
 

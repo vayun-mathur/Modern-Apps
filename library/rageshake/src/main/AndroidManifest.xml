@@ -5,4 +5,16 @@
             <action android:name="com.vayunmathur.maos.action.RAGESHAKE_SERVICE" />
         </intent>
     </queries>
+
+    <application>
+        <provider
+            android:name="com.vayunmathur.library.rageshake.RageshakeFileProvider"
+            android:authorities="${applicationId}.rageshake.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/rageshake_file_paths" />
+        </provider>
+    </application>
 </manifest>

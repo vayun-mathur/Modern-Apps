@@ -34,6 +34,8 @@ class MaInitProvider : ContentProvider() {
                     appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
                 Log.init(isDev)
             }
+            runCatching { RageshakeContributors.markProcessStart() }
+            runCatching { appContext.filesDir?.let { LogBuffer.rotateSessionLogs(it) } }
             runCatching { CrashCapture.install(appContext) }
         }
         return true

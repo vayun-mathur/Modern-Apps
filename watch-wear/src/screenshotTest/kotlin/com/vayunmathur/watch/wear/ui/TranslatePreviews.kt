@@ -346,4 +346,21 @@ class TranslatePreviews {
     fun Preview98FacesPart4() {
         FacesSlice(WatchFaceSpec.entries.subList(26, WatchFaceSpec.entries.size))
     }
+
+    @PreviewTest
+    @Preview(name = "100-bug-report-states", device = WEAR_LIST_SHORT, group = "translate")
+    @Composable
+    fun Preview100BugReportStates() {
+        WearTranslateFrame {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(stringResource(R.string.send_bug_report), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.bug_report_sent), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.bug_report_not_connected), textAlign = TextAlign.Center)
+            }
+        }
+    }
 }

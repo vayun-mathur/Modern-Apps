@@ -390,4 +390,8 @@
     <!-- Shared library: UI - SettingsPage/ColorChoice: TalkBack content description for a colour swatch option. {title} = setting title, {index} = 1-based option index -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="color_choice_option_description"><xliff:g id="title" example="Accent color">%1$s</xliff:g>, option <xliff:g id="index" example="1">%2$d</xliff:g></string>
+    <!-- Shared library: UI - SettingsPage: section heading for support/bug reporting. Noun -->
+    <string name="settings_support">Support</string>
+    <!-- Shared library: UI - SettingsPage: action row to open the rageshake bug report dialog. Verb phrase -->
+    <string name="settings_report_problem">Report a problem</string>
 </resources>

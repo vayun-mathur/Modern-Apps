@@ -1,21 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- RageShakeHost dialog title: report a problem by saving a rageshake.zip. Noun phrase -->
+    <!-- RageShakeDialog title: report a problem. Noun phrase -->
     <string name="rageshake_title">Report a problem</string>
-    <!-- RageShakeHost dialog body: explains the saved zip and that nothing is sent automatically. Full sentences -->
-    <string name="rageshake_body">Save a rageshake.zip with this app\'s recent logs, crash reports, and device and app details. Nothing is sent automatically — you choose where the file goes and can inspect it first.</string>
-    <!-- RageShakeHost description field label. Noun phrase -->
+    <!-- RageShakeDialog bullet 1: what the zip contains. Short bullet item -->
+    <string name="rageshake_bullet_contents">• Logs, crashes, and device info</string>
+    <!-- RageShakeDialog bullet 2: upload URL. {url} = upload page URL -->
+    <string name="rageshake_bullet_upload">• Upload at <xliff:g id="url" example="git.maproj.org/rageshake">%1$s</xliff:g></string>
+    <!-- RageShakeDialog category chip: crash. Noun -->
+    <string name="rageshake_cat_crash">Crash</string>
+    <!-- RageShakeDialog category chip: freeze/hang. Noun -->
+    <string name="rageshake_cat_freeze">Freeze</string>
+    <!-- RageShakeDialog category chip: visual/UI bug. Noun -->
+    <string name="rageshake_cat_ui">UI</string>
+    <!-- RageShakeDialog category chip: sync/connection bug. Noun -->
+    <string name="rageshake_cat_sync">Sync</string>
+    <!-- RageShakeDialog category chip: other bug. Noun -->
+    <string name="rageshake_cat_other">Other</string>
+    <!-- RageShakeDialog description field label. Noun phrase -->
     <string name="rageshake_description_label">What went wrong?</string>
-    <!-- RageShakeHost after saving: {file_name} = saved file name. Full sentence -->
-    <string name="rageshake_saved">Saved <xliff:g id="file_name" example="rageshake-20261215-070000.zip">%1$s</xliff:g>.</string>
-    <!-- RageShakeHost after saving: {url} = upload page URL. Full sentence -->
-    <string name="rageshake_upload_at">Upload it at <xliff:g id="url" example="https://git.maproj.org/rageshake">%1$s</xliff:g> so it can be looked into.</string>
-    <!-- RageShakeHost save failure message. Full sentence -->
-    <string name="rageshake_failed">Could not save the report. Please try again.</string>
-    <!-- RageShakeHost dismiss button: abandon the report without saving. Verb -->
+    <!-- RageShakeDialog checkbox to attach screenshot. Short phrase -->
+    <string name="rageshake_include_screenshot">Include screenshot</string>
+    <!-- RageShakeDialog screenshot thumbnail alt text. Accessibility -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="rageshake_screenshot_preview_cd">Captured screen preview</string>
+    <!-- RageShakeDialog expandable contents header: {count} = file count, {size} = formatted size -->
+    <string name="rageshake_view_contents">View contents (<xliff:g id="count" example="9">%1$d</xliff:g> files, <xliff:g id="size" example="48 KB">%2$s</xliff:g>)</string>
+    <!-- RageShakeDialog after saving: {file_name} = saved file name -->
+    <string name="rageshake_saved">Saved <xliff:g id="file_name" example="rageshake-20261218-210000.zip">%1$s</xliff:g></string>
+    <!-- RageShakeDialog after saving: {url} = upload page URL -->
+    <string name="rageshake_upload_at">Upload at <xliff:g id="url" example="https://git.maproj.org/rageshake">%1$s</xliff:g></string>
+    <!-- RageShakeDialog button to open the upload URL in a browser. Verb phrase -->
+    <string name="rageshake_open_upload">Open upload page</string>
+    <!-- RageShakeDialog save failure message. Short sentence -->
+    <string name="rageshake_failed">Could not save report.</string>
+    <!-- RageShakeDialog dismiss button. Verb -->
     <string name="rageshake_cancel">Cancel</string>
-    <!-- RageShakeHost confirm button after saving: close the dialog. Verb -->
+    <!-- RageShakeDialog confirm button after saving. Verb -->
     <string name="rageshake_done">Done</string>
-    <!-- RageShakeHost confirm button: save the rageshake.zip via the document picker. Verb -->
+    <!-- RageShakeDialog save button. Verb -->
     <string name="rageshake_save">Save</string>
+    <!-- RageShakeDialog share button. Verb -->
+    <string name="rageshake_share">Share</string>
+    <!-- Post-crash snackbar prompt shown on next launch after an unseen crash or ANR. Short sentence -->
+    <string name="rageshake_post_crash_prompt">App closed unexpectedly last time.</string>
+    <!-- Post-crash snackbar action label. Verb -->
+    <string name="rageshake_post_crash_action">Report</string>
+    <!-- RageShakeDialog button to attach user images, videos, or audio files. Verb phrase -->
+    <string name="rageshake_add_media">Add image, video, or audio</string>
+    <!-- RageShakeDialog section heading for attached screenshot and user media. Noun -->
+    <string name="rageshake_attachments">Attachments</string>
+    <!-- RageShakeDialog button to remove an attached file. Verb -->
+    <string name="rageshake_remove">Remove</string>
+    <!-- RageShakeDialog notice when picked files exceed the 20 MB total limit. Short sentence -->
+    <string name="rageshake_media_too_large">Skipped file(s) over the 20 MB attachment limit.</string>
+    <!-- RageShakeDialog media type badge for video. Noun -->
+    <string name="rageshake_media_video">Video</string>
+    <!-- RageShakeDialog media type badge for audio. Noun -->
+    <string name="rageshake_media_audio">Audio</string>
+    <!-- RageShakeDialog media thumbnail content description. {name} = attachment file name -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="rageshake_attachment_preview_cd">Attached image <xliff:g id="name" example="photo.jpg">%1$s</xliff:g></string>
 </resources>

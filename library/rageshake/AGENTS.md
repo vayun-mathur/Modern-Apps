@@ -4,26 +4,34 @@
 
 - Gradle: :library:rageshake / dir: library/rageshake/
 - Package roots present: (rageshake — one package)
-- Entry files: RageShakeHost.kt + RageShake.kt (no MainActivity/Route — library)
-- Deps: :library:log (LogBuffer + CrashCapture)
+- Entry files: RageShakeHost.kt + RageShakeDialog.kt + RageShake.kt (no MainActivity/Route — library)
+- Deps: :library:log (`LogBuffer`, `CrashCapture`, `BreadcrumbBuffer`, `RageshakeContributors`)
 - Metadata: metadata_data/library-rageshake.md (absent — libraries have none by design)
 - Rust: no / screenshotTest: no
 
 ## Overview
-**Purpose:** Shake-to-report for every Modern App, as a library of its own. Consumed by `:library:ui` (the shared activity shell: `MaActivity` wraps content in `RageShakeHost`; `installRageShakeOverlay()` covers the Voxels activities) as an `implementation` dependency — app modules never depend on this module or name its types — and by `:rageshake` (the standalone headless MAOS system provider) for `ShakePatternDetector` and `RageshakeContract`.
-**How it works:** While the host is resumed, `ShakeSensor` first attempts to bind via `SystemRageshakeClient` to a preinstalled system service handling `RageshakeContract.ACTION_RAGESHAKE_SERVICE` (`PackageManager.MATCH_SYSTEM_ONLY`), allowing apps on MAOS to keep `SENSORS_OPTOUT` and receive only empty `MSG_SHAKE` triggers without `OTHER_SENSORS`; on non-MAOS devices it falls back to local `ShakePatternDetector` accelerometer sampling. `RageShakeHost` raises the report dialog; `RageShake` builds `rageshake.zip` (manifest.json + description.txt + the `LogBuffer` log ring + persisted `CrashCapture` crashes) and the user saves it through the system document picker. The report is always a saved file, never a network call, so apps without the INTERNET permission get the identical flow to apps that have it; the user uploads the file at `https://git.maproj.org/rageshake` (`RageShake.UPLOAD_URL`).
-**Entry points:** `RageShakeHost.kt` → `ShakeDetector.kt` / `SystemRageshakeClient.kt` → `RageShake.kt` → `LogBuffer`/`CrashCapture` in `:library:log`.
-**Gotchas:** No network, storage, or location permission is used or needed; the manifest declares only `<queries>` for `ACTION_RAGESHAKE_SERVICE`. Keep dialog strings in this module's own `strings.xml`.
+**Purpose:** Comprehensive zero-permission bug reporting (Rageshake v2) for every Modern App. Consumed by `:library:ui` (`MaActivity` / `MaFragmentActivity` via `RageShakeHost`, `SettingsPage`'s Support → Report a problem row via `RageShakeTrigger`, and Voxels via `installRageShakeOverlay()`) as an `implementation` dependency — app modules never depend on this module or name its types — and by `:rageshake` (the standalone headless MAOS system provider) for `ShakePatternDetector` and `RageshakeContract`.
+**How it works:**
+- While resumed, `ShakeSensor` binds via `SystemRageshakeClient` to the preinstalled MAOS system service handling `RageshakeContract.ACTION_RAGESHAKE_SERVICE` (`PackageManager.MATCH_SYSTEM_ONLY`), falling back to local accelerometer sampling on non-MAOS devices. `RageShakeTrigger.request()` also opens the sheet manually from Settings (covering TV, XR, tablets, and accessibility) or post-crash snackbars (`PostCrashPrompt`).
+- Before opening the full-page `ModalBottomSheet` (`RageShakeDialog`), `RageShakeHost` captures a window screenshot via `PixelCopy` (skipped when `FLAG_SECURE` is set). The sheet shows concise bullets (including the upload URL `git.maproj.org/rageshake`), triage category chips, description input, inline previews for the screenshot and user-attached images/videos/audio (`OpenMultipleDocuments`, capped at 20 MiB total), an expandable zip contents list, and Save (SAF) / Share (`RageshakeFileProvider`) / Open upload page actions.
+- `RageShake` builds format `"2"` `rageshake-<timestamp>.zip`: `manifest.json`, `description.txt`, `screenshot.png`, `attachments/*`, `ui_state.json`, `system.json`, `breadcrumbs.txt`, `logs.txt`, `logs_prev.txt` (persisted on `ON_STOP` and crashes), `logcat.txt` (own-PID), `exit_reasons.txt` (API 30+ `ApplicationExitInfo` + ANR/native traces), `crashes/last_crash*.txt`, `threads.txt`, `extras/*.txt` (`RageshakeContributors`), and `watch_rageshake.zip` (when relayed from a paired watch within 30 min).
+**Gotchas:** Zero network, storage, or location permissions; the manifest declares `<queries>` for `ACTION_RAGESHAKE_SERVICE` and `RageshakeFileProvider` (`${applicationId}.rageshake.fileprovider`) over `cacheDir/rageshake/`. Keep dialog strings in this module's own `strings.xml`.
 
 ## Key files
-- com/vayunmathur/library/rageshake/RageshakeContract.kt — shared `ACTION_RAGESHAKE_SERVICE` action, Messenger message codes, and `MATCH_SYSTEM_ONLY` resolver
+- com/vayunmathur/library/rageshake/RageshakeContract.kt — shared `ACTION_RAGESHAKE_SERVICE` action, Messenger codes, and `MATCH_SYSTEM_ONLY` resolver
 - com/vayunmathur/library/rageshake/SystemRageshakeClient.kt — bound-service Messenger client for the MAOS headless rageshake provider
-- com/vayunmathur/library/rageshake/ShakeDetector.kt — `ShakePatternDetector` (pure, tested) + `ShakeSensor` (system service on MAOS, local accelerometer fallback elsewhere)
-- com/vayunmathur/library/rageshake/RageShake.kt — builds `rageshake.zip`; `UPLOAD_URL` is the upload page
-- com/vayunmathur/library/rageshake/RageShakeHost.kt — `RageShakeHost` (sensor lifecycle + dialog) and `RageShakeDialog` (shell-facing)
+- com/vayunmathur/library/rageshake/ShakeDetector.kt — `ShakePatternDetector` + `ShakeSensor`
+- com/vayunmathur/library/rageshake/RageShakeCategory.kt — triage category enum
+- com/vayunmathur/library/rageshake/RageShakeTrigger.kt — in-process manual trigger channel
+- com/vayunmathur/library/rageshake/RageShakeAttachment.kt — user media attachment model + SAF loader (20 MiB cap, safe zip names)
+- com/vayunmathur/library/rageshake/RageShakeCollectors.kt — screenshot, UI state, system/memory/storage/permissions, `ApplicationExitInfo`, own-PID logcat, and thread-dump collectors
+- com/vayunmathur/library/rageshake/PostCrashPrompt.kt — one-time per-launch unseen crash/ANR watermark check
+- com/vayunmathur/library/rageshake/RageshakeFileProvider.kt — dedicated `FileProvider` for sharing `cacheDir/rageshake/*.zip`
+- com/vayunmathur/library/rageshake/RageShake.kt — format `"2"` zip builder and `UPLOAD_URL`
+- com/vayunmathur/library/rageshake/RageShakeHost.kt — sensor/trigger/lifecycle/post-crash host composable
+- com/vayunmathur/library/rageshake/RageShakeDialog.kt — full-page `ModalBottomSheet` UI
 
 ## Verify (this module only)
 ```
-./gradlew :library:rageshake:compileDevKotlin
-./gradlew :library:rageshake:lint
+./gradlew :library:rageshake:compileDevKotlin :library:rageshake:testDevUnitTest :library:rageshake:lint
 ```

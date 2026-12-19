@@ -7,7 +7,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
+import com.vayunmathur.library.rageshake.RageShakeCategory
 import com.vayunmathur.library.rageshake.RageShakeHost
+import com.vayunmathur.library.rageshake.RageShakeTrigger
+import com.vayunmathur.library.util.AppMessages
 
 /**
  * Shared activity shell for every Modern App.
@@ -94,10 +97,24 @@ abstract class MaActivity : ComponentActivity() {
     @Composable
     protected abstract fun Content()
 
+    /** Trigger the in-app rageshake report dialog from an activity without importing `:library:rageshake`. */
+    protected fun requestRageshake() {
+        RageShakeTrigger.request()
+    }
+
     private fun showContent() {
         setContent {
             AppTheme {
-                RageShakeHost {
+                RageShakeHost(
+                    onPostCrashDetected = { prompt, action ->
+                        AppMessages.show(
+                            text = prompt,
+                            actionLabel = action,
+                            duration = AppMessages.Duration.Long,
+                            onAction = { RageShakeTrigger.request(RageShakeCategory.CRASH) },
+                        )
+                    },
+                ) {
                     Content()
                 }
             }
@@ -159,10 +176,24 @@ abstract class MaFragmentActivity : FragmentActivity() {
     @Composable
     protected abstract fun Content()
 
+    /** Trigger the in-app rageshake report dialog from an activity without importing `:library:rageshake`. */
+    protected fun requestRageshake() {
+        RageShakeTrigger.request()
+    }
+
     protected fun showContent() {
         setContent {
             AppTheme {
-                RageShakeHost {
+                RageShakeHost(
+                    onPostCrashDetected = { prompt, action ->
+                        AppMessages.show(
+                            text = prompt,
+                            actionLabel = action,
+                            duration = AppMessages.Duration.Long,
+                            onAction = { RageShakeTrigger.request(RageShakeCategory.CRASH) },
+                        )
+                    },
+                ) {
                     Content()
                 }
             }

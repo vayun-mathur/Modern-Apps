@@ -150,6 +150,7 @@ if overlay access is absent) before entering setup or status.
 ### platform/ — boot restart, open-on-phone fallback + face previews
 - com/vayunmathur/watch/platform/BootReceiver.kt
 - com/vayunmathur/watch/platform/OpenOnPhoneNotifier.kt — tappable fallback notification for watch open-on-phone requests when overlay access is absent
+- com/vayunmathur/watch/platform/WatchRageshakeNotifier.kt — tappable phone notification when the paired watch relays a bug report over WearLink, opening `MainActivity` directly into the rageshake sheet
 - com/vayunmathur/watch/platform/FacePreviews.kt — own-face preview resource map + cached bitmap decoding
 ### domain/bootstrap/ — bare-watch ADB bootstrap (pure, spec formats)
 - com/vayunmathur/watch/domain/bootstrap/AdbProtocol.kt — ADB wire framing

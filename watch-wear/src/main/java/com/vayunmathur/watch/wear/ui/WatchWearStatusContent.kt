@@ -65,6 +65,8 @@ fun WatchWearStatusContent(
     snapshot: ConduitSnapshot,
     onOpenFaces: () -> Unit = {},
     onRequestBluetoothPermission: () -> Unit = {},
+    onSendBugReport: () -> Unit = {},
+    bugReportStatus: String? = null,
 ) {
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val focusRequester = remember { FocusRequester() }
@@ -210,6 +212,29 @@ fun WatchWearStatusContent(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+            item {
+                Chip(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    onClick = onSendBugReport,
+                    label = {
+                        Text(
+                            stringResource(R.string.send_bug_report),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    secondaryLabel =
+                        bugReportStatus?.let { status ->
+                            {
+                                Text(
+                                    status,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        },
+                )
             }
         }
         PositionIndicator(scalingLazyListState = listState)

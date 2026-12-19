@@ -184,4 +184,10 @@
     <!-- Body of face-picker notification naming the requested face {face_name}. Picker: system chooser. -->
     <!-- STRING SCREENSHOT EXCEPTION: Notification body for named face-picker requests in FacePickerRequest (non-Compose OS notification). -->
     <string name="face_picker_notification_text_named">Open picker for <xliff:g id="face_name" example="Watch Analog">%1$s</xliff:g></string>
+    <!-- Button on watch status screen sending a watch diagnostic zip to the paired phone. Verb phrase -->
+    <string name="send_bug_report">Send bug report</string>
+    <!-- Confirmation text after watch bug report is queued to the phone. Short phrase -->
+    <string name="bug_report_sent">Sent to phone</string>
+    <!-- Error text when tapping send bug report while phone is disconnected. Short phrase -->
+    <string name="bug_report_not_connected">Connect phone first</string>
 </resources>

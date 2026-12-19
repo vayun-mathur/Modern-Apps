@@ -19,7 +19,9 @@
 ## Key files
 - com/vayunmathur/library/log/Log.kt — the facade (use this, never `android.util.Log`); `newErrorId()`/`errorWithId()` mint + log a short error-correlation id
 - com/vayunmathur/library/log/NativeLoader.kt — the one guarded `System.loadLibrary` caller; every `<Feature>Native` wrapper loads through it and exposes the returned availability flag
-- com/vayunmathur/library/log/LogBuffer.kt — bounded in-memory ring of emitted `Log` lines (dev lines only when the dev gate is on); read by `:library:rageshake` for reports
+- com/vayunmathur/library/log/LogBuffer.kt — bounded in-memory ring of emitted `Log` lines (dev lines only when the dev gate is on) with cross-session disk persistence (`filesDir/logs/prev_session.txt`); read by `:library:rageshake` for reports
+- com/vayunmathur/library/log/BreadcrumbBuffer.kt — bounded in-memory ring of UI/lifecycle breadcrumbs plus live route back stack (class names only), updated by `MainNavigation`, `AppMessages`, and `WearShellActivity`
+- com/vayunmathur/library/log/RageshakeContributors.kt — SPI registry allowing apps and libraries to contribute PII-free diagnostic sections to `rageshake.zip` (`extras/`) and tracking process uptime
 - com/vayunmathur/library/log/CrashCapture.kt — default uncaught-exception handler: persists last 3 crashes to `filesDir/crashes/last_crash.txt` (rotation, never throws), then chains to the previous handler
 - com/vayunmathur/library/log/MaInitProvider.kt — dev-gate init + `CrashCapture.install` via manifest merger
 

@@ -1,5 +1,6 @@
 package com.vayunmathur.library.util
 
+import com.vayunmathur.library.log.BreadcrumbBuffer
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -71,6 +72,7 @@ object AppMessages {
                 lastAtMs = now
             }
         }
+        BreadcrumbBuffer.record("message", text)
         _messages.tryEmit(Message(text, actionLabel, onAction, duration))
     }
 }

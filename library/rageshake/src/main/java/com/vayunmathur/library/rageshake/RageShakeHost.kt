@@ -1,69 +1,98 @@
 package com.vayunmathur.library.rageshake
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vayunmathur.library.log.BreadcrumbBuffer
+import com.vayunmathur.library.log.LogBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Shake-to-report host for every app: wraps an activity's content, samples
- * the accelerometer only while the activity is resumed, and on a recognised
- * shake (see `ShakePatternDetector` in `:library:log`) raises the rageshake
- * dialog.
- *
- * The report is always a saved file, never a network call — apps without
- * the INTERNET permission get the identical flow to apps that have it. The
- * dialog's Save button opens the system document picker; the resulting
- * `rageshake.zip` (device/app info, the user's description, recent app
- * logs, and any persisted crash reports) is the user's to upload at
- * [RageShake.UPLOAD_URL].
- *
- * Installed only by the shared activity shell (`MaActivity` in
- * `:library:ui`, which is this module's only consumer); app modules never
- * depend on this library and never name its types. Devices with no
- * accelerometer simply never trigger it.
+ * Shake-to-report host for every app: wraps an activity's content, listens
+ * for shakes (via [ShakeSensor]) and manual [RageShakeTrigger] requests,
+ * captures a screenshot before opening [RageShakeDialog], persists session
+ * logs on `ON_STOP`, and checks for unseen prior crashes/ANRs on launch.
  */
 @Composable
-fun RageShakeHost(content: @Composable () -> Unit) {
+fun RageShakeHost(
+    onPostCrashDetected: ((promptText: String, actionLabel: String) -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
+    val activity = remember(context) { context.findHostActivity() }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
     var showDialog by remember { mutableStateOf(false) }
+    var dialogCategory by remember { mutableStateOf(RageShakeCategory.OTHER) }
+    var capturedScreenshot by remember { mutableStateOf<ByteArray?>(null) }
+
+    val openDialog: (RageShakeCategory) -> Unit = { cat ->
+        if (!showDialog) {
+            scope.launch {
+                val png = RageShakeCollectors.captureScreenshot(activity)
+                capturedScreenshot = png
+                dialogCategory = cat
+                showDialog = true
+            }
+        }
+    }
 
     val sensor =
         remember(context) {
-            ShakeSensor(context.applicationContext) { showDialog = true }
+            ShakeSensor(context.applicationContext) { openDialog(RageShakeCategory.OTHER) }
         }
+
+    LaunchedEffect(Unit) {
+        RageShakeTrigger.requests.collect { requestedCategory ->
+            openDialog(requestedCategory ?: RageShakeCategory.OTHER)
+        }
+    }
+
+    val postCrashPrompt = stringResource(R.string.rageshake_post_crash_prompt)
+    val postCrashAction = stringResource(R.string.rageshake_post_crash_action)
+    LaunchedEffect(onPostCrashDetected) {
+        if (onPostCrashDetected != null) {
+            val unseen = withContext(Dispatchers.IO) { PostCrashPrompt.checkUnseenCrash(context.applicationContext) }
+            if (unseen) {
+                onPostCrashDetected(postCrashPrompt, postCrashAction)
+            }
+        }
+    }
+
     DisposableEffect(lifecycleOwner, sensor) {
+        val actName = activity?.javaClass?.simpleName ?: "Activity"
         val observer =
             LifecycleEventObserver { _, event ->
                 when (event) {
-                    Lifecycle.Event.ON_RESUME -> sensor.start()
-                    Lifecycle.Event.ON_PAUSE -> sensor.stop()
+                    Lifecycle.Event.ON_RESUME -> {
+                        BreadcrumbBuffer.record("lifecycle", "$actName.onResume")
+                        sensor.start()
+                    }
+                    Lifecycle.Event.ON_PAUSE -> {
+                        BreadcrumbBuffer.record("lifecycle", "$actName.onPause")
+                        sensor.stop()
+                    }
+                    Lifecycle.Event.ON_STOP -> {
+                        val filesDir = context.applicationContext.filesDir
+                        if (filesDir != null) {
+                            scope.launch(Dispatchers.IO) { LogBuffer.persistSnapshot(filesDir) }
+                        }
+                    }
                     else -> Unit
                 }
             }
@@ -80,88 +109,20 @@ fun RageShakeHost(content: @Composable () -> Unit) {
     content()
 
     if (showDialog) {
-        RageShakeDialog(onDismiss = { showDialog = false })
+        RageShakeDialog(
+            onDismiss = {
+                showDialog = false
+                capturedScreenshot = null
+            },
+            initialCategory = dialogCategory,
+            screenshotPng = capturedScreenshot,
+        )
     }
 }
 
-@Composable
-fun RageShakeDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var description by rememberSaveable { mutableStateOf("") }
-    var savedName by rememberSaveable { mutableStateOf<String?>(null) }
-    var failed by rememberSaveable { mutableStateOf(false) }
-    // The description the in-flight document-picker request must write; the
-    // field can change while the picker is up, so snapshot it at launch.
-    var pendingDescription by rememberSaveable { mutableStateOf("") }
-    var pendingName by rememberSaveable { mutableStateOf("") }
-
-    val saveLauncher =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("application/zip"),
-        ) { uri ->
-            if (uri == null) return@rememberLauncherForActivityResult
-            val appContext = context.applicationContext
-            val text = pendingDescription
-            scope.launch {
-                val ok =
-                    withContext(Dispatchers.IO) {
-                        RageShake.writeReportTo(appContext, uri, text)
-                    }
-                if (ok) {
-                    savedName = pendingName
-                    failed = false
-                } else {
-                    failed = true
-                }
-            }
-        }
-
-    val saved = savedName
-    val title = stringResource(R.string.rageshake_title)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.semantics { paneTitle = title },
-        title = { Text(stringResource(R.string.rageshake_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                when {
-                    saved != null -> {
-                        Text(stringResource(R.string.rageshake_saved, saved))
-                        Text(stringResource(R.string.rageshake_upload_at, RageShake.UPLOAD_URL))
-                    }
-                    failed -> Text(stringResource(R.string.rageshake_failed))
-                    else -> {
-                        Text(stringResource(R.string.rageshake_body))
-                        OutlinedTextField(
-                            value = description,
-                            onValueChange = { description = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(R.string.rageshake_description_label)) },
-                            minLines = 3,
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (saved != null) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.rageshake_done)) }
-            } else {
-                TextButton(
-                    onClick = {
-                        pendingDescription = description
-                        pendingName = RageShake.suggestedFileName()
-                        failed = false
-                        saveLauncher.launch(pendingName)
-                    },
-                ) { Text(stringResource(R.string.rageshake_save)) }
-            }
-        },
-        dismissButton = {
-            if (saved == null) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.rageshake_cancel)) }
-            }
-        },
-    )
-}
+private tailrec fun Context.findHostActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findHostActivity()
+        else -> null
+    }

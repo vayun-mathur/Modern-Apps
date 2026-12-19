@@ -24,6 +24,7 @@ import com.vayunmathur.watch.MainActivity
 import com.vayunmathur.watch.R
 import com.vayunmathur.watch.data.WatchPrefs
 import com.vayunmathur.watch.platform.OpenOnPhoneNotifier
+import com.vayunmathur.watch.platform.WatchRageshakeNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -96,6 +97,9 @@ class ConduitService : Service() {
                 WearLinkRole.PHONE,
                 onOpenOnPhoneFallback = { targetPackage, entityId, launchIntent ->
                     OpenOnPhoneNotifier.post(applicationContext, targetPackage, entityId, launchIntent)
+                },
+                onWatchRageshakeReceived = {
+                    WatchRageshakeNotifier.post(applicationContext)
                 },
             )
         // The media bridge is a conduit client of this host (appId

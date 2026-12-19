@@ -144,4 +144,13 @@
     <string name="bootstrap_step_done">Done — your watch should now connect.</string>
     <!-- Bootstrap progress: setup failed; the detail line below explains why. -->
     <string name="bootstrap_step_failed">Setup failed</string>
+    <!-- Notification channel name for watch bug reports relayed over WearLink. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name in WatchRageshakeNotifier (non-Compose OS settings). -->
+    <string name="watch_rageshake_channel">Watch bug reports</string>
+    <!-- Notification title when a bug report arrives from the paired watch. -->
+    <!-- STRING SCREENSHOT EXCEPTION: OS notification title posted by WatchRageshakeNotifier (non-Compose). -->
+    <string name="watch_rageshake_notification_title">Watch bug report received</string>
+    <!-- Notification body prompting the user to save or share the watch bug report. -->
+    <!-- STRING SCREENSHOT EXCEPTION: OS notification body posted by WatchRageshakeNotifier (non-Compose). -->
+    <string name="watch_rageshake_notification_text">Tap to save or share the report</string>
 </resources>

@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.rageshake.RageShakeTrigger
 
 /**
  * The one host every settings screen is built on, and the strict DSL its
@@ -107,6 +108,13 @@ fun SettingsPage(
                             }
                         }
                     }
+                }
+                SettingsSection(title = stringResource(R.string.settings_support)) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_report_problem),
+                        onClick = { RageShakeTrigger.request() },
+                        trailingContent = { IconChevronRight() },
+                    )
                 }
             }
         }

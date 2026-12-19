@@ -89,6 +89,7 @@ class ConduitService : Service() {
     override fun onCreate() {
         super.onCreate()
         host = ConduitHost(applicationContext, WearLinkRole.WATCH)
+        activeHost = host
         MediaControlsBridge.start(applicationContext)
         WatchFacesBridge.start(applicationContext)
         createChannel()
@@ -156,6 +157,7 @@ class ConduitService : Service() {
         MediaControlsBridge.stop()
         WatchFacesBridge.stop()
         if (::host.isInitialized) {
+            if (activeHost === host) activeHost = null
             host.stop()
         }
         super.onDestroy()
@@ -236,6 +238,12 @@ class ConduitService : Service() {
         private const val CHANNEL_ID = "watch_conduit"
         private const val NOTIFICATION_ID = 0x5743
         private const val INITIAL_SNAPSHOT_WAIT_MS = 300L
+
+        @Volatile
+        private var activeHost: ConduitHost? = null
+
+        /** Send a zipped watch diagnostic report over the active WearLink conduit to the phone. */
+        fun sendBugReport(context: Context): Boolean = activeHost?.sendWatchRageshake(context.applicationContext) ?: false
 
         private val _hasLoaded = MutableStateFlow(false)
 

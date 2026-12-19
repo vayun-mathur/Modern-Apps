@@ -1,6 +1,7 @@
 package com.vayunmathur.watch
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -15,6 +16,7 @@ import com.vayunmathur.library.ui.PermissionRequirement
 import com.vayunmathur.library.wearlink.WearLinkPermissions
 import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
 import com.vayunmathur.watch.data.WatchPrefs
+import com.vayunmathur.watch.platform.WatchRageshakeNotifier
 import com.vayunmathur.watch.service.ConduitService
 import com.vayunmathur.watch.service.MediaSessionBridge
 import com.vayunmathur.watch.service.WatchFacesBridge
@@ -36,6 +38,20 @@ class MainActivity : MaActivity() {
                 MediaSessionBridge.start(this@MainActivity)
                 WatchFacesBridge.start(this@MainActivity)
             }
+        }
+        handleWatchRageshakeIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWatchRageshakeIntent(intent)
+    }
+
+    private fun handleWatchRageshakeIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(WatchRageshakeNotifier.EXTRA_OPEN_RAGESHAKE, false) == true) {
+            intent.removeExtra(WatchRageshakeNotifier.EXTRA_OPEN_RAGESHAKE)
+            deferAfterFirstFrame { requestRageshake() }
         }
     }
 

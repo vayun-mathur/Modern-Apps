@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -20,6 +21,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.SwipeToDismissBox
+import com.vayunmathur.library.log.BreadcrumbBuffer
+import com.vayunmathur.library.log.LogBuffer
 
 /**
  * Retains [WearShellActivity]'s [WearBackStack] across configuration changes
@@ -112,6 +115,10 @@ abstract class WearShellActivity<R, S : Any>(
                                                     .background(MaterialTheme.colors.background),
                                         )
                                     } else {
+                                        LaunchedEffect(route) {
+                                            val name = route?.let { it::class.simpleName } ?: "Root"
+                                            BreadcrumbBuffer.updateRouteStack(listOf(name))
+                                        }
                                         Screen(route) { next ->
                                             backStack.navigate(next)
                                             route = backStack.current
@@ -125,6 +132,11 @@ abstract class WearShellActivity<R, S : Any>(
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        filesDir?.let { LogBuffer.persistSnapshot(it) }
     }
 
     /** The store/bridge warm-up that runs on activity creation. */

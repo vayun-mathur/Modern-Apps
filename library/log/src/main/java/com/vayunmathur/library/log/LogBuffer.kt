@@ -1,5 +1,6 @@
 package com.vayunmathur.library.log
 
+import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.text.SimpleDateFormat
@@ -56,8 +57,76 @@ object LogBuffer {
     /** The retained lines, oldest first. */
     fun snapshot(): List<String> = synchronized(entries) { ArrayList(entries) }
 
+    /** Directory under `filesDir` holding persisted session log snapshots. */
+    const val LOGS_DIR_NAME = "logs"
+    private const val CURRENT_SESSION_FILE = "current_session.txt"
+    private const val PREV_SESSION_FILE = "prev_session.txt"
+    private const val MAX_PERSIST_CHARS = 128 * 1024
+
     /** The retained lines joined for a text file, oldest first. */
     fun snapshotText(): String = synchronized(entries) { entries.joinToString(separator = "") }
+
+    /** Last [maxLines] retained lines joined for a crash/report excerpt. */
+    fun tailText(maxLines: Int): String {
+        if (maxLines <= 0) return ""
+        return synchronized(entries) {
+            val all = ArrayList(entries)
+            val start = (all.size - maxLines).coerceAtLeast(0)
+            all.subList(start, all.size).joinToString(separator = "")
+        }
+    }
+
+    /**
+     * Promote the prior session's persisted log snapshot to `prev_session.txt`
+     * on cold start so a rageshake after a crash or restart still has logs
+     * from before the restart. Never throws.
+     */
+    fun rotateSessionLogs(filesDir: File) {
+        runCatching {
+            val dir = File(filesDir, LOGS_DIR_NAME)
+            val current = File(dir, CURRENT_SESSION_FILE)
+            if (current.isFile && current.length() > 0L) {
+                val prev = File(dir, PREV_SESSION_FILE)
+                if (prev.exists()) prev.delete()
+                current.renameTo(prev)
+            }
+        }
+    }
+
+    /**
+     * Flush the tail of the in-memory ring to `filesDir/logs/current_session.txt`
+     * atomically (called on crash and on activity stop). Never throws.
+     */
+    fun persistSnapshot(filesDir: File) {
+        runCatching {
+            val text = snapshotText()
+            if (text.isEmpty()) return
+            val dir = File(filesDir, LOGS_DIR_NAME)
+            if (!dir.exists()) dir.mkdirs()
+            val bounded =
+                if (text.length > MAX_PERSIST_CHARS) {
+                    text.substring(text.length - MAX_PERSIST_CHARS)
+                } else {
+                    text
+                }
+            val tmp = File(dir, "$CURRENT_SESSION_FILE.tmp")
+            val target = File(dir, CURRENT_SESSION_FILE)
+            tmp.writeText(bounded, Charsets.UTF_8)
+            if (!tmp.renameTo(target)) {
+                target.writeText(bounded, Charsets.UTF_8)
+                tmp.delete()
+            }
+        }
+    }
+
+    /** Read the prior session's persisted log snapshot, or empty string if absent. */
+    fun readPreviousSessionText(filesDir: File): String =
+        runCatching {
+            val prev = File(File(filesDir, LOGS_DIR_NAME), PREV_SESSION_FILE)
+            if (!prev.isFile) return ""
+            val text = prev.readText(Charsets.UTF_8)
+            if (text.length > MAX_PERSIST_CHARS) text.substring(text.length - MAX_PERSIST_CHARS) else text
+        }.getOrDefault("")
 
     /** Test seam: drop every retained line. */
     internal fun clearForTest() {

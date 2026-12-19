@@ -12,6 +12,12 @@
   "app_traffic_cd": [
     {"shot": "translate/1.png", "preview": "90-status-full", "box": [58, 1321, 339, 31], "img_size": [454, 1800]}
   ],
+  "bug_report_not_connected": [
+    {"shot": "translate/14.png", "preview": "100-bug-report-states", "box": [83, 375, 288, 38], "img_size": [454, 680]}
+  ],
+  "bug_report_sent": [
+    {"shot": "translate/14.png", "preview": "100-bug-report-states", "box": [126, 321, 203, 38], "img_size": [454, 680]}
+  ],
   "face_abstract": [
     {"shot": "translate/12.png", "preview": "98-faces-part4", "box": [64, 1667, 217, 35], "img_size": [454, 2800]}
   ],
@@ -235,6 +241,11 @@
   "registered_apps": [
     {"shot": "translate/1.png", "preview": "90-status-full", "box": [115, 1249, 224, 34], "img_size": [454, 1800]},
     {"shot": "translate/2.png", "preview": "91-status-permission-empty", "box": [119, 1310, 217, 33], "img_size": [454, 1800]}
+  ],
+  "send_bug_report": [
+    {"shot": "translate/1.png", "preview": "90-status-full", "box": [80, 1392, 206, 32], "img_size": [454, 1800]},
+    {"shot": "translate/2.png", "preview": "91-status-permission-empty", "box": [86, 1447, 197, 30], "img_size": [454, 1800]},
+    {"shot": "translate/14.png", "preview": "100-bug-report-states", "box": [110, 267, 234, 38], "img_size": [454, 680]}
   ],
   "watch_faces": [
     {"shot": "wear/2.png", "preview": "1-status-round", "box": [109, 450, 127, 4], "img_size": [454, 454]},

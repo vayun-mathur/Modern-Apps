@@ -16,6 +16,7 @@ import android.os.RemoteException
 import android.os.SharedMemory
 import android.os.TransactionTooLargeException
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.log.RageshakeContributors
 import com.vayunmathur.library.wearlink.FileStreamSource
 import com.vayunmathur.library.wearlink.SharedPrefsPeerAddressCache
 import com.vayunmathur.library.wearlink.StreamHeader
@@ -26,6 +27,7 @@ import com.vayunmathur.library.wearlink.WearLinkProtocol
 import com.vayunmathur.library.wearlink.WearLinkRole
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
+import com.vayunmathur.library.wearlink.rageshake.WearRageshakeProtocol
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -60,6 +62,7 @@ class ConduitHost(
     private val context: Context,
     private val role: WearLinkRole,
     private val onOpenOnPhoneFallback: OpenOnPhoneFallback? = null,
+    private val onWatchRageshakeReceived: ((File) -> Unit)? = null,
 ) {
     private class ClientRegistration(
         val appId: String,
@@ -157,6 +160,14 @@ class ConduitHost(
                 // router counters without taking snapshot locks / copying maps 20-30x/sec.
                 if (path == WearCameraProtocol.PREVIEW_FRAME_PATH) {
                     router.onPeerMessage(path, body)
+                    return
+                }
+                if (role == WearLinkRole.PHONE && path == WearRageshakeProtocol.REPORT_PATH) {
+                    val saved = WearRageshakeProtocol.saveReceivedWatchReport(context, body)
+                    if (saved != null) {
+                        onWatchRageshakeReceived?.invoke(saved)
+                    }
+                    publishSnapshot()
                     return
                 }
                 val appId = ConduitProtocol.routeKey(path)
@@ -386,9 +397,28 @@ class ConduitHost(
                     }
             }
         }
+        RageshakeContributors.register("wearlink_conduit") {
+            val snap = ConduitRuntime.state.value
+            buildString {
+                append("role=").append(role.name).append('\n')
+                append("linkState=").append(snap.linkState).append('\n')
+                append("peer=").append(snap.peerLabel ?: "none").append('\n')
+                append("registeredApps=").append(snap.registeredApps.sorted().joinToString(",")).append('\n')
+            }
+        }
         // Always re-invoke node.start(): it is idempotent while running and
         // recovers cleanly after PermissionMissing or BluetoothOff.
         node.start()
+    }
+
+    /** Send a zipped watch diagnostic report to the connected phone host. */
+    fun sendWatchRageshake(context: Context): Boolean {
+        if (role != WearLinkRole.WATCH) return false
+        if (ConduitRuntime.state.value.linkState != ConduitProtocol.STATUS_CONNECTED) return false
+        val bytes = runCatching { WearRageshakeProtocol.buildWatchReportZip(context) }.getOrNull() ?: return false
+        if (bytes.isEmpty() || bytes.size > WearRageshakeProtocol.MAX_REPORT_BYTES) return false
+        outboundQueue.enqueueMessage(WearRageshakeProtocol.REPORT_PATH, bytes, requireAck = true)
+        return true
     }
 
     fun stop() {
@@ -406,6 +436,7 @@ class ConduitHost(
             fdsToClose = activeStreamFds.toList()
             activeStreamFds.clear()
         }
+        RageshakeContributors.unregister("wearlink_conduit")
         fdsToClose.forEach { runCatching { it.close() } }
         node.stop()
         clearClients()
