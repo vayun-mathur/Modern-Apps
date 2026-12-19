@@ -86,7 +86,7 @@ faces are one grouped row. See *Coverage* below.
 | translate | ✅ | 🚧 | 🚧 | ❌ | ✅ | ❌ |
 | travel | ✅ | 🚧 | 🚧 | ❌ | ✅ | ❌ |
 | tuner | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
-| uniflix | ✅ | 🚧 | 🚧 | ✅ | ✅ | ❌ |
+| uniflix | ✅ | 🚧 | ❌ | ✅ | ✅ | ❌ |
 | updater | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | vpn | ✅ | ✅ | 🚧 | ❌ | ✅ | ❌ |
 | watch (incl. :watch:wear) | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
@@ -173,6 +173,8 @@ faces are one grouped row. See *Coverage* below.
   - `speech` Watch ❌ — system STT/TTS service, no companion UI planned.
   - `things` Watch ❌ — BLE bottle/scale companion has no wrist job.
   - `tuner` Watch ❌ — tuning needs the mic held at the instrument.
+  - `uniflix` Watch ❌ — video catalog browsing and streaming have no
+    watch build; Uniflix targets phone, TV, and XR only.
   - `vpn` Watch 🚧 — a connect/status toggle is a watch control.
   - `health` Watch ❌ — the Health watch app was removed by owner
     decision; phone sensors/charts are the experience.

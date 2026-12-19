@@ -10,10 +10,30 @@ launcherIcon {
     symbol = "movie"
 }
 
-// Google TV hardware runs a 32-bit userspace: an arm64-only APK is rejected at install.
-// Uniflix ships the QuickJS native runtime, so it needs the 32-bit slice too.
-nativeAbis {
-    armv7 = true
+// Uniflix targets phone, TV (-PformFactor=tv), and XR (-PformFactor=spatial),
+// never watches. Guard at task execution time (not configuration time) so
+// building other watch apps with -PformFactor=watch still configures cleanly.
+if (providers.gradleProperty("formFactor").orNull == "watch") {
+    val rejectWatchFormFactor = tasks.register("rejectWatchFormFactor") {
+        group = "verification"
+        description = "Fails when :uniflix is built with -PformFactor=watch."
+        doLast {
+            throw org.gradle.api.GradleException(
+                ":uniflix does not support -PformFactor=watch " +
+                    "(supported form factors: phone, tv, spatial).",
+            )
+        }
+    }
+    tasks.configureEach {
+        if (
+            name == "preBuild" ||
+            name.startsWith("assemble") ||
+            name.startsWith("bundle") ||
+            name.startsWith("package")
+        ) {
+            dependsOn(rejectWatchFormFactor)
+        }
+    }
 }
 
 android {

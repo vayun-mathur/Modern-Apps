@@ -9,6 +9,7 @@ _Install: ./install 9 uniflix (release by default)._
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:xr, :library:tv, :library:network, :library:image, :library:room, media3 exoplayer/hls/dash, datastore-preferences, quickjs-kt, chicory-runtime
 - Metadata: metadata_data/uniflix.md (present)
+- Form factors: phone, TV (`-PformFactor=tv`), XR (`-PformFactor=spatial`); no watch build
 - Rust: no / screenshotTest: yes
 
 ## Android XR (same APK on headsets)
@@ -90,7 +91,8 @@ Watch/Detail link to the addon manager.
 
 ## Verify (this module only)
 ```
-./gradlew :uniflix:compileDevKotlin
-./gradlew :uniflix:lint
-./gradlew :uniflix:metadata
+./gradlew :uniflix:compileDevKotlin -PformFactor=phone
+./gradlew :uniflix:lint -PformFactor=phone
+./gradlew :uniflix:metadata -PformFactor=phone
+./gradlew :uniflix:compileReleaseKotlin -PformFactor=tv
 ```
