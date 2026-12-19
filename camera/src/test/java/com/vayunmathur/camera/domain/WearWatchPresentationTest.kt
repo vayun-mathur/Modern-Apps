@@ -293,31 +293,92 @@ class WearWatchPresentationTest {
     }
 
     @Test
-    fun swipeTargetSwitchesBetweenPhotoAndVideoOnly() {
-        // Photo <-> Video.
+    fun swipeTargetSwitchesAcrossPortraitPhotoAndVideo() {
+        assertEquals(listOf(WEAR_MODE_PORTRAIT, WEAR_MODE_PHOTO, WEAR_MODE_VIDEO), WEAR_SWIPER_MODES)
+
+        // Portrait <-> Photo <-> Video.
+        assertEquals(null, wearSwipeTargetMode(WearCameraState(mode = "PORTRAIT"), swipeLeft = false))
+        assertEquals(WEAR_MODE_PHOTO, wearSwipeTargetMode(WearCameraState(mode = "PORTRAIT"), swipeLeft = true))
+        assertEquals(WEAR_MODE_PORTRAIT, wearSwipeTargetMode(WearCameraState(mode = "PHOTO"), swipeLeft = false))
         assertEquals(WEAR_MODE_VIDEO, wearSwipeTargetMode(WearCameraState(mode = "PHOTO"), swipeLeft = true))
-        assertEquals(null, wearSwipeTargetMode(WearCameraState(mode = "PHOTO"), swipeLeft = false))
         assertEquals(WEAR_MODE_PHOTO, wearSwipeTargetMode(WearCameraState(mode = "VIDEO"), swipeLeft = false))
         assertEquals(null, wearSwipeTargetMode(WearCameraState(mode = "VIDEO"), swipeLeft = true))
 
-        // Any other phone mode (e.g. Portrait or Slo-Mo) snaps cleanly to Photo or Video.
-        for (otherMode in listOf("PORTRAIT", "SLOW_MO", "TIMELAPSE", "CINEMATIC", "PANORAMA")) {
-            assertEquals(WEAR_MODE_VIDEO, wearSwipeTargetMode(WearCameraState(mode = otherMode), swipeLeft = true))
+        // Any other phone mode snaps cleanly back to Photo.
+        for (otherMode in listOf("SLOW_MO", "TIMELAPSE", "CINEMATIC", "PANORAMA", "PHOTOSPHERE")) {
+            assertEquals(WEAR_MODE_PHOTO, wearSwipeTargetMode(WearCameraState(mode = otherMode), swipeLeft = true))
             assertEquals(WEAR_MODE_PHOTO, wearSwipeTargetMode(WearCameraState(mode = otherMode), swipeLeft = false))
         }
 
         // Disabled while recording or capturing.
         assertEquals(null, wearSwipeTargetMode(WearCameraState(mode = "VIDEO", recording = true), swipeLeft = false))
         assertEquals(null, wearSwipeTargetMode(WearCameraState(mode = "PHOTO", capturing = true), swipeLeft = true))
+        assertEquals(null, wearSwipeTargetMode(WearCameraState(mode = "PORTRAIT", capturing = true), swipeLeft = true))
 
-        assertEquals(WearCameraOp(WearOpKind.SET_MODE, mode = "VIDEO"), wearSetModeOp(WEAR_MODE_VIDEO))
+        assertEquals(WearCameraOp(WearOpKind.SET_MODE, mode = "PORTRAIT"), wearSetModeOp(WEAR_MODE_PORTRAIT))
         assertEquals(WearCameraOp(WearOpKind.SET_MODE, mode = "PHOTO"), wearSetModeOp(WEAR_MODE_PHOTO))
+        assertEquals(WearCameraOp(WearOpKind.SET_MODE, mode = "VIDEO"), wearSetModeOp(WEAR_MODE_VIDEO))
+    }
+
+    @Test
+    fun entryResetToPhotoOnlyWhenConnectedOpenIdleAndNotPhoto() {
+        assertFalse(
+            wearShouldResetToPhotoOnEntry(
+                linkConnected = true,
+                state = WearCameraState(phoneOpen = true, mode = "PHOTO"),
+            ),
+        )
+        assertTrue(
+            wearShouldResetToPhotoOnEntry(
+                linkConnected = true,
+                state = WearCameraState(phoneOpen = true, mode = "PORTRAIT"),
+            ),
+        )
+        assertTrue(
+            wearShouldResetToPhotoOnEntry(
+                linkConnected = true,
+                state = WearCameraState(phoneOpen = true, mode = "VIDEO"),
+            ),
+        )
+        assertTrue(
+            wearShouldResetToPhotoOnEntry(
+                linkConnected = true,
+                state = WearCameraState(phoneOpen = true, mode = "SLOW_MO"),
+            ),
+        )
+
+        // Never interrupt recording or capture, or send ops while disconnected/closed.
+        assertFalse(
+            wearShouldResetToPhotoOnEntry(
+                linkConnected = true,
+                state = WearCameraState(phoneOpen = true, mode = "VIDEO", recording = true),
+            ),
+        )
+        assertFalse(
+            wearShouldResetToPhotoOnEntry(
+                linkConnected = true,
+                state = WearCameraState(phoneOpen = true, mode = "PORTRAIT", capturing = true),
+            ),
+        )
+        assertFalse(
+            wearShouldResetToPhotoOnEntry(
+                linkConnected = false,
+                state = WearCameraState(phoneOpen = true, mode = "VIDEO"),
+            ),
+        )
+        assertFalse(
+            wearShouldResetToPhotoOnEntry(
+                linkConnected = true,
+                state = WearCameraState(phoneOpen = false, mode = "VIDEO"),
+            ),
+        )
     }
 
     @Test
     fun effectiveStateAppliesPendingModeUntilRecordingOrCapturing() {
         val photo = WearCameraState(mode = "PHOTO")
         assertEquals("PHOTO", wearEffectiveState(photo, pendingMode = null).mode)
+        assertEquals("PORTRAIT", wearEffectiveState(photo, pendingMode = WEAR_MODE_PORTRAIT).mode)
         assertEquals("VIDEO", wearEffectiveState(photo, pendingMode = WEAR_MODE_VIDEO).mode)
         val recordingVideo = photo.copy(mode = "VIDEO", recording = true)
         assertEquals("VIDEO", wearEffectiveState(recordingVideo, pendingMode = WEAR_MODE_PHOTO).mode)

@@ -9,15 +9,19 @@ import com.vayunmathur.library.wearlink.camera.WearOpKind
  * Pure watch-experience state machine: the watch has two screens. While
  * the phone Camera app is not open it shows a single "Open in phone"
  * button; once the phone app is open it shows the streamed viewfinder, a
- * compact Photo/Video mode indicator (switched by horizontal swipe, no
- * other modes), and one small capture button whose theme follows the
- * active mode. All functions are pure so the transitions are unit-tested
+ * compact Portrait/Photo/Video mode indicator (switched by horizontal swipe,
+ * always starting in Photo), and one small capture button whose theme follows
+ * the active mode. All functions are pure so the transitions are unit-tested
  * without a watch, a phone, or a camera.
  */
 
-/** Canonical mode wire names the watch may swipe between (Photo and Video only). */
+/** Canonical mode wire names the watch may swipe between, in left-to-right order. */
+const val WEAR_MODE_PORTRAIT: String = "PORTRAIT"
 const val WEAR_MODE_PHOTO: String = "PHOTO"
 const val WEAR_MODE_VIDEO: String = "VIDEO"
+
+/** Ordered modes offered by the watch viewfinder swiper (Portrait left of Photo, Video right of Photo). */
+val WEAR_SWIPER_MODES: List<String> = listOf(WEAR_MODE_PORTRAIT, WEAR_MODE_PHOTO, WEAR_MODE_VIDEO)
 
 /** The two watch screens; screen changes travel through `WearRoute`. */
 enum class WearWatchScreen {
@@ -111,7 +115,7 @@ fun wearCaptureButtonSpec(state: WearCameraState): WearCaptureButtonSpec =
         state.recording -> WearCaptureButtonSpec(WearCaptureTheme.Recording, state.mode, togglesRecording = true)
         state.mode in WearCameraProtocol.VIDEO_MODES ->
             WearCaptureButtonSpec(WearCaptureTheme.Video, state.mode, togglesRecording = true)
-        state.mode == "PORTRAIT" ->
+        state.mode == WEAR_MODE_PORTRAIT ->
             WearCaptureButtonSpec(
                 WearCaptureTheme.Portrait,
                 state.mode,
@@ -137,30 +141,46 @@ fun wearCaptureOp(state: WearCameraState): WearCameraOp =
 /** The open-on-phone handoff sent by the watch's single button. */
 fun wearOpenOnPhoneOp(): WearCameraOp = WearCameraOp(WearOpKind.OPEN_ON_PHONE)
 
-/** The mode-switch op sent when the watch swipes between Photo and Video. */
+/** The mode-switch op sent when the watch swipes or resets mode. */
 fun wearSetModeOp(mode: String): WearCameraOp = WearCameraOp(WearOpKind.SET_MODE, mode = mode)
 
 /**
- * Target mode for a horizontal swipe on the watch viewfinder, restricted
- * strictly to [WEAR_MODE_PHOTO] (left) and [WEAR_MODE_VIDEO] (right).
+ * Whether entering the watch viewfinder should reset the phone to
+ * [WEAR_MODE_PHOTO] so the watch swiper always starts in Photo mode.
+ * Returns true only when the link is up, the phone camera is open, the
+ * phone is not already in Photo, and no recording or capture is in progress.
+ */
+fun wearShouldResetToPhotoOnEntry(
+    linkConnected: Boolean,
+    state: WearCameraState,
+): Boolean =
+    linkConnected &&
+        state.phoneOpen &&
+        !state.recording &&
+        !state.capturing &&
+        state.mode != WEAR_MODE_PHOTO
+
+/**
+ * Target mode for a horizontal swipe on the watch viewfinder across
+ * [WEAR_SWIPER_MODES] (`[PORTRAIT, PHOTO, VIDEO]`):
+ * - Swiping left (`deltaX < 0`) moves right: `PORTRAIT -> PHOTO -> VIDEO`.
+ * - Swiping right (`deltaX > 0`) moves left: `VIDEO -> PHOTO -> PORTRAIT`.
  *
- * Returns null while recording or capturing, when swiping left while
- * already in Video, or when swiping right while already in Photo (leaving
- * the rightward gesture unconsumed so Wear OS swipe-to-dismiss works
- * naturally). If the phone is currently in any other mode (e.g. Portrait
- * or Slo-Mo), swiping left switches to Video and swiping right switches
- * to Photo.
+ * Returns null while recording or capturing, when swiping left while already
+ * in Video, or when swiping right while already in Portrait (leaving the
+ * rightward gesture unconsumed so Wear OS swipe-to-dismiss works naturally).
+ * If the phone is currently in any mode outside [WEAR_SWIPER_MODES] (e.g.
+ * Slo-Mo or Panorama), either swipe snaps cleanly to [WEAR_MODE_PHOTO].
  */
 fun wearSwipeTargetMode(
     state: WearCameraState,
     swipeLeft: Boolean,
 ): String? {
     if (state.recording || state.capturing) return null
-    return if (swipeLeft) {
-        if (state.mode == WEAR_MODE_VIDEO) null else WEAR_MODE_VIDEO
-    } else {
-        if (state.mode == WEAR_MODE_PHOTO) null else WEAR_MODE_PHOTO
-    }
+    val index = WEAR_SWIPER_MODES.indexOf(state.mode)
+    if (index < 0) return WEAR_MODE_PHOTO
+    val nextIndex = if (swipeLeft) index + 1 else index - 1
+    return WEAR_SWIPER_MODES.getOrNull(nextIndex)
 }
 
 /**

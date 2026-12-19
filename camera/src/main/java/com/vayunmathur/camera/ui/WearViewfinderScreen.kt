@@ -49,12 +49,14 @@ import androidx.wear.compose.material.Text
 import com.vayunmathur.camera.R
 import com.vayunmathur.camera.data.WearCameraStore
 import com.vayunmathur.camera.domain.WEAR_MODE_PHOTO
+import com.vayunmathur.camera.domain.WEAR_MODE_PORTRAIT
 import com.vayunmathur.camera.domain.WEAR_MODE_VIDEO
 import com.vayunmathur.camera.domain.WearCaptureTheme
 import com.vayunmathur.camera.domain.wearCaptureButtonSpec
 import com.vayunmathur.camera.domain.wearCaptureOp
 import com.vayunmathur.camera.domain.wearEffectiveState
 import com.vayunmathur.camera.domain.wearSetModeOp
+import com.vayunmathur.camera.domain.wearShouldResetToPhotoOnEntry
 import com.vayunmathur.camera.domain.wearSwipeTargetMode
 import com.vayunmathur.camera.sync.WearLinkBridge
 import com.vayunmathur.library.ui.IconCamera
@@ -76,8 +78,9 @@ private const val MODE_INACTIVE_TEXT_ALPHA = 0.55f
 
 /**
  * Watch viewfinder screen while the phone Camera app is open: full-bleed live
- * preview, a compact Photo/Video pill switched via horizontal swipe (no other
- * modes), and one mode-themed capture button. Streams only while STARTED.
+ * preview, a compact Portrait/Photo/Video pill switched via horizontal swipe
+ * (always starting in Photo unless already recording/capturing), and one
+ * mode-themed capture button. Streams only while STARTED.
  */
 @Composable
 fun WearViewfinderScreen(store: WearCameraStore) {
@@ -89,8 +92,26 @@ fun WearViewfinderScreen(store: WearCameraStore) {
     val state by store.state.collectAsState()
     val rotation by store.previewRotation.collectAsState()
     var decoded by remember(store) { mutableStateOf<Bitmap?>(null) }
-    var pendingMode by remember(store) { mutableStateOf<String?>(null) }
+    var pendingMode by remember(store) {
+        mutableStateOf(
+            if (wearShouldResetToPhotoOnEntry(store.linkConnected.value, store.state.value)) {
+                WEAR_MODE_PHOTO
+            } else {
+                null
+            },
+        )
+    }
+    var initialPhotoResetDone by remember(store) { mutableStateOf(false) }
 
+    LaunchedEffect(store, connected, state.phoneOpen) {
+        if (!initialPhotoResetDone && connected && state.phoneOpen) {
+            initialPhotoResetDone = true
+            if (wearShouldResetToPhotoOnEntry(connected, state)) {
+                pendingMode = WEAR_MODE_PHOTO
+                WearLinkBridge.sendOpAsync(context, wearSetModeOp(WEAR_MODE_PHOTO))
+            }
+        }
+    }
     LaunchedEffect(state.mode, state.recording, state.capturing) {
         if (pendingMode == state.mode || state.recording || state.capturing) pendingMode = null
     }
@@ -149,8 +170,8 @@ fun WearViewfinderScreen(store: WearCameraStore) {
 
 /**
  * Stateless viewfinder behind [WearViewfinderScreen]. Horizontal swipes switch
- * between Photo and Video only while leaving rightward swipes on Photo and
- * left-edge swipes unconsumed so Wear OS swipe-to-dismiss works naturally.
+ * across Portrait, Photo, and Video while leaving rightward swipes on Portrait
+ * and left-edge swipes unconsumed so Wear OS swipe-to-dismiss works naturally.
  */
 @Composable
 internal fun WearViewfinderContent(
@@ -220,6 +241,7 @@ private fun WearModePill(activeMode: String) {
             .background(Color.Black.copy(alpha = MODE_PILL_BG_ALPHA), CircleShape)
             .padding(2.dp),
     ) {
+        WearModePillItem(label = stringResource(R.string.mode_portrait), selected = activeMode == WEAR_MODE_PORTRAIT)
         WearModePillItem(label = stringResource(R.string.mode_photo), selected = activeMode == WEAR_MODE_PHOTO)
         WearModePillItem(label = stringResource(R.string.mode_video), selected = activeMode == WEAR_MODE_VIDEO)
     }
@@ -233,7 +255,7 @@ private fun WearModePillItem(label: String, selected: Boolean) {
                 if (selected) Color.White.copy(alpha = MODE_ACTIVE_BG_ALPHA) else Color.Transparent,
                 CircleShape,
             )
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
         Text(
             text = label,
@@ -246,10 +268,10 @@ private fun WearModePillItem(label: String, selected: Boolean) {
 }
 
 /**
- * Horizontal Photo/Video swipe gesture keyed on `Unit` (never interrupted by
- * live-frame recompositions). Rightward swipes on Photo, left-edge rightward
- * swipes, and swipes during recording/capture stay unconsumed for Wear OS
- * `SwipeToDismissBox`.
+ * Horizontal Portrait/Photo/Video swipe gesture keyed on `Unit` (never
+ * interrupted by live-frame recompositions). Rightward swipes on Portrait,
+ * left-edge rightward swipes, and swipes during recording/capture stay
+ * unconsumed for Wear OS `SwipeToDismissBox`.
  */
 private fun Modifier.wearModeSwipeGesture(
     stateProvider: () -> WearCameraState,
@@ -264,6 +286,7 @@ private fun Modifier.wearModeSwipeGesture(
         var totalDx = 0f
         var totalDy = 0f
         var horizontalLocked = false
+        var lockedSwipeLeft = false
         var gestureIgnored = false
         var targetMode: String? = null
 
@@ -273,7 +296,7 @@ private fun Modifier.wearModeSwipeGesture(
             if (!change.pressed) {
                 if (horizontalLocked && targetMode != null) {
                     change.consume()
-                    val committed = if (targetMode == WEAR_MODE_VIDEO) {
+                    val committed = if (lockedSwipeLeft) {
                         totalDx <= -swipeThresholdPx
                     } else {
                         totalDx >= swipeThresholdPx
@@ -307,6 +330,7 @@ private fun Modifier.wearModeSwipeGesture(
                         continue
                     }
                     horizontalLocked = true
+                    lockedSwipeLeft = swipeLeft
                     targetMode = candidate
                     change.consume()
                 }
