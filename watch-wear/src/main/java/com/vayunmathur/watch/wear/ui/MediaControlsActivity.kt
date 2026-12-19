@@ -1,9 +1,5 @@
 package com.vayunmathur.watch.wear.ui
 
-import android.Manifest
-import android.content.ActivityNotFoundException
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.InputDevice
@@ -11,7 +7,6 @@ import android.view.MotionEvent
 import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewConfigurationCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -32,11 +26,13 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.TimeText
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.wearlink.WearPermissionsGate
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlOp
 import com.vayunmathur.library.wearlink.mediacontrols.MediaOpKind
 import com.vayunmathur.watch.wear.domain.RotaryVolumeAccumulator
 import com.vayunmathur.watch.wear.intents.WatchWearEntryIntents
 import com.vayunmathur.watch.wear.platform.MediaControlsNotifier
+import com.vayunmathur.watch.wear.service.ConduitService
 import com.vayunmathur.watch.wear.service.MediaControlsBridge
 
 /**
@@ -55,58 +51,59 @@ class MediaControlsActivity : ComponentActivity() {
         RotaryVolumeAccumulator(detentPx = ROTARY_DETENT_DP * resources.displayMetrics.density)
     }
 
-    private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) {
-                MediaControlsNotifier.update(this, MediaControlsBridge.state.value)
-            }
-        }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!WatchWearEntryIntents.isSupportedMediaControlsIntent(intent)) {
             Log.status(TAG, "Unexpected media controls launch action: ${intent?.action}")
         }
-        if (savedInstanceState == null) {
-            requestNotificationPermissionIfMissing()
-        }
         MediaControlsBridge.start(this)
+        val requirements = watchWearPermissions()
         setContent {
             MaterialTheme {
                 var otherPlayersOpen by remember { mutableStateOf(false) }
                 Scaffold(
                     timeText = { if (!otherPlayersOpen) TimeText() },
                 ) {
-                    val state by MediaControlsBridge.state.collectAsState()
-                    val lifecycleOwner = LocalLifecycleOwner.current
-                    var resumeFocusTick by remember { mutableIntStateOf(0) }
-                    DisposableEffect(lifecycleOwner) {
-                        val observer =
-                            LifecycleEventObserver { _, event ->
-                                if (event == Lifecycle.Event.ON_RESUME) {
-                                    resumeFocusTick++
-                                }
-                            }
-                        lifecycleOwner.lifecycle.addObserver(observer)
-                        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-                    }
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .background(MaterialTheme.colors.background),
+                    WearPermissionsGate(
+                        requirements = requirements,
+                        showTimeText = false,
+                        onAllGranted = {
+                            ConduitService.start(this@MediaControlsActivity)
+                            MediaControlsBridge.start(this@MediaControlsActivity)
+                            MediaControlsNotifier.update(this@MediaControlsActivity, MediaControlsBridge.state.value)
+                        },
                     ) {
-                        MediaControlsContent(
-                            state = state,
-                            onOp = MediaControlsBridge::sendOp,
-                            focusRequestTick = resumeFocusTick + windowFocusTick.intValue,
-                            showMoreTimeText = true,
-                            onOtherPlayersOpenChanged = { open ->
-                                otherPlayersOpen = open
-                                isOtherPlayersOpen = open
-                                fallbackRotaryAccumulator.reset()
-                            },
-                        )
+                        val state by MediaControlsBridge.state.collectAsState()
+                        val lifecycleOwner = LocalLifecycleOwner.current
+                        var resumeFocusTick by remember { mutableIntStateOf(0) }
+                        DisposableEffect(lifecycleOwner) {
+                            val observer =
+                                LifecycleEventObserver { _, event ->
+                                    if (event == Lifecycle.Event.ON_RESUME) {
+                                        resumeFocusTick++
+                                    }
+                                }
+                            lifecycleOwner.lifecycle.addObserver(observer)
+                            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                        }
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(MaterialTheme.colors.background),
+                        ) {
+                            MediaControlsContent(
+                                state = state,
+                                onOp = MediaControlsBridge::sendOp,
+                                focusRequestTick = resumeFocusTick + windowFocusTick.intValue,
+                                showMoreTimeText = true,
+                                onOtherPlayersOpenChanged = { open ->
+                                    otherPlayersOpen = open
+                                    isOtherPlayersOpen = open
+                                    fallbackRotaryAccumulator.reset()
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -152,23 +149,6 @@ class MediaControlsActivity : ComponentActivity() {
             return true
         }
         return super.onGenericMotionEvent(event)
-    }
-
-    private fun requestNotificationPermissionIfMissing() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            try {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } catch (e: ActivityNotFoundException) {
-                Log.status(TAG, "Notification permission prompt unavailable", e)
-            } catch (e: SecurityException) {
-                Log.status(TAG, "Notification permission prompt denied", e)
-            }
-        }
     }
 
     private companion object {

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Wear OS initial permissions screen heading -->
+    <string name="wear_permission_gate_title">Permissions</string>
+    <!-- Step progress indicator shown when multiple permissions are required -->
+    <string name="wear_permission_step">Step <xliff:g id="current" example="1">%1$d</xliff:g> of <xliff:g id="total" example="3">%2$d</xliff:g></string>
+    <!-- Primary action button on the Wear OS initial permissions screen -->
+    <string name="wear_permission_grant">Grant</string>
+
+    <string name="wear_permission_name_other">Permissions</string>
+    <string name="wear_permission_purpose_other">Required for watch features</string>
+
+    <string name="wear_permission_name_bluetooth">Bluetooth</string>
+    <string name="wear_permission_purpose_bluetooth">Connect to your phone</string>
+
+    <string name="wear_permission_name_notifications">Notifications</string>
+    <string name="wear_permission_purpose_notifications">Alerts and status updates</string>
+
+    <string name="wear_permission_name_location">Location</string>
+    <string name="wear_permission_purpose_location">Current watch position</string>
+
+    <string name="wear_permission_name_background_location">Background location</string>
+    <string name="wear_permission_purpose_background_location">Update watch location in background</string>
+
+    <string name="wear_permission_name_microphone">Microphone</string>
+    <string name="wear_permission_purpose_microphone">Voice and audio capture</string>
+
+    <string name="wear_permission_name_ranging">Nearby ranging</string>
+    <string name="wear_permission_purpose_ranging">Find your paired phone</string>
+
+    <string name="wear_permission_name_phone">Phone calls</string>
+    <string name="wear_permission_purpose_phone">Place calls from your watch</string>
+
+    <string name="wear_permission_name_install_packages">Install apps</string>
+    <string name="wear_permission_purpose_install_packages">Install downloaded watch apps</string>
+
+    <string name="wear_permission_name_exact_alarms">Exact alarms</string>
+    <string name="wear_permission_purpose_exact_alarms">Ring alarms and timers on time</string>
+
+    <string name="wear_permission_name_full_screen_intent">Full-screen alerts</string>
+    <string name="wear_permission_purpose_full_screen_intent">Show alarms over the lock screen</string>
+</resources>

@@ -28,6 +28,7 @@ import com.vayunmathur.appstore.data.WearRow
 import com.vayunmathur.appstore.data.WearStore
 import com.vayunmathur.appstore.platform.WearInstaller
 import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.WearPermissionRequirement
 import com.vayunmathur.library.wearlink.WearShellActivity
 import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
 import com.vayunmathur.library.wearlink.appstore.WatchAppPhase
@@ -46,6 +47,12 @@ import kotlinx.coroutines.launch
 class WearMainActivity : WearShellActivity<Unit, WearStore>(Unit) {
 
     private var resumeTick by mutableIntStateOf(0)
+
+    override fun requiredPermissions(): List<WearPermissionRequirement> =
+        listOf(
+            WearPermissionRequirement.InstallPackages,
+            WearPermissionRequirement.notifications(),
+        )
 
     // No Bluetooth prompt on this app's path: the Watch app owns the
     // conduit link and its permission. With the Watch app absent the

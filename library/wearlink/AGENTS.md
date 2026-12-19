@@ -13,11 +13,20 @@
 - Wear entry shell: `WearShellActivity.kt` — every wear companion's main
   activity extends `WearShellActivity<route, store>` (`createStore()`
   warm-up, Wear Material theme + `Scaffold` host filling the theme
-  background, and a `WearBackStack` route stack held in the shell:
-  system back pops one watch level at a time and only finishes the
-  activity at the root; no permission request — the Watch conduit owns
+  background, optional watch initial permissions gating via
+  `requiredPermissions()`/`onPermissionsGranted()`, and a `WearBackStack`
+  route stack held in the shell: system back pops one watch level at a
+  time and only finishes the activity at the root; no Bluetooth
+  permission is requested by companion apps — the Watch conduit owns
   Bluetooth); each wear module keeps its concrete activity name, route
-  type and screen `when`. Shared watch action buttons live in
+  type and screen `when`. `WearPermissionRequirement.kt` and
+  `WearPermissionsGate.kt` implement the Wear OS initial permissions
+  screen (round-safe `ScalingLazyColumn` with rotary scroll,
+  `PositionIndicator`, optional `TimeText`, sequential step-by-step
+  granting for ordered requirements such as foreground → background
+  location, `ON_RESUME` re-checking, special-access Settings intents,
+  and permanent-denial App Settings fallback; shared English UI strings
+  live in `res/values/strings.xml`). Shared watch action buttons live in
   `WearActionButtons.kt` (centered filled `WearFilledButton`, red
   `WearDeleteButton`, and the `wearOpenOnPhoneItem`/`wearDeleteItem`
   list helpers; the open-on-phone conduit path suffix is

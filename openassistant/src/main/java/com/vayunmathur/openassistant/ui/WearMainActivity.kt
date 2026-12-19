@@ -2,7 +2,6 @@ package com.vayunmathur.openassistant.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import com.vayunmathur.library.wearlink.WearPermissionRequirement
 import com.vayunmathur.library.wearlink.WearShellActivity
 import com.vayunmathur.openassistant.data.WearAssistantStore
 import com.vayunmathur.openassistant.domain.WearQueryEvent
@@ -31,30 +31,16 @@ import java.util.UUID
  * surface — and speech is the response; the caption exists so the
  * answer is still readable when it cannot be heard.
  *
+ * `RECORD_AUDIO` is requested upfront by [WearShellActivity]'s Wear OS
+ * initial permissions gate so voice queries never hit mid-flow prompts.
  * No Bluetooth prompt here: the Watch app owns the conduit link and its
  * permission. With the Watch app or the phone absent the bridge stays
  * `NotInstalled`/`Unavailable` and the screen says the phone is not
  * reachable instead of faking an answer.
  */
 class WearMainActivity : WearShellActivity<WearRoute, WearAssistantStore>(WearRoute.Voice) {
-    // Set by the Screen while composed: starts listening once the mic
-    // permission lands (the permission callback runs outside Compose).
-    @Volatile
-    private var startListeningWhenPermitted: (() -> Unit)? = null
-
-    private val micPermissionLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.RequestPermission(),
-        ) { granted ->
-            if (granted) {
-                startListeningWhenPermitted?.invoke()
-            } else {
-                WearAssistantStore.get().dispatch(
-                    WearQueryEvent.PermissionDenied("Microphone permission required"),
-                )
-            }
-            startListeningWhenPermitted = null
-        }
+    override fun requiredPermissions(): List<WearPermissionRequirement> =
+        listOf(WearPermissionRequirement.microphone())
 
     override fun createStore() = WearAssistantStore.get().also { WearLinkBridge.get(this) }
 
@@ -146,7 +132,6 @@ class WearMainActivity : WearShellActivity<WearRoute, WearAssistantStore>(WearRo
                 }
             }
         }
-        startListeningWhenPermitted = startListening
 
         WearAssistantScreen(
             state = queryState,
@@ -161,7 +146,9 @@ class WearMainActivity : WearShellActivity<WearRoute, WearAssistantStore>(WearRo
                     ) {
                         startListening()
                     } else {
-                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        store.dispatch(
+                            WearQueryEvent.PermissionDenied("Microphone permission required"),
+                        )
                     }
                 }
             },

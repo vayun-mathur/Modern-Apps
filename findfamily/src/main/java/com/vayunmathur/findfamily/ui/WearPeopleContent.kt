@@ -49,8 +49,6 @@ internal fun WearPeopleContent(
     onStopRinging: () -> Unit = {},
     uwbActive: Boolean = false,
     onStopFindingPhone: () -> Unit = {},
-    showLocationPermissionPrompt: Boolean = false,
-    onRequestLocationPermission: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var note by remember { mutableStateOf<String?>(null) }
@@ -78,22 +76,6 @@ internal fun WearPeopleContent(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
             )
-        }
-        if (showLocationPermissionPrompt) {
-            item {
-                Chip(
-                    onClick = onRequestLocationPermission,
-                    label = {
-                        Text(
-                            stringResource(R.string.wear_allow_location),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    colors = ChipDefaults.primaryChipColors(),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                )
-            }
         }
         if (!connected) {
             item {

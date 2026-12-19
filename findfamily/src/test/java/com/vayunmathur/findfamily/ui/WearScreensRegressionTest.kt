@@ -1,27 +1,21 @@
 package com.vayunmathur.findfamily.ui
 
-import android.Manifest
-import android.app.Application
-import android.content.Context
-import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.findfamily.domain.DeviceUwbState
+import com.vayunmathur.library.wearlink.WearPermissionRequirement
 import com.vayunmathur.library.wearlink.findfamily.WearAlert
 import com.vayunmathur.library.wearlink.findfamily.WearAlertKind
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot
 import com.vayunmathur.library.wearlink.findfamily.WearPerson
 import com.vayunmathur.library.wearlink.findfamily.WearRegion
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
-import org.robolectric.Shadows
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 class WearScreensRegressionTest {
@@ -56,9 +50,8 @@ class WearScreensRegressionTest {
     }
 
     @Test
-    fun wearPeopleShowsStopFindingAndLocationPromptActions() {
+    fun wearPeopleShowsStopFindingActionWhenActive() {
         var stoppedFinding = 0
-        var requestedLocation = 0
         val snapshot = WearFindFamilySnapshot(generatedAtMillis = fixedNow)
         rule.setContent {
             WearPeopleContent(
@@ -71,13 +64,11 @@ class WearScreensRegressionTest {
                 uwbState = DeviceUwbState.Ranging(1.4, null, stale = false),
                 uwbActive = true,
                 onStopFindingPhone = { stoppedFinding++ },
-                showLocationPermissionPrompt = true,
-                onRequestLocationPermission = { requestedLocation++ },
             )
         }
-        rule.onNodeWithText("Allow watch location").assertIsDisplayed()
-        rule.onNodeWithText("Allow watch location").performClick()
-        assertEquals(1, requestedLocation)
+        rule.onNodeWithText("Stop finding").assertIsDisplayed()
+        rule.onNodeWithText("Stop finding").performClick()
+        assertEquals(1, stoppedFinding)
     }
 
     @Test
@@ -105,19 +96,26 @@ class WearScreensRegressionTest {
     }
 
     @Test
-    fun missingWatchPermissionsIncludesLocationAndApi33Notifications() {
-        val app = ApplicationProvider.getApplicationContext<Application>()
-        val ctx: Context = app
-        Shadows.shadowOf(app).denyPermissions(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.POST_NOTIFICATIONS,
+    fun watchPermissionsOrderForegroundBeforeBackgroundAndGateRangingOnHardware() {
+        val withoutUwb = findFamilyWatchPermissions(uwbAvailable = false)
+        assertEquals(
+            listOf(
+                WearPermissionRequirement.foregroundLocation(),
+                WearPermissionRequirement.backgroundLocation(),
+                WearPermissionRequirement.notifications(),
+            ),
+            withoutUwb,
         )
-        val missing = missingWatchPermissions(ctx)
-        assertTrue(Manifest.permission.ACCESS_FINE_LOCATION in missing)
-        assertTrue(Manifest.permission.ACCESS_COARSE_LOCATION in missing)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            assertTrue(Manifest.permission.POST_NOTIFICATIONS in missing)
-        }
+
+        val withUwb = findFamilyWatchPermissions(uwbAvailable = true)
+        assertEquals(
+            listOf(
+                WearPermissionRequirement.foregroundLocation(),
+                WearPermissionRequirement.backgroundLocation(),
+                WearPermissionRequirement.ranging(),
+                WearPermissionRequirement.notifications(),
+            ),
+            withUwb,
+        )
     }
 }

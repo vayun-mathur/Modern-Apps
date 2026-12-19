@@ -57,7 +57,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (a `WearShellActivity`, `exported=false`, no
-  launcher filter) routes `ui/WearRoute` over people home (every
+  launcher filter) gates upfront via `WearPermissionsGate` on foreground
+  location (`ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION`),
+  background location (`ACCESS_BACKGROUND_LOCATION`), nearby UWB
+  `RANGING` when supported by hardware/SDK, and `POST_NOTIFICATIONS`
+  (API 33+), then routes `ui/WearRoute` over people home (every
   person, most-recent first) / per-person detail (precise fix
   age/accuracy/place + relative view) / the all-people relative map
   centred on the phone-supplied region. There is no vector basemap:

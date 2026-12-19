@@ -1,5 +1,6 @@
 package com.vayunmathur.contacts.ui
 
+import android.content.pm.PackageManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -12,6 +13,7 @@ import com.vayunmathur.contacts.platform.WearDeviceCapabilitiesProbe
 import com.vayunmathur.contacts.sync.WearLinkBridge
 import com.vayunmathur.contacts.sync.WearWatchStatePublisher
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.WearPermissionRequirement
 import com.vayunmathur.library.wearlink.WearShellActivity
 import kotlinx.coroutines.launch
 
@@ -25,6 +27,13 @@ import kotlinx.coroutines.launch
 class WearMainActivity : WearShellActivity<WearRoute, WearContactsStore>(WearRoute.ContactList) {
 
     private var capabilities by mutableStateOf(WearDeviceCapabilities())
+
+    override fun requiredPermissions(): List<WearPermissionRequirement> =
+        if (packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) {
+            listOf(WearPermissionRequirement.callPhone())
+        } else {
+            emptyList()
+        }
 
     override fun createStore(): WearContactsStore {
         val created = WearLinkBridge.store(applicationContext)

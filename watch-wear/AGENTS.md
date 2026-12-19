@@ -38,7 +38,12 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   `:library:wearlink`, shared with `:watch`; route key is the first
   path segment.
 - The status screen renders `ConduitRuntime.state` (link state,
-  registered apps, per-app counters). `WearMainActivity` starts on
+  registered apps, per-app counters). Both `WearMainActivity` and
+  `MediaControlsActivity` wrap their content in `:library:wearlink`'s
+  `WearPermissionsGate` requiring `BLUETOOTH_CONNECT` and
+  `POST_NOTIFICATIONS` (API 33+) upfront before starting post-grant
+  surfaces, so permission prompts never interrupt later flows.
+  `WearMainActivity` starts on
   `WearRoute.Loading` (`ui/WatchWearLoadingContent`) until
   `ConduitService.hasLoaded` (for `WearRoute.Status`) or
   `WatchFacesBridge.hasLoaded` (for `WearRoute.Faces` launches) emits,

@@ -15,5 +15,4 @@
     <string name="wear_no_location">No location yet</string>
     <string name="wear_you">You</string>
     <string name="wear_stop_finding">Stop finding</string>
-    <string name="wear_allow_location">Allow watch location</string>
 </resources>

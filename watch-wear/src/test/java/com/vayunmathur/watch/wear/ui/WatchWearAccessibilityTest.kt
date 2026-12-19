@@ -305,4 +305,11 @@ class WatchWearAccessibilityTest {
         composeRule.onNodeWithText("Watch").assert(isHeading())
         composeRule.onNodeWithContentDescription("Loading").assert(isPoliteLiveRegion)
     }
+
+    @Test
+    fun `watch wear initial permissions require bluetooth and notifications`() {
+        val requirements = watchWearPermissions()
+        assertTrue(com.vayunmathur.library.wearlink.WearPermissionRequirement.bluetooth() in requirements)
+        assertTrue(com.vayunmathur.library.wearlink.WearPermissionRequirement.notifications() in requirements)
+    }
 }
