@@ -291,4 +291,36 @@ class WearWatchPresentationTest {
         assertFalse(wearOpenOnPhoneShouldLaunch(phoneOpen = true, kind = WearOpKind.OPEN_ON_PHONE))
         assertFalse(wearOpenOnPhoneShouldLaunch(phoneOpen = false, kind = WearOpKind.SHUTTER))
     }
+
+    @Test
+    fun swipeTargetSwitchesBetweenPhotoAndVideoOnly() {
+        // Photo <-> Video.
+        assertEquals(WEAR_MODE_VIDEO, wearSwipeTargetMode(WearCameraState(mode = "PHOTO"), swipeLeft = true))
+        assertEquals(null, wearSwipeTargetMode(WearCameraState(mode = "PHOTO"), swipeLeft = false))
+        assertEquals(WEAR_MODE_PHOTO, wearSwipeTargetMode(WearCameraState(mode = "VIDEO"), swipeLeft = false))
+        assertEquals(null, wearSwipeTargetMode(WearCameraState(mode = "VIDEO"), swipeLeft = true))
+
+        // Any other phone mode (e.g. Portrait or Slo-Mo) snaps cleanly to Photo or Video.
+        for (otherMode in listOf("PORTRAIT", "SLOW_MO", "TIMELAPSE", "CINEMATIC", "PANORAMA")) {
+            assertEquals(WEAR_MODE_VIDEO, wearSwipeTargetMode(WearCameraState(mode = otherMode), swipeLeft = true))
+            assertEquals(WEAR_MODE_PHOTO, wearSwipeTargetMode(WearCameraState(mode = otherMode), swipeLeft = false))
+        }
+
+        // Disabled while recording or capturing.
+        assertEquals(null, wearSwipeTargetMode(WearCameraState(mode = "VIDEO", recording = true), swipeLeft = false))
+        assertEquals(null, wearSwipeTargetMode(WearCameraState(mode = "PHOTO", capturing = true), swipeLeft = true))
+
+        assertEquals(WearCameraOp(WearOpKind.SET_MODE, mode = "VIDEO"), wearSetModeOp(WEAR_MODE_VIDEO))
+        assertEquals(WearCameraOp(WearOpKind.SET_MODE, mode = "PHOTO"), wearSetModeOp(WEAR_MODE_PHOTO))
+    }
+
+    @Test
+    fun effectiveStateAppliesPendingModeUntilRecordingOrCapturing() {
+        val photo = WearCameraState(mode = "PHOTO")
+        assertEquals("PHOTO", wearEffectiveState(photo, pendingMode = null).mode)
+        assertEquals("VIDEO", wearEffectiveState(photo, pendingMode = WEAR_MODE_VIDEO).mode)
+        val recordingVideo = photo.copy(mode = "VIDEO", recording = true)
+        assertEquals("VIDEO", wearEffectiveState(recordingVideo, pendingMode = WEAR_MODE_PHOTO).mode)
+        assertEquals("PHOTO", wearEffectiveState(photo.copy(capturing = true), pendingMode = WEAR_MODE_VIDEO).mode)
+    }
 }
