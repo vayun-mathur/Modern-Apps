@@ -105,8 +105,8 @@ class ConduitHostAndClientTest {
             assertEquals(
                 listOf(
                     "msg:/clock/first:1",
-                    "data:/clock/state:2",
                     "msg:/camera/preview-frame:new-frame",
+                    "data:/clock/state:2",
                     "stream:/appstore/apk:apk-bytes",
                     "msg:/clock/last:4",
                 ),
@@ -131,6 +131,80 @@ class ConduitHostAndClientTest {
             queue2.enqueueStreamFile("/appstore/apk2", StreamHeader(7, "sha"), pendingFile)
             queue2.stop()
             assertFalse(pendingFile.exists())
+            scope.cancel()
+            tmpDir.deleteRecursively()
+        }
+
+    @Test
+    fun `outbound queue prioritizes latest preview frame ahead of bulk data and stream bursts`(): Unit =
+        runBlocking {
+            val events = mutableListOf<String>()
+            val firstStarted = CompletableDeferred<Unit>()
+            val gate = CompletableDeferred<Unit>()
+            val done = CompletableDeferred<Unit>()
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val queue =
+                ConduitOutboundQueue(
+                    sendMessage = { path, body, _ ->
+                        if (path == "/clock/block") {
+                            firstStarted.complete(Unit)
+                            gate.await()
+                        }
+                        events.add("msg:$path:${body.decodeToString()}")
+                        true
+                    },
+                    putData = { path, body ->
+                        events.add("data:$path:${body.decodeToString()}")
+                        if (path == "/notes/4") done.complete(Unit)
+                        true
+                    },
+                    sendStreamFile = { path, _, file ->
+                        events.add("stream:$path:${file.readText()}")
+                        true
+                    },
+                )
+            queue.start(scope)
+            val tmpDir = Files.createTempDirectory("outbound-prio").toFile()
+            val streamFile = File(tmpDir, "bulk.bin").apply { writeText("bulk-stream") }
+
+            assertTrue(queue.enqueueMessage("/clock/block", "0".encodeToByteArray(), false))
+            firstStarted.await()
+
+            assertTrue(queue.enqueueMessage("/clock/ctrl", "c".encodeToByteArray(), false))
+            assertTrue(queue.enqueueData("/notes/1", "d1".encodeToByteArray()))
+            assertTrue(queue.enqueueData("/notes/2", "d2".encodeToByteArray()))
+            assertTrue(queue.enqueueStreamFile("/appstore/apk", StreamHeader(11, "sha"), streamFile))
+            assertTrue(
+                queue.enqueueMessage(
+                    WearCameraProtocol.PREVIEW_FRAME_PATH,
+                    "frame-1".encodeToByteArray(),
+                    true,
+                ),
+            )
+            assertTrue(
+                queue.enqueueMessage(
+                    WearCameraProtocol.PREVIEW_FRAME_PATH,
+                    "frame-2".encodeToByteArray(),
+                    true,
+                ),
+            )
+            assertTrue(queue.enqueueData("/notes/4", "d4".encodeToByteArray()))
+
+            gate.complete(Unit)
+            done.await()
+            assertEquals(
+                listOf(
+                    "msg:/clock/block:0",
+                    "msg:/clock/ctrl:c",
+                    "msg:/camera/preview-frame:frame-2",
+                    "data:/notes/1:d1",
+                    "data:/notes/2:d2",
+                    "stream:/appstore/apk:bulk-stream",
+                    "data:/notes/4:d4",
+                ),
+                events,
+            )
+            assertFalse(streamFile.exists())
             scope.cancel()
             tmpDir.deleteRecursively()
         }

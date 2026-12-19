@@ -19,6 +19,8 @@ import com.vayunmathur.camera.sync.WearLinkBridge
 import com.vayunmathur.library.wearlink.WearShellActivity
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * Camera watch companion entry: while the phone Camera app is not open
@@ -49,8 +51,9 @@ class WearMainActivity : WearShellActivity<WearRoute, WearCameraStore>(WearRoute
         val lifecycleOwner = LocalLifecycleOwner.current
         val connected by store.linkConnected.collectAsState()
         val state by store.state.collectAsState()
-        val previewJpeg by store.previewJpeg.collectAsState()
-        val lastFrameAt by store.lastPreviewFrameAtMillis.collectAsState()
+        val hasLiveFrame by remember(store) {
+            store.previewJpeg.map { it != null }.distinctUntilChanged()
+        }.collectAsState(initial = store.previewJpeg.value != null)
         val awaitingSince by store.awaitingPreviewSinceMillis.collectAsState()
 
         // Pressing/swiping back from Viewfinder finishes the watch activity
@@ -75,7 +78,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearCameraStore>(WearRoute
         // and linked with an open phone so the timeout fires without waking
         // the CPU while stopped.
         var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-        LaunchedEffect(lifecycleOwner, connected, state.phoneOpen, previewJpeg, awaitingSince) {
+        LaunchedEffect(lifecycleOwner, connected, state.phoneOpen, hasLiveFrame, awaitingSince) {
             if (!connected || !state.phoneOpen) return@LaunchedEffect
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -89,8 +92,8 @@ class WearMainActivity : WearShellActivity<WearRoute, WearCameraStore>(WearRoute
         // Retry PREVIEW_START only while on Viewfinder AND STARTED with no
         // frame held: never keep streaming while backgrounded or stranded on
         // OpenOnPhone.
-        LaunchedEffect(lifecycleOwner, route, connected, state.phoneOpen, previewJpeg) {
-            if (route != WearRoute.Viewfinder || !connected || !state.phoneOpen || previewJpeg != null) {
+        LaunchedEffect(lifecycleOwner, route, connected, state.phoneOpen, hasLiveFrame) {
+            if (route != WearRoute.Viewfinder || !connected || !state.phoneOpen || hasLiveFrame) {
                 return@LaunchedEffect
             }
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -101,12 +104,13 @@ class WearMainActivity : WearShellActivity<WearRoute, WearCameraStore>(WearRoute
             }
         }
 
+        val lastFrameAt = store.lastPreviewFrameAtMillis.value
         val target =
             when (
                 wearWatchScreen(
                     linkConnected = connected,
                     state = state,
-                    hasLiveFrame = previewJpeg != null,
+                    hasLiveFrame = hasLiveFrame,
                     frameAgeMillis = lastFrameAt?.let { nowMillis - it },
                     awaitingAgeMillis = awaitingSince?.let { nowMillis - it },
                 )

@@ -43,6 +43,46 @@ class PhotoAnalyzerCadenceTest {
         val a = PhotoAnalyzer(onLuminance={lum=it}, onQrDetected={}, onMotionFrame={_,_,_->motion++})
         a.onAnalysisFrame(FakeFrame()); assertEquals(0,motion); assertNotNull(lum)
     }
+    @Test fun motionPhotoDisabledSkipsBitmapConversionAndCallback() {
+        var enabled = false
+        var motionCalls = 0
+        var planesAccessed = 0
+        val base = FakeFrame()
+        val guardedFrame = object : com.vayunmathur.camera.platform.camera2.AnalysisFrame {
+            override val width = base.width
+            override val height = base.height
+            override val timestampNs = base.timestampNs
+            override val rotationDegrees = base.rotationDegrees
+            override val cropRect = base.cropRect
+            override val yPlane = base.yPlane
+            override val planes: List<com.vayunmathur.camera.domain.PlaneView>
+                get() {
+                    planesAccessed++
+                    return base.planes
+                }
+            override fun close() = base.close()
+        }
+        val analyzer = PhotoAnalyzer(
+            onLuminance = {},
+            onQrDetected = {},
+            onMotionFrame = { bmp, _, _ ->
+                motionCalls++
+                if (!bmp.isRecycled) bmp.recycle()
+            },
+            decodeQr = false,
+            isMotionPhotoEnabled = { enabled },
+        )
+        age(analyzer)
+        analyzer.onAnalysisFrame(guardedFrame)
+        assertEquals(0, planesAccessed, "toBitmapFromPlanes must not run when Motion Photo is disabled")
+        assertEquals(0, motionCalls)
+
+        enabled = true
+        age(analyzer)
+        analyzer.onAnalysisFrame(guardedFrame)
+        assertTrue(planesAccessed > 0, "toBitmapFromPlanes must run once Motion Photo is enabled")
+        assertEquals(1, motionCalls)
+    }
     @Test fun onYPlaneReportsLumaAndCopyYPlaneTightHonoursStrides() {
         var lum:Float?=null; val a=PhotoAnalyzer(onLuminance={lum=it},onQrDetected={})
         val plane=com.vayunmathur.camera.domain.PlaneView(ByteBuffer.wrap(byteArrayOf(10,20,30,0,40,50,60,0)),4,1,3,2)

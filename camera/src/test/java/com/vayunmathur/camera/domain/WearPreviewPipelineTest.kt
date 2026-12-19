@@ -84,6 +84,21 @@ class WearPreviewPipelineTest {
     }
 
     @Test
+    fun latestOnlySlotOfferLatestReplacesStaleFrameWithFreshest() {
+        val slot = LatestOnlySlot<Int>()
+        assertTrue(slot.offerLatest(1))
+        assertFalse(slot.offerLatest(2))
+        assertFalse(slot.offerLatest(3))
+        assertEquals(2L, slot.droppedCount)
+        assertEquals(3L, slot.offeredCount)
+        // Consumer receives the freshest frame (3), never the stale waiting frame (1).
+        assertEquals(3, slot.take())
+        assertNull(slot.take())
+        assertTrue(slot.offerLatest(4))
+        assertEquals(4, slot.take())
+    }
+
+    @Test
     fun adaptiveRateBacksOffWhenSendExceedsIntervalAndRecovers() {
         val rate = AdaptivePreviewRate()
         assertEquals(WearCameraProtocol.PREVIEW_NOMINAL_FPS, rate.fps)

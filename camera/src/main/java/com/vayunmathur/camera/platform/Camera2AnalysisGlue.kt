@@ -21,12 +21,13 @@ import com.vayunmathur.camera.platform.camera2.AnalysisFrame
 internal fun CameraViewModel.camera2AnalysisConsumer(): AnalysisConsumer =
     AnalysisConsumer { frame -> dispatchAnalysisFrame(frame) }
 
-/** Routes one Camera2 analysis frame to the installed mode sink. */
+/** Routes one Camera2 analysis frame to the wear preview tap first, then the mode sink. */
 internal fun CameraViewModel.dispatchAnalysisFrame(frame: AnalysisFrame) {
-    analysisSink?.invoke(frame)
-    // Wear viewfinder tap: latest-only and failure-isolated, so a watch
-    // preview can never stall or crash the capture/analysis path.
+    // Wear viewfinder tap runs FIRST on the brand-new sensor frame so the watch
+    // never waits behind local analysis (luma/QR/Motion Photo/bokeh). It is
+    // failure-isolated and performs only a fast watch-sized copy.
     wearPreviewTap?.let { tap -> runCatching { tap(frame) } }
+    analysisSink?.invoke(frame)
 }
 
 /** Routes one TextureView preview bitmap to the watch preview tap (recycles if unused). */

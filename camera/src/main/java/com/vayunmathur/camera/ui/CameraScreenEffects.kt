@@ -181,17 +181,28 @@ internal fun CameraScreenEffects(
                 // shutter row. PhotoAnalyzer keeps luma (night detection)
                 // and Motion-Photo copies; its own QR decode is off here
                 // so each frame is binarized once.
-                val scanner = com.vayunmathur.camera.platform.QrBarcodeScanner { text, _ ->
+                val scanner = com.vayunmathur.camera.platform.QrBarcodeScanner(
+                    scanIntervalMs = {
+                        if (viewModel.wearPreviewActive.value) {
+                            com.vayunmathur.camera.platform.QR_SCAN_INTERVAL_WEAR_PREVIEW_MS
+                        } else {
+                            com.vayunmathur.camera.platform.QR_SCAN_INTERVAL_MS
+                        }
+                    },
+                ) { text, _ ->
                     viewModel.setQrResult(text)
                 }
                 val analyzer = PhotoAnalyzer(
                     onLuminance = { viewModel.onLuminance(it) },
                     onQrDetected = { viewModel.setQrResult(it) },
-                    // Motion-Photo ring buffer only in plain PHOTO mode.
+                    // Motion-Photo ring buffer only in plain PHOTO mode, gated
+                    // on Motion Photo actually being enabled so we never convert
+                    // full analysis bitmaps only to immediately recycle them.
                     onMotionFrame = if (cameraMode == CameraMode.PHOTO) {
                         { bmp, ts, rot -> viewModel.addMotionFrame(bmp, ts, rot) }
                     } else null,
                     decodeQr = false,
+                    isMotionPhotoEnabled = { viewModel.motionPhotoDuration.value.isEnabled },
                 )
                 viewModel.setAnalysisSink { frame ->
                     analyzer.onAnalysisFrame(frame)

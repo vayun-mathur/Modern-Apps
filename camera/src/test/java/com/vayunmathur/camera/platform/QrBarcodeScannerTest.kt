@@ -10,12 +10,17 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.zxing.qrcode.encoder.Encoder
 import com.vayunmathur.camera.domain.FrameCrop
+import com.vayunmathur.camera.domain.LumaImage
 import com.vayunmathur.camera.domain.PlaneView
 import com.vayunmathur.camera.platform.camera2.AnalysisFrame
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import java.nio.ByteBuffer
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,8 +76,9 @@ class QrBarcodeScannerTest {
     )
 
     private fun scanner(into: MutableList<Hit>): QrBarcodeScanner =
-        QrBarcodeScanner { text, format -> into.add(Hit(text, format)) }
-            .apply { lastDecodeAtMs = -10_000L }
+        QrBarcodeScanner(decodeExecutor = Executor { it.run() }) { text, format ->
+            into.add(Hit(text, format))
+        }.apply { lastDecodeAtMs = -10_000L }
 
     /** Renders [matrix] centred on a white canvas, black modules at 0. */
     private fun renderToLuma(
@@ -376,5 +382,103 @@ class QrBarcodeScannerTest {
         val hits = mutableListOf<Hit>()
         scanner(hits).onAnalysisFrame(frame)
         assertEquals(listOf(Hit("https://example.com/strided", BarcodeFormat.QR_CODE)), hits)
+    }
+
+    @Test
+    fun cooldownStampsAfterDecodeFinishesNotBefore() {
+        val matrix = QRCodeWriter().encode("https://example.com/post-stamp", BarcodeFormat.QR_CODE, 240, 240)
+        val luma = renderToLuma(matrix, 280, 280)
+        var nowMs = 1_000L
+        val hits = mutableListOf<Hit>()
+        val scanner =
+            QrBarcodeScanner(
+                decodeExecutor = Executor { task ->
+                    // Simulate a 400 ms heavy decode finishing at t = 1_400 ms.
+                    nowMs += 400L
+                    task.run()
+                },
+                clockMs = { nowMs },
+            ) { text, format -> hits.add(Hit(text, format)) }.apply { lastDecodeAtMs = 0L }
+
+        scanner.onAnalysisFrame(FakeFrame(280, 280, luma))
+        assertEquals(1, hits.size)
+        assertEquals(1_400L, scanner.lastDecodeAtMs)
+
+        // 100 ms after completion (< QR_SCAN_INTERVAL_MS): must skip even though > 250 ms since start.
+        nowMs = 1_500L
+        scanner.onAnalysisFrame(FakeFrame(280, 280, luma))
+        assertEquals(1, hits.size)
+
+        // Once QR_SCAN_INTERVAL_MS has elapsed after completion, decode runs again.
+        nowMs = 1_400L + QR_SCAN_INTERVAL_MS
+        scanner.onAnalysisFrame(FakeFrame(280, 280, luma))
+        assertEquals(2, hits.size)
+    }
+
+    @Test
+    fun downscaleForStylizedShrinksCenterCropAndLargeFrames() {
+        // 65% center crop of 1280x960 is 832x624 -> must downscale to 416x312.
+        val centerCrop = downscaleForStylized(LumaImage(ByteArray(832 * 624), 832, 624))
+        assertEquals(416, centerCrop.width)
+        assertEquals(312, centerCrop.height)
+
+        // Full 1280x960 analysis frame -> 640x480.
+        val full = downscaleForStylized(LumaImage(ByteArray(1280 * 960), 1280, 960))
+        assertEquals(640, full.width)
+        assertEquals(480, full.height)
+
+        // Small synthetic stylized frame stays untouched.
+        val small = downscaleForStylized(LumaImage(ByteArray(360 * 360), 360, 360))
+        assertEquals(360, small.width)
+        assertEquals(360, small.height)
+    }
+
+    @Test
+    fun asyncExecutorReturnsImmediatelyAndSkipsFramesWhileInFlight() {
+        val m1 = QRCodeWriter().encode("https://example.com/async-1", BarcodeFormat.QR_CODE, 240, 240)
+        val m2 = QRCodeWriter().encode("https://example.com/async-2", BarcodeFormat.QR_CODE, 240, 240)
+        val f1 = FakeFrame(280, 280, renderToLuma(m1, 280, 280))
+        val f2 = FakeFrame(280, 280, renderToLuma(m2, 280, 280))
+
+        val worker = Executors.newSingleThreadExecutor()
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val done = CountDownLatch(1)
+        val hits = mutableListOf<Hit>()
+        val submitted = mutableListOf<Int>()
+        try {
+            val scanner =
+                QrBarcodeScanner(
+                    decodeExecutor = Executor { task ->
+                        submitted.add(1)
+                        worker.execute {
+                            entered.countDown()
+                            release.await(5, TimeUnit.SECONDS)
+                            try {
+                                task.run()
+                            } finally {
+                                done.countDown()
+                            }
+                        }
+                    },
+                    clockMs = { 10_000L },
+                ) { text, format -> hits.add(Hit(text, format)) }.apply { lastDecodeAtMs = 0L }
+
+            // Frame 1 offloads and returns without blocking.
+            scanner.onAnalysisFrame(f1)
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertTrue(hits.isEmpty(), "Decode must run off the caller thread")
+
+            // Frame 2 arrives while frame 1 is still in flight -> dropped immediately.
+            scanner.onAnalysisFrame(f2)
+            assertEquals(1, submitted.size, "Concurrent frame must be skipped while decode is in flight")
+
+            release.countDown()
+            assertTrue(done.await(5, TimeUnit.SECONDS))
+            assertEquals(listOf(Hit("https://example.com/async-1", BarcodeFormat.QR_CODE)), hits)
+        } finally {
+            release.countDown()
+            worker.shutdownNow()
+        }
     }
 }

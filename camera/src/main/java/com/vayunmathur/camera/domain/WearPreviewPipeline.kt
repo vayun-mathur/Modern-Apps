@@ -126,6 +126,21 @@ class LatestOnlySlot<T> {
         return true
     }
 
+    /**
+     * Overwrite-latest hand-off: unconditionally replaces any older waiting frame
+     * with [frame] so the consumer always receives the freshest frame. Returns true
+     * when the slot was empty, false when an older unconsumed frame was replaced
+     * (counted in [droppedCount]).
+     */
+    @Synchronized
+    fun offerLatest(frame: T): Boolean {
+        offeredCount++
+        val wasOccupied = held != null
+        if (wasOccupied) droppedCount++
+        held = frame
+        return !wasOccupied
+    }
+
     /** Takes the waiting frame, freeing the slot; null when empty. */
     @Synchronized
     fun take(): T? {

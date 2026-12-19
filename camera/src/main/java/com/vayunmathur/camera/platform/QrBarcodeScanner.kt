@@ -11,17 +11,47 @@ import com.google.zxing.Result
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
+import com.vayunmathur.camera.domain.FrameCrop
 import com.vayunmathur.camera.domain.LumaImage
 import com.vayunmathur.camera.domain.StylizedQrDetector
 import com.vayunmathur.camera.domain.StylizedQrPreprocess
 import com.vayunmathur.camera.platform.camera2.AnalysisFrame
 import com.vayunmathur.library.log.Log
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Minimum gap between decode attempts (ms). Keeps the analysis executor free
- * while still resolving held standard and stylized 2D codes quickly.
+ * Minimum gap between decode attempts (ms), measured after the previous decode
+ * completes. Keeps the background decoder idle between scans while still
+ * resolving held standard and stylized 2D codes quickly.
  */
 internal const val QR_SCAN_INTERVAL_MS = 250L
+
+/**
+ * Slightly wider gap between QR scans while the watch remote viewfinder is
+ * actively streaming, reducing CPU/thermal contention during live preview.
+ */
+internal const val QR_SCAN_INTERVAL_WEAR_PREVIEW_MS = 600L
+
+/**
+ * Maximum side length (px) fed into the multi-stage stylized QR pipeline.
+ * Caps both full analysis frames (1280x960 -> 640x480) and the 65% center
+ * crop (832x624 -> 416x312) so Stage 5a never runs at >500K pixels.
+ */
+internal const val STYLIZED_MAX_SIDE_PX = 640
+
+/** Downscales oversized frames by 2x until the long side fits [STYLIZED_MAX_SIDE_PX]. */
+internal fun downscaleForStylized(img: LumaImage): LumaImage {
+    var work = img
+    while (maxOf(work.width, work.height) > STYLIZED_MAX_SIDE_PX &&
+        minOf(work.width, work.height) >= 240
+    ) {
+        work = StylizedQrPreprocess.downscale2x(work.bytes, work.width, work.height)
+    }
+    return work
+}
 
 /**
  * 2D-only symbologies decoded live in PHOTO mode. All 1D linear barcodes
@@ -52,9 +82,16 @@ internal val QR_BARCODE_FORMATS: List<BarcodeFormat> =
  * 5. Focused 65% center-crop rescue for small/distant stylized codes, plus
  *    quarter-turn transpose for PDF417 when rotated.
  *
- * Threading: [onAnalysisFrame] runs strictly on the Camera2 analysis executor.
+ * Threading: [onAnalysisFrame] copies the tight Y plane (~1 ms) on the Camera2
+ * analysis executor and returns immediately while [decodeExecutor] decodes
+ * asynchronously. Incoming frames are skipped while a decode is in flight, and
+ * [lastDecodeAtMs] is stamped after decode finishes so heavy stylized scans
+ * never run back-to-back with zero gap.
  */
 class QrBarcodeScanner(
+    private val decodeExecutor: Executor = DEFAULT_EXECUTOR,
+    private val clockMs: () -> Long = SystemClock::elapsedRealtime,
+    private val scanIntervalMs: () -> Long = { QR_SCAN_INTERVAL_MS },
     private val onDetected: (text: String, format: BarcodeFormat) -> Unit,
 ) {
     private val reader =
@@ -68,32 +105,75 @@ class QrBarcodeScanner(
             )
         }
 
-    /** Last decode attempt; internal so tests can rewind the cadence. */
+    /** Timestamp of the last completed decode attempt; internal so tests can rewind cadence. */
+    @Volatile
     internal var lastDecodeAtMs = 0L
 
-    /** Camera2 analysis-frame entry. See the class doc for threading. */
+    private val decodeInFlight = AtomicBoolean(false)
+
+    /** Camera2 analysis-frame entry. Copies Y plane quickly and offloads decode. */
     fun onAnalysisFrame(frame: AnalysisFrame) {
-        val nowMs = SystemClock.elapsedRealtime()
-        if (nowMs - lastDecodeAtMs < QR_SCAN_INTERVAL_MS) return
-        lastDecodeAtMs = nowMs
-        val result = decodeFrame(frame) ?: return
+        val nowMs = clockMs()
+        if (nowMs - lastDecodeAtMs < scanIntervalMs()) return
+        if (!decodeInFlight.compareAndSet(false, true)) return
+        val packed =
+            try {
+                copyYPlaneTight(frame.yPlane, frame.width, frame.height)
+            } catch (e: RuntimeException) {
+                decodeInFlight.set(false)
+                throw e
+            }
+        if (packed == null) {
+            decodeInFlight.set(false)
+            return
+        }
+        val width = frame.width
+        val height = frame.height
+        val cropRect = frame.cropRect
+        val rotationDegrees = frame.rotationDegrees
         try {
-            onDetected(result.text, result.barcodeFormat)
-        } catch (e: IllegalStateException) {
-            Log.error("QrBarcodeScanner", "onDetected threw", e)
-        } catch (e: IllegalArgumentException) {
-            Log.error("QrBarcodeScanner", "onDetected threw", e)
+            decodeExecutor.execute {
+                var result: Result? = null
+                try {
+                    result = decodePackedFrame(packed, width, height, cropRect, rotationDegrees)
+                } finally {
+                    // Stamp cooldown AFTER decode completes so slow scans never run
+                    // 100% back-to-back without yielding.
+                    lastDecodeAtMs = clockMs()
+                    decodeInFlight.set(false)
+                }
+                if (result != null) {
+                    try {
+                        onDetected(result.text, result.barcodeFormat)
+                    } catch (e: IllegalStateException) {
+                        Log.error("QrBarcodeScanner", "onDetected threw", e)
+                    } catch (e: IllegalArgumentException) {
+                        Log.error("QrBarcodeScanner", "onDetected threw", e)
+                    }
+                }
+            }
+        } catch (e: RejectedExecutionException) {
+            decodeInFlight.set(false)
+            Log.error("QrBarcodeScanner", "decode executor rejected frame", e)
         }
     }
 
-    private fun decodeFrame(frame: AnalysisFrame): Result? {
-        // Stage 1: zero-copy fast path for standard 2D codes
-        decodeDirect(frame)?.let { return it }
-
+    /** Synchronous decode seam over an [AnalysisFrame] for unit tests. */
+    internal fun decodeFrameSync(frame: AnalysisFrame): Result? {
         val packed = copyYPlaneTight(frame.yPlane, frame.width, frame.height) ?: return null
-        val crop = cropPacked(packed, frame.width, frame.height, frame.cropRect) ?: return null
+        return decodePackedFrame(packed, frame.width, frame.height, frame.cropRect, frame.rotationDegrees)
+    }
 
-        // Stage 1b: packed crop fast path (strided/direct Camera2 buffers)
+    private fun decodePackedFrame(
+        packed: ByteArray,
+        frameWidth: Int,
+        frameHeight: Int,
+        cropRect: FrameCrop,
+        rotationDegrees: Int,
+    ): Result? {
+        val crop = cropPacked(packed, frameWidth, frameHeight, cropRect) ?: return null
+
+        // Stage 1: packed crop fast path (standard 2D codes)
         decodeZxingLuma(crop.bytes, crop.width, crop.height)?.let { return it }
 
         // Stages 2-4: stylized 2D QR pipeline (adaptive, dot-bridged, concentric-blob finder)
@@ -107,7 +187,7 @@ class QrBarcodeScanner(
         }
 
         // Stage 5b: quarter-turn transpose for orientation-sensitive PDF417
-        val quarterTurn = frame.rotationDegrees == 90 || frame.rotationDegrees == 270
+        val quarterTurn = rotationDegrees == 90 || rotationDegrees == 270
         if (quarterTurn) {
             val transposed = transpose(crop.bytes, crop.width, crop.height)
             decodeZxingLuma(transposed, crop.height, crop.width)?.let { return it }
@@ -116,13 +196,8 @@ class QrBarcodeScanner(
     }
 
     private fun decodeStylized(img: LumaImage): Result? {
-        // Downscale huge frames to <= ~480px on short side for speed + natural dot bridging
-        val work =
-            if (minOf(img.width, img.height) >= 640) {
-                StylizedQrPreprocess.downscale2x(img.bytes, img.width, img.height)
-            } else {
-                img
-            }
+        // Downscale oversized frames (including 832x624 center crops) so stylized stages stay fast
+        val work = downscaleForStylized(img)
         val stretched = StylizedQrPreprocess.contrastStretch(work.bytes, work.width, work.height)
         if (stretched !== work.bytes) {
             decodeZxingLuma(stretched, work.width, work.height)?.let { return it }
@@ -176,32 +251,6 @@ class QrBarcodeScanner(
             StylizedQrDetector.decode(wideBits)?.let { return Result(it, null, null, BarcodeFormat.QR_CODE) }
         }
         return null
-    }
-
-    /** Zero-copy fast path for heap-backed pixelStride-1 planes. */
-    private fun decodeDirect(frame: AnalysisFrame): Result? {
-        val plane = frame.yPlane
-        if (plane.pixelStride != 1 || plane.rowStride < frame.width) return null
-        val buffer = plane.buffer.duplicate()
-        if (!buffer.hasArray() || buffer.arrayOffset() != 0) return null
-        val crop = frame.cropRect
-        return try {
-            val source =
-                PlanarYUVLuminanceSource(
-                    buffer.array(),
-                    plane.rowStride,
-                    frame.height,
-                    crop.left,
-                    crop.top,
-                    crop.width,
-                    crop.height,
-                    false,
-                )
-            tryDecodeSource(source)
-        } catch (e: IllegalArgumentException) {
-            Log.error("QrBarcodeScanner", "direct luminance source rejected", e)
-            null
-        }
     }
 
     private fun decodeZxingLuma(
@@ -288,5 +337,15 @@ class QrBarcodeScanner(
             }
         }
         return out
+    }
+
+    companion object {
+        private val DEFAULT_EXECUTOR: Executor =
+            Executors.newSingleThreadExecutor { runnable ->
+                Thread(runnable, "QrBarcodeDecode").apply {
+                    isDaemon = true
+                    priority = Thread.NORM_PRIORITY - 1
+                }
+            }
     }
 }

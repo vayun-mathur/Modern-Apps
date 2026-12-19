@@ -299,6 +299,7 @@ class WearCameraSync private constructor(context: Context) {
         private const val STATE_PUBLISH_INTERVAL_MS = 250L
         private const val NANOS_PER_MS = 1_000_000L
         private const val SYNC_CONNECT_SETTLE_MS = 500L
+        private const val MAX_PREVIEW_PACING_WAIT_MS = 40L
 
         @Volatile
         private var instance: WearCameraSync? = null
@@ -606,10 +607,10 @@ class WearCameraSync private constructor(context: Context) {
             previewSlot.clear()
             vm.wearPreviewActiveMutable.value = true
             vm.wearPreviewTap = { frame ->
-                // Latest-only + fused downscale: convert only the watch-sized
-                // output pixels while the pump is idle, so the analysis thread
-                // never stalls or churns full-res buffers behind a slow link.
-                if (previewWanted && !previewSlot.isOccupied) {
+                // Overwrite-latest + fused downscale: convert only the watch-sized
+                // output pixels (~43K px) and overwrite any waiting frame so the
+                // pump always sends the freshest sensor frame instead of a stale one.
+                if (previewWanted) {
                     val (dstWidth, dstHeight) = previewDimensions(frame.width, frame.height)
                     val argb = Yuv420ToArgb.convertDownscaled(
                         frame.planes,
@@ -618,24 +619,22 @@ class WearCameraSync private constructor(context: Context) {
                         dstWidth,
                         dstHeight,
                     )
-                    if (argb != null &&
-                        previewSlot.offer(RawPreviewFrame(argb, dstWidth, dstHeight, frame.rotationDegrees))
-                    ) {
+                    if (argb != null) {
+                        previewSlot.offerLatest(RawPreviewFrame(argb, dstWidth, dstHeight, frame.rotationDegrees))
                         previewSignal.trySend(Unit)
                     }
                 }
             }
             vm.wearPreviewBitmapTap = { bitmap, rotationDegrees ->
                 try {
-                    if (previewWanted && !previewSlot.isOccupied && !bitmap.isRecycled) {
+                    if (previewWanted && !bitmap.isRecycled) {
                         val width = bitmap.width
                         val height = bitmap.height
                         if (width > 0 && height > 0) {
                             val argb = IntArray(width * height)
                             bitmap.getPixels(argb, 0, width, 0, 0, width, height)
-                            if (previewSlot.offer(RawPreviewFrame(argb, width, height, rotationDegrees))) {
-                                previewSignal.trySend(Unit)
-                            }
+                            previewSlot.offerLatest(RawPreviewFrame(argb, width, height, rotationDegrees))
+                            previewSignal.trySend(Unit)
                         }
                     }
                 } finally {
@@ -696,7 +695,8 @@ class WearCameraSync private constructor(context: Context) {
             val sent = node.sendMessage(WearCameraProtocol.PREVIEW_FRAME_PATH, body, requireAck = true)
             val durationMs = (System.nanoTime() - startedAt) / NANOS_PER_MS
             if (sent) previewRate.onFrameSent(durationMs) else previewRate.onSendFailed()
-            val waitMs = (previewRate.intervalMillis - durationMs).coerceAtLeast(0L)
+            val rawWaitMs = (previewRate.intervalMillis - durationMs).coerceAtLeast(0L)
+            val waitMs = if (sent) rawWaitMs.coerceAtMost(MAX_PREVIEW_PACING_WAIT_MS) else rawWaitMs
             if (waitMs > 0L) delay(waitMs)
         }
     }

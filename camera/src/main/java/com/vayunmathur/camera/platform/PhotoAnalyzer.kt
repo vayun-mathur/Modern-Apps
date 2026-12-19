@@ -54,6 +54,12 @@ class PhotoAnalyzer(
      * slot, never two binarizations of the same luma.
      */
     private val decodeQr: Boolean = true,
+    /**
+     * Live gate for Motion-Photo RGB frame conversion: skipped before
+     * allocating/converting the full analysis frame whenever Motion Photo
+     * is turned off.
+     */
+    private val isMotionPhotoEnabled: () -> Boolean = { true },
 ) {
     private val reader = MultiFormatReader().apply {
         // Restrict to 2D codes only. Without this, ZXing's default MultiFormatReader
@@ -84,7 +90,10 @@ class PhotoAnalyzer(
     fun onAnalysisFrame(frame: com.vayunmathur.camera.platform.camera2.AnalysisFrame) {
         onYPlane(frame.yPlane)
         val nowMs = SystemClock.elapsedRealtime()
-        if (onMotionFrame != null && nowMs - lastMotionAtMs >= MOTION_FRAME_INTERVAL_MS) {
+        if (onMotionFrame != null &&
+            isMotionPhotoEnabled() &&
+            nowMs - lastMotionAtMs >= MOTION_FRAME_INTERVAL_MS
+        ) {
             lastMotionAtMs = nowMs
             try {
                 val bmp = frame.toBitmapFromPlanes()
