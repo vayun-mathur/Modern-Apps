@@ -75,4 +75,51 @@ class WearWeatherProtocolTest {
         assertFalse(defaultJson.contains("fetchedAtMillis"))
         assertTrue(defaultJson.contains("generatedAtMillis"))
     }
+
+    @Test
+    fun `additive weather detail fields round-trip and decode cleanly when absent`() {
+        val rich =
+            location(1L, primary = true, fetchedAtMillis = 2_000L).copy(
+                current =
+                    WearWeatherCurrent(
+                        timeIso = "2026-07-15T14:00",
+                        temperatureC = 22.0,
+                        apparentTemperatureC = 21.0,
+                        humidityPercent = 50,
+                        weatherCode = 1,
+                        isDay = true,
+                        windSpeedKmh = 10.0,
+                        windDirectionDegrees = 180,
+                        pressureHpa = 1013.0,
+                        uvIndex = 6.5,
+                        usAqi = 34,
+                        grassPollen = 12.0,
+                        treePollen = 4.0,
+                        weedPollen = 0.0,
+                        precipitationMm = 2.4,
+                    ),
+                daily =
+                    listOf(
+                        WearWeatherDay(
+                            dateIso = "2026-07-15",
+                            weatherCode = 1,
+                            temperatureMaxC = 25.0,
+                            temperatureMinC = 15.0,
+                            precipitationProbabilityMaxPercent = 20,
+                            sunriseIso = "2026-07-15T05:54",
+                            sunsetIso = "2026-07-15T20:28",
+                            precipitationSumMm = 2.4,
+                            uvIndexMax = 7.2,
+                        ),
+                    ),
+            )
+        val snap = buildWearWeatherSnapshot(listOf(rich), generatedAtMillis = 3_000L)
+        val encoded = WearWeatherProtocol.json.encodeToString(snap)
+        val decoded = WearWeatherProtocol.json.decodeFromString<WearWeatherSnapshot>(encoded)
+        assertEquals(snap, decoded)
+        assertEquals(6.5, decoded.locations.single().current?.uvIndex)
+        assertEquals(34, decoded.locations.single().current?.usAqi)
+        assertEquals("2026-07-15T05:54", decoded.locations.single().daily.single().sunriseIso)
+        assertEquals("2026-07-15T20:28", decoded.locations.single().daily.single().sunsetIso)
+    }
 }

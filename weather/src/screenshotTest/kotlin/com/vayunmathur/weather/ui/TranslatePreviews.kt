@@ -883,4 +883,128 @@ class TranslatePreviews {
             }
         }
     }
+
+    @PreviewTest
+    @Preview(name = "998-wear-cards-a", device = ROUND, group = "translate")
+    @Composable
+    fun Preview998WearCardsA() {
+        PreviewStringCapture {
+            WearMaterialTheme {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(WearMaterialTheme.colors.background),
+                ) {
+                    androidx.compose.foundation.layout.Column(
+                        modifier = Modifier.fillMaxSize().padding(top = 18.dp),
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                    ) {
+                        WearAqiCard(usAqi = 32)
+                        WearPrecipitationCard(
+                            precipitationMm = 0.0,
+                            weatherCode = 0,
+                            unit = com.vayunmathur.weather.domain.WearPrecipitationUnit.Millimeters,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "999-wear-cards-b", device = ROUND, group = "translate")
+    @Composable
+    fun Preview999WearCardsB() {
+        PreviewStringCapture {
+            WearMaterialTheme {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(WearMaterialTheme.colors.background),
+                ) {
+                    androidx.compose.foundation.layout.Column(
+                        modifier = Modifier.fillMaxSize().padding(top = 18.dp),
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                    ) {
+                        WearPrecipitationCard(
+                            precipitationMm = 4.2,
+                            weatherCode = 61,
+                            unit = com.vayunmathur.weather.domain.WearPrecipitationUnit.Millimeters,
+                        )
+                        WearPrecipitationCard(
+                            precipitationMm = 6.0,
+                            weatherCode = 71,
+                            unit = com.vayunmathur.weather.domain.WearPrecipitationUnit.Millimeters,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "999b-wear-cards-c", device = ROUND, group = "translate")
+    @Composable
+    fun Preview999bWearCardsC() {
+        PreviewStringCapture {
+            WearMaterialTheme {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(WearMaterialTheme.colors.background),
+                ) {
+                    androidx.compose.foundation.layout.Column(
+                        modifier = Modifier.fillMaxSize().padding(top = 18.dp),
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                    ) {
+                        WearPollenCard(grassPollen = 15.0, treePollen = 5.0, weedPollen = 0.0)
+                        WearBriefDailyCard(
+                            daily =
+                                listOf(
+                                    com.vayunmathur.library.wearlink.weather.WearWeatherDay("2026-07-15", 2, 24.0, 14.0, 10),
+                                    com.vayunmathur.library.wearlink.weather.WearWeatherDay("2026-07-16", 0, 26.0, 15.0, 0),
+                                ),
+                            tempUnit = com.vayunmathur.weather.domain.WearTemperatureUnit.Celsius,
+                            onClick = {},
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "999c-wear-empty-updated", device = ROUND, group = "translate")
+    @Composable
+    fun Preview999cWearEmptyUpdated() {
+        PreviewStringCapture {
+            WearMaterialTheme {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(WearMaterialTheme.colors.background),
+                ) {
+                    androidx.compose.foundation.layout.Column(
+                        modifier = Modifier.fillMaxSize().padding(top = 60.dp),
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    ) {
+                        androidx.wear.compose.material.Text(
+                            text = androidx.compose.ui.res.stringResource(R.string.wear_empty),
+                        )
+                        androidx.wear.compose.material.Text(
+                            text = androidx.compose.ui.res.stringResource(R.string.wear_updated_at, "14:00"),
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

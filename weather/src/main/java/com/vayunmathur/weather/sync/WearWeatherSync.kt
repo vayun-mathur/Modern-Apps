@@ -22,6 +22,8 @@ import com.vayunmathur.weather.data.weatherJson
 import com.vayunmathur.weather.domain.locationZone
 import com.vayunmathur.weather.domain.roundCoord
 import com.vayunmathur.weather.domain.todayIndex
+import com.vayunmathur.weather.network.AirQualityCurrent
+import com.vayunmathur.weather.network.AirQualityResponse
 import com.vayunmathur.weather.network.Current
 import com.vayunmathur.weather.network.Daily
 import com.vayunmathur.weather.network.ForecastResponse
@@ -248,7 +250,11 @@ internal fun buildSnapshotFromData(
             val forecast =
                 runCatching { weatherJson.decodeFromString<ForecastResponse>(cache.forecastJson) }
                     .getOrNull() ?: return@mapNotNull null
-            mapLocationForWear(loc, forecast, cache.fetchedAtEpochMs, nowEpochMs)
+            val airQuality =
+                cache.airQualityJson?.let { raw ->
+                    runCatching { weatherJson.decodeFromString<AirQualityResponse>(raw) }.getOrNull()
+                }
+            mapLocationForWear(loc, forecast, cache.fetchedAtEpochMs, nowEpochMs, airQuality)
         }
     if (candidates.isEmpty()) return null
     return buildWearWeatherSnapshot(candidates, nowEpochMs)
@@ -273,6 +279,7 @@ internal fun mapLocationForWear(
     forecast: ForecastResponse,
     fetchedAtEpochMs: Long,
     nowEpochMs: Long,
+    airQuality: AirQualityResponse? = null,
 ): WearWeatherLocation {
     val ldt = wallClockLocalDateTime(forecast, nowEpochMs)
     val nowDateIso = ldt.date.toString()
@@ -284,7 +291,17 @@ internal fun mapLocationForWear(
     val daily = wearDailyForecast(forecast.daily, nowHourIso)
 
     val cacheStale = fetchedAtEpochMs > 0L && (nowEpochMs - fetchedAtEpochMs) > WearWeatherSync.CURRENT_STALE_MS
-    val current = resolveWearCurrent(forecast.current, hourlyDto, nowHourPrefix, cacheStale)
+    val baseCurrent = resolveWearCurrent(forecast.current, hourlyDto, nowHourPrefix, cacheStale)
+    val current =
+        baseCurrent?.let { cur ->
+            enrichWearCurrent(
+                base = cur,
+                hourly = hourlyDto,
+                nowHourPrefix = nowHourPrefix,
+                today = daily.firstOrNull(),
+                air = airQuality?.current,
+            )
+        }
 
     return WearWeatherLocation(
         locationId = loc.id,
@@ -296,6 +313,41 @@ internal fun mapLocationForWear(
         hourly = hourly,
         daily = daily,
         fetchedAtMillis = fetchedAtEpochMs,
+    )
+}
+
+private fun enrichWearCurrent(
+    base: WearWeatherCurrent,
+    hourly: Hourly?,
+    nowHourPrefix: String,
+    today: WearWeatherDay?,
+    air: AirQualityCurrent?,
+): WearWeatherCurrent {
+    val nowIdx = hourly?.time?.indexOfFirst { it.startsWith(nowHourPrefix) } ?: -1
+    val hourlyUv =
+        if (hourly != null && nowIdx >= 0) {
+            hourly.uvIndex.getOrNull(nowIdx)?.takeIf { it.isFinite() }
+        } else {
+            null
+        }
+    val resolvedUv = hourlyUv ?: today?.uvIndexMax?.takeIf { base.isDay && it.isFinite() }
+    val precipMm = today?.precipitationSumMm?.takeIf { it.isFinite() }
+    val grass = air?.grassPollen?.takeIf { it.isFinite() }
+    val tree =
+        listOfNotNull(air?.alderPollen, air?.birchPollen, air?.olivePollen)
+            .filter { it.isFinite() }
+            .maxOrNull()
+    val weed =
+        listOfNotNull(air?.mugwortPollen, air?.ragweedPollen)
+            .filter { it.isFinite() }
+            .maxOrNull()
+    return base.copy(
+        uvIndex = resolvedUv,
+        usAqi = air?.usAqi,
+        grassPollen = grass,
+        treePollen = tree,
+        weedPollen = weed,
+        precipitationMm = precipMm,
     )
 }
 
@@ -398,6 +450,10 @@ internal fun wearDailyForecast(
             temperatureMaxC = dto.temperatureMax.getOrElse(i) { 0.0 },
             temperatureMinC = dto.temperatureMin.getOrElse(i) { 0.0 },
             precipitationProbabilityMaxPercent = dto.precipitationProbabilityMax.getOrElse(i) { 0 },
+            sunriseIso = dto.sunrise.getOrElse(i) { "" },
+            sunsetIso = dto.sunset.getOrElse(i) { "" },
+            precipitationSumMm = dto.precipitationSum.getOrElse(i) { 0.0 },
+            uvIndexMax = dto.uvIndexMax.getOrNull(i)?.takeIf { it.isFinite() },
         )
     }
 }

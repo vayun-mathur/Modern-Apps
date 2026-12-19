@@ -46,7 +46,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - **Open on phone:** the watch request (`/<appId>/open-on-phone` conduit message; camera: `OPEN_ON_PHONE` op) is handled live by the sync message listener when this app is registered, and otherwise the phone conduit host broadcasts `OpenOnPhoneContract.ACTION` (package-addressed, `CONDUIT` signature permission) to `sync/OpenOnPhoneReceiver`, which launches the main activity as a new task — no phone process needs to be running first.
 
 ## Watch experience (in this module)
-- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over locations (`ui/WearLocationsScreen`) and one location's current/hourly/daily detail (`ui/WearLocationScreen`); snapshots arrive automatically over the conduit, with no manual sync action.
+- `ui/WearMainActivity` (a `WearShellActivity`) opens directly on the primary location's weather home screen (`WearRoute.Location` -> `ui/WearLocationScreen`) and routes to the tabbed hourly/daily forecast detail screen (`WearRoute.Forecast` -> `ui/WearForecastScreen`) and the saved-locations switcher (`WearRoute.Locations` -> `ui/WearLocationsScreen`). Snapshots arrive automatically over the conduit, with no manual sync action.
+- `ui/WearLocationScreen` lays out the location header, condition-tinted hero capsule (`ui/WearCurrentWeatherCard`), tappable 4-hour and 4-day summary cards (`ui/WearBriefHourlyCard`, `ui/WearBriefDailyCard`), metric cards (`ui/WearAqiCard`, `ui/WearPrecipitationCard`, `ui/WearPollenCard`, `ui/WearSolarCard`, `ui/WearUvCard`), last-updated footer, multi-location switcher button, and `wearOpenOnPhoneItem`.
 - Watch state persists in `data/WearWeatherStore` (`wear-weather-snapshot.json`).
 - Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:weather:metadata` into `metadata_data/photos/weather/wear/`; phone shots use the `phone` bucket.
 **Gotchas:**
@@ -144,7 +145,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/weather/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive into the watch store, watch-state publish, sync request
 ### Watch experience (ui/ + platform/ + data/ + domain/)
 - com/vayunmathur/weather/ui/WearMainActivity.kt — watch entry (WearShellActivity)
-- com/vayunmathur/weather/ui/WearRoute.kt, WearLocationsScreen.kt, WearLocationScreen.kt
+- com/vayunmathur/weather/ui/WearRoute.kt, WearLocationScreen.kt, WearForecastScreen.kt, WearHourlyDetailRow.kt, WearDailyDetailRow.kt, WearLocationsScreen.kt
+- com/vayunmathur/weather/ui/WearCurrentWeatherCard.kt, WearBriefHourlyCard.kt, WearBriefDailyCard.kt, WearInfoCard.kt, WearAqiCard.kt, WearPrecipitationCard.kt, WearPollenCard.kt, WearSolarCard.kt, WearUvCard.kt, WearConditionIcon.kt, WearWeatherPalette.kt
 - com/vayunmathur/weather/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 - com/vayunmathur/weather/platform/WearSystemUnits.kt — watch display units from regional preferences
 - com/vayunmathur/weather/data/WearWeatherStore.kt

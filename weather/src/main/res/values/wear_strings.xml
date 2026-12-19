@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Watch-experience strings for the single merged Weather APK (ui/Wear*).
-     The phone strings.xml already owns app_name, so it is not repeated here. -->
-<resources>
-<string name="wear_empty">Open Weather on phone to sync.</string>
-<string name="wear_hourly">Next hours</string>
-<string name="wear_daily">Outlook</string>
-<string name="wear_truncated">Primary locations only</string>
+     The phone strings.xml already owns app_name, hourly_forecast, daily_forecast,
+     feels_like, now, today, sunrise, sunset, metric_precipitation, metric_uv_index,
+     block_pollen, and severity labels so they are not repeated here. -->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="wear_empty">Open Weather on phone to sync.</string>
+    <string name="wear_day_forecast">Day forecast</string>
+    <string name="wear_aqi">AQI</string>
+    <string name="wear_no_precipitation">No precipitation expected</string>
+    <string name="wear_total_rain">Total rain</string>
+    <string name="wear_total_snow">Total snow</string>
+    <string name="wear_pollen_grass">Grass</string>
+    <string name="wear_pollen_tree">Tree</string>
+    <string name="wear_pollen_weed">Weed</string>
+    <string name="wear_updated_at">Updated at <xliff:g id="time" example="3:15 PM">%1$s</xliff:g></string>
+    <string name="wear_truncated">Primary locations only</string>
 </resources>

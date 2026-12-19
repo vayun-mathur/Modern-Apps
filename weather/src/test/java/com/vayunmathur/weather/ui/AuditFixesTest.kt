@@ -217,7 +217,7 @@ class AuditFixesTest {
                 }
             }
         }
-        rule.onNodeWithContentDescription("From E").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Wind from E").assertIsDisplayed()
         rule.onNodeWithContentDescription("Sunrise", substring = true).assertIsDisplayed()
         rule.onNodeWithContentDescription("Sunset", substring = true).assertIsDisplayed()
     }

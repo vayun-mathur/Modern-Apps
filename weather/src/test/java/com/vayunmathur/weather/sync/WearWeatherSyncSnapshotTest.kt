@@ -197,4 +197,59 @@ class WearWeatherSyncSnapshotTest {
         assertTrue(mapped.hourly.isEmpty())
         assertTrue(mapped.daily.isEmpty())
     }
+
+    @Test
+    fun syncsAirQualityPollenUvSunriseSunsetAndPrecipitationTotals() {
+        val loc = SavedLocation(id = 1L, name = "San Francisco", country = "US", latitude = 37.77, longitude = -122.42, isCurrent = true)
+        val base = sampleForecast(curTime = "2026-07-15T14:00", curTemp = 19.0)
+        val enriched =
+            base.copy(
+                hourly = base.hourly!!.copy(uvIndex = base.hourly.time.indices.map { if (it == 14) 7.5 else 2.0 }),
+                daily =
+                    base.daily!!.copy(
+                        sunrise = base.daily.time.map { "${it}T05:54" },
+                        sunset = base.daily.time.map { "${it}T20:28" },
+                        precipitationSum = base.daily.time.indices.map { 3.2 },
+                        uvIndexMax = base.daily.time.indices.map { 8.0 },
+                    ),
+            )
+        val airJson =
+            weatherJson.encodeToString(
+                com.vayunmathur.weather.network.AirQualityResponse(
+                    current =
+                        com.vayunmathur.weather.network.AirQualityCurrent(
+                            time = "2026-07-15T14:00",
+                            usAqi = 42,
+                            grassPollen = 14.0,
+                            alderPollen = 2.0,
+                            birchPollen = 18.0,
+                            ragweedPollen = 6.0,
+                        ),
+                ),
+            )
+        val fetchedAt = epochMs("2026-07-15T21:00:00Z")
+        val now = epochMs("2026-07-15T21:15:00Z")
+        val cache =
+            WeatherCache(
+                latRounded = enriched.latitude,
+                lonRounded = enriched.longitude,
+                forecastJson = weatherJson.encodeToString(enriched),
+                airQualityJson = airJson,
+                fetchedAtEpochMs = fetchedAt,
+            )
+
+        val snap = assertNotNull(buildSnapshotFromData(listOf(loc), mapOf(1L to cache), now))
+        val cur = assertNotNull(snap.locations.single().current)
+        assertEquals(7.5, cur.uvIndex)
+        assertEquals(42, cur.usAqi)
+        assertEquals(14.0, cur.grassPollen)
+        assertEquals(18.0, cur.treePollen)
+        assertEquals(6.0, cur.weedPollen)
+        assertEquals(3.2, cur.precipitationMm)
+        val today = snap.locations.single().daily.first()
+        assertEquals("2026-07-15T05:54", today.sunriseIso)
+        assertEquals("2026-07-15T20:28", today.sunsetIso)
+        assertEquals(3.2, today.precipitationSumMm)
+        assertEquals(8.0, today.uvIndexMax)
+    }
 }

@@ -6,15 +6,14 @@
   "app_name": [
     {"shot": "phone/4.png", "preview": "5-car-locations", "box": [16, 16, 89, 32], "img_size": [1024, 600]},
     {"shot": "phone/8.png", "preview": "8-loading", "box": [190, 63, 164, 63], "img_size": [1079, 2339]},
-    {"shot": "wear/1.png", "preview": "1-locations-round", "box": [44, 129, 366, 38], "img_size": [454, 454]},
     {"shot": "translate/1.png", "preview": "90-empty-home", "box": [43, 47, 211, 74], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-locating-snackbars", "box": [43, 47, 211, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/14.png", "preview": "995-car-empty", "box": [28, 28, 89, 32], "img_size": [1024, 600]},
-    {"shot": "translate/15.png", "preview": "996-car-removed", "box": [28, 28, 89, 32], "img_size": [1024, 600]},
-    {"shot": "translate/16.png", "preview": "997-wear-fallback", "box": [44, 129, 366, 38], "img_size": [454, 454]}
+    {"shot": "translate/15.png", "preview": "995-car-empty", "box": [28, 28, 89, 32], "img_size": [1024, 600]},
+    {"shot": "translate/16.png", "preview": "996-car-removed", "box": [28, 28, 89, 32], "img_size": [1024, 600]}
   ],
   "aqi_good": [
-    {"shot": "translate/9.png", "preview": "98-blocks-aqi", "box": [84, 801, 397, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98-blocks-aqi", "box": [84, 801, 397, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "998-wear-cards-a", "box": [52, 183, 61, 28], "img_size": [454, 454]}
   ],
   "aqi_hazardous": [
     {"shot": "translate/9.png", "preview": "98-blocks-aqi", "box": [597, 1830, 398, 53], "img_size": [1079, 2339]}
@@ -35,7 +34,8 @@
     {"shot": "translate/8.png", "preview": "97-blocks-moon-phases", "box": [134, 200, 112, 63], "img_size": [1079, 2339]}
   ],
   "block_pollen": [
-    {"shot": "translate/17.png", "preview": "99-blocks-uv-pollen", "box": [134, 1228, 124, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-blocks-uv-pollen", "box": [134, 1228, 124, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999b-wear-cards-c", "box": [96, 62, 82, 33], "img_size": [454, 454]}
   ],
   "block_sun": [
     {"shot": "phone/2.png", "preview": "2-selected-hour", "box": [881, 2252, 75, 63], "img_size": [1079, 2339]},
@@ -43,20 +43,22 @@
   ],
   "block_wind": [
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1727, 930, 56, 36], "img_size": [1920, 1200]},
-    {"shot": "translate/9.png", "preview": "98-blocks-aqi", "box": [74, 465, 47, 47], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98-blocks-aqi", "box": [74, 465, 47, 47], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "998-wear-cards-a", "box": [52, 60, 36, 36], "img_size": [454, 454]}
   ],
   "car_allow_location": [
-    {"shot": "translate/14.png", "preview": "995-car-empty", "box": [40, 138, 93, 20], "img_size": [1024, 600]}
+    {"shot": "translate/15.png", "preview": "995-car-empty", "box": [40, 138, 93, 20], "img_size": [1024, 600]}
   ],
   "car_location_removed": [
-    {"shot": "translate/15.png", "preview": "996-car-removed", "box": [28, 72, 140, 24], "img_size": [1024, 600]}
+    {"shot": "translate/16.png", "preview": "996-car-removed", "box": [28, 72, 140, 24], "img_size": [1024, 600]}
   ],
   "car_no_locations": [
-    {"shot": "translate/14.png", "preview": "995-car-empty", "box": [28, 72, 221, 24], "img_size": [1024, 600]}
+    {"shot": "translate/15.png", "preview": "995-car-empty", "box": [28, 72, 221, 24], "img_size": [1024, 600]}
   ],
   "clear": [
     {"shot": "phone/1.png", "preview": "1-forecast", "box": [868, 2156, 100, 100], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-selected-hour", "box": [868, 2067, 100, 100], "img_size": [1079, 2339]},
+    {"shot": "wear/3.png", "preview": "3-locations-round", "box": [120, 271, 53, 25], "img_size": [454, 454]},
     {"shot": "translate/5.png", "preview": "94-locations-freshness", "box": [108, 659, 89, 89], "img_size": [1079, 2339]},
     {"shot": "translate/6.png", "preview": "95-hourly-wmo-summary", "box": [730, 1067, 74, 74], "img_size": [1079, 2339]}
   ],
@@ -91,18 +93,25 @@
     {"shot": "phone/1.png", "preview": "1-forecast", "box": [425, 236, 329, 74], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-selected-hour", "box": [425, 405, 329, 74], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-locations", "box": [108, 449, 89, 89], "img_size": [1079, 2339]},
+    {"shot": "wear/1.png", "preview": "1-home-round", "box": [64, 114, 327, 30], "img_size": [454, 454]},
+    {"shot": "wear/2.png", "preview": "2-forecast-hourly-round", "box": [339, 245, 64, 64], "img_size": [454, 454]},
+    {"shot": "wear/3.png", "preview": "3-locations-round", "box": [120, 156, 130, 25], "img_size": [454, 454]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1163, 135, 191, 42], "img_size": [1920, 1200]},
     {"shot": "translate/5.png", "preview": "94-locations-freshness", "box": [108, 229, 89, 89], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hourly-wmo-summary", "box": [478, 1067, 74, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/6.png", "preview": "95-hourly-wmo-summary", "box": [478, 1067, 74, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999b-wear-cards-c", "box": [114, 358, 44, 44], "img_size": [454, 454]}
   ],
   "condition_rain": [
     {"shot": "phone/1.png", "preview": "1-forecast", "box": [494, 2156, 100, 100], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-selected-hour", "box": [494, 2067, 100, 100], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-locations", "box": [108, 659, 89, 89], "img_size": [1079, 2339]},
+    {"shot": "wear/3.png", "preview": "3-locations-round", "box": [125, 384, 44, 24], "img_size": [454, 454]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [74, 377, 51, 51], "img_size": [1920, 1200]},
     {"shot": "translate/5.png", "preview": "94-locations-freshness", "box": [108, 449, 89, 89], "img_size": [1079, 2339]},
     {"shot": "translate/6.png", "preview": "95-hourly-wmo-summary", "box": [226, 1067, 74, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-blocks-primary", "box": [587, 1236, 47, 47], "img_size": [1079, 2339]}
+    {"shot": "translate/7.png", "preview": "96-blocks-primary", "box": [587, 1236, 47, 47], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "998-wear-cards-a", "box": [52, 267, 36, 36], "img_size": [454, 454]},
+    {"shot": "translate/19.png", "preview": "999-wear-cards-b", "box": [52, 60, 36, 36], "img_size": [454, 454]}
   ],
   "condition_snow": [
     {"shot": "phone/3.png", "preview": "3-locations", "box": [108, 869, 89, 89], "img_size": [1079, 2339]},
@@ -124,6 +133,7 @@
   "daily_forecast": [
     {"shot": "phone/1.png", "preview": "1-forecast", "box": [150, 1816, 267, 63], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-selected-hour", "box": [150, 1727, 267, 63], "img_size": [1079, 2339]},
+    {"shot": "wear/2.png", "preview": "2-forecast-hourly-round", "box": [231, 48, 95, 65], "img_size": [454, 454]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [626, 1038, 155, 36], "img_size": [1920, 1200]}
   ],
   "daylight": [
@@ -155,6 +165,7 @@
     {"shot": "phone/1.png", "preview": "1-forecast", "box": [373, 734, 334, 74], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-selected-hour", "box": [373, 903, 334, 74], "img_size": [1079, 2339]},
     {"shot": "phone/5.png", "preview": "6-car-detail", "box": [104, 94, 305, 20], "img_size": [1024, 600]},
+    {"shot": "wear/1.png", "preview": "1-home-round", "box": [64, 320, 327, 30], "img_size": [454, 454]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1132, 420, 196, 42], "img_size": [1920, 1200]},
     {"shot": "translate/6.png", "preview": "95-hourly-wmo-summary", "box": [373, 598, 334, 74], "img_size": [1079, 2339]}
   ],
@@ -164,6 +175,8 @@
   "hourly_forecast": [
     {"shot": "phone/1.png", "preview": "1-forecast", "box": [150, 1261, 300, 63], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-selected-hour", "box": [150, 1172, 300, 63], "img_size": [1079, 2339]},
+    {"shot": "wear/1.png", "preview": "1-home-round", "box": [123, 402, 154, 25], "img_size": [454, 454]},
+    {"shot": "wear/2.png", "preview": "2-forecast-hourly-round", "box": [24, 134, 407, 35], "img_size": [454, 454]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [626, 720, 173, 36], "img_size": [1920, 1200]},
     {"shot": "translate/6.png", "preview": "95-hourly-wmo-summary", "box": [150, 836, 300, 63], "img_size": [1079, 2339]}
   ],
@@ -178,33 +191,35 @@
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [162, 285, 214, 30], "img_size": [1920, 1200]}
   ],
   "level_extreme": [
-    {"shot": "translate/17.png", "preview": "99-blocks-uv-pollen", "box": [587, 1020, 418, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-blocks-uv-pollen", "box": [587, 1020, 418, 42], "img_size": [1079, 2339]}
   ],
   "level_high": [
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1597, 790, 281, 24], "img_size": [1920, 1200]}
   ],
   "level_low": [
-    {"shot": "translate/17.png", "preview": "99-blocks-uv-pollen", "box": [74, 505, 417, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-blocks-uv-pollen", "box": [74, 505, 417, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999b-wear-cards-c", "box": [206, 225, 44, 25], "img_size": [454, 454]}
   ],
   "level_moderate": [
     {"shot": "translate/9.png", "preview": "98-blocks-aqi", "box": [597, 802, 398, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "99-blocks-uv-pollen", "box": [587, 506, 418, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-blocks-uv-pollen", "box": [587, 506, 418, 42], "img_size": [1079, 2339]}
   ],
   "level_severe": [
-    {"shot": "translate/17.png", "preview": "99-blocks-uv-pollen", "box": [741, 2077, 110, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-blocks-uv-pollen", "box": [741, 2077, 110, 53], "img_size": [1079, 2339]}
   ],
   "level_very_high": [
-    {"shot": "translate/17.png", "preview": "99-blocks-uv-pollen", "box": [74, 1019, 417, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-blocks-uv-pollen", "box": [74, 1019, 417, 42], "img_size": [1079, 2339]}
   ],
   "loading": [
     {"shot": "translate/4.png", "preview": "93-search-states", "box": [445, 1125, 190, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-map-controls", "box": [64, 195, 145, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "994-map-controls", "box": [64, 195, 145, 42], "img_size": [1079, 2339]}
   ],
   "locating": [
     {"shot": "translate/2.png", "preview": "91-locating-snackbars", "box": [457, 1354, 167, 53], "img_size": [1079, 2339]}
   ],
   "location": [
-    {"shot": "translate/16.png", "preview": "997-wear-fallback", "box": [64, 196, 124, 35], "img_size": [454, 454]}
+    {"shot": "wear/1.png", "preview": "1-home-round", "box": [177, 50, 24, 24], "img_size": [454, 454]},
+    {"shot": "translate/17.png", "preview": "997-wear-fallback", "box": [52, 118, 113, 33], "img_size": [454, 454]}
   ],
   "location_permission_denied": [
     {"shot": "translate/2.png", "preview": "91-locating-snackbars", "box": [84, 1869, 911, 53], "img_size": [1079, 2339]}
@@ -212,11 +227,13 @@
   "locations": [
     {"shot": "phone/3.png", "preview": "3-locations", "box": [148, 47, 251, 74], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "8-loading", "box": [0, 0, 251, 74], "img_size": [1079, 2339]},
+    {"shot": "wear/3.png", "preview": "3-locations-round", "box": [49, 50, 357, 33], "img_size": [454, 454]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [24, 27, 145, 42], "img_size": [1920, 1200]},
-    {"shot": "translate/5.png", "preview": "94-locations-freshness", "box": [148, 47, 251, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/5.png", "preview": "94-locations-freshness", "box": [148, 47, 251, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "997-wear-fallback", "box": [49, 50, 357, 33], "img_size": [454, 454]}
   ],
   "map_time_slider": [
-    {"shot": "translate/13.png", "preview": "994-map-controls", "box": [48, 1991, 983, 116], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "994-map-controls", "box": [48, 1991, 983, 116], "img_size": [1079, 2339]}
   ],
   "max_min": [
     {"shot": "phone/1.png", "preview": "1-forecast", "box": [332, 824, 416, 74], "img_size": [1079, 2339]},
@@ -225,46 +242,49 @@
     {"shot": "translate/6.png", "preview": "95-hourly-wmo-summary", "box": [332, 688, 416, 74], "img_size": [1079, 2339]}
   ],
   "medium": [
-    {"shot": "translate/17.png", "preview": "99-blocks-uv-pollen", "box": [215, 2076, 135, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-blocks-uv-pollen", "box": [215, 2076, 135, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999b-wear-cards-c", "box": [70, 225, 82, 25], "img_size": [454, 454]}
   ],
   "metric_cloud_cover": [
     {"shot": "translate/7.png", "preview": "96-blocks-primary", "box": [711, 767, 231, 63], "img_size": [1079, 2339]}
   ],
   "metric_feels_like": [
-    {"shot": "translate/11.png", "preview": "992-graph-empty", "box": [63, 2060, 827, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "992-graph-empty", "box": [63, 2060, 827, 74], "img_size": [1079, 2339]}
   ],
   "metric_graph_summary": [
-    {"shot": "translate/12.png", "preview": "993-graph-default", "box": [63, 1667, 953, 525], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "993-graph-default", "box": [63, 1667, 953, 525], "img_size": [1079, 2339]}
   ],
   "metric_graph_summary_selected": [
-    {"shot": "translate/10.png", "preview": "991-graph-selected", "box": [63, 1667, 953, 525], "img_size": [1079, 2339]}
+    {"shot": "translate/11.png", "preview": "991-graph-selected", "box": [63, 1667, 953, 525], "img_size": [1079, 2339]}
   ],
   "metric_humidity": [
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1293, 573, 101, 36], "img_size": [1920, 1200]}
   ],
   "metric_precipitation": [
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1293, 912, 143, 36], "img_size": [1920, 1200]},
-    {"shot": "translate/7.png", "preview": "96-blocks-primary", "box": [647, 1228, 249, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/7.png", "preview": "96-blocks-primary", "box": [647, 1228, 249, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "998-wear-cards-a", "box": [96, 269, 166, 33], "img_size": [454, 454]},
+    {"shot": "translate/19.png", "preview": "999-wear-cards-b", "box": [96, 62, 166, 33], "img_size": [454, 454]}
   ],
   "metric_pressure": [
     {"shot": "translate/7.png", "preview": "96-blocks-primary", "box": [739, 258, 175, 63], "img_size": [1079, 2339]}
   ],
   "metric_temperature": [
-    {"shot": "translate/10.png", "preview": "991-graph-selected", "box": [63, 1525, 827, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-map-controls", "box": [242, 69, 208, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/11.png", "preview": "991-graph-selected", "box": [63, 1525, 827, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "994-map-controls", "box": [242, 69, 208, 53], "img_size": [1079, 2339]}
   ],
   "metric_uv_index": [
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [1705, 597, 100, 36], "img_size": [1920, 1200]},
-    {"shot": "translate/17.png", "preview": "99-blocks-uv-pollen", "box": [226, 242, 173, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-blocks-uv-pollen", "box": [226, 242, 173, 63], "img_size": [1079, 2339]}
   ],
   "metric_visibility": [
     {"shot": "translate/7.png", "preview": "96-blocks-primary", "box": [228, 767, 169, 63], "img_size": [1079, 2339]}
   ],
   "metric_wind_gusts": [
-    {"shot": "translate/13.png", "preview": "994-map-controls", "box": [105, 1450, 167, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "994-map-controls", "box": [105, 1450, 167, 42], "img_size": [1079, 2339]}
   ],
   "metric_wind_speed": [
-    {"shot": "translate/12.png", "preview": "993-graph-default", "box": [63, 1525, 827, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "993-graph-default", "box": [63, 1525, 827, 74], "img_size": [1079, 2339]}
   ],
   "minutes_ago": [
     {"shot": "translate/5.png", "preview": "94-locations-freshness", "box": [263, 499, 147, 53], "img_size": [1079, 2339]}
@@ -301,7 +321,7 @@
   ],
   "no_data_yet": [
     {"shot": "translate/5.png", "preview": "94-locations-freshness", "box": [263, 1129, 191, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/16.png", "preview": "997-wear-fallback", "box": [64, 231, 127, 28], "img_size": [454, 454]}
+    {"shot": "translate/17.png", "preview": "997-wear-fallback", "box": [52, 151, 116, 25], "img_size": [454, 454]}
   ],
   "no_locations_yet": [
     {"shot": "translate/1.png", "preview": "90-empty-home", "box": [383, 1065, 315, 63], "img_size": [1079, 2339]},
@@ -311,12 +331,14 @@
     {"shot": "translate/4.png", "preview": "93-search-states", "box": [420, 421, 240, 63], "img_size": [1079, 2339]}
   ],
   "none": [
-    {"shot": "translate/17.png", "preview": "99-blocks-uv-pollen", "box": [238, 1562, 89, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-blocks-uv-pollen", "box": [238, 1562, 89, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999b-wear-cards-c", "box": [317, 225, 56, 25], "img_size": [454, 454]}
   ],
   "not_enough_data_to_plot": [
-    {"shot": "translate/11.png", "preview": "992-graph-empty", "box": [63, 2202, 405, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "992-graph-empty", "box": [63, 2202, 405, 53], "img_size": [1079, 2339]}
   ],
   "now": [
+    {"shot": "wear/2.png", "preview": "2-forecast-hourly-round", "box": [52, 207, 59, 33], "img_size": [454, 454]},
     {"shot": "translate/6.png", "preview": "95-hourly-wmo-summary", "box": [100, 1150, 75, 53], "img_size": [1079, 2339]}
   ],
   "precip_no_rain_next_2h": [
@@ -416,7 +438,7 @@
     {"shot": "translate/7.png", "preview": "96-blocks-primary", "box": [191, 505, 47, 47], "img_size": [1079, 2339]}
   ],
   "time": [
-    {"shot": "translate/13.png", "preview": "994-map-controls", "box": [105, 1371, 83, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "994-map-controls", "box": [105, 1371, 83, 53], "img_size": [1079, 2339]}
   ],
   "today": [
     {"shot": "phone/5.png", "preview": "6-car-detail", "box": [104, 146, 48, 24], "img_size": [1024, 600]}
@@ -429,7 +451,7 @@
   ],
   "unknown": [
     {"shot": "translate/5.png", "preview": "94-locations-freshness", "box": [108, 1079, 89, 89], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "994-map-controls", "box": [472, 783, 235, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "994-map-controls", "box": [472, 783, 235, 74], "img_size": [1079, 2339]}
   ],
   "use_current_location": [
     {"shot": "phone/3.png", "preview": "3-locations", "box": [263, 205, 399, 63], "img_size": [1079, 2339]},

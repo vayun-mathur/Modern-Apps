@@ -5,8 +5,8 @@ import com.vayunmathur.library.wearlink.WearShellActivity
 import com.vayunmathur.weather.data.WearWeatherStore
 import com.vayunmathur.weather.sync.WearLinkBridge
 
-/** Watch entry activity routing between the Wear locations list and location detail. */
-class WearMainActivity : WearShellActivity<WearRoute, WearWeatherStore>(WearRoute.Locations) {
+/** Watch entry activity opening directly on the primary location's weather home screen. */
+class WearMainActivity : WearShellActivity<WearRoute, WearWeatherStore>(WearRoute.Location(null)) {
     override fun createStore(): WearWeatherStore =
         WearWeatherStore.get(this).also {
             WearLinkBridge.get(this)
@@ -19,11 +19,23 @@ class WearMainActivity : WearShellActivity<WearRoute, WearWeatherStore>(WearRout
         navigate: (WearRoute) -> Unit,
     ) {
         when (val current = route) {
+            is WearRoute.Location ->
+                WearLocationScreen(
+                    store = store,
+                    locationId = current.locationId,
+                    onOpenForecast = { id, tab -> navigate(WearRoute.Forecast(id, tab)) },
+                    onOpenLocations = { navigate(WearRoute.Locations) },
+                )
+            is WearRoute.Forecast ->
+                WearForecastScreen(
+                    store = store,
+                    locationId = current.locationId,
+                    initialTab = current.initialTab,
+                )
             WearRoute.Locations ->
-                WearLocationsScreen(store) {
-                    navigate(WearRoute.Location(it))
+                WearLocationsScreen(store) { id ->
+                    navigate(WearRoute.Location(id))
                 }
-            is WearRoute.Location -> WearLocationScreen(store, current.locationId)
         }
     }
 }

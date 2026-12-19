@@ -83,4 +83,55 @@ class WearWeatherFormattingTest {
         assertEquals("not-a-date", wearDayLabel("not-a-date", locale = Locale.US))
         assertEquals("", wearDayLabel("", locale = Locale.US))
     }
+
+    @Test
+    fun shortWeekdayAndCompactHourFormatForBriefCards() {
+        assertEquals("Wed", wearShortWeekday("2026-12-09", locale = Locale.US))
+        assertEquals("3PM", wearCompactHourLabel("2026-12-09T15:00", is24Hour = false, locale = Locale.US))
+        assertEquals("15:00", wearCompactHourLabel("2026-12-09T15:00", is24Hour = true, locale = Locale.US))
+        assertEquals("4:52 PM", wearClockTimeLabel("2026-12-09T16:52", is24Hour = false, locale = Locale.US))
+        assertEquals("16:52", wearClockTimeLabel("2026-12-09T16:52", is24Hour = true, locale = Locale.US))
+    }
+
+    @Test
+    fun precipitationFormattingAndSolarComputation() {
+        assertEquals("0" to "mm", wearPrecipitationValue(0.0, WearPrecipitationUnit.Millimeters, Locale.US))
+        assertEquals("2.5" to "mm", wearPrecipitationValue(2.5, WearPrecipitationUnit.Millimeters, Locale.US))
+        assertEquals("1" to "in", wearPrecipitationValue(25.4, WearPrecipitationUnit.Inches, Locale.US))
+        assertEquals("<0.01" to "in", wearPrecipitationValue(0.1, WearPrecipitationUnit.Inches, Locale.US))
+
+        val today =
+            com.vayunmathur.library.wearlink.weather.WearWeatherDay(
+                dateIso = "2026-07-15",
+                sunriseIso = "2026-07-15T06:00",
+                sunsetIso = "2026-07-15T20:00",
+            )
+        val tomorrow =
+            com.vayunmathur.library.wearlink.weather.WearWeatherDay(
+                dateIso = "2026-07-16",
+                sunriseIso = "2026-07-16T06:01",
+                sunsetIso = "2026-07-16T19:59",
+            )
+        val afternoon = computeWearSolarInfo("2026-07-15T16:00", today, tomorrow)!!
+        assertEquals(true, afternoon.isSunset)
+        assertEquals(240, afternoon.minutesUntilEvent)
+        assertEquals("2026-07-15T20:00", afternoon.eventTimeIso)
+
+        val night = computeWearSolarInfo("2026-07-15T22:00", today, tomorrow)!!
+        assertEquals(false, night.isSunset)
+        assertEquals(481, night.minutesUntilEvent)
+        assertEquals("2026-07-16T06:01", night.eventTimeIso)
+
+        assertEquals(0, wearAqiCategoryIndex(35))
+        assertEquals(1, wearAqiCategoryIndex(80))
+        assertEquals(5, wearAqiCategoryIndex(350))
+        assertEquals(0, wearUvCategoryIndex(2.0))
+        assertEquals(2, wearUvCategoryIndex(6.0))
+        assertEquals(4, wearUvCategoryIndex(11.0))
+        assertEquals(0, wearPollenLevel(0.0))
+        assertEquals(1, wearPollenLevel(5.0))
+        assertEquals(2, wearPollenLevel(25.0))
+        assertEquals(3, wearPollenLevel(100.0))
+        assertEquals(4, wearPollenLevel(250.0))
+    }
 }

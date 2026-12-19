@@ -40,6 +40,12 @@ data class WearWeatherCurrent(
     val windSpeedKmh: Double = 0.0,
     val windDirectionDegrees: Int = 0,
     val pressureHpa: Double = 0.0,
+    val uvIndex: Double? = null,
+    val usAqi: Int? = null,
+    val grassPollen: Double? = null,
+    val treePollen: Double? = null,
+    val weedPollen: Double? = null,
+    val precipitationMm: Double? = null,
 )
 
 @Serializable
@@ -58,6 +64,10 @@ data class WearWeatherDay(
     val temperatureMaxC: Double = 0.0,
     val temperatureMinC: Double = 0.0,
     val precipitationProbabilityMaxPercent: Int = 0,
+    val sunriseIso: String = "",
+    val sunsetIso: String = "",
+    val precipitationSumMm: Double = 0.0,
+    val uvIndexMax: Double? = null,
 )
 
 @Serializable
