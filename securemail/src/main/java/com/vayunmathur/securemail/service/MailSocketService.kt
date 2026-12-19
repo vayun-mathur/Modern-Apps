@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.ensureNotificationChannel
@@ -24,6 +25,10 @@ import kotlinx.coroutines.cancel
  * unlock (or boot, when an identity exists); the socket self-heals with
  * 1s→30s backoff and drains backlog on every (re)SUB.
  *
+ * Uses `remoteMessaging` rather than `dataSync` so Android 15+ allows boot
+ * restarts and does not apply the 6-hour `dataSync` FGS budget; `onStartCommand`
+ * catches FGS start refusals and `onTimeout` stops cleanly as defence in depth.
+ *
  * Ownership split with MailSyncWorker: this service owns the live socket
  * while it is running. The 15-minute worker is only a background backstop —
  * when no service/socket is connected it nudges the shared socket loop awake
@@ -33,24 +38,49 @@ import kotlinx.coroutines.cancel
 class MailSocketService : Service() {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private var socketStarted = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onCreate() {
-        super.onCreate()
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         ensureNotificationChannel(
             CHANNEL_ID,
             "SecureMail relay",
             android.app.NotificationManager.IMPORTANCE_LOW,
         )
         // Typed overload (required on API 34+): the manifest declares
-        // foregroundServiceType="dataSync" for this service, so pass the
-        // matching DATA_SYNC type instead of the untyped call.
-        startForeground(
-            NOTIFICATION_ID,
-            buildNotification(),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-        )
+        // foregroundServiceType="remoteMessaging" for this service.
+        try {
+            startForeground(
+                NOTIFICATION_ID,
+                buildNotification(),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING,
+            )
+        } catch (e: SecurityException) {
+            return abortStart(e.message, e)
+        } catch (e: IllegalStateException) {
+            return abortStart(e.message, e)
+        }
+        if (!socketStarted) {
+            socketStarted = true
+            startSocket()
+        }
+        return START_STICKY
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.status(TAG, "FGS timeout for type=$fgsType; stopping relay service cleanly")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        MailSocket.stop()
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun startSocket() {
         if (!FormFactor.isWatch(this)) {
             WearSecureMailSync.get(this).start()
         }
@@ -74,10 +104,10 @@ class MailSocketService : Service() {
         )
     }
 
-    override fun onDestroy() {
-        MailSocket.stop()
-        scope.cancel()
-        super.onDestroy()
+    private fun abortStart(reason: String?, cause: Throwable): Int {
+        Log.status(TAG, "startForeground failed: $reason", cause)
+        stopSelf()
+        return START_NOT_STICKY
     }
 
     private fun buildNotification(): android.app.Notification {
@@ -101,12 +131,22 @@ class MailSocketService : Service() {
 
     /** Shared constants and helpers for MailSocketService. */
     companion object {
+        private const val TAG = "MailSocketService"
         private const val CHANNEL_ID = "securemail_relay"
         private const val NOTIFICATION_ID = 4101
 
-        fun start(context: Context) {
-            val intent = Intent(context, MailSocketService::class.java)
-            context.startForegroundService(intent)
+        fun start(context: Context): Boolean {
+            return try {
+                val intent = Intent(context, MailSocketService::class.java)
+                context.startForegroundService(intent)
+                true
+            } catch (e: SecurityException) {
+                Log.status(TAG, "start failed: ${e.message}", e)
+                false
+            } catch (e: IllegalStateException) {
+                Log.status(TAG, "start failed: ${e.message}", e)
+                false
+            }
         }
 
         fun stop(context: Context) {

@@ -38,6 +38,8 @@ class BootReceiver : BroadcastReceiver() {
                 }
                 if (settings != null && settings.address.isNotBlank()) {
                     MailSocketService.start(appContext)
+                    runCatching { MailSyncWorker.schedule(appContext) }
+                        .onFailure { Log.status(TAG, "could not schedule sync backstop on boot", it) }
                 }
             } catch (e: CancellationException) {
                 throw e

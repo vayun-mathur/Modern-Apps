@@ -63,4 +63,13 @@ class ServiceWorkerTest {
         assertNull(service.onBind(Intent(app, MailSocketService::class.java)))
         controller.destroy()
     }
+
+    @Test fun `socket service starts via onStartCommand and handles onTimeout cleanly`() {
+        val controller = Robolectric.buildService(MailSocketService::class.java)
+        val service = controller.create().get()
+        val result = service.onStartCommand(Intent(app, MailSocketService::class.java), 0, 1)
+        assertEquals(android.app.Service.START_STICKY, result)
+        service.onTimeout(1, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING)
+        controller.destroy()
+    }
 }
