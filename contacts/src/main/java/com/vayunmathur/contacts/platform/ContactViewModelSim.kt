@@ -111,14 +111,22 @@ internal suspend fun ContactViewModel.updateExistingSimContact(
     // in-place edit, so that still falls through to delete-then-insert.
     val canEditInPlace = subId == null || subId == oldSc.subscriptionId
     if (canEditInPlace) {
+        val preEditOldCount = SimContactsDataSource.listSimContacts(app).count { row ->
+            row.subscriptionId == oldSc.subscriptionId &&
+                row.name == oldSc.name &&
+                row.number == oldSc.number &&
+                row.emails.orEmpty() == oldSc.emails.orEmpty()
+        }
         val updated = SimContactsDataSource.updateSimContact(app, oldSc, name, number, email, subId)
         if (updated) {
             // A provider whose update-by-search misses can still report
             // success: on Android 16 the modem phonebook cache inserts the
-            // new record instead of replacing the old one (#936). The row
-            // count cannot tell "replaced" from "inserted alongside", so
-            // re-read and remove the old row when both are now present.
-            if (!removeOldSimRowLeftByInsertingUpdate(app, oldSc, name, number, email)) {
+            // new record instead of replacing the old one (#936). Compare the
+            // pre-edit and post-edit counts of rows matching the old record so
+            // we only remove a leftover row when the count did not decrease —
+            // otherwise editing one of several identical SIM entries (#1000)
+            // would delete the remaining duplicate(s).
+            if (!removeOldSimRowLeftByInsertingUpdate(app, oldSc, name, number, email, preEditOldCount)) {
                 Log.error("ContactViewModel", "SIM edit aborted: could not remove the duplicated old SIM row")
                 return false
             }
@@ -165,16 +173,23 @@ private fun ContactViewModel.removeOldSimRowLeftByInsertingUpdate(
     name: String,
     number: String,
     email: String?,
+    preEditOldCount: Int,
 ): Boolean {
+    val edited = oldSc.name != name || oldSc.number != number || oldSc.emails.orEmpty() != email.orEmpty()
+    if (!edited || preEditOldCount <= 0) return true
     val rows = SimContactsDataSource.listSimContacts(app)
         .filter { it.subscriptionId == oldSc.subscriptionId }
     fun matches(row: com.vayunmathur.contacts.data.SimContact, n: String, num: String, mail: String?): Boolean =
         row.name == n && row.number == num && row.emails.orEmpty() == mail.orEmpty()
-    val oldRow = rows.firstOrNull { matches(it, oldSc.name, oldSc.number, oldSc.emails) } ?: return true
+    val postOldRows = rows.filter { matches(it, oldSc.name, oldSc.number, oldSc.emails) }
+    // A normal in-place update reduces the old-record count by one; any
+    // remaining rows are distinct duplicates that must stay intact (#1000).
+    if (postOldRows.size < preEditOldCount) return true
     val newPresent = rows.any { matches(it, name, number, email) }
-    val edited = oldSc.name != name || oldSc.number != number || oldSc.emails.orEmpty() != email.orEmpty()
-    if (!newPresent || !edited) return true
-    return SimContactsDataSource.deleteSimContact(app, oldRow)
+    if (!newPresent) return true
+    val target = postOldRows.firstOrNull { oldSc.id >= 0L && it.id == oldSc.id }
+        ?: postOldRows.first()
+    return SimContactsDataSource.deleteSimContact(app, target)
 }
 
 /**

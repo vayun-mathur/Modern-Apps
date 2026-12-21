@@ -446,13 +446,13 @@ object SimContactsDataSource {
                 // Try all known URIs if subId unknown
                 val subIds = getActiveSubscriptionIds(context)
                 if (subIds.isNotEmpty()) {
-                    var deletedAny = false
+                    // Stop after the first matching URI deletes one row: BASE_URI
+                    // aliases the default subscription, so falling through to it
+                    // after a subId delete removes a second duplicate entry (#1000).
                     for (sid in subIds) {
-                        if (deleteSingle(context, "$BASE_URI/subId/$sid".toUri(), simContact)) deletedAny = true
+                        if (deleteSingle(context, "$BASE_URI/subId/$sid".toUri(), simContact)) return true
                     }
-                    // Also try base
-                    if (deleteSingle(context, BASE_URI.toUri(), simContact)) deletedAny = true
-                    return deletedAny
+                    return deleteSingle(context, BASE_URI.toUri(), simContact)
                 }
                 BASE_URI.toUri()
             }

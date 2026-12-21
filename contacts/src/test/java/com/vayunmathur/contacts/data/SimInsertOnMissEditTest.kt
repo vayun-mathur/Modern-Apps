@@ -182,6 +182,71 @@ class SimInsertOnMissEditTest {
             InsertOnMissIccProvider.rows.toList(),
         )
     }
+
+    @Test
+    fun editingOneOfIdenticalSimContactsKeepsOtherDuplicatesIntact() {
+        // Issue #1000 (reopen of #968): editing one of multiple identical SIM
+        // entries must only edit that single row and leave duplicates untouched.
+        InsertOnMissIccProvider.reset(
+            listOf(
+                Row("Dup", "+111", listOf("dup@x.com")),
+                Row("Dup", "+111", listOf("dup@x.com")),
+                Row("Dup", "+111", listOf("dup@x.com")),
+            )
+        )
+        val vm = ContactViewModel(app)
+        runBlocking { vm.syncFromSystem() }
+        val projected = SimContactsDataSource.simContactsAsContacts(ctx)
+        assertEquals(3, projected.size)
+        val edited = projected[0].copy(
+            details = projected[0].details.copy(
+                names = listOf(Name(0, "", "Dup Edited", "", "", "")),
+                phoneNumbers = listOf(PhoneNumber(0, "+999", CDKPhone.TYPE_MOBILE)),
+                emails = listOf(Email(0, "dup@x.com", CDKEmail.TYPE_HOME)),
+            )
+        )
+        assertTrue(runBlocking { vm.persistSimContact(edited) })
+        assertEquals(
+            listOf(
+                Row("Dup Edited", "+999", listOf("dup@x.com")),
+                Row("Dup", "+111", listOf("dup@x.com")),
+                Row("Dup", "+111", listOf("dup@x.com")),
+            ),
+            InsertOnMissIccProvider.rows.toList(),
+        )
+    }
+
+    @Test
+    fun editingOneOfIdenticalSimContactsWithInsertOnMissRemovesOnlyOneOldCopy() {
+        // Combines #936 (provider inserts alongside on hidden-ANR miss) with
+        // #1000 (multiple identical rows): only the single un-replaced copy is
+        // removed, leaving the edited row plus the untouched duplicate.
+        InsertOnMissIccProvider.reset(
+            listOf(
+                Row("Dup", "+111", listOf("dup@x.com"), anrs = listOf("+555")),
+                Row("Dup", "+111", listOf("dup@x.com"), anrs = listOf("+555")),
+            )
+        )
+        val vm = ContactViewModel(app)
+        runBlocking { vm.syncFromSystem() }
+        val projected = SimContactsDataSource.simContactsAsContacts(ctx)
+        assertEquals(2, projected.size)
+        val edited = projected[0].copy(
+            details = projected[0].details.copy(
+                names = listOf(Name(0, "", "Dup Edited", "", "", "")),
+                phoneNumbers = listOf(PhoneNumber(0, "+999", CDKPhone.TYPE_MOBILE)),
+                emails = listOf(Email(0, "dup@x.com", CDKEmail.TYPE_HOME)),
+            )
+        )
+        assertTrue(runBlocking { vm.persistSimContact(edited) })
+        assertEquals(
+            listOf(
+                Row("Dup", "+111", listOf("dup@x.com"), anrs = listOf("+555")),
+                Row("Dup Edited", "+999", listOf("dup@x.com")),
+            ),
+            InsertOnMissIccProvider.rows.toList(),
+        )
+    }
 }
 
 private fun ContentValues?.toRow(newKeys: Boolean): SimInsertOnMissEditTest.Row {
