@@ -13,7 +13,7 @@ _Install: ./install calendar (dev by default)._
 ## Overview
 **Purpose:** Fully offline Material You calendar — works with on-device calendars, no account; acts as the system calendar so dates/events from other apps open here.
 **Key features:**
-- Month/pager/agenda/month-agenda views, event CRUD with recurrence (`RRule`), timezones, per-calendar colors
+- Month/pager/agenda/month-agenda views (with continuous multi-day spanning bars across Month, Month+Agenda, Week/WorkWeek/Day all-day rows, and Summary grids), event CRUD with recurrence (`RRule`), timezones, per-calendar colors
 - A visible local default calendar (`Calendar.ensureWritableCalendars`, named from `R.string.default_calendar_name`) is created on load when no writable calendar exists, so first-launch event saves always have a real calendar to land in
 - Adaptive tablet & wide-screen layouts: `ListPage` detail placeholder (`ui/CalendarDetailPlaceholder`) on two-pane medium/expanded windows, permanent side calendar/view sidebar on wide panes (`>= 720dp`), side-by-side Month + Agenda on wide panes (`>= 600dp`), and `DesktopMaxWidthContainer` on Settings, Holiday Calendars, Import ICS, Agenda, and `DetailScaffold` event detail/editor screens
 - `.ics` import (files shared from anywhere) + export; holiday calendars via generated data (`scripts/calendar`) — the holiday screen loads bundled assets asynchronously on `Dispatchers.IO` and toggles each country: single-language countries enable/disable directly, multi-language countries open the language picker when toggled on and simply disable when toggled off
@@ -90,12 +90,15 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/calendar/ui/CalendarStateSavers.kt — `Saver` instances for `rememberSaveable` across dates, times, rules, and reminder lists
 - com/vayunmathur/calendar/ui/CalendarScreen.kt
 - com/vayunmathur/calendar/ui/CalendarMonthView.kt
+- com/vayunmathur/calendar/ui/MonthWeekRow.kt — single week row in the month grid with continuous multi-day/all-day spanning bars
 - com/vayunmathur/calendar/ui/CalendarPagerView.kt
 - com/vayunmathur/calendar/ui/AgendaView.kt
 - com/vayunmathur/calendar/ui/MonthAgendaView.kt
 - com/vayunmathur/calendar/ui/WeekHeaderRow.kt
 - com/vayunmathur/calendar/ui/HourScale.kt
 - com/vayunmathur/calendar/ui/EventPositioner.kt
+- com/vayunmathur/calendar/ui/EventSpanPositioner.kt — multi-day horizontal span clipping and greedy lane packing
+- com/vayunmathur/calendar/ui/SpanningEventBar.kt — continuous horizontal bar composable with continuation-aware corner shapes
 - com/vayunmathur/calendar/ui/CalendarSelector.kt
 - com/vayunmathur/calendar/ui/CalendarViewHelpers.kt
 - com/vayunmathur/calendar/ui/EditEventScreen.kt

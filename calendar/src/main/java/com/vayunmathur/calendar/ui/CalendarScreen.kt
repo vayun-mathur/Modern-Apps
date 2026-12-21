@@ -282,6 +282,7 @@ private fun CalendarBodyContent(
                 actions::visibleInstances,
                 onEventClick = { actions.openEvent(it) },
                 onDateViewingChanged = { actions.setSelectedDate(it) },
+                previewInstances = state.previewInstances,
             )
         }
     }

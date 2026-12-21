@@ -1,22 +1,13 @@
 package com.vayunmathur.calendar.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,31 +15,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.data.Calendar
 import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.data.Instance
-import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.DateNameStyle
-import com.vayunmathur.library.util.localizedDayOfWeekNames
 import com.vayunmathur.library.util.localeFirstDayOfWeek
-import com.vayunmathur.library.util.sharedText
+import com.vayunmathur.library.util.localizedDayOfWeekNames
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
@@ -134,8 +114,8 @@ fun MonthCalendarView(
         }
         val monthInstances = previewInstances ?: loadedInstances
 
-        Column(Modifier.fillMaxSize().padding(4.dp), Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxSize().padding(vertical = 4.dp), Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(4.dp)) {
                 val headerStart = weeks.first()
                 for (i in 0..6) {
                     val d = headerStart.plus(DatePeriod(days = i))
@@ -144,7 +124,7 @@ fun MonthCalendarView(
                         Modifier.weight(1f),
                         MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -160,7 +140,7 @@ fun MonthCalendarView(
                     context,
                     firstOfMonth.month.number,
                     monthInstances,
-                    today
+                    today,
                 )
             }
         }
@@ -181,88 +161,4 @@ private fun monthDateClamped(anchorDate: LocalDate, page: Int): LocalDate {
     val first = monthFirstDay(anchorDate, page)
     val lastDay = first.plus(DatePeriod(months = 1)).minus(DatePeriod(days = 1)).day
     return LocalDate(first.year, first.month, anchorDate.day.coerceAtMost(lastDay))
-}
-
-@Composable
-internal fun MonthWeekRow(
-    modifier: Modifier,
-    weekSunday: LocalDate,
-    vEventsByID: Map<Long, Event>,
-    calendars: Map<Long, Calendar>,
-    onEventClick: (Instance) -> Unit,
-    onDayClick: (LocalDate) -> Unit,
-    onDayLongClick: (LocalDate) -> Unit,
-    context: android.content.Context,
-    viewingMonth: Int,
-    allInstances: List<Instance>,
-    today: LocalDate
-) {
-    val weekDays = (0..6).map { weekSunday.plus(DatePeriod(days = it)) }
-
-    Row(modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), Arrangement.spacedBy(4.dp)) {
-        weekDays.forEach { date ->
-            val dayInstances = allInstances.filter { date in it.spanDays }
-                .sortedBy { it.startDateTime }
-            val isToday = date == today
-            val isPartOfViewingMonth = date.month.number == viewingMonth
-            val selectDateLabel = stringResource(R.string.a11y_select_date)
-            val createEventLabel = stringResource(R.string.a11y_create_event_on_date)
-            val dayLabel = DateString.dateWeekday(date)
-            val dayDesc = if (isToday) {
-                stringResource(R.string.a11y_day_today_format, dayLabel)
-            } else {
-                dayLabel
-            }
-
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (isToday) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                    )
-                    .combinedClickable(
-                        onClickLabel = selectDateLabel,
-                        onLongClickLabel = createEventLabel,
-                        onClick = { onDayClick(date) },
-                        onLongClick = { onDayLongClick(date) },
-                    )
-                    .padding(4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (isToday) {
-                    Box(
-                        Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                            .semantics(mergeDescendants = true) { contentDescription = dayDesc },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = date.day.toString(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                } else {
-                    Text(
-                        text = date.day.toString(),
-                        modifier = Modifier.semantics { contentDescription = dayDesc },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isPartOfViewingMonth) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = if (isPartOfViewingMonth) FontWeight.Bold else FontWeight.Normal,
-                    )
-                }
-                Spacer(Modifier.height(2.dp))
-                dayInstances.forEach { instance ->
-                    val ev = vEventsByID[instance.eventID]
-                    SummaryEventItem(context, instance, ev, calendars, onEventClick, eventTitleMorphKey(instance, date))
-                }
-            }
-        }
-    }
 }

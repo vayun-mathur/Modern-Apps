@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlinx.datetime.toLocalDateTime
@@ -74,7 +73,8 @@ fun CalendarPagerView(
     calendarVisibility: Map<Long, Boolean>,
     loadInstances: suspend (Instant, Instant) -> List<Instance>,
     onEventClick: (Instance) -> Unit,
-    onDateViewingChanged: (LocalDate) -> Unit
+    onDateViewingChanged: (LocalDate) -> Unit,
+    previewInstances: List<Instance>? = null,
 ) {
     val daysToShow = when (currentLayout) {
         CalendarViewModel.CalendarLayout.Day -> 1
@@ -141,10 +141,10 @@ fun CalendarPagerView(
         // New rows have no id yet and can't be looked up; drop them instead of crashing.
         val vEventsByID = remember(events) { events.mapNotNull { e -> e.id?.let { id -> id to e } }.toMap() }
 
-        val weekInstances by produceState(emptyList<Instance>(), events, calendarVisibility, startDay, daysToShow) {
+        val weekInstances = previewInstances ?: produceState(emptyList<Instance>(), events, calendarVisibility, startDay, daysToShow) {
             val (queryStart, queryEnd) = instanceQueryRange(weekDays.first(), weekDays.last())
             value = loadInstances(queryStart, queryEnd)
-        }
+        }.value
 
         Column(Modifier.fillMaxSize()) {
             WeekHeader(weekDays, leadingGutter = !isSummary)
