@@ -54,6 +54,49 @@ fun highestPriorityOwners(
 }
 
 /**
+ * Packages in [offlineIndex] whose enabled source strictly outranks [target]
+ * in [AppSource.PRIORITY]. Used to skip redundant remote lookups only when a
+ * higher-priority offline repo already owns the package (so e.g. Accrescent
+ * still checks packages listed on F-Droid or IzzyOnDroid, while Modern Apps
+ * and Proprietary still outrank Accrescent).
+ */
+fun offlinePackagesOutranking(
+    offlineIndex: Map<String, PackageIndexRow>,
+    target: AppSource,
+    enabled: Set<AppSource>,
+): Set<String> = offlineIndex.filterValues { row ->
+    val src = runCatching { AppSource.valueOf(row.source) }.getOrNull() ?: return@filterValues false
+    src in enabled && src.priority < target.priority
+}.keys
+
+/**
+ * Highest-priority enabled [AppSource] vouching for [pkg] across the offline
+ * catalogue, Accrescent's allowlist, and confirmed Play listings.
+ */
+fun highestPrioritySource(
+    pkg: String,
+    offlineIndex: Map<String, PackageIndexRow>,
+    accrescentPackages: Set<String>,
+    playPackages: Set<String>,
+    enabled: Set<AppSource>,
+): AppSource? {
+    var best: AppSource? = offlineIndex[pkg]?.source
+        ?.let { runCatching { AppSource.valueOf(it) }.getOrNull() }
+        ?.takeIf { it in enabled }
+    if (AppSource.ACCRESCENT in enabled && pkg in accrescentPackages) {
+        if (best == null || AppSource.ACCRESCENT.priority < best.priority) {
+            best = AppSource.ACCRESCENT
+        }
+    }
+    if (AppSource.PLAYSTORE in enabled && pkg in playPackages) {
+        if (best == null || AppSource.PLAYSTORE.priority < best.priority) {
+            best = AppSource.PLAYSTORE
+        }
+    }
+    return best
+}
+
+/**
  * Merge raw per-source candidates strictly according to [AppSource.PRIORITY]
  * ownership, then partition for bulk updates. Pure Kotlin (no Android) so it
  * unit-tests without Robolectric.

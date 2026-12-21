@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.priority
 import com.vayunmathur.appstore.data.AppStoreDatabaseRepository
 import com.vayunmathur.appstore.data.CatalogRepository
 import com.vayunmathur.appstore.data.SettingsRepository
@@ -154,8 +155,9 @@ class UnarchiveReceiver : BroadcastReceiver() {
         enabled: Set<AppSource>,
         packageName: String,
     ): UnifiedApp? {
-        catalog.byPackage(packageName)?.let { app ->
-            if (app.source in enabled) return app
+        val cached = catalog.byPackage(packageName)?.takeIf { it.source in enabled }
+        if (cached != null && cached.source.priority < AppSource.ACCRESCENT.priority) {
+            return cached
         }
         if (AppSource.ACCRESCENT in enabled && accrescent.entryFor(packageName) != null) {
             return accrescent.details(packageName) ?: UnifiedApp(
@@ -164,6 +166,7 @@ class UnarchiveReceiver : BroadcastReceiver() {
                 name = packageName.substringAfterLast('.'),
             )
         }
+        if (cached != null) return cached
         if (AppSource.PLAYSTORE in enabled) {
             play.details(packageName)?.let { return it }
         }

@@ -430,17 +430,14 @@ class AppStoreViewModel(
         // Every branch is gated on the source still being enabled (issue #845): the Room
         // cache can still hold a disabled offline source's rows on a cold start before
         // purgeDisabled runs, and the Play/Accrescent snapshots are in-memory.
-        fun sourceOf(pkg: String): AppSource? {
-            inputs.index[pkg]?.source?.let { runCatching { AppSource.valueOf(it) }.getOrNull() }
-                ?.takeIf { it in inputs.enabled }?.let { return it }
-            if (AppSource.ACCRESCENT in inputs.enabled && pkg in inputs.accrescentPackages) {
-                return AppSource.ACCRESCENT
-            }
-            if (AppSource.PLAYSTORE in inputs.enabled && pkg in inputs.playPackages) {
-                return AppSource.PLAYSTORE
-            }
-            return null
-        }
+        fun sourceOf(pkg: String): AppSource? =
+            com.vayunmathur.appstore.data.highestPrioritySource(
+                pkg = pkg,
+                offlineIndex = inputs.index,
+                accrescentPackages = inputs.accrescentPackages,
+                playPackages = inputs.playPackages,
+                enabled = inputs.enabled,
+            )
 
         val updatingPackages = (partitioned.eligible + partitioned.foreign)
             .mapTo(mutableSetOf()) { it.packageName }

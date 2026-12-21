@@ -40,10 +40,16 @@ internal fun AppStoreViewModel.checkForUpdatesImpl() {
             val offlineOwned = index.filterValues { row ->
                 runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
             }.keys
+            val higherThanAccrescent = com.vayunmathur.appstore.data.offlinePackagesOutranking(
+                index,
+                AppSource.ACCRESCENT,
+                enabled,
+            )
             val installed = installedRepo.updatable.value
 
-            // Strict AppSource.PRIORITY order: Accrescent runs before Play and only for
-            // packages not already listed by any higher-priority enabled offline repo.
+            // Strict AppSource.PRIORITY order: Accrescent outranks F-Droid/Izzy and Play,
+            // so only offline repos higher than Accrescent (Modern Apps / Proprietary /
+            // Watch Faces) exclude a package from Accrescent update checks (#1004).
             val accrescentOwned: Set<String>
             if (AppSource.ACCRESCENT in enabled) {
                 accrescent.refreshRepoData()
@@ -51,7 +57,7 @@ internal fun AppStoreViewModel.checkForUpdatesImpl() {
                 if (accrescentIds.isNotEmpty()) accrescentPackagesFlow.value = accrescentIds
                 accrescentOwned = accrescentPackagesFlow.value
                 accrescentUpdatesFlow.value = installed
-                    .filter { it.packageName in accrescentOwned && it.packageName !in offlineOwned }
+                    .filter { it.packageName in accrescentOwned && it.packageName !in higherThanAccrescent }
                     .mapNotNull { inst -> accrescentUpdate(inst.packageName, inst.versionCode) }
             } else {
                 accrescentOwned = emptySet()

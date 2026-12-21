@@ -2,6 +2,7 @@ package com.vayunmathur.appstore.platform
 
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.priority
 import com.vayunmathur.appstore.data.UnifiedApp
 import kotlinx.coroutines.launch
 
@@ -36,17 +37,16 @@ fun AppStoreViewModel.loadDetail(packageName: String) {
     detailJob = viewModelScope.launch {
         try {
             val enabled = settings.readEnabledSources()
-            val cached = catalog.byPackage(packageName)
-            // A cached face resolves only under the source's gate (on, and
-            // a watch connected); otherwise it falls through to the
-            // ordinary unknown-package path like any unavailable listing.
-            if (cached != null &&
-                (cached.source != AppSource.WATCH_FACES ||
+            val cached = catalog.byPackage(packageName)?.takeIf { app ->
+                app.source != AppSource.WATCH_FACES ||
                     com.vayunmathur.appstore.data.WatchFaces.visible(
                         enabled,
                         wearSync.watchConnected.value,
-                    ))
-            ) {
+                    )
+            }
+            // First-party offline rows (Modern Apps / Proprietary / Watch Faces)
+            // outrank Accrescent; Accrescent outranks F-Droid / Izzy (#1004).
+            if (cached != null && cached.source.priority < AppSource.ACCRESCENT.priority) {
                 detailAppFlow.value = cached
                 return@launch
             }
@@ -61,6 +61,10 @@ fun AppStoreViewModel.loadDetail(packageName: String) {
                     source = AppSource.ACCRESCENT,
                     name = packageName.substringAfterLast('.'),
                 )
+                return@launch
+            }
+            if (cached != null) {
+                detailAppFlow.value = cached
                 return@launch
             }
             // Play listings from a cluster are shells: no description, no

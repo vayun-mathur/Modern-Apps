@@ -17,10 +17,10 @@ class AppModelsTest {
     @Test
     fun `own repo outranks every other source`() {
         assertTrue(AppSource.MODERN_APPS.priority < AppSource.PROPRIETARY.priority)
-        assertTrue(AppSource.PROPRIETARY.priority < AppSource.FDROID.priority)
+        assertTrue(AppSource.PROPRIETARY.priority < AppSource.ACCRESCENT.priority)
+        assertTrue(AppSource.ACCRESCENT.priority < AppSource.FDROID.priority)
         assertTrue(AppSource.FDROID.priority < AppSource.IZZY.priority)
-        assertTrue(AppSource.IZZY.priority < AppSource.ACCRESCENT.priority)
-        assertTrue(AppSource.ACCRESCENT.priority < AppSource.PLAYSTORE.priority)
+        assertTrue(AppSource.IZZY.priority < AppSource.PLAYSTORE.priority)
     }
 
     @Test

@@ -13,6 +13,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.priority
 import com.vayunmathur.appstore.data.CatalogRepository
 import com.vayunmathur.appstore.data.InstalledAppsRepository
 import com.vayunmathur.appstore.data.PlayStoreLinks
@@ -280,18 +281,14 @@ class TvStoreViewModel(
         },
         hasLoadedLibraryFlow,
     ) { index, installed, icons, inputs, hasLoaded ->
-        fun sourceOf(pkg: String): AppSource? {
-            val enabled = inputs.enabled - AppSource.WATCH_FACES
-            index[pkg]?.source?.let { runCatching { AppSource.valueOf(it) }.getOrNull() }
-                ?.takeIf { it in enabled }?.let { return it }
-            if (AppSource.ACCRESCENT in enabled && pkg in inputs.accrescentPackages) {
-                return AppSource.ACCRESCENT
-            }
-            if (AppSource.PLAYSTORE in enabled && pkg in inputs.playPackages) {
-                return AppSource.PLAYSTORE
-            }
-            return null
-        }
+        fun sourceOf(pkg: String): AppSource? =
+            com.vayunmathur.appstore.data.highestPrioritySource(
+                pkg = pkg,
+                offlineIndex = index,
+                accrescentPackages = inputs.accrescentPackages,
+                playPackages = inputs.playPackages,
+                enabled = inputs.enabled - AppSource.WATCH_FACES,
+            )
         val all = installed.mapNotNull { info ->
             sourceOf(info.packageName)?.let { info.toTvListing(it) }
         }
@@ -460,12 +457,12 @@ class TvStoreViewModel(
         isLoadingDetailsFlow.value = true
         detailJob = viewModelScope.launch {
             try {
+                val enabled = enabledSourcesFlow.value
                 val cached = catalog.byPackage(packageName)
-                if (cached != null) {
+                if (cached != null && cached.source.priority < AppSource.ACCRESCENT.priority) {
                     detailAppFlow.value = cached
                     return@launch
                 }
-                val enabled = enabledSourcesFlow.value
                 if (AppSource.ACCRESCENT in enabled &&
                     (packageName in accrescentPackagesFlow.value || accrescent.entryFor(packageName) != null)
                 ) {
@@ -475,6 +472,10 @@ class TvStoreViewModel(
                         source = AppSource.ACCRESCENT,
                         name = packageName.substringAfterLast('.'),
                     )
+                    return@launch
+                }
+                if (cached != null) {
+                    detailAppFlow.value = cached
                     return@launch
                 }
                 detailAppFlow.value = UnifiedApp(

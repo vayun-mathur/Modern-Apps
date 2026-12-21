@@ -94,13 +94,24 @@ class TvCheckBranchesTest {
 
     @Test
     fun `check with play and accrescent enabled settles and keeps previous play rows`() {
-        val previous = UnifiedApp(ownPackage, AppSource.PLAYSTORE, "Previous Play Row")
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val playOnlyPkg = "com.example.playonly"
+        val playPkgInfo = android.content.pm.PackageInfo().apply {
+            packageName = playOnlyPkg
+            applicationInfo = android.content.pm.ApplicationInfo().apply {
+                packageName = playOnlyPkg
+                name = "Play Only"
+            }
+            longVersionCode = 1L
+        }
+        org.robolectric.Shadows.shadowOf(app.packageManager).installPackage(playPkgInfo)
+        val previous = UnifiedApp(playOnlyPkg, AppSource.PLAYSTORE, "Previous Play Row")
         vm.playUpdatesFlow.value = listOf(previous)
         vm.checkForUpdates()
         pumpUntil("check settled") {
             !vm.updatesUi.value.isChecking && vm.updatesUi.value.lastCheckedAt > 0L
         }
-        // Play cannot answer offline: its previous row is kept, not wiped.
+        // Play cannot answer offline: its previous row for the Play-only package is kept.
         assertTrue(
             vm.playUpdatesFlow.value.contains(previous),
             "play rows were ${vm.playUpdatesFlow.value}",

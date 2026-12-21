@@ -144,8 +144,9 @@ class UpdateCheckWorker(
         val offlineOwned = index.filterValues { row ->
             runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
         }.keys
+        val higherThanAccrescent = offlinePackagesOutranking(index, AppSource.ACCRESCENT, enabled)
         val fromCatalog = env.catalog.updatesFor(installed)
-        val (accrescentOwned, fromAccrescent) = accrescentUpdates(env, enabled, installed, offlineOwned)
+        val (accrescentOwned, fromAccrescent) = accrescentUpdates(env, enabled, installed, higherThanAccrescent)
         val fromPlay = playUpdates(env, enabled, installed, offlineOwned + accrescentOwned)
         val owners = highestPriorityOwners(index, accrescentOwned, enabled)
 

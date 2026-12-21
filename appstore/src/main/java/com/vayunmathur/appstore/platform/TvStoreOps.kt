@@ -156,6 +156,11 @@ internal fun TvStoreViewModel.checkForUpdatesImpl() {
             val offlineOwned = index.filterValues { row ->
                 runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
             }.keys
+            val higherThanAccrescent = com.vayunmathur.appstore.data.offlinePackagesOutranking(
+                index,
+                AppSource.ACCRESCENT,
+                enabled,
+            )
             val installed = installedRepo.updatable.value
 
             val accrescentOwned: Set<String>
@@ -165,7 +170,7 @@ internal fun TvStoreViewModel.checkForUpdatesImpl() {
                 if (accrescentIds.isNotEmpty()) accrescentPackagesFlow.value = accrescentIds
                 accrescentOwned = accrescentPackagesFlow.value
                 accrescentUpdatesFlow.value = installed
-                    .filter { it.packageName in accrescentOwned && it.packageName !in offlineOwned }
+                    .filter { it.packageName in accrescentOwned && it.packageName !in higherThanAccrescent }
                     .mapNotNull { inst -> accrescentUpdate(inst.packageName, inst.versionCode) }
             } else {
                 accrescentOwned = emptySet()

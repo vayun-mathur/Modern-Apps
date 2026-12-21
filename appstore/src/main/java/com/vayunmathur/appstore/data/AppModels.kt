@@ -67,7 +67,7 @@ enum class AppSource {
          * signed with this store's own key.
          */
         val PRIORITY: List<AppSource> =
-            listOf(MODERN_APPS, PROPRIETARY, WATCH_FACES, FDROID, IZZY, ACCRESCENT, PLAYSTORE)
+            listOf(MODERN_APPS, PROPRIETARY, WATCH_FACES, ACCRESCENT, FDROID, IZZY, PLAYSTORE)
 
         /**
          * Sources the user may switch off, in the order the sources screen lists them.
