@@ -1,5 +1,7 @@
 package com.vayunmathur.contacts.data
 
+import com.vayunmathur.contacts.domain.ProviderSimAccount
+
 /**
  * An account as the contacts provider names it. Blank [name] and [type] is the
  * device-local NULL account (shown as "On-Device").
@@ -28,6 +30,9 @@ interface DefaultAccountSource {
 
     /** SIM accounts registered with the contacts provider (`SimContacts.getSimAccounts`). */
     fun providerSimAccounts(): List<ProviderAccount>
+
+    /** Detailed provider SIM accounts including `simSlotIndex` and `efType` for mirror dedup. */
+    fun providerSimAccountDetails(): List<ProviderSimAccount> = emptyList()
 }
 
 /**

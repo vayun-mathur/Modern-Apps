@@ -83,6 +83,14 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
     val groups by viewModel.groups.collectAsStateWithLifecycle()
     val allContactsForExport by viewModel.allContactsForExport.collectAsStateWithLifecycle()
     val simLabels by viewModel.simAccountLabels.collectAsStateWithLifecycle()
+    val simProfiles by viewModel.simProfiles.collectAsStateWithLifecycle()
+    val simNumbersByAccount = remember(simProfiles) {
+        simProfiles.mapNotNull { profile ->
+            val phone = profile.phoneNumber?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            "${com.vayunmathur.contacts.data.SIM_ACCOUNT_TYPE}|${profile.accountName}" to
+                formatPhoneNumber(phone)
+        }.toMap()
+    }
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -298,7 +306,7 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                     Column(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
                         SettingsRow(
                             title = displayName,
-                            supportingText = account.type.ifBlank { null },
+                            supportingText = simNumbersByAccount[key] ?: account.type.ifBlank { null },
                             trailingContent = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if (isLocalAccountType(account.type) &&

@@ -42,7 +42,8 @@
     {"shot": "translate/3.png", "preview": "92-list-search-empty", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/5.png", "preview": "94-groups-empty", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/17.png", "preview": "106-add-account-dialog", "box": [907, 457, 66, 53], "img_size": [1079, 609]},
-    {"shot": "translate/21.png", "preview": "110-add-group-placeholder", "box": [907, 436, 66, 53], "img_size": [1079, 588]}
+    {"shot": "translate/21.png", "preview": "110-add-group-placeholder", "box": [907, 436, 66, 53], "img_size": [1079, 588]},
+    {"shot": "translate/35.png", "preview": "124-sim-my-numbers", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]}
   ],
   "add_address": [
     {"shot": "translate/13.png", "preview": "102-edit-contact-details", "box": [479, 1615, 206, 53], "img_size": [1079, 2339]}
@@ -261,6 +262,9 @@
   "enter_group_name": [
     {"shot": "translate/21.png", "preview": "110-add-group-placeholder", "box": [105, 231, 352, 63], "img_size": [1079, 588]}
   ],
+  "esim_label": [
+    {"shot": "translate/35.png", "preview": "124-sim-my-numbers", "box": [189, 530, 84, 53], "img_size": [1079, 2339]}
+  ],
   "export_contacts": [
     {"shot": "translate/10.png", "preview": "99-settings-main", "box": [84, 1144, 374, 63], "img_size": [1079, 2339]},
     {"shot": "translate/11.png", "preview": "100-settings-accounts", "box": [84, 126, 374, 63], "img_size": [1079, 2339]}
@@ -404,6 +408,9 @@
     {"shot": "translate/27.png", "preview": "116-move-to-sim-warning", "box": [63, 63, 837, 84], "img_size": [963, 494]},
     {"shot": "translate/28.png", "preview": "117-move-sim-dropped-fields", "box": [63, 63, 837, 84], "img_size": [963, 1190]}
   ],
+  "my_numbers": [
+    {"shot": "translate/35.png", "preview": "124-sim-my-numbers", "box": [53, 184, 242, 63], "img_size": [1079, 2339]}
+  ],
   "name": [
     {"shot": "translate/15.png", "preview": "104-edit-contact-sim", "box": [84, 368, 117, 63], "img_size": [1079, 2339]}
   ],
@@ -449,6 +456,9 @@
     {"shot": "phone/2.png", "preview": "2-contact-detail", "box": [84, 2040, 78, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "5-contact-detail-expanded", "box": [444, 960, 47, 30], "img_size": [1920, 1200]}
   ],
+  "number_copied": [
+    {"shot": "translate/33.png", "preview": "122-action-error-snackbars", "box": [84, 1036, 254, 53], "img_size": [1079, 2339]}
+  ],
   "ok": [
     {"shot": "translate/22.png", "preview": "111-add-to-group-empty", "box": [572, 342, 50, 53], "img_size": [736, 494]},
     {"shot": "translate/25.png", "preview": "114-event-date-picker", "box": [915, 930, 50, 53], "img_size": [1079, 1082]}
@@ -460,7 +470,8 @@
     {"shot": "translate/11.png", "preview": "100-settings-accounts", "box": [84, 563, 200, 63], "img_size": [1079, 2339]},
     {"shot": "translate/12.png", "preview": "101-edit-contact-new", "box": [42, 168, 995, 221], "img_size": [1079, 2339]},
     {"shot": "translate/16.png", "preview": "105-account-platform-choices", "box": [84, 205, 200, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "115-move-to-account", "box": [105, 268, 200, 63], "img_size": [1079, 977]}
+    {"shot": "translate/26.png", "preview": "115-move-to-account", "box": [105, 268, 200, 63], "img_size": [1079, 977]},
+    {"shot": "translate/35.png", "preview": "124-sim-my-numbers", "box": [847, 833, 148, 42], "img_size": [1079, 2339]}
   ],
   "phone": [
     {"shot": "translate/13.png", "preview": "102-edit-contact-details", "box": [84, 483, 94, 42], "img_size": [1079, 2339]},
@@ -516,7 +527,8 @@
     {"shot": "translate/1.png", "preview": "90-list-favorites-no-name", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-list-empty", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-list-search-empty", "box": [43, 5, 888, 158], "img_size": [1079, 2339]},
-    {"shot": "translate/30.png", "preview": "119-insert-or-edit", "box": [285, 53, 137, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/30.png", "preview": "119-insert-or-edit", "box": [285, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/35.png", "preview": "124-sim-my-numbers", "box": [180, 53, 137, 63], "img_size": [1079, 2339]}
   ],
   "select_account": [
     {"shot": "translate/12.png", "preview": "101-edit-contact-new", "box": [42, 168, 995, 221], "img_size": [1079, 2339]},

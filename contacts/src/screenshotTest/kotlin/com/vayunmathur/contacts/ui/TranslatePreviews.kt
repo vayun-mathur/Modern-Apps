@@ -1140,6 +1140,7 @@ class TranslatePreviews {
                     Snackbar { Text(stringResource(R.string.export_failed)) }
                     Snackbar { Text(stringResource(R.string.share_failed)) }
                     Snackbar { Text(stringResource(R.string.photo_load_failed)) }
+                    Snackbar { Text(stringResource(R.string.number_copied)) }
                 }
             }
         }
@@ -1165,6 +1166,40 @@ class TranslatePreviews {
                     groups = emptyList(),
                     platforms = ContactPlatforms(),
                     isGoogleMeetInstalled = false,
+                ),
+                actions = ContactsActions.Noop,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "124-sim-my-numbers", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview124SimMyNumbers() {
+        DynamicTheme(darkTheme = true) {
+            ContactListScreen(
+                state = ContactListUiState(
+                    contacts = listOf(
+                        sampleContact(1, "Aisha", "Rahman", phone = "+1 415 555 0102"),
+                    ),
+                    simProfiles = listOf(
+                        com.vayunmathur.contacts.domain.SimProfile(
+                            subscriptionId = 1,
+                            slotIndex = 0,
+                            displayName = "SIM 1",
+                            carrierName = "T-Mobile",
+                            phoneNumber = "+14155550100",
+                            isEmbedded = false,
+                        ),
+                        com.vayunmathur.contacts.domain.SimProfile(
+                            subscriptionId = 2,
+                            slotIndex = 1,
+                            displayName = null,
+                            carrierName = null,
+                            phoneNumber = "+442079460958",
+                            isEmbedded = true,
+                        ),
+                    ),
                 ),
                 actions = ContactsActions.Noop,
             )

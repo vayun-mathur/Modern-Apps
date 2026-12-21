@@ -1,0 +1,213 @@
+package com.vayunmathur.contacts.domain
+
+/** Lightweight summary of a provider contact used by [AccountPolicy] deduplication. */
+data class ProviderContactSummary(
+    val contactId: Long,
+    val accountName: String?,
+    val accountType: String?,
+    val displayName: String,
+    val primaryPhone: String,
+)
+
+/** Validation outcome for renaming a local contacts account. */
+enum class AccountRenameGuard {
+    ALLOW,
+    UNCHANGED,
+    NOT_LOCAL,
+    BLANK,
+    COLLISION,
+}
+
+/** Input fields for [AccountPolicy.validateLocalRename]. */
+data class LocalRenameRequest(
+    val accountName: String,
+    val accountType: String,
+    val trimmedNewName: String,
+    val isLocalType: Boolean,
+    val isDefaultLocal: Boolean,
+    val existingAccounts: List<Pair<String, String>>,
+)
+
+/**
+ * Pure policies for account key encoding, hidden-account matching, local-account rename
+ * validation, default new-contact account selection, and deduplicating Android's
+ * ContactsProvider-mirrored SIM accounts against direct SIM/eSIM ADN records.
+ */
+object AccountPolicy {
+    /** Percent-encodes one account key component (`%` first, then `|` and `,`). */
+    fun encodeComponent(raw: String): String = raw.replace("%", "%25").replace("|", "%7C").replace(",", "%2C")
+
+    /** Reverses [encodeComponent]. */
+    fun decodeComponent(encoded: String): String =
+        encoded
+            .replace("%7C", "|", ignoreCase = true)
+            .replace("%2C", ",", ignoreCase = true)
+            .replace("%25", "%")
+
+    /** Encodes a saved extra account entry as `name|type`. */
+    fun encodeExtraAccount(
+        name: String,
+        type: String,
+    ): String = "${encodeComponent(name)}|${encodeComponent(type)}"
+
+    /** Encodes a hidden-account visibility key as `type|name`. */
+    fun encodeHiddenKey(
+        type: String,
+        name: String,
+    ): String = "${encodeComponent(type)}|${encodeComponent(name)}"
+
+    /** Raw unencoded `type|name` key used by UI label maps and legacy hidden sets. */
+    fun rawKey(
+        type: String?,
+        name: String?,
+    ): String = "${type.orEmpty()}|${name.orEmpty()}"
+
+    /** Decodes a clean encoded `name|type` entry, or null if malformed/legacy. */
+    fun decodeExtraAccountClean(entry: String): Pair<String, String>? {
+        if (entry.count { it == '|' } != 1) return null
+        val rawName = entry.substringBefore("|")
+        val rawType = entry.substringAfter("|")
+        if (rawName.isEmpty()) return null
+        val name = decodeComponent(rawName)
+        val type = decodeComponent(rawType)
+        if (encodeExtraAccount(name, type) != entry) return null
+        return name to type
+    }
+
+    /** Decodes a clean encoded `type|name` hidden key, or null if malformed/legacy. */
+    fun decodeHiddenKeyClean(entry: String): Pair<String, String>? {
+        if (entry.count { it == '|' } != 1) return null
+        val rawType = entry.substringBefore("|")
+        val rawName = entry.substringAfter("|")
+        if (rawType.isEmpty() && rawName.isEmpty()) return null
+        val type = decodeComponent(rawType)
+        val name = decodeComponent(rawName)
+        if (encodeHiddenKey(type, name) != entry) return null
+        return type to name
+    }
+
+    /**
+     * True when ([accountType], [accountName]) is hidden by [hiddenKeys], supporting
+     * separator-safe encoded keys, raw `type|name` keys, and legacy name-only keys.
+     */
+    fun isAccountHidden(
+        accountType: String?,
+        accountName: String?,
+        hiddenKeys: Set<String>,
+    ): Boolean {
+        val raw = rawKey(accountType, accountName)
+        val encoded = encodeHiddenKey(accountType.orEmpty(), accountName.orEmpty())
+        return raw in hiddenKeys || encoded in hiddenKeys || accountName in hiddenKeys
+    }
+
+    /**
+     * Validates renaming a local contacts account according to [request].
+     */
+    fun validateLocalRename(request: LocalRenameRequest): AccountRenameGuard {
+        if (!request.isLocalType || request.isDefaultLocal) return AccountRenameGuard.NOT_LOCAL
+        if (request.trimmedNewName.isEmpty()) return AccountRenameGuard.BLANK
+        if (request.trimmedNewName == request.accountName) return AccountRenameGuard.UNCHANGED
+        val collides =
+            request.existingAccounts.any { (existingName, existingType) ->
+                existingType == request.accountType &&
+                    existingName.equals(request.trimmedNewName, ignoreCase = true) &&
+                    existingName != request.accountName
+            }
+        return if (collides) AccountRenameGuard.COLLISION else AccountRenameGuard.ALLOW
+    }
+
+    /**
+     * Selects the initial `(name, type)` for a new contact draft: last picked account,
+     * falling back to on-device if it was a messenger account, or to [cloudFallback]
+     * when the system cloud-default restriction blocks the candidate.
+     */
+    fun defaultNewContactAccount(
+        lastSelected: Pair<String, String>?,
+        isMessengerType: (String?) -> Boolean,
+        isRestricted: (String, String) -> Boolean,
+        cloudFallback: Pair<String, String>?,
+    ): Pair<String, String> {
+        val rawLast = lastSelected ?: ("" to "")
+        val candidate = if (isMessengerType(rawLast.second)) ("" to "") else rawLast
+        if (cloudFallback != null && isRestricted(candidate.first, candidate.second)) {
+            return cloudFallback
+        }
+        return candidate
+    }
+
+    /**
+     * Returns the IDs of ContactsProvider-mirrored SIM raw contacts that are already
+     * represented by direct SIM/eSIM ADN records on the same slot, preventing duplicate
+     * entries on Android builds where ContactsProvider mirrors `EF_ADN` into `RawContacts`.
+     *
+     * Uses 1-to-1 multiset matching on normalized `(name, phoneDigits)` per slot so
+     * intentional duplicate SIM rows remain distinct, and preserves provider SIM contacts
+     * whenever direct SIM reads return no matching entry for that slot.
+     */
+    fun suppressedMirroredProviderSimContactIds(
+        providerContacts: List<ProviderContactSummary>,
+        directSimRecords: List<SimRecord>,
+        providerSimAccounts: List<ProviderSimAccount>,
+        simProfiles: List<SimProfile>,
+    ): Set<Long> {
+        if (providerSimAccounts.isEmpty() || directSimRecords.isEmpty()) return emptySet()
+        val providerSimByKey = providerSimAccounts.associateBy { rawKey(it.type, it.name) }
+        val subIdToSlot = simProfiles.associate { it.subscriptionId to it.slotIndex }
+
+        // Build per-slot multiset of direct SIM entries (plus a wildcard bucket when subId is unknown).
+        val directBySlot = mutableMapOf<Int, MutableMap<Pair<String, String>, Int>>()
+        for (record in directSimRecords) {
+            val slot = record.subscriptionId?.let { subIdToSlot[it] } ?: UNKNOWN_SLOT
+            val sig = mirrorSignature(record.name, record.number)
+            val bucket = directBySlot.getOrPut(slot) { mutableMapOf() }
+            bucket[sig] = bucket.getOrDefault(sig, 0) + 1
+        }
+
+        val suppressed = mutableSetOf<Long>()
+        for (contact in providerContacts) {
+            val simAccount =
+                providerSimByKey[rawKey(contact.accountType, contact.accountName)]
+                    ?: continue
+            val sig = mirrorSignature(contact.displayName, contact.primaryPhone)
+            val bucket =
+                directBySlot[simAccount.simSlotIndex] ?: directBySlot[UNKNOWN_SLOT]
+                    ?: continue
+            val count = bucket[sig] ?: 0
+            if (count > 0) {
+                bucket[sig] = count - 1
+                suppressed += contact.contactId
+            }
+        }
+        return suppressed
+    }
+
+    /**
+     * Returns provider SIM accounts `(name, type)` whose slot is already represented by a
+     * writable direct [SimProfile] and that carry no remaining visible provider contacts.
+     */
+    fun redundantProviderSimAccounts(
+        providerSimAccounts: List<ProviderSimAccount>,
+        simProfiles: List<SimProfile>,
+        remainingProviderContacts: List<ProviderContactSummary>,
+    ): Set<Pair<String, String>> {
+        if (providerSimAccounts.isEmpty() || simProfiles.isEmpty()) return emptySet()
+        val writableSlots =
+            simProfiles
+                .filter { it.supportsWritablePhonebook }
+                .mapTo(mutableSetOf()) { it.slotIndex }
+        val activeProviderKeys =
+            remainingProviderContacts
+                .mapTo(mutableSetOf()) { rawKey(it.accountType, it.accountName) }
+        return providerSimAccounts
+            .filter { acc ->
+                acc.simSlotIndex in writableSlots && rawKey(acc.type, acc.name) !in activeProviderKeys
+            }.mapTo(mutableSetOf()) { it.name to it.type }
+    }
+
+    private fun mirrorSignature(
+        name: String,
+        phone: String,
+    ): Pair<String, String> = name.trim().lowercase() to SimIdentity.normalizePhoneDigits(phone)
+
+    private const val UNKNOWN_SLOT = -1
+}

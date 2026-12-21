@@ -325,6 +325,15 @@
     <!-- Contact rows and account picker in SimContacts: storage label naming the SIM card slot. {slot} is the 1-based slot number. -->
     <string name="sim_slot_label">SIM <xliff:g id="slot" example="1">%1$d</xliff:g></string>
 
+    <!-- Contact rows, My numbers card and account picker: storage label naming an embedded SIM (eSIM) profile. -->
+    <string name="esim_label">eSIM</string>
+
+    <!-- Contact list header above the user's own active physical SIM and eSIM phone numbers. -->
+    <string name="my_numbers">My numbers</string>
+
+    <!-- Contact list snackbar shown after tapping an own SIM or eSIM phone number to copy it to the clipboard. -->
+    <string name="number_copied">Number copied</string>
+
     <!-- Contact details for SIM contacts: label for the raw SIM record index row. Index means the record number on the SIM card. -->
     <string name="sim_index">SIM index</string>
 

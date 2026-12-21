@@ -73,19 +73,25 @@ fun ContactListScreen(
     ) { mutableStateListOf<Long>() }
     val isSelectionMode = selectedIds.isNotEmpty()
 
+    val simProfilesWithNumbers = remember(state.simProfiles) {
+        state.simProfiles.filter { it.hasPhoneNumber }
+    }
+    val showSimNumbers =
+        simProfilesWithNumbers.isNotEmpty() && state.searchQuery.isEmpty() && !isSelectionMode
+
     val (favorites, otherContacts) = remember(contacts) { contacts.partition { it.isFavorite } }
     val groupedContacts = remember(otherContacts, sortMode) {
         otherContacts.groupBy { it.sectionKey(sortMode) }
             .mapValues { (_, c) -> c.sortedByMode(sortMode) }
             .toSortedMap()
     }
-    // Flat item index of each section header: favorites, then one per letter,
+    // Flat item index of each section header: optional My numbers item, favorites, then one per letter,
     // in the same order the list emits them (the empty-state slot only exists when contacts is empty).
-    val sectionIndex = remember(favorites.size, groupedContacts) {
+    val sectionIndex = remember(showSimNumbers, favorites.size, groupedContacts) {
         buildMap {
-            var i = 0
+            var i = if (showSimNumbers) 1 else 0
             if (favorites.isNotEmpty()) {
-                put(FAVORITES_KEY, 0)
+                put(FAVORITES_KEY, i)
                 i += 1 + favorites.size
             }
             for (letter in groupedContacts.keys) {
@@ -211,17 +217,31 @@ fun ContactListScreen(
             )
         },
     ) {
+        if (showSimNumbers) {
+            item(key = "my-numbers-section", contentType = "sim-numbers") {
+                SimNumbersSection(
+                    profiles = simProfilesWithNumbers,
+                    modifier = Modifier.animateItem().padding(bottom = 8.dp),
+                )
+            }
+        }
+
         if (contacts.isEmpty()) {
             item(key = "contacts-empty") {
+                val emptyModifier = if (showSimNumbers) {
+                    Modifier.fillParentMaxWidth().padding(vertical = 48.dp)
+                } else {
+                    Modifier.fillParentMaxSize()
+                }
                 when {
                     state.searchQuery.isNotEmpty() -> EmptyState(
                         title = stringResource(R.string.no_contacts_found),
-                        modifier = Modifier.fillParentMaxSize(),
+                        modifier = emptyModifier,
                     )
                     state.isLoading -> androidx.compose.foundation.layout.Box(Modifier.fillParentMaxSize())
                     else -> EmptyState(
                         title = stringResource(R.string.no_contacts_yet),
-                        modifier = Modifier.fillParentMaxSize(),
+                        modifier = emptyModifier,
                         message = stringResource(R.string.no_contacts_yet_message),
                         icon = { IconPerson() },
                     )

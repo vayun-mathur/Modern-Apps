@@ -3,6 +3,7 @@ package com.vayunmathur.contacts.platform
 import android.graphics.Bitmap
 import com.vayunmathur.contacts.data.Contact
 import com.vayunmathur.contacts.data.ContactGroup
+import com.vayunmathur.contacts.domain.SimProfile
 
 /** A group together with its members, so a row can show its count without its own flow. */
 data class GroupWithContacts(val group: ContactGroup, val contacts: List<Contact>)
@@ -11,6 +12,8 @@ data class GroupWithContacts(val group: ContactGroup, val contacts: List<Contact
 data class ContactListUiState(
     val contacts: List<Contact> = emptyList(),
     val groups: List<ContactGroup> = emptyList(),
+    /** Active physical SIM and eSIM profiles for displaying own phone numbers. */
+    val simProfiles: List<SimProfile> = emptyList(),
     val searchQuery: String = "",
     val showAccountLabels: Boolean = true,
     /**

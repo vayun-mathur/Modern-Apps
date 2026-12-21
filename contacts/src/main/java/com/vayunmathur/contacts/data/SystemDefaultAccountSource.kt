@@ -3,6 +3,7 @@ package com.vayunmathur.contacts.data
 import android.content.Context
 import android.os.Build
 import android.provider.ContactsContract
+import com.vayunmathur.contacts.domain.ProviderSimAccount
 import com.vayunmathur.library.log.Log
 
 /**
@@ -42,9 +43,19 @@ class SystemDefaultAccountSource(context: Context) : DefaultAccountSource {
         if (name.isNullOrBlank() || type.isNullOrBlank()) null else ProviderAccount(name, type)
     }.onFailure { Log.error(TAG, "Local account query failed", it) }.getOrNull()
 
-    override fun providerSimAccounts(): List<ProviderAccount> = runCatching {
+    override fun providerSimAccounts(): List<ProviderAccount> =
+        providerSimAccountDetails().map { ProviderAccount(it.name, it.type) }
+
+    override fun providerSimAccountDetails(): List<ProviderSimAccount> = runCatching {
         ContactsContract.SimContacts.getSimAccounts(appContext.contentResolver)
-            .map { ProviderAccount(it.accountName.orEmpty(), it.accountType.orEmpty()) }
+            .map {
+                ProviderSimAccount(
+                    name = it.accountName.orEmpty(),
+                    type = it.accountType.orEmpty(),
+                    simSlotIndex = it.simSlotIndex,
+                    efType = it.efType,
+                )
+            }
     }.onFailure { Log.error(TAG, "SIM account query failed", it) }.getOrDefault(emptyList())
 
     private companion object {

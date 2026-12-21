@@ -52,6 +52,7 @@ fun ContactList(
 
     val contacts by viewModel.contacts.collectAsStateWithLifecycle()
     val groups by viewModel.groups.collectAsStateWithLifecycle()
+    val simProfiles by viewModel.simProfiles.collectAsStateWithLifecycle()
     val showAccountLabels by viewModel.showAccountLabels.collectAsStateWithLifecycle()
     val simSlotLabels by viewModel.simSlotLabels.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -73,6 +74,7 @@ fun ContactList(
         state = ContactListUiState(
             contacts = contacts,
             groups = groups,
+            simProfiles = simProfiles,
             searchQuery = searchQuery,
             showAccountLabels = showAccountLabels,
             accountLabels = simSlotLabels,
