@@ -1,114 +1,220 @@
 package com.vayunmathur.camera.domain
 
+import kotlin.math.abs
+
+/**
+ * Clockwise physical device orientation angle reported by Android's
+ * `OrientationEventListener` (`0..359`, or `< 0` for `ORIENTATION_UNKNOWN`):
+ * - `0°`: natural portrait (top edge up)
+ * - `90°`: rotated 90° clockwise (right edge down)
+ * - `180°`: upside down (bottom edge up)
+ * - `270°`: rotated 90° counter-clockwise (left edge down)
+ *
+ * Distinct from [DisplayRotation], which measures counter-clockwise rotation
+ * (`Surface.ROTATION_* * 90`, equal to `(360 - degrees) % 360`).
+ */
+@JvmInline
+value class DeviceOrientationAngle(
+    val degrees: Int,
+) {
+    /** True when the sensor reported `ORIENTATION_UNKNOWN` (`< 0`). */
+    val isUnknown: Boolean get() = degrees < 0
+
+    /** Hard physical [DisplayRotation] quadrant, or null when [isUnknown]. */
+    fun toDisplayRotation(): DisplayRotation? {
+        if (isUnknown) return null
+        val norm = CaptureRotation.normalize(degrees)
+        return when (norm) {
+            in 45..134 -> DisplayRotation.ROTATION_270
+            in 135..224 -> DisplayRotation.ROTATION_180
+            in 225..314 -> DisplayRotation.ROTATION_90
+            else -> DisplayRotation.ROTATION_0
+        }
+    }
+
+    /**
+     * Hysteresis-stabilised physical [DisplayRotation] quadrant.
+     *
+     * Unknown angles keep [current]. A first known angle commits immediately.
+     * A new quadrant commits only once the clockwise angle is at least
+     * [CaptureRotation.QUADRANT_HYSTERESIS_DEGREES] past its boundary
+     * (within `45 - hysteresis` of the candidate quadrant's clockwise centre).
+     */
+    fun toStableDisplayRotation(current: DisplayRotation?): DisplayRotation? {
+        if (isUnknown) return current
+        val norm = CaptureRotation.normalize(degrees)
+        val candidate = DeviceOrientationAngle(norm).toDisplayRotation() ?: return null
+        if (current == null || candidate == current) return candidate
+        val candidateCentre = candidate.deviceOrientationCentreDegrees
+        val centreOffset = ((CaptureRotation.normalize(norm - candidateCentre) + 540) % 360) - 180
+        return if (abs(centreOffset) <= 45 - CaptureRotation.QUADRANT_HYSTERESIS_DEGREES) {
+            candidate
+        } else {
+            current
+        }
+    }
+}
+
+/**
+ * Physical counter-clockwise display rotation quadrant (`Surface.ROTATION_* * 90`).
+ *
+ * In our portrait-locked camera UI, Compose `Modifier.rotate(iconRotation)`
+ * counter-rotates icons clockwise by the exact same angle to keep glyphs upright:
+ * - Left edge down (90° CCW, `OrientationEventListener = 270°`):
+ *   `ROTATION_90`, icon rotates `90°` CW (`iconRotation == displayRotation == 90`).
+ * - Right edge down (90° CW, `OrientationEventListener = 90°`):
+ *   `ROTATION_270`, icon rotates `270°` CW (`iconRotation == displayRotation == 270`).
+ *
+ * Making this an explicit enum prevents ever inverting [DisplayRotation] and
+ * [DeviceOrientationAngle].
+ */
+enum class DisplayRotation(
+    val degrees: Int,
+) {
+    ROTATION_0(0),
+    ROTATION_90(90),
+    ROTATION_180(180),
+    ROTATION_270(270),
+    ;
+
+    /** Clockwise Compose glyph rotation keeping portrait-locked UI icons upright. */
+    val iconRotationDegrees: Int get() = degrees
+
+    /** Clockwise `OrientationEventListener` angle at the centre of this quadrant. */
+    val deviceOrientationCentreDegrees: Int get() = (360 - degrees) % 360
+
+    /** Sensor-to-upright clockwise rotation for a lens at this holding. */
+    fun sensorToUpright(
+        sensorOrientationDegrees: Int,
+        facing: LensFacing?,
+    ): SensorToUprightRotation =
+        SensorToUprightRotation(
+            AnalysisRotation.rotationDegrees(sensorOrientationDegrees, degrees, facing),
+        )
+
+    companion object {
+        /** Maps any degree value (normalized to nearest quadrant) onto [DisplayRotation]. */
+        fun fromDegrees(degrees: Int): DisplayRotation =
+            when (CaptureRotation.normalize(degrees)) {
+                in 45..134 -> ROTATION_90
+                in 135..224 -> ROTATION_180
+                in 225..314 -> ROTATION_270
+                else -> ROTATION_0
+            }
+    }
+}
+
+/**
+ * Clockwise degrees (`0`, `90`, `180`, `270`) that sensor-oriented pixels must
+ * be rotated to sit upright for the user's holding.
+ */
+@JvmInline
+value class SensorToUprightRotation(
+    val degrees: Int,
+) {
+    /** Normalized degrees in `0..359`. */
+    val normalized: Int get() = CaptureRotation.normalize(degrees)
+
+    /** EXIF Orientation tag (`1..8`) describing sensor pixels with this upright rotation. */
+    fun exifOrientation(
+        mirrored: Boolean,
+        pixelsAlreadyMirrored: Boolean = false,
+    ): Int = CaptureRotation.exifOrientation(degrees, mirrored, pixelsAlreadyMirrored)
+}
+
 /**
  * The single rotation decision for every capture artefact.
  *
  * The activity is portrait-locked, so the window display rotation
  * (`Surface.ROTATION_*`) is always 0 and cannot describe how the user is
- * holding the phone. Capture rotation must instead be derived from the
- * physical device orientation (the quadrant the
- * `OrientationEventListener` reports, the same source CameraX
- * auto-rotation used) combined with the lens's `SENSOR_ORIENTATION`
- * from its characteristics:
+ * holding the phone. Capture rotation is derived from the physical
+ * [DisplayRotation] stabilised from [DeviceOrientationAngle]
+ * (`OrientationEventListener`) combined with the lens's `SENSOR_ORIENTATION`:
  *
- * - BACK: `(sensor - display + 360) % 360`
- * - FRONT: `(sensor + display) % 360` (mirroring is a separate flag)
+ * - BACK: `(sensor - display + 360) % 360` == `(sensor + deviceOrientation) % 360`
+ * - FRONT: `(sensor + display) % 360` == `(sensor - deviceOrientation + 360) % 360`
+ *   (mirroring is a separate flag)
  *
- * This is exactly [AnalysisRotation]'s formula; stills, analysis,
- * Motion Photo and video all consume this one decision so they can
- * never disagree. Preview/metering are a different space (the locked
- * window) and keep using the window rotation — see `PreviewTransform`.
+ * Stills, analysis frames, Motion Photo clips, video and slo-mo muxer hints all
+ * consume this one decision so they can never disagree. Preview/metering stay
+ * in the locked window coordinate space (`PreviewTransform`).
  *
  * Metadata convention (one per format, never double-applied):
- * - JPEG / JPEG_R: pixels stay sensor-oriented, EXIF Orientation
- *   carries the rotation (plus the flip for a mirrored front still).
- * - AVIF: pixels are baked upright (rotated, and mirrored when the
- *   source pixels were not yet), EXIF Orientation reads Normal and
- *   no `irot` box is written.
- * - MP4 (video / slo-mo / Motion Photo clip): pixels stay
- *   sensor-oriented, the muxer orientation hint carries the rotation.
- * - Processed RGB outputs (night merge, panorama): pixels are baked
- *   upright before encoding, so they carry no rotation tag.
+ * - JPEG / JPEG_R: pixels stay sensor-oriented, EXIF Orientation carries the
+ *   rotation (plus the flip for a mirrored raw front still).
+ * - AVIF: pixels are baked upright (rotated, and mirrored when requested),
+ *   EXIF Orientation reads Normal and no `irot` box is written.
+ * - MP4 (video / slo-mo / Motion Photo clip): pixels stay sensor-oriented,
+ *   the muxer orientation hint carries the rotation.
+ * - Processed RGB outputs (night merge, panorama, sphere): pixels are baked
+ *   upright before encoding, so they carry EXIF Normal.
  */
 object CaptureRotation {
-
     /** Normalises any degree value into `0..359`. */
     fun normalize(degrees: Int): Int = ((degrees % 360) + 360) % 360
 
     /**
-     * Clockwise degrees a sensor-oriented frame must be rotated to sit
-     * upright for [displayRotationDegrees] (the physical display
-     * rotation, `Surface.ROTATION_* * 90` in an unlocked window).
+     * Clockwise degrees a sensor-oriented frame must be rotated to sit upright
+     * for [displayRotationDegrees] (counter-clockwise physical display rotation,
+     * `Surface.ROTATION_* * 90`).
      */
     fun rotationDegrees(
         sensorOrientationDegrees: Int,
         displayRotationDegrees: Int,
         facing: LensFacing?,
-    ): Int = AnalysisRotation.rotationDegrees(
-        sensorOrientationDegrees, displayRotationDegrees, facing,
-    )
+    ): Int =
+        AnalysisRotation.rotationDegrees(
+            sensorOrientationDegrees,
+            displayRotationDegrees,
+            facing,
+        )
 
     /**
-     * Physical display rotation for the icon rotation the portrait-
-     * locked UI maintains: icons rotate by `Modifier.rotate(icon)`
-     * (clockwise) to stay upright for the user, which is the inverse
-     * of the display rotation an unlocked window would report. E.g.
-     * holding the phone 90° clockwise gives icon rotation 270 and
-     * display rotation 90.
+     * Clockwise degrees a sensor-oriented frame must be rotated to sit upright
+     * directly from a [DeviceOrientationAngle] (`OrientationEventListener`), or
+     * null when the angle is unknown.
      */
-    fun displayRotationDegrees(iconRotationDegrees: Int): Int =
-        (360 - normalize(iconRotationDegrees)) % 360
+    fun rotationForDeviceOrientation(
+        orientation: DeviceOrientationAngle,
+        sensorOrientationDegrees: Int,
+        facing: LensFacing?,
+    ): SensorToUprightRotation? = orientation.toDisplayRotation()?.sensorToUpright(sensorOrientationDegrees, facing)
 
     /**
-     * Physical display rotation quadrant for an
-     * `OrientationEventListener` angle (0..359, -1 = unknown), or null
-     * when unknown so the caller keeps the last rotation. The angle
-     * grows clockwise from the natural orientation, which is exactly
-     * the display-rotation convention above.
+     * Physical display rotation for the portrait-locked UI's icon rotation:
+     * Compose `Modifier.rotate(icon)` rotates clockwise by the exact same
+     * counter-clockwise angle the display moved (`iconRotation == displayRotation`),
+     * so this is a normalising identity.
      */
-    fun displayRotationForOrientationAngle(orientation: Int): Int? = when {
-        orientation < 0 -> null
-        orientation in 45..134 -> 90
-        orientation in 135..224 -> 180
-        orientation in 225..314 -> 270
-        else -> 0
-    }
+    fun displayRotationDegrees(iconRotationDegrees: Int): Int = normalize(iconRotationDegrees)
+
+    /**
+     * Physical [DisplayRotation] degrees (`0`, `90`, `180`, `270`) for an
+     * `OrientationEventListener` clockwise angle (`0..359`, `< 0` = unknown),
+     * or null when unknown so the caller keeps the last rotation.
+     */
+    fun displayRotationForOrientationAngle(orientation: Int): Int? =
+        DeviceOrientationAngle(orientation).toDisplayRotation()?.degrees
 
     /**
      * How far past a quadrant boundary (degrees) the device must rotate
-     * before the committed display quadrant follows it. Quadrant
-     * boundaries sit at 45/135/225/315; with this hysteresis a switch
-     * needs the angle at least this far inside the new quadrant, so the
-     * effective switch points are 55/125, 145/215, 235/305 and 325/35.
+     * before the committed display quadrant follows it. Quadrant boundaries
+     * sit at 45/135/225/315; with this hysteresis the effective switch points
+     * are 55/125, 145/215, 235/305 and 325/35.
      */
     const val QUADRANT_HYSTERESIS_DEGREES = 10
 
     /**
-     * The committed display quadrant after an
-     * `OrientationEventListener` angle, with hysteresis: an unknown
-     * angle (or a known angle with nothing committed yet) keeps
-     * [currentDisplayRotationDegrees], a first known angle commits its
-     * hard quadrant immediately, and a different quadrant commits only
-     * once the angle is at least [QUADRANT_HYSTERESIS_DEGREES] past the
-     * boundary into it (equivalently, within `45 - hysteresis` of the
-     * new quadrant's centre). A hold straddling a boundary therefore
-     * cannot flip the committed quadrant back and forth — in
-     * particular the two vertical quadrants (0 and 180) cannot swap
-     * between preview and shutter.
+     * Committed physical display rotation degrees after an
+     * `OrientationEventListener` angle, with [QUADRANT_HYSTERESIS_DEGREES]
+     * hysteresis. Unknown angles keep [currentDisplayRotationDegrees].
      */
     fun stableDisplayRotationForOrientationAngle(
         orientation: Int,
         currentDisplayRotationDegrees: Int?,
     ): Int? {
-        if (orientation < 0) return currentDisplayRotationDegrees?.let { normalize(it) }
-        val candidate = displayRotationForOrientationAngle(orientation) ?: return null
-        val current = currentDisplayRotationDegrees?.let { normalize(it) } ?: return candidate
-        if (candidate == current) return candidate
-        // Signed shortest distance from the angle to the candidate
-        // quadrant's centre, in -180..180.
-        val centreOffset = ((normalize(orientation - candidate) + 540) % 360) - 180
-        val centreDistance = if (centreOffset < 0) -centreOffset else centreOffset
-        return if (centreDistance <= 45 - QUADRANT_HYSTERESIS_DEGREES) candidate else current
+        val current = currentDisplayRotationDegrees?.let { DisplayRotation.fromDegrees(it) }
+        return DeviceOrientationAngle(orientation).toStableDisplayRotation(current)?.degrees
     }
 
     // EXIF Orientation values (mirroring androidx.exifinterface constants,
@@ -123,12 +229,11 @@ object CaptureRotation {
     const val EXIF_ROTATE_270 = 8
 
     /**
-     * EXIF Orientation for a still whose display rotation is
-     * [rotationDegrees]. When [pixelsAlreadyMirrored] is true the
-     * bitmap was already flipped in sensor space, and flip ∘ rotate
-     * does not commute: the tag must carry rotate(-θ) alone. When the
-     * pixels are still raw sensor pixels and [mirrored] is set, the
-     * tag itself must carry the rotate-then-flip combination.
+     * EXIF Orientation for a still whose upright rotation is [rotationDegrees].
+     * When [pixelsAlreadyMirrored] is true the bitmap was already flipped in
+     * sensor space, and flip ∘ rotate does not commute: the tag carries
+     * rotate(-θ) alone. When the pixels are still raw sensor pixels and
+     * [mirrored] is set, the tag carries the rotate-then-flip combination.
      */
     fun exifOrientation(
         rotationDegrees: Int,
@@ -148,10 +253,11 @@ object CaptureRotation {
         }
     }
 
-    private fun pureRotationExif(rotation: Int): Int = when (rotation) {
-        90 -> EXIF_ROTATE_90
-        180 -> EXIF_ROTATE_180
-        270 -> EXIF_ROTATE_270
-        else -> EXIF_NORMAL
-    }
+    private fun pureRotationExif(rotation: Int): Int =
+        when (rotation) {
+            90 -> EXIF_ROTATE_90
+            180 -> EXIF_ROTATE_180
+            270 -> EXIF_ROTATE_270
+            else -> EXIF_NORMAL
+        }
 }

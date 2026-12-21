@@ -16,13 +16,15 @@ internal fun CameraModesPane(
     onSettingsClick: () -> Unit,
     photoPickerEnabled: Boolean = true,
     settingsEnabled: Boolean = true,
+    videoCaptureForResult: Boolean = false,
 ) {
     ModeSelector(
         cameraMode = cameraMode,
         isPhotoType = isPhotoType,
         sloMoSupported = sloMoSupported,
         captureForResult = captureForResult,
-        onModeSelected = onModeSelected
+        onModeSelected = onModeSelected,
+        videoCaptureForResult = videoCaptureForResult,
     )
 
     BottomBar(

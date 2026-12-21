@@ -9,13 +9,11 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.location.Location
 import android.net.Uri
-import com.vayunmathur.library.log.Log
-import com.vayunmathur.camera.domain.MotionSaveQueue
-import java.util.concurrent.Executor
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.camera.data.SaveTarget
+import com.vayunmathur.camera.domain.MotionSaveQueue
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -25,22 +23,23 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import kotlin.math.atan2
-import com.vayunmathur.camera.data.SaveTarget
-import com.vayunmathur.camera.data.loadSettings
 
 /**
  * State and session owner for the single camera screen: the Camera2 sessions, every
  * capture setting, and the capture paths (implemented as extensions in the sibling files).
  */
-class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
+class CameraViewModel(
+    internal val app: Application,
+) : AndroidViewModel(app) {
     /** Tuning constants and lookup tables shared by the extension files. */
     companion object {
         // Companions are public so same-module extension files resolve these constants.
@@ -113,7 +112,8 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
      * lines; guarded by [StartupOrderTrackerTest].
      */
     internal val startupOrder =
-        com.vayunmathur.camera.platform.camera2.StartupOrderTracker()
+        com.vayunmathur.camera.platform.camera2
+            .StartupOrderTracker()
 
     // Startup bind-request breadcrumb lives in CameraViewModelStartup.kt as an extension.
 
@@ -121,21 +121,21 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
 
     /** One-shot latch for a failed Camera2 bind attempt (surfaces the retryable bind error). */
     internal val camera2FallbackLatch =
-        com.vayunmathur.camera.platform.camera2.Camera2FallbackLatch()
+        com.vayunmathur.camera.platform.camera2
+            .Camera2FallbackLatch()
     internal val camera2FallbackBindKeyMutable = MutableStateFlow<String?>(null)
     val camera2FallbackBindKey = camera2FallbackBindKeyMutable.asStateFlow()
 
-
     /** One-shot latch for a failed Camera2 slo-mo attempt (surfaces the retryable bind error). */
     internal val camera2SloMoFallbackLatch =
-        com.vayunmathur.camera.platform.camera2.Camera2FallbackLatch()
+        com.vayunmathur.camera.platform.camera2
+            .Camera2FallbackLatch()
     internal val camera2SloMoFallbackBindKeyMutable = MutableStateFlow<String?>(null)
     val camera2SloMoFallbackBindKey = camera2SloMoFallbackBindKeyMutable.asStateFlow()
 
     /** Live Camera2 high-speed session while the gated slo-mo preview is composed; null otherwise. */
     internal var activeCamera2HighSpeedSession:
         com.vayunmathur.camera.platform.camera2.Camera2HighSpeedSession? = null
-
 
     /**
      * The live Camera2 NIGHT extension session while one is bound
@@ -287,11 +287,13 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     // the dispatcher and saver are vars only so tests can drive the state machine.
     internal val motionSaveQueue = MotionSaveQueue(MAX_PENDING_MOTION_SAVES)
     internal val motionSaveMutex = Mutex()
-    internal val motionSaveScope = CoroutineScope(
-        SupervisorJob() + CoroutineExceptionHandler { _, e ->
-            Log.error("CameraViewModel", "Background Motion Photo save failed", e)
-        }
-    )
+    internal val motionSaveScope =
+        CoroutineScope(
+            SupervisorJob() +
+                CoroutineExceptionHandler { _, e ->
+                    Log.error("CameraViewModel", "Background Motion Photo save failed", e)
+                },
+        )
     internal var motionSaveDispatcher: CoroutineDispatcher = Dispatchers.IO
     internal var motionPhotoSaver: suspend (MotionSaveRequest) -> Uri? = { assembleAndSaveMotionPhoto(it) }
 
@@ -299,13 +301,17 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     // runs after the shutter is released, one at a time (the mutex), in
     // this scope so a shot taken just before leaving still lands. The
     // dispatcher is a var only so tests can drive the state machine.
-    internal val stillSaveQueue = com.vayunmathur.camera.domain.StillSaveQueue(MAX_PENDING_STILL_SAVES)
+    internal val stillSaveQueue =
+        com.vayunmathur.camera.domain
+            .StillSaveQueue(MAX_PENDING_STILL_SAVES)
     internal val stillSaveMutex = Mutex()
-    internal val stillSaveScope = CoroutineScope(
-        SupervisorJob() + CoroutineExceptionHandler { _, e ->
-            Log.error("CameraViewModel", "Background still save failed", e)
-        }
-    )
+    internal val stillSaveScope =
+        CoroutineScope(
+            SupervisorJob() +
+                CoroutineExceptionHandler { _, e ->
+                    Log.error("CameraViewModel", "Background still save failed", e)
+                },
+        )
     internal var stillSaveDispatcher: CoroutineDispatcher = Dispatchers.IO
 
     internal val locationEnabledMutable = MutableStateFlow(false)
@@ -314,8 +320,8 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     internal val lastCaptureUriMutable = MutableStateFlow<Uri?>(null)
     val lastCaptureUri = lastCaptureUriMutable.asStateFlow()
 
-    internal val _galleryThumbnail = MutableStateFlow<Bitmap?>(null)
-    val galleryThumbnail = _galleryThumbnail.asStateFlow()
+    internal val galleryThumbnailMutable = MutableStateFlow<Bitmap?>(null)
+    val galleryThumbnail = galleryThumbnailMutable.asStateFlow()
 
     internal val gridEnabledMutable = MutableStateFlow(false)
     val gridEnabled = gridEnabledMutable.asStateFlow()
@@ -330,24 +336,32 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     val roll = _roll.asStateFlow()
 
     internal val sensorManager by lazy { app.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
+
     // Dedicated single thread for portrait segmentation so main thread stays free for preview rendering.
     internal val bokehExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+
     // Same for the photo stream. [PhotoAnalyzer] copies the Y plane, runs a ZXing decode and (in
     // PHOTO) a toBitmap() per frame; on the main executor that only ran between UI frames, so
     // KEEP_ONLY_LATEST dropped most of them and QR codes decoded only when main happened to be idle.
     internal val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+
     // Bakes the same bokeh into the saved still. Separate from the preview's BokehAnalyzer, which is
     // owned by the composable and torn down with it; this one loads its model on the first capture.
     internal val stillBokeh = StillBokehRenderer(app)
-    internal val levelListener = object : SensorEventListener {
-        override fun onSensorChanged(event: SensorEvent) {
-            val x = event.values[0]
-            val y = event.values[1]
-            // 0° when the device is held upright in portrait; positive as the top edge tilts right.
-            _roll.value = Math.toDegrees(atan2(x.toDouble(), -y.toDouble())).toFloat()
+    internal val levelListener =
+        object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val x = event.values[0]
+                val y = event.values[1]
+                // 0° when the device is held upright in portrait; positive as the top edge tilts right.
+                _roll.value = Math.toDegrees(atan2(x.toDouble(), -y.toDouble())).toFloat()
+            }
+
+            override fun onAccuracyChanged(
+                sensor: Sensor?,
+                accuracy: Int,
+            ) {}
         }
-        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-    }
     internal var levelSensorRegistered = false
 
     // Portrait blur strength (0..1 UI → ~0.4..1.8 shader blurScale). Scales the bokeh shader's
@@ -380,6 +394,7 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     // Last auto-converged AE ISO / exposure, snapshotted off the preview's capture results so a
     // half-manual exposure (only ISO or only shutter set) can seed the other from the auto value.
     @Volatile internal var lastAeIso: Int? = null
+
     @Volatile internal var lastAeExposureNanos: Long? = null
 
     // Last CONTROL_AE_STATE reported by the preview stream (CameraMetadata.CONTROL_AE_STATE_*),
@@ -389,17 +404,21 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     // scene and a press would save that stale exposure.
     @Volatile internal var lastAeState: Int? = null
 
-    internal val aeSnapshotCallback = object : android.hardware.camera2.CameraCaptureSession.CaptureCallback() {
-        override fun onCaptureCompleted(
-            session: android.hardware.camera2.CameraCaptureSession,
-            request: android.hardware.camera2.CaptureRequest,
-            result: android.hardware.camera2.TotalCaptureResult
-        ) {
-            result.get(android.hardware.camera2.CaptureResult.SENSOR_SENSITIVITY)?.let { lastAeIso = it }
-            result.get(android.hardware.camera2.CaptureResult.SENSOR_EXPOSURE_TIME)?.let { lastAeExposureNanos = it }
-            result.get(android.hardware.camera2.CaptureResult.CONTROL_AE_STATE)?.let { lastAeState = it }
+    internal val aeSnapshotCallback =
+        object : android.hardware.camera2.CameraCaptureSession.CaptureCallback() {
+            override fun onCaptureCompleted(
+                session: android.hardware.camera2.CameraCaptureSession,
+                request: android.hardware.camera2.CaptureRequest,
+                result: android.hardware.camera2.TotalCaptureResult,
+            ) {
+                result.get(android.hardware.camera2.CaptureResult.SENSOR_SENSITIVITY)?.let { lastAeIso = it }
+                result
+                    .get(
+                        android.hardware.camera2.CaptureResult.SENSOR_EXPOSURE_TIME,
+                    )?.let { lastAeExposureNanos = it }
+                result.get(android.hardware.camera2.CaptureResult.CONTROL_AE_STATE)?.let { lastAeState = it }
+            }
         }
-    }
 
     // Night mode is fully automatic: brightness detection engages it, and the moon button lets
     // the user override it off for the current dark scene. nightModeActive drives the capture path.
@@ -409,22 +428,30 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     internal val nightModeOverriddenOffMutable = MutableStateFlow(false)
     val nightModeOverriddenOff = nightModeOverriddenOffMutable.asStateFlow()
 
-    val nightModeActive = combine(lowLightDetectedMutable, nightModeOverriddenOffMutable) { low, off -> low && !off }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val nightModeActive =
+        combine(lowLightDetectedMutable, nightModeOverriddenOffMutable) { low, off -> low && !off }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     // Whether live state lets the photo session use zero-shutter-lag capture: exposure and ISO on
     // Auto, night off (see StillCaptureModePolicy). The photo session rebinds when this flips,
     // but never mid-shot: while a capture is in flight the previous value is held (#914).
-    val zslCompatible = combine(
-        exposureTimeIndexMutable, manualIsoIndexMutable, nightModeActive, isCapturingMutable
-    ) { exposure, iso, night, capturing -> ZslGate(exposure == 0 && iso == 0 && !night, capturing) }
-        .runningFold(true) { held, gate -> if (gate.capturing) held else gate.compatible }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val zslCompatible =
+        combine(
+            exposureTimeIndexMutable,
+            manualIsoIndexMutable,
+            nightModeActive,
+            isCapturingMutable,
+        ) { exposure, iso, night, capturing -> ZslGate(exposure == 0 && iso == 0 && !night, capturing) }
+            .runningFold(true) { held, gate -> if (gate.capturing) held else gate.compatible }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     /** The user's chosen bind-time settings, before any recording deferral. */
-    private val desiredBindSettings = combine(
-        videoCodecMutable, audioInputDeviceMutable, mirrorFrontMutable
-    ) { video, device, mirror -> BindTimeSettings(video, device, mirror) }
+    private val desiredBindSettings =
+        combine(
+            videoCodecMutable,
+            audioInputDeviceMutable,
+            mirrorFrontMutable,
+        ) { video, device, mirror -> BindTimeSettings(video, device, mirror) }
 
     /**
      * The bind-time settings a session bind must actually use. Codec, audio input device and
@@ -436,28 +463,34 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
      * is the session-effect key that rebinds for the next recording. Same held-value
      * pattern as [zslCompatible] while a still is in flight.
      */
-    val bindTimeSettings = combine(desiredBindSettings, isRecordingMutable) { desired, recording ->
-        BindSettingsGate(desired, recording)
-    }
-        .runningFold(
+    val bindTimeSettings =
+        combine(desiredBindSettings, isRecordingMutable) { desired, recording ->
+            BindSettingsGate(desired, recording)
+        }.runningFold(
             BindTimeSettings(
                 CodecSupport.defaultVideoCodec,
-                com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection.AUTO, true
-            )
+                com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection.AUTO,
+                true,
+            ),
         ) { held, gate -> if (gate.recording) held else gate.settings }
-        .stateIn(
-            viewModelScope, SharingStarted.Eagerly,
-            BindTimeSettings(
-                CodecSupport.defaultVideoCodec,
-                com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection.AUTO, true
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                BindTimeSettings(
+                    CodecSupport.defaultVideoCodec,
+                    com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection.AUTO,
+                    true,
+                ),
             )
-        )
 
     /** True while a bind-time setting has been changed mid-recording and awaits the stop. */
-    val deferredBindSettingsPending = combine(
-        desiredBindSettings, bindTimeSettings, isRecordingMutable
-    ) { desired, applied, recording -> recording && desired != applied }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val deferredBindSettingsPending =
+        combine(
+            desiredBindSettings,
+            bindTimeSettings,
+            isRecordingMutable,
+        ) { desired, applied, recording -> recording && desired != applied }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     // Whether to offer the vendor NIGHT extension. We optimistically probe with the
     // isSessionConfigSupported check, but the authoritative signal is the actual bind: if
@@ -470,6 +503,7 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     // Night-mode detection lives in CameraNightMode.kt as extensions.
     // Debounce counters for the luminance hysteresis filter (accessed from those extensions).
     @Volatile internal var lowLumaFrames = 0
+
     @Volatile internal var highLumaFrames = 0
 
     // Live NIGHT-extension processing strength (0..100) when a session
@@ -494,25 +528,45 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     internal val camera2RecordingMutable get() = camera2RecordingState.recordingActive
     val camera2Recording = camera2RecordingState.recordingActive.asStateFlow()
 
-    // IMAGE_CAPTURE (system "take a photo") intent state. When capturing for a caller, we either
-    // write the full-res JPEG to their EXTRA_OUTPUT Uri, or hand back a downscaled thumbnail.
+    // IMAGE_CAPTURE / VIDEO_CAPTURE intent state.
     var captureForResult: Boolean = false
         private set
     internal var resultOutputUri: Uri? = null
     internal var videoCaptureForResult: Boolean = false
     internal var videoResultOutputUri: Uri? = null
+    internal var videoDurationLimitSec: Int? = null
     internal var onVideoCaptureResult: ((Uri?) -> Unit)? = null
 
-    /** Enters capture-for-result mode; [outputUri] is the caller's validated EXTRA_OUTPUT (may be null). */
-    fun enableCaptureForResult(outputUri: Uri?) {
-        captureForResult = true
-        resultOutputUri = outputUri
+    /** Clears external capture-for-result state (normal/secure/rejected launch). */
+    fun resetLaunchCaptureState() {
+        captureForResult = false
+        resultOutputUri = null
+        videoCaptureForResult = false
+        videoResultOutputUri = null
+        videoDurationLimitSec = null
+        onVideoCaptureResult = null
     }
 
-    /** Enters video capture-for-result mode; [outputUri] is the caller's validated EXTRA_OUTPUT (may be null). */
-    fun enableVideoCaptureForResult(outputUri: Uri?, onResult: (Uri?) -> Unit) {
+    /** Enters image capture-for-result mode; [outputUri] is the caller's validated EXTRA_OUTPUT. */
+    fun enableCaptureForResult(outputUri: Uri?) {
+        resetLaunchCaptureState()
+        captureForResult = true
+        resultOutputUri = outputUri
+        if (cameraModeMutable.value != CameraMode.PHOTO && cameraModeMutable.value != CameraMode.PORTRAIT) {
+            cameraModeMutable.value = CameraMode.PHOTO
+        }
+    }
+
+    /** Enters video capture-for-result mode; [outputUri] is the caller's validated EXTRA_OUTPUT. */
+    fun enableVideoCaptureForResult(
+        outputUri: Uri?,
+        durationLimitSec: Int? = null,
+        onResult: (Uri?) -> Unit,
+    ) {
+        resetLaunchCaptureState()
         videoCaptureForResult = true
         videoResultOutputUri = outputUri
+        videoDurationLimitSec = durationLimitSec
         onVideoCaptureResult = onResult
         cameraModeMutable.value = CameraMode.VIDEO
     }
@@ -605,7 +659,6 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     internal val shutterEventsMutable = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val shutterEvents = shutterEventsMutable.asSharedFlow()
 
-
     // Burst mode (press-and-hold shutter): fires single-frame captures back-to-back with only one
     // in flight at a time, up to BURST_MAX, until the user releases (stopBurst).
     internal val burstActiveMutable = MutableStateFlow(false)
@@ -619,7 +672,12 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
      * fed by the PhotoAnalyzer off the shared analysis stream and drained when a Motion Photo is
      * captured.
      */
-    class MotionFrame(val bitmap: Bitmap, val timestampNanos: Long, val rotationDegrees: Int)
+    class MotionFrame(
+        val bitmap: Bitmap,
+        val timestampNanos: Long,
+        val rotationDegrees: Int,
+    )
+
     internal val motionFrames = ArrayDeque<MotionFrame>()
     internal val motionLock = Any()
 
@@ -645,7 +703,8 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
 
     /** Smoothed scene-motion estimate fed by the video session's VideoMotionAnalyzer. */
     internal val sceneMotionEstimator =
-        com.vayunmathur.camera.domain.SceneMotionEstimator()
+        com.vayunmathur.camera.domain
+            .SceneMotionEstimator()
 
     /** Latest scene classification while previewing in a video mode; null until sampled. */
     internal val sceneMotionMutable =
@@ -665,7 +724,6 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     /** True while a record press is rebinding the video session for a new bitrate. */
     internal var adaptiveBitrateRebindInFlight: Boolean = false
 
-
     // (cancelTimerCountdown lives in CameraViewModelActions.kt as an extension.)
 
     /**
@@ -676,70 +734,9 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
      */
     @Volatile var foregroundRoute: String? = null
 
-    // Startup sequencing lives in CameraViewModelStartup.kt as an extension.
     init {
         runStartupSequence()
     }
-
-    // Slo-Mo probe + thumbnail loading live in CameraStartup.kt as extensions.
-
-    // Capture settings live in CameraSettings.kt as extensions.
-
-    // --- Mode/lens actions live in CameraViewModelModeLens.kt as extensions;
-    // shutter/timer/sensor helpers live in CameraViewModelActions.kt as extensions.
-    // Capture-intent, timer and sensor members stay here.
-
-    // Bitmap/EXIF processing helpers live in CameraCaptureProcessing.kt as extensions.
-    // (long-exposure countdown lives in CameraNightCapture.kt.)
-
-    // Capture settings live in CameraSettings.kt as extensions.
-
-    // Night luminance/override handling lives in CameraNightMode.kt as extensions.
-    // Last-capture persistence lives in CameraSettings.kt as an extension.
-
-
-    // (night reset helper lives in CameraNightMode.kt.)
-    // (mirrorCaptures lives in CameraViewModelActions.kt as an extension.)
-
-    // Zoom/focus/analyzer controls live in CameraControls.kt as extensions.
-
-    // Location refresh lives in CameraSettings.kt as an extension.
-
-    // Slo-Mo session setup lives in CameraSloMoSession.kt as an extension.
-
-    // bindSession lives in CameraSessions.kt as an extension.
-
-    // Photo/night/pano/portrait session setups live in CameraPhotoSessions.kt as extensions.
-
-    // Manual-control range reading lives in CameraManualControls.kt as an extension.
-
-    // Video session setup lives in CameraVideoSession.kt as an extension.
-
-    // Video capability helpers live in CameraSessions.kt as extensions.
-
-    // Video tuning helpers (fps range, stabilization, capture options) also live there.
-
-    // Session teardown lives in CameraSessions.kt as an extension.
-
-    // --- Unified manual session control wiring (targets the single bound camera) ---
-    // Implementations live in CameraControls.kt as extensions.
-    // Flash-mode mapping lives in CameraSessions.kt as an extension.
-
-    // Recording timers live in CameraControls.kt as extensions.
-
-    // Slo-mo + standard recording live in CameraVideoRecording.kt as extensions.
-
-    // --- Standard capture routing, burst and Motion Photo live in CameraPhotoCapture.kt. ---
-    // Single-shot + IMAGE_CAPTURE paths live in CameraSingleCapture.kt.
-
-    // Night-shutter routing lives in CameraPhotoCapture.kt; capture paths live in CameraNightCapture.kt.
-    // IMAGE_CAPTURE paths live in CameraSingleCapture.kt.
-
-    // (bitmap/EXIF helpers live in CameraCaptureProcessing.kt.)
-
-    // (long-exposure countdown lives in CameraNightCapture.kt.)
-
-    // Video recording + panorama live in CameraVideoRecording.kt as extensions.
 
     override fun onCleared() {
         unregisterLevelSensor()
@@ -767,4 +764,3 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     }
 }
 // (ManualLifecycleOwner lives in CameraViewModelTypes.kt.)
-

@@ -1,14 +1,5 @@
 package com.vayunmathur.camera.data
 
-import com.vayunmathur.library.log.Log
-import kotlin.time.Clock
-import kotlin.time.Instant
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format
-import kotlinx.datetime.format.char
-import kotlinx.datetime.toLocalDateTime
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.graphics.Bitmap
@@ -17,17 +8,32 @@ import android.os.Environment
 import android.provider.MediaStore
 import com.vayunmathur.camera.domain.StillDimensionParser
 import com.vayunmathur.camera.domain.StillDimensions
+import com.vayunmathur.library.log.Log
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.format
+import kotlinx.datetime.format.char
+import kotlinx.datetime.toLocalDateTime
 import java.io.File
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** Centralizes the DCIM/Camera MediaStore writes shared by photo, video and panorama capture. */
 object MediaStoreSaver {
-
-    private val FileStamp = LocalDateTime.Format {
-        year(); monthNumber(); day(); char('_'); hour(); minute(); second()
-    }
+    private val FileStamp =
+        LocalDateTime.Format {
+            year()
+            monthNumber()
+            day()
+            char('_')
+            hour()
+            minute()
+            second()
+        }
 
     // Millisecond suffix: two singles in the same second otherwise share IMG_<ts>.jpg
     // (burst adds its own suffix, singles don't), producing confusing duplicates.
+
     /** Nanos per milli; millisecond suffix keeps same-second singles unique. */
     private const val NANOS_PER_MILLI = 1_000_000
 
@@ -41,8 +47,10 @@ object MediaStoreSaver {
 
     fun imageValues(displayName: String): ContentValues = contentValues(displayName, "image/jpeg")
 
-    fun imageValues(displayName: String, mimeType: String): ContentValues =
-        contentValues(displayName, mimeType)
+    fun imageValues(
+        displayName: String,
+        mimeType: String,
+    ): ContentValues = contentValues(displayName, mimeType)
 
     /**
      * Image values carrying the still's true [dimensions] and optional capture
@@ -68,7 +76,10 @@ object MediaStoreSaver {
 
     fun videoValues(displayName: String): ContentValues = contentValues(displayName, "video/mp4")
 
-    private fun contentValues(displayName: String, mimeType: String) = ContentValues().apply {
+    private fun contentValues(
+        displayName: String,
+        mimeType: String,
+    ) = ContentValues().apply {
         put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
         put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
         put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DCIM + "/Camera")
@@ -90,20 +101,21 @@ object MediaStoreSaver {
             values.put(MediaStore.Images.Media.DATE_TAKEN, System.currentTimeMillis())
         }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
-        val ok = try {
-            resolver.openOutputStream(uri)?.use { os ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, os)
-            } ?: false
-        } catch (e: java.io.FileNotFoundException) {
-            Log.status("MediaStoreSaver", "saveBitmap write failed for $uri", e)
-            false
-        } catch (e: java.io.IOException) {
-            Log.status("MediaStoreSaver", "saveBitmap write failed for $uri", e)
-            false
-        } catch (e: SecurityException) {
-            Log.status("MediaStoreSaver", "saveBitmap write failed for $uri", e)
-            false
-        }
+        val ok =
+            try {
+                resolver.openOutputStream(uri)?.use { os ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, os)
+                } ?: false
+            } catch (e: java.io.FileNotFoundException) {
+                Log.status("MediaStoreSaver", "saveBitmap write failed for $uri", e)
+                false
+            } catch (e: java.io.IOException) {
+                Log.status("MediaStoreSaver", "saveBitmap write failed for $uri", e)
+                false
+            } catch (e: SecurityException) {
+                Log.status("MediaStoreSaver", "saveBitmap write failed for $uri", e)
+                false
+            }
         // A failed write must not leave a 0-byte ghost row that becomes the gallery thumbnail.
         if (!ok) {
             try {
@@ -129,14 +141,15 @@ object MediaStoreSaver {
         // WIDTH/HEIGHT and a scanner that cannot extract them from the
         // file (AVIF, or a Motion Photo's MP4 trailer) leaves it 0x0.
         // Unknown dimensions stay absent — 0 is never written.
-        val dimensions = StillDimensions.firstValid(
-            StillDimensionParser.forBytes(bytes),
-            values.getAsInteger(MediaStore.MediaColumns.WIDTH)?.let { w ->
-                values.getAsInteger(MediaStore.MediaColumns.HEIGHT)?.let { h ->
-                    StillDimensions(w, h)
-                }
-            },
-        )
+        val dimensions =
+            StillDimensions.firstValid(
+                StillDimensionParser.forBytes(bytes),
+                values.getAsInteger(MediaStore.MediaColumns.WIDTH)?.let { w ->
+                    values.getAsInteger(MediaStore.MediaColumns.HEIGHT)?.let { h ->
+                        StillDimensions(w, h)
+                    }
+                },
+            )
         if (dimensions?.isValid == true) {
             values.put(MediaStore.MediaColumns.WIDTH, dimensions.width)
             values.put(MediaStore.MediaColumns.HEIGHT, dimensions.height)
@@ -146,21 +159,22 @@ object MediaStoreSaver {
             values.put(MediaStore.Images.Media.DATE_TAKEN, System.currentTimeMillis())
         }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
-        val ok = try {
-            resolver.openOutputStream(uri)?.use { os ->
-                os.write(bytes)
-                true
-            } ?: false
-        } catch (e: java.io.FileNotFoundException) {
-            Log.status("MediaStoreSaver", "saveJpegBytes write failed for $uri", e)
-            false
-        } catch (e: java.io.IOException) {
-            Log.status("MediaStoreSaver", "saveJpegBytes write failed for $uri", e)
-            false
-        } catch (e: SecurityException) {
-            Log.status("MediaStoreSaver", "saveJpegBytes write failed for $uri", e)
-            false
-        }
+        val ok =
+            try {
+                resolver.openOutputStream(uri)?.use { os ->
+                    os.write(bytes)
+                    true
+                } ?: false
+            } catch (e: java.io.FileNotFoundException) {
+                Log.status("MediaStoreSaver", "saveJpegBytes write failed for $uri", e)
+                false
+            } catch (e: java.io.IOException) {
+                Log.status("MediaStoreSaver", "saveJpegBytes write failed for $uri", e)
+                false
+            } catch (e: SecurityException) {
+                Log.status("MediaStoreSaver", "saveJpegBytes write failed for $uri", e)
+                false
+            }
         if (!ok) {
             try {
                 resolver.delete(uri, null, null)
@@ -181,20 +195,21 @@ object MediaStoreSaver {
         bitmap: Bitmap,
         quality: Int = 95,
     ): Uri? {
-        val ok = try {
-            resolver.openOutputStream(dest)?.use { os ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, os)
-            } ?: false
-        } catch (e: java.io.FileNotFoundException) {
-            Log.status("MediaStoreSaver", "saveBitmapToUri failed for $dest", e)
-            false
-        } catch (e: java.io.IOException) {
-            Log.status("MediaStoreSaver", "saveBitmapToUri failed for $dest", e)
-            false
-        } catch (e: SecurityException) {
-            Log.status("MediaStoreSaver", "saveBitmapToUri failed for $dest", e)
-            false
-        }
+        val ok =
+            try {
+                resolver.openOutputStream(dest)?.use { os ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, os)
+                } ?: false
+            } catch (e: java.io.FileNotFoundException) {
+                Log.status("MediaStoreSaver", "saveBitmapToUri failed for $dest", e)
+                false
+            } catch (e: java.io.IOException) {
+                Log.status("MediaStoreSaver", "saveBitmapToUri failed for $dest", e)
+                false
+            } catch (e: SecurityException) {
+                Log.status("MediaStoreSaver", "saveBitmapToUri failed for $dest", e)
+                false
+            }
         return if (ok) dest else null
     }
 
@@ -204,61 +219,75 @@ object MediaStoreSaver {
         dest: Uri,
         bytes: ByteArray,
     ): Uri? {
-        val ok = try {
-            resolver.openOutputStream(dest)?.use { os ->
-                os.write(bytes)
-                true
-            } ?: false
-        } catch (e: java.io.FileNotFoundException) {
-            Log.status("MediaStoreSaver", "saveJpegBytesToUri failed for $dest", e)
-            false
-        } catch (e: java.io.IOException) {
-            Log.status("MediaStoreSaver", "saveJpegBytesToUri failed for $dest", e)
-            false
-        } catch (e: SecurityException) {
-            Log.status("MediaStoreSaver", "saveJpegBytesToUri failed for $dest", e)
-            false
-        }
+        val ok =
+            try {
+                resolver.openOutputStream(dest)?.use { os ->
+                    os.write(bytes)
+                    true
+                } ?: false
+            } catch (e: java.io.FileNotFoundException) {
+                Log.status("MediaStoreSaver", "saveJpegBytesToUri failed for $dest", e)
+                false
+            } catch (e: java.io.IOException) {
+                Log.status("MediaStoreSaver", "saveJpegBytesToUri failed for $dest", e)
+                false
+            } catch (e: SecurityException) {
+                Log.status("MediaStoreSaver", "saveJpegBytesToUri failed for $dest", e)
+                false
+            }
         return if (ok) dest else null
     }
 
-    /** Copy a staged [file] into a caller-supplied [dest] (e.g. SAF video doc). */
-    fun saveVideoFileToUri(resolver: ContentResolver, dest: Uri, file: File): Uri? {
-        val ok = try {
-            resolver.openOutputStream(dest)?.use { os ->
-                file.inputStream().use { input -> input.copyTo(os) }
-                true
-            } ?: false
-        } catch (e: java.io.FileNotFoundException) {
-            Log.status("MediaStoreSaver", "saveVideoFileToUri failed for $dest", e)
-            false
-        } catch (e: java.io.IOException) {
-            Log.status("MediaStoreSaver", "saveVideoFileToUri failed for $dest", e)
-            false
-        } catch (e: SecurityException) {
-            Log.status("MediaStoreSaver", "saveVideoFileToUri failed for $dest", e)
-            false
-        }
+    /** Copy a staged [file] into a caller-supplied [dest] (e.g. EXTRA_OUTPUT or SAF video doc). */
+    fun saveVideoFileToUri(
+        resolver: ContentResolver,
+        dest: Uri,
+        file: File,
+    ): Uri? {
+        val ok =
+            try {
+                val stream =
+                    runCatching { resolver.openOutputStream(dest, "wt") }.getOrNull()
+                        ?: resolver.openOutputStream(dest)
+                stream?.use { os ->
+                    file.inputStream().use { input -> input.copyTo(os) }
+                    true
+                } ?: false
+            } catch (e: java.io.FileNotFoundException) {
+                Log.status("MediaStoreSaver", "saveVideoFileToUri failed for $dest", e)
+                false
+            } catch (e: java.io.IOException) {
+                Log.status("MediaStoreSaver", "saveVideoFileToUri failed for $dest", e)
+                false
+            } catch (e: SecurityException) {
+                Log.status("MediaStoreSaver", "saveVideoFileToUri failed for $dest", e)
+                false
+            }
         return if (ok) dest else null
     }
 
-    fun saveVideoFile(resolver: ContentResolver, values: ContentValues, file: File): Uri? {
+    fun saveVideoFile(
+        resolver: ContentResolver,
+        values: ContentValues,
+        file: File,
+    ): Uri? {
         val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return null
-        val ok = try {
-            resolver.openOutputStream(uri)?.use { os ->
-                file.inputStream().use { input -> input.copyTo(os) }
-                true
-            } ?: false
-        } catch (e: java.io.FileNotFoundException) {
-            Log.status("MediaStoreSaver", "saveVideoFile write failed for $uri", e)
-            false
-        } catch (e: java.io.IOException) {
-            Log.status("MediaStoreSaver", "saveVideoFile write failed for $uri", e)
-            false
-        } catch (e: SecurityException) {
-            Log.status("MediaStoreSaver", "saveVideoFile write failed for $uri", e)
-            false
-        }
+        val ok =
+            try {
+                resolver.openOutputStream(uri)?.use { os ->
+                    file.inputStream().use { input -> input.copyTo(os) }
+                    true
+                } ?: false
+            } catch (e: java.io.FileNotFoundException) {
+                Log.status("MediaStoreSaver", "saveVideoFile write failed for $uri", e)
+                false
+            } catch (e: java.io.IOException) {
+                Log.status("MediaStoreSaver", "saveVideoFile write failed for $uri", e)
+                false
+            } catch (e: SecurityException) {
+                Log.status("MediaStoreSaver", "saveVideoFile write failed for $uri", e)
+                false
+            }
         if (!ok) {
             try {
                 resolver.delete(uri, null, null)

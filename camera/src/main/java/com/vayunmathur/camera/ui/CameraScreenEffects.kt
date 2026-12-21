@@ -1,7 +1,5 @@
 package com.vayunmathur.camera.ui
 
-import android.content.Context
-import com.vayunmathur.library.log.Log
 import android.view.OrientationEventListener
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -14,32 +12,31 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.vayunmathur.camera.data.updateLocation
 import com.vayunmathur.camera.platform.BokehAnalyzer
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.CameraViewModel
 import com.vayunmathur.camera.platform.PhotoAnalyzer
 import com.vayunmathur.camera.platform.addMotionFrame
 import com.vayunmathur.camera.platform.applyExposureCompensation
+import com.vayunmathur.camera.platform.applyImageCaptureFlashMode
+import com.vayunmathur.camera.platform.camera2.toBitmapFromPlanes
 import com.vayunmathur.camera.platform.clearBindFailuresOnResume
 import com.vayunmathur.camera.platform.clearCamera2Fallback
 import com.vayunmathur.camera.platform.clearCamera2NightFallback
-import com.vayunmathur.camera.platform.applyImageCaptureFlashMode
 import com.vayunmathur.camera.platform.enableTorch
 import com.vayunmathur.camera.platform.onLuminance
+import com.vayunmathur.camera.platform.onSceneMotionSample
 import com.vayunmathur.camera.platform.onSessionBound
-import com.vayunmathur.camera.platform.registerLevelSensor
 import com.vayunmathur.camera.platform.refreshNightExtensionUsable
-import com.vayunmathur.camera.platform.runSessionBindWithRetry
+import com.vayunmathur.camera.platform.registerLevelSensor
+import com.vayunmathur.camera.platform.setAnalysisSink
 import com.vayunmathur.camera.platform.setCaptureDisplayRotationDegrees
 import com.vayunmathur.camera.platform.setQrResult
-import com.vayunmathur.camera.platform.setAnalysisSink
-import com.vayunmathur.camera.platform.onSceneMotionSample
-import com.vayunmathur.camera.platform.camera2.toBitmapFromPlanes
 import com.vayunmathur.camera.platform.teardownSession
 import com.vayunmathur.camera.platform.unregisterLevelSensor
-import com.vayunmathur.camera.data.updateLocation
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
 
 /**
  * All side-effects owned by [CameraScreen]: orientation tracking, one-shot VM sync,
@@ -84,21 +81,21 @@ internal fun CameraScreenEffects(
     // portrait-locked, so this listener is the only live source of how the
     // user holds the phone (the window display rotation is always 0).
     DisposableEffect(Unit) {
-        val listener = object : OrientationEventListener(context) {
-            override fun onOrientationChanged(orientation: Int) {
-                // Unknown angle keeps the last rotation (helper returns
-                // null); a boundary-straddling angle keeps the committed
-                // quadrant until the device is well inside the next one.
-                val iconRotation = stableDeviceRotationForOrientation(
-                    orientation, state.deviceRotation,
-                ) ?: return
-                state.deviceRotation = iconRotation
-                viewModel.setCaptureDisplayRotationDegrees(
-                    com.vayunmathur.camera.domain.CaptureRotation
-                        .displayRotationDegrees(iconRotation)
-                )
+        val listener =
+            object : OrientationEventListener(context) {
+                override fun onOrientationChanged(orientation: Int) {
+                    // Unknown angle keeps the last rotation (helper returns
+                    // null); a boundary-straddling angle keeps the committed
+                    // quadrant until the device is well inside the next one.
+                    val rotation =
+                        stableDeviceRotationForOrientation(
+                            orientation,
+                            state.deviceRotation,
+                        ) ?: return
+                    state.deviceRotation = rotation
+                    viewModel.setCaptureDisplayRotationDegrees(rotation)
+                }
             }
-        }
         listener.enable()
         onDispose { listener.disable() }
     }
@@ -163,52 +160,42 @@ internal fun CameraScreenEffects(
             }
             state.isVideoType -> {
                 state.maskBitmap = null
-                val motion = com.vayunmathur.camera.platform.VideoMotionAnalyzer { sample ->
-                    viewModel.onSceneMotionSample(sample)
-                }
+                val motion =
+                    com.vayunmathur.camera.platform.VideoMotionAnalyzer { sample ->
+                        viewModel.onSceneMotionSample(sample)
+                    }
                 viewModel.setAnalysisSink { frame -> motion.onYPlane(frame.yPlane) }
             }
             state.isPhotoType -> {
                 state.maskBitmap = null
-                // QR/barcode scanning lives inside PHOTO (stock-camera
-                // style; also the pre-Camera2-removal CameraX behaviour):
-                // the QrBarcodeScanner core decodes off the same Camera2
-                // analysis stream, throttled on the analysis executor —
-                // never the capture thread, never blocking the shutter.
-                // A hit lands in the shared qrResult flow, so the
-                // non-modal open/copy chip and the FIDO/eSIM/Wi-Fi action
-                // cards render exactly as before, dismissible, above the
-                // shutter row. PhotoAnalyzer keeps luma (night detection)
-                // and Motion-Photo copies; its own QR decode is off here
-                // so each frame is binarized once.
-                val scanner = com.vayunmathur.camera.platform.QrBarcodeScanner(
-                    scanIntervalMs = {
-                        if (viewModel.wearPreviewActive.value) {
-                            com.vayunmathur.camera.platform.QR_SCAN_INTERVAL_WEAR_PREVIEW_MS
-                        } else {
-                            com.vayunmathur.camera.platform.QR_SCAN_INTERVAL_MS
-                        }
-                    },
-                ) { text, _ ->
-                    viewModel.setQrResult(text)
-                }
-                val analyzer = PhotoAnalyzer(
-                    onLuminance = { viewModel.onLuminance(it) },
-                    onQrDetected = { viewModel.setQrResult(it) },
-                    // Motion-Photo ring buffer only in plain PHOTO mode, gated
-                    // on Motion Photo actually being enabled so we never convert
-                    // full analysis bitmaps only to immediately recycle them.
-                    onMotionFrame = if (cameraMode == CameraMode.PHOTO) {
-                        { bmp, ts, rot -> viewModel.addMotionFrame(bmp, ts, rot) }
-                    } else null,
-                    decodeQr = false,
-                    isMotionPhotoEnabled = { viewModel.motionPhotoDuration.value.isEnabled },
-                )
+                // Ambient 2D barcode scanning runs throttled on the analysis executor in PHOTO.
+                val scanner =
+                    com.vayunmathur.camera.platform.QrBarcodeScanner(
+                        scanIntervalMs = {
+                            if (viewModel.wearPreviewActive.value) {
+                                com.vayunmathur.camera.platform.QR_SCAN_INTERVAL_WEAR_PREVIEW_MS
+                            } else {
+                                com.vayunmathur.camera.platform.QR_SCAN_INTERVAL_MS
+                            }
+                        },
+                    ) { text, _ ->
+                        viewModel.setQrResult(text)
+                    }
+                val analyzer =
+                    PhotoAnalyzer(
+                        onLuminance = { viewModel.onLuminance(it) },
+                        onQrDetected = { viewModel.setQrResult(it) },
+                        onMotionFrame =
+                            if (cameraMode == CameraMode.PHOTO) {
+                                { bmp, ts, rot -> viewModel.addMotionFrame(bmp, ts, rot) }
+                            } else {
+                                null
+                            },
+                        decodeQr = false,
+                        isMotionPhotoEnabled = { viewModel.motionPhotoDuration.value.isEnabled },
+                    )
                 viewModel.setAnalysisSink { frame ->
                     analyzer.onAnalysisFrame(frame)
-                    // Scanner only in plain PHOTO: PORTRAIT/PANORAMA keep
-                    // their capture-first framing (and PANORAMA installs
-                    // its own sink above), matching the old ambient scope.
                     if (cameraMode == CameraMode.PHOTO) {
                         scanner.onAnalysisFrame(frame)
                     }
@@ -222,49 +209,46 @@ internal fun CameraScreenEffects(
         }
     }
 
-    // Owns the PORTRAIT bokeh segmenter so it is closed (and its mask recycled) on mode change.
-    // Keyed on photoSessionActive (re-attach after a rebind) and lensFacing (front/back changes
-    // the frame orientation/mirroring the analyzer must apply).
-    // Runs on dedicated bokeh executor so main thread stays free for preview rendering.
-    // Final capture ImageCapture is still max-res – only analysis is capped.
-    // Mask callback comes from bokeh thread; post recycle+set to main to avoid racing with
-    // the RenderEffect reading the previous Bitmap on the UI thread.
+    // Owns the PORTRAIT bokeh segmenter lifecycle; mask swaps post to main to avoid RenderEffect races.
     val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     DisposableEffect(cameraMode, state.photoSessionActive, lensFacing, selectedLens) {
-        val analyzer = if (cameraMode == CameraMode.PORTRAIT) {
-            BokehAnalyzer(
-                context,
-                isFrontFacing = lensFacing == android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT
-            ) { mask ->
-                Log.dev("BokehDebug", "mask arrived ${mask.width}x${mask.height} recycled=${mask.isRecycled}")
-                if (mask.isRecycled) return@BokehAnalyzer
-                mainHandler.post {
-                    // If mask was recycled while message queued, drop it
-                    if (mask.isRecycled) {
-                        Log.dev("BokehDebug", "mask recycled before post ran")
-                        return@post
+        val analyzer =
+            if (cameraMode == CameraMode.PORTRAIT) {
+                BokehAnalyzer(
+                    context,
+                    isFrontFacing = lensFacing == android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT,
+                ) { mask ->
+                    Log.dev("BokehDebug", "mask arrived ${mask.width}x${mask.height} recycled=${mask.isRecycled}")
+                    if (mask.isRecycled) return@BokehAnalyzer
+                    mainHandler.post {
+                        // If mask was recycled while message queued, drop it
+                        if (mask.isRecycled) {
+                            Log.dev("BokehDebug", "mask recycled before post ran")
+                            return@post
+                        }
+                        val prev = state.maskBitmap
+                        if (prev != null && prev !== mask && !prev.isRecycled) {
+                            try {
+                                prev.recycle()
+                            } catch (e: IllegalStateException) {
+                                Log.dev("BokehDebug", "Failed to recycle previous mask bitmap", e)
+                            }
+                        }
+                        state.maskBitmap = mask
+                        Log.dev("BokehDebug", "mask stored ${mask.width}x${mask.height}")
                     }
-                    val prev = state.maskBitmap
-                    if (prev != null && prev !== mask && !prev.isRecycled) {
-                        try {
-                            prev.recycle()
-                        } catch (e: IllegalStateException) {
-                            Log.dev("BokehDebug", "Failed to recycle previous mask bitmap", e)
+                }.also { bokeh ->
+                    // Converted bitmaps off the Camera2 analysis stream,
+                    // rotated by the frame's metadata (BokehAnalyzer.onFrame).
+                    viewModel.setAnalysisSink { frame ->
+                        frame.toBitmapFromPlanes()?.let { bmp ->
+                            bokeh.onFrame(bmp, frame.rotationDegrees)
                         }
                     }
-                    state.maskBitmap = mask
-                    Log.dev("BokehDebug", "mask stored ${mask.width}x${mask.height}")
                 }
-            }.also { bokeh ->
-                // Converted bitmaps off the Camera2 analysis stream,
-                // rotated by the frame's metadata (BokehAnalyzer.onFrame).
-                viewModel.setAnalysisSink { frame ->
-                    frame.toBitmapFromPlanes()?.let { bmp ->
-                        bokeh.onFrame(bmp, frame.rotationDegrees)
-                    }
-                }
+            } else {
+                null
             }
-        } else null
         onDispose {
             // Only detach what this effect attached. It also keys on lensFacing, which the
             // analyzer-selection effect above does not, so an unconditional clear stripped
@@ -295,7 +279,11 @@ internal fun CameraScreenEffects(
         if (!state.levelEnabled) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.registerLevelSensor()
-            try { awaitCancellation() } finally { viewModel.unregisterLevelSensor() }
+            try {
+                awaitCancellation()
+            } finally {
+                viewModel.unregisterLevelSensor()
+            }
         }
     }
     // Each STARTED entry re-arms bind failures so a latched failure never sticks across resume.
@@ -310,20 +298,38 @@ internal fun CameraScreenEffects(
     val zslCompatible by viewModel.zslCompatible.collectAsState()
     val zslKey = if (sessionKind == SessionKind.PHOTO) zslCompatible else null
     val bindSettings by viewModel.bindTimeSettings.collectAsState()
-    LaunchedEffect(cameraMode, lensFacing, selectedLens, sessionKind, useNightPreview, useCamera2Preview, useCamera2NightPreview, useCamera2SloMoPreview, zslKey, bindSettings, state.sessionBindRetry, lifecycleOwner) {
+    LaunchedEffect(
+        cameraMode,
+        lensFacing,
+        selectedLens,
+        sessionKind,
+        useNightPreview,
+        useCamera2Preview,
+        useCamera2NightPreview,
+        useCamera2SloMoPreview,
+        zslKey,
+        bindSettings,
+        state.sessionBindRetry,
+        lifecycleOwner,
+    ) {
         if (useCamera2Preview || useCamera2NightPreview || useCamera2SloMoPreview) {
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.sessionBindFailedMutable.value = false
                 viewModel.clearCamera2Fallback()
                 viewModel.teardownSession()
                 viewModel.photoSessionActiveMutable.value =
-                    sessionKind == SessionKind.PHOTO || sessionKind == SessionKind.PORTRAIT ||
+                    sessionKind == SessionKind.PHOTO ||
+                    sessionKind == SessionKind.PORTRAIT ||
                     sessionKind == SessionKind.PANORAMA
                 viewModel.onSessionBound()
                 viewModel.videoSessionActiveMutable.value = sessionKind == SessionKind.VIDEO
                 viewModel.highSpeedActiveMutable.value = sessionKind == SessionKind.HIGH_SPEED
                 viewModel.nightPreviewActiveMutable.value = useCamera2NightPreview
-                try { awaitCancellation() } finally { viewModel.teardownSession() }
+                try {
+                    awaitCancellation()
+                } finally {
+                    viewModel.teardownSession()
+                }
             }
             Log.dev("NightPreview", "CameraScreen repeatOnLifecycle block EXIT – lifecycle dropped below STARTED")
             return@LaunchedEffect

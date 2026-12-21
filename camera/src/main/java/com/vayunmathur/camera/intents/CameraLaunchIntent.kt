@@ -22,6 +22,7 @@ sealed interface CameraLaunchRequest {
     /** Caller requested a video capture (`ACTION_VIDEO_CAPTURE`). */
     data class VideoCapture(
         val outputUri: Uri?,
+        val durationLimitSec: Int? = null,
     ) : CameraLaunchRequest
 
     /** Caller supplied a disallowed or unsafe `EXTRA_OUTPUT` URI. */
@@ -60,10 +61,12 @@ object CameraLaunchIntent {
         if (auth.isEmpty()) {
             return "missing output URI authority"
         }
-        val matchesOwnAuthority = ownPackageName.isNotBlank() && (
-            auth.equals(ownPackageName, ignoreCase = true) ||
-                auth.startsWith("$ownPackageName.", ignoreCase = true)
-            )
+        val matchesOwnAuthority =
+            ownPackageName.isNotBlank() &&
+                (
+                    auth.equals(ownPackageName, ignoreCase = true) ||
+                        auth.startsWith("$ownPackageName.", ignoreCase = true)
+                )
         if (matchesOwnAuthority) {
             return "output URI targets camera's own authority"
         }
@@ -89,7 +92,13 @@ object CameraLaunchIntent {
                     action = action,
                     intent = intent,
                     ownPackageName = ownPackageName,
-                    onValid = CameraLaunchRequest::VideoCapture,
+                    onValid = { uri ->
+                        val limit =
+                            intent
+                                .getIntExtra(MediaStore.EXTRA_DURATION_LIMIT, 0)
+                                .takeIf { it > 0 }
+                        CameraLaunchRequest.VideoCapture(uri, limit)
+                    },
                 )
             MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE -> CameraLaunchRequest.SecureCamera
             else -> CameraLaunchRequest.Normal

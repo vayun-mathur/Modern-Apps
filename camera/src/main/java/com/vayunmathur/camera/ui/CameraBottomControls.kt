@@ -5,20 +5,20 @@ import android.content.ClipData
 import android.content.Intent
 import android.graphics.Bitmap
 import android.provider.MediaStore
-import com.vayunmathur.library.log.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.camera.R
 import com.vayunmathur.camera.Route
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.CameraViewModel
-import com.vayunmathur.camera.platform.flipCamera
-import com.vayunmathur.camera.platform.switchCameraMode
 import com.vayunmathur.camera.platform.captureVideoSnapshot
+import com.vayunmathur.camera.platform.flipCamera
 import com.vayunmathur.camera.platform.startBurst
 import com.vayunmathur.camera.platform.stopBurst
+import com.vayunmathur.camera.platform.switchCameraMode
 import com.vayunmathur.camera.platform.togglePauseRecording
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.camera.R
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
@@ -47,35 +47,38 @@ internal fun CameraBottomControls(
     // wrap the whole launch so a missing image never crashes the app.
     val onGallery: () -> Unit = {
         runCatching {
-            val uri = state.lastCaptureUri?.takeIf {
-                runCatching { context.contentResolver.getType(it) }.getOrNull() != null
-            }
-            val baseIntent = if (uri != null) {
-                Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, context.contentResolver.getType(uri) ?: "image/*")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    clipData = ClipData.newRawUri(null, uri)
+            val uri =
+                state.lastCaptureUri?.takeIf {
+                    runCatching { context.contentResolver.getType(it) }.getOrNull() != null
                 }
-            } else {
-                Intent(Intent.ACTION_MAIN).apply {
-                    addCategory(Intent.CATEGORY_APP_GALLERY)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-            }
-            try {
-                if (!ExternalIntents.launch(context, baseIntent)) {
-                    throw ActivityNotFoundException("System gallery not found")
-                }
-            } catch (_: ActivityNotFoundException) {
-                val fallback = if (uri != null) {
+            val baseIntent =
+                if (uri != null) {
                     Intent(Intent.ACTION_VIEW).apply {
                         setDataAndType(uri, context.contentResolver.getType(uri) ?: "image/*")
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         clipData = ClipData.newRawUri(null, uri)
                     }
                 } else {
-                    Intent(Intent.ACTION_VIEW, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+                    Intent(Intent.ACTION_MAIN).apply {
+                        addCategory(Intent.CATEGORY_APP_GALLERY)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
                 }
+            try {
+                if (!ExternalIntents.launch(context, baseIntent)) {
+                    throw ActivityNotFoundException("System gallery not found")
+                }
+            } catch (_: ActivityNotFoundException) {
+                val fallback =
+                    if (uri != null) {
+                        Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, context.contentResolver.getType(uri) ?: "image/*")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            clipData = ClipData.newRawUri(null, uri)
+                        }
+                    } else {
+                        Intent(Intent.ACTION_VIEW, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+                    }
                 ExternalIntents.launch(context, Intent.createChooser(fallback, null))
             }
         }.onFailure { Log.status("CameraScreen", "Could not open image viewer", it) }
@@ -85,8 +88,11 @@ internal fun CameraBottomControls(
     val messenger = rememberMessenger()
     val switchBlockedNote = stringResource(R.string.switch_blocked_while_recording)
     val onModeSelected: (CameraMode) -> Unit = { mode ->
-        if ((state.isRecording || state.camera2Recording) && mode != cameraMode) messenger.show(switchBlockedNote)
-        else viewModel.switchCameraMode(mode)
+        if ((state.isRecording || state.camera2Recording) && mode != cameraMode) {
+            messenger.show(switchBlockedNote)
+        } else {
+            viewModel.switchCameraMode(mode)
+        }
     }
     val onPickerChanged: (Boolean) -> Unit = { photo ->
         if (photo) {
@@ -106,7 +112,12 @@ internal fun CameraBottomControls(
                 isCapturing = state.isCapturing,
                 recordingPaused = state.recordingPaused,
                 videoSnapshotSupported = state.videoSnapshotSupported,
-                galleryBitmap = if (secureMode) null else state.galleryBitmap,
+                galleryBitmap =
+                    if (secureMode || videoCaptureForResult || onCaptureResult != null) {
+                        null
+                    } else {
+                        state.galleryBitmap
+                    },
                 onCaptureResult = onCaptureResult,
                 onBurstStart = { viewModel.startBurst() },
                 onBurstStop = { viewModel.stopBurst() },
@@ -118,7 +129,7 @@ internal fun CameraBottomControls(
                 iconRotation = animatedRotation,
                 flipEnabled = !state.isBackCameraOnly,
                 pauseSupported = !state.camera2Recording && !state.isSloMo,
-                galleryEnabled = !secureMode,
+                galleryEnabled = !secureMode && !videoCaptureForResult && onCaptureResult == null,
             )
         },
         modes = {
@@ -134,6 +145,7 @@ internal fun CameraBottomControls(
                 photoPickerEnabled = !videoCaptureForResult,
                 videoPickerEnabled = onCaptureResult == null,
                 settingsEnabled = !secureMode,
+                videoCaptureForResult = videoCaptureForResult,
             )
         },
         sideBySide = captureControlsSideBySide(state.deviceRotation),

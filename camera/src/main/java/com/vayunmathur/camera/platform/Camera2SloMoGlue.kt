@@ -2,44 +2,31 @@ package com.vayunmathur.camera.platform
 
 import android.hardware.camera2.CameraManager
 import android.media.MediaFormat
-import com.vayunmathur.camera.domain.LensFacing
-import com.vayunmathur.camera.platform.camera2.CharacteristicsFacade
-import com.vayunmathur.camera.platform.camera2.HighSpeedPlanner
-import com.vayunmathur.camera.platform.camera2.HighSpeedSelection
-import com.vayunmathur.camera.platform.camera2.SloMoEngine
-import com.vayunmathur.camera.platform.camera2.SloMoEngineInput
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.camera.data.MediaStoreSaver
 import com.vayunmathur.camera.data.saveVideoStaged
 import com.vayunmathur.camera.data.setLastCaptureUri
+import com.vayunmathur.camera.domain.LensFacing
+import com.vayunmathur.camera.platform.camera2.CharacteristicsFacade
+import com.vayunmathur.camera.platform.camera2.HighSpeedPlanner
+import com.vayunmathur.camera.platform.camera2.HighSpeedSelection
 import com.vayunmathur.camera.platform.camera2.RecordingSessionOwnership
+import com.vayunmathur.camera.platform.camera2.SloMoEngine
+import com.vayunmathur.camera.platform.camera2.SloMoEngineInput
 import com.vayunmathur.camera.platform.camera2.SloMoEnginePolicy
 import com.vayunmathur.camera.platform.camera2.SloMoRecordingReadiness
 import com.vayunmathur.camera.platform.camera2.SloMoSaveAction
 import com.vayunmathur.camera.platform.camera2.SloMoSavePathPolicy
 import com.vayunmathur.library.log.Log
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
-/**
- * Camera2 migration Phase 5: slo-mo glue between the gated Camera2
- * high-speed session and the existing CameraX slo-mo path.
- *
- * The decision is evaluated only when a gate is on — with both gates off
- * this file costs one boolean check and SLOW_MO runs exactly as before.
- * With the gates on (the default), the lens snapshot, planner
- * selection and AVC encoder probe are assembled and [SloMoEnginePolicy]
- * decides; the reason is logged either way. Today the policy always keeps
- * recording on CameraX because `recordingEngineReady` is false: pieces
- * 2/4/7 are now in place (shared core, preview bridge, save-path glue),
- * but the output has not been device-verified (piece 6). Flipping the
- * gate therefore changes logging, never the recording path, until that
- * verification lands.
- */
+// Camera2 high-speed slo-mo glue: encoder probe, recording core config,
+// save-path routing, and output stretch verification.
 
-/** Encoder mime the Phase-1 engine would record slo-mo with. */
+/** Encoder MIME type used for Camera2 slo-mo recordings. */
 private const val SLOMO_ENCODER_MIME = MediaFormat.MIMETYPE_VIDEO_AVC
 
 /**
@@ -64,13 +51,12 @@ internal fun HighSpeedSelection.toCustomRecordingConfig(): CustomRecordingConfig
  * high-speed session — not a regular engine session — drives it.
  * The caller prepares its encoder surface before opening the session.
  */
-internal fun buildCamera2SloMoRecordingCore(
-    selection: HighSpeedSelection,
-): Camera2RecordingCore = Camera2RecordingCore(
-    config = selection.toCustomRecordingConfig(),
-    initialBitrateBps = { SLOMO_RECORDING_BITRATE_BPS },
-    ownership = RecordingSessionOwnership.EXTERNALLY_OWNED,
-)
+internal fun buildCamera2SloMoRecordingCore(selection: HighSpeedSelection): Camera2RecordingCore =
+    Camera2RecordingCore(
+        config = selection.toCustomRecordingConfig(),
+        initialBitrateBps = { SLOMO_RECORDING_BITRATE_BPS },
+        ownership = RecordingSessionOwnership.EXTERNALLY_OWNED,
+    )
 
 private const val SLOMO_RECORDING_BITRATE_BPS = 20_000_000
 
@@ -81,14 +67,15 @@ internal fun CameraViewModel.camera2SloMoDecision(
 ): SloMoEngine {
     val snapshot = facade.snapshot
     val selection = HighSpeedPlanner.select(snapshot)
-    val input = SloMoEngineInput(
-        mode = cameraModeMutable.value,
-        lensFacing = snapshot.lensFacing,
-        hasConstrainedHighSpeed = snapshot.supportsConstrainedHighSpeedVideo,
-        hasSelection = selection != null,
-        encoderSupportsCaptureRate = encoderSupportsCaptureRate,
-        recordingEngineReady = SloMoRecordingReadiness.recordingEngineReady,
-    )
+    val input =
+        SloMoEngineInput(
+            mode = cameraModeMutable.value,
+            lensFacing = snapshot.lensFacing,
+            hasConstrainedHighSpeed = snapshot.supportsConstrainedHighSpeedVideo,
+            hasSelection = selection != null,
+            encoderSupportsCaptureRate = encoderSupportsCaptureRate,
+            recordingEngineReady = SloMoRecordingReadiness.recordingEngineReady,
+        )
     val reason = SloMoEnginePolicy.exclusionReason(input)
     Log.debug(
         "SloMo",
@@ -119,13 +106,14 @@ internal fun encoderSupportsSloMoCaptureRate(selection: HighSpeedSelection): Boo
  */
 internal fun CameraViewModel.evaluateCamera2SloMoDecision() {
     try {
-        val facing = selectedLensMutable.value
-            ?.takeIf { it.facing == LensFacing.BACK }
-            ?.facing
-            ?: availableLensesMutable.value
-                .firstOrNull { it.facing == LensFacing.BACK }
+        val facing =
+            selectedLensMutable.value
+                ?.takeIf { it.facing == LensFacing.BACK }
                 ?.facing
-            ?: return
+                ?: availableLensesMutable.value
+                    .firstOrNull { it.facing == LensFacing.BACK }
+                    ?.facing
+                ?: return
         val manager = app.getSystemService(CameraManager::class.java) ?: return
         // Only a CameraManager.cameraIdList id (mapped by facing) may be
         // handed to getCameraCharacteristics; the lens's CameraX-derived
@@ -135,9 +123,10 @@ internal fun CameraViewModel.evaluateCamera2SloMoDecision() {
         val selection = HighSpeedPlanner.select(facade.snapshot)
         camera2SloMoDecision(
             facade,
-            encoderSupportsCaptureRate = selection?.let {
-                encoderSupportsSloMoCaptureRate(it)
-            } ?: false,
+            encoderSupportsCaptureRate =
+                selection?.let {
+                    encoderSupportsSloMoCaptureRate(it)
+                } ?: false,
         )
     } catch (e: IllegalStateException) {
         Log.status("SloMo", "Camera2 slo-mo decision failed; staying on CameraX", e)
@@ -161,18 +150,20 @@ internal fun CameraViewModel.handleCamera2SloMoFinalized(
     outputReadable: Boolean,
     cameraId: String,
 ): SloMoSaveAction {
-    val alreadyLatched = camera2SloMoFallbackBindKeyMutable.value ==
-        com.vayunmathur.camera.platform.camera2.Camera2FallbackLatch
-            .bindKey(cameraId, cameraModeMutable.value)
+    val alreadyLatched =
+        camera2SloMoFallbackBindKeyMutable.value ==
+            com.vayunmathur.camera.platform.camera2.Camera2FallbackLatch
+                .bindKey(cameraId, cameraModeMutable.value)
     val action = SloMoSavePathPolicy.actionFor(outcomeError, outputReadable, alreadyLatched)
     viewModelScope.launch {
         when (action) {
-            SloMoSaveAction.SAVE_STAGED -> withContext(Dispatchers.IO) {
-                if (stagedFile.exists()) {
-                    saveVideoStaged(displayName, stagedFile)?.let { setLastCaptureUri(it) }
-                    stagedFile.delete()
+            SloMoSaveAction.SAVE_STAGED ->
+                withContext(Dispatchers.IO) {
+                    if (stagedFile.exists()) {
+                        saveVideoStaged(displayName, stagedFile)?.let { setLastCaptureUri(it) }
+                        stagedFile.delete()
+                    }
                 }
-            }
             SloMoSaveAction.DISCARD_AND_ERROR -> {
                 withContext(Dispatchers.IO) { stagedFile.delete() }
                 // One-shot latch (no CameraX to rebind to): surface a
@@ -180,14 +171,15 @@ internal fun CameraViewModel.handleCamera2SloMoFinalized(
                 // gets a fresh Camera2 attempt.
                 if (onCamera2SloMoFailed(cameraId)) {
                     com.vayunmathur.library.util.AppMessages.show(
-                        app.getString(com.vayunmathur.camera.R.string.camera_recording_failed)
+                        app.getString(com.vayunmathur.camera.R.string.camera_recording_failed),
                     )
                     clearCamera2SloMoFallback()
                 }
             }
-            SloMoSaveAction.DISCARD_LATCHED -> withContext(Dispatchers.IO) {
-                stagedFile.delete()
-            }
+            SloMoSaveAction.DISCARD_LATCHED ->
+                withContext(Dispatchers.IO) {
+                    stagedFile.delete()
+                }
         }
     }
     return action
@@ -210,40 +202,42 @@ internal fun CameraViewModel.startCamera2SloMoRecording() {
     if (control == null) {
         Log.error("SloMo", "Camera2 slo-mo control unavailable; recording not started")
         com.vayunmathur.library.util.AppMessages.show(
-            app.getString(com.vayunmathur.camera.R.string.camera_recording_failed)
+            app.getString(com.vayunmathur.camera.R.string.camera_recording_failed),
         )
         return
     }
     // Encoder probe for the planned operating point.
     try {
         val manager = app.getSystemService(CameraManager::class.java)
-        val lensId = manager?.let {
-            CharacteristicsFacade.resolveCamera2Id(it, LensFacing.BACK)
-        }
-        val facade = if (manager != null && lensId != null) {
-            CharacteristicsFacade.tryFromCameraManager(manager, lensId)
-        } else {
-            null
-        }
+        val lensId =
+            manager?.let {
+                CharacteristicsFacade.resolveCamera2Id(it, LensFacing.BACK)
+            }
+        val facade =
+            if (manager != null && lensId != null) {
+                CharacteristicsFacade.tryFromCameraManager(manager, lensId)
+            } else {
+                null
+            }
         val selection = facade?.let { HighSpeedPlanner.select(it.snapshot) }
         // Rotation for this recording, from the probed lens + the
         // physical display rotation at the record press.
         facade?.snapshot?.let { snapshot ->
             control.setOrientationDegrees(
-                captureRotationDegrees(snapshot.sensorOrientationDegrees, snapshot.lensFacing)
+                captureRotationDegrees(snapshot.sensorOrientationDegrees, snapshot.lensFacing),
             )
         }
         if (selection == null || !encoderSupportsSloMoCaptureRate(selection)) {
             Log.error("SloMo", "No encoder supports the slo-mo capture rate; recording not started")
             com.vayunmathur.library.util.AppMessages.show(
-                app.getString(com.vayunmathur.camera.R.string.camera_recording_failed)
+                app.getString(com.vayunmathur.camera.R.string.camera_recording_failed),
             )
             return
         }
     } catch (e: Exception) {
         Log.error("SloMo", "Camera2 slo-mo probe failed; recording not started", e)
         com.vayunmathur.library.util.AppMessages.show(
-            app.getString(com.vayunmathur.camera.R.string.camera_recording_failed)
+            app.getString(com.vayunmathur.camera.R.string.camera_recording_failed),
         )
         return
     }
@@ -271,4 +265,50 @@ internal fun CameraViewModel.startCamera2SloMoRecording() {
 /** Stops the in-flight Camera2 slo-mo recording; finalize arrives via the start callback. */
 internal fun CameraViewModel.stopCamera2SloMoRecording() {
     camera2RecordingState.sloMoControl?.stop()
+}
+
+/** Walks muxed video samples in [file] and verifies slow-motion playback stretch. */
+internal fun verifySloMoOutputStretched(
+    file: File,
+    selection: HighSpeedSelection,
+    wallMs: Long,
+): Boolean {
+    val extractor = android.media.MediaExtractor()
+    return try {
+        extractor.setDataSource(file.absolutePath)
+        var videoTrack = -1
+        for (i in 0 until extractor.trackCount) {
+            val mime = extractor.getTrackFormat(i).getString(MediaFormat.KEY_MIME) ?: continue
+            if (mime.startsWith("video/")) {
+                videoTrack = i
+                break
+            }
+        }
+        if (videoTrack < 0) return false
+        extractor.selectTrack(videoTrack)
+        var frames = 0
+        var firstPtsUs = -1L
+        var lastPtsUs = -1L
+        while (true) {
+            val pts = extractor.sampleTime
+            if (pts < 0) break
+            if (firstPtsUs < 0) firstPtsUs = pts
+            lastPtsUs = pts
+            frames++
+            if (!extractor.advance()) break
+        }
+        com.vayunmathur.camera.platform.camera2.SloMoStretchMath.isStretched(
+            frameCount = frames,
+            firstPtsUs = firstPtsUs,
+            lastPtsUs = lastPtsUs,
+            playbackFps = selection.playbackFps,
+            captureFps = selection.captureFps,
+            wallDurationMs = wallMs,
+        )
+    } catch (e: Exception) {
+        Log.error("SloMo", "slo-mo read-back failed", e)
+        false
+    } finally {
+        extractor.release()
+    }
 }

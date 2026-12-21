@@ -1,53 +1,52 @@
 package com.vayunmathur.camera
 
 import android.Manifest
+import android.content.ClipData
 import android.content.Intent
-import android.os.Bundle
 import android.graphics.Bitmap
 import android.net.Uri
-import android.provider.MediaStore
+import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.vayunmathur.camera.intents.CameraLaunchIntent
 import com.vayunmathur.camera.intents.CameraLaunchRequest
+import com.vayunmathur.camera.platform.CameraViewModel
+import com.vayunmathur.camera.platform.FormFactor
+import com.vayunmathur.camera.platform.WearCameraSync
+import com.vayunmathur.camera.platform.triggerShutter
 import com.vayunmathur.camera.ui.CameraScreen
 import com.vayunmathur.camera.ui.SettingsPage
 import com.vayunmathur.camera.ui.WearMainActivity
-import com.vayunmathur.camera.platform.CameraViewModel
-import com.vayunmathur.camera.platform.FormFactor
-import com.vayunmathur.camera.platform.triggerShutter
 import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.PermissionRequirement
 import com.vayunmathur.library.util.AppMessages
-import com.vayunmathur.library.util.OpenSettingsIfRequested
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.NavKey
+import com.vayunmathur.library.util.OpenSettingsIfRequested
 import com.vayunmathur.library.util.rememberNavBackStack
-import kotlinx.serialization.Serializable
 
 /**
  * Sole launcher entry of the single merged Camera APK, hosting the camera
- * and settings screens on a phone. On a watch (the
- * `android.hardware.type.watch` system feature, see [FormFactor]) it hands
- * off to [WearMainActivity] and finishes before any phone state (the
- * [CameraViewModel], the phone side of the wear sync, the permission gate)
- * is touched; the watch experience is a remote viewfinder and never opens
- * a local camera.
+ * and settings screens on a phone. On a watch (`FEATURE_WATCH`, see
+ * [FormFactor]) it hands off to [WearMainActivity] and finishes before any
+ * phone state is touched.
  */
 class MainActivity : MaActivity() {
     private val viewModel: CameraViewModel by viewModels()
-    private var captureForResult: Boolean = false
-    private var videoCaptureForResult: Boolean = false
-    private var secureMode: Boolean = false
-    private var launchRejected: Boolean = false
+    private var captureForResult: Boolean by mutableStateOf(false)
+    private var videoCaptureForResult: Boolean by mutableStateOf(false)
+    private var secureMode: Boolean by mutableStateOf(false)
+    private var launchRejected: Boolean by mutableStateOf(false)
 
     /** True on a watch, where this activity only forwards to [WearMainActivity]. */
     private var routedToWear = false
@@ -71,51 +70,16 @@ class MainActivity : MaActivity() {
     }
 
     override fun applyEdgeToEdge() {
-        // Force a black three-button navigation bar even in light mode (the
-        // camera UI is always dark), instead of the default light/transparent
-        // scrim a bare enableEdgeToEdge() gives in light mode.
         enableEdgeToEdge(
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK)
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
         )
     }
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        // Validate exported launch intents through intents/CameraLaunchIntent before
-        // touching capture state or EXTRA_OUTPUT URIs.
-        when (val launch = CameraLaunchIntent.parse(intent, packageName)) {
-            is CameraLaunchRequest.InvalidOutputUri -> {
-                launchRejected = true
-                setResult(RESULT_CANCELED)
-                AppMessages.show(getString(R.string.a11y_invalid_capture_output))
-                finish()
-                return
-            }
-            is CameraLaunchRequest.ImageCapture -> {
-                captureForResult = true
-                setResult(RESULT_CANCELED)
-                viewModel.enableCaptureForResult(launch.outputUri)
-            }
-            is CameraLaunchRequest.VideoCapture -> {
-                videoCaptureForResult = true
-                setResult(RESULT_CANCELED)
-                viewModel.enableVideoCaptureForResult(launch.outputUri) { savedUri ->
-                    runOnUiThread { finishWithVideoCaptureResult(savedUri) }
-                }
-            }
-            CameraLaunchRequest.SecureCamera -> {
-                secureMode = true
-            }
-            CameraLaunchRequest.Normal -> Unit
-        }
-        // Wear OS companion (live viewfinder + remote controls over the
-        // Watch conduit client): lifecycle-bound to foreground visibility —
-        // backgrounding or locking the phone drops phoneOpen so the watch
-        // returns to "Open in phone".
-        val wearSync = com.vayunmathur.camera.platform.WearCameraSync.get(this)
+        if (!applyLaunchIntent(intent)) return
+        val wearSync = WearCameraSync.get(this)
         wearSync.viewModel = viewModel
-        // The viewfinder is the first frame; the watch companion link is
-        // not. Start it once the first frame is drawn, unless stopped first.
         wearSyncStartPending = true
         deferAfterFirstFrame {
             wearSyncStartPending = false
@@ -125,12 +89,67 @@ class MainActivity : MaActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (routedToWear) return
+        setIntent(intent)
+        applyLaunchIntent(intent)
+    }
+
+    /**
+     * Parses and applies a cold or warm launch [launchIntent] through
+     * [CameraLaunchIntent]. Returns false when the launch was rejected and
+     * this activity is finishing.
+     */
+    private fun applyLaunchIntent(launchIntent: Intent?): Boolean {
+        captureForResult = false
+        videoCaptureForResult = false
+        secureMode = false
+        launchRejected = false
+        return when (val launch = CameraLaunchIntent.parse(launchIntent, packageName)) {
+            is CameraLaunchRequest.InvalidOutputUri -> {
+                launchRejected = true
+                viewModel.resetLaunchCaptureState()
+                setResult(RESULT_CANCELED)
+                AppMessages.show(getString(R.string.a11y_invalid_capture_output))
+                finish()
+                false
+            }
+            is CameraLaunchRequest.ImageCapture -> {
+                captureForResult = true
+                setResult(RESULT_CANCELED)
+                viewModel.enableCaptureForResult(launch.outputUri)
+                true
+            }
+            is CameraLaunchRequest.VideoCapture -> {
+                videoCaptureForResult = true
+                setResult(RESULT_CANCELED)
+                viewModel.enableVideoCaptureForResult(
+                    outputUri = launch.outputUri,
+                    durationLimitSec = launch.durationLimitSec,
+                ) { savedUri ->
+                    runOnUiThread { finishWithVideoCaptureResult(savedUri) }
+                }
+                true
+            }
+            CameraLaunchRequest.SecureCamera -> {
+                secureMode = true
+                viewModel.resetLaunchCaptureState()
+                true
+            }
+            CameraLaunchRequest.Normal -> {
+                viewModel.resetLaunchCaptureState()
+                true
+            }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         if (routedToWear) return
         wearForegroundActive = true
         if (!wearSyncStartPending) {
-            val wearSync = com.vayunmathur.camera.platform.WearCameraSync.get(this)
+            val wearSync = WearCameraSync.get(this)
             wearSync.viewModel = viewModel
             wearSync.start()
             wearSync.onActivityStarted(wearForegroundToken)
@@ -140,8 +159,7 @@ class MainActivity : MaActivity() {
     override fun onStop() {
         wearForegroundActive = false
         if (!routedToWear) {
-            com.vayunmathur.camera.platform.WearCameraSync.get(this)
-                .onActivityStopped(wearForegroundToken)
+            WearCameraSync.get(this).onActivityStopped(wearForegroundToken)
         }
         super.onStop()
     }
@@ -151,7 +169,7 @@ class MainActivity : MaActivity() {
         wearSyncStartPending = false
         if (!routedToWear) {
             viewModel.onVideoCaptureResult = null
-            val wearSync = com.vayunmathur.camera.platform.WearCameraSync.get(this)
+            val wearSync = WearCameraSync.get(this)
             wearSync.onActivityStopped(wearForegroundToken)
             wearSync.clearViewModel(viewModel)
         }
@@ -160,32 +178,25 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        // On a watch this activity is finishing towards WearMainActivity;
-        // compose nothing (and touch no phone state) in the meantime.
         if (routedToWear || launchRejected) return
         AppPermissionsGate(
-            spec = AppPermissionsSpec(
-                title = getString(R.string.grant_camera_permission),
-                requirements = listOf(
-                    PermissionRequirement.Runtime(
-                        arrayOf(
-                            Manifest.permission.CAMERA,
-                            Manifest.permission.RECORD_AUDIO
-                        )
-                    )
-                )
-            )
+            spec =
+                AppPermissionsSpec(
+                    title = getString(R.string.grant_camera_permission),
+                    requirements =
+                        listOf(
+                            PermissionRequirement.Runtime(
+                                arrayOf(
+                                    Manifest.permission.CAMERA,
+                                    Manifest.permission.RECORD_AUDIO,
+                                ),
+                            ),
+                        ),
+                ),
         ) {
             val backStack = rememberNavBackStack<Route>(Route.Camera)
-            // Land on settings when opened from the system App Info page.
             backStack.OpenSettingsIfRequested(Route.Settings)
             MainNavigation(backStack) {
-                // Camera is the list pane and Settings its detail pane: on
-                // medium+ widths the settings form sits beside the live
-                // viewfinder (changes are visible as they are made) instead
-                // of taking over the screen, while phones keep the current
-                // single-pane push. The viewfinder itself stays full-bleed
-                // inside its pane — it is immersive, never split internally.
                 entry<Route.Camera>(metadata = ListPage() + FullscreenPage()) {
                     CameraScreen(
                         backStack,
@@ -212,36 +223,43 @@ class MainActivity : MaActivity() {
         finish()
     }
 
+    /**
+     * Returns the VIDEO_CAPTURE result to the caller with read permission on
+     * [savedUri] (whether written into the caller's `EXTRA_OUTPUT` URI or a
+     * newly inserted MediaStore video URI).
+     */
     private fun finishWithVideoCaptureResult(savedUri: Uri?) {
         if (savedUri == null || isDestroyed || isFinishing) return
-        val data = Intent().setData(savedUri)
+        val data =
+            Intent().apply {
+                setData(savedUri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                clipData = ClipData.newRawUri(null, savedUri)
+            }
         setResult(RESULT_OK, data)
         finish()
     }
 
-    // Volume keys act as a hardware shutter: routed to the same capture action as the on-screen
-    // button (the CameraScreen collects shutterEvents and picks the right action for the mode).
-    // Desktop keyboards cannot send volume keys, so Esc/space-preview also triggers the shutter
-    // without disturbing phones (phones rarely carry a hardware keyboard; onKeyDown still wins).
-    // Gated on the camera route being foreground so keys pressed in Settings don't take a
-    // photo behind your back (and volume keeps adjusting volume there).
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        return if (isShutterKey(keyCode) && viewModel.foregroundRoute == "camera") {
+    override fun onKeyDown(
+        keyCode: Int,
+        event: KeyEvent?,
+    ): Boolean =
+        if (isShutterKey(keyCode) && viewModel.foregroundRoute == "camera") {
             viewModel.triggerShutter()
             true
         } else {
             super.onKeyDown(keyCode, event)
         }
-    }
 
-    // Consume the matching key-up so the system volume UI doesn't appear (camera route only).
-    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
-        return if (isVolumeKey(keyCode) && viewModel.foregroundRoute == "camera") {
+    override fun onKeyUp(
+        keyCode: Int,
+        event: KeyEvent?,
+    ): Boolean =
+        if (isVolumeKey(keyCode) && viewModel.foregroundRoute == "camera") {
             true
         } else {
             super.onKeyUp(keyCode, event)
         }
-    }
 
     private fun isVolumeKey(keyCode: Int): Boolean =
         keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN

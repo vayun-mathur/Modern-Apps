@@ -3,11 +3,11 @@ package com.vayunmathur.camera.platform
 import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.camera2.CameraCaptureSession
-import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
-import android.media.MediaCodec
+import android.hardware.camera2.params.OutputConfiguration
+import android.hardware.camera2.params.SessionConfiguration
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.os.Handler
@@ -19,6 +19,7 @@ import com.vayunmathur.camera.platform.camera2.RecordingSessionOwnership
 import com.vayunmathur.camera.platform.camera2.toRect
 import com.vayunmathur.library.log.Log
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Configuration for one custom-path recording. AVC/HEVC/AV1 video + Opus audio only. */
 data class CustomRecordingConfig(
@@ -108,7 +109,11 @@ class Camera2VideoRecordingEngine(
     private val onMotionSample: (com.vayunmathur.camera.domain.FrameDiffSample) -> Unit,
     private val onError: (Exception) -> Unit,
     private val displayRotationDegrees: () -> Int = { 0 },
-    private val wearPreviewTapProvider: () -> ((com.vayunmathur.camera.platform.camera2.AnalysisFrame) -> Unit)? = { null },
+    private val wearPreviewTapProvider: () -> (
+        (
+            com.vayunmathur.camera.platform.camera2.AnalysisFrame,
+        ) -> Unit
+    )? = { null },
 ) : VideoRecordingEngine {
     private var cameraThread: HandlerThread? = null
     private var cameraHandler: Handler? = null
@@ -120,14 +125,17 @@ class Camera2VideoRecordingEngine(
     private var previousGridWidth = 0
     private var lastAnalysisAtMs = 0L
 
-    override fun start(request: VideoRecordingRequest, onFinalized: (VideoRecordingOutcome) -> Unit) {
+    override fun start(
+        request: VideoRecordingRequest,
+        onFinalized: (VideoRecordingOutcome) -> Unit,
+    ) {
         val cameraId = request.cameraId
         if (cameraId == null) {
             onFinalized(
                 VideoRecordingOutcome(
                     request.outputFile,
-                    IllegalArgumentException("Camera2 engine requires a cameraId")
-                )
+                    IllegalArgumentException("Camera2 engine requires a cameraId"),
+                ),
             )
             return
         }
@@ -136,16 +144,19 @@ class Camera2VideoRecordingEngine(
     }
 
     /** Shared codec/muxer/drain core (piece 2); this engine owns the session, the core does not. */
-    private val core = Camera2RecordingCore(
-        config,
-        initialBitrateBps = { controller.currentBitrateBps },
-        ownership = RecordingSessionOwnership.ENGINE_OWNED,
-        audioInputDevices = {
-            com.vayunmathur.camera.platform.camera2.AudioInputDevices.enumerateInfos(context)
-        },
-    )
+    private val core =
+        Camera2RecordingCore(
+            config,
+            initialBitrateBps = { controller.currentBitrateBps },
+            ownership = RecordingSessionOwnership.ENGINE_OWNED,
+            audioInputDevices = {
+                com.vayunmathur.camera.platform.camera2.AudioInputDevices
+                    .enumerateInfos(context)
+            },
+        )
 
-    @Volatile private var running = false
+    private val runningFlag = AtomicBoolean(false)
+
     @Volatile private var stopped = false
     private var adaptationThread: Thread? = null
     private var outputFile: File? = null
@@ -162,29 +173,31 @@ class Camera2VideoRecordingEngine(
 
     /** Opens the camera + encoders and starts recording into [outputFile]. */
     @SuppressLint("MissingPermission")
-    fun start(outputFile: File, cameraId: String, previewSurface: Surface?) {
-        check(!running) { "Camera2VideoRecordingEngine already running" }
+    fun start(
+        outputFile: File,
+        cameraId: String,
+        previewSurface: Surface?,
+    ) {
+        check(runningFlag.compareAndSet(false, true)) { "Camera2VideoRecordingEngine already running" }
         this.outputFile = outputFile
         stopped = false
         try {
             core.setupMuxerAndAudio(outputFile)
-            running = true
             openCamera(cameraId, previewSurface)
             core.startDrain()
             core.startAudio()
             startAdaptationThread()
         } catch (e: Exception) {
-            running = false
+            runningFlag.set(false)
             stopped = true
             releaseAll()
             throw e
         }
     }
 
-    /** Stops capture, drains the encoders, and finishes the muxed file. */
+    /** Stops capture, drains the encoders, and finishes the muxed file. Idempotent. */
     override fun stop() {
-        if (!running) return
-        running = false
+        if (!runningFlag.compareAndSet(true, false)) return
         stopped = true
         try {
             captureSession?.stopRepeating()
@@ -214,9 +227,9 @@ class Camera2VideoRecordingEngine(
                         VideoRecordingOutcome(
                             file,
                             IllegalStateException(
-                                "Custom-path output failed read-back validation: $validation"
-                            )
-                        )
+                                "Custom-path output failed read-back validation: $validation",
+                            ),
+                        ),
                     )
                 }
             }
@@ -237,13 +250,17 @@ class Camera2VideoRecordingEngine(
     fun preparedEncoderSurface(): Surface? = core.preparedEncoderSurface()
 
     @SuppressLint("MissingPermission")
-    private fun openCamera(cameraId: String, previewSurface: Surface?) {
+    private fun openCamera(
+        cameraId: String,
+        previewSurface: Surface?,
+    ) {
         val thread = HandlerThread("Camera2RecorderCamera").apply { start() }
         cameraThread = thread
         cameraHandler = Handler(thread.looper)
         val manager = context.getSystemService(CameraManager::class.java)
-        val encoderSurface = core.preparedEncoderSurface() ?: prepareEncoderSurface()
-            ?: throw IllegalStateException("encoder input surface unavailable")
+        val encoderSurface =
+            core.preparedEncoderSurface() ?: prepareEncoderSurface()
+                ?: throw IllegalStateException("encoder input surface unavailable")
         core.startVideoCodec()
         // Preview surface: the caller's — the recording viewfinder's own
         // TextureView surface, published by the UI before the engine
@@ -255,9 +272,13 @@ class Camera2VideoRecordingEngine(
         val effectivePreview = previewSurface
         // Analysis surface: same motion signal as the CameraX path, from an
         // ImageReader feeding the shared estimator through onMotionSample.
-        val reader = android.media.ImageReader.newInstance(
-            ANALYSIS_WIDTH, ANALYSIS_HEIGHT, android.graphics.ImageFormat.YUV_420_888, ANALYSIS_MAX_IMAGES
-        )
+        val reader =
+            android.media.ImageReader.newInstance(
+                ANALYSIS_WIDTH,
+                ANALYSIS_HEIGHT,
+                android.graphics.ImageFormat.YUV_420_888,
+                ANALYSIS_MAX_IMAGES,
+            )
         analysisReader = reader
         reader.setOnImageAvailableListener({ r ->
             val nowMs = android.os.SystemClock.elapsedRealtime()
@@ -267,19 +288,25 @@ class Camera2VideoRecordingEngine(
                 runCatching { r.acquireLatestImage()?.close() }
                 return@setOnImageAvailableListener
             }
-            val image = try {
-                r.acquireLatestImage()
-            } catch (_: IllegalStateException) {
-                null
-            } ?: return@setOnImageAvailableListener
+            val image =
+                try {
+                    r.acquireLatestImage()
+                } catch (_: IllegalStateException) {
+                    null
+                } ?: return@setOnImageAvailableListener
             try {
                 if (needMotion) {
                     lastAnalysisAtMs = nowMs
                     val plane = image.planes.firstOrNull()
                     if (plane != null) {
-                        val sampled = sampleYPlaneGrid(
-                            plane.buffer, plane.rowStride, plane.pixelStride, image.width, image.height
-                        )
+                        val sampled =
+                            sampleYPlaneGrid(
+                                plane.buffer,
+                                plane.rowStride,
+                                plane.pixelStride,
+                                image.width,
+                                image.height,
+                            )
                         if (sampled != null) {
                             val (grid, gridWidth) = sampled
                             val previous = previousGrid
@@ -295,117 +322,127 @@ class Camera2VideoRecordingEngine(
                 }
                 if (wearTap != null && image.planes.size >= 3) {
                     val snap = lensSnapshot
-                    val rotation = if (snap != null) {
-                        com.vayunmathur.camera.domain.AnalysisRotation.rotationDegrees(
-                            snap.sensorOrientationDegrees,
-                            displayRotationDegrees(),
-                            snap.lensFacing,
-                        )
-                    } else {
-                        config.orientationDegrees
-                    }
+                    val rotation =
+                        if (snap != null) {
+                            com.vayunmathur.camera.domain.AnalysisRotation.rotationDegrees(
+                                snap.sensorOrientationDegrees,
+                                displayRotationDegrees(),
+                                snap.lensFacing,
+                            )
+                        } else {
+                            config.orientationDegrees
+                        }
                     forwardRecordingImageToWear(image, rotation, wearTap)
                 }
             } finally {
                 image.close()
             }
         }, cameraHandler)
-        manager.openCamera(cameraId, object : CameraDevice.StateCallback() {
-            override fun onOpened(device: CameraDevice) {
-                if (stopped) {
-                    runCatching { device.close() }
-                    return
-                }
-                cameraDevice = device
-                try {
-                    // Configure-time and repeating targets come from the
-                    // same pure composition: encoder + preview (when the
-                    // viewfinder supplied its surface) + analysis, for
-                    // the whole recording — the preview target is never
-                    // dropped or swapped at record start.
-                    val surfacesByRole = buildMap {
-                        put(
-                            com.vayunmathur.camera.platform.camera2.RecordingTargetRole.ENCODER,
-                            encoderSurface,
-                        )
-                        if (effectivePreview != null) {
-                            put(
-                                com.vayunmathur.camera.platform.camera2.RecordingTargetRole.PREVIEW,
-                                effectivePreview,
-                            )
-                        }
-                        put(
-                            com.vayunmathur.camera.platform.camera2.RecordingTargetRole.ANALYSIS,
-                            reader.surface,
-                        )
+        manager.openCamera(
+            cameraId,
+            object : CameraDevice.StateCallback() {
+                override fun onOpened(device: CameraDevice) {
+                    if (stopped) {
+                        runCatching { device.close() }
+                        return
                     }
-                    val configureSurfaces =
-                        com.vayunmathur.camera.platform.camera2.RecordingSessionTargets
-                            .configureTargets(
-                                hasPreviewSurface = effectivePreview != null,
-                                hasAnalysisSurface = true,
-                            ).map { surfacesByRole.getValue(it) }
-                    // Lens snapshot for zoom resolution: same facade the
-                    // preview/start path reads, so the recording request
-                    // clamps/falls back exactly as the viewfinder did.
-                    lensSnapshot = com.vayunmathur.camera.platform.camera2.CharacteristicsFacade
-                        .tryFromCameraManager(manager, cameraId)?.snapshot
-                    device.createCaptureSession(configureSurfaces, object : CameraCaptureSession.StateCallback() {
-                        override fun onConfigured(session: CameraCaptureSession) {
-                            if (stopped) {
-                                runCatching { session.close() }
-                                return
+                    cameraDevice = device
+                    try {
+                        // Configure-time and repeating targets come from the
+                        // same pure composition: encoder + preview (when the
+                        // viewfinder supplied its surface) + analysis, for
+                        // the whole recording — the preview target is never
+                        // dropped or swapped at record start.
+                        val surfacesByRole =
+                            buildMap {
+                                put(
+                                    com.vayunmathur.camera.platform.camera2.RecordingTargetRole.ENCODER,
+                                    encoderSurface,
+                                )
+                                if (effectivePreview != null) {
+                                    put(
+                                        com.vayunmathur.camera.platform.camera2.RecordingTargetRole.PREVIEW,
+                                        effectivePreview,
+                                    )
+                                }
+                                put(
+                                    com.vayunmathur.camera.platform.camera2.RecordingTargetRole.ANALYSIS,
+                                    reader.surface,
+                                )
                             }
-                            captureSession = session
-                            recordingDevice = device
-                            repeatingSurfaces =
-                                com.vayunmathur.camera.platform.camera2.RecordingSessionTargets
-                                    .repeatingTargets(
-                                        hasPreviewSurface = effectivePreview != null,
-                                        hasAnalysisSurface = true,
-                                    ).map { surfacesByRole.getValue(it) }
-                            core.markSessionStreaming()
-                            try {
-                                issueRecordingRequest()
-                            } catch (e: IllegalStateException) {
-                                // Device closed under us (a competing
-                                // session took the camera): surface as an
-                                // engine error, never an uncaught crash.
-                                onError(e)
-                            }
-                        }
+                        val configureSurfaces =
+                            com.vayunmathur.camera.platform.camera2.RecordingSessionTargets
+                                .configureTargets(
+                                    hasPreviewSurface = effectivePreview != null,
+                                    hasAnalysisSurface = true,
+                                ).map { surfacesByRole.getValue(it) }
+                        lensSnapshot =
+                            com.vayunmathur.camera.platform.camera2.CharacteristicsFacade
+                                .tryFromCameraManager(manager, cameraId)
+                                ?.snapshot
+                        val sessionCallback =
+                            object : CameraCaptureSession.StateCallback() {
+                                override fun onConfigured(session: CameraCaptureSession) {
+                                    if (stopped) {
+                                        runCatching { session.close() }
+                                        return
+                                    }
+                                    captureSession = session
+                                    recordingDevice = device
+                                    repeatingSurfaces =
+                                        com.vayunmathur.camera.platform.camera2.RecordingSessionTargets
+                                            .repeatingTargets(
+                                                hasPreviewSurface = effectivePreview != null,
+                                                hasAnalysisSurface = true,
+                                            ).map { surfacesByRole.getValue(it) }
+                                    core.markSessionStreaming()
+                                    try {
+                                        issueRecordingRequest()
+                                    } catch (e: IllegalStateException) {
+                                        onError(e)
+                                    }
+                                }
 
-                        override fun onConfigureFailed(session: CameraCaptureSession) {
-                            onError(IllegalStateException("Custom recorder capture session failed to configure"))
-                        }
-                    }, cameraHandler)
-                } catch (e: IllegalStateException) {
-                    onError(e)
-                } catch (e: IllegalArgumentException) {
-                    onError(e)
+                                override fun onConfigureFailed(session: CameraCaptureSession) {
+                                    onError(
+                                        IllegalStateException("Custom recorder capture session failed to configure"),
+                                    )
+                                }
+                            }
+                        val handler = cameraHandler
+                        val sessionConfig =
+                            SessionConfiguration(
+                                SessionConfiguration.SESSION_REGULAR,
+                                configureSurfaces.map { OutputConfiguration(it) },
+                                { command -> handler?.post(command) },
+                                sessionCallback,
+                            )
+                        device.createCaptureSession(sessionConfig)
+                    } catch (e: IllegalStateException) {
+                        onError(e)
+                    } catch (e: IllegalArgumentException) {
+                        onError(e)
+                    }
                 }
-            }
 
-            override fun onDisconnected(device: CameraDevice) {
-                device.close()
-                cameraDevice = null
-                // A disconnect is an engine failure like onError: without
-                // surfacing it the ViewModel stayed in "recording" with
-                // a dead device and a frozen recording preview forever.
-                onError(IllegalStateException("Custom recorder camera disconnected"))
-            }
+                override fun onDisconnected(device: CameraDevice) {
+                    device.close()
+                    cameraDevice = null
+                    onError(IllegalStateException("Custom recorder camera disconnected"))
+                }
 
-            override fun onError(device: CameraDevice, error: Int) {
-                device.close()
-                cameraDevice = null
-                onError(IllegalStateException("Custom recorder camera error $error"))
-            }
-        }, cameraHandler)
-        // Facing check kept explicit: callers pick the id, but a front camera
-        // would need mirroring this path does not do.
-        val facing = manager.getCameraCharacteristics(cameraId)
-            .get(CameraCharacteristics.LENS_FACING)
-        Log.debug("Camera2Recorder", "opening camera $cameraId facing=$facing")
+                override fun onError(
+                    device: CameraDevice,
+                    error: Int,
+                ) {
+                    device.close()
+                    cameraDevice = null
+                    onError(IllegalStateException("Custom recorder camera error $error"))
+                }
+            },
+            cameraHandler,
+        )
+        Log.debug("Camera2Recorder", "opening camera $cameraId")
     }
 
     /**
@@ -417,8 +454,9 @@ class Camera2VideoRecordingEngine(
      * only the ViewModel flow and the encoder kept the record-press framing.
      */
     fun setZoomRatio(ratio: Float) {
-        currentZoomRatio = com.vayunmathur.camera.platform.camera2.RecordingZoomPolicy
-            .clampedRatio(ratio, lensSnapshot)
+        currentZoomRatio =
+            com.vayunmathur.camera.platform.camera2.RecordingZoomPolicy
+                .clampedRatio(ratio, lensSnapshot)
         val handler = cameraHandler ?: return
         handler.post {
             try {
@@ -438,53 +476,56 @@ class Camera2VideoRecordingEngine(
         val device = recordingDevice ?: return
         val surfaces = repeatingSurfaces
         if (surfaces.isEmpty()) return
-        val zoomParams = com.vayunmathur.camera.platform.camera2.RecordingZoomPolicy
-            .resolve(currentZoomRatio, lensSnapshot)
-        val request = device.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
-            surfaces.forEach { addTarget(it) }
-            set(
-                CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE,
-                android.util.Range(config.captureFps, config.captureFps)
-            )
-            // Zoom: same resolution as the preview (CONTROL_ZOOM_RATIO
-            // when honoured, centred crop region otherwise). The ratio
-            // key is API 30+ and minSdk is 31, so it is set directly.
-            if (zoomParams.zoomRatio != null) {
-                set(CaptureRequest.CONTROL_ZOOM_RATIO, zoomParams.zoomRatio)
-            } else if (zoomParams.cropRegion != null) {
-                set(CaptureRequest.SCALER_CROP_REGION, zoomParams.cropRegion.toRect())
-            }
-        }.build()
+        val zoomParams =
+            com.vayunmathur.camera.platform.camera2.RecordingZoomPolicy
+                .resolve(currentZoomRatio, lensSnapshot)
+        val request =
+            device
+                .createCaptureRequest(CameraDevice.TEMPLATE_RECORD)
+                .apply {
+                    surfaces.forEach { addTarget(it) }
+                    set(
+                        CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE,
+                        android.util.Range(config.captureFps, config.captureFps),
+                    )
+                    // Zoom: same resolution as the preview (CONTROL_ZOOM_RATIO
+                    // when honoured, centred crop region otherwise). The ratio
+                    // key is API 30+ and minSdk is 31, so it is set directly.
+                    if (zoomParams.zoomRatio != null) {
+                        set(CaptureRequest.CONTROL_ZOOM_RATIO, zoomParams.zoomRatio)
+                    } else if (zoomParams.cropRegion != null) {
+                        set(CaptureRequest.SCALER_CROP_REGION, zoomParams.cropRegion.toRect())
+                    }
+                }.build()
         session.setRepeatingRequest(request, null, cameraHandler)
     }
 
     /** Every 2 s: ask the controller, apply via encoder parameters when it moves. */
     private fun startAdaptationThread() {
-        adaptationThread = Thread({
-            var tickMs = 0L
-            while (running) {
-                try {
-                    Thread.sleep(LiveBitrateController.DEFAULT_EVALUATE_INTERVAL_MS)
-                } catch (_: InterruptedException) {
-                    // stop() interrupts to end the loop: exit quietly,
-                    // never as an uncaught exception.
-                    break
+        adaptationThread =
+            Thread({
+                var tickMs = 0L
+                while (runningFlag.get()) {
+                    try {
+                        Thread.sleep(LiveBitrateController.DEFAULT_EVALUATE_INTERVAL_MS)
+                    } catch (_: InterruptedException) {
+                        break
+                    }
+                    tickMs += LiveBitrateController.DEFAULT_EVALUATE_INTERVAL_MS
+                    val target = controller.evaluate(motionSupplier(), tickMs) ?: continue
+                    try {
+                        core.setVideoBitrate(target)
+                        Log.debug("Camera2Recorder", "live bitrate -> $target")
+                    } catch (e: IllegalStateException) {
+                        Log.error("Camera2Recorder", "setParameters(KEY_BITRATE) failed", e)
+                    }
                 }
-                tickMs += LiveBitrateController.DEFAULT_EVALUATE_INTERVAL_MS
-                val target = controller.evaluate(motionSupplier(), tickMs) ?: continue
-                try {
-                    core.setVideoBitrate(target)
-                    Log.debug("Camera2Recorder", "live bitrate -> $target")
-                } catch (e: IllegalStateException) {
-                    Log.error("Camera2Recorder", "setParameters(KEY_BITRATE) failed", e)
-                }
-            }
-        }, "Camera2RecorderAdapt").apply { start() }
+            }, "Camera2RecorderAdapt").apply { start() }
     }
 
     private fun releaseAll() {
         stopped = true
-        running = false
+        runningFlag.set(false)
         adaptationThread?.interrupt()
         if (adaptationThread != null && adaptationThread !== Thread.currentThread()) {
             try {

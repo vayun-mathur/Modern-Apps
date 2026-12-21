@@ -1,16 +1,14 @@
 package com.vayunmathur.camera.platform
 
-import com.vayunmathur.library.log.Log
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import com.vayunmathur.camera.data.MediaStoreSaver
-import com.vayunmathur.camera.data.saveProcessedStill
-import com.vayunmathur.camera.data.saveStillBytes
 import com.vayunmathur.camera.data.saveVideoStaged
 import com.vayunmathur.camera.data.scanSafDoc
 import com.vayunmathur.camera.data.setLastCaptureUri
 import com.vayunmathur.camera.data.updateLocation
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @android.annotation.SuppressLint("MissingPermission")
 fun CameraViewModel.toggleHighSpeedRecording() {
@@ -37,15 +35,16 @@ fun CameraViewModel.toggleHighSpeedRecording() {
     val timer = timerDurationMutable.value
     if (timer.seconds > 0) {
         // Start countdown before recording
-        timerCountdownJob = viewModelScope.launch {
-            for (i in timer.seconds downTo 1) {
-                timerCountdownMutable.value = i
-                delay(COUNTDOWN_TICK_MS)
+        timerCountdownJob =
+            viewModelScope.launch {
+                for (i in timer.seconds downTo 1) {
+                    timerCountdownMutable.value = i
+                    delay(COUNTDOWN_TICK_MS)
+                }
+                timerCountdownMutable.value = 0
+                timerCountdownJob = null
+                startSloMoRecordingRouted()
             }
-            timerCountdownMutable.value = 0
-            timerCountdownJob = null
-            startSloMoRecordingRouted()
-        }
         return
     }
 
@@ -59,7 +58,7 @@ private fun CameraViewModel.startSloMoRecordingRouted() {
     } else {
         Log.error("SloMo", "No Camera2 slo-mo session live; recording not started")
         com.vayunmathur.library.util.AppMessages.show(
-            app.getString(com.vayunmathur.camera.R.string.camera_recording_failed)
+            app.getString(com.vayunmathur.camera.R.string.camera_recording_failed),
         )
     }
 }
@@ -92,15 +91,16 @@ fun CameraViewModel.toggleRecording() {
     val timer = timerDurationMutable.value
     if (timer.seconds > 0) {
         // Start countdown before recording
-        timerCountdownJob = viewModelScope.launch {
-            for (i in timer.seconds downTo 1) {
-                timerCountdownMutable.value = i
-                delay(COUNTDOWN_TICK_MS)
+        timerCountdownJob =
+            viewModelScope.launch {
+                for (i in timer.seconds downTo 1) {
+                    timerCountdownMutable.value = i
+                    delay(COUNTDOWN_TICK_MS)
+                }
+                timerCountdownMutable.value = 0
+                timerCountdownJob = null
+                startRecording()
             }
-            timerCountdownMutable.value = 0
-            timerCountdownJob = null
-            startRecording()
-        }
         return
     }
 
@@ -120,39 +120,56 @@ internal fun CameraViewModel.startRecording() {
     val useHevc = !useAv1 && selectedCodec != VideoCodec.AVC && CodecSupport.isHevcEncoderAvailable
     recordingWithAv1 = useAv1
     recordingWithHevc = useHevc
-    val mime = when {
-        useAv1 -> android.media.MediaFormat.MIMETYPE_VIDEO_AV1
-        useHevc -> android.media.MediaFormat.MIMETYPE_VIDEO_HEVC
-        else -> android.media.MediaFormat.MIMETYPE_VIDEO_AVC
-    }
+    val mime =
+        when {
+            useAv1 -> android.media.MediaFormat.MIMETYPE_VIDEO_AV1
+            useHevc -> android.media.MediaFormat.MIMETYPE_VIDEO_HEVC
+            else -> android.media.MediaFormat.MIMETYPE_VIDEO_AVC
+        }
     // Tier must also be a stream size this lens advertises (PRIVATE is the
     // honest proxy for the encoder surface): a tier the HAL cannot stream
     // fails the capture-session configure, as UHD on a 1080p front lens does.
     val manager0 = app.getSystemService(android.hardware.camera2.CameraManager::class.java)
     val facing0 = selectedLensMutable.value?.facing ?: currentLensFacing()
-    val cameraId0 = manager0?.let {
-        com.vayunmathur.camera.platform.camera2.CharacteristicsFacade.resolveCamera2Id(it, facing0)
-    }
-    val snapshot0 = if (manager0 != null && cameraId0 != null) {
-        com.vayunmathur.camera.platform.camera2.CharacteristicsFacade
-            .tryFromCameraManager(manager0, cameraId0)?.snapshot
-    } else {
-        null
-    }
-    val privateSizes = snapshot0?.streamConfig
-        ?.sizesFor(android.graphics.ImageFormat.PRIVATE).orEmpty()
-    val tier = listOf(
-        com.vayunmathur.camera.domain.VideoQualityTier.UHD,
-        com.vayunmathur.camera.domain.VideoQualityTier.FHD,
-        com.vayunmathur.camera.domain.VideoQualityTier.HD,
-        com.vayunmathur.camera.domain.VideoQualityTier.SD,
-    ).firstOrNull { candidate ->
-        (privateSizes.isEmpty() || privateSizes.any {
-            it.width == candidate.width && it.height == candidate.height
-        }) && CodecSupport.supportsVideoBitrate(
-            mime, candidate.width, candidate.height, 30, candidate.baseBitrateBps
-        )
-    } ?: com.vayunmathur.camera.domain.VideoQualityTier.FHD
+    val cameraId0 =
+        manager0?.let {
+            com.vayunmathur.camera.platform.camera2.CharacteristicsFacade
+                .resolveCamera2Id(it, facing0)
+        }
+    val snapshot0 =
+        if (manager0 != null && cameraId0 != null) {
+            com.vayunmathur.camera.platform.camera2.CharacteristicsFacade
+                .tryFromCameraManager(manager0, cameraId0)
+                ?.snapshot
+        } else {
+            null
+        }
+    val privateSizes =
+        snapshot0
+            ?.streamConfig
+            ?.sizesFor(android.graphics.ImageFormat.PRIVATE)
+            .orEmpty()
+    val tier =
+        listOf(
+            com.vayunmathur.camera.domain.VideoQualityTier.UHD,
+            com.vayunmathur.camera.domain.VideoQualityTier.FHD,
+            com.vayunmathur.camera.domain.VideoQualityTier.HD,
+            com.vayunmathur.camera.domain.VideoQualityTier.SD,
+        ).firstOrNull { candidate ->
+            (
+                privateSizes.isEmpty() ||
+                    privateSizes.any {
+                        it.width == candidate.width && it.height == candidate.height
+                    }
+            ) &&
+                CodecSupport.supportsVideoBitrate(
+                    mime,
+                    candidate.width,
+                    candidate.height,
+                    30,
+                    candidate.baseBitrateBps,
+                )
+        } ?: com.vayunmathur.camera.domain.VideoQualityTier.FHD
     boundVideoQualityTier = tier
 
     val decision = computeAdaptiveBitrateDecision(tier, useAv1 = useAv1, useHevc = useHevc)
@@ -160,14 +177,16 @@ internal fun CameraViewModel.startRecording() {
     if (decision.forcedReduction) {
         // The one user-visible adaptive note, and only for a forced cut:
         // scene-only savings stay silent by design.
-        val noteRes = if (
-            com.vayunmathur.camera.domain.AdaptiveReduction.LOW_STORAGE in decision.reductions
-        ) {
-            com.vayunmathur.camera.R.string.lower_bitrate_low_storage
-        } else {
-            com.vayunmathur.camera.R.string.lower_bitrate_thermal
-        }
-        com.vayunmathur.library.util.AppMessages.show(app.getString(noteRes))
+        val noteRes =
+            if (
+                com.vayunmathur.camera.domain.AdaptiveReduction.LOW_STORAGE in decision.reductions
+            ) {
+                com.vayunmathur.camera.R.string.lower_bitrate_low_storage
+            } else {
+                com.vayunmathur.camera.R.string.lower_bitrate_thermal
+            }
+        com.vayunmathur.library.util.AppMessages
+            .show(app.getString(noteRes))
     }
 
     // Camera2 id for the selected lens (CameraManager ids only, never the
@@ -176,7 +195,7 @@ internal fun CameraViewModel.startRecording() {
     if (cameraId == null) {
         Log.error("Camera2Recorder", "No Camera2 id for facing $facing0; recording not started")
         com.vayunmathur.library.util.AppMessages.show(
-            app.getString(com.vayunmathur.camera.R.string.camera_recording_failed)
+            app.getString(com.vayunmathur.camera.R.string.camera_recording_failed),
         )
         return
     }
@@ -184,39 +203,45 @@ internal fun CameraViewModel.startRecording() {
     val timestamp = MediaStoreSaver.timestamp()
     val displayName = "${recordingPrefix(recordingMode)}_$timestamp"
     val cacheFile = java.io.File(app.cacheDir, "VID_$timestamp.mp4")
-    val audioEnabled = (recordingMode == CameraMode.VIDEO || recordingMode == CameraMode.CINEMATIC) &&
-        !micMutedMutable.value
+    val audioEnabled =
+        (recordingMode == CameraMode.VIDEO || recordingMode == CameraMode.CINEMATIC) &&
+            !micMutedMutable.value
 
-    val config = CustomRecordingConfig(
-        width = tier.width,
-        height = tier.height,
-        fps = 30,
-        videoMime = mime,
-        audioEnabled = audioEnabled,
-        // Physical mic from the bind-time snapshot (held during a take).
-        audioInputDevice = bindTimeSettings.value.audioInputDevice,
-        // Rotation decided at record start from this lens's sensor
-        // orientation + the physical display rotation.
-        orientationDegrees = snapshot0?.let {
-            captureRotationDegrees(it.sensorOrientationDegrees, it.lensFacing)
-        } ?: 0,
-        // Framing decided at record start: the zoom the user framed the
-        // preview with. The engine owns a different session than the
-        // preview (torn down above), so this is the only way the saved
-        // video keeps that framing instead of snapping back to 1x.
-        zoomRatio = effectiveZoomRatioForMode(recordingMode, zoomRatioMutable.value),
-    )
-    val controller = com.vayunmathur.camera.domain.LiveBitrateController(decision)
-    val engine = Camera2VideoRecordingEngine(
-        context = app,
-        config = config,
-        controller = controller,
-        motionSupplier = { sceneMotionEstimator.lastClassification },
-        onMotionSample = { sample -> onSceneMotionSample(sample) },
-        onError = { e -> onVideoEngineError(e) },
-        displayRotationDegrees = { captureDisplayRotationDegrees },
-        wearPreviewTapProvider = { wearPreviewTap },
-    )
+    val config =
+        CustomRecordingConfig(
+            width = tier.width,
+            height = tier.height,
+            fps = 30,
+            videoMime = mime,
+            audioEnabled = audioEnabled,
+            // Physical mic from the bind-time snapshot (held during a take).
+            audioInputDevice = bindTimeSettings.value.audioInputDevice,
+            // Rotation decided at record start from this lens's sensor
+            // orientation + the physical display rotation.
+            orientationDegrees =
+                snapshot0?.let {
+                    captureRotationDegrees(it.sensorOrientationDegrees, it.lensFacing)
+                } ?: 0,
+            // Framing decided at record start: the zoom the user framed the
+            // preview with. The engine owns a different session than the
+            // preview (torn down above), so this is the only way the saved
+            // video keeps that framing instead of snapping back to 1x.
+            zoomRatio = effectiveZoomRatioForMode(recordingMode, zoomRatioMutable.value),
+        )
+    val controller =
+        com.vayunmathur.camera.domain
+            .LiveBitrateController(decision)
+    val engine =
+        Camera2VideoRecordingEngine(
+            context = app,
+            config = config,
+            controller = controller,
+            motionSupplier = { sceneMotionEstimator.lastClassification },
+            onMotionSample = { sample -> onSceneMotionSample(sample) },
+            onError = { e -> onVideoEngineError(e) },
+            displayRotationDegrees = { captureDisplayRotationDegrees },
+            wearPreviewTapProvider = { wearPreviewTap },
+        )
     // Tear down any prior preview/capture state BEFORE populating
     // camera2RecordingState: teardownSession() stops an existing engine
     // if one is present, so running it afterwards immediately cancelled
@@ -239,7 +264,10 @@ internal fun CameraViewModel.startRecording() {
             minOf(tier.width, RECORDING_PREVIEW_MAX_WIDTH),
             minOf(tier.height, RECORDING_PREVIEW_MAX_HEIGHT),
         )
-    camera2RecordingState.startPending = true
+    camera2RecordingState.previewSensorOrientationDegrees =
+        snapshot0?.sensorOrientationDegrees ?: 90
+    camera2RecordingState.previewLensFacing = snapshot0?.lensFacing ?: facing0
+    camera2RecordingState.phase = RecordingPhase.AWAITING_SURFACE
     camera2RecordingState.startLaunched = false
     camera2RecordingMutable.value = true
 }
@@ -275,7 +303,7 @@ internal fun CameraViewModel.registerRecordingPreviewSurface(surface: android.vi
     // before the engine opens the camera device itself.
     viewModelScope.launch {
         delay(RECORDING_SETTLE_MS)
-        if (!camera2RecordingMutable.value || state.engine !== engine) { // stopped during settle
+        if (!camera2RecordingMutable.value || state.engine !== engine) {
             state.startLaunched = false
             return@launch
         }
@@ -284,6 +312,9 @@ internal fun CameraViewModel.registerRecordingPreviewSurface(surface: android.vi
             state.startLaunched = false
             return@launch
         }
+        // Move to STARTING before engine.start() so an async error or stop
+        // during camera open always stops/releases the engine cleanly.
+        state.phase = RecordingPhase.STARTING
         try {
             engine.start(
                 VideoRecordingRequest(
@@ -291,27 +322,23 @@ internal fun CameraViewModel.registerRecordingPreviewSurface(surface: android.vi
                     cameraId = cameraId,
                     previewSurface = liveSurface,
                     audioEnabled = state.pendingAudioEnabled,
-                )
+                ),
             ) { outcome ->
                 onCamera2RecordingFinalized(outcome)
             }
-            state.startPending = false
-            isRecordingMutable.value = true
-            startRecordingTimer()
+            if (state.phase == RecordingPhase.STARTING) {
+                state.phase = RecordingPhase.RECORDING
+                isRecordingMutable.value = true
+                startRecordingTimer()
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.error("Camera2Recorder", "Camera2 recording failed to start", e)
-            state.engine = null
-            state.startPending = false
-            state.startLaunched = false
-            state.previewSurface = null
-            state.previewStreamSize = null
-            state.pendingCameraId = null
-            camera2RecordingMutable.value = false
+            state.clearVideoTake()
             cacheFile.delete()
             com.vayunmathur.library.util.AppMessages.show(
-                app.getString(com.vayunmathur.camera.R.string.camera_recording_failed)
+                app.getString(com.vayunmathur.camera.R.string.camera_recording_failed),
             )
         }
     }
@@ -320,8 +347,7 @@ internal fun CameraViewModel.registerRecordingPreviewSurface(surface: android.vi
 /**
  * Engine error (configure/open/session failure): finalize through the
  * normal stop path so the partial file is validated, discarded on
- * failure, and the recording state/preview are restored — never a
- * stuck "recording" state with no outcome.
+ * failure, and the recording state/preview are restored.
  */
 private fun CameraViewModel.onVideoEngineError(e: Exception) {
     Log.error("Camera2Recorder", "Camera2 recording engine error", e)
@@ -335,24 +361,19 @@ fun CameraViewModel.stopCamera2Recording() {
     stopRecordingTimer()
     isRecordingMutable.value = false
     if (engine == null) {
-        camera2RecordingMutable.value = false
+        camera2RecordingState.clearVideoTake()
         return
     }
-    if (camera2RecordingState.startPending) {
+    if (camera2RecordingState.phase == RecordingPhase.AWAITING_SURFACE) {
         // Record pressed and stopped again before the preview surface
-        // arrived / the settle elapsed: the engine never opened the
-        // camera, so there is nothing to drain or finalize — just
-        // cancel the pending start and restore the preview state.
-        camera2RecordingState.startPending = false
-        camera2RecordingState.engine = null
-        camera2RecordingState.outputFile?.delete()
-        camera2RecordingState.outputFile = null
-        camera2RecordingState.previewSurface = null
-        camera2RecordingState.previewStreamSize = null
-        camera2RecordingState.pendingCameraId = null
-        camera2RecordingMutable.value = false
+        // arrived / the settle elapsed: the engine never opened the camera.
+        val staleFile = camera2RecordingState.outputFile
+        camera2RecordingState.clearVideoTake()
+        staleFile?.delete()
         return
     }
+    if (camera2RecordingState.phase == RecordingPhase.STOPPING) return
+    camera2RecordingState.phase = RecordingPhase.STOPPING
     // engine.stop() joins its drain threads; run it off the main thread.
     // The outcome callback (save/error + preview restore) fires from there.
     viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -366,68 +387,73 @@ private fun CameraViewModel.onCamera2RecordingFinalized(outcome: VideoRecordingO
     val displayName = camera2RecordingState.displayName ?: cacheFile.nameWithoutExtension
     val recordingMode = camera2RecordingState.mode ?: CameraMode.VIDEO
     val timestamp = camera2RecordingState.timestamp ?: ""
-    camera2RecordingState.engine = null
-    camera2RecordingState.outputFile = null
-    camera2RecordingState.previewSurface = null
-    camera2RecordingState.previewStreamSize = null
-    camera2RecordingState.pendingCameraId = null
-    camera2RecordingState.startPending = false
-    camera2RecordingState.startLaunched = false
-    camera2RecordingMutable.value = false
+    camera2RecordingState.clearVideoTake()
     if (outcome.error != null) {
         Log.error("Camera2Recorder", "Recording failed; discarding ${cacheFile.name}", outcome.error)
         cacheFile.delete()
         com.vayunmathur.library.util.AppMessages.show(
-            app.getString(com.vayunmathur.camera.R.string.camera_recording_failed)
+            app.getString(com.vayunmathur.camera.R.string.camera_recording_failed),
         )
         return
     }
     viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
         if (!cacheFile.exists()) return@launch
-        val fileToSave = if (recordingMode == CameraMode.TIMELAPSE) {
-            remuxTimelapse(cacheFile, timestamp)
-        } else {
-            cacheFile
-        }
-        val savedUri = if (videoCaptureForResult) {
-            val callerUri = videoResultOutputUri
-            if (callerUri != null) {
-                MediaStoreSaver.saveVideoFileToUri(app.contentResolver, callerUri, fileToSave)
+        val fileToSave =
+            if (recordingMode == CameraMode.TIMELAPSE) {
+                remuxTimelapse(cacheFile, timestamp)
             } else {
-                saveVideoStaged(displayName, fileToSave)
+                cacheFile
             }
-        } else {
-            saveVideoStaged(displayName, fileToSave)
-        }
-        if (savedUri != null) {
-            if (!videoCaptureForResult) {
-                setLastCaptureUri(savedUri)
+        try {
+            val savedUri =
+                if (videoCaptureForResult) {
+                    val callerUri = videoResultOutputUri
+                    if (callerUri != null) {
+                        MediaStoreSaver.saveVideoFileToUri(app.contentResolver, callerUri, fileToSave)
+                    } else {
+                        // External VIDEO_CAPTURE without EXTRA_OUTPUT: insert into MediaStore
+                        // (not a private SAF tree) so the returned URI is readable by the caller.
+                        MediaStoreSaver.saveVideoFile(
+                            app.contentResolver,
+                            MediaStoreSaver.videoValues(displayName),
+                            fileToSave,
+                        )
+                    }
+                } else {
+                    saveVideoStaged(displayName, fileToSave)
+                }
+            if (savedUri != null) {
+                if (!videoCaptureForResult) {
+                    setLastCaptureUri(savedUri)
+                } else {
+                    onVideoCaptureResult?.invoke(savedUri)
+                }
             } else {
-                onVideoCaptureResult?.invoke(savedUri)
+                Log.error("Camera2Recorder", "Video save returned null for $displayName")
+                com.vayunmathur.library.util.AppMessages.show(
+                    app.getString(com.vayunmathur.camera.R.string.camera_recording_failed),
+                )
             }
-        } else {
-            Log.error("Camera2Recorder", "Video save returned null for $displayName")
-            com.vayunmathur.library.util.AppMessages.show(
-                app.getString(com.vayunmathur.camera.R.string.camera_recording_failed)
-            )
+        } finally {
+            fileToSave.delete()
+            if (fileToSave != cacheFile) cacheFile.delete()
         }
-        fileToSave.delete()
     }
 }
 
 /** Filename prefix per recording mode. */
-private fun recordingPrefix(recordingMode: CameraMode): String {
-    return when (recordingMode) {
+private fun recordingPrefix(recordingMode: CameraMode): String =
+    when (recordingMode) {
         CameraMode.TIMELAPSE -> "TL"
         CameraMode.CINEMATIC -> "CINE"
         else -> "VID"
     }
-}
-
-/** (Removed: the CameraX finalize handler; Camera2 finalize is [onCamera2RecordingFinalized].) */
 
 /** Speeds the timelapse cache file up; falls back to the raw file on remux failure. */
-internal fun remuxTimelapse(cacheFile: java.io.File, timestamp: String): java.io.File {
+internal fun remuxTimelapse(
+    cacheFile: java.io.File,
+    timestamp: String,
+): java.io.File {
     val processed = java.io.File(cacheFile.parent, "TL_$timestamp.mp4")
     return try {
         VideoProcessor.adjustSpeed(cacheFile, processed, TIMELAPSE_SPEED_FACTOR)
@@ -505,19 +531,20 @@ fun CameraViewModel.captureVideoSnapshot() {
     session.capture(
         displayRotationDegrees = captureDisplayRotationSnapshot(),
         mirrored = mirrorCaptures,
-        callback = object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
-            override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {
-                onCamera2StillCaptured(still) { uri ->
-                    isCapturingMutable.value = false
-                    if (uri != null) setLastCaptureUri(uri)
+        callback =
+            object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
+                override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {
+                    onCamera2StillCaptured(still) { uri ->
+                        isCapturingMutable.value = false
+                        if (uri != null) setLastCaptureUri(uri)
+                    }
                 }
-            }
 
-            override fun onStillFailed(message: String) {
-                isCapturingMutable.value = false
-                Log.error("CameraViewModel", "Video snapshot failed: $message")
-            }
-        },
+                override fun onStillFailed(message: String) {
+                    isCapturingMutable.value = false
+                    Log.error("CameraViewModel", "Video snapshot failed: $message")
+                }
+            },
     )
 }
 
@@ -528,13 +555,20 @@ fun CameraViewModel.captureVideoSnapshot() {
  */
 internal fun CameraViewModel.panoLensIntrinsics(): Triple<Float, Float, Float> {
     val eq = selectedLensMutable.value?.focalLengthMm35Eq
-    val (hFov, vFov) = if (eq != null && eq > 0f) {
-        com.vayunmathur.camera.domain.SphereWaypoints.fovFromEq35(eq)
-    } else {
-        com.vayunmathur.camera.domain.SphereWaypoints.DEFAULT_H_FOV_DEG to
-            com.vayunmathur.camera.domain.SphereWaypoints.DEFAULT_V_FOV_DEG
-    }
-    return Triple(hFov, vFov, com.vayunmathur.camera.domain.SphereWaypoints.focalOverWidth(hFov))
+    val (hFov, vFov) =
+        if (eq != null && eq > 0f) {
+            com.vayunmathur.camera.domain.SphereWaypoints
+                .fovFromEq35(eq)
+        } else {
+            com.vayunmathur.camera.domain.SphereWaypoints.DEFAULT_H_FOV_DEG to
+                com.vayunmathur.camera.domain.SphereWaypoints.DEFAULT_V_FOV_DEG
+        }
+    return Triple(
+        hFov,
+        vFov,
+        com.vayunmathur.camera.domain.SphereWaypoints
+            .focalOverWidth(hFov),
+    )
 }
 
 fun CameraViewModel.startPanorama() {
@@ -587,7 +621,7 @@ internal fun CameraViewModel.finishPanoramaSweep() {
             if (result == null) {
                 Log.error("CameraViewModel", "Panorama stitch failed – no output (check registration)")
                 com.vayunmathur.library.util.AppMessages.show(
-                    app.getString(com.vayunmathur.camera.R.string.panorama_stitch_failed)
+                    app.getString(com.vayunmathur.camera.R.string.panorama_stitch_failed),
                 )
             } else {
                 val (jpeg, info) = result
@@ -596,14 +630,15 @@ internal fun CameraViewModel.finishPanoramaSweep() {
                 // still; null when the setting is off (bytes stay untouched).
                 updateLocation()
                 val gpsLocation = if (locationEnabledMutable.value) lastLocation else null
-                val uri = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    panoramaEngine.saveToMediaStore(
-                        jpeg,
-                        info,
-                        saveTargetMutable.value,
-                        gpsLocation,
-                    )
-                }
+                val uri =
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        panoramaEngine.saveToMediaStore(
+                            jpeg,
+                            info,
+                            saveTargetMutable.value,
+                            gpsLocation,
+                        )
+                    }
                 if (uri != null) {
                     Log.status("CameraViewModel", "Panorama saved uri=$uri")
                     scanSafDoc(uri)
@@ -611,7 +646,7 @@ internal fun CameraViewModel.finishPanoramaSweep() {
                 } else {
                     Log.error("CameraViewModel", "Panorama MediaStore save returned null")
                     com.vayunmathur.library.util.AppMessages.show(
-                        app.getString(com.vayunmathur.camera.R.string.camera_save_failed)
+                        app.getString(com.vayunmathur.camera.R.string.camera_save_failed),
                     )
                 }
             }

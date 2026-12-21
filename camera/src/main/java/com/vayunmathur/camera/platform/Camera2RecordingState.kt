@@ -1,19 +1,35 @@
 package com.vayunmathur.camera.platform
 
+import android.view.Surface
+import com.vayunmathur.camera.domain.LensFacing
+import com.vayunmathur.camera.platform.camera2.FrameSize
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.File
+
+/** Lifecycle phase of one Camera2 video recording take. */
+internal enum class RecordingPhase {
+    IDLE,
+    AWAITING_SURFACE,
+    STARTING,
+    RECORDING,
+    STOPPING,
+}
 
 /**
  * Mutable Camera2 recording state owned by [CameraViewModel]: the live
- * video engine (normal/timelapse/cinematic) and the slo-mo core, plus
- * the staged-file bookkeeping the finalize path needs. Kept in one
- * holder so the ViewModel stays within its file-length budget.
+ * video engine (normal/timelapse/cinematic) and the slo-mo control, plus
+ * the staged-file and preview-geometry bookkeeping the recording flow needs.
  */
 internal class Camera2RecordingState {
     /** Live Camera2 recording engine (video modes); null when not recording. */
     var engine: Camera2VideoRecordingEngine? = null
 
+    /** Current lifecycle phase of the active video recording. */
+    @Volatile
+    var phase: RecordingPhase = RecordingPhase.IDLE
+
     /** Staged output file of the in-flight Camera2 recording. */
-    var outputFile: java.io.File? = null
+    var outputFile: File? = null
 
     /** Display name / mode / timestamp of the in-flight recording, for finalize. */
     var displayName: String? = null
@@ -23,47 +39,51 @@ internal class Camera2RecordingState {
     /** True while a Camera2 recording owns the camera (UI shows its preview). */
     val recordingActive = MutableStateFlow(false)
 
-    /**
-     * The recording preview viewfinder's own surface, registered by the
-     * recording TextureView when its surface is created (and cleared on
-     * destroy). The recording engine targets exactly this surface, so
-     * the frames the session writes are the frames the on-screen view
-     * renders — there is no engine-owned texture for the UI to adopt.
-     */
-    var previewSurface: android.view.Surface? = null
+    /** Recording viewfinder's own TextureView surface. */
+    var previewSurface: Surface? = null
 
-    /** Buffer size the recording preview texture is pinned to, set at record start. */
-    var previewStreamSize: com.vayunmathur.camera.platform.camera2.FrameSize? = null
+    /** Stream geometry the recording preview texture pins its buffer + transform to. */
+    var previewStreamSize: FrameSize? = null
+    var previewSensorOrientationDegrees: Int = 90
+    var previewLensFacing: LensFacing? = LensFacing.BACK
 
     /** Camera id / audio choice of a start waiting for the preview surface. */
     var pendingCameraId: String? = null
     var pendingAudioEnabled: Boolean = true
 
-    /** True between the record press and the engine actually starting. */
-    var startPending: Boolean = false
+    /** True between the record press and the engine start launch (kept for policy tests). */
+    val startPending: Boolean get() = phase == RecordingPhase.AWAITING_SURFACE
 
-    /** True once a pending start has been launched (starts at most once). */
+    /** True once the engine start coroutine has been launched for this take. */
     var startLaunched: Boolean = false
 
     /** Live Camera2 slo-mo recording core; null when idle. */
     var sloMoCore: Camera2RecordingCore? = null
-    var sloMoOutputFile: java.io.File? = null
+    var sloMoOutputFile: File? = null
     var sloMoDisplayName: String? = null
 
     /** Record start/stop control from the live slo-mo preview holder. */
     var sloMoControl: SloMoRecordingControl? = null
+
+    /** Resets all active video-recording fields back to [RecordingPhase.IDLE]. */
+    fun clearVideoTake() {
+        engine = null
+        phase = RecordingPhase.IDLE
+        outputFile = null
+        displayName = null
+        mode = null
+        timestamp = null
+        previewSurface = null
+        previewStreamSize = null
+        pendingCameraId = null
+        startLaunched = false
+        recordingActive.value = false
+    }
 }
 
-/**
- * Start/stop for one Camera2 slo-mo recording, supplied by the preview
- * holder that owns the high-speed session + shared core. [start]
- * begins muxing into the given file; the finalize callback reports
- * (file, true) only when the output validated readable AND stretched
- * (piece 6). [stop] ends the recording; finalization is async through
- * the [start] callback.
- */
+/** Start/stop control for one Camera2 slo-mo recording, supplied by the slo-mo preview holder. */
 internal class SloMoRecordingControl(
-    val start: (java.io.File, (java.io.File, Boolean) -> Unit) -> Unit,
+    val start: (File, (File, Boolean) -> Unit) -> Unit,
     val stop: () -> Unit,
     /** Sets the muxer orientation hint for the next recording. */
     val setOrientationDegrees: (Int) -> Unit = {},

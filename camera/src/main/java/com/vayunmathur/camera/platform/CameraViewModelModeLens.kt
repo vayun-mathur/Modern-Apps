@@ -1,6 +1,5 @@
 package com.vayunmathur.camera.platform
 
-
 /**
  * Mode and lens actions for [CameraViewModel]: mode switches, lens flip
  * and physical-lens selection. All three rebind the session, so all three
@@ -10,6 +9,18 @@ package com.vayunmathur.camera.platform
  */
 
 fun CameraViewModel.switchCameraMode(newMode: CameraMode) {
+    // External capture-for-result callers wait on a specific media type:
+    // lock out modes whose shutter cannot resolve the caller's intent.
+    if (videoCaptureForResult &&
+        newMode != CameraMode.VIDEO &&
+        newMode != CameraMode.CINEMATIC &&
+        newMode != CameraMode.TIMELAPSE
+    ) {
+        return
+    }
+    if (captureForResult && newMode != CameraMode.PHOTO && newMode != CameraMode.PORTRAIT) {
+        return
+    }
     // Mid-recording mode switches rebind the session, whose teardown stops the
     // active recording. Unlike the persisted bind-time settings they cannot be
     // deferred (a mode jump on stop would surprise), so the switch is gated
@@ -68,10 +79,11 @@ internal fun CameraViewModel.forceBackLens() {
     if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK) return
     lensFacingMutable.value = android.hardware.camera2.CameraMetadata.LENS_FACING_BACK
     selectedLensMutable.value =
-        com.vayunmathur.camera.domain.LensSelectionLogic.filterByFacing(
-            availableLensesMutable.value,
-            com.vayunmathur.camera.domain.LensFacing.BACK,
-        ).minByOrNull { it.fallbackPriority }
+        com.vayunmathur.camera.domain.LensSelectionLogic
+            .filterByFacing(
+                availableLensesMutable.value,
+                com.vayunmathur.camera.domain.LensFacing.BACK,
+            ).minByOrNull { it.fallbackPriority }
     selectedLensMutable.value?.let { persistStartupLens(it) }
     resetNightModeDetection()
 }
@@ -82,36 +94,30 @@ fun CameraViewModel.flipCamera() {
     // A flip rebinds the session and teardown would stop an active recording
     // (the shutter row already hides flip while recording; this is the backstop).
     if (isRecordingMutable.value || camera2RecordingMutable.value) return
-    lensFacingMutable.value = if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK)
-        android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT else android.hardware.camera2.CameraMetadata.LENS_FACING_BACK
+    lensFacingMutable.value =
+        if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK) {
+            android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT
+        } else {
+            android.hardware.camera2.CameraMetadata.LENS_FACING_BACK
+        }
     // Preserve the lens family across the flip: e.g. UW back -> front lens,
     // tele back -> front lens (front has a single family, anchored at its default).
-    val facing = if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK)
-        com.vayunmathur.camera.domain.LensFacing.BACK
-    else com.vayunmathur.camera.domain.LensFacing.FRONT
+    val facing =
+        if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK) {
+            com.vayunmathur.camera.domain.LensFacing.BACK
+        } else {
+            com.vayunmathur.camera.domain.LensFacing.FRONT
+        }
     selectedLensMutable.value =
-        com.vayunmathur.camera.domain.LensSelectionLogic.filterByFacing(
-            availableLensesMutable.value, facing
-        ).minByOrNull { it.fallbackPriority }
+        com.vayunmathur.camera.domain.LensSelectionLogic
+            .filterByFacing(
+                availableLensesMutable.value,
+                facing,
+            ).minByOrNull { it.fallbackPriority }
     selectedLensMutable.value?.let { persistStartupLens(it) }
     resetNightModeDetection()
 }
 
-/**
- * Selects a physical lens within the current facing family. The session
- * rebind effect is keyed on [selectedLens], so this triggers a rebind with
- * the filtered selector plus a capability refresh. Unknown lenses are
- * ignored so a stale UI entry can never crash a bind.
- *
- * The Camera2 preview opens the facing's logical camera, so the lens
- * takes effect through zoom: selecting a lens applies its nominal ratio
- * (ultra-wide < 1x, tele > 1x, wide/front back to 1x) to the live
- * session. That is also the only reachability path for a
- * zoom-range-synthesized lens, whose camera id is the logical camera
- * itself. [setZoomRatio] clamps to the bound camera's advertised range
- * and honours the panorama/photosphere 1x lock, so a lens tap can never
- * request a ratio the HAL did not expose.
- */
 /** Float tolerance for a committed zoom ratio landing on a lens stop. */
 private const val LENS_STOP_MATCH_TOLERANCE = 0.01f
 
@@ -133,19 +139,23 @@ private const val LENS_STOP_MATCH_TOLERANCE = 0.01f
 internal fun CameraViewModel.syncSelectedLensToZoomStop(ratio: Float) {
     if (cameraModeMutable.value.isZoomLockedTo1x()) return
     if (isRecordingMutable.value || camera2RecordingMutable.value) return
-    val facing = if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK)
-        com.vayunmathur.camera.domain.LensFacing.BACK
-    else com.vayunmathur.camera.domain.LensFacing.FRONT
-    val match = availableLensesMutable.value
-        .filter { it.facing == facing }
-        .filter { kotlin.math.abs(it.nominalZoomRatio - ratio) <= LENS_STOP_MATCH_TOLERANCE }
-        .minWithOrNull(
-            compareBy(
-                { kotlin.math.abs(it.nominalZoomRatio - ratio) },
-                { it.fallbackPriority },
+    val facing =
+        if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK) {
+            com.vayunmathur.camera.domain.LensFacing.BACK
+        } else {
+            com.vayunmathur.camera.domain.LensFacing.FRONT
+        }
+    val match =
+        availableLensesMutable.value
+            .filter { it.facing == facing }
+            .filter { kotlin.math.abs(it.nominalZoomRatio - ratio) <= LENS_STOP_MATCH_TOLERANCE }
+            .minWithOrNull(
+                compareBy(
+                    { kotlin.math.abs(it.nominalZoomRatio - ratio) },
+                    { it.fallbackPriority },
+                ),
             )
-        )
-        ?: return
+            ?: return
     if (match == selectedLensMutable.value) return
     selectedLensMutable.value = match
     persistStartupLens(match)
@@ -157,9 +167,11 @@ fun CameraViewModel.selectLens(lens: com.vayunmathur.camera.domain.PhysicalLens)
     // recording; gated while recording.
     if (isRecordingMutable.value || camera2RecordingMutable.value) return
     if (lens.facing != (
-        if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK)
-            com.vayunmathur.camera.domain.LensFacing.BACK
-        else com.vayunmathur.camera.domain.LensFacing.FRONT
+            if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK) {
+                com.vayunmathur.camera.domain.LensFacing.BACK
+            } else {
+                com.vayunmathur.camera.domain.LensFacing.FRONT
+            }
         )
     ) {
         return

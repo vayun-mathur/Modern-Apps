@@ -1,7 +1,6 @@
 package com.vayunmathur.camera.platform
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.camera.R
@@ -41,10 +40,11 @@ private data class SingleCapturePlan(
 }
 
 internal fun CameraViewModel.captureSinglePhoto() {
-    val session = activeCamera2Session ?: run {
-        isCapturingMutable.value = false
-        return
-    }
+    val session =
+        activeCamera2Session ?: run {
+            isCapturingMutable.value = false
+            return
+        }
     isCapturingMutable.value = true
     val plan = buildSingleCapturePlan()
     if (plan.nightExposure != null) {
@@ -55,14 +55,16 @@ internal fun CameraViewModel.captureSinglePhoto() {
 
 private fun CameraViewModel.buildSingleCapturePlan(): SingleCapturePlan {
     val stop = CameraViewModel.EXPOSURE_TIME_STOPS[exposureTimeIndexMutable.value]
-    val nightExposure = if (nightCaptureApplies() && !nightPreviewActiveMutable.value) {
-        computeNightExposure()
-    } else {
-        null
-    }
-    val stillExposure = nightExposure ?: currentExposureSplit()
-        ?.takeIf { it.stillOverrideRequired }
-        ?.let { NightExposure(it.stillNanos, it.stillIso) }
+    val nightExposure =
+        if (nightCaptureApplies() && !nightPreviewActiveMutable.value) {
+            computeNightExposure()
+        } else {
+            null
+        }
+    val stillExposure =
+        nightExposure ?: currentExposureSplit()
+            ?.takeIf { it.stillOverrideRequired }
+            ?.let { NightExposure(it.stillNanos, it.stillIso) }
     return SingleCapturePlan(
         warmth = warmthMutable.value,
         shadows = shadowsMutable.value,
@@ -75,7 +77,10 @@ private fun CameraViewModel.buildSingleCapturePlan(): SingleCapturePlan {
 }
 
 /** Runs the single capture described by [plan] on [session]. */
-private fun CameraViewModel.runSingleCapture(session: Camera2Session, plan: SingleCapturePlan) {
+private fun CameraViewModel.runSingleCapture(
+    session: Camera2Session,
+    plan: SingleCapturePlan,
+) {
     if (plan.exposureNanos != null && plan.exposureNanos >= CameraViewModel.NIGHT_TARGET_EXPOSURE_NANOS) {
         startLongExposureCountdown(plan.exposureNanos)
     }
@@ -91,22 +96,23 @@ private fun CameraViewModel.runSingleCapture(session: Camera2Session, plan: Sing
         displayRotationDegrees = captureDisplayRotationSnapshot(),
         mirrored = plan.mirror,
         jpegQuality = captureJpegQuality(),
-        callback = object : Camera2Session.StillCallback {
-            override fun onStillCaptured(still: CapturedStill) {
-                emitShutterFeedback()
-                if (plan.requiresEffects) {
-                    launchProcessedSingleSave(plan, still, ::finishCapture)
-                } else {
-                    onCamera2StillCaptured(still) { uri -> finishCapture(uri) }
+        callback =
+            object : Camera2Session.StillCallback {
+                override fun onStillCaptured(still: CapturedStill) {
+                    emitShutterFeedback()
+                    if (plan.requiresEffects) {
+                        launchProcessedSingleSave(plan, still, ::finishCapture)
+                    } else {
+                        onCamera2StillCaptured(still) { uri -> finishCapture(uri) }
+                    }
                 }
-            }
 
-            override fun onStillFailed(message: String) {
-                Log.error("CameraViewModel", "Single capture failed: $message")
-                AppMessages.show(app.getString(R.string.camera_capture_failed))
-                finishCapture(null)
-            }
-        },
+                override fun onStillFailed(message: String) {
+                    Log.error("CameraViewModel", "Single capture failed: $message")
+                    AppMessages.show(app.getString(R.string.camera_capture_failed))
+                    finishCapture(null)
+                }
+            },
     )
 }
 
@@ -119,11 +125,12 @@ private fun CameraViewModel.launchProcessedSingleSave(
         finishCapture(null)
         stillSaveScope.launch(stillSaveDispatcher) {
             try {
-                val uri = stillSaveMutex.withLock {
-                    runCatching { processSingleFrame(plan, still.jpegBytes, still.metadata.rotationDegrees) }
-                        .onFailure { Log.error("CameraViewModel", "Single capture save failed", it) }
-                        .getOrNull()
-                }
+                val uri =
+                    stillSaveMutex.withLock {
+                        runCatching { processSingleFrame(plan, still.jpegBytes, still.metadata.rotationDegrees) }
+                            .onFailure { Log.error("CameraViewModel", "Single capture save failed", it) }
+                            .getOrNull()
+                    }
                 if (uri != null) {
                     setLastCaptureUri(uri)
                 } else {
@@ -136,11 +143,12 @@ private fun CameraViewModel.launchProcessedSingleSave(
         return
     }
     viewModelScope.launch {
-        val uri = withContext(Dispatchers.IO) {
-            runCatching { processSingleFrame(plan, still.jpegBytes, still.metadata.rotationDegrees) }
-                .onFailure { Log.error("CameraViewModel", "Single capture save failed", it) }
-                .getOrNull()
-        }
+        val uri =
+            withContext(Dispatchers.IO) {
+                runCatching { processSingleFrame(plan, still.jpegBytes, still.metadata.rotationDegrees) }
+                    .onFailure { Log.error("CameraViewModel", "Single capture save failed", it) }
+                    .getOrNull()
+            }
         if (uri == null) {
             AppMessages.show(app.getString(R.string.camera_save_failed))
         }
@@ -155,19 +163,22 @@ private fun CameraViewModel.processSingleFrame(
     degrees: Int,
 ): Uri? {
     val ultraHdrSource = StillFormatRouting.isUltraHdrJpeg(sourceJpeg)
-    val spec = buildStillProcessingSpec(
-        isUltraHdrSource = ultraHdrSource,
-        portraitBokeh = plan.bokeh,
-        colorAdjustments = ColorAdjustments(plan.warmth, plan.shadows),
-    ).copy(portraitBlurStrength = plan.strength)
-    val request = StillProcessRequest(
-        sourceJpeg = sourceJpeg,
-        orientation = PixelOrientation.Sensor(degrees, plan.mirror),
-        spec = spec,
-        meta = captureStillMeta(
-            tag = if (ultraHdrSource) StillSourceTag.ULTRA_HDR_JPEG_R else StillSourceTag.JPEG,
-        ),
-    )
+    val spec =
+        buildStillProcessingSpec(
+            isUltraHdrSource = ultraHdrSource,
+            portraitBokeh = plan.bokeh,
+            colorAdjustments = ColorAdjustments(plan.warmth, plan.shadows),
+        ).copy(portraitBlurStrength = plan.strength)
+    val request =
+        StillProcessRequest(
+            sourceJpeg = sourceJpeg,
+            orientation = PixelOrientation.Sensor(degrees, plan.mirror),
+            spec = spec,
+            meta =
+                captureStillMeta(
+                    tag = if (ultraHdrSource) StillSourceTag.ULTRA_HDR_JPEG_R else StillSourceTag.JPEG,
+                ),
+        )
     return StillPipeline.processAndSaveStill(this, request)?.uri
 }
 
@@ -175,7 +186,10 @@ private fun CameraViewModel.processSingleFrame(
  * Capture path for the system `IMAGE_CAPTURE` intent. Writes a full-resolution JPEG
  * to `EXTRA_OUTPUT` when supplied, or returns a downscaled thumbnail Bitmap.
  */
-fun CameraViewModel.capturePhotoForResult(onSaved: (Bitmap?) -> Unit, onError: () -> Unit) {
+fun CameraViewModel.capturePhotoForResult(
+    onSaved: (Bitmap?) -> Unit,
+    onError: () -> Unit,
+) {
     val split = currentExposureSplit()?.takeIf { it.stillOverrideRequired }
     val session = activeCamera2Session
     if (split == null || session == null || isCapturingMutable.value) {
@@ -184,12 +198,21 @@ fun CameraViewModel.capturePhotoForResult(onSaved: (Bitmap?) -> Unit, onError: (
     }
     session.setManualExposure(split.stillNanos, split.stillIso)
     capturePhotoForResultInternal(
-        { bitmap -> applyManualControls(); onSaved(bitmap) },
-        { applyManualControls(); onError() },
+        { bitmap ->
+            applyManualControls()
+            onSaved(bitmap)
+        },
+        {
+            applyManualControls()
+            onError()
+        },
     )
 }
 
-internal fun CameraViewModel.capturePhotoForResultInternal(onSaved: (Bitmap?) -> Unit, onError: () -> Unit) {
+internal fun CameraViewModel.capturePhotoForResultInternal(
+    onSaved: (Bitmap?) -> Unit,
+    onError: () -> Unit,
+) {
     val session = activeCamera2Session ?: return onError()
     if (isCapturingMutable.value) return
     isCapturingMutable.value = true
@@ -203,22 +226,23 @@ internal fun CameraViewModel.capturePhotoForResultInternal(onSaved: (Bitmap?) ->
     session.capture(
         displayRotationDegrees = captureDisplayRotationSnapshot(),
         mirrored = mirrorCaptures,
-        callback = object : Camera2Session.StillCallback {
-            override fun onStillCaptured(still: CapturedStill) {
-                isCapturingMutable.value = false
-                if (outputUri != null) {
-                    writePlainCaptureForResult(still, outputUri, onSaved, onError)
-                } else {
-                    deliverCaptureForResultThumbnail(still, onSaved, onError)
+        callback =
+            object : Camera2Session.StillCallback {
+                override fun onStillCaptured(still: CapturedStill) {
+                    isCapturingMutable.value = false
+                    if (outputUri != null) {
+                        writePlainCaptureForResult(still, outputUri, onSaved, onError)
+                    } else {
+                        deliverCaptureForResultThumbnail(still, onSaved, onError)
+                    }
                 }
-            }
 
-            override fun onStillFailed(message: String) {
-                isCapturingMutable.value = false
-                Log.error("CameraViewModel", "IMAGE_CAPTURE capture failed: $message")
-                onError()
-            }
-        },
+                override fun onStillFailed(message: String) {
+                    isCapturingMutable.value = false
+                    Log.error("CameraViewModel", "IMAGE_CAPTURE capture failed: $message")
+                    onError()
+                }
+            },
     )
 }
 
@@ -229,34 +253,37 @@ private fun CameraViewModel.writePlainCaptureForResult(
     onError: () -> Unit,
 ) {
     viewModelScope.launch {
-        val wrote = withContext(Dispatchers.IO) {
-            try {
-                val processed = StillPipeline.processStill(
-                    this@writePlainCaptureForResult,
-                    StillProcessRequest(
-                        sourceJpeg = still.jpegBytes,
-                        orientation = PixelOrientation.Sensor(
-                            still.metadata.rotationDegrees,
-                            still.metadata.mirrored,
-                        ),
-                        spec = StillProcessingSpec(format = StillFormat.JPEG),
-                        meta = captureStillMeta(),
-                    ),
-                ) ?: return@withContext false
-                app.contentResolver.openOutputStream(outputUri)?.use { out ->
-                    out.write(processed.bytes)
-                } != null
-            } catch (e: java.io.IOException) {
-                Log.error("CameraViewModel", "IMAGE_CAPTURE to EXTRA_OUTPUT failed", e)
-                false
-            } catch (e: SecurityException) {
-                Log.error("CameraViewModel", "IMAGE_CAPTURE to EXTRA_OUTPUT failed", e)
-                false
-            } catch (e: IllegalArgumentException) {
-                Log.error("CameraViewModel", "IMAGE_CAPTURE to EXTRA_OUTPUT failed", e)
-                false
+        val wrote =
+            withContext(Dispatchers.IO) {
+                try {
+                    val processed =
+                        StillPipeline.processStill(
+                            this@writePlainCaptureForResult,
+                            StillProcessRequest(
+                                sourceJpeg = still.jpegBytes,
+                                orientation =
+                                    PixelOrientation.Sensor(
+                                        still.metadata.rotationDegrees,
+                                        still.metadata.mirrored,
+                                    ),
+                                spec = StillProcessingSpec(format = StillFormat.JPEG),
+                                meta = captureStillMeta(),
+                            ),
+                        ) ?: return@withContext false
+                    app.contentResolver.openOutputStream(outputUri)?.use { out ->
+                        out.write(processed.bytes)
+                    } != null
+                } catch (e: java.io.IOException) {
+                    Log.error("CameraViewModel", "IMAGE_CAPTURE to EXTRA_OUTPUT failed", e)
+                    false
+                } catch (e: SecurityException) {
+                    Log.error("CameraViewModel", "IMAGE_CAPTURE to EXTRA_OUTPUT failed", e)
+                    false
+                } catch (e: IllegalArgumentException) {
+                    Log.error("CameraViewModel", "IMAGE_CAPTURE to EXTRA_OUTPUT failed", e)
+                    false
+                }
             }
-        }
         if (wrote) onSaved(null) else onError()
     }
 }
@@ -267,19 +294,21 @@ private fun CameraViewModel.deliverCaptureForResultThumbnail(
     onError: () -> Unit,
 ) {
     val mirror = mirrorCaptures
-    val thumbnail = try {
-        val decoded = BitmapFactory.decodeByteArray(still.jpegBytes, 0, still.jpegBytes.size)
-            ?: error("Could not decode captured frame")
-        downscaledThumbnail(decoded, still.metadata.rotationDegrees, mirror)
-    } catch (e: IllegalStateException) {
-        Log.error("CameraViewModel", "IMAGE_CAPTURE thumbnail decode failed", e)
-        onError()
-        return
-    } catch (e: IllegalArgumentException) {
-        Log.error("CameraViewModel", "IMAGE_CAPTURE thumbnail decode failed", e)
-        onError()
-        return
-    }
+    val thumbnail =
+        try {
+            val decoded =
+                decodeSubsampledBitmap(still.jpegBytes, RESULT_THUMBNAIL_MAX_SIDE)
+                    ?: error("Could not decode captured frame")
+            downscaledThumbnail(decoded, still.metadata.rotationDegrees, mirror)
+        } catch (e: IllegalStateException) {
+            Log.error("CameraViewModel", "IMAGE_CAPTURE thumbnail decode failed", e)
+            onError()
+            return
+        } catch (e: IllegalArgumentException) {
+            Log.error("CameraViewModel", "IMAGE_CAPTURE thumbnail decode failed", e)
+            onError()
+            return
+        }
     onSaved(thumbnail)
 }
 
@@ -301,38 +330,41 @@ internal fun CameraViewModel.capturePhotoForResultProcessed(
     session.capture(
         displayRotationDegrees = captureDisplayRotationSnapshot(),
         mirrored = mirror,
-        callback = object : Camera2Session.StillCallback {
-            override fun onStillCaptured(still: CapturedStill) {
-                val orientation = PixelOrientation.Sensor(still.metadata.rotationDegrees, mirror)
-                val spec = StillProcessingSpec(
-                    format = StillFormat.JPEG,
-                    colorAdjustments = ColorAdjustments(warmth, shadows),
-                    portraitBokeh = bokeh,
-                    portraitBlurStrength = strength,
-                )
-                viewModelScope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        runCatching {
-                            renderResultOutput(still.jpegBytes, orientation, spec, outputUri)
-                        }
+        callback =
+            object : Camera2Session.StillCallback {
+                override fun onStillCaptured(still: CapturedStill) {
+                    val orientation = PixelOrientation.Sensor(still.metadata.rotationDegrees, mirror)
+                    val spec =
+                        StillProcessingSpec(
+                            format = StillFormat.JPEG,
+                            colorAdjustments = ColorAdjustments(warmth, shadows),
+                            portraitBokeh = bokeh,
+                            portraitBlurStrength = strength,
+                        )
+                    viewModelScope.launch {
+                        val result =
+                            withContext(Dispatchers.IO) {
+                                runCatching {
+                                    renderResultOutput(still.jpegBytes, orientation, spec, outputUri)
+                                }
+                            }
+                        isCapturingMutable.value = false
+                        result.fold(
+                            onSuccess = { onSaved(it) },
+                            onFailure = {
+                                Log.error("CameraViewModel", "Processed IMAGE_CAPTURE failed", it)
+                                onError()
+                            },
+                        )
                     }
-                    isCapturingMutable.value = false
-                    result.fold(
-                        onSuccess = { onSaved(it) },
-                        onFailure = {
-                            Log.error("CameraViewModel", "Processed IMAGE_CAPTURE failed", it)
-                            onError()
-                        },
-                    )
                 }
-            }
 
-            override fun onStillFailed(message: String) {
-                isCapturingMutable.value = false
-                Log.error("CameraViewModel", "Processed IMAGE_CAPTURE capture failed: $message")
-                onError()
-            }
-        },
+                override fun onStillFailed(message: String) {
+                    isCapturingMutable.value = false
+                    Log.error("CameraViewModel", "Processed IMAGE_CAPTURE capture failed: $message")
+                    onError()
+                }
+            },
     )
 }
 
@@ -343,37 +375,44 @@ private fun CameraViewModel.renderResultOutput(
     outputUri: Uri?,
 ): Bitmap? {
     if (outputUri != null) {
-        val processed = StillPipeline.processStill(
-            this,
-            StillProcessRequest(
-                sourceJpeg = sourceJpeg,
-                orientation = orientation,
-                spec = spec,
-                meta = captureStillMeta(),
-            ),
-        ) ?: error("Could not process captured frame")
-        val wrote = app.contentResolver.openOutputStream(outputUri)?.use { out ->
-            out.write(processed.bytes)
-            true
-        } ?: false
+        val processed =
+            StillPipeline.processStill(
+                this,
+                StillProcessRequest(
+                    sourceJpeg = sourceJpeg,
+                    orientation = orientation,
+                    spec = spec,
+                    meta = captureStillMeta(),
+                ),
+            ) ?: error("Could not process captured frame")
+        val wrote =
+            app.contentResolver.openOutputStream(outputUri)?.use { out ->
+                out.write(processed.bytes)
+                true
+            } ?: false
         if (!wrote) error("Could not write to EXTRA_OUTPUT")
         return null
     }
-    val decoded = BitmapFactory.decodeByteArray(sourceJpeg, 0, sourceJpeg.size)
-        ?: error("Could not decode captured frame")
+    val decodeTarget = if (spec.portraitBokeh) RESULT_THUMBNAIL_MAX_SIDE * 2 else RESULT_THUMBNAIL_MAX_SIDE
+    val decoded =
+        decodeSubsampledBitmap(sourceJpeg, decodeTarget)
+            ?: error("Could not decode captured frame")
     val upright = StillPipeline.orientUprightOnce(decoded, orientation)
-    val adjusted = (if (spec.portraitBokeh) {
-        stillBokeh.render(
-            upright,
-            0,
-            spec.portraitBlurStrength,
-            spec.colorAdjustments.warmth,
-            spec.colorAdjustments.shadows,
-            mirror = false,
-        )
-    } else {
-        null
-    }) ?: applyColorAdjustments(upright, spec.colorAdjustments.warmth, spec.colorAdjustments.shadows, mirror = false)
+    val adjusted =
+        (
+            if (spec.portraitBokeh) {
+                stillBokeh.render(
+                    upright,
+                    0,
+                    spec.portraitBlurStrength,
+                    spec.colorAdjustments.warmth,
+                    spec.colorAdjustments.shadows,
+                    mirror = false,
+                )
+            } else {
+                null
+            }
+        ) ?: applyColorAdjustments(upright, spec.colorAdjustments.warmth, spec.colorAdjustments.shadows, mirror = false)
     val thumb = uprightCopy(adjusted, 0, RESULT_THUMBNAIL_MAX_SIDE)
     adjusted.recycle()
     return thumb

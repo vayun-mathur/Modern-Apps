@@ -34,6 +34,8 @@ data class StillEngineInput(
     val captureForResult: Boolean = false,
     /** Press-and-hold burst (a sequence, not a plain single capture). */
     val burst: Boolean = false,
+    /** Long manual shutter requires a transient full-exposure override at capture time. */
+    val manualExposureOverride: Boolean = false,
     /** Reprocess-ring availability for this bind. */
     val ringEnabled: Boolean = false,
     /** Facade snapshot reports YUV reprocessing for this lens. */
@@ -49,12 +51,12 @@ data class StillEngineInput(
  * Camera2 route. There is no other engine.
  */
 object StillEnginePolicy {
-
-    fun select(input: StillEngineInput): StillEngine = when {
-        ringExclusionReason(input) == null -> StillEngine.CAMERA2_RING
-        exclusionReason(input) == null -> StillEngine.CAMERA2
-        else -> StillEngine.CAMERA2_ROUTED
-    }
+    fun select(input: StillEngineInput): StillEngine =
+        when {
+            ringExclusionReason(input) == null -> StillEngine.CAMERA2_RING
+            exclusionReason(input) == null -> StillEngine.CAMERA2
+            else -> StillEngine.CAMERA2_ROUTED
+        }
 
     /** True when this shot takes the plain direct/ring Camera2 still route. */
     fun usesCamera2(input: StillEngineInput): Boolean = select(input) != StillEngine.CAMERA2_ROUTED
@@ -63,34 +65,37 @@ object StillEnginePolicy {
     fun usesRing(input: StillEngineInput): Boolean = select(input) == StillEngine.CAMERA2_RING
 
     /** Why [input] cannot use the ring, or null when it can. */
-    fun ringExclusionReason(input: StillEngineInput): String? = when {
-        !input.ringEnabled -> "reprocess ring not enabled for this bind"
-        !input.reprocessSupported -> "YUV reprocessing not supported for this lens"
-        !input.hasRingOutput -> "no YUV ring output on the Camera2 session"
-        exclusionReason(input) != null -> exclusionReason(input)
-        else -> null
-    }
+    fun ringExclusionReason(input: StillEngineInput): String? =
+        when {
+            !input.ringEnabled -> "reprocess ring not enabled for this bind"
+            !input.reprocessSupported -> "YUV reprocessing not supported for this lens"
+            !input.hasRingOutput -> "no YUV ring output on the Camera2 session"
+            exclusionReason(input) != null -> exclusionReason(input)
+            else -> null
+        }
 
     /** Why HAL reprocessing cannot run for [input], or null when it can. */
-    fun reprocessExclusionReason(input: StillEngineInput): String? = when {
-        ringExclusionReason(input) != null -> ringExclusionReason(input)
-        !input.reprocessSupported -> "YUV reprocessing not supported for this lens"
-        else -> null
-    }
+    fun reprocessExclusionReason(input: StillEngineInput): String? =
+        when {
+            ringExclusionReason(input) != null -> ringExclusionReason(input)
+            !input.reprocessSupported -> "YUV reprocessing not supported for this lens"
+            else -> null
+        }
 
     /** True when the ring frame should go through ImageWriter reprocessing. */
-    fun usesReprocess(input: StillEngineInput): Boolean =
-        reprocessExclusionReason(input) == null
+    fun usesReprocess(input: StillEngineInput): Boolean = reprocessExclusionReason(input) == null
 
     /** Why [input] cannot take the plain direct still route, or null when it can. */
-    fun exclusionReason(input: StillEngineInput): String? = when {
-        input.mode != CameraMode.PHOTO -> "mode ${input.mode} takes its dedicated Camera2 route"
-        !input.hasJpegOutput -> "no JPEG output on the Camera2 session"
-        input.nightRoute -> "night captures take the night route"
-        input.processedRoute -> "processed (bake/bokeh) captures take the processed route"
-        input.motionPhotoRoute -> "Motion Photo takes its own route"
-        input.captureForResult -> "capture-for-result takes its own route"
-        input.burst -> "burst takes its own route"
-        else -> null
-    }
+    fun exclusionReason(input: StillEngineInput): String? =
+        when {
+            input.mode != CameraMode.PHOTO -> "mode ${input.mode} takes its dedicated Camera2 route"
+            !input.hasJpegOutput -> "no JPEG output on the Camera2 session"
+            input.nightRoute -> "night captures take the night route"
+            input.processedRoute -> "processed (bake/bokeh) captures take the processed route"
+            input.motionPhotoRoute -> "Motion Photo takes its own route"
+            input.captureForResult -> "capture-for-result takes its own route"
+            input.burst -> "burst takes its own route"
+            input.manualExposureOverride -> "manual long shutter takes the exposure-override route"
+            else -> null
+        }
 }

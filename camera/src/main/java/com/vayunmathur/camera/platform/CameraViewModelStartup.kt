@@ -6,12 +6,8 @@ import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/**
- * Startup sequencing for [CameraViewModel]: the synchronous startup-lens
- * seed plus the background enrichment launches, moved verbatim from the
- * ViewModel's `init` block as extensions (the gate state and flows
- * themselves stay on the ViewModel). Behaviour is unchanged.
- */
+// Startup sequencing for CameraViewModel: synchronous startup-lens seed
+// plus background enrichment launches.
 
 /** Records the first Camera2 bind request (from the preview composable). */
 fun CameraViewModel.noteCamera2BindRequested() {
@@ -33,7 +29,7 @@ internal fun CameraViewModel.runStartupSequence() {
     loadSettings()
     panoramaEngine.onSweepComplete = { finishPanoramaSweep() }
     viewModelScope.launch {
-        lastCaptureUriMutable.collect { uri -> _galleryThumbnail.value = loadThumbnail(uri) }
+        lastCaptureUriMutable.collect { uri -> galleryThumbnailMutable.value = loadThumbnail(uri) }
     }
     // Background enrichment AFTER first frame: CameraManager lens
     // enumeration (per-lens Characteristics reads) refines the seeded

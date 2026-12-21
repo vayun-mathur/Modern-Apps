@@ -21,45 +21,28 @@ import com.vayunmathur.camera.domain.LensFacing
 import com.vayunmathur.camera.domain.previewDimensions
 import com.vayunmathur.camera.platform.camera2.AndroidCamera2Driver
 import com.vayunmathur.camera.platform.camera2.Camera2Executor
+import com.vayunmathur.camera.platform.camera2.Camera2ExtensionProbe
 import com.vayunmathur.camera.platform.camera2.Camera2ExtensionSession
 import com.vayunmathur.camera.platform.camera2.Camera2IdResolution
 import com.vayunmathur.camera.platform.camera2.Camera2IdResolver
 import com.vayunmathur.camera.platform.camera2.CharacteristicsFacade
 import com.vayunmathur.camera.platform.camera2.FrameSize
+import com.vayunmathur.camera.platform.camera2.LensCharacteristicsSnapshot
 import com.vayunmathur.camera.platform.camera2.OnceErrorReporter
 import com.vayunmathur.camera.platform.camera2.PreviewSurfaceBridge
 import com.vayunmathur.camera.platform.camera2.PreviewSurfaceEvent
+import com.vayunmathur.camera.platform.camera2.StreamSelection
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
- * Camera2 NIGHT-extension viewfinder: a TextureView whose surface feeds a
- * [Camera2ExtensionSession]. Composed only when
- * `CameraScreenState.useCamera2NightPreview` selects the Camera2 extension
- * (PHOTO + night engaged + persisted night gate on, no latched failure);
- * the regular Camera2/CameraX preview is composed otherwise.
- *
- * Registration is the point of this composable: the session is handed to
- * the ViewModel via [onSessionChanged] (which calls
- * `registerCamera2ExtensionSession`) for its whole composition lifetime,
- * so `tryCaptureCamera2NightExtension` finds a live, probed session at
- * shutter time. On dispose it unregisters first, then closes.
- *
- * The session re-probes at open: an unusable lens never opens the device
- * and reports through [onError], which latches the bind in the ViewModel
- * so this composable is not recomposed in a retry loop — the regular
- * preview serves instead (capture order CameraX-extension → own-burst
- * intact).
- *
- * Ownership: this composition owns the executor and the session; both are
- * torn down when it leaves composition.
- *
- * [cameraId] is the bind identity only (fallback-latch key / remember key);
- * it is NEVER handed to CameraManager. The session opens the id
- * [Camera2IdResolver] maps from [lensFacing] over
- * `CameraManager.cameraIdList`, and a mapping/characteristics failure is a
- * one-shot [onError] delivered after composition, never an exception
- * escaping composition (see `Camera2Preview`).
+ * Camera2 NIGHT-extension viewfinder: a `TextureView` feeding a
+ * [Camera2ExtensionSession], built off-main on `Dispatchers.Default` and
+ * applying [PreviewSurfaceBridge.setPreviewStream] so preview geometry stays
+ * properly aspect-matched without stretching.
  */
 @Composable
 internal fun Camera2NightPreview(
@@ -72,19 +55,25 @@ internal fun Camera2NightPreview(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val sessionHolder = remember(cameraId, lensFacing) {
-        Camera2NightPreviewSession(context, lensFacing, onError)
-    }
+    val sessionHolder =
+        remember(cameraId, lensFacing) {
+            Camera2NightPreviewSession(context, lensFacing, onError)
+        }
+    var session by remember(sessionHolder) { mutableStateOf<Camera2ExtensionSession?>(null) }
     var textureView by remember { mutableStateOf<TextureView?>(null) }
 
     DisposableEffect(sessionHolder) {
-        onSessionChanged(sessionHolder.session)
         onDispose {
             onSessionChanged(null)
             sessionHolder.close()
         }
     }
-    LaunchedEffect(sessionHolder) { sessionHolder.deliverPendingError() }
+    LaunchedEffect(sessionHolder) {
+        sessionHolder.build()
+        session = sessionHolder.session
+        if (session != null) onSessionChanged(session)
+        sessionHolder.deliverPendingError()
+    }
     LaunchedEffect(textureView, wearPreviewActive, onWearPreviewBitmap) {
         val view = textureView ?: return@LaunchedEffect
         val sink = onWearPreviewBitmap ?: return@LaunchedEffect
@@ -99,8 +88,8 @@ internal fun Camera2NightPreview(
         }
     }
 
-    val session = sessionHolder.session
-    if (session == null) {
+    val liveSession = session
+    if (liveSession == null) {
         Box(modifier = modifier.background(Color.Black))
         return
     }
@@ -109,9 +98,7 @@ internal fun Camera2NightPreview(
         factory = { ctx ->
             TextureView(ctx).also { view ->
                 textureView = view
-                session.setDisplayRotationDegrees(
-                    (view.display?.rotation ?: 0) * 90,
-                )
+                liveSession.setDisplayRotationDegrees((view.display?.rotation ?: 0) * 90)
                 sessionHolder.bridge.attachTo(view)
             }
         },
@@ -121,92 +108,147 @@ internal fun Camera2NightPreview(
 
 private const val WEAR_NIGHT_PREVIEW_POLL_MS = 50L
 
-/**
- * Executor + bridge + extension session for one resolved Camera2 id; built
- * once, closed once. Construction never throws (see
- * `Camera2PreviewSession`): failures leave [session] null and are reported
- * once via [deliverPendingError] / the shared one-shot error gate.
- */
+/** Off-main builder + bridge + extension session holder; built once, closed once. */
 private class Camera2NightPreviewSession(
-    context: Context,
-    lensFacing: LensFacing?,
+    private val context: Context,
+    private val lensFacing: LensFacing?,
     onError: (String) -> Unit = {},
 ) {
     val executor = Camera2Executor("Camera2NightPreview-${lensFacing?.name ?: "unknown"}")
-    val session: Camera2ExtensionSession?
-    val bridge: PreviewSurfaceBridge
+
+    @Volatile
+    var session: Camera2ExtensionSession? = null
+        private set
+
+    @Volatile
+    private var resolvedCameraId: String? = null
+
+    @Volatile
+    private var facadeSnapshot: LensCharacteristicsSnapshot? = null
+
+    @Volatile
+    private var closed = false
 
     private val errorGate = OnceErrorReporter(onError)
 
     @Volatile
     private var pendingInitError: String? = null
 
-    init {
-        var built: Camera2ExtensionSession? = null
-        var resolvedCameraId: String? = null
-        try {
-            val manager = context.getSystemService(CameraManager::class.java)
-                ?: throw IllegalStateException("no CameraManager")
-            when (
-                val resolution = Camera2IdResolver.resolve(
-                    lensFacing,
-                    CharacteristicsFacade.cameraIdFacings(manager),
-                )
-            ) {
-                is Camera2IdResolution.Unavailable -> pendingInitError = resolution.reason
-                is Camera2IdResolution.Resolved -> {
-                    resolvedCameraId = resolution.cameraId
-                    val facade = CharacteristicsFacade.tryFromCameraManager(
-                        manager, resolution.cameraId,
-                    ) ?: throw IllegalArgumentException(
-                        "getCameraCharacteristics failed for Camera2 id ${resolution.cameraId}",
-                    )
-                    val driver = AndroidCamera2Driver(
-                        manager,
-                        android.os.Handler(executor.looper),
-                    )
-                    built = Camera2ExtensionSession(
-                        driver = driver,
-                        executor = executor,
-                        snapshot = facade.snapshot,
-                        listener = object : Camera2ExtensionSession.Listener {
-                            override fun onError(message: String) {
-                                Log.status("Camera2NightPreview", message)
-                                errorGate.report(message)
-                            }
-                        },
-                    )
-                }
-            }
-        } catch (e: RuntimeException) {
-            pendingInitError =
-                "Camera2 night preview init failed for facing $lensFacing: ${e.message}"
-        }
-        session = built
-        val liveSession = built
-        val liveCameraId = resolvedCameraId
-        bridge = PreviewSurfaceBridge { event ->
+    val bridge: PreviewSurfaceBridge =
+        PreviewSurfaceBridge { event ->
+            val liveSession = session
+            val liveCameraId = resolvedCameraId
             if (liveSession == null || liveCameraId == null) return@PreviewSurfaceBridge
             when (event) {
-                is PreviewSurfaceEvent.Available -> liveSession.open(
-                    cameraId = liveCameraId,
-                    surface = event.surface,
-                    requestedSize = FrameSize(event.width, event.height),
-                )
+                is PreviewSurfaceEvent.Available -> {
+                    val requested = FrameSize(event.width, event.height)
+                    pinPreviewStream(requested)
+                    liveSession.open(liveCameraId, event.surface, requested)
+                }
                 is PreviewSurfaceEvent.SizeChanged -> {
+                    val requested = FrameSize(event.width, event.height)
+                    pinPreviewStream(requested)
                     liveSession.close()
-                    liveSession.open(
-                        cameraId = liveCameraId,
-                        surface = event.surface,
-                        requestedSize = FrameSize(event.width, event.height),
-                    )
+                    liveSession.open(liveCameraId, event.surface, requested)
                 }
                 is PreviewSurfaceEvent.Destroyed -> liveSession.close()
             }
         }
+
+    private fun pinPreviewStream(requested: FrameSize) {
+        val snapshot = facadeSnapshot ?: return
+        val probe = Camera2ExtensionProbe.probeNight(snapshot)
+        if (!probe.usable) return
+        val previewSizes =
+            snapshot
+                .extensionSupportFor(probe.mode)
+                ?.previewSizes
+                .orEmpty()
+                .map { FrameSize.from(it) }
+                .distinct()
+        val selected =
+            StreamSelection.selectPreviewSizeForView(
+                requested,
+                previewSizes,
+                snapshot.sensorOrientationDegrees,
+                bridge.displayRotationDegrees,
+                snapshot.lensFacing,
+            ) ?: return
+        bridge.setPreviewStream(selected, snapshot.sensorOrientationDegrees, lensFacing)
     }
 
-    /** Delivers a recorded init failure to onError, at most once. */
+    suspend fun build() {
+        if (session != null || closed) return
+        var built: Camera2ExtensionSession? = null
+        try {
+            withContext(Dispatchers.Default) {
+                val manager = context.getSystemService(CameraManager::class.java)
+                if (manager == null) {
+                    pendingInitError = "Camera2 night preview init failed for facing $lensFacing: no CameraManager"
+                    return@withContext
+                }
+                when (
+                    val resolution =
+                        Camera2IdResolver.resolve(
+                            lensFacing,
+                            CharacteristicsFacade.cameraIdFacings(manager),
+                        )
+                ) {
+                    is Camera2IdResolution.Unavailable -> pendingInitError = resolution.reason
+                    is Camera2IdResolution.Resolved -> {
+                        resolvedCameraId = resolution.cameraId
+                        val facade = CharacteristicsFacade.tryFromCameraManager(manager, resolution.cameraId)
+                        if (facade == null) {
+                            pendingInitError =
+                                "Camera2 night preview init failed: getCameraCharacteristics failed for ${resolution.cameraId}"
+                            return@withContext
+                        }
+                        facadeSnapshot = facade.snapshot
+                        val driver =
+                            AndroidCamera2Driver(
+                                manager,
+                                android.os.Handler(executor.looper),
+                            )
+                        built =
+                            Camera2ExtensionSession(
+                                driver = driver,
+                                executor = executor,
+                                snapshot = facade.snapshot,
+                                listener =
+                                    object : Camera2ExtensionSession.Listener {
+                                        override fun onStreaming(
+                                            probe: com.vayunmathur.camera.platform.camera2.ExtensionProbeResult,
+                                        ) {
+                                            session?.currentPreviewSize()?.let { size ->
+                                                bridge.setPreviewStream(
+                                                    size,
+                                                    facade.snapshot.sensorOrientationDegrees,
+                                                    lensFacing,
+                                                )
+                                            }
+                                        }
+
+                                        override fun onError(message: String) {
+                                            Log.status("Camera2NightPreview", message)
+                                            errorGate.report(message)
+                                        }
+                                    },
+                            )
+                    }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            pendingInitError = "Camera2 night preview init failed for facing $lensFacing: ${e.message}"
+        }
+        if (closed) {
+            built?.close()
+            return
+        }
+        session = built
+    }
+
     fun deliverPendingError() {
         val message = pendingInitError ?: return
         pendingInitError = null
@@ -215,7 +257,9 @@ private class Camera2NightPreviewSession(
     }
 
     fun close() {
+        closed = true
         session?.close()
+        session = null
         executor.shutdown()
     }
 }

@@ -16,11 +16,13 @@ internal data class GainMapFrame(
     val params: GainMapParams = GainMapParams.DEFAULT,
 ) {
     override fun equals(other: Any?): Boolean =
-        other is GainMapFrame && width == other.width && height == other.height &&
-            params == other.params && gray.contentEquals(other.gray)
+        other is GainMapFrame &&
+            width == other.width &&
+            height == other.height &&
+            params == other.params &&
+            gray.contentEquals(other.gray)
 
-    override fun hashCode(): Int =
-        31 * (31 * (31 * gray.contentHashCode() + width) + height) + params.hashCode()
+    override fun hashCode(): Int = 31 * (31 * (31 * gray.contentHashCode() + width) + height) + params.hashCode()
 }
 
 /** One encoded still plus the container it actually landed in. */
@@ -28,9 +30,8 @@ internal data class EncodedStill(
     val bytes: ByteArray,
     val format: StillFormat,
     /**
-     * True when rotation (and any requested mirror) was baked into
-     * the pixels: the caller must not stamp a rotation EXIF on top,
-     * only the copied tags/GPS with a Normal orientation.
+     * True when rotation (and any requested mirror) was baked into the pixels:
+     * the caller stamps EXIF Normal instead of a second rotation.
      */
     val orientationBaked: Boolean = false,
 ) {
@@ -47,15 +48,12 @@ internal typealias StillEncodeResult = EncodedStill
  * Encodes a processed bitmap to the user's still format using OS encoders only.
  *
  * AVIF goes exclusively through Android's OS [android.media.MediaCodec]
- * (`AvifHardwareEncoder`: hardware `image/avif`, hardware `video/av01`, or OS
- * software `image/avif`/`video/av01`), muxed into an ISOBMFF AVIF container by
- * [StitchNative.muxAvifStill] / [StitchNative.muxAvifExif]. When no OS AVIF/AV1
- * encoder exists, encoding fails, or no EXIF payload was built, plain stills
- * fall back to OS JPEG (`Bitmap.compress`) and Ultra HDR / gain-map stills
- * return null so the caller preserves JPEG_R.
+ * (`AvifHardwareEncoder`) plus the Rust ISOBMFF container muxer
+ * ([StitchNative.muxAvifStill] / [StitchNative.muxAvifExif]). Already-upright
+ * bitmaps (`rotationDegrees == 0 && !mirrored`) are encoded directly with zero
+ * intermediate full-res copy.
  */
 internal object StillEncoder {
-
     /**
      * Test seam replacing [AvifHardwareEncoder.encode] in host Robolectric tests
      * where no Android MediaCodec AV1 encoder is present. Always clear in `@After`.
@@ -72,22 +70,13 @@ internal object StillEncoder {
     )? = null
 
     /** True when AVIF encoding is available (OS MediaCodec encoder or test override). */
-    fun isAvifAvailable(): Boolean =
-        avifEncoderOverride != null || AvifHardwareEncoder.isAvailable()
+    fun isAvifAvailable(): Boolean = avifEncoderOverride != null || AvifHardwareEncoder.isAvailable()
 
     /** The still format settings currently ask for (before fallbacks). */
     fun CameraViewModel.requestedStillFormat(): StillFormat =
         if (photoFormatMutable.value == PhotoFormat.AVIF) StillFormat.AVIF else StillFormat.JPEG
 
-    /**
-     * Encoded container for [bitmap] under the current settings.
-     * [rotationDegrees] (and [mirrored], when the source pixels are not
-     * yet mirrored) is baked into the pixels on the AVIF path; a JPEG
-     * fallback for an attempted AVIF encodes those same upright pixels
-     * and reports [EncodedStill.orientationBaked] so the caller stamps
-     * no second rotation. The plain JPEG path leaves pixels untouched
-     * and the caller stamps orientation via EXIF as before.
-     */
+    /** Encodes [bitmap] under the current settings; alias of [encodeStill]. */
     fun CameraViewModel.encode(
         bitmap: Bitmap,
         rotationDegrees: Int = 0,
@@ -95,7 +84,7 @@ internal object StillEncoder {
         mirrored: Boolean = false,
     ): EncodedStill = encodeStill(bitmap, rotationDegrees, exifTiff, mirrored)
 
-    /** Alias of [encode] with explicit still naming. */
+    /** Encodes [bitmap] to AVIF (baked upright) or OS JPEG. */
     fun CameraViewModel.encodeStill(
         bitmap: Bitmap,
         rotationDegrees: Int = 0,
@@ -103,24 +92,23 @@ internal object StillEncoder {
         mirrored: Boolean = false,
     ): StillEncodeResult {
         val requested = requestedStillFormat()
-        val effective = StillFormatRouting.effectiveFormat(
-            requested = requested,
-            nativeAvailable = isAvifAvailable(),
-            motionPhoto = false,
-        )
+        val effective =
+            StillFormatRouting.effectiveFormat(
+                requested = requested,
+                nativeAvailable = isAvifAvailable(),
+                motionPhoto = false,
+            )
         if (effective == StillFormat.AVIF) {
             if (exifTiff == null || exifTiff.isEmpty()) {
                 Log.status("StillEncoder", "AVIF without EXIF payload; falling back to JPEG")
             } else {
-                val upright = uprightCopy(bitmap, rotationDegrees, 0, mirrored)
+                val upright = orientIfNeeded(bitmap, rotationDegrees, mirrored)
                 try {
                     encodeAvifViaOs(upright, exifTiff)?.let {
                         return EncodedStill(it, StillFormat.AVIF, orientationBaked = true)
                     }
                     Log.status("StillEncoder", "OS AVIF encode failed; falling back to JPEG")
-                    return EncodedStill(
-                        encodeJpeg(upright), StillFormat.JPEG, orientationBaked = true,
-                    )
+                    return EncodedStill(encodeJpeg(upright), StillFormat.JPEG, orientationBaked = true)
                 } finally {
                     if (upright !== bitmap) upright.recycle()
                 }
@@ -129,12 +117,7 @@ internal object StillEncoder {
         return EncodedStill(encodeJpeg(bitmap), StillFormat.JPEG)
     }
 
-    /**
-     * Ultra HDR AVIF for [bitmap] + [gainMap]: base OS MediaCodec AV1 encode
-     * plus grayscale gain-map AV1 encode and single-pass `tmap` container mux.
-     * Null on any unavailability or failure so the caller falls back to JPEG_R
-     * and never loses HDR.
-     */
+    /** Ultra HDR AVIF for [bitmap] + [gainMap]; returns null on failure so caller keeps JPEG_R. */
     fun CameraViewModel.encodeGainMapStill(
         bitmap: Bitmap,
         rotationDegrees: Int = 0,
@@ -143,7 +126,7 @@ internal object StillEncoder {
         gainMap: GainMapFrame,
     ): StillEncodeResult? {
         if (!isAvifAvailable() || exifTiff.isEmpty()) return null
-        val upright = uprightCopy(bitmap, rotationDegrees, 0, mirrored)
+        val upright = orientIfNeeded(bitmap, rotationDegrees, mirrored)
         try {
             val orientedGain = transformGainMap(gainMap, rotationDegrees, mirrored)
             val encoded = encodeAvifViaOs(upright, exifTiff, gainMap = orientedGain) ?: return null
@@ -153,11 +136,7 @@ internal object StillEncoder {
         }
     }
 
-    /**
-     * Single-pass AVIF Motion Photo encode with optional Ultra HDR [gainMap]
-     * and GCamera [motionXmp] + [motionMp4] trailer. Returns null if AVIF is
-     * unavailable or encoding fails so the caller can fall back cleanly.
-     */
+    /** Single-pass AVIF Motion Photo encode with optional Ultra HDR [gainMap]. */
     fun CameraViewModel.encodeMotionStill(
         bitmap: Bitmap,
         rotationDegrees: Int = 0,
@@ -168,20 +147,31 @@ internal object StillEncoder {
         motionMp4: ByteArray? = null,
     ): StillEncodeResult? {
         if (!isAvifAvailable() || exifTiff.isEmpty()) return null
-        val upright = uprightCopy(bitmap, rotationDegrees, 0, mirrored)
+        val upright = orientIfNeeded(bitmap, rotationDegrees, mirrored)
         try {
             val orientedGain = gainMap?.let { transformGainMap(it, rotationDegrees, mirrored) }
-            val encoded = encodeAvifViaOs(
-                bitmap = upright,
-                exifTiff = exifTiff,
-                gainMap = orientedGain,
-                motionXmp = motionXmp,
-                motionMp4 = motionMp4,
-            ) ?: return null
+            val encoded =
+                encodeAvifViaOs(
+                    bitmap = upright,
+                    exifTiff = exifTiff,
+                    gainMap = orientedGain,
+                    motionXmp = motionXmp,
+                    motionMp4 = motionMp4,
+                ) ?: return null
             return EncodedStill(encoded, StillFormat.AVIF, orientationBaked = true)
         } finally {
             if (upright !== bitmap) upright.recycle()
         }
+    }
+
+    /** Zero-copy fast path when [bitmap] is already upright and unmirrored. */
+    private fun orientIfNeeded(
+        bitmap: Bitmap,
+        rotationDegrees: Int,
+        mirrored: Boolean,
+    ): Bitmap {
+        val rot = CaptureRotation.normalize(rotationDegrees)
+        return if (rot == 0 && !mirrored) bitmap else uprightCopy(bitmap, rot, 0, mirrored)
     }
 
     private fun encodeAvifViaOs(
@@ -205,11 +195,7 @@ internal object StillEncoder {
         )
     }
 
-    /**
-     * Applies the same clockwise rotation-then-horizontal-flip transform as
-     * [uprightCopy] to a grayscale [GainMapFrame] so the AVIF `tmap` gain map
-     * aligns pixel-for-pixel with the upright base image.
-     */
+    /** Applies clockwise rotation-then-horizontal-flip to [gainMap] to match the upright base. */
     internal fun transformGainMap(
         gainMap: GainMapFrame,
         rotationDegrees: Int,
@@ -225,12 +211,13 @@ internal object StillEncoder {
         val out = ByteArray(dw * dh)
         for (sy in 0 until sh) {
             for (sx in 0 until sw) {
-                val (rx, ry) = when (rot) {
-                    ROTATE_90 -> (sh - 1 - sy) to sx
-                    ROTATE_180 -> (sw - 1 - sx) to (sh - 1 - sy)
-                    ROTATE_270 -> sy to (sw - 1 - sx)
-                    else -> sx to sy
-                }
+                val (rx, ry) =
+                    when (rot) {
+                        ROTATE_90 -> (sh - 1 - sy) to sx
+                        ROTATE_180 -> (sw - 1 - sx) to (sh - 1 - sy)
+                        ROTATE_270 -> sy to (sw - 1 - sx)
+                        else -> sx to sy
+                    }
                 val dx = if (mirrored) dw - 1 - rx else rx
                 out[ry * dw + dx] = gainMap.gray[sy * sw + sx]
             }
@@ -238,13 +225,21 @@ internal object StillEncoder {
         return GainMapFrame(out, dw, dh, gainMap.params)
     }
 
-    private fun encodeJpeg(bitmap: Bitmap): ByteArray =
-        ByteArrayOutputStream().use { out ->
+    internal fun encodeJpeg(bitmap: Bitmap): ByteArray {
+        val initialCapacity =
+            ((bitmap.width.toLong() * bitmap.height.toLong()) / JPEG_ESTIMATE_DIVISOR)
+                .coerceIn(JPEG_MIN_BUFFER_BYTES, JPEG_MAX_BUFFER_BYTES)
+                .toInt()
+        return ByteArrayOutputStream(initialCapacity).use { out ->
             bitmap.compress(Bitmap.CompressFormat.JPEG, StillFormatRouting.JPEG_QUALITY, out)
             out.toByteArray()
         }
+    }
 
     private const val ROTATE_90 = 90
     private const val ROTATE_180 = 180
     private const val ROTATE_270 = 270
+    private const val JPEG_ESTIMATE_DIVISOR = 4L
+    private const val JPEG_MIN_BUFFER_BYTES = 64L * 1024L
+    private const val JPEG_MAX_BUFFER_BYTES = 4L * 1024L * 1024L
 }

@@ -29,17 +29,29 @@ internal class Camera2SloMoPreviewSession(
 
     @Volatile var session: Camera2HighSpeedSession? = null
         private set
+
     @Volatile private var core: Camera2RecordingCore? = null
+
     @Volatile private var resolvedCameraId: String? = null
+
     @Volatile private var selection: com.vayunmathur.camera.platform.camera2.HighSpeedSelection? = null
+
+    @Volatile private var sensorOrientationDegrees: Int = 90
+
     /** Muxer orientation hint for the next recording, set at record press. */
     @Volatile private var orientationDegrees: Int = 0
+
     @Volatile private var lastPreviewSurface: android.view.Surface? = null
+
     @Volatile private var recordingFile: java.io.File? = null
+
     @Volatile private var recordCallback: ((java.io.File, Boolean) -> Unit)? = null
+
     @Volatile private var recordStartedAtMs: Long = 0L
+
     @Volatile private var closed = false
     private val errorGate = OnceErrorReporter(onError)
+
     @Volatile private var pendingInitError: String? = null
 
     private fun openWithEncoderSurface(
@@ -49,7 +61,7 @@ internal class Camera2SloMoPreviewSession(
         surface: android.view.Surface,
     ) {
         // Constrained high-speed sessions reject outputs outside the HFR size list.
-        selection?.let { bridge.setDefaultBufferSize(it.size.width, it.size.height) }
+        selection?.let { bridge.setPreviewStream(it.size, sensorOrientationDegrees, lensFacing) }
         val encoderSurface = liveCore.prepareEncoderSurface()
         if (encoderSurface == null) {
             errorGate.report("slo-mo encoder surface unavailable")
@@ -58,28 +70,29 @@ internal class Camera2SloMoPreviewSession(
         }
     }
 
-    val bridge: PreviewSurfaceBridge = PreviewSurfaceBridge { event ->
-        val liveSession = session
-        val liveCameraId = resolvedCameraId
-        val liveCore = core
-        if (liveSession == null || liveCameraId == null || liveCore == null) {
-            return@PreviewSurfaceBridge
+    val bridge: PreviewSurfaceBridge =
+        PreviewSurfaceBridge { event ->
+            val liveSession = session
+            val liveCameraId = resolvedCameraId
+            val liveCore = core
+            if (liveSession == null || liveCameraId == null || liveCore == null) {
+                return@PreviewSurfaceBridge
+            }
+            when (event) {
+                is PreviewSurfaceEvent.Available -> {
+                    lastPreviewSurface = event.surface
+                    openWithEncoderSurface(liveSession, liveCore, liveCameraId, event.surface)
+                }
+                is PreviewSurfaceEvent.SizeChanged -> {
+                    liveSession.close()
+                    openWithEncoderSurface(liveSession, liveCore, liveCameraId, event.surface)
+                }
+                is PreviewSurfaceEvent.Destroyed -> {
+                    lastPreviewSurface = null
+                    liveSession.close()
+                }
+            }
         }
-        when (event) {
-            is PreviewSurfaceEvent.Available -> {
-                lastPreviewSurface = event.surface
-                openWithEncoderSurface(liveSession, liveCore, liveCameraId, event.surface)
-            }
-            is PreviewSurfaceEvent.SizeChanged -> {
-                liveSession.close()
-                openWithEncoderSurface(liveSession, liveCore, liveCameraId, event.surface)
-            }
-            is PreviewSurfaceEvent.Destroyed -> {
-                lastPreviewSurface = null
-                liveSession.close()
-            }
-        }
-    }
 
     suspend fun build() {
         if (session != null || closed) return
@@ -93,21 +106,24 @@ internal class Camera2SloMoPreviewSession(
                     return@withContext
                 }
                 when (
-                    val resolution = Camera2IdResolver.resolve(
-                        lensFacing,
-                        CharacteristicsFacade.cameraIdFacings(manager),
-                    )
+                    val resolution =
+                        Camera2IdResolver.resolve(
+                            lensFacing,
+                            CharacteristicsFacade.cameraIdFacings(manager),
+                        )
                 ) {
                     is Camera2IdResolution.Unavailable -> pendingInitError = resolution.reason
                     is Camera2IdResolution.Resolved -> {
                         resolvedCameraId = resolution.cameraId
-                        val facade = CharacteristicsFacade.tryFromCameraManager(
-                            manager, resolution.cameraId,
-                        )
+                        val facade =
+                            CharacteristicsFacade.tryFromCameraManager(
+                                manager,
+                                resolution.cameraId,
+                            )
                         if (facade == null) {
                             pendingInitError =
                                 "Camera2 slo-mo preview init failed for facing $lensFacing: " +
-                                    "getCameraCharacteristics failed for Camera2 id ${resolution.cameraId}"
+                                "getCameraCharacteristics failed for Camera2 id ${resolution.cameraId}"
                             return@withContext
                         }
                         val selection = HighSpeedPlanner.select(facade.snapshot)
@@ -119,27 +135,34 @@ internal class Camera2SloMoPreviewSession(
                             return@withContext
                         }
                         this@Camera2SloMoPreviewSession.selection = selection
-                        val driver = AndroidCamera2Driver(
-                            manager,
-                            android.os.Handler(executor.looper),
-                        )
-                        builtCore = Camera2RecordingCore(
-                            config = selection.toCustomRecordingConfig()
-                                .copy(audioEnabled = false),
-                            initialBitrateBps = { SLOMO_PREVIEW_BITRATE_BPS },
-                            ownership = RecordingSessionOwnership.EXTERNALLY_OWNED,
-                        )
-                        built = Camera2HighSpeedSession(
-                            driver = driver,
-                            executor = executor,
-                            snapshot = facade.snapshot,
-                            listener = object : Camera2HighSpeedSession.Listener {
-                                override fun onError(message: String) {
-                                    Log.status("Camera2SloMoPreview", message)
-                                    errorGate.report(message)
-                                }
-                            },
-                        )
+                        sensorOrientationDegrees = facade.snapshot.sensorOrientationDegrees
+                        val driver =
+                            AndroidCamera2Driver(
+                                manager,
+                                android.os.Handler(executor.looper),
+                            )
+                        builtCore =
+                            Camera2RecordingCore(
+                                config =
+                                    selection
+                                        .toCustomRecordingConfig()
+                                        .copy(audioEnabled = false),
+                                initialBitrateBps = { SLOMO_PREVIEW_BITRATE_BPS },
+                                ownership = RecordingSessionOwnership.EXTERNALLY_OWNED,
+                            )
+                        built =
+                            Camera2HighSpeedSession(
+                                driver = driver,
+                                executor = executor,
+                                snapshot = facade.snapshot,
+                                listener =
+                                    object : Camera2HighSpeedSession.Listener {
+                                        override fun onError(message: String) {
+                                            Log.status("Camera2SloMoPreview", message)
+                                            errorGate.report(message)
+                                        }
+                                    },
+                            )
                     }
                 }
             }
@@ -211,20 +234,22 @@ internal class Camera2SloMoPreviewSession(
                 // Wait for the camera executor to stop repeating and signal EOS
                 // before joining drain threads; fall back if the session already closed.
                 val eosLatch = java.util.concurrent.CountDownLatch(1)
-                val posted = runCatching {
-                    liveSession.stopRecording {
-                        liveCore.signalVideoEos()
-                        eosLatch.countDown()
-                    }
-                    true
-                }.getOrDefault(false)
+                val posted =
+                    runCatching {
+                        liveSession.stopRecording {
+                            liveCore.signalVideoEos()
+                            eosLatch.countDown()
+                        }
+                        true
+                    }.getOrDefault(false)
                 if (!posted || !eosLatch.await(EOS_STOP_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
                     liveCore.signalVideoEos()
                 }
                 liveCore.joinDrainAndAudio()
                 liveCore.finishMuxer()
                 val validation =
-                    com.vayunmathur.camera.platform.Camera2VideoRecordingEngine.validateOutput(file)
+                    com.vayunmathur.camera.platform.Camera2VideoRecordingEngine
+                        .validateOutput(file)
                 ok = validation.readable && sloMoOutputStretched(file, wallMs)
                 Log.debug(
                     "Camera2SloMoPreview",
@@ -239,48 +264,14 @@ internal class Camera2SloMoPreviewSession(
         }, "Camera2SloMoFinalize").start()
     }
 
-    /**
-     * Piece-6 read-back: walk the muxed video samples and prove slow playback
-     * via [com.vayunmathur.camera.platform.camera2.SloMoStretchMath].
-     */
-    private fun sloMoOutputStretched(file: java.io.File, wallMs: Long): Boolean {
-        val sel = selection ?: return false
-        val extractor = android.media.MediaExtractor()
-        return try {
-            extractor.setDataSource(file.absolutePath)
-            var videoTrack = -1
-            for (i in 0 until extractor.trackCount) {
-                val mime = extractor.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME) ?: continue
-                if (mime.startsWith("video/")) { videoTrack = i; break }
-            }
-            if (videoTrack < 0) return false
-            extractor.selectTrack(videoTrack)
-            var frames = 0
-            var firstPtsUs = -1L
-            var lastPtsUs = -1L
-            while (true) {
-                val pts = extractor.sampleTime
-                if (pts < 0) break
-                if (firstPtsUs < 0) firstPtsUs = pts
-                lastPtsUs = pts
-                frames++
-                if (!extractor.advance()) break
-            }
-            com.vayunmathur.camera.platform.camera2.SloMoStretchMath.isStretched(
-                frameCount = frames,
-                firstPtsUs = firstPtsUs,
-                lastPtsUs = lastPtsUs,
-                playbackFps = sel.playbackFps,
-                captureFps = sel.captureFps,
-                wallDurationMs = wallMs,
-            )
-        } catch (e: Exception) {
-            Log.error("Camera2SloMoPreview", "slo-mo read-back failed", e)
-            false
-        } finally {
-            extractor.release()
-        }
-    }
+    private fun sloMoOutputStretched(
+        file: java.io.File,
+        wallMs: Long,
+    ): Boolean =
+        selection?.let { sel ->
+            com.vayunmathur.camera.platform
+                .verifySloMoOutputStretched(file, sel, wallMs)
+        } ?: false
 
     /**
      * The shared core is spent after one recording (its lifecycle is
@@ -305,11 +296,12 @@ internal class Camera2SloMoPreviewSession(
             core = null
             return
         }
-        val fresh = Camera2RecordingCore(
-            config = sel.toCustomRecordingConfig().copy(audioEnabled = false),
-            initialBitrateBps = { SLOMO_PREVIEW_BITRATE_BPS },
-            ownership = RecordingSessionOwnership.EXTERNALLY_OWNED,
-        )
+        val fresh =
+            Camera2RecordingCore(
+                config = sel.toCustomRecordingConfig().copy(audioEnabled = false),
+                initialBitrateBps = { SLOMO_PREVIEW_BITRATE_BPS },
+                ownership = RecordingSessionOwnership.EXTERNALLY_OWNED,
+            )
         core = fresh
         val cameraId = resolvedCameraId
         val previewSurface = lastPreviewSurface

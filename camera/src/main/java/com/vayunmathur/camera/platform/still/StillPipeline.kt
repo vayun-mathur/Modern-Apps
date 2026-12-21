@@ -4,9 +4,11 @@ import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.location.Location
 import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
@@ -47,97 +49,10 @@ import com.vayunmathur.camera.platform.requestedStillFormat
 import com.vayunmathur.camera.platform.uprightCopy
 import com.vayunmathur.library.log.Log
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.util.Calendar
 import java.util.TimeZone
-
-/** Input bundle for [StillPipeline.processStill]: raw source JPEG bytes + typed processing spec. */
-internal data class StillProcessRequest(
-    val sourceJpeg: ByteArray,
-    val orientation: PixelOrientation,
-    val spec: StillProcessingSpec,
-    val meta: CapturedStillMeta,
-    val sourceDimensions: StillDimensions? = null,
-    val motionMp4: ByteArray? = null,
-) {
-    override fun equals(other: Any?): Boolean =
-        other is StillProcessRequest && orientation == other.orientation && spec == other.spec &&
-            meta == other.meta && sourceDimensions == other.sourceDimensions &&
-            sourceJpeg.contentEquals(other.sourceJpeg) &&
-            (motionMp4 == null && other.motionMp4 == null ||
-                motionMp4 != null && other.motionMp4 != null && motionMp4.contentEquals(other.motionMp4))
-
-    override fun hashCode(): Int {
-        var result = sourceJpeg.contentHashCode()
-        result = 31 * result + orientation.hashCode()
-        result = 31 * result + spec.hashCode()
-        result = 31 * result + meta.hashCode()
-        result = 31 * result + (sourceDimensions?.hashCode() ?: 0)
-        result = 31 * result + (motionMp4?.contentHashCode() ?: 0)
-        return result
-    }
-}
-
-/** Input bundle for [StillPipeline.processBitmap]: caller-owned bitmap + orientation + metadata. */
-internal data class StillBitmapProcessRequest(
-    val bitmap: Bitmap,
-    val orientation: PixelOrientation,
-    val format: StillFormat,
-    val meta: CapturedStillMeta,
-    val sourceJpeg: ByteArray? = null,
-    val gainMap: GainMapFrame? = null,
-    val motionMp4: ByteArray? = null,
-)
-
-/** One fully processed, EXIF-stamped (and optionally motion-muxed) still payload ready to save. */
-internal data class ProcessedStill(
-    val bytes: ByteArray,
-    val format: StillFormat,
-    val dimensions: StillDimensions?,
-    val orientationBaked: Boolean,
-) {
-    val mimeType: String get() = StillFormatRouting.mimeType(format)
-    val extension: String get() = StillFormatRouting.extension(format)
-
-    override fun equals(other: Any?): Boolean =
-        other is ProcessedStill && format == other.format && dimensions == other.dimensions &&
-            orientationBaked == other.orientationBaked && bytes.contentEquals(other.bytes)
-
-    override fun hashCode(): Int {
-        var result = bytes.contentHashCode()
-        result = 31 * result + format.hashCode()
-        result = 31 * result + (dimensions?.hashCode() ?: 0)
-        result = 31 * result + orientationBaked.hashCode()
-        return result
-    }
-}
-
-/** Input bundle for [StillPipeline.saveStill]: encoded payload + target + capture metadata. */
-internal data class StillSaveRequest(
-    val displayName: String,
-    val bytes: ByteArray,
-    val mimeType: String,
-    val target: SaveTarget,
-    val timestampMs: Long,
-    val dimensions: StillDimensions? = null,
-) {
-    override fun equals(other: Any?): Boolean =
-        other is StillSaveRequest && displayName == other.displayName && mimeType == other.mimeType &&
-            target == other.target && timestampMs == other.timestampMs &&
-            dimensions == other.dimensions && bytes.contentEquals(other.bytes)
-
-    override fun hashCode(): Int {
-        var result = displayName.hashCode()
-        result = 31 * result + bytes.contentHashCode()
-        result = 31 * result + mimeType.hashCode()
-        result = 31 * result + target.hashCode()
-        result = 31 * result + timestampMs.hashCode()
-        result = 31 * result + (dimensions?.hashCode() ?: 0)
-        return result
-    }
-}
 
 /**
  * Unified still-capture processing and save pipeline.
@@ -152,20 +67,24 @@ internal data class StillSaveRequest(
  *    `WIDTH`, and `HEIGHT`).
  */
 internal object StillPipeline {
-
     /** Processes one raw captured still JPEG according to [request]. Blocking: call off main. */
-    fun processStill(viewModel: CameraViewModel, request: StillProcessRequest): ProcessedStill? {
-        val dims = StillDimensions.firstValid(
-            request.sourceDimensions,
-            StillDimensionParser.jpeg(request.sourceJpeg),
-        )
-        val stage = planStillPipeline(
-            spec = request.spec,
-            orientation = request.orientation,
-            hasGainMap = request.spec.isUltraHdrSource,
-            frameDimensions = dims,
-            avifAvailable = StillEncoder.isAvifAvailable(),
-        )
+    fun processStill(
+        viewModel: CameraViewModel,
+        request: StillProcessRequest,
+    ): ProcessedStill? {
+        val dims =
+            StillDimensions.firstValid(
+                request.sourceDimensions,
+                StillDimensionParser.jpeg(request.sourceJpeg),
+            )
+        val stage =
+            planStillPipeline(
+                spec = request.spec,
+                orientation = request.orientation,
+                hasGainMap = request.spec.isUltraHdrSource,
+                frameDimensions = dims,
+                avifAvailable = StillEncoder.isAvifAvailable(),
+            )
         return when (stage) {
             StillSaveStage.PASS_THROUGH_JPEG -> processPassThroughJpeg(viewModel, request, dims)
             StillSaveStage.ULTRA_HDR_AVIF -> processUltraHdrAvif(viewModel, request, dims)
@@ -174,20 +93,24 @@ internal object StillPipeline {
     }
 
     /** Processes an in-memory bitmap (e.g. night merge or pre-decoded frame). Does not recycle caller bitmap. */
-    fun processBitmap(viewModel: CameraViewModel, request: StillBitmapProcessRequest): ProcessedStill? {
+    fun processBitmap(
+        viewModel: CameraViewModel,
+        request: StillBitmapProcessRequest,
+    ): ProcessedStill? {
         if (request.gainMap != null) {
             return encodeGainMapBitmap(viewModel, request, request.gainMap)
         }
-        val upright = if (request.orientation.requiresPixelTransform) {
-            uprightCopy(
-                request.bitmap,
-                request.orientation.normalizedRotationDegrees,
-                0,
-                request.orientation.isMirrored,
-            )
-        } else {
-            request.bitmap
-        }
+        val upright =
+            if (request.orientation.requiresPixelTransform) {
+                uprightCopy(
+                    request.bitmap,
+                    request.orientation.normalizedRotationDegrees,
+                    0,
+                    request.orientation.isMirrored,
+                )
+            } else {
+                request.bitmap
+            }
         return try {
             encodeUprightBitmap(viewModel, upright, request)
         } finally {
@@ -256,12 +179,13 @@ internal object StillPipeline {
                 )
             }
         }
-        val values = MediaStoreSaver.imageValues(
-            displayName = request.displayName,
-            mimeType = request.mimeType,
-            dimensions = request.dimensions,
-            dateTakenMs = request.timestampMs,
-        )
+        val values =
+            MediaStoreSaver.imageValues(
+                displayName = request.displayName,
+                mimeType = request.mimeType,
+                dimensions = request.dimensions,
+                dateTakenMs = request.timestampMs,
+            )
         return MediaStoreSaver.saveJpegBytes(resolver, values, request.bytes)?.also {
             Log.debug("StillSave", "route=$routeName format=$formatName mime=${request.mimeType} sink=mediastore")
         }
@@ -343,19 +267,23 @@ internal object StillPipeline {
      * Stamps capture datetime (when missing), EXIF 2.31 UTC offset tags (`OffsetTime*`),
      * and fresh capture-time GPS from [meta] onto [exif].
      */
-    fun stampDateTimeOffsetAndGps(exif: ExifInterface, meta: CapturedStillMeta) {
+    fun stampDateTimeOffsetAndGps(
+        exif: ExifInterface,
+        meta: CapturedStillMeta,
+    ) {
         val nowMs = meta.timestampMs
         val offset = ExifTimestamp.formatOffset(TimeZone.getDefault().getOffset(nowMs))
         if (exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL).isNullOrBlank()) {
             val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
-            val formatted = ExifTimestamp.formatDateTime(
-                cal.get(Calendar.YEAR),
-                cal.get(Calendar.MONTH) + 1,
-                cal.get(Calendar.DAY_OF_MONTH),
-                cal.get(Calendar.HOUR_OF_DAY),
-                cal.get(Calendar.MINUTE),
-                cal.get(Calendar.SECOND),
-            )
+            val formatted =
+                ExifTimestamp.formatDateTime(
+                    cal.get(Calendar.YEAR),
+                    cal.get(Calendar.MONTH) + 1,
+                    cal.get(Calendar.DAY_OF_MONTH),
+                    cal.get(Calendar.HOUR_OF_DAY),
+                    cal.get(Calendar.MINUTE),
+                    cal.get(Calendar.SECOND),
+                )
             if (exif.getAttribute(ExifInterface.TAG_DATETIME).isNullOrBlank()) {
                 exif.setAttribute(ExifInterface.TAG_DATETIME, formatted)
             }
@@ -370,30 +298,37 @@ internal object StillPipeline {
             exif.setAttribute(ExifInterface.TAG_OFFSET_TIME_DIGITIZED, offset)
         }
         meta.location?.let { coords ->
-            val freshLocation = Location("gps").apply {
-                latitude = coords.latitude
-                longitude = coords.longitude
-                coords.altitude?.let { altitude = it }
-                coords.accuracy?.let { accuracy = it }
-                time = nowMs
-            }
+            val freshLocation =
+                Location("gps").apply {
+                    latitude = coords.latitude
+                    longitude = coords.longitude
+                    coords.altitude?.let { altitude = it }
+                    coords.accuracy?.let { accuracy = it }
+                    time = nowMs
+                }
             exif.setGpsInfo(freshLocation)
         }
     }
 
     /** Best-effort MediaScanner pass so SAF documents on primary storage appear in gallery apps. */
-    fun scanSafDocument(context: Context, treeUri: Uri, docUri: Uri) {
+    fun scanSafDocument(
+        context: Context,
+        treeUri: Uri,
+        docUri: Uri,
+    ) {
         val base = SafDocuments.primaryPath(treeUri) ?: return
-        val name = try {
-            context.contentResolver.query(docUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-        } catch (e: SecurityException) {
-            Log.debug("StillPipeline", "Failed to query SAF doc display name for $docUri", e)
-            null
-        } catch (e: IllegalArgumentException) {
-            Log.debug("StillPipeline", "Failed to query SAF doc display name for $docUri", e)
-            null
-        } ?: return
+        val name =
+            try {
+                context.contentResolver
+                    .query(docUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            } catch (e: SecurityException) {
+                Log.debug("StillPipeline", "Failed to query SAF doc display name for $docUri", e)
+                null
+            } catch (e: IllegalArgumentException) {
+                Log.debug("StillPipeline", "Failed to query SAF doc display name for $docUri", e)
+                null
+            } ?: return
         try {
             MediaScannerConnection.scanFile(context, arrayOf("$base/$name"), null, null)
         } catch (e: IllegalStateException) {
@@ -407,22 +342,25 @@ internal object StillPipeline {
         timestampMs: Long,
         fileStem: String?,
     ): SavedStill? {
-        val displayName = if (fileStem != null) {
-            "$fileStem.${processed.extension}"
-        } else {
-            StillFormatRouting.displayName(MediaStoreSaver.timestamp(timestampMs), processed.format)
-        }
-        val uri = saveStill(
-            context = viewModel.app,
-            request = StillSaveRequest(
-                displayName = displayName,
-                bytes = processed.bytes,
-                mimeType = processed.mimeType,
-                target = viewModel.saveTargetMutable.value,
-                timestampMs = timestampMs,
-                dimensions = processed.dimensions,
-            ),
-        ) ?: return null
+        val displayName =
+            if (fileStem != null) {
+                "$fileStem.${processed.extension}"
+            } else {
+                StillFormatRouting.displayName(MediaStoreSaver.timestamp(timestampMs), processed.format)
+            }
+        val uri =
+            saveStill(
+                context = viewModel.app,
+                request =
+                    StillSaveRequest(
+                        displayName = displayName,
+                        bytes = processed.bytes,
+                        mimeType = processed.mimeType,
+                        target = viewModel.saveTargetMutable.value,
+                        timestampMs = timestampMs,
+                        dimensions = processed.dimensions,
+                    ),
+            ) ?: return null
         return SavedStill(uri, processed.format, processed.orientationBaked)
     }
 
@@ -431,12 +369,13 @@ internal object StillPipeline {
         request: StillProcessRequest,
         dims: StillDimensions?,
     ): ProcessedStill {
-        val stamped = stampJpegBytes(
-            cacheDir = viewModel.app.cacheDir,
-            jpeg = request.sourceJpeg,
-            orientation = request.orientation,
-            meta = request.meta,
-        )
+        val stamped =
+            stampJpegBytes(
+                cacheDir = viewModel.app.cacheDir,
+                jpeg = request.sourceJpeg,
+                orientation = request.orientation,
+                meta = request.meta,
+            )
         val mp4 = request.motionMp4?.takeIf { request.spec.motionPhotoEnabled }
         val finalBytes = if (mp4 != null) MotionPhotoWriter.assemble(stamped, mp4) else stamped
         val finalDims = StillDimensions.firstValid(StillDimensionParser.jpeg(stamped), dims)
@@ -448,29 +387,36 @@ internal object StillPipeline {
         request: StillProcessRequest,
         dims: StillDimensions?,
     ): ProcessedStill {
-        val bitmap = BitmapFactory.decodeByteArray(request.sourceJpeg, 0, request.sourceJpeg.size)
-            ?: return processPassThroughJpeg(viewModel, request, dims)
+        // Bitmap.gainmap requires API 34 (UPSIDE_DOWN_CAKE): avoid a wasted full-res decode below that.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            return processPassThroughJpeg(viewModel, request, dims)
+        }
+        val bitmap =
+            BitmapFactory.decodeByteArray(request.sourceJpeg, 0, request.sourceJpeg.size)
+                ?: return processPassThroughJpeg(viewModel, request, dims)
         return try {
             val gainMap = extractGainMapFrame(bitmap)
-            val confirmedStage = planStillPipeline(
-                spec = request.spec,
-                orientation = request.orientation,
-                hasGainMap = gainMap != null,
-                frameDimensions = dims,
-                avifAvailable = StillEncoder.isAvifAvailable(),
-            )
+            val confirmedStage =
+                planStillPipeline(
+                    spec = request.spec,
+                    orientation = request.orientation,
+                    hasGainMap = gainMap != null,
+                    frameDimensions = dims,
+                    avifAvailable = StillEncoder.isAvifAvailable(),
+                )
             if (confirmedStage != StillSaveStage.ULTRA_HDR_AVIF || gainMap == null) {
                 return processPassThroughJpeg(viewModel, request, dims)
             }
-            val bitmapRequest = StillBitmapProcessRequest(
-                bitmap = bitmap,
-                orientation = request.orientation,
-                format = StillFormat.AVIF,
-                meta = request.meta,
-                sourceJpeg = request.sourceJpeg,
-                gainMap = gainMap,
-                motionMp4 = request.motionMp4?.takeIf { request.spec.motionPhotoEnabled },
-            )
+            val bitmapRequest =
+                StillBitmapProcessRequest(
+                    bitmap = bitmap,
+                    orientation = request.orientation,
+                    format = StillFormat.AVIF,
+                    meta = request.meta,
+                    sourceJpeg = request.sourceJpeg,
+                    gainMap = gainMap,
+                    motionMp4 = request.motionMp4?.takeIf { request.spec.motionPhotoEnabled },
+                )
             encodeGainMapBitmap(viewModel, bitmapRequest, gainMap)
                 ?: processPassThroughJpeg(viewModel, request, dims)
         } finally {
@@ -491,51 +437,73 @@ internal object StillPipeline {
                 null
             }
         }
-        var current = orientUprightOnce(decoded, request.orientation)
+        var current = cropAndOrientUprightOnce(decoded, request.orientation, request.spec.cropAspect)
         try {
-            current = applyAspectCropUpright(current, request.spec.cropAspect)
             current = applyEffectsUpright(viewModel, current, request.spec)
-            val bitmapRequest = StillBitmapProcessRequest(
-                bitmap = current,
-                orientation = PixelOrientation.Upright,
-                format = request.spec.format,
-                meta = request.meta,
-                sourceJpeg = request.sourceJpeg,
-                motionMp4 = request.motionMp4?.takeIf { request.spec.motionPhotoEnabled },
-            )
+            val bitmapRequest =
+                StillBitmapProcessRequest(
+                    bitmap = current,
+                    orientation = PixelOrientation.Upright,
+                    format = request.spec.format,
+                    meta = request.meta,
+                    sourceJpeg = request.sourceJpeg,
+                    motionMp4 = request.motionMp4?.takeIf { request.spec.motionPhotoEnabled },
+                )
             return encodeUprightBitmap(viewModel, current, bitmapRequest)
         } finally {
-            current.recycle()
+            if (!current.isRecycled) current.recycle()
         }
     }
 
-    /** Transforms [decoded] from [orientation] to [PixelOrientation.Upright] at most once. */
-    internal fun orientUprightOnce(decoded: Bitmap, orientation: PixelOrientation): Bitmap {
-        if (!orientation.requiresPixelTransform) return decoded
-        val upright = uprightCopy(
-            decoded,
-            orientation.normalizedRotationDegrees,
-            0,
-            orientation.isMirrored,
-        )
-        if (upright !== decoded) decoded.recycle()
-        return upright
+    /**
+     * Combines sensor-space aspect centre-crop with [PixelOrientation.Sensor] ->
+     * [PixelOrientation.Upright] rotation/mirror in ONE `Bitmap.createBitmap` pass,
+     * halving peak full-res bitmap allocations when cropping a rotated capture.
+     */
+    internal fun cropAndOrientUprightOnce(
+        decoded: Bitmap,
+        orientation: PixelOrientation,
+        aspect: CameraAspectRatio?,
+    ): Bitmap {
+        val rot = orientation.normalizedRotationDegrees
+        val cropRect =
+            aspect?.let {
+                AspectCrop.centerCropRect(
+                    decoded.width,
+                    decoded.height,
+                    rot,
+                    it.widthRatio,
+                    it.heightRatio,
+                )
+            }
+        val needsCrop = cropRect != null && !cropRect.isFullFrame(decoded.width, decoded.height)
+        val needsTransform = orientation.requiresPixelTransform
+        if (!needsCrop && !needsTransform) return decoded
+
+        val left = if (needsCrop) cropRect.left else 0
+        val top = if (needsCrop) cropRect.top else 0
+        val width = if (needsCrop) cropRect.width else decoded.width
+        val height = if (needsCrop) cropRect.height else decoded.height
+        val result =
+            if (needsTransform) {
+                val matrix =
+                    Matrix().apply {
+                        if (rot != 0) postRotate(rot.toFloat())
+                        if (orientation.isMirrored) postScale(-1f, 1f)
+                    }
+                Bitmap.createBitmap(decoded, left, top, width, height, matrix, true)
+            } else {
+                Bitmap.createBitmap(decoded, left, top, width, height)
+            }
+        if (result !== decoded) decoded.recycle()
+        return result
     }
 
-    private fun applyAspectCropUpright(upright: Bitmap, aspect: CameraAspectRatio?): Bitmap {
-        if (aspect == null) return upright
-        val rect = AspectCrop.centerCropRect(
-            upright.width,
-            upright.height,
-            0,
-            aspect.widthRatio,
-            aspect.heightRatio,
-        ) ?: return upright
-        if (rect.isFullFrame(upright.width, upright.height)) return upright
-        val cropped = Bitmap.createBitmap(upright, rect.left, rect.top, rect.width, rect.height)
-        if (cropped !== upright) upright.recycle()
-        return cropped
-    }
+    /** Transforms [decoded] from [orientation] to [PixelOrientation.Upright] at most once. */
+    internal fun orientUprightOnce(
+        decoded: Bitmap,
+        orientation: PixelOrientation,
+    ): Bitmap = cropAndOrientUprightOnce(decoded, orientation, aspect = null)
 
     private fun applyEffectsUpright(
         viewModel: CameraViewModel,
@@ -546,14 +514,15 @@ internal object StillPipeline {
         val warmth = spec.colorAdjustments.warmth
         val shadows = spec.colorAdjustments.shadows
         if (spec.portraitBokeh) {
-            val bokehResult = viewModel.stillBokeh.render(
-                upright,
-                0,
-                spec.portraitBlurStrength,
-                warmth,
-                shadows,
-                mirror = false,
-            )
+            val bokehResult =
+                viewModel.stillBokeh.render(
+                    upright,
+                    0,
+                    spec.portraitBlurStrength,
+                    warmth,
+                    shadows,
+                    mirror = false,
+                )
             if (bokehResult != null) return bokehResult
         }
         return if (!spec.colorAdjustments.isIdentity) {
@@ -570,27 +539,30 @@ internal object StillPipeline {
     ): ProcessedStill? {
         val bitmap = request.bitmap
         val orientation = request.orientation
-        val uprightDims = StillDimensions.upright(
-            bitmap.width,
-            bitmap.height,
-            orientation.normalizedRotationDegrees,
-        )
-        val exifTiff = buildAvifExifTiff(
-            cacheDir = viewModel.app.cacheDir,
-            sourceJpeg = request.sourceJpeg,
-            carrierJpeg = createExifCarrierJpeg(),
-            dimensions = uprightDims,
-            meta = request.meta,
-        ) ?: return null
-        val encoded = with(StillEncoder) {
-            viewModel.encodeGainMapStill(
-                bitmap = bitmap,
-                rotationDegrees = orientation.normalizedRotationDegrees,
-                exifTiff = exifTiff,
-                mirrored = orientation.isMirrored,
-                gainMap = gainMap,
+        val uprightDims =
+            StillDimensions.upright(
+                bitmap.width,
+                bitmap.height,
+                orientation.normalizedRotationDegrees,
             )
-        } ?: return null
+        val exifTiff =
+            buildAvifExifTiff(
+                cacheDir = viewModel.app.cacheDir,
+                sourceJpeg = request.sourceJpeg,
+                carrierJpeg = createExifCarrierJpeg(),
+                dimensions = uprightDims,
+                meta = request.meta,
+            ) ?: return null
+        val encoded =
+            with(StillEncoder) {
+                viewModel.encodeGainMapStill(
+                    bitmap = bitmap,
+                    rotationDegrees = orientation.normalizedRotationDegrees,
+                    exifTiff = exifTiff,
+                    mirrored = orientation.isMirrored,
+                    gainMap = gainMap,
+                )
+            } ?: return null
         val finalBytes = attachAvifMotion(encoded.bytes, request.motionMp4)
         val finalDims = StillDimensions.firstValid(StillDimensionParser.avif(finalBytes), uprightDims)
         return ProcessedStill(finalBytes, StillFormat.AVIF, finalDims, orientationBaked = true)
@@ -603,24 +575,26 @@ internal object StillPipeline {
     ): ProcessedStill {
         val started = SystemClock.elapsedRealtime()
         val dims = StillDimensions(upright.width, upright.height)
-        val exifTiff = if (request.format == StillFormat.AVIF && StillEncoder.isAvifAvailable()) {
-            buildAvifExifTiff(
-                cacheDir = viewModel.app.cacheDir,
-                sourceJpeg = request.sourceJpeg,
-                carrierJpeg = createExifCarrierJpeg(),
-                dimensions = dims,
-                meta = request.meta,
-            )
-        } else {
-            null
-        }
+        val exifTiff =
+            if (request.format == StillFormat.AVIF && StillEncoder.isAvifAvailable()) {
+                buildAvifExifTiff(
+                    cacheDir = viewModel.app.cacheDir,
+                    sourceJpeg = request.sourceJpeg,
+                    carrierJpeg = createExifCarrierJpeg(),
+                    dimensions = dims,
+                    meta = request.meta,
+                )
+            } else {
+                null
+            }
         val exifMs = SystemClock.elapsedRealtime() - started
         val encodeStarted = SystemClock.elapsedRealtime()
-        val encoded: EncodedStill = if (request.format == StillFormat.JPEG) {
-            EncodedStill(encodeJpegBitmap(upright), StillFormat.JPEG, orientationBaked = true)
-        } else {
-            with(StillEncoder) { viewModel.encodeStill(upright, 0, exifTiff, mirrored = false) }
-        }
+        val encoded: EncodedStill =
+            if (request.format == StillFormat.JPEG) {
+                EncodedStill(encodeJpegBitmap(upright), StillFormat.JPEG, orientationBaked = true)
+            } else {
+                with(StillEncoder) { viewModel.encodeStill(upright, 0, exifTiff, mirrored = false) }
+            }
         Log.debug(
             "StillSave",
             "processedStill exifMs=$exifMs encodeMs=${SystemClock.elapsedRealtime() - encodeStarted} " +
@@ -640,19 +614,23 @@ internal object StillPipeline {
             val avifDims = StillDimensions.firstValid(StillDimensionParser.avif(bytes), dims)
             return ProcessedStill(bytes, StillFormat.AVIF, avifDims, orientationBaked = true)
         }
-        val stamped = stampJpegBytes(
-            cacheDir = cacheDir,
-            jpeg = encoded.bytes,
-            orientation = PixelOrientation.Upright,
-            meta = request.meta,
-            sourceJpegForCopy = request.sourceJpeg,
-        )
+        val stamped =
+            stampJpegBytes(
+                cacheDir = cacheDir,
+                jpeg = encoded.bytes,
+                orientation = PixelOrientation.Upright,
+                meta = request.meta,
+                sourceJpegForCopy = request.sourceJpeg,
+            )
         val bytes = if (request.motionMp4 != null) MotionPhotoWriter.assemble(stamped, request.motionMp4) else stamped
         val jpegDims = StillDimensions.firstValid(StillDimensionParser.jpeg(stamped), dims)
         return ProcessedStill(bytes, StillFormat.JPEG, jpegDims, orientationBaked = true)
     }
 
-    private fun attachAvifMotion(avifBytes: ByteArray, mp4: ByteArray?): ByteArray {
+    private fun attachAvifMotion(
+        avifBytes: ByteArray,
+        mp4: ByteArray?,
+    ): ByteArray {
         if (mp4 == null) return avifBytes
         return try {
             StitchNative.muxAvifMotionPhoto(
@@ -666,19 +644,22 @@ internal object StillPipeline {
         } ?: avifBytes
     }
 
-    private fun encodeJpegBitmap(bitmap: Bitmap): ByteArray =
-        ByteArrayOutputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, StillFormatRouting.JPEG_QUALITY, out)
-            out.toByteArray()
-        }
+    private fun encodeJpegBitmap(bitmap: Bitmap): ByteArray = StillEncoder.encodeJpeg(bitmap)
 
-    private fun copyExifTags(source: ExifInterface, dest: ExifInterface) {
+    private fun copyExifTags(
+        source: ExifInterface,
+        dest: ExifInterface,
+    ) {
         CameraViewModel.EXIF_TAGS_TO_COPY.forEach { tag ->
             source.getAttribute(tag)?.let { dest.setAttribute(tag, it) }
         }
     }
 
-    private fun stampJpegDimensions(exif: ExifInterface, jpeg: ByteArray, overwrite: Boolean) {
+    private fun stampJpegDimensions(
+        exif: ExifInterface,
+        jpeg: ByteArray,
+        overwrite: Boolean,
+    ) {
         val dims = StillDimensionParser.jpeg(jpeg) ?: return
         if (!dims.isValid) return
         if (!overwrite) {
@@ -689,7 +670,10 @@ internal object StillPipeline {
         setExifDimensions(exif, dims)
     }
 
-    private fun setExifDimensions(exif: ExifInterface, dims: StillDimensions) {
+    private fun setExifDimensions(
+        exif: ExifInterface,
+        dims: StillDimensions,
+    ) {
         exif.setAttribute(ExifInterface.TAG_IMAGE_WIDTH, dims.width.toString())
         exif.setAttribute(ExifInterface.TAG_IMAGE_LENGTH, dims.height.toString())
         exif.setAttribute(ExifInterface.TAG_PIXEL_X_DIMENSION, dims.width.toString())
@@ -698,18 +682,20 @@ internal object StillPipeline {
 }
 
 /** Maps the UI aspect-ratio option onto its pure domain [CameraAspectRatio]. */
-internal fun AspectRatioOption.toCameraAspectRatio(): CameraAspectRatio = when (this) {
-    AspectRatioOption.RATIO_1_1 -> CameraAspectRatio.RATIO_1_1
-    AspectRatioOption.RATIO_4_3 -> CameraAspectRatio.RATIO_4_3
-    AspectRatioOption.RATIO_3_2 -> CameraAspectRatio.RATIO_3_2
-    AspectRatioOption.RATIO_16_9 -> CameraAspectRatio.RATIO_16_9
-}
+internal fun AspectRatioOption.toCameraAspectRatio(): CameraAspectRatio =
+    when (this) {
+        AspectRatioOption.RATIO_1_1 -> CameraAspectRatio.RATIO_1_1
+        AspectRatioOption.RATIO_4_3 -> CameraAspectRatio.RATIO_4_3
+        AspectRatioOption.RATIO_3_2 -> CameraAspectRatio.RATIO_3_2
+        AspectRatioOption.RATIO_16_9 -> CameraAspectRatio.RATIO_16_9
+    }
 
 /** Maps the Camera2 output tag onto the pure domain [StillSourceTag]. */
-internal fun StillOutputTag.toStillSourceTag(): StillSourceTag = when (this) {
-    StillOutputTag.JPEG -> StillSourceTag.JPEG
-    StillOutputTag.ULTRA_HDR_JPEG_R -> StillSourceTag.ULTRA_HDR_JPEG_R
-}
+internal fun StillOutputTag.toStillSourceTag(): StillSourceTag =
+    when (this) {
+        StillOutputTag.JPEG -> StillSourceTag.JPEG
+        StillOutputTag.ULTRA_HDR_JPEG_R -> StillSourceTag.ULTRA_HDR_JPEG_R
+    }
 
 /**
  * Selected still crop aspect for modes whose viewfinder promises an aspect ratio
@@ -729,14 +715,15 @@ internal fun CameraViewModel.captureStillMeta(
 ): CapturedStillMeta {
     updateLocation()
     val loc = if (locationEnabledMutable.value) lastLocation else null
-    val coords = loc?.let {
-        CaptureCoordinates(
-            latitude = it.latitude,
-            longitude = it.longitude,
-            altitude = if (it.hasAltitude()) it.altitude else null,
-            accuracy = if (it.hasAccuracy()) it.accuracy else null,
-        )
-    }
+    val coords =
+        loc?.let {
+            CaptureCoordinates(
+                latitude = it.latitude,
+                longitude = it.longitude,
+                altitude = if (it.hasAltitude()) it.altitude else null,
+                accuracy = if (it.hasAccuracy()) it.accuracy else null,
+            )
+        }
     return CapturedStillMeta(timestampMs = timestampMs, location = coords, tag = tag)
 }
 
@@ -747,12 +734,13 @@ internal fun CameraViewModel.buildStillProcessingSpec(
     portraitBokeh: Boolean = false,
     colorAdjustments: ColorAdjustments = ColorAdjustments.NONE,
     formatOverride: StillFormat? = null,
-): StillProcessingSpec = StillProcessingSpec(
-    format = formatOverride ?: requestedStillFormat(),
-    cropAspect = selectedStillCropAspect(),
-    colorAdjustments = colorAdjustments,
-    portraitBokeh = portraitBokeh,
-    isUltraHdrSource = isUltraHdrSource,
-    motionPhotoEnabled = motionPhotoEnabled,
-    portraitBlurStrength = blurStrengthMutable.value,
-)
+): StillProcessingSpec =
+    StillProcessingSpec(
+        format = formatOverride ?: requestedStillFormat(),
+        cropAspect = selectedStillCropAspect(),
+        colorAdjustments = colorAdjustments,
+        portraitBokeh = portraitBokeh,
+        isUltraHdrSource = isUltraHdrSource,
+        motionPhotoEnabled = motionPhotoEnabled,
+        portraitBlurStrength = blurStrengthMutable.value,
+    )

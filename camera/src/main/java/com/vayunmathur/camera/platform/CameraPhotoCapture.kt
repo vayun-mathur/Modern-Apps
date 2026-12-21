@@ -2,14 +2,7 @@ package com.vayunmathur.camera.platform
 
 import android.graphics.Bitmap
 import android.net.Uri
-import com.vayunmathur.library.log.Log
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
 import com.vayunmathur.camera.data.MediaStoreSaver
 import com.vayunmathur.camera.data.setLastCaptureUri
 import com.vayunmathur.camera.domain.still.PixelOrientation
@@ -19,6 +12,13 @@ import com.vayunmathur.camera.platform.still.StillPipeline
 import com.vayunmathur.camera.platform.still.StillProcessRequest
 import com.vayunmathur.camera.platform.still.captureStillMeta
 import com.vayunmathur.camera.platform.still.selectedStillCropAspect
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Shutter-timer countdown tick (1s). */
 internal const val TIMER_TICK_MS = 1000L
@@ -43,12 +43,14 @@ private const val AE_CONVERGENCE_TIMEOUT_MS = 1200L
  * the buffer's newest converged frame still carries the previous scene's exposure,
  * which is the intermittent strong overexposure seen in auto mode.
  */
-internal fun aeStateReadyForCapture(state: Int?): Boolean = when (state) {
-    null,
-    android.hardware.camera2.CameraMetadata.CONTROL_AE_STATE_CONVERGED,
-    android.hardware.camera2.CameraMetadata.CONTROL_AE_STATE_LOCKED -> true
-    else -> false
-}
+internal fun aeStateReadyForCapture(state: Int?): Boolean =
+    when (state) {
+        null,
+        android.hardware.camera2.CameraMetadata.CONTROL_AE_STATE_CONVERGED,
+        android.hardware.camera2.CameraMetadata.CONTROL_AE_STATE_LOCKED,
+        -> true
+        else -> false
+    }
 
 /** True when the preview's AE has converged (or never reported) for this scene. */
 internal fun CameraViewModel.isAeConvergedForCapture(): Boolean = aeStateReadyForCapture(lastAeState)
@@ -75,15 +77,16 @@ fun CameraViewModel.takePhoto() {
     if (isCapturingMutable.value || burstActiveMutable.value) return
     val timer = timerDurationMutable.value
     if (timer.seconds > 0) {
-        timerCountdownJob = viewModelScope.launch {
-            for (i in timer.seconds downTo 1) {
-                timerCountdownMutable.value = i
-                kotlinx.coroutines.delay(TIMER_TICK_MS)
+        timerCountdownJob =
+            viewModelScope.launch {
+                for (i in timer.seconds downTo 1) {
+                    timerCountdownMutable.value = i
+                    kotlinx.coroutines.delay(TIMER_TICK_MS)
+                }
+                timerCountdownMutable.value = 0
+                timerCountdownJob = null
+                capturePhoto()
             }
-            timerCountdownMutable.value = 0
-            timerCountdownJob = null
-            capturePhoto()
-        }
     } else {
         capturePhoto()
     }
@@ -91,12 +94,22 @@ fun CameraViewModel.takePhoto() {
 
 internal fun CameraViewModel.capturePhoto() {
     if (isCapturingMutable.value || burstActiveMutable.value) return
+    // When the NIGHT extension preview owns the camera, activeCamera2Session is
+    // null and activeCamera2ExtensionSession serves the shutter directly.
+    if (activeCamera2ExtensionSession != null) {
+        isCapturingMutable.value = true
+        if (tryCaptureCamera2NightExtension()) return
+        if (activeCamera2Session == null) {
+            isCapturingMutable.value = false
+            return
+        }
+    }
     val session = activeCamera2Session ?: return
     // Claim in-flight synchronously so a second shutter tap (or a stacked
     // timer firing) can't start a concurrent capture.
     isCapturingMutable.value = true
     // Plain stills take the direct Camera2 route; everything
-    // StillEnginePolicy excludes (night/processed/Motion/burst/result)
+    // StillEnginePolicy excludes (night/processed/Motion/burst/result/manual)
     // routes to its dedicated Camera2 path below.
     if (tryCaptureCamera2Still()) return
     // A ring (ZSL) press reprocesses the newest converged frame. While AE
@@ -133,26 +146,27 @@ internal enum class StillRoute { SINGLE, NIGHT, MOTION_PHOTO }
  * lands; with every slot taken by earlier shots still encoding, the press takes a plain still
  * instead of waiting (#914).
  */
-internal fun CameraViewModel.routeStillCapture(): StillRoute = when {
-    // Night Sight mode (or auto-engaged night): the preview is bound with the vendor NIGHT
-    // extension, so a plain single capture through that ImageCapture lets the vendor pipeline
-    // produce the multi-frame night image.
-    nightPreviewActiveMutable.value -> StillRoute.SINGLE
-    nightCaptureApplies() -> StillRoute.NIGHT
-    // A Motion Photo still must carry the manual exposure; with a long shutter the
-    // preview runs a capped split, so take the single path that locks the full
-    // exposure for the shot instead of inheriting the preview's.
-    stillExposureOverrideRequired() -> StillRoute.SINGLE
-    !motionPhotoEligible() -> StillRoute.SINGLE
-    motionSaveQueue.tryReserve() -> StillRoute.MOTION_PHOTO
-    else -> {
-        Log.status(
-            "CameraViewModel",
-            "${motionSaveQueue.pending} Motion Photos still saving; taking a plain still instead"
-        )
-        StillRoute.SINGLE
+internal fun CameraViewModel.routeStillCapture(): StillRoute =
+    when {
+        // Night Sight mode (or auto-engaged night): the preview is bound with the vendor NIGHT
+        // extension, so a plain single capture through that ImageCapture lets the vendor pipeline
+        // produce the multi-frame night image.
+        nightPreviewActiveMutable.value -> StillRoute.SINGLE
+        nightCaptureApplies() -> StillRoute.NIGHT
+        // A Motion Photo still must carry the manual exposure; with a long shutter the
+        // preview runs a capped split, so take the single path that locks the full
+        // exposure for the shot instead of inheriting the preview's.
+        stillExposureOverrideRequired() -> StillRoute.SINGLE
+        !motionPhotoEligible() -> StillRoute.SINGLE
+        motionSaveQueue.tryReserve() -> StillRoute.MOTION_PHOTO
+        else -> {
+            Log.status(
+                "CameraViewModel",
+                "${motionSaveQueue.pending} Motion Photos still saving; taking a plain still instead",
+            )
+            StillRoute.SINGLE
+        }
     }
-}
 
 /**
  * Whether a shot takes the night path (multi-frame burst, or the single-frame long-exposure
@@ -169,8 +183,7 @@ internal fun CameraViewModel.nightCaptureApplies(): Boolean {
 }
 
 /** True when the live Camera2 session holds a YUV ring (zero-shutter-lag) output. */
-internal fun CameraViewModel.stillCaptureIsZsl(): Boolean =
-    activeCamera2Session?.hasRingOutput == true
+internal fun CameraViewModel.stillCaptureIsZsl(): Boolean = activeCamera2Session?.hasRingOutput == true
 
 /**
  * Motion Photo for plain PHOTO captures (no warmth/shadows bake, not capturing for a caller).
@@ -185,16 +198,15 @@ internal fun CameraViewModel.stillCaptureIsZsl(): Boolean =
  * in [tryCaptureCamera2Still] call this, so the decision is read once,
  * at capture time, on every route.
  */
-internal fun CameraViewModel.motionPhotoEligible(): Boolean {
-    return com.vayunmathur.camera.domain.MotionPhotoEligibility.isEligible(
+internal fun CameraViewModel.motionPhotoEligible(): Boolean =
+    com.vayunmathur.camera.domain.MotionPhotoEligibility.isEligible(
         com.vayunmathur.camera.domain.MotionPhotoInputs(
             enabled = motionPhotoDurationMutable.value.isEnabled,
             plainPhoto = cameraModeMutable.value == CameraMode.PHOTO && !captureForResult,
             noBake = warmthMutable.value == 0f && shadowsMutable.value == 0f,
             nativeFourThree = aspectRatioMutable.value == AspectRatioOption.RATIO_4_3,
-        )
+        ),
     )
-}
 
 /**
  * Starts a press-and-hold burst: standard single-frame captures fired back-to-back (one in
@@ -241,25 +253,27 @@ fun CameraViewModel.startBurst() {
             displayRotationDegrees = burstDisplayRotation,
             mirrored = mirrorCaptures,
             jpegQuality = captureJpegQuality(),
-            callback = object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
-                override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {
-                    viewModelScope.launch {
-                        val uri = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                            runCatching { saveCamera2Still(still) }
-                                .onFailure { Log.error("CameraViewModel", "Burst frame $n save failed", it) }
-                                .getOrNull()
+            callback =
+                object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
+                    override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {
+                        viewModelScope.launch {
+                            val uri =
+                                kotlinx.coroutines.withContext(Dispatchers.IO) {
+                                    runCatching { saveCamera2Still(still) }
+                                        .onFailure { Log.error("CameraViewModel", "Burst frame $n save failed", it) }
+                                        .getOrNull()
+                                }
+                            burstCountMutable.value = n
+                            uri?.let { setLastCaptureUri(it) }
+                            shootNext(n + 1)
                         }
-                        burstCountMutable.value = n
-                        uri?.let { setLastCaptureUri(it) }
+                    }
+
+                    override fun onStillFailed(message: String) {
+                        Log.error("CameraViewModel", "Burst frame $n failed: $message")
                         shootNext(n + 1)
                     }
-                }
-
-                override fun onStillFailed(message: String) {
-                    Log.error("CameraViewModel", "Burst frame $n failed: $message")
-                    shootNext(n + 1)
-                }
-            },
+                },
         )
     }
 
@@ -281,9 +295,8 @@ internal class MotionSaveRequest(
     val frames: List<CameraViewModel.MotionFrame>,
     val rotationDegrees: Int,
     val mirrored: Boolean,
-    val displayName: String
+    val displayName: String,
 )
-
 
 fun CameraViewModel.stopBurst() {
     // Release path for the press-and-hold gesture: only clears the loop flag. The in-flight
@@ -293,7 +306,11 @@ fun CameraViewModel.stopBurst() {
 }
 
 /** Appends an analysis frame to the Motion-Photo ring buffer, trimming by age then count. */
-fun CameraViewModel.addMotionFrame(bitmap: Bitmap, timestampNanos: Long, rotationDegrees: Int) {
+fun CameraViewModel.addMotionFrame(
+    bitmap: Bitmap,
+    timestampNanos: Long,
+    rotationDegrees: Int,
+) {
     // Motion Photo off: buffer nothing. This call takes ownership of the
     // bitmap, so recycle it rather than leak it.
     if (!motionPhotoDurationMutable.value.isEnabled) {
@@ -307,25 +324,29 @@ fun CameraViewModel.addMotionFrame(bitmap: Bitmap, timestampNanos: Long, rotatio
         while (motionFrames.size > 1 && motionFrames.first().timestampNanos < cutoff) {
             motionFrames.removeFirst().bitmap.recycle()
         }
-        val maxFrames = (motionPhotoDurationMutable.value.seconds *
-            CameraViewModel.MOTION_FRAMES_PER_SECOND)
-            .coerceAtMost(CameraViewModel.MOTION_MAX_FRAMES_HARD_CAP)
+        val maxFrames =
+            (
+                motionPhotoDurationMutable.value.seconds *
+                    CameraViewModel.MOTION_FRAMES_PER_SECOND
+            ).coerceAtMost(CameraViewModel.MOTION_MAX_FRAMES_HARD_CAP)
         while (motionFrames.size > maxFrames) {
             motionFrames.removeFirst().bitmap.recycle()
         }
     }
 }
 
-internal fun CameraViewModel.drainMotionFrames(): List<CameraViewModel.MotionFrame> = synchronized(motionLock) {
-    val list = motionFrames.toList()
-    motionFrames.clear()
-    list
-}
+internal fun CameraViewModel.drainMotionFrames(): List<CameraViewModel.MotionFrame> =
+    synchronized(motionLock) {
+        val list = motionFrames.toList()
+        motionFrames.clear()
+        list
+    }
 
-internal fun CameraViewModel.clearMotionFrames() = synchronized(motionLock) {
-    motionFrames.forEach { it.bitmap.recycle() }
-    motionFrames.clear()
-}
+internal fun CameraViewModel.clearMotionFrames() =
+    synchronized(motionLock) {
+        motionFrames.forEach { it.bitmap.recycle() }
+        motionFrames.clear()
+    }
 
 /**
  * Captures a Motion Photo: the still (captured in-memory so its bytes can carry the trailer) plus
@@ -338,52 +359,61 @@ internal fun CameraViewModel.clearMotionFrames() = synchronized(motionLock) {
  * background by [onMotionStillCaptured] (#914).
  */
 internal fun CameraViewModel.captureMotionPhoto() {
-    val session = activeCamera2Session ?: run {
-        motionSaveQueue.release()
-        isCapturingMutable.value = false
-        return
-    }
+    val session =
+        activeCamera2Session ?: run {
+            motionSaveQueue.release()
+            isCapturingMutable.value = false
+            return
+        }
     isCapturingMutable.value = true
     // Name, mirroring and orientation are fixed at the shutter press, not when the save runs.
     // The extension follows the effective motion format (AVIF stays AVIF).
-    val displayName = com.vayunmathur.camera.domain.StillFormatRouting.displayName(
-        MediaStoreSaver.timestamp(),
-        com.vayunmathur.camera.domain.StillFormatRouting.effectiveFormat(
-            requestedStillFormat(), StillEncoder.isAvifAvailable(), motionPhoto = true,
-        ),
-    )
+    val displayName =
+        com.vayunmathur.camera.domain.StillFormatRouting.displayName(
+            MediaStoreSaver.timestamp(),
+            com.vayunmathur.camera.domain.StillFormatRouting.effectiveFormat(
+                requestedStillFormat(),
+                StillEncoder.isAvifAvailable(),
+                motionPhoto = true,
+            ),
+        )
     val mirrored = mirrorCaptures
     // Ask for the JPEG_R output exactly like the direct still path, so a
     // Motion Photo shot can also be Ultra HDR: the gain map is extracted
     // from these bytes in [assembleAndSaveMotionPhoto] (AVIF gain-map
     // encode first, motion trailer appended last) and is never dropped
     // for the clip.
-    val ultraHdrRequested = com.vayunmathur.camera.domain.UltraHdrIntentPolicy.wantsUltraHdr(
-        session.ultraHdrSupportedJpegR,
-    )
+    val ultraHdrRequested =
+        com.vayunmathur.camera.domain.UltraHdrIntentPolicy.wantsUltraHdr(
+            session.ultraHdrSupportedJpegR,
+        )
     session.capture(
         displayRotationDegrees = captureDisplayRotationSnapshot(),
         mirrored = mirrored,
         ultraHdrRequested = ultraHdrRequested,
         jpegQuality = captureJpegQuality(),
-        callback = object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
-            override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {
-                emitShutterFeedback()
-                onMotionStillCaptured(
-                    MotionSaveRequest(
-                        still.jpegBytes, drainMotionFrames(),
-                        still.metadata.rotationDegrees, mirrored, displayName,
+        callback =
+            object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
+                override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {
+                    emitShutterFeedback()
+                    onMotionStillCaptured(
+                        MotionSaveRequest(
+                            still.jpegBytes,
+                            drainMotionFrames(),
+                            still.metadata.rotationDegrees,
+                            mirrored,
+                            displayName,
+                        ),
                     )
-                )
-            }
+                }
 
-            override fun onStillFailed(message: String) {
-                Log.error("CameraViewModel", "Motion Photo capture failed; falling back to still: $message")
-                motionSaveQueue.release()
-                isCapturingMutable.value = false
-                captureSinglePhoto()
-            }
-        },
+                override fun onStillFailed(message: String) {
+                    Log.error("CameraViewModel", "Motion Photo capture failed; falling back to still: $message")
+                    motionSaveQueue.release()
+                    isCapturingMutable.value = false
+                    captureSinglePhoto()
+                }
+            },
     )
 }
 
@@ -396,12 +426,13 @@ internal fun CameraViewModel.captureMotionPhoto() {
 internal fun CameraViewModel.onMotionStillCaptured(request: MotionSaveRequest): Job {
     isCapturingMutable.value = false
     return motionSaveScope.launch(motionSaveDispatcher) {
-        val uri = try {
-            motionSaveMutex.withLock { motionPhotoSaver(request) }
-        } finally {
-            request.frames.forEach { it.bitmap.recycle() }
-            motionSaveQueue.release()
-        }
+        val uri =
+            try {
+                motionSaveMutex.withLock { motionPhotoSaver(request) }
+            } finally {
+                request.frames.forEach { it.bitmap.recycle() }
+                motionSaveQueue.release()
+            }
         if (uri != null) setLastCaptureUri(uri)
     }
 }
@@ -415,24 +446,30 @@ internal fun CameraViewModel.emitShutterFeedback() {
 internal fun CameraViewModel.assembleAndSaveMotionPhoto(request: MotionSaveRequest): Uri? {
     val mp4 = encodeMotionClip(request.frames, request.rotationDegrees)
     val stem = request.displayName.substringBeforeLast('.')
-    val ultraHdrSource = com.vayunmathur.camera.domain.StillFormatRouting.isUltraHdrJpeg(request.jpegBytes)
-    val processRequest = StillProcessRequest(
-        sourceJpeg = request.jpegBytes,
-        orientation = PixelOrientation.Sensor(
-            rotationDegrees = request.rotationDegrees,
-            mirrored = request.mirrored,
-        ),
-        spec = StillProcessingSpec(
-            format = requestedStillFormat(),
-            cropAspect = selectedStillCropAspect(),
-            isUltraHdrSource = ultraHdrSource,
-            motionPhotoEnabled = true,
-        ),
-        meta = captureStillMeta(
-            tag = if (ultraHdrSource) StillSourceTag.ULTRA_HDR_JPEG_R else StillSourceTag.JPEG,
-        ),
-        motionMp4 = mp4,
-    )
+    val ultraHdrSource =
+        com.vayunmathur.camera.domain.StillFormatRouting
+            .isUltraHdrJpeg(request.jpegBytes)
+    val processRequest =
+        StillProcessRequest(
+            sourceJpeg = request.jpegBytes,
+            orientation =
+                PixelOrientation.Sensor(
+                    rotationDegrees = request.rotationDegrees,
+                    mirrored = request.mirrored,
+                ),
+            spec =
+                StillProcessingSpec(
+                    format = requestedStillFormat(),
+                    cropAspect = selectedStillCropAspect(),
+                    isUltraHdrSource = ultraHdrSource,
+                    motionPhotoEnabled = true,
+                ),
+            meta =
+                captureStillMeta(
+                    tag = if (ultraHdrSource) StillSourceTag.ULTRA_HDR_JPEG_R else StillSourceTag.JPEG,
+                ),
+            motionMp4 = mp4,
+        )
     return StillPipeline.processAndSaveStill(this, processRequest, fileStem = stem)?.uri
 }
 
@@ -440,16 +477,21 @@ private fun CameraViewModel.encodeMotionClip(
     frames: List<CameraViewModel.MotionFrame>,
     rotationDegrees: Int,
 ): ByteArray? {
-    val sized = frames.takeIf { it.isNotEmpty() }?.let { list ->
-        val w = list.last().bitmap.width
-        val h = list.last().bitmap.height
-        list.filter { it.bitmap.width == w && it.bitmap.height == h }
-    }.orEmpty()
-    val timing = if (sized.size >= 2) {
-        com.vayunmathur.camera.domain.MotionClipTiming.fromTimestamps(sized.map { it.timestampNanos })
-    } else {
-        null
-    } ?: return null
+    val sized =
+        frames
+            .takeIf { it.isNotEmpty() }
+            ?.let { list ->
+                val w = list.last().bitmap.width
+                val h = list.last().bitmap.height
+                list.filter { it.bitmap.width == w && it.bitmap.height == h }
+            }.orEmpty()
+    val timing =
+        if (sized.size >= 2) {
+            com.vayunmathur.camera.domain.MotionClipTiming
+                .fromTimestamps(sized.map { it.timestampNanos })
+        } else {
+            null
+        } ?: return null
     val tmp = java.io.File(app.cacheDir, "motion_${System.currentTimeMillis()}.mp4")
     val ok = MotionPhotoEncoder.encode(sized.map { it.bitmap }, tmp, rotationDegrees, timing)
     return if (ok && tmp.exists()) {

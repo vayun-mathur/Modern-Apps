@@ -45,11 +45,12 @@ internal fun CameraViewModel.registerCamera2Session(session: Camera2Session?) {
     }
 }
 
-private fun FlashMode.toFlashSetting(): FlashSetting = when (this) {
-    FlashMode.ON -> FlashSetting.ON
-    FlashMode.OFF -> FlashSetting.OFF
-    FlashMode.AUTO -> FlashSetting.AUTO
-}
+private fun FlashMode.toFlashSetting(): FlashSetting =
+    when (this) {
+        FlashMode.ON -> FlashSetting.ON
+        FlashMode.OFF -> FlashSetting.OFF
+        FlashMode.AUTO -> FlashSetting.AUTO
+    }
 
 /**
  * Attempts the shutter press on Camera2. Returns true when Camera2 took the shot;
@@ -59,39 +60,43 @@ private fun FlashMode.toFlashSetting(): FlashSetting = when (this) {
  */
 internal fun CameraViewModel.tryCaptureCamera2Still(): Boolean {
     val session = activeCamera2Session ?: return false
-    val input = StillEngineInput(
-        mode = cameraModeMutable.value,
-        hasJpegOutput = session.hasJpegOutput,
-        nightRoute = nightPreviewActiveMutable.value || nightCaptureApplies(),
-        processedRoute = warmthMutable.value != 0f || shadowsMutable.value != 0f,
-        motionPhotoRoute = motionPhotoEligible(),
-        captureForResult = captureForResult,
-        burst = burstActiveMutable.value,
-    )
-    val ringInput = input.copy(
-        ringEnabled = ReprocessRingGate.ENABLED,
-        reprocessSupported = session.reprocessSupported,
-        hasRingOutput = session.hasRingOutput,
-    )
+    val input =
+        StillEngineInput(
+            mode = cameraModeMutable.value,
+            hasJpegOutput = session.hasJpegOutput,
+            nightRoute = nightPreviewActiveMutable.value || nightCaptureApplies(),
+            processedRoute = warmthMutable.value != 0f || shadowsMutable.value != 0f,
+            motionPhotoRoute = motionPhotoEligible(),
+            captureForResult = captureForResult,
+            burst = burstActiveMutable.value,
+            manualExposureOverride = stillExposureOverrideRequired(),
+        )
+    val ringInput =
+        input.copy(
+            ringEnabled = ReprocessRingGate.ENABLED,
+            reprocessSupported = session.reprocessSupported,
+            hasRingOutput = session.hasRingOutput,
+        )
     if (!StillEnginePolicy.usesCamera2(ringInput)) return false
 
     session.setFlashSetting(flashModeMutable.value.toFlashSetting())
     val mirrored = mirrorCaptures
     emitShutterFeedback()
-    val stillCallback = object : Camera2Session.StillCallback {
-        override fun onStillCaptured(still: CapturedStill) {
-            onCamera2StillCaptured(still) { uri ->
+    val stillCallback =
+        object : Camera2Session.StillCallback {
+            override fun onStillCaptured(still: CapturedStill) {
+                onCamera2StillCaptured(still) { uri ->
+                    isCapturingMutable.value = false
+                    if (uri != null) setLastCaptureUri(uri)
+                }
+            }
+
+            override fun onStillFailed(message: String) {
+                Log.status("Camera2Still", "capture failed: $message")
                 isCapturingMutable.value = false
-                if (uri != null) setLastCaptureUri(uri)
+                AppMessages.show(app.getString(R.string.camera_capture_failed))
             }
         }
-
-        override fun onStillFailed(message: String) {
-            Log.status("Camera2Still", "capture failed: $message")
-            isCapturingMutable.value = false
-            AppMessages.show(app.getString(R.string.camera_capture_failed))
-        }
-    }
     val ultraHdrRequested = UltraHdrIntentPolicy.wantsUltraHdr(session.ultraHdrSupportedJpegR)
     val jpegQuality = captureJpegQuality()
     // Shutter-time snapshot: read synchronously here so the session
@@ -99,8 +104,10 @@ internal fun CameraViewModel.tryCaptureCamera2Still(): Boolean {
     val displayRotation = captureDisplayRotationSnapshot()
     if (StillEnginePolicy.usesRing(ringInput)) {
         session.captureFromRing(
-            callback = stillCallback, displayRotationDegrees = displayRotation,
-            mirrored = mirrored, jpegQuality = jpegQuality,
+            callback = stillCallback,
+            displayRotationDegrees = displayRotation,
+            mirrored = mirrored,
+            jpegQuality = jpegQuality,
         )
     } else {
         session.capture(
@@ -131,19 +138,29 @@ internal fun CameraViewModel.captureJpegQuality(): Int =
  * Shared across direct capture, ring reprocess/fallback, burst, video snapshot, and
  * night-extension captures.
  */
-internal fun CameraViewModel.saveCamera2Still(still: CapturedStill): Uri? {
-    val ultraHdrSource = still.tag == StillOutputTag.ULTRA_HDR_JPEG_R ||
-        StillFormatRouting.isUltraHdrJpeg(still.jpegBytes)
-    val request = StillProcessRequest(
-        sourceJpeg = still.jpegBytes,
-        orientation = PixelOrientation.Sensor(
-            rotationDegrees = still.metadata.rotationDegrees,
-            mirrored = still.metadata.mirrored,
-        ),
-        spec = buildStillProcessingSpec(isUltraHdrSource = ultraHdrSource),
-        meta = captureStillMeta(tag = still.tag.toStillSourceTag()),
-        sourceDimensions = StillDimensions(still.jpegWidth, still.jpegHeight).takeIf { it.isValid },
-    )
+internal fun CameraViewModel.saveCamera2Still(
+    still: CapturedStill,
+    ultraHdrSourceOverride: Boolean? = null,
+    dimensionsOverride: StillDimensions? = null,
+): Uri? {
+    val ultraHdrSource =
+        ultraHdrSourceOverride ?: (
+            still.tag == StillOutputTag.ULTRA_HDR_JPEG_R ||
+                StillFormatRouting.isUltraHdrJpeg(still.jpegBytes)
+        )
+    val dims = dimensionsOverride ?: StillDimensions(still.jpegWidth, still.jpegHeight).takeIf { it.isValid }
+    val request =
+        StillProcessRequest(
+            sourceJpeg = still.jpegBytes,
+            orientation =
+                PixelOrientation.Sensor(
+                    rotationDegrees = still.metadata.rotationDegrees,
+                    mirrored = still.metadata.mirrored,
+                ),
+            spec = buildStillProcessingSpec(isUltraHdrSource = ultraHdrSource),
+            meta = captureStillMeta(tag = still.tag.toStillSourceTag()),
+            sourceDimensions = dims,
+        )
     return StillPipeline.processAndSaveStill(this, request)?.uri
 }
 
@@ -157,32 +174,37 @@ internal fun CameraViewModel.onCamera2StillCaptured(
     still: CapturedStill,
     finishCapture: (Uri?) -> Unit,
 ) {
-    val ultraHdrSource = still.tag == StillOutputTag.ULTRA_HDR_JPEG_R ||
-        StillFormatRouting.isUltraHdrJpeg(still.jpegBytes)
-    val orientation = PixelOrientation.Sensor(
-        rotationDegrees = still.metadata.rotationDegrees,
-        mirrored = still.metadata.mirrored,
-    )
-    val dims = StillDimensions.firstValid(
-        StillDimensions(still.jpegWidth, still.jpegHeight),
-        StillDimensionParser.jpeg(still.jpegBytes),
-    )
-    val stage = planStillPipeline(
-        spec = buildStillProcessingSpec(isUltraHdrSource = ultraHdrSource),
-        orientation = orientation,
-        hasGainMap = ultraHdrSource,
-        frameDimensions = dims,
-        avifAvailable = StillEncoder.isAvifAvailable(),
-    )
+    val ultraHdrSource =
+        still.tag == StillOutputTag.ULTRA_HDR_JPEG_R ||
+            StillFormatRouting.isUltraHdrJpeg(still.jpegBytes)
+    val orientation =
+        PixelOrientation.Sensor(
+            rotationDegrees = still.metadata.rotationDegrees,
+            mirrored = still.metadata.mirrored,
+        )
+    val dims =
+        StillDimensions.firstValid(
+            StillDimensions(still.jpegWidth, still.jpegHeight),
+            StillDimensionParser.jpeg(still.jpegBytes),
+        )
+    val stage =
+        planStillPipeline(
+            spec = buildStillProcessingSpec(isUltraHdrSource = ultraHdrSource),
+            orientation = orientation,
+            hasGainMap = ultraHdrSource,
+            frameDimensions = dims,
+            avifAvailable = StillEncoder.isAvifAvailable(),
+        )
     if (stage != StillSaveStage.PASS_THROUGH_JPEG && stillSaveQueue.tryReserve()) {
         finishCapture(null)
         stillSaveScope.launch(stillSaveDispatcher) {
             try {
-                val uri = stillSaveMutex.withLock {
-                    runCatching { saveCamera2Still(still) }
-                        .onFailure { Log.error("Camera2Still", "background save failed", it) }
-                        .getOrNull()
-                }
+                val uri =
+                    stillSaveMutex.withLock {
+                        runCatching { saveCamera2Still(still, ultraHdrSource, dims) }
+                            .onFailure { Log.error("Camera2Still", "background save failed", it) }
+                            .getOrNull()
+                    }
                 if (uri != null) {
                     setLastCaptureUri(uri)
                 } else {
@@ -195,11 +217,12 @@ internal fun CameraViewModel.onCamera2StillCaptured(
         return
     }
     viewModelScope.launch {
-        val uri = withContext(Dispatchers.IO) {
-            runCatching { saveCamera2Still(still) }
-                .onFailure { Log.error("Camera2Still", "save failed", it) }
-                .getOrNull()
-        }
+        val uri =
+            withContext(Dispatchers.IO) {
+                runCatching { saveCamera2Still(still, ultraHdrSource, dims) }
+                    .onFailure { Log.error("Camera2Still", "save failed", it) }
+                    .getOrNull()
+            }
         if (uri == null) {
             AppMessages.show(app.getString(R.string.camera_save_failed))
         }

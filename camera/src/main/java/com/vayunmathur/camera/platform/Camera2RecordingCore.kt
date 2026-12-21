@@ -81,7 +81,9 @@ class Camera2RecordingCore(
     private var videoFrameIndex = 0L
 
     @Volatile private var draining = false
+
     @Volatile private var videoEosReceived = false
+
     @Volatile private var audioEosReceived = false
     private var drainThread: Thread? = null
     private var audioThread: Thread? = null
@@ -110,27 +112,30 @@ class Camera2RecordingCore(
     fun preparedEncoderSurface(): Surface? = preparedEncoderSurface
 
     private fun configureVideoCodec(): MediaCodec {
-        val videoFormat = MediaFormat.createVideoFormat(config.videoMime, config.width, config.height)
-            .apply {
-                setInteger(
-                    MediaFormat.KEY_COLOR_FORMAT,
-                    MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface,
-                )
-                setInteger(MediaFormat.KEY_BIT_RATE, initialBitrateBps())
-                // The encoder is told the rate frames actually arrive
-                // (capture rate for slo-mo): at the playback rate it
-                // frame-drops the high-speed stream down to a fraction
-                // of the captured frames (device-proven). Playback
-                // timing is carried by the muxed PTS, not this field.
-                setInteger(MediaFormat.KEY_FRAME_RATE, maxOf(config.fps, config.captureFps))
-                if (config.captureFps != config.fps) {
-                    setInteger(MediaFormat.KEY_CAPTURE_RATE, config.captureFps)
+        val videoFormat =
+            MediaFormat
+                .createVideoFormat(config.videoMime, config.width, config.height)
+                .apply {
+                    setInteger(
+                        MediaFormat.KEY_COLOR_FORMAT,
+                        MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface,
+                    )
+                    setInteger(MediaFormat.KEY_BIT_RATE, initialBitrateBps())
+                    // The encoder is told the rate frames actually arrive
+                    // (capture rate for slo-mo): at the playback rate it
+                    // frame-drops the high-speed stream down to a fraction
+                    // of the captured frames (device-proven). Playback
+                    // timing is carried by the muxed PTS, not this field.
+                    setInteger(MediaFormat.KEY_FRAME_RATE, maxOf(config.fps, config.captureFps))
+                    if (config.captureFps != config.fps) {
+                        setInteger(MediaFormat.KEY_CAPTURE_RATE, config.captureFps)
+                    }
+                    setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, config.iFrameIntervalSec)
                 }
-                setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, config.iFrameIntervalSec)
+        val configured =
+            MediaCodec.createEncoderByType(config.videoMime).apply {
+                configure(videoFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             }
-        val configured = MediaCodec.createEncoderByType(config.videoMime).apply {
-            configure(videoFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-        }
         videoCodec = configured
         encoderHandoff.markCodecConfigured()
         return configured
@@ -153,9 +158,10 @@ class Camera2RecordingCore(
         audioTrackExpected = false
         audioMuxerRejected = false
         if (config.audioEnabled) {
-            val mime = AudioEncoderPolicy.resolveAudioMime(
-                opusEncoderAvailable = CodecSupport.isOpusAudioEncoderAvailable,
-            )
+            val mime =
+                AudioEncoderPolicy.resolveAudioMime(
+                    opusEncoderAvailable = CodecSupport.isOpusAudioEncoderAvailable,
+                )
             if (mime == null) {
                 Log.error(
                     "Camera2Recorder",
@@ -163,16 +169,21 @@ class Camera2RecordingCore(
                 )
             } else {
                 try {
-                    val audioFormat = MediaFormat.createAudioFormat(
-                        mime, config.audioSampleRate, 1,
-                    ).apply {
-                        setInteger(MediaFormat.KEY_BIT_RATE, config.audioBitrateBps)
-                        setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, AUDIO_MAX_INPUT_BYTES)
-                    }
-                    audioCodec = MediaCodec.createEncoderByType(mime).apply {
-                        configure(audioFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-                        start()
-                    }
+                    val audioFormat =
+                        MediaFormat
+                            .createAudioFormat(
+                                mime,
+                                config.audioSampleRate,
+                                1,
+                            ).apply {
+                                setInteger(MediaFormat.KEY_BIT_RATE, config.audioBitrateBps)
+                                setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, AUDIO_MAX_INPUT_BYTES)
+                            }
+                    audioCodec =
+                        MediaCodec.createEncoderByType(mime).apply {
+                            configure(audioFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                            start()
+                        }
                     audioTrackExpected = true
                 } catch (e: Exception) {
                     // Opus encoder unusable on this device: record
@@ -196,7 +207,8 @@ class Camera2RecordingCore(
         // rotation a dumb player will ever apply, so it must be set
         // before the muxer starts (and before any track is added).
         muxer?.setOrientationHint(
-            com.vayunmathur.camera.domain.CaptureRotation.normalize(orientationDegrees)
+            com.vayunmathur.camera.domain.CaptureRotation
+                .normalize(orientationDegrees),
         )
     }
 
@@ -213,37 +225,45 @@ class Camera2RecordingCore(
         videoEosReceived = false
         audioEosReceived = false
         lifecycle.markDraining()
-        drainThread = Thread({
-            val bufferInfo = MediaCodec.BufferInfo()
-            var flushDeadlineMs = -1L
-            while (true) {
-                if (!videoEosReceived) drainCodec(videoCodec, isVideo = true, bufferInfo)
-                if (!audioEosReceived) drainCodec(audioCodec, isVideo = false, bufferInfo)
-                if (!draining) {
-                    val audioDone = audioEosReceived || audioCodec == null || !hasAudioTrack
-                    if (videoEosReceived && audioDone) break
-                    val now = android.os.SystemClock.elapsedRealtime()
-                    if (flushDeadlineMs < 0L) flushDeadlineMs = now + DRAIN_FLUSH_DEADLINE_MS
-                    if (now >= flushDeadlineMs) break
+        drainThread =
+            Thread({
+                val bufferInfo = MediaCodec.BufferInfo()
+                var flushDeadlineMs = -1L
+                while (true) {
+                    val hasAudio = audioCodec != null && !audioEosReceived && hasAudioTrack
+                    val timeoutUs = if (hasAudio) DRAIN_DUAL_TIMEOUT_US else DRAIN_SINGLE_TIMEOUT_US
+                    if (!videoEosReceived) drainCodec(videoCodec, isVideo = true, bufferInfo, timeoutUs)
+                    if (!audioEosReceived) {
+                        drainCodec(audioCodec, isVideo = false, bufferInfo, if (videoEosReceived) timeoutUs else 0L)
+                    }
+                    if (!draining) {
+                        val audioDone = audioEosReceived || audioCodec == null || !hasAudioTrack
+                        if (videoEosReceived && audioDone) break
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (flushDeadlineMs < 0L) flushDeadlineMs = now + DRAIN_FLUSH_DEADLINE_MS
+                        if (now >= flushDeadlineMs) break
+                    }
                 }
-                try {
-                    Thread.sleep(DRAIN_POLL_MS)
-                } catch (_: InterruptedException) {
-                    break
-                }
-            }
-        }, "Camera2RecorderDrain").apply { start() }
+            }, "Camera2RecorderDrain").apply { start() }
     }
 
-    private fun drainCodec(codec: MediaCodec?, isVideo: Boolean, info: MediaCodec.BufferInfo) {
+    private fun drainCodec(
+        codec: MediaCodec?,
+        isVideo: Boolean,
+        info: MediaCodec.BufferInfo,
+        initialTimeoutUs: Long,
+    ) {
         codec ?: return
+        var timeoutUs = initialTimeoutUs
         while (true) {
-            val index = try {
-                codec.dequeueOutputBuffer(info, 0)
-            } catch (_: IllegalStateException) {
-                if (isVideo) videoEosReceived = true else audioEosReceived = true
-                return
-            }
+            val index =
+                try {
+                    codec.dequeueOutputBuffer(info, timeoutUs)
+                } catch (_: IllegalStateException) {
+                    if (isVideo) videoEosReceived = true else audioEosReceived = true
+                    return
+                }
+            timeoutUs = 0L
             when {
                 index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                     val format = codec.outputFormat
@@ -282,25 +302,28 @@ class Camera2RecordingCore(
                         if (buffer != null) {
                             buffer.position(info.offset)
                             buffer.limit(info.offset + info.size)
-                            val base = if (isVideo) {
-                                if (videoBasePtsUs < 0) videoBasePtsUs = info.presentationTimeUs
-                                videoBasePtsUs
-                            } else {
-                                if (audioBasePtsUs < 0) audioBasePtsUs = info.presentationTimeUs
-                                audioBasePtsUs
-                            }
-                            val adjusted = MediaCodec.BufferInfo().apply {
-                                set(
-                                    info.offset, info.size,
-                                    when {
-                                        isVideo && config.captureFps > config.fps ->
-                                            com.vayunmathur.camera.platform.camera2.SloMoTimestampStretch
-                                                .playbackPtsUs(videoFrameIndex++, config.fps)
-                                        else -> maxOf(0L, info.presentationTimeUs - base)
-                                    },
-                                    info.flags,
-                                )
-                            }
+                            val base =
+                                if (isVideo) {
+                                    if (videoBasePtsUs < 0) videoBasePtsUs = info.presentationTimeUs
+                                    videoBasePtsUs
+                                } else {
+                                    if (audioBasePtsUs < 0) audioBasePtsUs = info.presentationTimeUs
+                                    audioBasePtsUs
+                                }
+                            val adjusted =
+                                MediaCodec.BufferInfo().apply {
+                                    set(
+                                        info.offset,
+                                        info.size,
+                                        when {
+                                            isVideo && config.captureFps > config.fps ->
+                                                com.vayunmathur.camera.platform.camera2.SloMoTimestampStretch
+                                                    .playbackPtsUs(videoFrameIndex++, config.fps)
+                                            else -> maxOf(0L, info.presentationTimeUs - base)
+                                        },
+                                        info.flags,
+                                    )
+                                }
                             muxer?.writeSampleData(trackIndex, buffer, adjusted)
                         }
                     }
@@ -317,7 +340,8 @@ class Camera2RecordingCore(
 
     private fun tryStartMuxer(m: MediaMuxer) {
         if (
-            !muxerStarted && MuxerStartPolicy.shouldStart(
+            !muxerStarted &&
+            MuxerStartPolicy.shouldStart(
                 hasVideoTrack = videoTrackIndex >= 0,
                 hasAudioTrack = audioTrackIndex >= 0,
                 audioEnabled = audioTrackExpected,
@@ -328,9 +352,15 @@ class Camera2RecordingCore(
         }
     }
 
-    private fun dropAudioTrack(reason: String, cause: Throwable? = null) {
-        if (cause != null) Log.error("Camera2Recorder", reason, cause)
-        else Log.error("Camera2Recorder", reason)
+    private fun dropAudioTrack(
+        reason: String,
+        cause: Throwable? = null,
+    ) {
+        if (cause != null) {
+            Log.error("Camera2Recorder", reason, cause)
+        } else {
+            Log.error("Camera2Recorder", reason)
+        }
         audioMuxerRejected = true
         audioTrackExpected = false
         audioEosReceived = true
@@ -342,28 +372,30 @@ class Camera2RecordingCore(
     fun startAudio() {
         // No Opus encoder (or audio not requested): nothing to feed.
         if (!config.audioEnabled || !audioTrackExpected) return
-        val minBuffer = AudioRecord.getMinBufferSize(
-            config.audioSampleRate,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-        )
+        val minBuffer =
+            AudioRecord.getMinBufferSize(
+                config.audioSampleRate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+            )
         if (minBuffer <= 0) {
             dropAudioTrack("AudioRecord min buffer unavailable: $minBuffer; recording video-only")
             return
         }
         @SuppressLint("MissingPermission")
-        val record = try {
-            AudioRecord(
-                MediaRecorder.AudioSource.CAMCORDER,
-                config.audioSampleRate,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                maxOf(minBuffer, AUDIO_MAX_INPUT_BYTES),
-            )
-        } catch (e: RuntimeException) {
-            dropAudioTrack("AudioRecord init failed; recording video-only", e)
-            return
-        }
+        val record =
+            try {
+                AudioRecord(
+                    MediaRecorder.AudioSource.CAMCORDER,
+                    config.audioSampleRate,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    maxOf(minBuffer, AUDIO_MAX_INPUT_BYTES),
+                )
+            } catch (e: RuntimeException) {
+                dropAudioTrack("AudioRecord init failed; recording video-only", e)
+                return
+            }
         if (record.state != AudioRecord.STATE_INITIALIZED) {
             try {
                 record.release()
@@ -380,15 +412,16 @@ class Camera2RecordingCore(
         // system-routed input. If the device disconnects mid-recording,
         // Android reroutes the live AudioRecord itself; the read loop
         // below just keeps running.
-        val applied = com.vayunmathur.camera.platform.camera2.PreferredAudioDeviceApplication.apply(
-            selection = config.audioInputDevice,
-            devices = runCatching { audioInputDevices() }.getOrDefault(emptyList()),
-            idOf = { it.id },
-            typeOf = { it.type },
-            setPreferred = { device -> record.setPreferredDevice(device) },
-            nameOf = { it.productName?.toString() },
-            addressOf = { it.address },
-        )
+        val applied =
+            com.vayunmathur.camera.platform.camera2.PreferredAudioDeviceApplication.apply(
+                selection = config.audioInputDevice,
+                devices = runCatching { audioInputDevices() }.getOrDefault(emptyList()),
+                idOf = { it.id },
+                typeOf = { it.type },
+                setPreferred = { device -> record.setPreferredDevice(device) },
+                nameOf = { it.productName?.toString() },
+                addressOf = { it.address },
+            )
         if (!applied.selection.isAuto && !applied.applied) {
             Log.status(
                 "Camera2Recorder",
@@ -415,12 +448,14 @@ class Camera2RecordingCore(
                 "routed=${routed?.let { "id=${it.id} type=${it.type} name=${it.productName} address=${it.address}" }}",
         )
         if (!applied.selection.isAuto && routed != null) {
-            val stuck = com.vayunmathur.camera.platform.camera2.AudioInputDevicePolicy.isRoutedTo(
-                applied.selection,
-                runCatching { audioInputDevices() }.getOrDefault(emptyList())
-                    .map { it.toRaw() },
-                routed.toRaw(),
-            )
+            val stuck =
+                com.vayunmathur.camera.platform.camera2.AudioInputDevicePolicy.isRoutedTo(
+                    applied.selection,
+                    runCatching { audioInputDevices() }
+                        .getOrDefault(emptyList())
+                        .map { it.toRaw() },
+                    routed.toRaw(),
+                )
             if (!stuck) {
                 Log.status(
                     "Camera2Recorder",
@@ -428,44 +463,52 @@ class Camera2RecordingCore(
                 )
             }
         }
-        audioThread = Thread({
-            val chunk = ByteArray(AUDIO_CHUNK_BYTES)
-            var presentationUs = 0L
-            val codec = audioCodec ?: return@Thread
-            while (draining) {
-                val read = record.read(chunk, 0, chunk.size)
-                if (read <= 0) continue
-                val inputIndex = try {
-                    codec.dequeueInputBuffer(AUDIO_DEQUEUE_TIMEOUT_US)
-                } catch (_: IllegalStateException) {
-                    break
+        audioThread =
+            Thread({
+                val chunk = ByteArray(AUDIO_CHUNK_BYTES)
+                var presentationUs = 0L
+                val codec = audioCodec ?: return@Thread
+                while (draining) {
+                    val read = record.read(chunk, 0, chunk.size)
+                    if (read <= 0) continue
+                    val inputIndex =
+                        try {
+                            codec.dequeueInputBuffer(AUDIO_DEQUEUE_TIMEOUT_US)
+                        } catch (_: IllegalStateException) {
+                            break
+                        }
+                    if (inputIndex < 0) continue
+                    val input = codec.getInputBuffer(inputIndex)
+                    if (input == null) {
+                        try {
+                            codec.queueInputBuffer(inputIndex, 0, 0, presentationUs, 0)
+                        } catch (
+                            _: IllegalStateException,
+                        ) {
+                            break
+                        }
+                        continue
+                    }
+                    input.clear()
+                    val toCopy = minOf(read, input.remaining())
+                    input.put(chunk, 0, toCopy)
+                    try {
+                        codec.queueInputBuffer(inputIndex, 0, toCopy, presentationUs, 0)
+                    } catch (_: IllegalStateException) {
+                        break
+                    }
+                    presentationUs += toCopy.toLong() * 1_000_000L / (config.audioSampleRate * AUDIO_BYTES_PER_SAMPLE)
                 }
-                if (inputIndex < 0) continue
-                val input = codec.getInputBuffer(inputIndex)
-                if (input == null) {
-                    try { codec.queueInputBuffer(inputIndex, 0, 0, presentationUs, 0) } catch (_: IllegalStateException) { break }
-                    continue
-                }
-                input.clear()
-                val toCopy = minOf(read, input.remaining())
-                input.put(chunk, 0, toCopy)
+                // Queue explicit EOS so drainCodec finishes flushing Opus packets cleanly.
                 try {
-                    codec.queueInputBuffer(inputIndex, 0, toCopy, presentationUs, 0)
-                } catch (_: IllegalStateException) {
-                    break
+                    val eosIndex = codec.dequeueInputBuffer(AUDIO_DEQUEUE_TIMEOUT_US)
+                    if (eosIndex >= 0) {
+                        codec.queueInputBuffer(eosIndex, 0, 0, presentationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                    }
+                } catch (e: IllegalStateException) {
+                    Log.dev("Camera2Recorder", "Audio EOS queue skipped after codec stop", e)
                 }
-                presentationUs += toCopy.toLong() * 1_000_000L / (config.audioSampleRate * AUDIO_BYTES_PER_SAMPLE)
-            }
-            // Queue explicit EOS so drainCodec finishes flushing Opus packets cleanly.
-            try {
-                val eosIndex = codec.dequeueInputBuffer(AUDIO_DEQUEUE_TIMEOUT_US)
-                if (eosIndex >= 0) {
-                    codec.queueInputBuffer(eosIndex, 0, 0, presentationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                }
-            } catch (e: IllegalStateException) {
-                Log.dev("Camera2Recorder", "Audio EOS queue skipped after codec stop", e)
-            }
-        }, "Camera2RecorderAudio").apply { start() }
+            }, "Camera2RecorderAudio").apply { start() }
     }
 
     fun signalVideoEos() {
@@ -504,9 +547,11 @@ class Camera2RecordingCore(
     }
 
     fun setVideoBitrate(bitrateBps: Int) {
-        videoCodec?.setParameters(Bundle().apply {
-            putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bitrateBps)
-        })
+        videoCodec?.setParameters(
+            Bundle().apply {
+                putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bitrateBps)
+            },
+        )
     }
 
     fun release() {
@@ -561,7 +606,10 @@ class Camera2RecordingCore(
         audioThread = null
     }
 
-    private inline fun releaseMediaResource(name: String, block: () -> Unit) {
+    private inline fun releaseMediaResource(
+        name: String,
+        block: () -> Unit,
+    ) {
         try {
             block()
         } catch (e: IllegalStateException) {
@@ -574,7 +622,8 @@ class Camera2RecordingCore(
         private const val AUDIO_CHUNK_BYTES = 4_096
         private const val AUDIO_BYTES_PER_SAMPLE = 2
         private const val AUDIO_DEQUEUE_TIMEOUT_US = 10_000L
-        private const val DRAIN_POLL_MS = 5L
+        private const val DRAIN_SINGLE_TIMEOUT_US = 10_000L
+        private const val DRAIN_DUAL_TIMEOUT_US = 4_000L
         private const val DRAIN_FLUSH_DEADLINE_MS = 1_500L
         const val DRAIN_JOIN_TIMEOUT_MS = 2_000L
     }
