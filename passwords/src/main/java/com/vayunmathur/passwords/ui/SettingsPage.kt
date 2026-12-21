@@ -89,6 +89,7 @@ fun SettingsPage(
                         com.vayunmathur.passwords.Route.ResolveQuarantineDialog(reason),
                     )
                 },
+                onNewDocumentCreated = passwordsViewModel::onCreateKdbxFile,
             )
         },
     )

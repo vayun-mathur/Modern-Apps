@@ -39,6 +39,7 @@ private const val KDBX_SYNC_SECTION_TAG = "KdbxSyncSection"
 fun KdbxSyncSection(
     onOpenVaultPassword: () -> Unit = {},
     onOpenResolveQuarantine: (String) -> Unit = {},
+    onNewDocumentCreated: ((Uri) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -57,14 +58,34 @@ fun KdbxSyncSection(
     // settings page must show the saved state when that destination pops.
     val passwordSaved = KdbxPasswordHelper(context).isKeyGenerated()
 
-    fun persistPermission(uri: Uri) {
+    fun takeUriPermission(uri: Uri) {
         runCatching {
             context.contentResolver.takePersistableUriPermission(
                 uri,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
         }.onFailure { Log.dev(KDBX_SYNC_SECTION_TAG, "Could not persist SAF URI permission", it) }
+    }
+
+    fun persistPermission(uri: Uri) {
+        takeUriPermission(uri)
         scope.launch { KdbxSyncSettings.setDocumentUri(context, uri.toString()) }
+    }
+
+    fun handleCreatedDocument(uri: Uri) {
+        takeUriPermission(uri)
+        val callback = onNewDocumentCreated
+        if (callback != null) {
+            callback(uri)
+        } else {
+            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                com.vayunmathur.passwords.sync.prepareNewKdbxFile(
+                    context,
+                    com.vayunmathur.passwords.data.PasswordRepository.get(context),
+                    uri.toString(),
+                )
+            }
+        }
     }
 
     val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -72,7 +93,7 @@ fun KdbxSyncSection(
     }
     val createLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
-    ) { uri -> uri?.let(::persistPermission) }
+    ) { uri -> uri?.let(::handleCreatedDocument) }
 
     val lastSyncText = if (lastSync == 0L) null else formatSyncTimestamp(context, lastSync)
     val quarantineAtText = if (quarantineAt == 0L) null else formatSyncTimestamp(context, quarantineAt)

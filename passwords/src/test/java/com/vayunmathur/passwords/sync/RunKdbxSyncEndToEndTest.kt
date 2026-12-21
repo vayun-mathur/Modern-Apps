@@ -124,4 +124,40 @@ class RunKdbxSyncEndToEndTest {
         assertEquals("cred-1", remote.single()["KPEX_PASSKEY_CREDENTIAL_ID"])
         assertEquals(1, db.syncSnapshotDao().getAll().size)
     }
+
+    @Test fun recreatingKdbxFileResetsBaselineAndSyncsWithoutQuarantine() = runBlocking {
+        // Issue #1003: create KDBX -> sync -> delete file -> recreate empty KDBX -> sync.
+        db.passwordDao().upsertRaw(
+            Password(name = "Site", username = "alice", password = "pw1", syncId = "p-1", updatedAt = 1000),
+        )
+        val firstOut = serve(ByteArray(0))
+        KdbxPasswordHelper(ctx).storePassphrase("vault-pw")
+        KdbxSyncSettings.setEnabled(ctx, true)
+        KdbxSyncSettings.setDocumentUri(ctx, uri.toString())
+
+        val first = runKdbxSync(ctx, db)
+        assertEquals(KdbxSyncResult.Success(1, 0, 0, 0), first)
+        assertEquals(1, db.syncSnapshotDao().getAll().size)
+        assertTrue(firstOut.toByteArray().isNotEmpty())
+
+        // Simulate a prior quarantine/error state from the deleted file, then
+        // recreate a brand-new 0-byte KDBX document at a new URI.
+        KdbxSyncSettings.recordQuarantine(ctx, KdbxSyncSettings.QUARANTINE_FOREIGN_DELETE)
+        val newUri = Uri.parse("content://docs/vault-recreated.kdbx")
+        shadowOf(ctx.contentResolver).registerInputStream(newUri, ByteArrayInputStream(ByteArray(0)))
+        val secondOut = ByteArrayOutputStream()
+        shadowOf(ctx.contentResolver).registerOutputStream(newUri, secondOut)
+
+        prepareNewKdbxFile(ctx, db, newUri.toString())
+        assertTrue(db.syncSnapshotDao().getAll().isEmpty())
+        assertEquals("", KdbxSyncSettings.quarantineFlow(ctx).first())
+        assertEquals(newUri.toString(), KdbxSyncSettings.documentUri(ctx))
+
+        val second = runKdbxSync(ctx, db)
+        assertEquals(KdbxSyncResult.Success(1, 0, 0, 0), second)
+        assertEquals(KdbxSyncSettings.STATUS_OK, KdbxSyncSettings.statusFlow(ctx).first())
+        assertEquals("", KdbxSyncSettings.quarantineFlow(ctx).first())
+        val writtenEntries = assertNotNull(NativeKdbxCodec.read("vault-pw", secondOut.toByteArray()))
+        assertEquals(listOf("p-1"), writtenEntries.mapNotNull { it[EntryMapper.FIELD_SYNC_ID] })
+    }
 }

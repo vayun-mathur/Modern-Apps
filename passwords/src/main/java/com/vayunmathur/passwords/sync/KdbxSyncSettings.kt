@@ -78,6 +78,20 @@ object KdbxSyncSettings {
         }
     }
 
+    /**
+     * Switches to a freshly created empty KDBX document and clears any prior
+     * file's quarantine, error, and last-sync metadata so the first sync into
+     * the new file starts cleanly (#1003).
+     */
+    suspend fun resetForNewDocument(context: Context, uri: String) {
+        store(context).setString(KEY_QUARANTINE, "")
+        store(context).setLong(KEY_QUARANTINE_AT, 0L)
+        store(context).setLong(KEY_LAST_SYNC, 0L)
+        store(context).setString(KEY_STATUS, "")
+        store(context).setString(KEY_ERROR, "")
+        store(context).setString(KEY_URI, uri)
+    }
+
     private suspend fun quarantineStatus(context: Context): String =
         store(context).getStringAwait(KEY_STATUS).orEmpty()
 

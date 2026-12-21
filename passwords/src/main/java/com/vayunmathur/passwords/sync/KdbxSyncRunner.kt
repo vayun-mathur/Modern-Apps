@@ -50,6 +50,27 @@ class SafKdbxDocument(private val context: Context, private val uri: Uri) : Kdbx
     }
 }
 
+/**
+ * Resets the KDBX sync baseline and persisted sync state for a newly created
+ * empty KDBX file, serialized under [kdbxSyncMutex] so a background worker
+ * cannot race against the reset and quarantine the new empty file (#1003).
+ */
+suspend fun prepareNewKdbxFile(context: Context, repository: PasswordRepository, uri: String) =
+    prepareNewKdbxFileLocked(context, uri) { repository.snapshots.deleteAll() }
+
+/** Database-based overload for tests. */
+suspend fun prepareNewKdbxFile(context: Context, db: PasswordDatabase, uri: String) =
+    prepareNewKdbxFileLocked(context, uri) { db.syncSnapshotDao().deleteAll() }
+
+private suspend fun prepareNewKdbxFileLocked(
+    context: Context,
+    uri: String,
+    clearSnapshots: suspend () -> Unit,
+) = kdbxSyncMutex.withLock {
+    clearSnapshots()
+    KdbxSyncSettings.resetForNewDocument(context, uri)
+}
+
 /** Runs a sync from the persisted settings, recording the outcome for the settings screen. */
 suspend fun runKdbxSync(context: Context, db: PasswordDatabase): KdbxSyncResult =
     runKdbxSyncLocked(context) { KdbxSyncEngine(db, NativeKdbxCodec) }

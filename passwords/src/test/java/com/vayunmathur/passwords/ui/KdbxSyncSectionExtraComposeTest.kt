@@ -37,9 +37,8 @@ class KdbxSyncSectionExtraComposeTest {
         FakeAndroidKeyStore.install()
         runCatching { WorkManager.initialize(ctx, Configuration.Builder().build()) }
         runBlocking {
-            KdbxSyncSettings.clearQuarantine(ctx)
+            KdbxSyncSettings.resetForNewDocument(ctx, "")
             KdbxSyncSettings.setEnabled(ctx, false)
-            KdbxSyncSettings.setDocumentUri(ctx, "")
         }
     }
 

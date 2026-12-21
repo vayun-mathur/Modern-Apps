@@ -177,6 +177,18 @@ class PasswordsViewModel(
     }
 
     /**
+     * Switches KDBX sync to a freshly created empty file, clearing the old
+     * file's sync-snapshot baseline and any prior quarantine/error state so
+     * the first sync populates the new file instead of pausing (#1003).
+     */
+    fun onCreateKdbxFile(uri: Uri) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            com.vayunmathur.passwords.sync.prepareNewKdbxFile(ctx, repository, uri.toString())
+        }
+    }
+
+    /**
      * Returns a [State] tracking the password with [initialId]. If not yet
      * loaded (or absent), returns [default]. Recomposes when the underlying
      * list changes.
