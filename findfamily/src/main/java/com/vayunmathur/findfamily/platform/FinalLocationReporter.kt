@@ -14,6 +14,7 @@ import com.vayunmathur.findfamily.data.DirectBootStore
 import com.vayunmathur.findfamily.data.LocationSource
 import com.vayunmathur.findfamily.data.LocationValue
 import com.vayunmathur.findfamily.data.OwnFixStamps
+import com.vayunmathur.findfamily.domain.FixPolicy
 import com.vayunmathur.findfamily.network.Networking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -24,8 +25,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Clock
-import kotlin.time.Instant
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -243,7 +242,11 @@ object FinalLocationReporter {
             Coord(location.latitude, location.longitude),
             if (location.hasSpeed()) location.speed else 0f,
             location.accuracy,
-            measuredAt(location, now),
+            FixPolicy.measuredAt(
+                fixElapsedNanos = location.elapsedRealtimeNanos,
+                nowElapsedNanos = SystemClock.elapsedRealtimeNanos(),
+                wallNow = now,
+            ),
             battery,
             // Hybrid stamp, not wall `now`: a parting report minted after a
             // backwards clock correction must still sort after every heartbeat
@@ -258,16 +261,5 @@ object FinalLocationReporter {
             runCatching { Networking.publishLocation(value, it.id, it.bundle, it.pairId) }
                 .onFailure { e -> Log.status(TAG, "$source publish to ${it.id.toULong()} failed", e) }
         }
-    }
-
-    /**
-     * When the fix was actually taken, derived from the monotonic clock rather than
-     * [Location.time]. Wall-clock time can be stepped by NTP or the user between the fix and
-     * now, and the number this feeds is a claim about how stale the position is — an hour of
-     * drift there would be an hour of lying about where someone last was.
-     */
-    private fun measuredAt(location: Location, now: Instant): Instant {
-        val ageMs = (SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos) / 1_000_000
-        return now - ageMs.coerceAtLeast(0).milliseconds
     }
 }

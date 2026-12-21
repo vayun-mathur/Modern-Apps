@@ -232,6 +232,7 @@ class FindFamilyViewModel(
                     .forEach { NoShowCheckScheduler.cancel(ctx, it.id) }
             }
             repository.waypointStore.delete(waypoint)
+            LocationEnricher.reconcileAllUsers(ctx, repository, deletedWaypointName = waypoint.name)
         }
     }
 
@@ -250,7 +251,11 @@ class FindFamilyViewModel(
      * before. Selection itself is not here — it is the top of the navigation
      * back stack, and history is a screen on that stack, not a mode here.
      */
-    val mapState = MapPageState(viewModelScope, repository)
+    val mapState = MapPageState(
+        scope = viewModelScope,
+        repository = repository,
+        onWaypointsChanged = { LocationEnricher.reconcileAllUsers(ctx, repository) },
+    )
 
     val historicalPosition: StateFlow<GeoPoint?> = mapState.historicalPosition
 

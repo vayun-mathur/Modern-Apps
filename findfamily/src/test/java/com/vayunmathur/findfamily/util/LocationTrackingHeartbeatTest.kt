@@ -95,8 +95,12 @@ class LocationTrackingHeartbeatTest {
         repo.temporaryLinkStore.upsert(expired)
         service.lastKnownLocation = location()
         service.syncHeartbeat()
-        // Self user inserted and self location persisted.
-        assertNotNull(repo.getUser(Networking.userid))
+        // Self user inserted, self location persisted, AND self place enriched (#1007)
+        // even with zero inbound peer fixes.
+        val selfRow = repo.getUser(Networking.userid)
+        assertNotNull(selfRow)
+        assertEquals("Home", selfRow.locationName)
+        assertNotNull(selfRow.lastWaypointId)
         assertEquals(1, repo.locationHistory(Networking.userid).first().size)
         // Expired link deleted by the publish sweep.
         assertTrue(repo.temporaryLinkStore.getAll().isEmpty())

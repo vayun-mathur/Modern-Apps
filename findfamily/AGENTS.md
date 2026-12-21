@@ -124,12 +124,17 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/findfamily/data/LocationValue.kt
 - com/vayunmathur/findfamily/data/DirectBootStore.kt
 - com/vayunmathur/findfamily/data/FindFamilyDbBackupCodec.kt — platform-backup codec: `SqlCipherDbCodec` export/import plus plaintext-export sanitization (see `domain/PlatformBackup.kt`)
-### domain/ — pairing auth, no-show policy, sender movement policy (pure logic)
+### domain/ — pairing auth, no-show policy, location engine & enrichment policies (pure logic)
 - com/vayunmathur/findfamily/domain/PlatformBackup.kt — stock-OS backup contract (`FindFamilyPlatformBackup`): sanitized DB-only agent payload, identity/pairing/link secrets never backed up, restored people re-pair via Add Person
 - com/vayunmathur/findfamily/domain/PairAuth.kt
 - com/vayunmathur/findfamily/domain/NoShowPolicy.kt
+- com/vayunmathur/findfamily/domain/IngestSequencing.kt — per-sender monotonic high-water sequencing for inbound fixes
+- com/vayunmathur/findfamily/domain/FixPolicy.kt — WGS84 validation, 100 m accuracy gate, best-fix selection (monotonic age, accuracy, displacement), and monotonic measured-time derivation
 - com/vayunmathur/findfamily/domain/MovementDetector.kt — sender moving/still state machine (acceleration + fix speed + displacement)
-- com/vayunmathur/findfamily/domain/ForcedFixPolicy.kt — when a "still" sender forces a one-off fix
+- com/vayunmathur/findfamily/domain/LocationProviderPolicy.kt — declarative single-listener-per-provider radio plan (active vs still network, GPS assist on coarse/silent network, GPS-only fallback, passive)
+- com/vayunmathur/findfamily/domain/ForcedFixPolicy.kt — power-aware forced-fix staleness intervals and 15-minute active-check ceiling
+- com/vayunmathur/findfamily/domain/WaypointMembershipPolicy.kt — accuracy-aware enter/exit hysteresis (1.2x), specificity tie-breaking, geocode reuse throttling, arrival auto-toggle membership, and entry/exit + low-battery alert rules
+- com/vayunmathur/findfamily/domain/PublishCadencePolicy.kt — outbound publish deduplication and heartbeat cadence (stationary keepalive, moving throttle, roster/battery change triggers)
 ### device/ companion features (in sync/ + platform/ + domain/)
 - com/vayunmathur/findfamily/sync/WatchLocationPublisher.kt — watch-location acquisition (`LocationManager` preferring `FUSED_PROVIDER` -> `NETWORK_PROVIDER` -> `GPS_PROVIDER` plus `PASSIVE_PROVIDER` last-known fallback, permission-gated, cadence-gated)
 - com/vayunmathur/findfamily/sync/ConduitWakeReceiver.kt — urgent conduit wake receiver (`CONDUIT` permission) for `/findfamily/ring`, `/findfamily/device-uwb`, and `/findfamily/request-watch-location` on phone and watch, waking dead or cached-frozen processes
@@ -179,20 +184,20 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/findfamily/platform/MapPageState.kt
 - com/vayunmathur/findfamily/platform/Platform.kt
 - com/vayunmathur/findfamily/platform/BootReceiver.kt
-- com/vayunmathur/findfamily/platform/LocationTrackingService.kt
+- com/vayunmathur/findfamily/platform/LocationTrackingService.kt — thin foreground service shell owning lifecycle, event-driven heartbeat loop, waypoint observer, and wiring of the four location engines below
+- com/vayunmathur/findfamily/platform/LocationAcquisitionEngine.kt — Android `LocationManager` / sensor / wake-lock engine reconciling at most one listener per provider against `LocationProviderPolicy`, feeding `MovementDetector` + `FixPolicy`, and running `ForcedFixPolicy` probes (15-minute ceiling evaluated on heartbeat, no exact-alarm permission)
+- com/vayunmathur/findfamily/platform/LocationEnricher.kt — serialized place enrichment for self fixes, inbound peer batches, and saved-place CRUD (`MapPageState` / `FindFamilyViewModel` / service waypoint observer), with distance-throttled reverse geocoding
+- com/vayunmathur/findfamily/platform/LocationPublishPipeline.kt — deduplicated outbound publishing (`PublishCadencePolicy`), self persistence + enrichment, timer/arrival auto-toggles, Direct Boot mirror seeding, and pre-unlock publishing
+- com/vayunmathur/findfamily/platform/LocationInboundPipeline.kt — pair-ID sender authentication (`PairAuth`), WGS84/accuracy validation (`FixPolicy`), clock-skew clamping, per-sender sequencing (`IngestSequencing`), UWB envelope routing, and powered-off grant verification
 - com/vayunmathur/findfamily/platform/LocationServiceController.kt
-- com/vayunmathur/findfamily/platform/LocationTrackingHeartbeat.kt
-- com/vayunmathur/findfamily/platform/LocationTrackingInbound.kt
-- com/vayunmathur/findfamily/platform/LocationTrackingDirectBoot.kt
-- com/vayunmathur/findfamily/platform/LocationTrackingCrowdFinding.kt
+- com/vayunmathur/findfamily/platform/LocationTrackingDirectBoot.kt — pre-unlock tracking loop, inbound frame spooling/replay, and unlock handover
+- com/vayunmathur/findfamily/platform/LocationTrackingCrowdFinding.kt — BLE tracker + powered-off finder scanners and owner polls
 - com/vayunmathur/findfamily/platform/LocationProviderStatus.kt
 - com/vayunmathur/findfamily/platform/FinalLocationReporter.kt
-- com/vayunmathur/findfamily/platform/LocationKeepAlive.kt — heartbeat-driven sender keep-alive; the 15-minute ceiling check runs on the heartbeat (no exact-alarm permission)
 - com/vayunmathur/findfamily/platform/NoShowCheckScheduler.kt
 - com/vayunmathur/findfamily/platform/PoweredOffBeacon.kt
 - com/vayunmathur/findfamily/platform/PoweredOffBle.kt
 - com/vayunmathur/findfamily/platform/PoweredOffScanner.kt
-- com/vayunmathur/findfamily/platform/LocationKeepAlive.kt — sender keep-alive: single fix intake, low-power/passive requests, forced fix
 - com/vayunmathur/findfamily/platform/TrackerProvisioner.kt
 - com/vayunmathur/findfamily/platform/TrackerBeaconScanner.kt
 - com/vayunmathur/findfamily/platform/TrackerBinder.kt

@@ -26,6 +26,9 @@ import kotlinx.coroutines.launch
 class MapPageState(
     private val scope: CoroutineScope,
     private val repository: FindFamilyRepository,
+    private val onWaypointsChanged: suspend () -> Unit = {
+        LocationEnricher.reconcileAllUsersWithoutGeocode(repository)
+    },
 ) {
 
     private val _historicalPosition = MutableStateFlow<GeoPoint?>(null)
@@ -88,6 +91,7 @@ class MapPageState(
                 runCatching { repository.waypointStore.get(waypointId) }.getOrNull() ?: return@launch
             }
             repository.waypointStore.upsert(base.copy(name = name, range = range, coord = coord))
+            onWaypointsChanged()
         }
         return true
     }
