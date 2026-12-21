@@ -52,12 +52,15 @@ internal fun TextSelectionLayer(page: SafePdfPage, ch: Float, scale: Float, ocr:
     val needsOcr = remember(embedded) {
         embedded.count { it.glyph.ch.isNotBlank() } < MIN_EMBEDDED_GLYPHS_FOR_TEXT
     }
-    var ocrGlyphs by remember(page, ch, scale) { mutableStateOf<List<OrderedGlyph>>(emptyList()) }
-    LaunchedEffect(page, ch, scale, needsOcr, ocr) {
-        ocrGlyphs = emptyList()
+    var ocrHit by remember(page, ocr) { mutableStateOf<PageOcrHit?>(null) }
+    LaunchedEffect(page, needsOcr, ocr) {
+        ocrHit = null
         if (ocr != null && needsOcr) {
-            ocrGlyphs = runCatching { ocrPageGlyphs(page, ch, scale, ocr) }.getOrDefault(emptyList())
+            ocrHit = runCatching { ocrPageResult(page, ocr) }.getOrNull()
         }
+    }
+    val ocrGlyphs = remember(ocrHit, ch, scale) {
+        ocrHit?.let { mapOcrHitToGlyphs(it, ch, scale) } ?: emptyList()
     }
 
     val glyphs = remember(embedded, ocrGlyphs) {

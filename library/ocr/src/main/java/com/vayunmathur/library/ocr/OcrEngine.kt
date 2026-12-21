@@ -94,7 +94,9 @@ class OcrEngine(
     private var initTried = false
     private var generation = 0
     /** True if the runtime and the models are present and could be loaded. */
-    suspend fun isAvailable(): Boolean = lock.withLock { ensureInit() }
+    suspend fun isAvailable(): Boolean = withContext(Dispatchers.Default) {
+        lock.withLock { ensureInit() }
+    }
     /**
      * Recognise all text in [bitmap] and return it as a single string (lines
      * joined by newlines), or an empty string if nothing is found or the engine

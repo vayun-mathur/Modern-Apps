@@ -129,17 +129,30 @@ internal fun buildEmbeddedGlyphs(page: SafePdfPage, ch: Float, scale: Float): Li
     return list
 }
 
-/** Run OCR on the page's largest raster image and synthesize selectable glyphs. */
-internal suspend fun ocrPageGlyphs(page: SafePdfPage, ch: Float, scale: Float, ocr: OcrEngine): List<OrderedGlyph> {
-    if (!ocr.isAvailable()) return emptyList()
+/** OCR output bound to the source image primitive, independent of viewport zoom/scale. */
+internal data class PageOcrHit(
+    val prim: PdfPrimitive.Image,
+    val bitmap: android.graphics.Bitmap,
+    val result: OcrEngine.OcrResult,
+)
+
+/** Run OCR once on [page]'s largest raster image off the main thread. */
+internal suspend fun ocrPageResult(page: SafePdfPage, ocr: OcrEngine): PageOcrHit? {
     val img = page.primitives.filterIsInstance<PdfPrimitive.Image>()
         .mapNotNull { p -> p.bitmap?.let { p to it } }
         .maxByOrNull { (p, _) -> kotlin.math.abs(p.ctm[0] * p.ctm[3] - p.ctm[1] * p.ctm[2]) }
-        ?: return emptyList()
+        ?: return null
+    if (!ocr.isAvailable()) return null
     val (prim, bmp) = img
     val result = ocr.recognizeDetailed(bmp)
-    if (result.boxes.isEmpty()) return emptyList()
+    return if (result.boxes.isEmpty()) null else PageOcrHit(prim, bmp, result)
+}
 
+/** Map a cached [PageOcrHit] into canvas-space selectable glyphs for the current [ch]/[scale]. */
+internal fun mapOcrHitToGlyphs(hit: PageOcrHit, ch: Float, scale: Float): List<OrderedGlyph> {
+    val prim = hit.prim
+    val bmp = hit.bitmap
+    val result = hit.result
     val m = prim.ctm
     val bw = bmp.width.toFloat().coerceAtLeast(1f)
     val bh = bmp.height.toFloat().coerceAtLeast(1f)
@@ -203,6 +216,12 @@ internal suspend fun ocrPageGlyphs(page: SafePdfPage, ch: Float, scale: Float, o
         }
     }
     return out
+}
+
+/** Run OCR on the page's largest raster image and synthesize selectable glyphs. */
+internal suspend fun ocrPageGlyphs(page: SafePdfPage, ch: Float, scale: Float, ocr: OcrEngine): List<OrderedGlyph> {
+    val hit = ocrPageResult(page, ocr) ?: return emptyList()
+    return mapOcrHitToGlyphs(hit, ch, scale)
 }
 
 /** Nearest glyph index to [p], or null if none within [maxDist] page px. */

@@ -18,18 +18,14 @@ internal const val FALLBACK_PAGE_RATIO = 612f / 792f
  * ([scrollPx]) shared by finger drags, pinch pans, the scrubber and programmatic
  * jumps, so no list scroll ever fights the zoom pan.
  *
- * Only the pages inside [composedRange] are ever composed; everything before
- * and after collapses into a single spacer each, sized from this state's own
- * height estimates. Composing one slot per page made opening cost scale with
- * the page count (a 940-page book composed and measured 940 boxes before the
- * first page could draw, each measurement writing snapshot state that
- * invalidated the O(page count) geometry below) even though slots outside
- * the viewport could only ever report the estimate [tops] already assumes:
- * an undecoded page's measured height IS its width/ratio estimate, so a
- * spacer of that height is the same footprint with no per-page work. The
- * total height stays real because [tops] never depended on composition.
- * Heights come from measured slots, falling back to width/ratio estimates
- * until a slot reports in.
+ * Only the pages inside [composedRange] are ever composed; the viewer places
+ * the composed window at [heightBefore] in its layout pass instead of sizing
+ * leading/trailing spacer boxes (which exceed Compose's 262,142 px Constraints
+ * limit on 300+ page documents). Composing one slot per page made opening cost
+ * scale with the page count even though slots outside the viewport can only
+ * report the estimate [tops] already assumes. The total height stays real
+ * because [tops] never depended on composition; heights come from measured
+ * slots, falling back to width/ratio estimates until a slot reports in.
  */
 internal class SafePdfScrollState {
     var viewportSize by mutableStateOf(IntSize.Zero)
@@ -148,10 +144,10 @@ internal class SafePdfScrollState {
         return if (last < first) IntRange.EMPTY else first..last
     }
 
-    /** Height of everything before page [first], for the leading spacer. */
+    /** Height of everything before page [first], used to position the composed window. */
     fun heightBefore(first: Int): Float = pageTop(first)
 
-    /** Height of everything after page [last], for the trailing spacer. */
+    /** Height of everything after page [last], used to compute total document height. */
     fun heightAfter(last: Int): Float =
         (contentHeightPx() - pageTop(last + 1)).coerceAtLeast(0f)
 

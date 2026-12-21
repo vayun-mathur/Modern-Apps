@@ -13,7 +13,9 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -222,6 +224,50 @@ class LauncherFlowsTest {
             }
             rule.waitForIdle()
             assertTrue(zoomRef!!.viewportSize != IntSize.Zero || scroll.viewportSize != IntSize.Zero)
+        } finally { doc.close() }
+    } }
+
+    @Test fun largePageCountDoesNotExceedComposeConstraints() { runBlocking {
+        // Issue #951: 366/422/512-page books at phone width exceed Compose's 262,142 px
+        // Constraints height limit if uncomposed pages are represented as spacer Boxes.
+        val pdf = minimalPdfFile("viewer-large-page-count.pdf")
+        val doc = SafePdfDocument.open(ctx, Uri.fromFile(pdf))!!
+        try {
+            val state = SafePdfViewerState(
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+            )
+            state.pageCount = 512
+            val scroll = SafePdfScrollState()
+            var zoomRef: SafePdfZoomState? = null
+            val bundle = SafePdfDocumentBundle(LoadState.Loaded(doc), doc, emptyList(), false, OcrEngine(ctx))
+            rule.setContent {
+                DynamicTheme {
+                    val (z, tr) = rememberSafePdfZoomState(scroll)
+                    zoomRef = z
+                    androidx.compose.foundation.layout.Box(
+                        androidx.compose.ui.Modifier.requiredSize(width = 1080.dp, height = 2400.dp),
+                    ) {
+                        SafePdfPageViewer(
+                            bundle = bundle, state = state, zoom = z, transform = tr, scroll = scroll,
+                            launchers = SafePdfLauncherSet({}, {}, {}),
+                        )
+                    }
+                }
+            }
+            rule.waitForIdle()
+            assertTrue(scroll.contentHeightPx() > 262_142f, "contentHeightPx=${scroll.contentHeightPx()}")
+            // Scroll to middle, last page, and zoomed in — none may throw Constraints IAE.
+            rule.runOnIdle { scroll.scrollToPage(256, 1f) }
+            rule.waitForIdle()
+            assertEquals(256, scroll.currentPage())
+            rule.runOnIdle { scroll.scrollToPage(511, 1f) }
+            rule.waitForIdle()
+            rule.runOnIdle {
+                zoomRef!!.setZoomPan(3f, Offset.Zero)
+                scroll.scrollToPage(100, 3f)
+            }
+            rule.waitForIdle()
+            assertEquals(100, scroll.currentPage())
         } finally { doc.close() }
     } }
 }

@@ -12,12 +12,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -49,11 +49,12 @@ import kotlin.math.roundToInt
  * One vertical truth: [scroll] holds the single document offset driven by
  * finger drags, pinch pans, the scrubber and jumps. Only the bounded window
  * of pages around the viewport ([SafePdfScrollState.composedRange]) is
- * composed; every page before and after it collapses into one spacer apiece,
- * sized from the same height estimates the scroll geometry already uses, so
- * opening a document costs the same at 9 pages as at 900. Pages inside the
- * window decode natively; until a decode lands the page item draws its own
- * placeholder at the page's true aspect ratio.
+ * composed, and the layout pass places that window directly at its
+ * document-space offset without leading/trailing spacer boxes (whose pixel
+ * height exceeds Compose's 262,142 px Constraints limit on 300+ page
+ * documents), so opening a document costs the same at 9 pages as at 900.
+ * Pages inside the window decode natively; until a decode lands the page item
+ * draws its own placeholder at the page's true aspect ratio.
  */
 @Composable
 internal fun SafePdfPageViewer(
@@ -194,115 +195,113 @@ internal fun SafePdfPageViewer(
                             ),
                     )
                 }
-                is LoadState.Loaded -> Column(
-                    // Lay the document column out at its SCALED size and
-                    // place it so the visible window sits in the viewport:
-                    // left centres the zoomed width and applies the
-                    // horizontal pan; top applies the scroll offset (and
-                    // centres a short document vertically, as before).
-                    // Page heights inside scale with the column width, and
-                    // measured heights are reported back unscaled, so
-                    // SafePdfScrollState's unzoomed geometry stays the one
-                    // source of truth.
-                    Modifier.layout { measurable, constraints ->
-                        val z = zoom.zoom.coerceAtLeast(0.01f)
-                        val scaledW = (constraints.maxWidth * z).roundToInt().coerceAtLeast(0)
-                        // Unbounded maxHeight: never clamp the Column to scroll's
-                        // pre-decode estimate (e.g. Letter fallback on A4 pages),
-                        // which clipped trailing pages and poisoned measuredHeights.
-                        val placeable = if (scaledW > 0) {
-                            measurable.measure(
-                                constraints.copy(
-                                    minWidth = scaledW,
-                                    maxWidth = scaledW,
-                                    minHeight = 0,
-                                    maxHeight = androidx.compose.ui.unit.Constraints.Infinity,
-                                ),
-                            )
-                        } else {
-                            measurable.measure(constraints)
-                        }
-                        val contentH = maxOf(
-                            placeable.height,
-                            (scroll.contentHeightPx() * z).roundToInt(),
-                        )
-                        val left = zoom.pan.x - (scaledW - constraints.maxWidth) / 2f
-                        val slack =
-                            (constraints.maxHeight - contentH).coerceAtLeast(0) / 2f
-                        val top = -scroll.scrollPx * z + slack
-                        layout(constraints.maxWidth, constraints.maxHeight) {
-                            placeable.place(left.roundToInt(), top.roundToInt())
-                        }
-                    },
-                ) {
+                is LoadState.Loaded -> {
                     val composed = window
-                    if (!composed.isEmpty()) {
-                        val density = androidx.compose.ui.platform.LocalDensity.current
-                        if (composed.first > 0) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(with(density) { (scroll.heightBefore(composed.first) * zoom.zoom).toDp() })
+                    Column(
+                        // Lay only the composed window of pages out at its SCALED
+                        // size and place it at its document offset: left centres
+                        // the zoomed width and applies horizontal pan; top places
+                        // the window at heightBefore(composed.first) minus the
+                        // scroll offset (plus centering slack for a short doc) so
+                        // multi-hundred-page offsets stay in Float math and never
+                        // hit Compose's 262,142 px Constraints height ceiling.
+                        // Page heights inside scale with the column width, and
+                        // measured heights are reported back unscaled, so
+                        // SafePdfScrollState's unzoomed geometry stays the one
+                        // source of truth.
+                        Modifier.layout { measurable, constraints ->
+                            val z = zoom.zoom.coerceAtLeast(0.01f)
+                            val scaledW = (constraints.maxWidth * z).roundToInt().coerceAtLeast(0)
+                            // Unbounded maxHeight: never clamp the Column to scroll's
+                            // pre-decode estimate (e.g. Letter fallback on A4 pages),
+                            // which clipped trailing pages and poisoned measuredHeights.
+                            val placeable = if (scaledW > 0) {
+                                measurable.measure(
+                                    constraints.copy(
+                                        minWidth = scaledW,
+                                        maxWidth = scaledW,
+                                        minHeight = 0,
+                                        maxHeight = androidx.compose.ui.unit.Constraints.Infinity,
+                                    ),
+                                )
+                            } else {
+                                measurable.measure(constraints)
+                            }
+                            val windowTopUnscaled =
+                                if (composed.isEmpty()) 0f else scroll.heightBefore(composed.first)
+                            val trailingPx =
+                                if (composed.isEmpty()) 0f else scroll.heightAfter(composed.last) * z
+                            val contentH = maxOf(
+                                windowTopUnscaled * z + placeable.height + trailingPx,
+                                scroll.contentHeightPx() * z,
                             )
-                        }
-                        for (index in composed) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .onSizeChanged {
-                                        // Pages measure at the zoomed size;
-                                        // scroll geometry is unzoomed.
-                                        scroll.setMeasuredHeight(
-                                            index,
-                                            (it.height / zoom.zoom.coerceAtLeast(0.01f)).roundToInt(),
+                            val left = zoom.pan.x - (scaledW - constraints.maxWidth) / 2f
+                            val slack =
+                                (constraints.maxHeight - contentH).coerceAtLeast(0f) / 2f
+                            val top = (windowTopUnscaled - scroll.scrollPx) * z + slack
+                            layout(constraints.maxWidth, constraints.maxHeight) {
+                                placeable.place(left.roundToInt(), top.roundToInt())
+                            }
+                        },
+                    ) {
+                        if (!composed.isEmpty()) {
+                            for (index in composed) {
+                                key(index) {
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .onSizeChanged {
+                                                // Pages measure at the zoomed size;
+                                                // scroll geometry is unzoomed.
+                                                scroll.setMeasuredHeight(
+                                                    index,
+                                                    (it.height / zoom.zoom.coerceAtLeast(0.01f)).roundToInt(),
+                                                )
+                                            }
+                                    ) {
+                                        val pageHighlights = state.matches.filter { it.first == index }.map { it.second }
+                                        val current = state.matches.getOrNull(state.matchIndex)
+                                        val currentHighlight = if (current?.first == index) current.second else null
+                                        SafePdfPageItem(
+                                            document = loadState.document,
+                                            index = index,
+                                            version = (state.pageVersions[index] ?: 0) + state.pageMgrVersion,
+                                            ocr = ocr,
+                                            editMode = state.editMode,
+                                            tool = state.tool,
+                                            shape = state.shape,
+                                            markup = state.markup,
+                                            color = state.drawColor,
+                                            strokeWidth = state.strokeWidth,
+                                            selected = state.selected?.takeIf { it.first == index }?.second,
+                                            highlights = pageHighlights,
+                                            currentHighlight = currentHighlight,
+                                            scope = state.scope,
+                                            onSelect = { annotId -> state.selected = annotId?.let { index to it } },
+                                            onEdited = { state.markEdited(index) },
+                                            onCreated = { id -> state.registerCreated(index, id) },
+                                            onMoved = { id, oldR, newR -> state.registerMoved(index, id, oldR, newR) },
+                                            onFormEdited = { state.markEdited(index); state.nonUndoDirty = true },
+                                            onPageWidth = { w -> zoom.onPageWidth(w) },
+                                            onLinkPage = { p ->
+                                                scroll.scrollToPage(
+                                                    p.coerceIn(0, (state.pageCount - 1).coerceAtLeast(0)),
+                                                    zoom.zoom,
+                                                )
+                                            },
+                                            textSession = state.textSession?.takeIf { it.page == index },
+                                            onStartText = { s -> state.startText(document, s) },
+                                            onTextChange = { v -> state.textSession = state.textSession?.copy(value = v) },
+                                            onCommitText = { state.commitTextAndClear(document) },
+                                            onRequestImage = { pt -> state.imageTarget = index to pt; launchers.pickImage() },
+                                            onRequestNote = { pt -> state.pendingNote = index to pt },
+                                            onRequestCallout = { a, b -> state.pendingCallout = Triple(index, a, b) },
+                                            polyDraft = state.polyDraft?.takeIf { it.page == index },
+                                            onAddPolyPoint = { pt -> state.addPolyPoint(index, pt) },
                                         )
                                     }
-                            ) {
-                                val pageHighlights = state.matches.filter { it.first == index }.map { it.second }
-                                val current = state.matches.getOrNull(state.matchIndex)
-                                val currentHighlight = if (current?.first == index) current.second else null
-                                SafePdfPageItem(
-                                    document = loadState.document,
-                                    index = index,
-                                    version = (state.pageVersions[index] ?: 0) + state.pageMgrVersion,
-                                    ocr = ocr,
-                                    editMode = state.editMode,
-                                    tool = state.tool,
-                                    shape = state.shape,
-                                    markup = state.markup,
-                                    color = state.drawColor,
-                                    strokeWidth = state.strokeWidth,
-                                    selected = state.selected?.takeIf { it.first == index }?.second,
-                                    highlights = pageHighlights,
-                                    currentHighlight = currentHighlight,
-                                    scope = state.scope,
-                                    onSelect = { annotId -> state.selected = annotId?.let { index to it } },
-                                    onEdited = { state.markEdited(index) },
-                                    onCreated = { id -> state.registerCreated(index, id) },
-                                    onMoved = { id, oldR, newR -> state.registerMoved(index, id, oldR, newR) },
-                                    onFormEdited = { state.markEdited(index); state.nonUndoDirty = true },
-                                    onPageWidth = { w -> zoom.onPageWidth(w) },
-                                    onLinkPage = { p ->
-                                        scroll.scrollToPage(p.coerceIn(0, (state.pageCount - 1).coerceAtLeast(0)), zoom.zoom)
-                                    },
-                                    textSession = state.textSession?.takeIf { it.page == index },
-                                    onStartText = { s -> state.startText(document, s) },
-                                    onTextChange = { v -> state.textSession = state.textSession?.copy(value = v) },
-                                    onCommitText = { state.commitTextAndClear(document) },
-                                    onRequestImage = { pt -> state.imageTarget = index to pt; launchers.pickImage() },
-                                    onRequestNote = { pt -> state.pendingNote = index to pt },
-                                    onRequestCallout = { a, b -> state.pendingCallout = Triple(index, a, b) },
-                                    polyDraft = state.polyDraft?.takeIf { it.page == index },
-                                    onAddPolyPoint = { pt -> state.addPolyPoint(index, pt) },
-                                )
+                                }
                             }
-                        }
-                        if (composed.last < state.pageCount - 1) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(with(density) { (scroll.heightAfter(composed.last) * zoom.zoom).toDp() })
-                            )
                         }
                     }
                 }
