@@ -42,4 +42,8 @@
     <string name="cd_wrong">Falsch</string>
     <string name="cd_digit_key">Eingabe <xliff:g id="digit" example="7">%1$s</xliff:g></string>
     <string name="cd_note_key">Notiz <xliff:g id="digit" example="7">%1$s</xliff:g></string>
+    <plurals name="cd_digit_remaining">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> verbleibend</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> verbleibend</item>
+    </plurals>
 </resources>
