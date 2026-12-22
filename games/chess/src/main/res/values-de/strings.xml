@@ -93,4 +93,10 @@
     <string name="piece_white_bishop">Weißer Läufer</string>
     <string name="piece_white_king">Weißer König</string>
     <string name="piece_black_knight">Schwarzer Springer</string>
+    <string name="square_state_last_move">letzter Zug</string>
+    <string name="square_state_check">im Schach</string>
+    <string name="square_action_select">Auswählen</string>
+    <string name="square_action_move_here">Hierher ziehen</string>
+    <string name="square_state_legal_move">zulässiger Zug</string>
+    <string name="square_state_capture">kann schlagen</string>
 </resources>
