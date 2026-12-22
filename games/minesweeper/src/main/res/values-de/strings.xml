@@ -3,7 +3,7 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="difficulty_expert">Experte</string>
-    <string name="size_large">Gro0</string>
+    <string name="size_large">Groß</string>
     <string name="size_small">Klein</string>
     <string name="field_size">Feldgröße</string>
     <string name="new_field">Neues Feld</string>
@@ -17,4 +17,22 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Mine</item>
         <item quantity="other"><xliff:g id="count" example="21">%1$d</xliff:g> Minen</item>
     </plurals>
+    <string name="continue_label">Fortfahren</string>
+    <string name="title_game_center">Spielzentrum</string>
+    <string name="cleared">Feld geräumt!</string>
+    <string name="game_time">Zeit</string>
+    <string name="game_play_again">Noch einmal spielen</string>
+    <string name="cleared_count">geräumt</string>
+    <string name="give_up">Aufgeben</string>
+    <string name="game_back">Zurück</string>
+    <string name="confirm_give_up_message">Dies wird als Niederlage gewertet.</string>
+    <string name="confirm_new_field_message">Ihr aktuelles Feld wird verworfen.</string>
+    <string name="hard">Schwer</string>
+    <string name="easy">Einfach</string>
+    <string name="confirm_give_up_title">Dieses Feld aufgeben?</string>
+    <string name="new_game">Neues Spiel</string>
+    <string name="boom">Boom!</string>
+    <string name="medium">Mittel</string>
+    <string name="confirm_new_field_title">Ein neues Feld starten?</string>
+    <string name="back">Zurück</string>
 </resources>
