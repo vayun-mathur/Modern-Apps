@@ -47,4 +47,12 @@
     <string name="settings_section_calibration">Kalibrierung</string>
     <string name="settings_use_true_north">Den wahren Norden benutzen</string>
     <string name="settings_section_advanced">Erweitert</string>
+    <string name="ar_total">Gesamt <xliff:g id="length" example="4.50 m">%1$s</xliff:g></string>
+    <string name="settings_use_true_north_summary">Anpassen für lokale magnetische Deklination</string>
+    <string name="settings_keep_screen_on">Bildschirm angeschaltet lassen</string>
+    <string name="diagnostics_title">Diagnostik</string>
+    <string name="settings_section_general">Allgemein</string>
+    <string name="settings_open_diagnostics">Diagnostik öffnen</string>
+    <string name="settings_haptic_feedback">Haptisches Feedback</string>
+    <string name="settings_level_uncalibrated_summary">Nicht kalibriert</string>
 </resources>
