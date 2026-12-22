@@ -9,4 +9,16 @@
     <string name="board_size">Brettgröße</string>
     <string name="answer_mode">Antwort-Modus</string>
     <string name="answer_mode_description">Falsche Zahlen werden zurückgewiesen; 3 Leben.</string>
+    <string name="erase">Löschen</string>
+    <string name="difficulty_expert">Experte</string>
+    <string name="give_up">Aufgeben</string>
+    <string name="hints_used">Tipps</string>
+    <string name="statistics">Statistik</string>
+    <string name="notes">Notizen</string>
+    <string name="confirm_give_up_title">Dieses Rätsel aufgeben?</string>
+    <string name="confirm_give_up_message">Dies zählt als Niederlage.</string>
+    <string name="try_again">Versuchen Sie es noch einmal</string>
+    <string name="won">gewonnen</string>
+    <string name="hint">Tipp</string>
+    <string name="congratulations">Gratulation!</string>
 </resources>
