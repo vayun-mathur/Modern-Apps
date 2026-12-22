@@ -33,4 +33,7 @@
     <string name="ar_camera_error">Kamera-Start fehlgeschlagen</string>
     <string name="diagnostics_frame_rate">Bildrate</string>
     <string name="saved">Gespeichert</string>
+    <string name="ar_unavailable_camera">Kamera-Zugriff für AR erforderlich.</string>
+    <string name="ar_unavailable_title">AR-Messung nicht verfügbar</string>
+    <string name="ar_area">Fläche <xliff:g id="area" example="2.40 m²">%1$s</xliff:g></string>
 </resources>
