@@ -12,4 +12,10 @@
     <string name="app_name">Messinstrument</string>
     <string name="compass_tilt_warning">Für genaue Ausrichtung flach halten</string>
     <string name="tool_level">Wasserwaage</string>
+    <string name="compass_hold_bearing">Ausrichtung markieren</string>
+    <string name="compass_release_bearing">Markierung aufheben</string>
+    <string name="compass_show_magnetic">Zeige magnetischen Norden</string>
+    <string name="compass_show_true_north">Zeige wahren Norden</string>
+    <string name="level_surface_level">Oberflächenniveau</string>
+    <string name="compass_no_location">Kein Ort — nur magnetischer Norden</string>
 </resources>
