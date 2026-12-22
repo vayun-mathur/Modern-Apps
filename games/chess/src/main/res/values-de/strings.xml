@@ -102,4 +102,5 @@
     <string name="square_empty"><xliff:g id="square" example="e4">%1$s</xliff:g>, leer</string>
     <string name="square_with_piece"><xliff:g id="square" example="e4">%1$s</xliff:g>, <xliff:g id="piece" example="White Bishop">%2$s</xliff:g></string>
     <string name="learn_level_description">Stufe <xliff:g id="level" example="2">%1$d</xliff:g></string>
+    <string name="learn_level_completed_description">Stufe <xliff:g id="level" example="2">%1$d</xliff:g>, <xliff:g id="stars" example="3">%2$d</xliff:g> Sterne</string>
 </resources>
