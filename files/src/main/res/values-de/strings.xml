@@ -147,4 +147,5 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Video-Datei (<xliff:g id="size" example="42 MB">%2$s</xliff:g>) nach AV1 mit Opus-Audio konvertieren und Original löschen? Die Kopie behält dieselben Meta-Daten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Video-Dateien (<xliff:g id="size" example="128 MB">%2$s</xliff:g>) nach AV1 mit Opus-Audio konvertieren und Originale löschen? Jede Kopie behält dieselben Meta-Daten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
     </plurals>
+    <string name="cd_remove_bookmark">Lesezeichen entfernen <xliff:g id="name" example="Documents">%1$s</xliff:g></string>
 </resources>
