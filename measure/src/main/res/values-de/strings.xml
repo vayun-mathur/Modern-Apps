@@ -18,4 +18,11 @@
     <string name="compass_show_true_north">Zeige wahren Norden</string>
     <string name="level_surface_level">Oberflächenniveau</string>
     <string name="compass_no_location">Kein Ort — nur magnetischer Norden</string>
+    <string name="level_clear_calibration">Kalibrierung löschen</string>
+    <string name="level_orientation_portrait">Hochkant</string>
+    <string name="level_orientation_landscape_right">Quer, rechter Rand unten</string>
+    <string name="level_set_zero">Hier Nullwert setzen</string>
+    <string name="level_orientation_landscape_left">Quer, linker Rand unten</string>
+    <string name="level_orientation_flat">Flach</string>
+    <string name="level_orientation_portrait_upside_down">Hochkant, verkehrt herum</string>
 </resources>
