@@ -100,4 +100,18 @@
     <string name="archive_failed">Archiv-Erstellung fehlgeschlagen</string>
     <string name="delete_permanently_message">Dies kann nicht rückgängig gemacht werden.</string>
     <string name="unzip_failed">Archiv-Entpacken fehlgeschlagen.</string>
+    <string name="create">Erstellen</string>
+    <string name="name">Name</string>
+    <string name="search">Suchen</string>
+    <string name="optimize_space">Speicherplatz optimieren</string>
+    <string name="optimize">Optimieren</string>
+    <string name="optimize_failed">Datei-Optimierung fehlgeschlagen</string>
+    <string name="permission_purpose_all_files">Alle Gerät-Dateien</string>
+    <string name="optimizing_space">Optimiere Speicherplatz...</string>
+    <string name="unknown">Unbekannt</string>
+    <string name="optimizing_started">Optimiere...</string>
+    <string name="optimize_channel_name">Optimierungs-Operationen</string>
+    <string name="date">Datum</string>
+    <string name="home">Start</string>
+    <string name="copy">Kopieren</string>
 </resources>
