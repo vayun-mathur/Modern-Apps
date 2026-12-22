@@ -38,4 +38,6 @@
     <string name="transcript_no_speech">Keine Sprache erkannt</string>
     <string name="search">Suchen</string>
     <string name="recognizer_busy">Spracherkennung reagiert nicht</string>
+    <string name="playback_position_state"><xliff:g id="position" example="01:15">%1$s</xliff:g> von <xliff:g id="duration" example="03:40">%2$s</xliff:g></string>
+    <string name="delete_recording_message">\"<xliff:g id="recording_title" example="Meeting notes">%1$s</xliff:g>\" und die dazugehörige Audio-Datei löschen?</string>
 </resources>
