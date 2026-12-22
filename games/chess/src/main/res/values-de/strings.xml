@@ -3,4 +3,16 @@
     <string name="app_name">Schach</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
+    <string name="white_wins">Schachmatt! Weiß gewinnt.</string>
+    <string name="human_vs_ai">Mensch vs. KI</string>
+    <string name="color_white">Weiß</string>
+    <string name="difficulty_master">Meister</string>
+    <string name="color_black">Schwarz\n</string>
+    <string name="start_new_game">Neues Spiel starten</string>
+    <string name="two_player_local">2-Spieler (Lokal)</string>
+    <string name="promote_pawn">Bauer umwandeln</string>
+    <string name="start_game">Spiel beginnen</string>
+    <string name="ai_thinking">Denkt nach...</string>
+    <string name="play_as">Spielen als</string>
+    <string name="check">Schach!</string>
 </resources>
