@@ -8,4 +8,6 @@
     <string name="done">Fertig</string>
     <string name="no_app_found">Keine App kann  diesen Link öffnen</string>
     <string name="rename">Umbenennen</string>
+    <string name="no_notes_yet">Bislang keine Notizen.</string>
+    <string name="drawing">Zeichnung</string>
 </resources>
