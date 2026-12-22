@@ -134,4 +134,9 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Bild (<xliff:g id="size" example="4.2 MB">%2$s</xliff:g>) in AVIF konvertieren und Original löschen? Die AVIF-Kopie behält dieselben Metadaten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> Bilder (<xliff:g id="size" example="18.4 MB">%2$s</xliff:g>) in AVIF konvertieren und Originale löschen? Jede AVIF-Kopie behält dieselben Metadaten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
     </plurals>
+    <string name="optimize_nothing_to_save">Bereits optimiert — nichts zu speichern</string>
+    <plurals name="optimized_saved_n">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Datei optimiert, <xliff:g id="saved_size" example="2.1 MB">%2$s</xliff:g> gespeichert</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> Dateien optimiert, <xliff:g id="saved_size" example="12.4 MB">%2$s</xliff:g> gespeichert</item>
+    </plurals>
 </resources>
