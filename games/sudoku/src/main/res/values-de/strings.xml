@@ -46,4 +46,5 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> verbleibend</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> verbleibend</item>
     </plurals>
+    <string name="cd_cell">Zeile <xliff:g id="row" example="3">%1$d</xliff:g>, Spalte <xliff:g id="column" example="7">%2$d</xliff:g>, <xliff:g id="value" example="5">%3$s</xliff:g></string>
 </resources>
