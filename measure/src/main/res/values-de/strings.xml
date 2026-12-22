@@ -39,4 +39,9 @@
     <string name="ar_open_ruler">Lineal öffnen</string>
     <string name="saved_empty_title">Keine gespeicherten Messungen</string>
     <string name="ar_try_again">Versuchen Sie es erneut</string>
+    <string name="settings_imperial_units_summary">Fuß und Zoll</string>
+    <string name="settings_imperial_units">Imperiale Maßeinheiten</string>
+    <string name="settings_section_units">Maßeinheiten</string>
+    <string name="ar_fallback_title">Stattdessen das Lineal benutzen</string>
+    <string name="saved_default_label">Messung</string>
 </resources>
