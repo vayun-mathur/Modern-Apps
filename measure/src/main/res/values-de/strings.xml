@@ -4,4 +4,5 @@
     <string name="clear">Leeren</string>
     <string name="save">Speichern</string>
     <string name="settings">Einstellungen</string>
+    <string name="tool_compass">Kompass</string>
 </resources>
