@@ -99,4 +99,6 @@
     <string name="square_action_move_here">Hierher ziehen</string>
     <string name="square_state_legal_move">zulässiger Zug</string>
     <string name="square_state_capture">kann schlagen</string>
+    <string name="square_empty"><xliff:g id="square" example="e4">%1$s</xliff:g>, leer</string>
+    <string name="square_with_piece"><xliff:g id="square" example="e4">%1$s</xliff:g>, <xliff:g id="piece" example="White Bishop">%2$s</xliff:g></string>
 </resources>
