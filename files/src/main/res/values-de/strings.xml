@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
         <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="close">Schließen</string>
@@ -14,4 +14,14 @@
     <string name="notification_permission_rationale">Bei ZIP-Operationen Fortschritt anzeigen</string>
     <string name="archive_selection">Archiv-Auswahl</string>
     <string name="skip">Überspringen</string>
+    <string name="zip_browse_only">ZIP-Datei entpacken, um Dateien zu öffnen</string>
+    <string name="could_not_open_zip">Öffnen ZIP-Datei fehlgeschlagen: <xliff:g id="error" example="Invalid format">%1$s</xliff:g></string>
+    <string name="no_app_found_to_open_file">Keine App kann diese Datei öffnen</string>
+    <string name="zip_file_name_label">Name ZIP-Datei </string>
+    <string name="archiving_started">Komprimierung gestartet...</string>
+    <string name="unzipping_started_to">Wird nach <xliff:g id="dest_name" example="Downloads">%1$s</xliff:g> entpackt</string>
+    <string name="zip_too_large_to_extract">Nicht genug Speicherplatz: benötigt <xliff:g id="needed" example="4.2 GB">%1$s</xliff:g>, <xliff:g id="available" example="1.1 GB">%2$s</xliff:g> frei</string>
+    <string name="archive">Archiv</string>
+    <string name="move_failed">Verschieben fehlgeschlagen: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
+    <string name="extract">Entpacken</string>
 </resources>
