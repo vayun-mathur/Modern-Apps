@@ -7,4 +7,11 @@
     <string name="rename">Umbenennen</string>
     <string name="save">Speichern</string>
     <string name="share">Teilen</string>
+    <string name="app_name">Dateien</string>
+    <string name="enable">Aktivieren</string>
+    <string name="grant_all_files_access">Berechtigung für alle Dateien gewähren</string>
+    <string name="enable_notifications">Benachrichtigungen aktivieren?</string>
+    <string name="notification_permission_rationale">Bei ZIP-Operationen Fortschritt anzeigen</string>
+    <string name="archive_selection">Archiv-Auswahl</string>
+    <string name="skip">Überspringen</string>
 </resources>
