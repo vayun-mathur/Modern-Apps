@@ -34,4 +34,10 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Herz übrig</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Herzen übrig</item>
     </plurals>
+    <string name="cd_empty">leer</string>
+    <string name="cd_entered">Eingegeben</string>
+    <string name="cd_notes">Notizen <xliff:g id="digits" example="1 4 7">%1$s</xliff:g></string>
+    <string name="cd_given">Vorgegeben</string>
+    <string name="cd_conflict">Wiederholt in Zeile, Spalte oder Feld</string>
+    <string name="cd_wrong">Falsch</string>
 </resources>
