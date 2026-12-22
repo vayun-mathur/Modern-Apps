@@ -37,4 +37,22 @@
     <string name="install_permission_denied">Installations-Berechtigung nicht erteilt</string>
     <string name="list_view">Listen-Ansicht</string>
     <string name="unzip_channel_name">Entpacken</string>
+    <string name="new_name_label">Neuer Name</string>
+    <string name="create_failed">Element konnte nicht erstellt werden</string>
+    <string name="bookmark_added">Lesezeichen hinzugefügt</string>
+    <string name="cut">Ausschneiden</string>
+    <string name="select_all">Alle auswählen</string>
+    <string name="paste">Einfügen</string>
+    <plurals name="copied_n">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element kopiert</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente kopiert</item>
+    </plurals>
+    <plurals name="cut_n">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element ausgeschnitten</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente ausgeschnitten</item>
+    </plurals>
+    <plurals name="ready_to_paste">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element bereit zum Einfügen</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente bereit zum Einfügen</item>
+    </plurals>
 </resources>
