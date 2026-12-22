@@ -55,4 +55,21 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element bereit zum Einfügen</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente bereit zum Einfügen</item>
     </plurals>
+    <string name="internal_storage">Interner Speicher</string>
+    <string name="categories">Kategorien</string>
+    <string name="add_bookmark">Lesezeichen hinzufügen</string>
+    <string name="new_folder">Neuer Ordner</string>
+    <string name="cat_audio">Audio</string>
+    <string name="recent_files">Kürzliche Dateien</string>
+    <string name="bookmarks">Lesezeichen</string>
+    <string name="storage_usage"><xliff:g id="used" example="12 GB">%1$s</xliff:g> genutzt von <xliff:g id="total" example="128 GB">%2$s</xliff:g></string>
+    <string name="cat_downloads">Downloads</string>
+    <string name="cat_videos">Videos</string>
+    <string name="file_name_label">Datei-Name</string>
+    <string name="cat_images">Bilder</string>
+    <string name="cat_documents">Dokumente</string>
+    <string name="open_with">Öffnen mit</string>
+    <string name="new_file">Neue Datei</string>
+    <string name="properties">Eigenschaften</string>
+    <string name="folder_name_label">Ordner-Name</string>
 </resources>
