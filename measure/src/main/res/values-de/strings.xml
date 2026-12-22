@@ -5,4 +5,7 @@
     <string name="save">Speichern</string>
     <string name="settings">Einstellungen</string>
     <string name="tool_compass">Kompass</string>
+    <string name="compass_magnetic_north">Magnetischer Norden</string>
+    <string name="compass_true_north">Wahrer Norden</string>
+    <string name="tool_ruler">Lineal</string>
 </resources>
