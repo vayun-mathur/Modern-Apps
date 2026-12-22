@@ -40,4 +40,5 @@
     <string name="cd_given">Vorgegeben</string>
     <string name="cd_conflict">Wiederholt in Zeile, Spalte oder Feld</string>
     <string name="cd_wrong">Falsch</string>
+    <string name="cd_digit_key">Eingabe <xliff:g id="digit" example="7">%1$s</xliff:g></string>
 </resources>
