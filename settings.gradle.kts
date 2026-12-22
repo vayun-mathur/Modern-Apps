@@ -42,14 +42,17 @@ android {
                 }
             }
             // Local/dev release builds (`./install`, `-Pmodernapps.fastR8=true`):
-            // run multi-threaded R8 in isolated 4g processes so critical-path
-            // heavy apps (maps, photos, camera) shrink 3-4x faster while
-            // F-Droid / release-cut builds stay on deterministicR8 by default.
+            // run multi-threaded R8 in-process inside the Gradle daemon so R8
+            // JIT-compiles once across all 76 apps without spawning 76 competing
+            // JVMs/GC pools; F-Droid / release-cut builds stay on deterministicR8.
             create("fastR8") {
                 r8 {
                     runInSeparateProcess = true
                     jvmOptions += listOf(
-                        "-Xmx4g", "-XX:+UseParallelGC", "-Dfile.encoding=UTF-8",
+                        "-Xmx3g", "-XX:+UseParallelGC", "-Dfile.encoding=UTF-8",
+                        "-XX:ActiveProcessorCount=4",
+                        "-XX:ParallelGCThreads=2",
+                        "-XX:CICompilerCount=2",
                     )
                 }
             }

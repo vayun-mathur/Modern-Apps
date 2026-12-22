@@ -2,6 +2,33 @@ plugins {
     id("common-conventions-library")
 }
 
+val materialIconsExtendedSource by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    attributes {
+        attribute(
+            org.gradle.api.attributes.Usage.USAGE_ATTRIBUTE,
+            objects.named(org.gradle.api.attributes.Usage.JAVA_RUNTIME),
+        )
+        attribute(
+            com.android.build.api.attributes.BuildTypeAttr.ATTRIBUTE,
+            objects.named("release"),
+        )
+    }
+}
+
+dependencies {
+    materialIconsExtendedSource(platform(libs.androidx.compose.bom))
+    materialIconsExtendedSource(libs.androidx.compose.material.icons.extended)
+}
+
+val extractUsedMaterialIcons = tasks.register<ExtractUsedMaterialIconsTask>("extractUsedMaterialIcons") {
+    sourceArchives.from(materialIconsExtendedSource)
+    manifest.set(layout.projectDirectory.file("icons.tsv"))
+    kotlinSources.from(fileTree(layout.projectDirectory.dir("src/main/java")) { include("**/*.kt") })
+    outputJar.set(layout.buildDirectory.file("generated/trimmed-icons/material-icons-used.jar"))
+}
+
 // Icons codegen: the IconXxx() wrappers are generated at build time from the
 // checked-in manifest icons.tsv (see GenerateIconsTask in build-logic), so no
 // hand-written wrapper source exists. The generated dir lands under build/,
@@ -48,8 +75,12 @@ dependencies {
     // V2 adaptive info (currentWindowAdaptiveInfoV2) used by the facade in MaterialFunctions.kt.
     // implementation (not api): app modules must use the facade, not name adaptive types directly.
     implementation(libs.androidx.compose.adaptive.navigation3)
-    // Used only internally (editor toolbars); not re-exported to apps.
-    implementation(libs.androidx.compose.material.icons.extended)
+    // Core icons (~35 icons, tiny JAR); extended icons are trimmed below to only
+    // the ~350 classes referenced by icons.tsv + library/ui/src/main so R8 across
+    // all 76 apps never parses the full 84 MB / 11,105-class extended JAR.
+    implementation(libs.androidx.compose.material.icons.core)
+    implementation(files(extractUsedMaterialIcons.flatMap { it.outputJar }))
+    testImplementation(libs.androidx.compose.material.icons.extended)
     // Health Connect client for the consolidated permission gate's async grant probe.
     implementation(libs.androidx.connect.client)
     // XmlPull impl for JVM unit tests (LatexExporter's MathML parser; same as :office).

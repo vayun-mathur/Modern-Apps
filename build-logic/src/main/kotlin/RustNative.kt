@@ -39,6 +39,122 @@ import javax.inject.Inject
 abstract class RustToolchainLock : BuildService<BuildServiceParameters.None>
 
 /**
+ * Builds multiple workspace Android Rust cdylib crates in a single `cargo build`
+ * invocation so shared dependencies (`serde`, `jni`, `syn`, `zstd`, `ring`, etc.)
+ * compile once across all crates and thin-LTO links run in parallel across every
+ * host core while keeping `--remap-path-prefix` byte-reproducibility intact.
+ */
+abstract class BatchCargoBuild @Inject constructor(
+    private val execOps: ExecOperations,
+) : DefaultTask() {
+    @get:Input
+    abstract val cargoExe: Property<String>
+
+    @get:Input
+    abstract val profile: Property<String>
+
+    @get:Input
+    abstract val triple: Property<String>
+
+    @get:Input
+    abstract val packages: ListProperty<String>
+
+    @get:Input
+    abstract val ndkVersion: Property<String>
+
+    @get:Input
+    abstract val hostTag: Property<String>
+
+    @get:Input
+    abstract val androidApiLevel: Property<Int>
+
+    @get:Input
+    abstract val targetRustflags: Property<String>
+
+    @get:Input
+    abstract val clang: Property<String>
+
+    @get:Input
+    abstract val clangpp: Property<String>
+
+    @get:Input
+    abstract val llvmAr: Property<String>
+
+    @get:Input
+    abstract val ndkSysroot: Property<String>
+
+    @get:Input
+    abstract val cargoBin: Property<String>
+
+    @get:Input
+    abstract val workspaceDir: Property<String>
+
+    @get:Input
+    abstract val targetDir: Property<String>
+
+    @TaskAction
+    fun run() {
+        val pkgs = packages.get().distinct().sorted()
+        if (pkgs.isEmpty()) return
+        val isWindows = OperatingSystem.current().isWindows
+        val pathSep = if (isWindows) ";" else ":"
+        val cargoHome = System.getenv("CARGO_HOME") ?: "${System.getProperty("user.home")}/.cargo"
+        val tripleVal = triple.get()
+        val linkerVar = "CARGO_TARGET_${tripleVal.uppercase().replace('-', '_')}_LINKER"
+        val rustflagsVar = "CARGO_TARGET_${tripleVal.uppercase().replace('-', '_')}_RUSTFLAGS"
+        val repoRoot = workspaceDir.get()
+        val args = buildList {
+            add(cargoExe.get())
+            add("build")
+            add("--locked")
+            add("--profile")
+            add(profile.get())
+            add("--target")
+            add(tripleVal)
+            for (pkg in pkgs) {
+                add("-p")
+                add(pkg)
+            }
+        }
+        execOps.exec {
+            workingDir = File(repoRoot)
+            environment("PATH", "${cargoBin.get()}$pathSep${System.getenv("PATH")}")
+            environment("RUSTC", "${cargoBin.get()}/rustc${if (isWindows) ".exe" else ""}")
+            environment("CC", clang.get())
+            environment("CXX", clangpp.get())
+            environment("AR", llvmAr.get())
+            environment("SYSROOT", ndkSysroot.get())
+            environment(linkerVar, clang.get())
+            environment(rustflagsVar, targetRustflags.get())
+            if (!isWindows) environment("HOST_CC", "/usr/bin/clang")
+            environment(
+                "RUSTFLAGS",
+                "--remap-path-prefix=$cargoHome=/cargo --remap-path-prefix=$repoRoot=/ma",
+            )
+            environment(
+                "CFLAGS",
+                "-ffile-prefix-map=$cargoHome=/cargo -ffile-prefix-map=$repoRoot=/ma -Wdate-time -Werror=date-time",
+            )
+            environment(
+                "CXXFLAGS",
+                "-ffile-prefix-map=$cargoHome=/cargo -ffile-prefix-map=$repoRoot=/ma -Wdate-time -Werror=date-time",
+            )
+            environment(
+                "CPPFLAGS",
+                "-ffile-prefix-map=$cargoHome=/cargo -ffile-prefix-map=$repoRoot=/ma -Wdate-time -Werror=date-time",
+            )
+            environment("ZERO_AR_DATE", "1")
+            System.getenv("SOURCE_DATE_EPOCH")?.takeIf { it.isNotBlank() }?.let {
+                environment("SOURCE_DATE_EPOCH", it)
+            }
+            environment("CARGO_INCREMENTAL", if (profile.get() == "fast") "1" else "0")
+            environment("CARGO_TARGET_DIR", targetDir.get())
+            commandLine(args)
+        }
+    }
+}
+
+/**
  * Maximum lines per Rust source file, mirroring the Kotlin `FileLength`
  * rule (which cannot see Rust — Android lint only visits Kotlin/Java).
  * Long files hide the same brace-imbalance breakage and grab-bag rot;
@@ -471,8 +587,17 @@ fun Project.rustNativeLib(
     val ndkBin = "$ndkRoot/toolchains/llvm/prebuilt/$hostTag/bin"
     val ndkSysroot = "$ndkRoot/toolchains/llvm/prebuilt/$hostTag/sysroot"
 
-    // arm64-v8a always; anything else is opt-in via extraAbis.
-    val rustAbis = (listOf(ABI_ARM64) + extraAbis).distinct().map { abiDir ->
+    // Filter built ABIs to match `-PformFactor` so phone/spatial builds never
+    // waste time cross-compiling unused armeabi-v7a .so libraries (and watch
+    // builds skip arm64-v8a when armeabi-v7a is declared).
+    val requestedFormFactor = providers.gradleProperty("formFactor").orNull?.trim()
+    val declaredAbis = (listOf(ABI_ARM64) + extraAbis).distinct()
+    val activeAbiDirs = when (requestedFormFactor) {
+        "phone", "spatial" -> declaredAbis.filter { it == ABI_ARM64 }.ifEmpty { declaredAbis }
+        "watch" -> declaredAbis.filter { it == ABI_ARMV7 }.ifEmpty { declaredAbis }
+        else -> declaredAbis
+    }
+    val rustAbis = activeAbiDirs.map { abiDir ->
         KNOWN_RUST_ABIS.firstOrNull { it.abiDir == abiDir }
             ?: error(
                 "rustNativeLib($crate): unknown ABI '$abiDir'. " +
@@ -557,19 +682,66 @@ fun Project.rustNativeLib(
                 null
             }
             // Unify the repo remap prefix (`$canonicalRootDir -> /ma`) across
-            // every crate in both fast and release profiles: absolute host and
-            // worktree paths still never enter the .so (byte-reproducible on
-            // any machine), and every crate passes identical RUSTFLAGS for
-            // shared dependencies so sccache (~/.cargo/bin/sccache, when
-            // present) compiles serde/jni/syn/zstd/etc. once across all ~30
-            // crates instead of 30 times. Isolated per-crate target dirs keep
-            // cargo builds parallel without contending on one Cargo lock.
-            val effectiveTargetDir = isolatedTargetDir
+            // every crate in both fast and release profiles so absolute host and
+            // worktree paths never enter the .so. Do NOT wrap rustc with sccache
+            // when `--remap-path-prefix` is active: sccache 0.8.x treats every
+            // `--remap-path-prefix` call as non-cacheable (0% hit rate, pure IPC
+            // overhead). Full-repo builds share compiled dependencies via
+            // `-Pmodernapps.batchCargo=true` instead.
+            val batchCargo = providers.gradleProperty("modernapps.batchCargo").orNull == "true" &&
+                features.isEmpty() &&
+                srcDir == "src/main/rust"
+            val cratePkgName = if (batchCargo) {
+                readCargoManifest(file("$srcDir/Cargo.toml")).lineSequence()
+                    .dropWhile { it.trim() != "[package]" }
+                    .drop(1)
+                    .takeWhile { !it.trim().startsWith("[") }
+                    .map { it.trim() }
+                    .firstOrNull { it.startsWith("name") && it.contains('=') }
+                    ?.substringAfter('=')
+                    ?.trim()
+                    ?.trim('"')
+            } else {
+                null
+            }
+            val useBatchCargo = batchCargo && !cratePkgName.isNullOrBlank()
+            val batchTargetDir = rootProject.file("target/batch")
+            val effectiveTargetDir = if (useBatchCargo) batchTargetDir else isolatedTargetDir
             val effectiveSoOut = effectiveTargetDir?.let { File(it, "$triple/$profile/lib$crate.so") }
             val effectiveRemapLabel = "ma"
-            val sccacheExe = if (File("$cargoBin/sccache$exeExt").isFile) "$cargoBin/sccache$exeExt" else null
+            val sccacheExe: String? = null
             val destSo = layout.buildDirectory.file("rustJniLibs/$abiDir/lib$crate.so").get().asFile
             val targetRustflags = "-C link-arg=-Wl,-z,max-page-size=16384"
+            if (useBatchCargo) {
+                val batchTaskName = "cargoBuildWorkspace_${abiDir.replace('-', '_')}_$profile"
+                val batchTask = if (rootProject.tasks.names.contains(batchTaskName)) {
+                    rootProject.tasks.named(batchTaskName, BatchCargoBuild::class.java)
+                } else {
+                    rootProject.tasks.register(batchTaskName, BatchCargoBuild::class.java) {
+                        description = "Batch cross-compiles all Android Rust workspace crates for $abiDir ($profile)."
+                        usesService(rustLock)
+                        this.cargoExe.set("$cargoBin/cargo$exeExt")
+                        this.profile.set(profile)
+                        this.triple.set(triple)
+                        this.ndkVersion.set(NDK_VERSION)
+                        this.hostTag.set(hostTag)
+                        this.androidApiLevel.set(androidApiLevel)
+                        this.targetRustflags.set(targetRustflags)
+                        this.clang.set(clang)
+                        this.clangpp.set(clangpp)
+                        this.llvmAr.set("$ndkBin/llvm-ar$exeExt")
+                        this.ndkSysroot.set(ndkSysroot)
+                        this.cargoBin.set(cargoBin)
+                        this.workspaceDir.set(canonicalRootDir.absolutePath)
+                        this.targetDir.set(batchTargetDir.absolutePath)
+                    }
+                }
+                batchTask.configure {
+                    packages.add(cratePkgName!!)
+                    compileShaders?.let { dependsOn(it) }
+                }
+                dependsOn(batchTask)
+            }
 
             // Cacheable + relocatable: every input is RELATIVE-sensitive with a
             // distinct property name, and toolchain facts the env doesn't cover
@@ -711,16 +883,23 @@ fun Project.rustNativeLib(
             effectiveTargetDir?.let { environment("CARGO_TARGET_DIR", it.absolutePath) }
             sccacheExe?.let { environment("RUSTC_WRAPPER", it) }
 
-            commandLine(
-                "$cargoBin/cargo$exeExt",
-                "build",
-                "--locked",
-                "--profile",
-                profile,
-                "--target",
-                triple,
-                *cargoFeatureArgs.toTypedArray(),
-            )
+            if (useBatchCargo) {
+                // The shared root `cargoBuildWorkspace_*` task already compiled
+                // this crate in parallel with all other workspace crates; just
+                // run a no-op command and let doLast copy the produced .so.
+                commandLine(if (isWindows) listOf("cmd", "/c", "rem") else listOf("/usr/bin/true"))
+            } else {
+                commandLine(
+                    "$cargoBin/cargo$exeExt",
+                    "build",
+                    "--locked",
+                    "--profile",
+                    profile,
+                    "--target",
+                    triple,
+                    *cargoFeatureArgs.toTypedArray(),
+                )
+            }
 
             doLast {
                 destSo.parentFile.mkdirs()

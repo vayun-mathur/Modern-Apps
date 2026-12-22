@@ -737,7 +737,7 @@ is_system_app() {
 }
 
 install_apk_via_session() {
-  local apk="$1" package_id="$2" cur="${3:-}" total="${4:-}" mod="${5:-}"
+  local apk="$1" package_id="$2" cur="${3:-}" total="${4:-}" mod="${5:-}" old_dev_apk="${6:-}" local_sha="${7:-}"
   local apk_name apk_size apk_mb session device_apk idsig device_idsig commit_out prefix
   local t_start t_pushed t_done push_secs total_secs push_rate mod_slug
   apk_name="$(basename "$apk")"
@@ -751,6 +751,15 @@ install_apk_via_session() {
   mod_slug="$(printf '%s' "${mod:-$package_id}" | tr ':/' '__')"
   device_apk="/data/local/tmp/install_${package_id}_${mod_slug}.apk"
   device_idsig="$device_apk.idsig"
+  idsig="$apk.idsig"
+  local idsig_size="" idsig_prestaged=0
+  if [[ -f "$idsig" ]]; then
+    idsig_size="$(wc -c < "$idsig" | tr -d ' ')"
+    if [[ "${IDSIG_BATCH_STAGED:-0}" -eq 1 ]]; then
+      device_idsig="/data/local/tmp/ma_idsigs/${mod_slug}.idsig"
+      idsig_prestaged=1
+    fi
+  fi
   t_start="$(date +%s)"
   if [[ -n "$cur" && -n "$total" ]]; then
     prefix="[$cur/$total] "
@@ -758,18 +767,42 @@ install_apk_via_session() {
     prefix=""
   fi
   echo "${prefix}Installing $package_id ($apk_name, ${apk_mb} MB)..."
+  # Fast path: ZIP-entry delta reconstruction on-device for already-installed
+  # APKs >= 4 MiB (streams only changed dex/headers/signing block, verifies
+  # exact SHA-256 on-device, and commits in one `adb` call). Falls back to
+  # normal `adb push` on exit code 3.
+  if [[ -n "${DELTA_CD_DIR:-}" && -n "$old_dev_apk" && "$apk_size" -ge 4194304 && -f "$DELTA_CD_DIR/${package_id}.cd" ]]; then
+    if [[ -z "$local_sha" ]]; then
+      local_sha="$(host_sha256 "$apk" | tr '[:upper:]' '[:lower:]')"
+    fi
+    if [[ -n "$local_sha" ]]; then
+      local delta_out delta_rc=0
+      delta_out="$(python3 "$SCRIPT_DIR/tools/adb_delta_push.py" delta-install         "$ADB_BIN" "$TARGET_SERIAL" "$apk" "$package_id" "$device_apk" "$old_dev_apk"         "$DELTA_CD_DIR/${package_id}.cd" "$device_idsig" "${idsig_size:-0}" "$local_sha" 2>&1)" || delta_rc=$?
+      if [[ $delta_rc -eq 0 && "$delta_out" == DELTA_OK* ]]; then
+        t_done="$(date +%s)"
+        total_secs=$((t_done - t_start)); if [[ $total_secs -lt 1 ]]; then total_secs=1; fi
+        local wire_mb full_mb saved_mb
+        IFS='|' read -r _ wire_mb full_mb saved_mb <<< "$delta_out"
+        if [[ -n "$cur" && -n "$total" ]]; then
+          echo "  Installed $package_id in ${total_secs}s (delta ${wire_mb} MB / ${full_mb} MB, reused ${saved_mb} MB). [$cur/$total done]"
+        else
+          echo "  Installed $package_id in ${total_secs}s (delta ${wire_mb} MB / ${full_mb} MB, reused ${saved_mb} MB)."
+        fi
+        return 0
+      elif [[ $delta_rc -ne 3 ]]; then
+        echo "  ${prefix}Delta install retry via full push for $package_id..."
+      fi
+    fi
+  fi
   adb_dev push "${ADB_PUSH_COMPRESS_ARGS[@]}" "$apk" "$device_apk" >/dev/null || {
     echo "  ${prefix}Error: adb push failed for $apk_name."; return 1
   }
-  idsig="$apk.idsig"
-  local idsig_size=""
-  if [[ -f "$idsig" ]]; then
-    if adb_dev push "$idsig" "$device_idsig" >/dev/null; then
-      idsig_size="$(wc -c < "$idsig" | tr -d ' ')"
-    else
+  if [[ -f "$idsig" && $idsig_prestaged -eq 0 ]]; then
+    if ! adb_dev push "$idsig" "$device_idsig" >/dev/null; then
+      idsig_size=""
       echo "  ${prefix}Warning: could not push .idsig; system-app updates may fail fs-verity."
     fi
-  else
+  elif [[ ! -f "$idsig" ]]; then
     echo "  ${prefix}Warning: no .idsig sidecar next to the APK; system-app updates may fail fs-verity."
   fi
   t_pushed="$(date +%s)"
@@ -838,12 +871,13 @@ fi
 # OOMs on it, so escalate here — and only here (ALL_EXPANDED). -D spawns a
 # separate big daemon; the small one stays alive for normal builds.
 if [[ $ALL_EXPANDED -eq 1 ]]; then
-  GRADLE_ARGS+=(-D"org.gradle.jvmargs=-Xmx46144m -Xms4512m -XX:MaxMetaspaceSize=1024m -XX:+UseG1GC -Dfile.encoding=UTF-8")
+  GRADLE_ARGS+=(-D"org.gradle.jvmargs=-Xmx64g -Xms8g -XX:MaxMetaspaceSize=2g -XX:+UseG1GC -Dfile.encoding=UTF-8")
+  GRADLE_ARGS+=(-D"kotlin.daemon.jvm.options=-Xmx32g")
   GRADLE_ARGS+=(--max-workers=128)
-  # Rust crates build in parallel too (the pinned toolchain is preinstalled
-  # on the dev box, so no rustup install can race — see RustNative.kt).
-  GRADLE_ARGS+=(-P"modernapps.cargoParallelism=32")
-  gradle_args_str="$gradle_args_str -Dorg.gradle.jvmargs=<46g-big-build-heap> --max-workers=128 -Pmodernapps.cargoParallelism=32"
+  # Compile all workspace Android Rust crates in one shared cargo invocation
+  # so shared dependencies compile once and thin-LTO links use all host cores.
+  GRADLE_ARGS+=(-P"modernapps.batchCargo=true" -P"modernapps.cargoParallelism=32")
+  gradle_args_str="$gradle_args_str -Dorg.gradle.jvmargs=<64g-big-build-heap> -Dkotlin.daemon.jvm.options=-Xmx32g --max-workers=128 -Pmodernapps.batchCargo=true -Pmodernapps.cargoParallelism=32"
 fi
 
 # --- versionCodeOverride: MAOS refuses to update a system package to the same
@@ -926,10 +960,15 @@ echo ""
 
 # Clean up any temp files/dirs on exit or interrupt.
 SKIP_PROBE_FILE=""
+DELTA_CD_DIR=""
+IDSIG_STAGE_DIR=""
+IDSIG_BATCH_STAGED=0
 FAIL_DIR=""
 SKIP_DIR=""
 cleanup_install_temps() {
   [[ -n "${SKIP_PROBE_FILE:-}" ]] && rm -f "$SKIP_PROBE_FILE"
+  [[ -n "${DELTA_CD_DIR:-}" ]] && rm -rf "$DELTA_CD_DIR"
+  [[ -n "${IDSIG_STAGE_DIR:-}" ]] && rm -rf "$IDSIG_STAGE_DIR"
   [[ -n "${FAIL_DIR:-}" ]] && rm -rf "$FAIL_DIR"
   [[ -n "${SKIP_DIR:-}" ]] && rm -rf "$SKIP_DIR"
 }
@@ -971,7 +1010,7 @@ if [[ "${INSTALL_SKIP_UNCHANGED:-1}" != "0" && -n "$TARGET_SERIAL" ]]; then
   if [[ ${#probe_specs[@]} -gt 0 ]]; then
     echo "Probing on-device APKs for unchanged installs (one query for ${#probe_specs[@]} package(s))..."
     probe_t0="$(date +%s)"
-    probe_cmd='for spec in '"${probe_specs[*]}"'; do p=${spec%:*}; want=${spec##*:}; paths=$(pm path "$p" 2>/dev/null); cnt=$(printf "%s" "$paths" | grep -c "^package:"); if [ "$cnt" = "1" ]; then f=${paths#package:}; f=$(printf "%s" "$f" | tr -d "\r"); sz=$(stat -c %s "$f" 2>/dev/null); sha=; if [ "$sz" = "$want" ]; then sha=$(sha256sum "$f" 2>/dev/null | cut -d" " -f1); fi; echo "SKIPCHK|$p|$sz|$sha"; else echo "SKIPCHK|$p||"; fi; done'
+    probe_cmd='for spec in '"${probe_specs[*]}"'; do p=${spec%:*}; want=${spec##*:}; paths=$(pm path "$p" 2>/dev/null); cnt=$(printf "%s" "$paths" | grep -c "^package:"); if [ "$cnt" = "1" ]; then f=${paths#package:}; f=$(printf "%s" "$f" | tr -d "\r"); sz=$(stat -c %s "$f" 2>/dev/null); sha=; if [ "$sz" = "$want" ]; then sha=$(sha256sum "$f" 2>/dev/null | cut -d" " -f1); fi; echo "SKIPCHK|$p|$sz|$sha|$f"; else echo "SKIPCHK|$p|||"; fi; done'
     SKIP_PROBE_FILE="$(mktemp)"
     if ! adb_dev shell "$probe_cmd" > "$SKIP_PROBE_FILE" 2>/dev/null; then
       echo "  Probe failed; installing everything (no skips)."
@@ -988,6 +1027,13 @@ device_apk_state() {
     return 0
   fi
   awk -F'|' -v p="$1" '$1 == "SKIPCHK" && $2 == p { gsub(/\r/, "", $4); print $3, $4; exit }' "$SKIP_PROBE_FILE"
+}
+# device_apk_path <package> -> on-device base.apk path (empty if absent/split).
+device_apk_path() {
+  if [[ -z "$SKIP_PROBE_FILE" || ! -f "$SKIP_PROBE_FILE" ]]; then
+    return 0
+  fi
+  awk -F'|' -v p="$1" '$1 == "SKIPCHK" && $2 == p { gsub(/\r/, "", $5); print $5; exit }' "$SKIP_PROBE_FILE"
 }
 host_sha256() {
   if command -v sha256sum >/dev/null 2>&1; then
@@ -1025,12 +1071,80 @@ done < <(printf '%s\n' "${order_lines[@]}" | sort -rn)
 # measurable -- try INSTALL_JOBS=6 or 8 on an idle device and compare the
 # aggregate MB/s before raising the default. Set INSTALL_JOBS=1 for the old
 # serial behaviour.
-INSTALL_JOBS="${INSTALL_JOBS:-6}"
-case "$INSTALL_JOBS" in ""|*[!0-9]*|0) INSTALL_JOBS=6;; esac
+INSTALL_JOBS="${INSTALL_JOBS:-10}"
+case "$INSTALL_JOBS" in ""|*[!0-9]*|0) INSTALL_JOBS=10;; esac
 echo "Installing $TOTAL app(s) to $TARGET_SERIAL (${INSTALL_JOBS} concurrent pool, largest first)..."
 INSTALL_T0="$(date +%s)"
+
+# Batch-stage all V4 .idsig sidecars in one compressed tar stream (~1.5s total
+# instead of N separate adb push handshakes over high-RTT forwarded transports).
+if [[ $TOTAL -gt 1 && -n "$TARGET_SERIAL" ]] && command -v tar >/dev/null 2>&1 && command -v gzip >/dev/null 2>&1; then
+  IDSIG_STAGE_DIR="$(mktemp -d)"
+  idsig_count=0
+  for idx in "${INSTALL_ORDER[@]}"; do
+    mod="${NORMALIZED_MODULES[$idx]}"
+    if apk="$(built_apk "$mod")" && [[ -f "$apk.idsig" ]]; then
+      slug="$(printf '%s' "$mod" | tr ':/' '__')"
+      cp "$apk.idsig" "$IDSIG_STAGE_DIR/${slug}.idsig"
+      idsig_count=$((idsig_count + 1))
+    fi
+  done
+  if [[ $idsig_count -gt 0 ]]; then
+    if tar -C "$IDSIG_STAGE_DIR" -cf - . | gzip -1 | adb_run_timed 45 -s "$TARGET_SERIAL" exec-in sh -c 'rm -rf /data/local/tmp/ma_idsigs && mkdir -p /data/local/tmp/ma_idsigs && tar xzf - -C /data/local/tmp/ma_idsigs' >/dev/null 2>&1; then
+      IDSIG_BATCH_STAGED=1
+      echo "  Pre-staged $idsig_count .idsig sidecar(s) in 1 transfer."
+    fi
+  fi
+  rm -rf "$IDSIG_STAGE_DIR"
+  IDSIG_STAGE_DIR=""
+fi
+
+# Batch-fetch ZIP Central Directories of already-installed large APKs (>= 4 MiB)
+# in one adb call so changed APKs can reuse unchanged models/.so/assets on-device.
+if [[ "${INSTALL_DELTA:-1}" != "0" && -n "$SKIP_PROBE_FILE" && -n "$TARGET_SERIAL" && -f "$SCRIPT_DIR/tools/adb_delta_push.py" ]] && command -v python3 >/dev/null 2>&1; then
+  DELTA_CD_DIR="$(mktemp -d)"
+  cd_specs="$DELTA_CD_DIR/specs.txt"
+  : > "$cd_specs"
+  cd_count=0
+  for idx in "${INSTALL_ORDER[@]}"; do
+    mod="${NORMALIZED_MODULES[$idx]}"
+    if apk="$(built_apk "$mod")"; then
+      apk_sz="$(wc -c < "$apk" | tr -d ' ')"
+      if [[ "$apk_sz" -ge 4194304 ]]; then
+        pkg="$(module_application_id "$mod")"
+        dev_path="$(device_apk_path "$pkg")"
+        dev_state="$(device_apk_state "$pkg")"
+        dev_sz="$(printf '%s' "$dev_state" | awk '{print $1}')"
+        dev_sha="$(printf '%s' "$dev_state" | awk '{print $2}')"
+        if [[ -n "$dev_path" && -n "$dev_sz" && "$dev_sz" -gt 0 ]]; then
+          # Skip CD fetch if this package is already byte-identical.
+          if [[ -n "$dev_sha" && "$dev_sz" == "$apk_sz" ]]; then
+            hsha="$(host_sha256 "$apk" | tr '[:upper:]' '[:lower:]')"
+            [[ "$hsha" == "$(printf '%s' "$dev_sha" | tr '[:upper:]' '[:lower:]')" ]] && continue
+          fi
+          printf '%s|%s|%s
+' "$pkg" "$dev_path" "$dev_sz" >> "$cd_specs"
+          cd_count=$((cd_count + 1))
+        fi
+      fi
+    fi
+  done
+  if [[ $cd_count -gt 0 ]]; then
+    cd_t0="$(date +%s)"
+    if python3 "$SCRIPT_DIR/tools/adb_delta_push.py" probe-cds "$ADB_BIN" "$TARGET_SERIAL" "$DELTA_CD_DIR" "$cd_specs" 2>/dev/null; then
+      echo "  Delta CD probe for $cd_count large app(s) done in $(( $(date +%s) - cd_t0 ))s (INSTALL_DELTA=0 disables)."
+    else
+      rm -rf "$DELTA_CD_DIR"
+      DELTA_CD_DIR=""
+    fi
+  else
+    rm -rf "$DELTA_CD_DIR"
+    DELTA_CD_DIR=""
+  fi
+fi
+
 install_one() {
-  local mod="$1" cur="$2" apk pkg local_size dev_state dev_size dev_sha local_sha
+  local mod="$1" cur="$2" apk pkg local_size dev_state dev_size dev_sha local_sha="" dev_path=""
   if apk="$(built_apk "$mod")"; then
     pkg="$(module_application_id "$mod")"
     # Skip only on a full size + SHA-256 match against the installed base.apk.
@@ -1039,6 +1153,7 @@ install_one() {
       dev_state="$(device_apk_state "$pkg")"
       dev_size="$(printf '%s' "$dev_state" | awk '{print $1}')"
       dev_sha="$(printf '%s' "$dev_state" | awk '{print $2}')"
+      dev_path="$(device_apk_path "$pkg")"
       if [[ -n "$dev_size" && -n "$dev_sha" && "$dev_size" == "$local_size" ]]; then
         local_sha="$(host_sha256 "$apk" | tr '[:upper:]' '[:lower:]')"
         if [[ -n "$local_sha" && "$local_sha" == "$(printf '%s' "$dev_sha" | tr '[:upper:]' '[:lower:]')" ]]; then
@@ -1047,7 +1162,7 @@ install_one() {
         fi
       fi
     fi
-    install_apk_via_session "$apk" "$pkg" "$cur" "$TOTAL" "$mod"
+    install_apk_via_session "$apk" "$pkg" "$cur" "$TOTAL" "$mod" "$dev_path" "$local_sha"
   else
     echo "[$cur/$TOTAL] Error: no APK found for :${mod} (assemble failed?)."
     return 1
@@ -1104,6 +1219,9 @@ else
     fi
     oi=$((oi + 1))
   done
+fi
+if [[ "${IDSIG_BATCH_STAGED:-0}" -eq 1 && -n "$TARGET_SERIAL" ]]; then
+  adb_run_timed 15 -s "$TARGET_SERIAL" shell rm -rf /data/local/tmp/ma_idsigs >/dev/null 2>&1 || true
 fi
 if [[ -n "$SKIP_PROBE_FILE" ]]; then
   rm -f "$SKIP_PROBE_FILE"
