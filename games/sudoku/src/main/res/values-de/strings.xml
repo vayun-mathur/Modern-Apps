@@ -17,7 +17,7 @@
     <string name="notes">Notizen</string>
     <string name="confirm_give_up_title">Dieses Rätsel aufgeben?</string>
     <string name="confirm_give_up_message">Dies zählt als Niederlage.</string>
-    <string name="try_again">Versuchen Sie es noch einmal</string>
+    <string name="try_again">Noch einmal versuchen</string>
     <string name="won">gewonnen</string>
     <string name="hint">Tipp</string>
     <string name="congratulations">Gratulation!</string>
