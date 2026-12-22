@@ -2,4 +2,13 @@
 <resources>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
+    <string name="difficulty_expert">Experte</string>
+    <string name="size_large">Gro0</string>
+    <string name="size_small">Klein</string>
+    <string name="field_size">Feldgröße</string>
+    <string name="new_field">Neues Feld</string>
+    <string name="stats_heading">Statistik</string>
+    <string name="how_to_play_flag">Das erste Tippen öffnet; Antippen für Flagge, langer Druck für Öffnen</string>
+    <string name="how_to_play">Zum Öffnen tippen, langer Druck für Flagge</string>
+    <string name="difficulty">Minen</string>
 </resources>
