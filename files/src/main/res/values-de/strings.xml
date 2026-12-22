@@ -72,4 +72,24 @@
     <string name="new_file">Neue Datei</string>
     <string name="properties">Eigenschaften</string>
     <string name="folder_name_label">Ordner-Name</string>
+    <string name="trash_empty">Papierkorb ist leer</string>
+    <string name="hide_hidden">Versteckte Dateien verbergen</string>
+    <string name="saf_title_tree">Ordner auswählen</string>
+    <string name="delete_forever">Permanent löschen</string>
+    <string name="saf_use_this_folder">Diesen Ordner benutzen</string>
+    <string name="no_files">Nichts hier</string>
+    <string name="trash">Papierkorb</string>
+    <string name="trash_auto_delete_note">Nach 30 Tagen gelöscht</string>
+    <string name="type_folder">Ordner</string>
+    <string name="no_search_results">Keine Ergebnisse für \"<xliff:g id="query" example="invoice">%1$s</xliff:g>\"</string>
+    <string name="type_file">Datei</string>
+    <string name="searching_files">Suche...</string>
+    <string name="empty_trash">Papierkorb leeren</string>
+    <string name="saf_select_count"><xliff:g id="count" example="3">%1$d</xliff:g> auswählen</string>
+    <string name="saf_title_create">Datei speichern</string>
+    <string name="prop_modified">Geändert</string>
+    <string name="prop_path">Pfad</string>
+    <string name="saf_title_open">Datei auswählen</string>
+    <string name="prop_items">Inhalte</string>
+    <string name="show_hidden">Versteckte Dateien anzeigen</string>
 </resources>
