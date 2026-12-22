@@ -79,7 +79,32 @@ fun Project.cargoParallelism(): Int =
         ?.let { raw ->
             raw.toIntOrNull()?.takeIf { it >= 1 }
                 ?: throw GradleException("Invalid -Pmodernapps.cargoParallelism=$raw: expected an integer >= 1.")
-        } ?: 1
+        } ?: defaultCargoParallelism()
+
+/**
+ * When `-Pmodernapps.cargoParallelism` is unset, run cargo builds in parallel
+ * automatically if the pinned toolchain in `rust-toolchain.toml` is already
+ * installed under `$RUSTUP_HOME/toolchains` (so no concurrent `rustup install`
+ * can race), and fall back to 1 on fresh machines without it.
+ */
+private fun Project.defaultCargoParallelism(): Int {
+    val toolchainText = providers.fileContents(
+        rootProject.layout.projectDirectory.file("rust-toolchain.toml")
+    ).asText.orNull ?: return 1
+    val channel = toolchainText.lineSequence()
+        .map { it.trim() }
+        .firstOrNull { it.startsWith("channel") && it.contains('=') }
+        ?.substringAfter('=')
+        ?.trim()
+        ?.trim('"')
+        ?.takeIf { it.isNotEmpty() } ?: return 1
+    val rustupHome = System.getenv("RUSTUP_HOME")?.takeIf { it.isNotBlank() }
+        ?: "${System.getProperty("user.home")}/.rustup"
+    val toolchainsDir = File(rustupHome, "toolchains")
+    val installed = toolchainsDir.listFiles()?.any { it.isDirectory && it.name.startsWith(channel) } == true
+    if (!installed) return 1
+    return (Runtime.getRuntime().availableProcessors() / 4).coerceIn(1, 32)
+}
 
 /**
  * An Android ABI paired with the Rust target triple and the NDK clang-wrapper prefix
@@ -531,20 +556,18 @@ fun Project.rustNativeLib(
             } else {
                 null
             }
-            // Fast (dev) profile only: unify the remap prefix across crates
-            // (below) so rustc command lines for shared dependencies are
-            // identical in every crate, and route rustc through sccache when
-            // it is installed (~/.cargo/bin/sccache, shared cache dir across
-            // worktrees). Isolated per-crate target dirs stay, so cargo
-            // builds remain parallel; sccache, not a shared target dir,
-            // provides the sharing (a shared dir serialises every cargo on
-            // its file lock and measured slower cold). Release is untouched
-            // (per-crate remap, no wrapper) and stays byte-reproducible.
-            val devSharedTarget = profile == "fast"
+            // Unify the repo remap prefix (`$canonicalRootDir -> /ma`) across
+            // every crate in both fast and release profiles: absolute host and
+            // worktree paths still never enter the .so (byte-reproducible on
+            // any machine), and every crate passes identical RUSTFLAGS for
+            // shared dependencies so sccache (~/.cargo/bin/sccache, when
+            // present) compiles serde/jni/syn/zstd/etc. once across all ~30
+            // crates instead of 30 times. Isolated per-crate target dirs keep
+            // cargo builds parallel without contending on one Cargo lock.
             val effectiveTargetDir = isolatedTargetDir
             val effectiveSoOut = effectiveTargetDir?.let { File(it, "$triple/$profile/lib$crate.so") }
-            val effectiveRemapLabel = if (devSharedTarget) "ma-dev" else remapLabel
-            val sccacheExe = if (devSharedTarget && File("$cargoBin/sccache$exeExt").isFile) "$cargoBin/sccache$exeExt" else null
+            val effectiveRemapLabel = "ma"
+            val sccacheExe = if (File("$cargoBin/sccache$exeExt").isFile) "$cargoBin/sccache$exeExt" else null
             val destSo = layout.buildDirectory.file("rustJniLibs/$abiDir/lib$crate.so").get().asFile
             val targetRustflags = "-C link-arg=-Wl,-z,max-page-size=16384"
 
@@ -664,9 +687,10 @@ fun Project.rustNativeLib(
             // (bindings_android.rs/host checked in), so BINDGEN_EXTRA_CLANG_ARGS is no longer needed for build.
             // Kept as comment for documentation if future C sys crates added.
             // environment("BINDGEN_EXTRA_CLANG_ARGS", "--target=$triple$androidApiLevel --sysroot=$ndkSysroot")
-            // Reproducible builds: remap $HOME-specific paths (cargo registry + crate
-            // dir) to fixed constants so different machines produce identical .so bytes.
-            val remapBase = if (devSharedTarget) rootProject.projectDir.absolutePath else rustSrc
+            // Reproducible builds: remap $HOME-specific paths (cargo registry + repo
+            // root) to fixed constants so different machines produce identical .so bytes
+            // and shared dependencies hit sccache identically across every crate.
+            val remapBase = canonicalRootDir.absolutePath
             environment(
                 "RUSTFLAGS",
                 "--remap-path-prefix=$cargoHome=/cargo --remap-path-prefix=$remapBase=/$effectiveRemapLabel",

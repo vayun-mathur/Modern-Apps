@@ -334,8 +334,8 @@ libfuzzer-sys = "0.4.7"
 
 [profile.release]
 opt-level = 3
-lto = true
-codegen-units = 1
+lto = "thin"
+codegen-units = 8
 strip = true
 panic = "abort"
 
