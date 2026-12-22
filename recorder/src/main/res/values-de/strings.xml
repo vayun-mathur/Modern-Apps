@@ -16,4 +16,9 @@
     <string name="share_recording">Aufnahme teilen</string>
     <string name="storage_error">Aktualisierung der Aufnahme nicht möglich</string>
     <string name="delete">Löschen</string>
+    <string name="playback_failed">Abspielen fehlgeschlagen</string>
+    <string name="playback_state_playing">Wird abgespielt</string>
+    <string name="playback_state_paused">Pausiert</string>
+    <string name="share_failed">Teilen der Aufnahme fehlgeschlagen</string>
+    <string name="recording_not_found">Aufnahme nicht gefunden</string>
 </resources>
