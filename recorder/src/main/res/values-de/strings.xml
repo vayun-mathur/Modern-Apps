@@ -21,4 +21,13 @@
     <string name="playback_state_paused">Pausiert</string>
     <string name="share_failed">Teilen der Aufnahme fehlgeschlagen</string>
     <string name="recording_not_found">Aufnahme nicht gefunden</string>
+    <string name="transcribing">Wird transkribiert...</string>
+    <string name="transcript">Transkript</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="rename_recording">Aufnahme umbenennen</string>
+    <string name="transcribe">Transkribieren</string>
+    <string name="recording_title">Titel</string>
+    <string name="delete_recording">Aufnahme löschen</string>
+    <string name="retranscribe">Re-Transkribieren</string>
+    <string name="save">Speichern</string>
 </resources>
