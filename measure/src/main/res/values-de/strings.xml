@@ -55,4 +55,6 @@
     <string name="settings_open_diagnostics">Diagnostik öffnen</string>
     <string name="settings_haptic_feedback">Haptisches Feedback</string>
     <string name="settings_level_uncalibrated_summary">Nicht kalibriert</string>
+    <string name="saved_empty_body">Etwas in AR messen und \"Speichern\" drücken</string>
+    <string name="ar_anchor_point">Punkt <xliff:g id="index" example="1">%1$d</xliff:g></string>
 </resources>
