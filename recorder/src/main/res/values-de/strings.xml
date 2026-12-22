@@ -9,4 +9,11 @@
     <string name="microphone_permission_needed">Mikrofon-Berechtigung erforderlich</string>
     <string name="recording">Aufnahme...</string>
     <string name="app_name">Recorder</string>
+    <string name="recording_interrupted">Vorherige Aufnahme wurde unterbrochen</string>
+    <string name="recording_failed">Aufnahme fehlgeschlagen</string>
+    <string name="rename">Umbenennen</string>
+    <string name="recording_saved">Aufnahme gespeichert</string>
+    <string name="share_recording">Aufnahme teilen</string>
+    <string name="storage_error">Aktualisierung der Aufnahme nicht möglich</string>
+    <string name="delete">Löschen</string>
 </resources>
