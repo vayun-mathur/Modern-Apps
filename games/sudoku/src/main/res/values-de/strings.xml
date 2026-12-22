@@ -21,4 +21,13 @@
     <string name="won">gewonnen</string>
     <string name="hint">Tipp</string>
     <string name="congratulations">Gratulation!</string>
+    <string name="new_game">Neues Spiel</string>
+    <string name="easy">Leicht</string>
+    <string name="out_of_lives">Keine Leben mehr</string>
+    <string name="game_time">Zeit</string>
+    <string name="medium">Mittel</string>
+    <string name="continue_label">Fortfahren</string>
+    <string name="out_of_lives_message">Drei falsche Zahlen haben dieses Rätsel beendet.</string>
+    <string name="hard">Schwer</string>
+    <string name="title_game_center">Spielzentrum</string>
 </resources>
