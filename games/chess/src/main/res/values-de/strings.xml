@@ -15,4 +15,30 @@
     <string name="ai_thinking">Denkt nach...</string>
     <string name="play_as">Spielen als</string>
     <string name="check">Schach!</string>
+    <string name="stalemate">Patt! Es ist ein Unentschieden.</string>
+    <string name="tab_online">Online-Spiel</string>
+    <string name="puzzle_solved">Gelöst!</string>
+    <string name="learn_progress"><xliff:g id="done" example="3">%1$d</xliff:g> / <xliff:g id="total" example="5">%2$d</xliff:g></string>
+    <string name="draw_seventy_five_move">Remis — 75-Züge-Regel.</string>
+    <string name="tab_puzzles">Aufgaben</string>
+    <string name="draw_fivefold_repetition">Remis — fünf Mal dieselbe Stellung.</string>
+    <string name="learn_lets_go">Auf geht\'s!</string>
+    <string name="learn_your_score">Ihre Score: <xliff:g id="score" example="350">%1$d</xliff:g></string>
+    <string name="puzzle_white_to_move">Weiß ist am Zug.</string>
+    <string name="puzzle_failed">Nicht ganz — versuchen Sie es noch einmal.</string>
+    <string name="puzzle_rating">Bewertung <xliff:g id="rating" example="1200">%1$d</xliff:g></string>
+    <string name="draw_insufficient_material">Remis — nicht mehr ausreichend Figuren.</string>
+    <string name="puzzle_black_to_move">Schwarz ist am Zug.</string>
+    <string name="black_wins">Schachmatt! Schwarz gewinnt.</string>
+    <string name="puzzle_your_move">Sie sind dran — finden Sie den besten Zug.</string>
+    <string name="learn_stage_number">Stufe<xliff:g id="stage_id" example="1">%1$d</xliff:g>:<xliff:g id="stage_title" example="Basics">%2$s</xliff:g></string>
+    <string name="learn_completed">Gut gemacht!</string>
+    <string name="tab_offline">Offline-Spiel</string>
+    <string name="learn_next_stage">Als Nächstes: <xliff:g id="next_stage" example="Tactics">%1$s</xliff:g></string>
+    <string name="tab_learn">Lernen</string>
+    <string name="learn_back_to_menu">Zurück zum Menü</string>
+    <plurals name="learn_stage_complete_n">
+        <item quantity="one">Stufe <xliff:g id="stage_id" example="2">%1$d</xliff:g> abgeschlossen</item>
+        <item quantity="other">Stufen <xliff:g id="stage_id" example="2">%1$d</xliff:g> abgeschlossen</item>
+    </plurals>
 </resources>
