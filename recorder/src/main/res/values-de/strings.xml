@@ -36,4 +36,6 @@
     <string name="transcript_unavailable">Lokale Spracherkennung nicht verfügbar</string>
     <string name="transcript_playback_hint">Wird laut abgespielt; Lautstärke hoch halten</string>
     <string name="transcript_no_speech">Keine Sprache erkannt</string>
+    <string name="search">Suchen</string>
+    <string name="recognizer_busy">Spracherkennung reagiert nicht</string>
 </resources>
