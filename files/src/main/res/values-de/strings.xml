@@ -92,4 +92,12 @@
     <string name="saf_title_open">Datei auswählen</string>
     <string name="prop_items">Inhalte</string>
     <string name="show_hidden">Versteckte Dateien anzeigen</string>
+    <string name="editor_load_failed">Lesen der Datei fehlgeschlagen.</string>
+    <string name="trash_request_failed">Papierkorb-Anfrage konnte nicht geöffnet werden.</string>
+    <string name="unzip_too_large">Archiv ist zu groß zum Entpacken</string>
+    <string name="settings_unavailable">Öffnen der Systemeinstellungen fehlgeschlagen</string>
+    <string name="editor_save_failed">Speichern der Änderungen fehlgeschlagen.</string>
+    <string name="archive_failed">Archiv-Erstellung fehlgeschlagen</string>
+    <string name="delete_permanently_message">Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="unzip_failed">Archiv-Entpacken fehlgeschlagen.</string>
 </resources>
