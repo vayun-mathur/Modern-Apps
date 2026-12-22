@@ -58,7 +58,7 @@
     <string name="hard">Těžká</string>
     <string name="cd_show_definition">Zobrazit definici</string>
     <string name="a11y_word_already_found">Slovo <xliff:g id="word" example="CAT">%1$s</xliff:g> už bylo nalezeno</string>
-    <string name="a11y_word_found"><xliff:g id="word" example="CAT">%1$s</xliff:g></string>
+    <string name="a11y_word_found">Nalezeno slovo <xliff:g id="word" example="CAT">%1$s</xliff:g></string>
     <string name="next_level">Další úroveň</string>
     <string name="daily_challenge">Denní výzva</string>
     <string name="a11y_word_invalid">Slovo <xliff:g id="word" example="XYZ">%1$s</xliff:g> v úrovni není</string>
