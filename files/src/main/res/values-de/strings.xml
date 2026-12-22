@@ -24,4 +24,17 @@
     <string name="archive">Archiv</string>
     <string name="move_failed">Verschieben fehlgeschlagen: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
     <string name="extract">Entpacken</string>
+    <string name="files_saved">Dateien gespeichert</string>
+    <string name="install_permission_needed">App-Installationen erlauben, dann die APK erneut antippen</string>
+    <string name="sort_descending">Absteigend</string>
+    <string name="sort_ascending">Aufsteigend</string>
+    <string name="zip_channel_name">ZIP-Operationen</string>
+    <string name="sort_type">Typ</string>
+    <string name="archiving">Wird komprimiert...</string>
+    <string name="sort_size">Größe</string>
+    <string name="unzipping">Wird entpackt...</string>
+    <string name="grid_view">Raster-Ansicht</string>
+    <string name="install_permission_denied">Installations-Berechtigung nicht erteilt</string>
+    <string name="list_view">Listen-Ansicht</string>
+    <string name="unzip_channel_name">Entpacken</string>
 </resources>
