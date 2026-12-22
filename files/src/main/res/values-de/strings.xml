@@ -139,4 +139,12 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Datei optimiert, <xliff:g id="saved_size" example="2.1 MB">%2$s</xliff:g> gespeichert</item>
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> Dateien optimiert, <xliff:g id="saved_size" example="12.4 MB">%2$s</xliff:g> gespeichert</item>
     </plurals>
+    <plurals name="optimize_audio_message">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Audio-Datei (<xliff:g id="size" example="8.5 MB">%2$s</xliff:g>) nach Opus konvertieren und Original löschen? Die Opus-Kopie behält dieselben Meta-Daten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> Audio-Dateien (<xliff:g id="size" example="32 MB">%2$s</xliff:g>) nach Opus konvertieren und Originale löschen? Jede Opus-Kopie behält dieselben Meta-Daten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
+    </plurals>
+    <plurals name="optimize_videos_message">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Video-Datei (<xliff:g id="size" example="42 MB">%2$s</xliff:g>) nach AV1 mit Opus-Audio konvertieren und Original löschen? Die Kopie behält dieselben Meta-Daten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Video-Dateien (<xliff:g id="size" example="128 MB">%2$s</xliff:g>) nach AV1 mit Opus-Audio konvertieren und Originale löschen? Jede Kopie behält dieselben Meta-Daten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
+    </plurals>
 </resources>
