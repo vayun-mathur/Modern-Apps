@@ -30,4 +30,10 @@
     <string name="delete_recording">Aufnahme löschen</string>
     <string name="retranscribe">Re-Transkribieren</string>
     <string name="save">Speichern</string>
+    <string name="transcript_saved">Transkript gespeichert</string>
+    <string name="speech_recognition_error">Spracherkennung fehlgeschlagen</string>
+    <string name="transcript_empty_hint">Noch kein Transkript</string>
+    <string name="transcript_unavailable">Lokale Spracherkennung nicht verfügbar</string>
+    <string name="transcript_playback_hint">Wird laut abgespielt; Lautstärke hoch halten</string>
+    <string name="transcript_no_speech">Keine Sprache erkannt</string>
 </resources>
