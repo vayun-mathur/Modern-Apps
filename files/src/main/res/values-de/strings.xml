@@ -114,4 +114,20 @@
     <string name="date">Datum</string>
     <string name="home">Start</string>
     <string name="copy">Kopieren</string>
+    <plurals name="delete_permanently_title">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element permanent löschen?</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente permanent löschen?</item>
+    </plurals>
+    <plurals name="deleted_forever_n">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element permanent gelöscht</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente permanent gelöscht</item>
+    </plurals>
+    <plurals name="moved_to_trash">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element in den Papierkorb verschoben</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente in den Papierkorb verschoben</item>
+    </plurals>
+    <plurals name="restored_n">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element wiederhergestellt</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente wiederhergestellt</item>
+    </plurals>
 </resources>
