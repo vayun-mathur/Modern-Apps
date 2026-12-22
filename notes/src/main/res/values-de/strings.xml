@@ -10,4 +10,5 @@
     <string name="rename">Umbenennen</string>
     <string name="no_notes_yet">Bislang keine Notizen</string>
     <string name="drawing">Zeichnung</string>
+    <string name="untitled">Unbenannt</string>
 </resources>
