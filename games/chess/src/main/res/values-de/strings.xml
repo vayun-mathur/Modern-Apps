@@ -31,7 +31,7 @@
     <string name="puzzle_black_to_move">Schwarz ist am Zug.</string>
     <string name="black_wins">Schachmatt! Schwarz gewinnt.</string>
     <string name="puzzle_your_move">Sie sind dran — finden Sie den besten Zug.</string>
-    <string name="learn_stage_number">Stufe<xliff:g id="stage_id" example="1">%1$d</xliff:g>:<xliff:g id="stage_title" example="Basics">%2$s</xliff:g></string>
+    <string name="learn_stage_number">Stufe <xliff:g id="stage_id" example="1">%1$d</xliff:g>: <xliff:g id="stage_title" example="Basics">%2$s</xliff:g></string>
     <string name="learn_completed">Gut gemacht!</string>
     <string name="tab_offline">Offline-Spiel</string>
     <string name="learn_next_stage">Als Nächstes: <xliff:g id="next_stage" example="Tactics">%1$s</xliff:g></string>
