@@ -6,13 +6,13 @@
     <!-- Error/empty state when contact id not found in provider -->
     <string name="contact_not_found">Kontakt nicht gefunden</string>
     <!-- Display name format combining name and nickname, used in list rows. %1$s = full name, %2$s = nickname -->
-    <string name="name_nickname_format">%1$s (%2$s)</string>
+    <string name="name_nickname_format"><xliff:g id="name" example="John Doe">%1$s</xliff:g> (<xliff:g id="nickname" example="Johnny">%2$s</xliff:g>)</string>
     <!-- Content description for contact avatar image: accessibility. %1$s = contact name -->
-    <string name="contact_photo_description">%1$s Foto</string>
+    <string name="contact_photo_description"><xliff:g id="contact_name" example="John Doe">%1$s</xliff:g> Foto</string>
     <!-- Action to share contact as VCF via chooser. Chooser title. -->
     <string name="share_contact">Kontakt teilen</string>
     <!-- Section header: details about person. %1$s = first name -->
-    <string name="about_name">Über %1$s</string>
+    <string name="about_name">Über <xliff:g id="first_name" example="John">%1$s</xliff:g></string>
     <!-- Field label for birthday date -->
     <string name="birthday">Geburtstag</string>
     <!-- Section header and field label for freeform notes -->
@@ -62,7 +62,7 @@
     <!-- Field label and picker for contacts account (e.g. Google, Local) -->
     <string name="account">Account</string>
     <!-- Account picker dropdown item format. %1$s = account name or On-Device, %2$s = account type -->
-    <string name="account_display_format">%1$s (%2$s)</string>
+    <string name="account_display_format"><xliff:g id="account_name" example="Personal">%1$s</xliff:g> (<xliff:g id="account_type" example="com.google">%2$s</xliff:g>)</string>
     <!-- Button below phone section to add another phone number. Verb. -->
     <string name="add_phone">Telefonnummer hinzufügen</string>
     <!-- Button/accessibility to remove phone field entry. Verb. -->
@@ -108,7 +108,7 @@
     <!-- Confirmation message for deleting contact without showing name -->
     <string name="delete_contact_confirm">Sind Sie sicher, dass Sie diesen Kontakt löschen möchten? Dies kann nicht rückgängig gemacht werden.</string>
     <!-- Confirmation message with contact name quoted. %1$s = contact display name -->
-    <string name="delete_contact_name_confirm">Sind Sie sicher, dass Sie \"%1$s\" löschen möchten? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="delete_contact_name_confirm">Sind Sie sicher, dass Sie \"<xliff:g id="contact_name" example="John Doe">%1$s</xliff:g>\" löschen möchten? Dies kann nicht rückgängig gemacht werden.</string>
     <!-- MainActivity permissions and hints -->
     <!-- Permission screen message when contacts permission not granted -->
     <string name="grant_contacts_permission">Bitte erlaube die Kontaktberechtigung</string>
@@ -135,13 +135,13 @@
     <string name="delete_selected_contacts_title">Ausgewählte Kontake löschen</string>
     <!-- Confirmation for bulk delete. %1$d = number of selected contacts -->
     <plurals name="delete_selected_contacts_confirm">
-        <item quantity="one">Sind Sie sich sicher, dass sie den %1$d ausgewählten Kontakt löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.</item>
-        <item quantity="other">Sind Sie sich sicher, dass sie die %1$d ausgewählten Kontakte löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.</item>
+        <item quantity="one">Sind Sie sich sicher, dass sie den <xliff:g id="count" example="1">%1$d</xliff:g> ausgewählten Kontakt löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other">Sind Sie sich sicher, dass sie die <xliff:g id="count" example="5">%1$d</xliff:g> ausgewählten Kontakte löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.</item>
     </plurals>
     <!-- Top bar title in multi-select mode showing selection count. %1$d = count -->
     <plurals name="selected_count">
-        <item quantity="one">%1$d ausgewählt</item>
-        <item quantity="other">%1$d ausgewählt</item>
+        <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> ausgewählt</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> ausgewählt</item>
     </plurals>
     <!-- Settings section header for display preferences -->
     <string name="display">Anzeige</string>
@@ -188,8 +188,8 @@
     <string name="no_contacts_found">Keine Kontakte gefunden</string>
     <!-- Summary showing number of contacts parsed from VCF ready to import. %1$d = contact count -->
     <plurals name="import_summary_contacts">
-        <item quantity="one">%1$d Kontakt zum Importieren verfügbar</item>
-        <item quantity="other">%1$d Kontakte zum Importieren verfügbar</item>
+        <item quantity="one"><xliff:g id="count" example="10">%1$d</xliff:g> Kontakt zum Importieren verfügbar</item>
+        <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> Kontakte zum Importieren verfügbar</item>
     </plurals>
     <!-- Dialog title: select account from list -->
     <string name="select_account">Account auswählen</string>
@@ -197,8 +197,8 @@
     <string name="no_name">(Kein Name)</string>
     <!-- Contacts count label in account section. %1$d = number of contacts -->
     <plurals name="contacts_count">
-        <item quantity="one">%1$d Kontakt</item>
-        <item quantity="other">%1$d Kontakte</item>
+        <item quantity="one"><xliff:g id="count" example="42">%1$d</xliff:g> Kontakt</item>
+        <item quantity="other"><xliff:g id="count" example="42">%1$d</xliff:g> Kontakte</item>
     </plurals>
     <!-- Action when incoming call from unknown number: add number to existing contact -->
     <string name="add_number_to_contact">Telefonnummer zum Kontakt hinzufügen</string>
@@ -233,4 +233,7 @@
     <string name="rename">Umbenennen</string>
     <string name="save">Speichern</string>
     <string name="settings">Einstellungen</string>
+    <string name="gender">Geschlecht</string>
+    <string name="select_ringtone">Klingelton auswählen</string>
+    <string name="name">Name</string>
 </resources>
