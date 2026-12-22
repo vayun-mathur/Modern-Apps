@@ -41,4 +41,43 @@
         <item quantity="one">Stufe <xliff:g id="stage_id" example="2">%1$d</xliff:g> abgeschlossen</item>
         <item quantity="other">Stufen <xliff:g id="stage_id" example="2">%1$d</xliff:g> abgeschlossen</item>
     </plurals>
+    <string name="online_result_loss">Sie haben verloren.</string>
+    <string name="online_challenge_declined">Herausforderung abgelehnt.</string>
+    <string name="online_sign_in">Bei Lichess anmelden</string>
+    <string name="online_tc_3_2">3+2</string>
+    <string name="online_result_draw">Remis.</string>
+    <string name="online_abort_title">Dieses Spiel abbrechen?</string>
+    <string name="online_challenge_sent">Herausforderung an <xliff:g id="username" example="alice">%1$s</xliff:g> gesendet.</string>
+    <string name="online_matchmaking_failed">Spielstart fehlgeschlagen. Versuchen Sie es erneut.</string>
+    <string name="online_resign_confirm">Aufgeben</string>
+    <string name="online_tc_1_0">1+0</string>
+    <string name="easy">Einfach</string>
+    <string name="online_result_opponent_resigned">Ihr Gegner hat aufgegeben. Sie haben gewonnen!</string>
+    <string name="online_seeking">Suche Gegner <xliff:g id="time_control" example="3+2">%1$s</xliff:g>...</string>
+    <string name="online_result_win">Sie haben gewonnen!</string>
+    <string name="online_quick_seek">Schneller Gegner</string>
+    <string name="online_signed_in_as">Angemeldet als <xliff:g id="username" example="alice">%1$s</xliff:g></string>
+    <string name="online_challenge">Herausforderung</string>
+    <string name="online_abort_confirm">Abbrechen</string>
+    <string name="online_resign_title">Dieses Spiel aufgeben?</string>
+    <string name="puzzle_loading">Aufgabe wird geladen...</string>
+    <string name="online_challenge_username">Herausforderung über Benutzername</string>
+    <string name="online_opponent"><xliff:g id="username" example="alice">%1$s</xliff:g></string>
+    <string name="new_game">Neues Spiel</string>
+    <string name="next">Nächster Level</string>
+    <string name="online_signing_in">Warte auf Lichess-Freigabe...</string>
+    <string name="online_reconnecting">Verbindung wird wiederhergestellt...</string>
+    <string name="online_tc_5_3">5+3</string>
+    <string name="online_move_failed">Zug nicht gesendet. Versuchen Sie es erneut.</string>
+    <string name="online_sign_out">Abmelden</string>
+    <string name="online_result_resigned">Sie haben aufgegeben.</string>
+    <string name="puzzle_next">Nächste Aufgabe</string>
+    <string name="hard">Schwer</string>
+    <string name="online_sign_in_failed">Anmeldung fehlgeschlagen. Versuchen Sie es erneut.</string>
+    <string name="retry">Neuer Versuch</string>
+    <string name="puzzle_show_solution">Lösung zeigen</string>
+    <string name="online_back_to_lobby">Zurück zur Lobby</string>
+    <string name="online_tc_10_0">10+0</string>
+    <string name="online_auth_expired">Sitzung abgelaufen. Melden Sie sich erneut an.</string>
+    <string name="medium">Mittel</string>
 </resources>
