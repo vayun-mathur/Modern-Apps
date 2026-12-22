@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
         <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="clear">Leeren</string>
     <string name="save">Speichern</string>
@@ -8,4 +8,5 @@
     <string name="compass_magnetic_north">Magnetischer Norden</string>
     <string name="compass_true_north">Wahrer Norden</string>
     <string name="tool_ruler">Lineal</string>
+    <string name="compass_declination">Deklination <xliff:g id="angle" example="-3.4°">%1$s</xliff:g></string>
 </resources>
