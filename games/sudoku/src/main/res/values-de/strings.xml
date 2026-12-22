@@ -3,4 +3,10 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="undo">Rückgängig</string>
+    <string name="highlight_mistakes">Fehler hervorheben</string>
+    <string name="difficulty">Schwierigkeit</string>
+    <string name="highlight_mistakes_description">Falsche Zahlen in rot anzeigen.</string>
+    <string name="board_size">Brettgröße</string>
+    <string name="answer_mode">Antwort-Modus</string>
+    <string name="answer_mode_description">Falsche Zahlen werden zurückgewiesen; 3 Leben.</string>
 </resources>
