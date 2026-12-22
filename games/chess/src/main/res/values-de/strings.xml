@@ -80,4 +80,17 @@
     <string name="online_tc_10_0">10+0</string>
     <string name="online_auth_expired">Sitzung abgelaufen. Melden Sie sich erneut an.</string>
     <string name="medium">Mittel</string>
+    <string name="piece_black_king">Schwarzer König</string>
+    <string name="achievements">Erfolge</string>
+    <string name="piece_white_knight">Weißer Springer</string>
+    <string name="piece_white_rook">Weißer Turm</string>
+    <string name="piece_black_bishop">Schwarzer Läufer</string>
+    <string name="piece_white_queen">Weiße Dame</string>
+    <string name="piece_black_pawn">Schwarzer Bauer</string>
+    <string name="piece_black_rook">Schwarzer Turm</string>
+    <string name="piece_white_pawn">Weißer Bauer</string>
+    <string name="piece_black_queen">Schwarze Dame</string>
+    <string name="piece_white_bishop">Weißer Läufer</string>
+    <string name="piece_white_king">Weißer König</string>
+    <string name="piece_black_knight">Schwarzer Springer</string>
 </resources>
