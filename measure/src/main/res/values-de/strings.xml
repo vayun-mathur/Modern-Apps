@@ -44,4 +44,7 @@
     <string name="settings_section_units">Maßeinheiten</string>
     <string name="ar_fallback_title">Stattdessen das Lineal benutzen</string>
     <string name="saved_default_label">Messung</string>
+    <string name="settings_section_calibration">Kalibrierung</string>
+    <string name="settings_use_true_north">Den wahren Norden benutzen</string>
+    <string name="settings_section_advanced">Erweitert</string>
 </resources>
