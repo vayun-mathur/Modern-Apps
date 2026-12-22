@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="undo">Rückgängig</string>
@@ -30,4 +30,8 @@
     <string name="out_of_lives_message">Drei falsche Zahlen haben dieses Rätsel beendet.</string>
     <string name="hard">Schwer</string>
     <string name="title_game_center">Spielzentrum</string>
+    <plurals name="game_hearts_left">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Herz übrig</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Herzen übrig</item>
+    </plurals>
 </resources>
