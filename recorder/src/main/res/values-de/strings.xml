@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="stop_recording">Aufnahme beenden</string>
+    <string name="no_recordings">Noch keine Aufnahmen</string>
+    <string name="no_matching_recordings">Keine passenden Aufnahmen</string>
+    <string name="start_recording">Aufnahme starten</string>
+    <string name="select_recording_prompt">Eine abzuspielende Aufnahme auswählen oder eine neue Aufnahme starten</string>
+    <string name="no_recordings_hint">Tippen Sie auf das Mikro, um zu starten</string>
+    <string name="microphone_permission_needed">Mikrofon-Berechtigung erforderlich</string>
+    <string name="recording">Aufnahme...</string>
+    <string name="app_name">Recorder</string>
+</resources>
