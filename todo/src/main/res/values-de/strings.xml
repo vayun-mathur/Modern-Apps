@@ -142,4 +142,11 @@
     <string name="settings_everysync">EverySync</string>
     <string name="export_csv">Als CSV-Datei exportieren</string>
     <string name="export_done">Aufgaben exportiert</string>
+    <string name="import_nothing">Keine Aufgaben gefunden</string>
+    <string name="select_task_prompt">Eine Aufgabe auswählen, um sie zu bearbeiten oder ihre Details zu sehen</string>
+    <string name="import_action">Importieren</string>
+    <string name="export_failed">Export fehlgeschlagen</string>
+    <string name="file_picker_unavailable">Keine Datei-Auswahl-App verfügbar</string>
+    <string name="voice_input_unavailable">Spracheingabe ist nicht verfügbar</string>
+    <string name="import_failed">Import fehlgeschlagn</string>
 </resources>
