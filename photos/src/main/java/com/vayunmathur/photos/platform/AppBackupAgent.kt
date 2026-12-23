@@ -10,7 +10,7 @@ import com.vayunmathur.photos.data.photosDbConfigs
  * Carries the photo database through [SqlCipherDbCodec]: the database is
  * exported to plaintext inside the backup payload and re-encrypted under
  * the new device's AndroidKeyStore-wrapped passphrase on restore, so face
- * and people metadata (person names, hidden flags, face embeddings and
+ * and people metadata (person names, merged face groups, custom order, face embeddings and
  * cluster centroids — all expensive on-device analysis) survives a cloud
  * restore or device transfer. The raw SQLCipher file is never shipped:
  * its passphrase is wrapped by a non-exportable key that cannot leave the

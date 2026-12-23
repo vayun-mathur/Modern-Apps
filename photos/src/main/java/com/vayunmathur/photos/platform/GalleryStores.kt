@@ -59,8 +59,9 @@ interface FaceStore {
     suspend fun photoIdsForCluster(clusterId: Long): List<Long>
     suspend fun setPersonName(id: Long, name: String?)
     /** Default no-ops keep existing test fakes source-compatible. */
-    suspend fun setPersonHidden(id: Long, hidden: Boolean) {}
-    suspend fun deletePersonCluster(id: Long) {}
+    suspend fun mergePersons(sourceId: Long, targetId: Long) {}
+    suspend fun ungroupPerson(groupId: Long) {}
+    suspend fun reorderPeople(orderedIds: List<Long>) {}
 }
 
 internal class PhotoStoreRepository(
@@ -103,8 +104,9 @@ internal class FaceStoreRepository(
         faceRepository.faceGeometryFlow()
     override suspend fun photoIdsForCluster(clusterId: Long): List<Long> = faceRepository.photoIdsForCluster(clusterId)
     override suspend fun setPersonName(id: Long, name: String?) = faceRepository.setPersonName(id, name)
-    override suspend fun setPersonHidden(id: Long, hidden: Boolean) = faceRepository.setPersonHidden(id, hidden)
-    override suspend fun deletePersonCluster(id: Long) = faceRepository.deletePersonCluster(id)
+    override suspend fun mergePersons(sourceId: Long, targetId: Long) = faceRepository.mergePersons(sourceId, targetId)
+    override suspend fun ungroupPerson(groupId: Long) = faceRepository.ungroupPerson(groupId)
+    override suspend fun reorderPeople(orderedIds: List<Long>) = faceRepository.reorderPeople(orderedIds)
 }
 
 /**

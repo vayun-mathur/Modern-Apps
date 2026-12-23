@@ -1,6 +1,9 @@
 package com.vayunmathur.photos.platform
 
 import com.vayunmathur.photos.domain.FaceClusterConfig
+import com.vayunmathur.photos.domain.FaceGroupMember
+import com.vayunmathur.photos.domain.faceGroupComparator
+import com.vayunmathur.photos.domain.groupFaceMembers
 import android.app.Application
 import android.database.sqlite.SQLiteException
 import android.net.Uri
@@ -198,35 +201,51 @@ class GalleryViewModel(
             .map { (allPhotos, persons, faces) ->
                 val byId = allPhotos.filter { !it.isTrashed }.associateBy { it.id }
                 val facesByCluster = faces.groupBy { it.clusterId }
-                persons.mapNotNull { person ->
-                    // Hidden clusters are the user's opt-out: excluded from
-                    // the grid, but their rows and faces are retained.
-                    if (person.hidden) return@mapNotNull null
-                    val clusterFaces = facesByCluster[person.id].orEmpty()
-                        .mapNotNull { face -> byId[face.photoId]?.let { face to it } }
-                    if (clusterFaces.isEmpty()) return@mapNotNull null
-                    // Tiny groups are mostly strangers in the background; a named one
-                    // is the user's choice and always shows.
-                    if (clusterFaces.size < FaceClusterConfig.MIN_CLUSTER_FACES && person.name == null) {
+                val grouped = groupFaceMembers(
+                    persons.map { FaceGroupMember(it.id, it.name, it.groupId, it.groupName, it.sortOrder) }
+                )
+                grouped.mapNotNull { group ->
+                    val groupFaces = group.memberIds.flatMap { memberId ->
+                        facesByCluster[memberId].orEmpty()
+                            .mapNotNull { face -> byId[face.photoId]?.let { face to it } }
+                    }
+                    if (groupFaces.isEmpty()) return@mapNotNull null
+                    // Tiny groups are mostly strangers in the background; a named or
+                    // user-merged one is the user's choice and always shows.
+                    if (groupFaces.size < FaceClusterConfig.MIN_CLUSTER_FACES &&
+                        group.name == null &&
+                        !group.isMergedGroup
+                    ) {
                         return@mapNotNull null
                     }
-                    val (bestFace, bestPhoto) = clusterFaces.maxBy { (face, photo) ->
+                    val (bestFace, bestPhoto) = groupFaces.maxBy { (face, photo) ->
                         (face.right - face.left).toDouble() * (face.bottom - face.top) *
                             photo.width * photo.height
                     }
-                    PersonCluster(
-                        id = person.id,
-                        name = person.name,
+                    val cluster = PersonCluster(
+                        id = group.id,
+                        name = group.name,
                         coverPhoto = bestPhoto,
                         faceLeft = bestFace.left,
                         faceTop = bestFace.top,
                         faceRight = bestFace.right,
                         faceBottom = bestFace.bottom,
-                        photos = clusterFaces.map { it.second }
+                        photos = groupFaces.map { it.second }
                             .distinctBy { it.id }
                             .sortedByDescending { it.date },
+                        isMergedGroup = group.isMergedGroup,
+                        memberIds = group.memberIds,
                     )
-                }.sortedByDescending { it.photos.size }
+                    cluster to group.sortOrder
+                }
+                    .sortedWith(
+                        faceGroupComparator(
+                            sortOrderOf = { it.second },
+                            photoCountOf = { it.first.photos.size },
+                            idOf = { it.first.id },
+                        ),
+                    )
+                    .map { it.first }
             }
             // Per-photo writes during indexing re-emit the source flows constantly;
             // drop emissions where the projected cluster list is unchanged (value
@@ -306,16 +325,23 @@ class GalleryViewModel(
         }
             .conflate()
             .map { (faces, persons) ->
-                val nameByCluster = persons.associate { it.id to it.name }
+                val grouped = groupFaceMembers(
+                    persons.map { FaceGroupMember(it.id, it.name, it.groupId, it.groupName, it.sortOrder) }
+                )
+                val groupByMember = HashMap<Long, com.vayunmathur.photos.domain.ResolvedFaceGroup>()
+                for (group in grouped) {
+                    for (memberId in group.memberIds) groupByMember[memberId] = group
+                }
                 faces.groupBy { it.photoId }.mapValues { (_, rows) ->
                     PhotoFaceBoxes(
                         // Duplicated across a photo's rows, so any one of them serves.
                         srcWidth = rows.first().srcWidth,
                         srcHeight = rows.first().srcHeight,
                         faces = rows.map { row ->
+                            val resolved = row.clusterId?.let { groupByMember[it] }
                             FaceBox(
-                                clusterId = row.clusterId,
-                                name = row.clusterId?.let { nameByCluster[it] },
+                                clusterId = resolved?.id ?: row.clusterId,
+                                name = resolved?.name,
                                 left = row.left,
                                 top = row.top,
                                 right = row.right,
@@ -613,7 +639,7 @@ class GalleryViewModel(
         return photos.value.filter { it.id in ids && !it.isTrashed }
     }
 
-    /** Name a person-cluster, or clear its name with null. */
+    /** Name a person cluster or merged face group, or clear its name with null. */
     fun setPersonName(id: Long, name: String?) {
         // No Dispatchers.IO: Room runs suspend DAO functions on its own
         // dispatcher already, so naming an IO dispatcher here only queued the
@@ -623,21 +649,24 @@ class GalleryViewModel(
         }
     }
 
-    /** Hide a person-cluster from the People grid; its faces and name are retained. */
-    fun hidePerson(id: Long) {
+    /** Losslessly merge face cluster/group [sourceId] onto [targetId]. */
+    fun mergePersons(sourceId: Long, targetId: Long) {
         viewModelScope.launch {
-            faceRepository.setPersonHidden(id, true)
+            faceRepository.mergePersons(sourceId, targetId)
         }
     }
 
-    /**
-     * Delete a person-cluster and its face assignments. The photos (and the
-     * face embeddings, which a later grouping pass may re-cluster) are
-     * untouched; only the grouping the user rejected is removed.
-     */
-    fun deletePerson(id: Long) {
+    /** Losslessly ungroup a merged face group back into its constituent clusters. */
+    fun ungroupPerson(groupId: Long) {
         viewModelScope.launch {
-            faceRepository.deletePersonCluster(id)
+            faceRepository.ungroupPerson(groupId)
+        }
+    }
+
+    /** Persist the user's custom People-grid order for [orderedIds]. */
+    fun reorderPeople(orderedIds: List<Long>) {
+        viewModelScope.launch {
+            faceRepository.reorderPeople(orderedIds)
         }
     }
 

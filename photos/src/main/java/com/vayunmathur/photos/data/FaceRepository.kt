@@ -3,6 +3,8 @@ package com.vayunmathur.photos.data
 import android.content.Context
 import androidx.room3.withWriteTransaction
 import com.vayunmathur.library.room.RoomRepository
+import com.vayunmathur.photos.domain.FaceGroupMember
+import com.vayunmathur.photos.domain.planFaceMerge
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -21,18 +23,44 @@ class FaceRepository private constructor(context: Context) :
     fun faceGeometryFlow(): Flow<List<FaceGeometry>> = faceDao.faceGeometryFlow()
     suspend fun getPersons(): List<Person> = faceDao.getPersons()
     suspend fun clearPersons() = faceDao.clearPersons()
-    suspend fun setPersonName(id: Long, name: String?) = faceDao.setPersonName(id, name)
-    suspend fun setPersonHidden(id: Long, hidden: Boolean) = faceDao.setPersonHidden(id, hidden)
+    /**
+     * Name a merged face group (if [id] matches a group) or an individual cluster.
+     * Naming a merged group sets `groupName` without overwriting each constituent
+     * cluster's original `name`, keeping ungrouping lossless.
+     */
+    suspend fun setPersonName(id: Long, name: String?) = db.withWriteTransaction {
+        val updatedGroup = faceDao.setGroupName(id, name)
+        if (updatedGroup == 0) {
+            faceDao.setPersonName(id, name)
+        }
+    }
 
     /**
-     * Remove one cluster and its face assignments, in one transaction so the
-     * People view never sees a person whose faces are half-unassigned. The
-     * [PhotoFace] rows keep their embeddings (a later grouping pass may form
-     * a new cluster from them) and the photos themselves are untouched.
+     * Losslessly merge [sourceId] (an individual cluster or existing merged group)
+     * onto [targetId] (an individual cluster or existing merged group). All
+     * constituent [Person] rows and [PhotoFace.clusterId] assignments remain intact
+     * so [ungroupPerson] can restore them without re-clustering.
      */
-    suspend fun deletePersonCluster(id: Long) = db.withWriteTransaction {
-        faceDao.clearAssignmentsForCluster(id)
-        faceDao.deletePerson(id)
+    suspend fun mergePersons(sourceId: Long, targetId: Long) = db.withWriteTransaction {
+        val members = faceDao.getPersons().map {
+            FaceGroupMember(it.id, it.name, it.groupId, it.groupName, it.sortOrder)
+        }
+        val plan = planFaceMerge(sourceId, targetId, members) ?: return@withWriteTransaction
+        plan.memberIds.chunked(ASSIGN_CHUNK).forEach { chunk ->
+            faceDao.assignGroup(chunk, plan.canonicalGroupId, plan.mergedGroupName, plan.sortOrder)
+        }
+    }
+
+    /** Losslessly ungroup a merged face group back into its constituent clusters. */
+    suspend fun ungroupPerson(groupId: Long) = db.withWriteTransaction {
+        faceDao.clearGroup(groupId)
+    }
+
+    /** Persist custom People-grid order for the given list of cluster / group ids. */
+    suspend fun reorderPeople(orderedIds: List<Long>) = db.withWriteTransaction {
+        orderedIds.forEachIndexed { index, id ->
+            faceDao.setSortOrderForIdOrGroup(id, index)
+        }
     }
 
     /** Delete every face row belonging to [photoIds] (their photos are gone). */
@@ -65,6 +93,7 @@ class FaceRepository private constructor(context: Context) :
                 )
                 person.faceIds.chunked(ASSIGN_CHUNK).forEach { faceDao.assignFaces(it, id) }
             }
+            faceDao.dissolveSingletonGroups()
         }
 
     /**

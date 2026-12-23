@@ -102,9 +102,9 @@ class PhotosFavoritesDataTest {
     }
 
     @Test
-    fun migrationListEndsAtVersion23() {
+    fun migrationListEndsAtVersion24() {
         val last = PhotoDatabase.migrations.last()
-        assertEquals(22 to 23, last.startVersion to last.endVersion)
+        assertEquals(23 to 24, last.startVersion to last.endVersion)
     }
 
     @Test

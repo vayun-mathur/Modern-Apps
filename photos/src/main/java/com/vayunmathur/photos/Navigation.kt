@@ -224,17 +224,6 @@ fun Navigation(
             )
         }
 
-        entry<Route.DeletePersonDialog>(metadata = DialogPage()) {
-            com.vayunmathur.photos.ui.dialogs.DeletePersonDialog(
-                personName = it.personName,
-                onDismiss = { backStack.pop() },
-                onConfirm = {
-                    galleryViewModel.deletePerson(it.personId)
-                    backStack.pop()
-                },
-            )
-        }
-
         entry<Route.SecureFolderRelockDialog>(metadata = DialogPage()) {
             val relock by secureFolderViewModel.relockOnExit.collectAsStateWithLifecycle()
             com.vayunmathur.photos.ui.dialogs.SecureFolderRelockDialog(

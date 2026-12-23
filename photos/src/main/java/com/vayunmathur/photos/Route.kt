@@ -69,10 +69,6 @@ sealed interface Route: NavKey {
     @Serializable
     data object AlbumPickerDialog : Route
 
-    /** Delete confirmation dialog destination for the person cluster [personId]. */
-    @Serializable
-    data class DeletePersonDialog(val personId: Long, val personName: String?) : Route
-
     /** Secure-folder relock settings dialog destination. */
     @Serializable
     data object SecureFolderRelockDialog : Route

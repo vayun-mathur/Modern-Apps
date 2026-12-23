@@ -30,8 +30,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Privacy fixes: face rows die with their photo, people clusters can be
- * hidden/deleted by the user, and shared stills lose their GPS EXIF.
+ * Privacy fixes: face rows die with their photo and shared stills lose their GPS EXIF.
  */
 @RunWith(RobolectricTestRunner::class)
 class PhotosPrivacyFixesTest {
@@ -73,46 +72,6 @@ class PhotosPrivacyFixesTest {
         assertEquals(listOf(b.id), geometry.map { it.photoId })
         assertEquals(listOf("Shared"), installed.faces.getPersons().map { it.name })
         assertEquals(listOf("b"), installed.photos.getAll().map { it.name })
-        Unit
-    }
-
-    @Test fun hideExcludesPersonFromPeopleAndDeleteRemovesOnlyTheCluster() = runBlocking {
-        installed.photos.upsertAll(listOf(photo("a", 200L)))
-        val a = installed.photos.getAll().single()
-        val dao = installed.database.faceDao()
-        val ada = dao.insertPerson(Person(centroid = byteArrayOf(1), faceCount = 1, name = "Ada"))
-        dao.insertPhotoFaces(listOf(face(a.id, ada)))
-
-        val vm = GalleryViewModel(app).also { it.runSyncHook = {} }
-        val peopleJob: kotlinx.coroutines.Job =
-            kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch { vm.people.collect {} }
-        val photosJob: kotlinx.coroutines.Job =
-            kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch { vm.photos.collect {} }
-        val jobs = listOf(peopleJob, photosJob)
-        assertTrue(
-            awaitPhotosCondition { Shadows.shadowOf(Looper.getMainLooper()).idle(); vm.people.value.size == 1 },
-            "person projected before hide",
-        )
-
-        vm.hidePerson(ada)
-        assertTrue(
-            awaitPhotosCondition { Shadows.shadowOf(Looper.getMainLooper()).idle(); vm.people.value.isEmpty() },
-            "hidden person excluded from people",
-        )
-        // Hidden, not deleted: row, name and face assignment are retained.
-        val hidden = installed.faces.getPersons().single()
-        assertTrue(hidden.hidden)
-        assertEquals("Ada", hidden.name)
-
-        vm.deletePerson(ada)
-        assertTrue(
-            awaitPhotosCondition { installed.faces.getPersons().isEmpty() },
-            "cluster deleted",
-        )
-        // Assignments cleared, but the face row and the photo itself survive.
-        assertEquals(null, dao.faceGeometryFlow().first().single().clusterId)
-        assertEquals(listOf("a"), installed.photos.getAll().map { it.name })
-        jobs.forEach { it.cancel() }
         Unit
     }
 

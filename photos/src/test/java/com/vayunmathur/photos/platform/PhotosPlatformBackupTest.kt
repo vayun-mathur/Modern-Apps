@@ -210,9 +210,9 @@ class PhotosPlatformBackupTest {
     fun schemaVersionAndMigrationChainAreUntouched() {
         // Backup preserves the database file as-is; Room applies this same
         // chain on first open after a restore, so it must stay contiguous.
-        assertEquals(22 to 23, PhotoDatabase.migrations.last().let { it.startVersion to it.endVersion })
+        assertEquals(23 to 24, PhotoDatabase.migrations.last().let { it.startVersion to it.endVersion })
         assertEquals(
-            (12..22).map { it to it + 1 },
+            (12..23).map { it to it + 1 },
             PhotoDatabase.migrations.map { it.startVersion to it.endVersion },
         )
         assertEquals((1..11).toSet(), PhotoDatabase.destructiveMigrationFrom)

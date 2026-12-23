@@ -32,7 +32,6 @@ import com.vayunmathur.photos.platform.WallpaperLoadState
 import com.vayunmathur.photos.ui.dialogs.AlbumNameDialog
 import com.vayunmathur.photos.ui.dialogs.AlbumPickerDialog
 import com.vayunmathur.photos.ui.dialogs.DeleteAlbumDialog
-import com.vayunmathur.photos.ui.dialogs.DeletePersonDialog
 import com.vayunmathur.photos.ui.dialogs.SecureFolderRelockDialog
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
@@ -69,7 +68,7 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=420"
  *
  * Coverage: `Loading`, `Gallery`, `People`, `Albums`, `AlbumDetail` and `Favorites` on phone,
  * plus the wide viewer layout on large-tablet; `PhotoPage` as the wide viewer
- * layout, `Trash`, `VaultViewer`, `Wallpaper` (failed-load slice) and the five
+ * layout, `Trash`, `VaultViewer`, `Wallpaper` (failed-load slice) and the four
  * dialog routes on phone.
  * Exceptions: `Map` is a MapLibre GL surface and `SecureFolder` is a
  * biometric/Keystore-gated decrypted vault grid; both are exempted in Route.kt.
@@ -309,15 +308,6 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "16-delete-person-dialog", device = PHONE, group = "phone")
-    @Composable
-    fun Preview16DeletePersonDialog() {
-        DynamicTheme(darkTheme = true) {
-            DeletePersonDialog(personName = "Ana Ruiz", onDismiss = {}, onConfirm = {})
-        }
-    }
-
-    @PreviewTest
     @Preview(name = "17-secure-folder-relock-dialog", device = PHONE, group = "phone")
     @Composable
     fun Preview17SecureFolderRelockDialog() {
@@ -448,6 +438,8 @@ private fun samplePeople(): List<PersonCluster> {
             faceRight = 0.69f,
             faceBottom = 0.62f,
             photos = photos.drop(i).take(count),
+            isMergedGroup = i == 0,
+            memberIds = if (i == 0) listOf(1L, 101L) else listOf(i + 1L),
         )
     }
 }

@@ -49,6 +49,7 @@ open class PhotosRepository internal constructor(context: Context) :
         db.withWriteTransaction {
             faceDao.deletePhotoFacesByPhotoIds(listOf(value.id))
             faceDao.deletePersonsWithNoFaces()
+            faceDao.dissolveSingletonGroups()
             deleted = photoDao.delete(value)
         }
         return deleted
@@ -71,6 +72,7 @@ open class PhotosRepository internal constructor(context: Context) :
                 photoDao.deleteByIds(chunk)
             }
             faceDao.deletePersonsWithNoFaces()
+            faceDao.dissolveSingletonGroups()
         }
     }
     suspend fun setTrashed(id: Long) = photoDao.setTrashed(id)

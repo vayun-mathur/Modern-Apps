@@ -84,6 +84,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/photos/domain/FaceQuality.kt — which faces may form people
 - com/vayunmathur/photos/domain/FaceClustering.kt — batch average-linkage grouping
 - com/vayunmathur/photos/domain/FaceClusterIdentity.kt — keeps person ids/names across regroups
+- com/vayunmathur/photos/domain/FaceDragTarget.kt — pure hit-testing for drag-to-merge (inner centre zone) vs drag-to-reorder (outer edges and gaps) in the People grid
+- com/vayunmathur/photos/domain/FaceGroupProjection.kt — pure lossless face-group merge planning, grouping and custom sort-order projection
 - com/vayunmathur/photos/domain/AvifGainMap.kt — ISOBMFF `tmap` gain-map detection for AVIF Ultra HDR (box-level, works on a header prefix)
 - com/vayunmathur/photos/domain/ImageDimensions.kt — JPEG SOF / AVIF primary-`ispe` header dimensions; the MediaStore sync derives a still's size from its file header when the MediaStore row reports 0, so a valid file never displays 0x0
 - com/vayunmathur/photos/domain/GainMapPlayback.kt — HDR vs SDR viewer decision + linear-light gain-map reconstruction math
@@ -108,6 +110,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/photos/ui/AlbumDetailPage.kt
 - com/vayunmathur/photos/ui/AlbumDetailScreen.kt
 - com/vayunmathur/photos/ui/PeoplePage.kt
+- com/vayunmathur/photos/ui/PeopleScreen.kt
+- com/vayunmathur/photos/ui/PeopleGrid.kt — People grid tiles: drag onto another face to merge, drag past/between tiles to reorder, tap name to rename, overflow Ungroup menu on merged face groups only
+- com/vayunmathur/photos/ui/PeopleGridDrag.kt — non-consuming long-press drag gesture and auto-scroll state for `PeopleGrid`
 - com/vayunmathur/photos/ui/MapPage.kt — the Map route's overlay only (scaffold-free bottom bar + selected-cluster strip; a scaffold's full-size surface would absorb every gesture before it reaches the basemap below); the basemap is the persistent host below
 - com/vayunmathur/photos/ui/PhotosMapHost.kt — the one persistent basemap (`PhotosMapState` + `PhotosMapHost`), composed by `Navigation.kt` behind a transparent-container `MainNavigation` from the first Map visit on, so tab switches never dispose its surface; `photosMapInputGate` on the host lets gestures through only while the Map route is on top and swallows them while covered; the camera frames on the located photos once on first open (`domain/PhotoMapFraming`)
 - com/vayunmathur/photos/ui/TrashPage.kt
@@ -118,7 +123,6 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/photos/ui/dialogs/AlbumNameDialog.kt
 - com/vayunmathur/photos/ui/dialogs/AlbumPickerDialog.kt
 - com/vayunmathur/photos/ui/dialogs/DeleteAlbumDialog.kt
-- com/vayunmathur/photos/ui/dialogs/DeletePersonDialog.kt
 - com/vayunmathur/photos/ui/dialogs/SecureFolderRelockDialog.kt
 - com/vayunmathur/photos/ui/dialogs/SaveDialog.kt
 - com/vayunmathur/photos/ui/ImageFit.kt
@@ -204,7 +208,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/photos/platform/SyncWorkerHelper.kt
 - com/vayunmathur/photos/platform/LiveWallpaperLauncher.kt
 - com/vayunmathur/photos/platform/WallpaperHelper.kt
-- com/vayunmathur/photos/platform/AppBackupAgent.kt — platform backup agent: carries the photo database (file `passwords-db`, named by `PHOTO_DB_NAME` in `data/PhotoDatabase.kt` with its `photosDbConfigs`) through `SqlCipherDbCodec` plus the `datastore_default` file, so face/people metadata (person names, hidden flags, face/OCR/CLIP payloads) survives a restore re-encrypted under the new device's key. The raw SQLCipher file and `secure_prefs` never ship (non-exportable keystore wrapping); gallery photos are MediaStore content and stay out of the payload. The secure-folder vault (`vault-db` + `secure_vault`, keyed by the user's password) travels raw only on device transfer and through its own in-app password export, never in cloud backup. Extraction rules in `src/main/res/xml/data_extraction_rules.xml` govern device transfer and mirror these exclusions
+- com/vayunmathur/photos/platform/AppBackupAgent.kt — platform backup agent: carries the photo database (file `passwords-db`, named by `PHOTO_DB_NAME` in `data/PhotoDatabase.kt` with its `photosDbConfigs`) through `SqlCipherDbCodec` plus the `datastore_default` file, so face/people metadata (person names, merged face groups, custom order, face/OCR/CLIP payloads) survives a restore re-encrypted under the new device's key. The raw SQLCipher file and `secure_prefs` never ship (non-exportable keystore wrapping); gallery photos are MediaStore content and stay out of the payload. The secure-folder vault (`vault-db` + `secure_vault`, keyed by the user's password) travels raw only on device transfer and through its own in-app password export, never in cloud backup. Extraction rules in `src/main/res/xml/data_extraction_rules.xml` govern device transfer and mirror these exclusions
 
 ## Verify (this module only)
 ```

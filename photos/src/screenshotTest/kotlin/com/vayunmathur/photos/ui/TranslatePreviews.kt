@@ -49,14 +49,12 @@ import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCheck
-import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.IconFlip
+import com.vayunmathur.library.ui.IconLinkOff
 import com.vayunmathur.library.ui.IconRotateLeft
 import com.vayunmathur.library.ui.IconRotateRight
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.IconUndo
-import com.vayunmathur.library.ui.IconVisibilityOff
 import com.vayunmathur.library.ui.IconVolumeOff
 import com.vayunmathur.library.ui.IconVolumeUp
 import com.vayunmathur.library.ui.MaterialTheme
@@ -303,9 +301,7 @@ class TranslatePreviews {
         DynamicTheme(darkTheme = true) {
             personMenuCard(
                 countText = pluralStringResource(R.plurals.people_photo_count, 9, 9),
-                nameText = stringResource(R.string.people_name),
-                hideText = stringResource(R.string.people_hide),
-                deleteText = stringResource(R.string.people_delete),
+                ungroupText = stringResource(R.string.people_ungroup),
             )
         }
     }
@@ -1138,9 +1134,7 @@ private fun tooltipListPreview(resIds: List<Int>) {
 @Composable
 private fun personMenuCard(
     countText: String,
-    nameText: String,
-    hideText: String,
-    deleteText: String,
+    ungroupText: String,
 ) {
     Column(
         modifier = Modifier
@@ -1168,22 +1162,8 @@ private fun personMenuCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    IconEdit()
-                    Text(nameText, style = MaterialTheme.typography.bodyLarge)
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    IconVisibilityOff()
-                    Text(hideText, style = MaterialTheme.typography.bodyLarge)
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    IconDelete()
-                    Text(deleteText, style = MaterialTheme.typography.bodyLarge)
+                    IconLinkOff()
+                    Text(ungroupText, style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }

@@ -203,7 +203,7 @@ private const val CLUSTER_DIRTY = "face_cluster_dirty"
 private suspend fun regroupFaces(faceRepository: FaceRepository) {
     val started = System.nanoTime()
     val rows = faceRepository.getClusterRows()
-    val nameOfPerson = faceRepository.getPersons().associate { it.id to it.name }
+    val nameOfPerson = faceRepository.getPersons().associate { it.id to (it.name ?: it.groupName) }
     val inputs = rows.map { row ->
         ClusterInput(
             faceId = row.id,

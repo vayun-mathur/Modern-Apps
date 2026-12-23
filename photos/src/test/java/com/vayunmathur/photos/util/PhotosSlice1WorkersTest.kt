@@ -24,6 +24,7 @@ import com.vayunmathur.photos.data.MIGRATION_19_20
 import com.vayunmathur.photos.data.MIGRATION_20_21
 import com.vayunmathur.photos.data.MIGRATION_21_22
 import com.vayunmathur.photos.data.MIGRATION_22_23
+import com.vayunmathur.photos.data.MIGRATION_23_24
 import com.vayunmathur.photos.data.PhotoDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -65,7 +66,7 @@ class PhotosSlice1WorkersTest {
         throw AssertionError("no work enqueued under $name")
     }
 
-    // ---- Migration chain v12 -> v23 (supported floor) ----
+    // ---- Migration chain v12 -> v24 (supported floor) ----
 
     @Test
     fun fullMigrationChainUpgradesV12Schema() = runBlocking<Unit> {
@@ -88,9 +89,9 @@ class PhotosSlice1WorkersTest {
             val migrations = listOf(
                 MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
                 MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
-                MIGRATION_21_22, MIGRATION_22_23,
+                MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24,
             )
-            assertEquals(11, PhotoDatabase.migrations.size)
+            assertEquals(12, PhotoDatabase.migrations.size)
             assertEquals((1..11).toSet(), PhotoDatabase.destructiveMigrationFrom)
             for (migration in migrations) migration.migrate(connection)
 
@@ -124,13 +125,16 @@ class PhotosSlice1WorkersTest {
             )) {
                 assertTrue(column in columnNames, "missing $column in $columnNames")
             }
-            // v23 adds the person hidden flag.
+            // v24 replaces hidden with groupId, groupName, and sortOrder.
             val personColumns = connection.prepare("PRAGMA table_info(Person)").use { statement ->
                 val names = mutableSetOf<String>()
                 while (statement.step()) names += statement.getText(1) ?: ""
                 names
             }
-            assertTrue("hidden" in personColumns, "missing hidden in $personColumns")
+            assertTrue("hidden" !in personColumns, "unexpected hidden in $personColumns")
+            for (col in listOf("groupId", "groupName", "sortOrder")) {
+                assertTrue(col in personColumns, "missing $col in $personColumns")
+            }
             // Rows survived the whole chain (drop/recreate only touched face tables).
             assertEquals(2L, queryLong("SELECT COUNT(*) FROM Photo"))
             // The face reset left both photos unscanned for the new indexer.
@@ -141,9 +145,9 @@ class PhotosSlice1WorkersTest {
     }
 
     @Test
-    fun migrationListIsContiguousFrom12To23() {
+    fun migrationListIsContiguousFrom12To24() {
         val versions = PhotoDatabase.migrations.map { it.startVersion to it.endVersion }
-        assertEquals((12..22).map { it to it + 1 }, versions)
+        assertEquals((12..23).map { it to it + 1 }, versions)
     }
 
     @Test

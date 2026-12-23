@@ -520,7 +520,7 @@ data class ExifResult(
 )
 
 /** Photo Database: a room database implementation for photo database. */
-@Database(entities = [Photo::class, Person::class, PhotoFace::class, PhotoFts::class], version = 23, exportSchema = true)
+@Database(entities = [Photo::class, Person::class, PhotoFace::class, PhotoFts::class], version = 24, exportSchema = true)
 abstract class PhotoDatabase : RoomDatabase() {
     abstract fun photoDao(): PhotoDao
     abstract fun photoScanDao(): PhotoScanDao
@@ -533,9 +533,29 @@ abstract class PhotoDatabase : RoomDatabase() {
         override val migrations: List<Migration> = listOf(
             MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
             MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
-            MIGRATION_21_22, MIGRATION_22_23,
+            MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24,
         )
     }
+}
+
+val MIGRATION_23_24 = Migration(23, 24) {
+    // Replace the removed hidden flag with manual face-group linking (groupId,
+    // groupName) and custom display order (sortOrder). Recreating Person drops
+    // the obsolete hidden column across all SQLite versions and restores
+    // visibility for any previously hidden clusters. SQL mirrors Room's
+    // generated schema exactly so schema validation passes.
+    it.execSQL(
+        "CREATE TABLE IF NOT EXISTS `Person_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`centroid` BLOB NOT NULL, `faceCount` INTEGER NOT NULL, `name` TEXT, " +
+            "`groupId` INTEGER, `groupName` TEXT, `sortOrder` INTEGER)"
+    )
+    it.execSQL(
+        "INSERT INTO `Person_new` (`id`, `centroid`, `faceCount`, `name`, `groupId`, `groupName`, `sortOrder`) " +
+            "SELECT `id`, `centroid`, `faceCount`, `name`, NULL, NULL, NULL FROM `Person`"
+    )
+    it.execSQL("DROP TABLE `Person`")
+    it.execSQL("ALTER TABLE `Person_new` RENAME TO `Person`")
+    it.execSQL("CREATE INDEX IF NOT EXISTS `index_Person_groupId` ON `Person` (`groupId`)")
 }
 
 val MIGRATION_22_23 = Migration(22, 23) {

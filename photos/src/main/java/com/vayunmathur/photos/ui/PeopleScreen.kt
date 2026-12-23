@@ -27,15 +27,17 @@ fun PeopleScreen(
      */
     faceThumbnail: @Composable (PersonCluster, Modifier) -> Unit = { person, modifier -> FaceThumbnail(person, modifier) },
     /**
-     * Name (or rename) a cluster. Opens the contact picker, which needs an
-     * activity-result launcher, so the binder owns it — a preview renders the
-     * labels fine with the no-op default.
+     * Name (or rename) a cluster or merged group. Opens the contact picker, which
+     * needs an activity-result launcher, so the binder owns it — a preview renders
+     * the labels fine with the no-op default.
      */
     onNameClick: (PersonCluster) -> Unit = {},
-    /** Hide a cluster from this grid (data retained). Binder persists it. */
-    onHideClick: (PersonCluster) -> Unit = {},
-    /** Delete a cluster and its face assignments (photos untouched). */
-    onDeleteClick: (PersonCluster) -> Unit = {},
+    /** Merge [sourceId] onto [targetId] when a face tile is dropped on another. */
+    onMerge: (sourceId: Long, targetId: Long) -> Unit = { _, _ -> },
+    /** Losslessly ungroup a merged face group back into its constituent clusters. */
+    onUngroup: (groupId: Long) -> Unit = {},
+    /** Persist a new People-grid order after drag-reordering. */
+    onReorder: (orderedIds: List<Long>) -> Unit = {},
 ) {
     // Show progress while there are still photos left to scan (or the worker is
     // actively running); it disappears on its own once everything is scanned.
@@ -63,12 +65,12 @@ fun PeopleScreen(
                             modifier = Modifier.weight(1f),
                             faceThumbnail = faceThumbnail,
                             onNameClick = onNameClick,
-                            onHideClick = onHideClick,
-                            onDeleteClick = onDeleteClick,
+                            onMerge = onMerge,
+                            onUngroup = onUngroup,
+                            onReorder = onReorder,
                             onClick = { person ->
                                 backStack.pushPhoto(Route.PhotoPage(person.coverPhoto.id, com.vayunmathur.photos.domain.PhotoSource.Person(person.id)))
                             },
-                            backStack = backStack,
                         )
                     } else {
                         EmptyState(

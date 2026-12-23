@@ -121,7 +121,7 @@ interface GalleryActions {
     }
 }
 
-/** A person-cluster and the library photos they appear in. */
+/** A person cluster (or user-merged face group) and the library photos they appear in. */
 data class PersonCluster(
     val id: Long,
     /** The name the user picked from their contacts, or null while unnamed. */
@@ -132,6 +132,10 @@ data class PersonCluster(
     val faceRight: Float,
     val faceBottom: Float,
     val photos: List<Photo>,
+    /** True when this tile merges 2+ constituent face clusters and can be ungrouped. */
+    val isMergedGroup: Boolean = false,
+    /** Constituent Room [com.vayunmathur.photos.data.Person.id] rows represented by this tile. */
+    val memberIds: List<Long> = listOf(id),
 )
 
 /**
