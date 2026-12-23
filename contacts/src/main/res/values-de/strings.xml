@@ -236,4 +236,13 @@
     <string name="gender">Geschlecht</string>
     <string name="select_ringtone">Klingelton auswählen</string>
     <string name="name">Name</string>
+    <string name="anniversary">Jahrestag</string>
+    <string name="sort_by">Sortieren nach</string>
+    <string name="rename_group">Gruppe umbenennen</string>
+    <string name="preferred_method">Bevorzugte Methode</string>
+    <string name="preferred_contact_method">Bevorzugte Kontakt-Methode</string>
+    <string name="company">Unternehmen</string>
+    <string name="group_name">Gruppenname</string>
+    <string name="dates">Daten</string>
+    <string name="gender_custom_hint">Beschreiben (optional)</string>
 </resources>
