@@ -149,4 +149,10 @@
     <string name="file_picker_unavailable">Keine Datei-Auswahl-App verfügbar</string>
     <string name="voice_input_unavailable">Spracheingabe ist nicht verfügbar</string>
     <string name="import_failed">Import fehlgeschlagn</string>
+    <string name="settings_calendar_mirror_summary">Fällige Aufgaben in einen schreibgeschützten Kalender spiegeln</string>
+    <string name="search">Suchen</string>
+    <string name="new_task">Neue Aufgabe</string>
+    <string name="widget_preview_1">Pass erneuen</string>
+    <string name="widget_quick_add_description">Ein Tippen, um eine Aufgabe hinzufügen</string>
+    <string name="settings_everysync_never">Synchronisierung in EverySync konfigurieren</string>
 </resources>
