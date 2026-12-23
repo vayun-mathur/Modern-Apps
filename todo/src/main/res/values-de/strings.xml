@@ -19,4 +19,19 @@
     <string name="view_today">Heute</string>
     <string name="add_task_hint">Aufgabe hinzufügen</string>
     <string name="view_all">Alle Aufgaben</string>
+    <string name="habit_unit_year">Jahr</string>
+    <string name="bucket_no_date">Kein Datum</string>
+    <string name="bucket_later">Später</string>
+    <string name="no_section">Keine Sektion</string>
+    <string name="bucket_overdue">Überfällig</string>
+    <string name="grocery_no_list">Keine Liste</string>
+    <string name="habit_unit_day">Tag</string>
+    <string name="view_groceries">Lebensmittel</string>
+    <string name="bucket_today">HEute</string>
+    <string name="habit_unit_month">Monat</string>
+    <string name="grocery_share_title">Lebensmittel-Liste</string>
+    <string name="bucket_this_week">Diese Woche</string>
+    <string name="view_habits">Gewohnheiten</string>
+    <string name="bucket_tomorrow">Morgen</string>
+    <string name="habit_unit_week">Woche</string>
 </resources>
