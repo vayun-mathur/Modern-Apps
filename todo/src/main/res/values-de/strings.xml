@@ -129,4 +129,11 @@
     <string name="widget_today_label">Heute</string>
     <string name="share_label">Aufgabe hinzufügen</string>
     <string name="complete_action">Erledigt</string>
+    <string name="widget_preview_2">Hafermilch kaufen</string>
+    <string name="widget_preview_3">Sam wegen Samstag anrufen</string>
+    <string name="voice_input">Eine Aufgaben sprechen</string>
+    <string name="import_tasks">Aufgaben importieren</string>
+    <string name="calendar_name">Aufgaben</string>
+    <string name="settings_calendar_mirror">Aufgaben im Kalender anzeigen</string>
+    <string name="settings_sync">Synchronisierung</string>
 </resources>
