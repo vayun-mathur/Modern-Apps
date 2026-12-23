@@ -2,20 +2,6 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- RageShakeDialog title: report a problem. Noun phrase -->
     <string name="rageshake_title">Report a problem</string>
-    <!-- RageShakeDialog bullet 1: what the zip contains. Short bullet item -->
-    <string name="rageshake_bullet_contents">• Logs, crashes, and device info</string>
-    <!-- RageShakeDialog bullet 2: upload URL. {url} = upload page URL -->
-    <string name="rageshake_bullet_upload">• Upload at <xliff:g id="url" example="git.maproj.org/rageshake">%1$s</xliff:g></string>
-    <!-- RageShakeDialog category chip: crash. Noun -->
-    <string name="rageshake_cat_crash">Crash</string>
-    <!-- RageShakeDialog category chip: freeze/hang. Noun -->
-    <string name="rageshake_cat_freeze">Freeze</string>
-    <!-- RageShakeDialog category chip: visual/UI bug. Noun -->
-    <string name="rageshake_cat_ui">UI</string>
-    <!-- RageShakeDialog category chip: sync/connection bug. Noun -->
-    <string name="rageshake_cat_sync">Sync</string>
-    <!-- RageShakeDialog category chip: other bug. Noun -->
-    <string name="rageshake_cat_other">Other</string>
     <!-- RageShakeDialog description field label. Noun phrase -->
     <string name="rageshake_description_label">What went wrong?</string>
     <!-- RageShakeDialog checkbox to attach screenshot. Short phrase -->
@@ -23,12 +9,10 @@
     <!-- RageShakeDialog screenshot thumbnail alt text. Accessibility -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="rageshake_screenshot_preview_cd">Captured screen preview</string>
-    <!-- RageShakeDialog expandable contents header: {count} = file count, {size} = formatted size -->
-    <string name="rageshake_view_contents">View contents (<xliff:g id="count" example="9">%1$d</xliff:g> files, <xliff:g id="size" example="48 KB">%2$s</xliff:g>)</string>
     <!-- RageShakeDialog after saving: {file_name} = saved file name -->
     <string name="rageshake_saved">Saved <xliff:g id="file_name" example="rageshake-20261218-210000.zip">%1$s</xliff:g></string>
-    <!-- RageShakeDialog after saving: {url} = upload page URL -->
-    <string name="rageshake_upload_at">Upload at <xliff:g id="url" example="https://git.maproj.org/rageshake">%1$s</xliff:g></string>
+    <!-- RageShakeDialog upload link prompt: {url} = upload page URL -->
+    <string name="rageshake_upload_at">Upload at <xliff:g id="url" example="git.maproj.org/rageshake">%1$s</xliff:g></string>
     <!-- RageShakeDialog button to open the upload URL in a browser. Verb phrase -->
     <string name="rageshake_open_upload">Open upload page</string>
     <!-- RageShakeDialog save failure message. Short sentence -->

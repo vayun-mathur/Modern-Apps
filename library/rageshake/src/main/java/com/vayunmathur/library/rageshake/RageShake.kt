@@ -27,12 +27,6 @@ data class RageShakeOptions(
     val activity: Activity? = null,
 )
 
-/** One zip entry's display metadata for the sheet's "View contents" list. */
-data class RageShakeEntrySummary(
-    val name: String,
-    val sizeBytes: Int,
-)
-
 /**
  * Builds the `rageshake-<timestamp>.zip` report (format `"2"`).
  * Consumed only by the shared activity shell in `:library:ui`; app modules
@@ -42,7 +36,7 @@ object RageShake {
     /** Where the user uploads a saved report. */
     const val UPLOAD_URL = "https://git.maproj.org/rageshake"
 
-    /** Short display host/path for compact sheet bullets. */
+    /** Short display host/path for the sheet's upload link. */
     const val UPLOAD_DISPLAY = "git.maproj.org/rageshake"
 
     /** Directory under `cacheDir` holding generated report zips. */
@@ -110,17 +104,6 @@ object RageShake {
             out.buffered().use { writeReportZipBytes(it, entries) }
             true
         }.getOrDefault(false)
-
-    /** Return file names and uncompressed byte sizes for the sheet's contents preview. */
-    fun previewEntrySummaries(
-        context: Context,
-        options: RageShakeOptions,
-    ): List<RageShakeEntrySummary> =
-        runCatching {
-            reportByteEntries(context, options).map { (name, bytes) ->
-                RageShakeEntrySummary(name, bytes.size)
-            }
-        }.getOrDefault(emptyList())
 
     /** Format a byte count cleanly for UI labels (e.g. `"48 KB"` or `"1.2 MB"`). */
     fun formatBytes(bytes: Int): String =

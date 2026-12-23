@@ -12,8 +12,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -36,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -53,6 +50,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -61,12 +64,11 @@ import kotlinx.coroutines.withContext
 
 /**
  * Full-page Rageshake v2 [ModalBottomSheet] that animates up from the bottom:
- * concise bullets with upload URL, category chips, description input, inline
- * image previews (auto-captured screenshot by default + user-attached images),
- * image/video/audio attachment picker, expandable zip contents preview, and
- * Save / Share / Open upload actions.
+ * a single clickable "Upload at <link>" line, description input, inline image
+ * previews (auto-captured screenshot by default + user-attached images),
+ * image/video/audio attachment picker, and Save / Share / Open upload actions.
  */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RageShakeDialog(
     onDismiss: () -> Unit,
@@ -77,18 +79,14 @@ fun RageShakeDialog(
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var category by rememberSaveable { mutableStateOf(initialCategory) }
     var description by rememberSaveable { mutableStateOf("") }
     var includeScreenshot by rememberSaveable { mutableStateOf(screenshotPng != null) }
     var attachments by remember { mutableStateOf<List<RageShakeAttachment>>(emptyList()) }
     var mediaSkippedNotice by rememberSaveable { mutableStateOf(false) }
-    var showContents by rememberSaveable { mutableStateOf(false) }
-    var entrySummaries by remember { mutableStateOf<List<RageShakeEntrySummary>>(emptyList()) }
     var savedName by rememberSaveable { mutableStateOf<String?>(null) }
     var failed by rememberSaveable { mutableStateOf(false) }
     var pendingDescription by rememberSaveable { mutableStateOf("") }
     var pendingName by rememberSaveable { mutableStateOf("") }
-    var pendingCategory by rememberSaveable { mutableStateOf(initialCategory) }
     var pendingIncludeScreenshot by rememberSaveable { mutableStateOf(screenshotPng != null) }
 
     val previewBitmap = remember(screenshotPng) { decodeThumbnail(screenshotPng) }
@@ -118,23 +116,6 @@ fun RageShakeDialog(
             }
         }
 
-    LaunchedEffect(includeScreenshot, category, attachments) {
-        entrySummaries =
-            withContext(Dispatchers.IO) {
-                RageShake.previewEntrySummaries(
-                    context.applicationContext,
-                    RageShakeOptions(
-                        description = description,
-                        category = category,
-                        screenshotPng = screenshotPng,
-                        includeScreenshot = includeScreenshot,
-                        attachments = attachments,
-                        activity = activity,
-                    ),
-                )
-            }
-    }
-
     val saveLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("application/zip"),
@@ -144,7 +125,7 @@ fun RageShakeDialog(
             val opts =
                 RageShakeOptions(
                     description = pendingDescription,
-                    category = pendingCategory,
+                    category = initialCategory,
                     screenshotPng = screenshotPng,
                     includeScreenshot = pendingIncludeScreenshot,
                     attachments = attachments,
@@ -195,7 +176,10 @@ fun RageShakeDialog(
             ) {
                 when {
                     saved != null -> {
-                        Text(stringResource(R.string.rageshake_saved, saved), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.rageshake_saved, saved),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                         Text(
                             stringResource(R.string.rageshake_upload_at, RageShake.UPLOAD_URL),
                             style = MaterialTheme.typography.bodyMedium,
@@ -211,28 +195,23 @@ fun RageShakeDialog(
                         )
                     }
                     else -> {
-                        Text(
-                            stringResource(R.string.rageshake_bullet_contents),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Text(
-                            stringResource(R.string.rageshake_bullet_upload, RageShake.UPLOAD_DISPLAY),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.clickable { openUploadPage(context) },
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            for (item in RageShakeCategory.entries) {
-                                FilterChip(
-                                    selected = category == item,
-                                    onClick = { category = item },
-                                    label = { Text(stringResource(item.labelRes)) },
+                        val uploadDisplay = RageShake.UPLOAD_DISPLAY
+                        val uploadText = stringResource(R.string.rageshake_upload_at, uploadDisplay)
+                        val linkColor = MaterialTheme.colorScheme.primary
+                        val uploadAnnotated =
+                            remember(uploadText, linkColor, context) {
+                                buildUploadLinkText(
+                                    fullText = uploadText,
+                                    linkText = uploadDisplay,
+                                    url = RageShake.UPLOAD_URL,
+                                    linkColor = linkColor,
+                                    onOpenUpload = { openUploadPage(context) },
                                 )
                             }
-                        }
+                        Text(
+                            text = uploadAnnotated,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                         OutlinedTextField(
                             value = description,
                             onValueChange = { description = it },
@@ -336,33 +315,6 @@ fun RageShakeDialog(
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
-
-                        if (entrySummaries.isNotEmpty()) {
-                            val totalBytes = entrySummaries.sumOf { it.sizeBytes }
-                            TextButton(onClick = { showContents = !showContents }) {
-                                Text(
-                                    stringResource(
-                                        R.string.rageshake_view_contents,
-                                        entrySummaries.size,
-                                        RageShake.formatBytes(totalBytes),
-                                    ),
-                                )
-                            }
-                            if (showContents) {
-                                Column(
-                                    modifier = Modifier.padding(start = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    for (entry in entrySummaries) {
-                                        Text(
-                                            "${entry.name} (${RageShake.formatBytes(entry.sizeBytes)})",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                        }
                         Spacer(Modifier.height(12.dp))
                     }
                 }
@@ -381,7 +333,7 @@ fun RageShakeDialog(
                             val opts =
                                 RageShakeOptions(
                                     description = description,
-                                    category = category,
+                                    category = initialCategory,
                                     screenshotPng = screenshotPng,
                                     includeScreenshot = includeScreenshot,
                                     attachments = attachments,
@@ -410,7 +362,6 @@ fun RageShakeDialog(
                         modifier = Modifier.weight(1f),
                         onClick = {
                             pendingDescription = description
-                            pendingCategory = category
                             pendingIncludeScreenshot = includeScreenshot
                             pendingName = RageShake.suggestedFileName()
                             failed = false
@@ -422,6 +373,37 @@ fun RageShakeDialog(
         }
     }
 }
+
+internal fun buildUploadLinkText(
+    fullText: String,
+    linkText: String,
+    url: String,
+    linkColor: Color,
+    onOpenUpload: () -> Unit,
+): AnnotatedString =
+    buildAnnotatedString {
+        append(fullText)
+        val linkStart = fullText.indexOf(linkText)
+        if (linkStart >= 0) {
+            addLink(
+                url =
+                    LinkAnnotation.Url(
+                        url = url,
+                        styles =
+                            TextLinkStyles(
+                                style =
+                                    SpanStyle(
+                                        color = linkColor,
+                                        textDecoration = TextDecoration.Underline,
+                                    ),
+                            ),
+                        linkInteractionListener = { onOpenUpload() },
+                    ),
+                start = linkStart,
+                end = linkStart + linkText.length,
+            )
+        }
+    }
 
 private fun decodeThumbnail(bytes: ByteArray?): ImageBitmap? {
     if (bytes == null || bytes.isEmpty()) return null
@@ -436,7 +418,7 @@ private fun decodeThumbnail(bytes: ByteArray?): ImageBitmap? {
     }.getOrNull()
 }
 
-private fun openUploadPage(context: Context) {
+internal fun openUploadPage(context: Context) {
     runCatching {
         context.startActivity(
             Intent(Intent.ACTION_VIEW, Uri.parse(RageShake.UPLOAD_URL))
