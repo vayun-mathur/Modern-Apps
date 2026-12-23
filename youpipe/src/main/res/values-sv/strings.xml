@@ -134,7 +134,6 @@
         <item quantity="other">%1$d av %2$d blockerade</item>
     </plurals>
     <string name="preset_custom">Anpassat</string>
-    <string name="playback_tempo">Tempo</string>
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>x</string>
     <string name="label_player">Spelare</string>
     <string name="label_keep_controls_visible">Visa spelarreglagen hela tiden</string>

@@ -5,12 +5,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
@@ -20,6 +23,7 @@ import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.CastPlayback
 import com.vayunmathur.youpipe.platform.PlaybackService
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.platform.clearActivePlayback
 
 /**
  * Binds [YouPipeNowPlayingBar] to [PlaybackService] whenever a video is loaded in
@@ -40,7 +44,10 @@ fun YouPipePlayingBottomBar(
     val context = LocalContext.current
     var controller by remember { mutableStateOf<MediaController?>(null) }
     val transport by CastPlayback.transport.collectAsState()
+    val castState by CastPlayback.state.collectAsState()
+    val isCasting = castState is CastPlayback.State.Casting
     var isPlaying by remember(info.videoId) { mutableStateOf(transport.playing) }
+    var videoAspectRatio by remember(info.videoId) { mutableFloatStateOf(16f / 9f) }
 
     DisposableEffect(info.videoId) {
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
@@ -65,6 +72,19 @@ fun YouPipePlayingBottomBar(
                     ypvm.setActivePlayback(null)
                     return@addListener
                 }
+                // Keep video decoding active for the live mini-player thumbnail while in foreground.
+                try {
+                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+                        .build()
+                } catch (e: IllegalStateException) {
+                    Log.dev("YouPipeMiniPlayer", "Failed to enable video track for mini-player", e)
+                }
+                val initialSize = player.videoSize
+                if (initialSize.width > 0 && initialSize.height > 0) {
+                    val ratio = initialSize.width.toFloat() / initialSize.height.toFloat() * initialSize.pixelWidthHeightRatio
+                    if (ratio.isFinite() && ratio > 0f) videoAspectRatio = ratio
+                }
                 val listener = object : Player.Listener {
                     override fun onIsPlayingChanged(playingNow: Boolean) {
                         isPlaying = playingNow
@@ -75,6 +95,12 @@ fun YouPipePlayingBottomBar(
                         if (state == Player.STATE_IDLE && player.currentMediaItem == null) {
                             ypvm.setActivePlayback(null)
                         }
+                    }
+
+                    override fun onVideoSizeChanged(videoSize: VideoSize) {
+                        if (videoSize.width <= 0 || videoSize.height <= 0) return
+                        val ratio = videoSize.width.toFloat() / videoSize.height.toFloat() * videoSize.pixelWidthHeightRatio
+                        if (ratio.isFinite() && ratio > 0f) videoAspectRatio = ratio
                     }
                 }
                 attachedListener = listener
@@ -113,8 +139,10 @@ fun YouPipePlayingBottomBar(
                 player.clearMediaItems()
             }
             CastPlayback.update { it.copy(playing = false) }
-            ypvm.setActivePlayback(null)
+            ypvm.clearActivePlayback()
         },
         modifier = modifier,
+        player = controller?.takeUnless { isCasting },
+        videoAspectRatio = videoAspectRatio,
     )
 }

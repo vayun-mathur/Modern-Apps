@@ -1,7 +1,6 @@
 package com.vayunmathur.youpipe.platform
 
 import android.app.Application
-import android.net.Uri
 import com.vayunmathur.library.log.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
@@ -10,8 +9,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.vayunmathur.library.util.DataStoreUtils
-import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_HOME
-import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_KEY
 import com.vayunmathur.youpipe.data.CachedRelatedVideo
 import com.vayunmathur.youpipe.data.ChannelPreference
 import com.vayunmathur.youpipe.data.DownloadedVideo
@@ -33,15 +30,9 @@ import com.vayunmathur.youpipe.ui.SubtitleTrack
 import com.vayunmathur.youpipe.ui.VideoData
 import com.vayunmathur.youpipe.ui.VideoInfo
 import com.vayunmathur.youpipe.ui.VideoStream
-import com.vayunmathur.youpipe.ui.fromHTML
-import com.vayunmathur.youpipe.ui.getVideoCodecName
-import com.vayunmathur.youpipe.ui.getAudioCodecName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,31 +48,19 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.stream.Description
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import org.schabi.newpipe.extractor.stream.SubtitlesStream
 import org.schabi.newpipe.extractor.localization.Localization
 import java.util.Locale
-import java.util.zip.ZipInputStream
-import kotlin.random.Random
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
-import kotlin.time.toKotlinInstant
 import com.vayunmathur.youpipe.domain.InterestProfile
 import com.vayunmathur.youpipe.domain.RankedVideo
 import com.vayunmathur.youpipe.domain.RecommendationWeights
@@ -458,6 +437,7 @@ class YouPipeViewModel internal constructor(
 
     /** Immutable value describing video state. */
     data class VideoState(
+        val videoId: Long? = null,
         val data: VideoData? = null,
         val videoStreams: List<VideoStream> = emptyList(),
         val audioStreams: List<AudioStream> = emptyList(),
@@ -612,8 +592,18 @@ class YouPipeViewModel internal constructor(
     private val _activePlayback = MutableStateFlow<ActiveBackgroundPlayback?>(null)
     val activePlayback: StateFlow<ActiveBackgroundPlayback?> = _activePlayback.asStateFlow()
 
+    private val _videoTrackSelection = MutableStateFlow<VideoTrackSelection?>(null)
+    val videoTrackSelection: StateFlow<VideoTrackSelection?> = _videoTrackSelection.asStateFlow()
+
     fun setActivePlayback(info: ActiveBackgroundPlayback?) {
         _activePlayback.value = info
+        if (info == null) {
+            _videoTrackSelection.value = null
+        }
+    }
+
+    fun saveVideoTrackSelection(selection: VideoTrackSelection) {
+        _videoTrackSelection.value = selection
     }
 
     fun setKeepPlayerControlsVisible(keepVisible: Boolean) {

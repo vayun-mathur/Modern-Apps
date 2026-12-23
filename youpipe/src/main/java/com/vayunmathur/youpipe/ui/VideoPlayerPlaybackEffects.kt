@@ -51,11 +51,9 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun VideoPlayerControllerLifecycle(
     controllerState: MutableState<MediaController?>,
-    videoId: String,
 ) {
     val context = LocalContext.current
     var controller by controllerState
-    val latestVideoId by rememberUpdatedState(videoId)
     DisposableEffect(Unit) {
         val sessionToken = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
@@ -79,24 +77,10 @@ internal fun VideoPlayerControllerLifecycle(
         }, MoreExecutors.directExecutor())
 
         onDispose {
-            // Leaving VideoPage (system Back, swipe-down, or PiP) hands playback off to
-            // PlaybackService in audio-only background mode so the user can keep listening
-            // while browsing and reopen the video from the docked mini-player (#1024).
-            // Only disable the video track when PlaybackService is still on this video so
-            // a related-video transition (VideoPage A -> VideoPage B) never disables B's video.
-            controller?.let { player ->
-                val sameVideo = player.currentMediaItem?.mediaId == latestVideoId
-                if (sameVideo) {
-                    try {
-                        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
-                            .build()
-                    } catch (e: IllegalStateException) {
-                        Log.dev("YouPipePlayer", "Failed to disable video track on dispose", e)
-                    }
-                }
-                player.release()
-            }
+            // Keep PlaybackService and its video track running when leaving VideoPage so the
+            // docked in-app mini-player can render live thumbnail video immediately. Audio-only
+            // track disabling happens only when MainActivity backgrounds (onStop) or task removal.
+            controller?.release()
             MediaController.releaseFuture(controllerFuture)
         }
     }
@@ -117,8 +101,15 @@ internal fun VideoPlayerTransportObserver(
     val playbackErrorMessage = stringResource(R.string.playback_error)
     DisposableEffect(controller) {
         val player = controller ?: return@DisposableEffect onDispose {}
-        // Sync initial playing state once controller is available
+        // Sync initial playing state and aspect ratio once controller is available
         CastPlayback.update { it.copy(playing = player.isPlaying) }
+        val initialSize = player.videoSize
+        if (initialSize.width > 0 && initialSize.height > 0) {
+            val computed = initialSize.width.toFloat() / initialSize.height.toFloat() * initialSize.pixelWidthHeightRatio
+            if (computed.isFinite() && computed > 0f) {
+                aspectRatio = computed
+            }
+        }
         // What a remote command is applied to, so the TV drives the same transport these buttons do.
         CastPlayback.attachPlayer(player)
         val listener = object : Player.Listener {

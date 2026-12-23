@@ -82,8 +82,47 @@ class VideoLoadingDeepTest {
         vm.loadVideo(77, dv())
         await { vm.videoState.value.data?.title == "Offline Video" || vm.videoState.value.error }
         // Offline sandbox: extractor fails, downloaded fallback must win over error.
+        assertEquals(77L, vm.videoState.value.videoId)
         assertEquals("Offline Video", vm.videoState.value.data?.title)
         assertEquals("/dl/77.mp4", vm.videoState.value.videoStreams.single().url)
+    }
+
+    @Test fun loadVideo_sameLoadedVideoId_preservesStateWithoutClearingOrReExtracting() {
+        val loadedData = com.vayunmathur.youpipe.ui.VideoData(
+            title = "Active Stream",
+            views = 1200,
+            duration = 600,
+            uploadDate = Instant.fromEpochSeconds(1_700_000_000),
+            thumbnailURL = "https://img/thumb.jpg",
+            author = "Creator",
+            authorURL = "UCcreator",
+            authorThumbnail = "",
+            description = "Loaded once",
+        )
+        val loadedStreams = listOf(VideoStream("sabr://42?v=137", 1920, 1080, 4_000_000, 30, "1080p", "avc", 0L))
+        vm.videoStateMutable.value = YouPipeViewModel.VideoState(
+            videoId = 42L,
+            data = loadedData,
+            videoStreams = loadedStreams,
+        )
+        vm.saveVideoTrackSelection(VideoTrackSelection(videoId = 42L, quality = "1080p", language = "es", subtitleKey = "en:false"))
+
+        // Reopening VideoPage(42) calls loadVideo(42, null); offline extractor would fail if invoked.
+        vm.loadVideo(42L, null)
+        idle()
+
+        assertEquals(42L, vm.videoState.value.videoId)
+        assertEquals("Active Stream", vm.videoState.value.data?.title)
+        assertEquals(loadedStreams, vm.videoState.value.videoStreams)
+        assertEquals(false, vm.videoState.value.error)
+        assertEquals("1080p", vm.videoTrackSelection.value?.quality)
+        assertEquals("es", vm.videoTrackSelection.value?.language)
+
+        // Explicitly closing the mini-player clears cached video + track state.
+        vm.clearActivePlayback()
+        assertNull(vm.videoState.value.videoId)
+        assertNull(vm.videoState.value.data)
+        assertNull(vm.videoTrackSelection.value)
     }
 
     @Test fun loadVideo_noDownload_setsErrorOnFailure() {

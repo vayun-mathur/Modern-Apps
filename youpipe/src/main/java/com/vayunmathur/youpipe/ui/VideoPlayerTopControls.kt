@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -196,17 +197,27 @@ internal fun VideoPlayerTopControls(
         }
 
         Box {
+            // Fixed minimum width keeps the anchor Box's bounds constant across "1x", "1.2x",
+            // and "1.25x" so the attached DropdownMenu never shifts horizontally while stepping.
             Surface(
                 onClick = { onSpeedMenuExpandedChange(true) },
                 color = Color.Black.copy(alpha = 0.5f),
                 shape = RoundedCornerShape(4.dp),
-                modifier = Modifier.semantics { contentDescription = speedLabel },
+                modifier = Modifier
+                    .widthIn(min = 80.dp)
+                    .semantics { contentDescription = speedLabel },
             ) {
-                Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         text = stringResource(R.string.playback_tempo_value, formatTempo(playbackSpeed)),
                         color = Color.White,
-                        style = MaterialTheme.typography.labelMedium
+                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                        maxLines = 1,
+                        softWrap = false,
                     )
                     IconArrowDropDown(tint = Color.White, modifier = Modifier.clearAndSetSemantics {})
                 }
@@ -224,14 +235,14 @@ internal fun VideoPlayerTopControls(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = stringResource(R.string.playback_tempo),
+                            text = stringResource(R.string.label_speed),
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             softWrap = false,
                         )
                         Text(
                             text = stringResource(R.string.playback_tempo_value, formatTempo(snappedSpeed)),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                             maxLines = 1,
                             softWrap = false,
                         )

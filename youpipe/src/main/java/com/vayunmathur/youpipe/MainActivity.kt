@@ -10,7 +10,9 @@ import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.youpipe.data.SubscriptionRepository
 import com.vayunmathur.youpipe.intents.YouPipeLaunchIntent
+import com.vayunmathur.youpipe.platform.CastPlayback
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_KEY
+import com.vayunmathur.youpipe.platform.PlaybackService
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.platform.YouPipeViewModelFactory
 import com.vayunmathur.youpipe.platform.defaultBackStack
@@ -64,6 +66,23 @@ class MainActivity : MaActivity() {
             YouPipeLaunchIntent.Default ->
                 defaultBackStack(DataStoreUtils.getInstance(this).getString(DEFAULT_PAGE_KEY))
         }
+    override fun onStart() {
+        super.onStart()
+        // Re-enable video decoding whenever the app returns to the foreground (either full
+        // VideoPage or the in-app mini-player live thumbnail).
+        PlaybackService.setVideoTrackEnabled(true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Switch to audio-only background mode once no visible UI (including PiP) remains on
+        // screen, saving bandwidth and decoder power while keeping audio playing continuously.
+        // Skip during configuration changes (rotation) and active TV casting.
+        if (!isChangingConfigurations && CastPlayback.state.value !is CastPlayback.State.Casting) {
+            PlaybackService.setVideoTrackEnabled(false)
+        }
+    }
+
     override fun onPictureInPictureModeChanged(
         isInPictureInPictureMode: Boolean,
         newConfig: Configuration

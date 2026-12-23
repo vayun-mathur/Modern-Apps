@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -25,6 +27,28 @@ internal fun mediaItemStartPositionMs(
     currentPositionMs: Long,
 ): Long = if (started) currentPositionMs.coerceAtLeast(0L) else resumePositionMs.coerceAtLeast(0L)
 
+/**
+ * True when [PlaybackService] is already playing/prepared on [targetVideoId] and we should
+ * seamlessly re-attach instead of calling `setMediaItem` + `prepare()`.
+ *
+ * On first attach (`!started`), any non-IDLE player already on [targetVideoId] is reused verbatim.
+ * After attach (`started`), re-runs of the effect whose `(videoUrl, audioUrl)` match
+ * [lastAppliedStreamKey] also skip re-preparing so reopening or recomposing never restarts playback.
+ */
+internal fun shouldSkipMediaItemPrepare(
+    started: Boolean,
+    currentMediaId: String?,
+    playbackState: Int,
+    targetVideoId: Long,
+    currentStreamKey: Pair<String, String?>,
+    lastAppliedStreamKey: Pair<String, String?>?,
+): Boolean {
+    val sameLiveVideo = currentMediaId == targetVideoId.toString() && playbackState != Player.STATE_IDLE
+    if (!sameLiveVideo) return false
+    if (!started) return true
+    return currentStreamKey == lastAppliedStreamKey
+}
+
 /** Builds the media item (audio URI in metadata extras, subtitle configs) and prepares it. */
 @Composable
 internal fun VideoPlayerMediaItemEffect(
@@ -36,12 +60,15 @@ internal fun VideoPlayerMediaItemEffect(
     timeWatched: Long,
     startedState: MutableState<Boolean>,
 ) {
+    val lastAppliedStreamKeyState = remember(videoInfo.videoID) {
+        mutableStateOf<Pair<String, String?>?>(null)
+    }
     // Key on videoID rather than title/author so AI honest-title arrival or original-title
     // toggles do not tear down and re-prepare an active ExoPlayer/SABR session.
     LaunchedEffect(controller, videoInfo.videoID, currentVideoStream, currentAudioStream, subtitles) {
         val player = controller ?: return@LaunchedEffect
 
-        // Re-enable video whenever the full VideoPage attaches (background audio disables it).
+        // Ensure video track is enabled whenever the foreground player attaches.
         try {
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
@@ -50,13 +77,20 @@ internal fun VideoPlayerMediaItemEffect(
             Log.dev("YouPipePlayer", "Failed to re-enable video track on attach", e)
         }
 
-        // Seamless re-attach when reopening the video already playing in background (#1024):
-        // keep the live PlaybackService stream running without re-preparing or audio stutter.
-        if (!startedState.value &&
-            player.currentMediaItem?.mediaId == videoInfo.videoID.toString() &&
-            player.playbackState != Player.STATE_IDLE
+        val streamKey = currentVideoStream.url to currentAudioStream?.url
+        // Seamless re-attach when reopening the video already playing in PlaybackService:
+        // keep the live stream running without re-preparing or audio/video stutter.
+        if (shouldSkipMediaItemPrepare(
+                started = startedState.value,
+                currentMediaId = player.currentMediaItem?.mediaId,
+                playbackState = player.playbackState,
+                targetVideoId = videoInfo.videoID,
+                currentStreamKey = streamKey,
+                lastAppliedStreamKey = lastAppliedStreamKeyState.value,
+            )
         ) {
             startedState.value = true
+            lastAppliedStreamKeyState.value = streamKey
             CastPlayback.update {
                 it.copy(
                     positionMs = player.currentPosition.coerceAtLeast(0L),
@@ -111,6 +145,7 @@ internal fun VideoPlayerMediaItemEffect(
         // keeps the current position on reloads for exactly this reason.
         val startAt = mediaItemStartPositionMs(startedState.value, timeWatched, player.currentPosition)
         startedState.value = true
+        lastAppliedStreamKeyState.value = streamKey
         player.setMediaItem(mediaItem, startAt)
         player.prepare()
         CastPlayback.update { it.copy(positionMs = startAt) }

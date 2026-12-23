@@ -136,7 +136,6 @@
         <item quantity="other">%1$d sur %2$d bloqués</item>
     </plurals>
     <string name="preset_custom">Personnalisé</string>
-    <string name="playback_tempo">Vitesse</string>
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>×</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Annuler</string>

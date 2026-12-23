@@ -1,20 +1,34 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.AppScaffold
@@ -23,9 +37,12 @@ import com.vayunmathur.library.ui.Tab
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.VerticalDivider
 import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.util.BottomNavBarHeight
 import com.vayunmathur.youpipe.R
+import com.vayunmathur.youpipe.domain.VideoSheetDragMath
 import com.vayunmathur.youpipe.platform.VideoDetailActions
 import com.vayunmathur.youpipe.platform.VideoDetailUiState
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
@@ -48,41 +65,212 @@ fun VideoDetailScreen(
     initialTab: Int = 0,
     /** Morphs the title out of the feed row the user tapped. Null when nothing morphs into it. */
     titleSharedKey: Any? = null,
+    sheetDragState: VideoSheetDragState? = null,
+    miniPlayerAuthor: String = "",
+    miniPlayerIsPlaying: Boolean = false,
+    landsOnBottomNav: Boolean = false,
     player: @Composable () -> Unit = {},
 ) {
-    AppScaffold(topBar = {}) { paddingValues ->
-        val modifier = if(fullscreen) Modifier.padding(top = paddingValues.calculateTopPadding(), bottom = paddingValues.calculateBottomPadding()) else Modifier.padding(paddingValues)
-        Column(modifier) {
+    val density = LocalDensity.current
+    val miniBarHeightPx = with(density) { VideoSheetDragMath.MINI_PLAYER_HEIGHT_DP.dp.toPx() }
+    val bottomClearancePx = if (landsOnBottomNav) with(density) { BottomNavBarHeight.toPx() } else 0f
+    val progress = if (fullscreen) 0f else (sheetDragState?.progress ?: 0f)
+    val dragOffsetPx = if (fullscreen) 0f else (sheetDragState?.dragOffsetPx ?: 0f)
+    val detailsAlpha = VideoSheetDragMath.detailsAlpha(progress)
+    val miniChromeAlpha = VideoSheetDragMath.miniBarChromeAlpha(progress)
+    val topCornerDp = VideoSheetDragMath.sheetCornerRadiusDp(progress)
+    val backdropDim = VideoSheetDragMath.backdropDimAlpha(progress)
+    val effectiveTitleKey = if (progress > 0f) null else titleSharedKey
+    val sheetBgColor = MaterialTheme.colorScheme.background
+
+    AppScaffold(
+        topBar = {},
+        containerColor = if (progress > 0f) Color.Transparent else sheetBgColor,
+    ) { paddingValues ->
+        val insetModifier = if (fullscreen) {
+            Modifier.padding(
+                top = paddingValues.calculateTopPadding(),
+                bottom = paddingValues.calculateBottomPadding(),
+            )
+        } else {
+            Modifier.padding(paddingValues)
+        }
+        Box(
+            modifier = insetModifier
+                .fillMaxSize()
+                .then(if (backdropDim > 0f) Modifier.background(Color.Black.copy(alpha = backdropDim)) else Modifier)
+                .onSizeChanged { size ->
+                    if (!fullscreen && sheetDragState != null) {
+                        sheetDragState.updateCollapseDistance(
+                            VideoSheetDragMath.collapseDistancePx(
+                                containerHeightPx = size.height.toFloat(),
+                                miniBarHeightPx = miniBarHeightPx,
+                                bottomBarClearancePx = bottomClearancePx,
+                            ),
+                        )
+                    }
+                },
+        ) {
             if (state.loaded) {
-                if (!fullscreen && isExpandedWidth()) {
-                    // Desktop: player, details and description scroll in the left pane;
-                    // comments and related tabs fill the right pane.
-                    Row(Modifier.fillMaxSize()) {
-                        Column(
-                            Modifier.weight(0.62f).fillMaxHeight()
-                                .verticalScroll(rememberScrollState())
-                        ) {
-                            player()
-                            VideoDetails(state, actions, titleSharedKey)
-                            LinkifiedText(
-                                text = state.description,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(16.dp),
-                            )
-                        }
-                        VerticalDivider()
-                        Column(Modifier.weight(0.38f).fillMaxHeight()) {
-                            DetailTabs(state, actions, initialTab.coerceIn(0, 1), withDescription = false)
-                        }
+                if (fullscreen) {
+                    Column(Modifier.fillMaxSize()) {
+                        player()
+                        VideoDetails(state, actions, effectiveTitleKey)
                     }
                 } else {
-                    player()
-                    VideoDetails(state, actions, titleSharedKey)
-
-                    if(!fullscreen) {
-                        DetailTabs(state, actions, initialTab, withDescription = true, modifier = Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                translationY = dragOffsetPx
+                                shape = RoundedCornerShape(topStart = topCornerDp.dp, topEnd = topCornerDp.dp)
+                                clip = topCornerDp > 0f
+                            },
+                    ) {
+                        if (detailsAlpha > 0f) {
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { alpha = detailsAlpha }
+                                    .background(sheetBgColor),
+                            )
+                        }
+                        if (isExpandedWidth()) {
+                            Box(Modifier.fillMaxSize()) {
+                                VideoSheetMiniBarChrome(
+                                    title = state.title,
+                                    author = miniPlayerAuthor,
+                                    isPlaying = miniPlayerIsPlaying,
+                                    alpha = miniChromeAlpha,
+                                )
+                                Row(Modifier.fillMaxSize()) {
+                                    Column(
+                                        Modifier
+                                            .weight(0.62f)
+                                            .fillMaxHeight()
+                                            .verticalScroll(rememberScrollState(), enabled = progress == 0f),
+                                    ) {
+                                        CollapsingVideoSlot(progress = progress, player = player)
+                                        Column(Modifier.graphicsLayer { alpha = detailsAlpha }) {
+                                            VideoDetails(state, actions, effectiveTitleKey)
+                                            LinkifiedText(
+                                                text = state.description,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                modifier = Modifier.padding(16.dp),
+                                            )
+                                        }
+                                    }
+                                    VerticalDivider(Modifier.graphicsLayer { alpha = detailsAlpha })
+                                    Column(
+                                        Modifier
+                                            .weight(0.38f)
+                                            .fillMaxHeight()
+                                            .graphicsLayer { alpha = detailsAlpha },
+                                    ) {
+                                        DetailTabs(
+                                            state,
+                                            actions,
+                                            initialTab.coerceIn(0, 1),
+                                            withDescription = false,
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            Column(Modifier.fillMaxSize()) {
+                                Box(Modifier.fillMaxWidth()) {
+                                    VideoSheetMiniBarChrome(
+                                        title = state.title,
+                                        author = miniPlayerAuthor,
+                                        isPlaying = miniPlayerIsPlaying,
+                                        alpha = miniChromeAlpha,
+                                    )
+                                    CollapsingVideoSlot(progress = progress, player = player)
+                                }
+                                Column(
+                                    Modifier
+                                        .weight(1f)
+                                        .graphicsLayer { alpha = detailsAlpha },
+                                ) {
+                                    VideoDetails(state, actions, effectiveTitleKey)
+                                    DetailTabs(
+                                        state,
+                                        actions,
+                                        initialTab,
+                                        withDescription = true,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Keeps [player] in one stable composition slot while smoothly interpolating its size,
+ * inset padding, and rounded corners from the full player into the 44dp mini-player thumbnail.
+ */
+@Composable
+private fun CollapsingVideoSlot(
+    progress: Float,
+    player: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    val miniBarHeightPx = with(density) { VideoSheetDragMath.MINI_PLAYER_HEIGHT_DP.dp.toPx() }
+    val miniThumbHeightPx = with(density) { VideoSheetDragMath.MINI_PLAYER_THUMB_HEIGHT_DP.dp.toPx() }
+    val miniThumbWidthPx = miniThumbHeightPx * VideoSheetDragMath.MINI_PLAYER_THUMB_ASPECT_RATIO
+    val miniStartPx = with(density) { VideoSheetDragMath.MINI_PLAYER_THUMB_PADDING_H_DP.dp.toPx() }
+    val miniTopPx = with(density) { VideoSheetDragMath.MINI_PLAYER_THUMB_PADDING_V_DP.dp.toPx() }
+    var restHeightPx by remember { mutableIntStateOf(0) }
+    val cornerDp = if (progress > 0f) {
+        VideoSheetDragMath.MINI_PLAYER_THUMB_CORNER_DP * progress.coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    Layout(
+        content = {
+            Box(
+                Modifier.graphicsLayer {
+                    shape = RoundedCornerShape(cornerDp.dp)
+                    clip = cornerDp > 0f
+                },
+            ) {
+                player()
+            }
+        },
+    ) { measurables, constraints ->
+        val maxWidth = constraints.maxWidth
+        if (progress <= 0f) {
+            val placeable = measurables[0].measure(constraints.copy(minHeight = 0))
+            if (placeable.height > 0) restHeightPx = placeable.height
+            layout(maxWidth, placeable.height) {
+                placeable.place(0, 0)
+            }
+        } else {
+            val fullH = restHeightPx.takeIf { it > 0 }?.toFloat()
+                ?: (maxWidth / VideoSheetDragMath.MINI_PLAYER_THUMB_ASPECT_RATIO)
+            val metrics = VideoSheetDragMath.interpolateVideoBox(
+                fullWidthPx = maxWidth.toFloat(),
+                fullHeightPx = fullH,
+                miniThumbWidthPx = miniThumbWidthPx,
+                miniThumbHeightPx = miniThumbHeightPx,
+                miniStartPaddingPx = miniStartPx,
+                miniTopPaddingPx = miniTopPx,
+                progress = progress,
+            )
+            val headerH = VideoSheetDragMath.miniBarHeaderHeightPx(fullH, miniBarHeightPx, progress)
+                .roundToInt()
+                .coerceAtLeast(1)
+            val w = metrics.widthPx.roundToInt().coerceIn(1, maxWidth.coerceAtLeast(1))
+            val h = metrics.heightPx.roundToInt().coerceIn(1, headerH)
+            val placeable = measurables[0].measure(Constraints.fixed(w, h))
+            layout(maxWidth, headerH) {
+                placeable.place(metrics.startPaddingPx.roundToInt(), metrics.topPaddingPx.roundToInt())
             }
         }
     }

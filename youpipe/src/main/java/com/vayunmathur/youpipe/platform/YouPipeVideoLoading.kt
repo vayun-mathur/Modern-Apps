@@ -36,9 +36,19 @@ private const val FALLBACK_DOWNLOAD_WIDTH = 1920
 private const val FALLBACK_DOWNLOAD_HEIGHT = 1080
 
 fun YouPipeViewModel.loadVideo(videoID: Long, downloadedVideo: DownloadedVideo?) {
+    val current = videoStateMutable.value
+    val alreadyLoaded = current.videoId == videoID &&
+        !current.error &&
+        current.data != null &&
+        current.videoStreams.isNotEmpty()
+    val alreadyLoading = current.videoId == videoID && !current.error && videoJob?.isActive == true
+    if (alreadyLoaded || alreadyLoading) {
+        return
+    }
+
     videoJob?.cancel()
     sponsorJob?.cancel()
-    videoStateMutable.value = YouPipeViewModel.VideoState()
+    videoStateMutable.value = YouPipeViewModel.VideoState(videoId = videoID)
 
     videoJob = viewModelScope.launch {
         val url = videoIDtoURL(videoID)
@@ -52,7 +62,7 @@ fun YouPipeViewModel.loadVideo(videoID: Long, downloadedVideo: DownloadedVideo?)
             } catch (e: CancellationException) {
                 throw e
             } catch (error: Exception) {
-                handleVideoLoadFailure(downloadedVideo, error)
+                handleVideoLoadFailure(videoID, downloadedVideo, error)
                 return
             }
             // Comments are optional: a failure here (disabled comments, network hiccup)
@@ -88,6 +98,7 @@ private suspend fun YouPipeViewModel.loadVideoContent(
 
         videoStateMutable.update {
             it.copy(
+                videoId = videoID,
                 data = data,
                 videoStreams = streams.videoStreams,
                 audioStreams = streams.audioStreams,
@@ -186,6 +197,7 @@ private fun mapExtractorComment(
 }
 
 private fun YouPipeViewModel.handleVideoLoadFailure(
+    videoID: Long,
     downloadedVideo: DownloadedVideo?,
     error: Throwable,
 ) {
@@ -203,9 +215,11 @@ private fun YouPipeViewModel.handleVideoLoadFailure(
             ""
         )
         val (videoList, audioList) = downloadedStreams(video)
-        videoStateMutable.update { it.copy(data = data, videoStreams = videoList, audioStreams = audioList) }
+        videoStateMutable.update {
+            it.copy(videoId = videoID, data = data, videoStreams = videoList, audioStreams = audioList)
+        }
     } else {
-        videoStateMutable.update { it.copy(error = true) }
+        videoStateMutable.update { it.copy(videoId = videoID, error = true) }
         Log.error(TAG, "Video load error", error)
     }
 }
@@ -343,11 +357,23 @@ private const val AUDIO_CODEC_OPUS = "opus"
  */
 fun YouPipeViewModel.applyDownloadedStreams(downloadedVideo: DownloadedVideo) {
     val (videoList, audioList) = downloadedStreams(downloadedVideo)
+    val current = videoStateMutable.value
+    if (current.videoStreams == videoList && current.audioStreams == audioList && current.segments.isEmpty()) {
+        return
+    }
     videoStateMutable.update { it.copy(videoStreams = videoList, audioStreams = audioList, segments = emptyList()) }
 }
 
 fun YouPipeViewModel.clearVideoError() {
     videoStateMutable.update { it.copy(error = false) }
+}
+
+/** Clears active playback metadata, preserved track selection, and cached video state on mini-player close. */
+fun YouPipeViewModel.clearActivePlayback() {
+    setActivePlayback(null)
+    videoJob?.cancel()
+    sponsorJob?.cancel()
+    videoStateMutable.value = YouPipeViewModel.VideoState()
 }
 
 internal fun downloadedStreams(dv: DownloadedVideo): Pair<List<VideoStream>, List<AudioStream>> {

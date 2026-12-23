@@ -261,6 +261,27 @@ class PlaybackService : MediaSessionService() {
         const val EXTRA_AUDIO_TRACK_ID = "extra_audio_track_id"
         const val EXTRA_AUDIO_ITAG = "extra_audio_itag"
         private const val HTTP_TIMEOUT_MS = 30_000
+
+        @Volatile
+        private var activePlayer: ExoPlayer? = null
+
+        /**
+         * Enables or disables video decoding on the live [ExoPlayer] instance from its main looper.
+         * Used when the activity leaves the foreground (audio-only background playback) and returns.
+         */
+        fun setVideoTrackEnabled(enabled: Boolean) {
+            val player = activePlayer ?: return
+            android.os.Handler(player.applicationLooper).post {
+                if (activePlayer !== player) return@post
+                try {
+                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !enabled)
+                        .build()
+                } catch (e: IllegalStateException) {
+                    Log.dev("YouPipePlayer", "Failed to toggle video track enabled=$enabled", e)
+                }
+            }
+        }
     }
 
     override fun onCreate() {
@@ -328,6 +349,7 @@ class PlaybackService : MediaSessionService() {
             }
         })
         servicePlayer = player
+        activePlayer = player
 
         val callback = object : MediaSession.Callback {
             override fun onAddMediaItems(
@@ -376,6 +398,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         playheadAnchor = null
+        if (activePlayer === servicePlayer) activePlayer = null
         servicePlayer = null
         mediaSession?.run {
             player.stop()

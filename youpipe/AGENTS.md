@@ -23,7 +23,7 @@ _Install: ./install <device> youpipe (release by default)._
 **Entry points + reading order:** `Route` (`Loading` / `Home` / `Subscriptions` / `History` / `Saved` / `Settings` / `VideoPage` / `ChannelPage` / `SubscriptionVideosPage` / `PlaylistDetail` / `Downloads` + dialogs) → `MainActivity.kt` (`resolveInitialBackStack`) → `ui/YouPipeLoadingScreen.kt` → `ui/VideoPage.kt` → `platform/YouPipeViewModel.kt` → `network/Extractor.kt` → `data/SubscriptionRepository.kt`.
 **Gotchas:**
 - `resolveInitialBackStack` runs synchronously in `onCreate` (before `setContent`) — keep it side-effect free
-- Leaving `VideoPage` (system Back, swipe-down on the video, or PiP close) deliberately does NOT stop `PlaybackService`; audio keeps playing in audio-only mode while `ui/YouPipePlayingBottomBar` (`YouPipeNowPlayingBar`, docked via `TabbedPagerScaffold(leadingBottomBar = ...)`) lets the user play/pause, stop, or tap back into `VideoPage` (which re-enables video without restarting the stream). Playback speed always steps in fixed 0.05x increments (`domain/PlaybackSpeedPolicy`) with pitch fixed at 1.0x on phone and TV
+- Leaving `VideoPage` (system Back, continuous bottom-sheet swipe-down on the video, or PiP close) deliberately does NOT stop `PlaybackService`; while the app stays in the foreground, video stays enabled and `ui/YouPipePlayingBottomBar` (`YouPipeNowPlayingBar`, docked via `TabbedPagerScaffold(leadingBottomBar = ...)`) renders live video inside its 16:9 thumbnail box alongside play/pause, stop, and tap-to-reopen controls. When `MainActivity` backgrounds (`onStop`, outside rotation/casting) or the task is removed, `PlaybackService.setVideoTrackEnabled(false)` switches to audio-only mode and re-enables video on `onStart`. Reopening the active video reuses the loaded `VideoState` and preserved track selection (`VideoTrackSelection`) without re-extracting or re-preparing the stream. Playback speed always steps in fixed 0.05x increments (`domain/PlaybackSpeedPolicy`) with pitch fixed at 1.0x on phone and TV
 - SABR attestation goes through the `network/sabr/` WebView/token stack — changes there break playback long before the player UI does
 
 ## Android XR (same APK on headsets)
@@ -68,6 +68,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### domain/ — recommendations + on-device AI (pure, no Android)
 - com/vayunmathur/youpipe/domain/Recommender.kt
 - com/vayunmathur/youpipe/domain/PlaybackSpeedPolicy.kt — fixed 0.05x speed snapping/stepping (`0.25x..2.0x`) with pitch locked to 1.0x
+- com/vayunmathur/youpipe/domain/VideoSheetDragMath.kt — pure geometry, alpha/corner interpolation, and release-threshold math for the continuous bottom-sheet video collapse gesture
 - com/vayunmathur/youpipe/domain/AiModels.kt — `TranscriptCue`, `AiSegment`, `ClickbaitResult`, `RepresentativeFrame`, `AiCategories`, `SegmentAction`
 - com/vayunmathur/youpipe/domain/VttParser.kt — WebVTT timed-caption parsing (rolling-caption dedupe)
 - com/vayunmathur/youpipe/domain/TrainedModels.kt — trained hashed n-gram logistic models loaded from `assets/youpipe_ai.bin` (508 KB, format v3): per-category segment weights (16384 buckets, word uni/bi/tri-grams + character 4-grams + window-context tokens, log-count/L2 scaling, for categories with enough training data; rare categories keep 4096-bucket v2 weights) + clickbait, title ranker and keyphrase log-odds (v2 weights carried over verbatim, so clickbait/title behaviour is unchanged); trained offline by `youpipe/tools/ai-train/train_models.py` on SponsorBlock-labeled caption windows; feature hashing/tokenization matches the trainer exactly
@@ -81,6 +82,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/youpipe/ui/VideoPageModels.kt
 - com/vayunmathur/youpipe/ui/VideoPlayer.kt
 - com/vayunmathur/youpipe/ui/VideoPlayerViewState.kt
+- com/vayunmathur/youpipe/ui/VideoSheetDragState.kt — interactive `Animatable` sheet collapse state, `videoSheetDragGesture`, and `VideoSheetMiniBarChrome`
 - com/vayunmathur/youpipe/ui/VideoPlayerPlaybackState.kt
 - com/vayunmathur/youpipe/ui/VideoPlayerPlaybackEffects.kt
 - com/vayunmathur/youpipe/ui/VideoPlayerSeekRow.kt

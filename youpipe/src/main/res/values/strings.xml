@@ -311,8 +311,6 @@
     <!-- Recommendation preset name when the user has manually adjusted the dials. Adjective -->
     <string name="preset_custom">Custom</string>
 
-    <!-- Player controls: title of the playback tempo (speed) slider. Noun -->
-    <string name="playback_tempo">Tempo</string>
     <!-- Player controls: tempo value as a multiplier. {value} = value e.g. 1.5. Keep the x suffix -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-char suffix format (<2 literal chars) not matchable by manifest regex -->
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>x</string>

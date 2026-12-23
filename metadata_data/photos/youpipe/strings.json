@@ -367,7 +367,7 @@
     {"shot": "phone/17.png", "preview": "22-settings-recommendations", "box": [42, 1612, 174, 63], "img_size": [1079, 2339]}
   ],
   "label_speed": [
-    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [904, 42, 171, 85], "img_size": [1079, 2339]}
+    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [84, 427, 103, 53], "img_size": [1079, 2339]}
   ],
   "label_sponsorblock": [
     {"shot": "phone/16.png", "preview": "21-settings-sponsor-block", "box": [42, 210, 275, 53], "img_size": [1079, 2339]}
@@ -420,9 +420,6 @@
   ],
   "playback_error": [
     {"shot": "translate/17.png", "preview": "99g-snackbars-playback-cast", "box": [74, 660, 477, 53], "img_size": [1079, 2339]}
-  ],
-  "playback_tempo": [
-    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [84, 427, 113, 53], "img_size": [1079, 2339]}
   ],
   "playlist_empty": [
     {"shot": "translate/12.png", "preview": "99b-playlist-empty-selection", "box": [262, 1222, 556, 63], "img_size": [1079, 2339]}

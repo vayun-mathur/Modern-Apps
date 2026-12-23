@@ -31,6 +31,18 @@ data class ActiveBackgroundPlayback(
     val thumbnailUrl: String,
 )
 
+/**
+ * Per-video user track choices (quality, audio language, caption key) preserved on
+ * [YouPipeViewModel] across `VideoPage` minimize/reopen cycles so reopening from the
+ * mini-player never mismatches tracks or re-prepares the stream.
+ */
+data class VideoTrackSelection(
+    val videoId: Long,
+    val quality: String? = null,
+    val language: String? = null,
+    val subtitleKey: String? = null,
+)
+
 /** One row of any of the video lists. */
 data class VideoRowState(
     val videoID: Long,

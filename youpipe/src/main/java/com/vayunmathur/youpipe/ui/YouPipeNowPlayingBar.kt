@@ -1,5 +1,6 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -7,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -25,6 +29,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.compose.PlayerSurface
+import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.IconButton
@@ -42,6 +50,7 @@ import com.vayunmathur.youpipe.R
  * Tapping the bar reopens the full [VideoPage]; controls toggle play/pause or
  * stop and dismiss background playback.
  */
+@OptIn(UnstableApi::class)
 @Composable
 fun YouPipeNowPlayingBar(
     title: String,
@@ -52,6 +61,8 @@ fun YouPipeNowPlayingBar(
     onTogglePlayPause: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    player: Player? = null,
+    videoAspectRatio: Float = 16f / 9f,
 ) {
     val inspectMode = LocalInspectionMode.current
     val openLabel = stringResource(R.string.cd_open_video_player)
@@ -71,22 +82,35 @@ fun YouPipeNowPlayingBar(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val safeAspect = videoAspectRatio.takeIf { it.isFinite() && it > 0f } ?: (16f / 9f)
             val thumbMod = Modifier
                 .height(44.dp)
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-            if (inspectMode || thumbnailUrl.isBlank()) {
-                Box(thumbMod)
-            } else {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(thumbnailUrl)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = thumbMod,
-                )
+                .background(if (!inspectMode && player != null) Color.Black else MaterialTheme.colorScheme.surfaceVariant)
+            Box(thumbMod) {
+                if (!inspectMode && thumbnailUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(thumbnailUrl)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                if (!inspectMode && player != null) {
+                    val surfaceModifier = if (safeAspect > 16f / 9f) {
+                        Modifier.fillMaxWidth().aspectRatio(safeAspect)
+                    } else {
+                        Modifier.fillMaxHeight().aspectRatio(safeAspect)
+                    }
+                    PlayerSurface(
+                        player = player,
+                        surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
+                        modifier = surfaceModifier.align(Alignment.Center),
+                    )
+                }
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {

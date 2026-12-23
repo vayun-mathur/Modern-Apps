@@ -139,7 +139,6 @@
     <string name="video_stat_paid_format">Pagato | <xliff:g id="time" example="3 days ago">%1$s</xliff:g></string>
     <string name="video_info_paid_format"><xliff:g id="channel" example="Linus Tech Tips">%1$s</xliff:g> | Pagato | <xliff:g id="time" example="2 days ago">%2$s</xliff:g></string>
     <string name="label_hide_paid">Nascondi video a pagamento</string>
-    <string name="playback_tempo">Velocità</string>
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>x</string>
     <string name="label_player">Player</string>
     <string name="label_keep_controls_visible">Mantieni i controlli del player visibili</string>

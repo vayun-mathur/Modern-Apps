@@ -403,7 +403,7 @@ class TranslatePreviews {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                stringResource(R.string.playback_tempo),
+                                stringResource(R.string.label_speed),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(

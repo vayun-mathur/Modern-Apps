@@ -68,6 +68,7 @@ fun VideoPlayer(
     isFullscreen: Boolean,
     onFullscreenChange: (Boolean) -> Unit,
     onMinimize: () -> Unit = {},
+    sheetDragState: VideoSheetDragState? = null,
 ) {
     if (videoStreams.isEmpty()) return
 
@@ -84,16 +85,19 @@ fun VideoPlayer(
     val useNotificationStyleBar by ypvm.notificationStyleProgressBar.collectAsState()
 
     val modifier = if (isFullscreen) Modifier.fillMaxHeight() else Modifier.aspectRatio(aspectRatio)
+    val isSheetMoving = (sheetDragState?.progress ?: 0f) > 0f
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .hoverable(hover)
-            .videoSwipeDownGesture(
+            .videoSheetDragGesture(
                 enabled = !isLocked && !isPipMode,
-                onSwipeDown = {
-                    if (isFullscreen) onFullscreenChange(false) else onMinimize()
-                },
+                discreteSwipeOnly = isFullscreen || sheetDragState == null,
+                onDiscreteSwipeDown = { if (isFullscreen) onFullscreenChange(false) else onMinimize() },
+                onDragStart = { sheetDragState?.onDragStart() },
+                onDragDelta = { delta -> sheetDragState?.onDragDelta(delta) },
+                onDragEnd = { velocity -> sheetDragState?.onDragEnd(velocity) },
             )
             .pointerInput(isLocked, keepControlsVisible) {
                 detectTapGestures(
@@ -203,7 +207,7 @@ fun VideoPlayer(
             }
         }
 
-        FadeVisibility(visible = isControlsVisible && !isPipMode && !isLocked) {
+        FadeVisibility(visible = isControlsVisible && !isPipMode && !isLocked && !isSheetMoving) {
             Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f))) {
                 VideoPlayerTopControls(
                     hasAudio = hasAudio,

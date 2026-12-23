@@ -129,7 +129,6 @@
         <item quantity="other">%1$d / %2$d on blokeeritud</item>
     </plurals>
     <string name="preset_custom">Sinu valitud</string>
-    <string name="playback_tempo">Tempo</string>
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>x</string>
     <string name="video_stat_paid_format">Tasuline | <xliff:g id="time" example="3 päeva tagasi">%1$s</xliff:g></string>
     <string name="video_info_paid_format"><xliff:g id="channel" example="Linus Tech Tips">%1$s</xliff:g> | Tasuline | <xliff:g id="time" example="2 päeva tagasi">%2$s</xliff:g></string>

@@ -33,6 +33,7 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
@@ -213,6 +214,13 @@ fun VideoPage(
         onDispose { if (CastPlayback.onNavigate === handler) CastPlayback.onNavigate = null }
     }
 
+    val sheetDragState = rememberVideoSheetDragState { minimizeVideoPage(backStack) }
+    LaunchedEffect(isFullscreen, isInPipMode) {
+        if (isFullscreen || isInPipMode) sheetDragState.reset()
+    }
+    val transport by CastPlayback.transport.collectAsState()
+    val landsOnBottomNav = landsOnBottomNavBar(backStack, isExpandedWidth())
+
     VideoDetailScreen(
         state = VideoDetailUiState(
             loaded = videoData != null,
@@ -304,6 +312,10 @@ fun VideoPage(
         },
         fullscreen = isFullscreen,
         titleSharedKey = "youpipe-video-title-$videoID",
+        sheetDragState = sheetDragState,
+        miniPlayerAuthor = videoData?.author.orEmpty(),
+        miniPlayerIsPlaying = transport.playing,
+        landsOnBottomNav = landsOnBottomNav,
     ) {
         videoData?.let { data ->
             if (videoStreams.isNotEmpty()) {
@@ -320,14 +332,8 @@ fun VideoPage(
                         fullscreenFromRotation = false
                         autoFullscreenSuppressed = !fullscreen && isLandscape
                     },
-                    onMinimize = {
-                        if (backStack.last() is Route.VideoPage) {
-                            backStack.pop()
-                            if (backStack.last() is Route.VideoPage) {
-                                backStack.reset(Route.Home)
-                            }
-                        }
-                    },
+                    onMinimize = { minimizeVideoPage(backStack) },
+                    sheetDragState = sheetDragState,
                 )
             }
         }
