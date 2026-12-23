@@ -276,4 +276,11 @@
     <string name="move_to_account">In Konto verschieben</string>
     <string name="move_dropped_addresses">Adressen</string>
     <string name="move_dropped_extra_emails">Weitere E-Mail-Adressen</string>
+    <string name="move_dropped_favorite">Favorit</string>
+    <string name="move_dropped_ringtone">Klingelton</string>
+    <string name="move_dropped_gender">Geschlecht</string>
+    <string name="move_anyway">Trotzdem verschieben</string>
+    <string name="move_dropped_comm_pref">Bevorzugte Kontakt-Methode</string>
+    <string name="move_dropped_groups">Gruppen</string>
+    <string name="move_dropped_nickname">Spitzname</string>
 </resources>
