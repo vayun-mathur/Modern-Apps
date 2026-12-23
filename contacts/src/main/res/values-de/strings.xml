@@ -89,7 +89,7 @@
     <!-- Button to remove contact photo -->
     <!-- SettingsPage -->
     <!-- Settings section header: which accounts are visible in list -->
-    <string name="visible_accounts">Angezeigte Accounts</string>
+    <string name="visible_accounts">Angezeigte Konten</string>
     <!-- Settings button to add a new local contacts account -->
     <string name="add_contacts_account">Konto hinzufügen</string>
     <!-- Text field label for account name input -->
@@ -192,7 +192,7 @@
         <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> Kontakte zum Importieren verfügbar</item>
     </plurals>
     <!-- Dialog title: select account from list -->
-    <string name="select_account">Account auswählen</string>
+    <string name="select_account">Konto auswählen</string>
     <!-- Placeholder when contact has no name -->
     <string name="no_name">(Kein Name)</string>
     <!-- Contacts count label in account section. %1$d = number of contacts -->
