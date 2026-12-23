@@ -160,4 +160,9 @@
         <item quantity="one">vor <xliff:g id="count" example="1">%d</xliff:g> Tag</item>
         <item quantity="other">vor <xliff:g id="count" example="3">%d</xliff:g> Tagen</item>
     </plurals>
+    <string name="task_rolled">Als Nächstes fällig <xliff:g id="date" example="Tomorrow">%s</xliff:g></string>
+    <plurals name="tasks_deleted">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Aufgabe gelöscht</item>
+        <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> Aufgaben gelöscht</item>
+    </plurals>
 </resources>
