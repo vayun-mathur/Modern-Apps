@@ -12,4 +12,8 @@
     <string name="pass_share">Pass teilen</string>
     <string name="pass_barcode_message">Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
     <string name="pass_details">Details</string>
+    <string name="pass_delete_title">Pass löschen?</string>
+    <string name="pass_cancel">Abbrechen</string>
+    <string name="pass_delete_confirm">Löschen</string>
+    <string name="pass_relevant">Relevant: <xliff:g id="date_time" example="May 12, 9:00 AM">%1$s</xliff:g></string>
 </resources>
