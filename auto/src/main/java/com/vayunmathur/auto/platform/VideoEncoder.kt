@@ -32,22 +32,24 @@ class VideoEncoder(
         private set
 
     fun start() {
-        val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height)
-            .apply {
-                setInteger(
-                    MediaFormat.KEY_COLOR_FORMAT,
-                    MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface,
-                )
-                setInteger(MediaFormat.KEY_BIT_RATE, bitRate)
-                setInteger(MediaFormat.KEY_FRAME_RATE, frameRate)
-                // A keyframe every second: a head unit that joins late, or drops a frame,
-                // recovers within a second rather than showing garbage until the next one.
-                setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
-                setInteger(
-                    MediaFormat.KEY_PROFILE,
-                    MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline,
-                )
-            }
+        val format =
+            MediaFormat
+                .createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height)
+                .apply {
+                    setInteger(
+                        MediaFormat.KEY_COLOR_FORMAT,
+                        MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface,
+                    )
+                    setInteger(MediaFormat.KEY_BIT_RATE, bitRate)
+                    setInteger(MediaFormat.KEY_FRAME_RATE, frameRate)
+                    // A keyframe every second: a head unit that joins late, or drops a frame,
+                    // recovers within a second rather than showing garbage until the next one.
+                    setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+                    setInteger(
+                        MediaFormat.KEY_PROFILE,
+                        MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline,
+                    )
+                }
 
         val created = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         var createdSurface: Surface? = null

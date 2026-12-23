@@ -13,7 +13,6 @@ import kotlin.test.assertTrue
  * by identity.
  */
 class NowPlayingInfoTest {
-
     private fun info(
         title: String? = "Song",
         artist: String? = "Band",

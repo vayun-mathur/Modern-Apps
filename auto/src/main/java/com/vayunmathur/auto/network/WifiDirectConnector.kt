@@ -8,13 +8,12 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.net.NetworkInfo
+import android.net.NetworkRequest
 import android.net.wifi.WifiNetworkSpecifier
 import android.net.wifi.p2p.WifiP2pConfig
 import android.net.wifi.p2p.WifiP2pManager
 import android.os.Looper
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.platform.TransportState
 import com.vayunmathur.auto.protocol.GalTransport
 import com.vayunmathur.auto.protocol.StreamTransport
@@ -22,6 +21,7 @@ import com.vayunmathur.auto.protocol.TransportKind
 import com.vayunmathur.auto.protocol.WirelessLinkParams
 import com.vayunmathur.auto.protocol.WirelessSession
 import com.vayunmathur.auto.protocol.WirelessSessionState
+import com.vayunmathur.library.log.Log
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -45,11 +45,13 @@ import kotlin.concurrent.thread
  * as end-of-stream in the session, owned by the reconnect logic.
  */
 object WifiDirectConnector {
-
     private val sessionLock = Any()
     private val session = WirelessSession()
+
     @Volatile private var worker: Thread? = null
+
     @Volatile private var pendingSocket: Socket? = null
+
     @Volatile private var cancelled = false
 
     private var appContext: Context? = null
@@ -96,14 +98,19 @@ object WifiDirectConnector {
         context: Context,
         btAddress: String,
     ) {
-        val cleanMac = com.vayunmathur.auto.intents.AutoEntryIntents.sanitizeBluetoothAddress(btAddress)
+        val cleanMac =
+            com.vayunmathur.auto.intents.AutoEntryIntents
+                .sanitizeBluetoothAddress(btAddress)
         if (cleanMac == null) {
             Log.status(TAG, "ignoring malformed BT association MAC; using stand-in path")
         }
         startInternal(context, btAddress = cleanMac)
     }
 
-    private fun startInternal(context: Context, btAddress: String?) {
+    private fun startInternal(
+        context: Context,
+        btAddress: String?,
+    ) {
         runCatching { pendingSocket?.close() }
         pendingSocket = null
         worker?.interrupt()
@@ -182,9 +189,10 @@ object WifiDirectConnector {
 
     private fun unregisterNetworkCallbacks() {
         val connectivity = appContext?.getSystemService(ConnectivityManager::class.java)
-        val callbacks = synchronized(callbackLock) {
-            networkCallbacks.toList().also { networkCallbacks.clear() }
-        }
+        val callbacks =
+            synchronized(callbackLock) {
+                networkCallbacks.toList().also { networkCallbacks.clear() }
+            }
         if (connectivity != null) {
             for (cb in callbacks) {
                 runCatching { connectivity.unregisterNetworkCallback(cb) }
@@ -219,20 +227,23 @@ object WifiDirectConnector {
 
     @SuppressLint("MissingPermission")
     private fun discover() {
-        val context = appContext ?: run {
-            fail("no application context for WiFi Direct")
-            return
-        }
+        val context =
+            appContext ?: run {
+                fail("no application context for WiFi Direct")
+                return
+            }
         // Nearby-devices permission is granted before start() by the pairing
         // screen; the framework enforces it on every call below.
-        val manager = context.getSystemService(WifiP2pManager::class.java) ?: run {
-            fail("no WiFi Direct service")
-            return
-        }
-        val channel = manager.initialize(context, Looper.getMainLooper(), null) ?: run {
-            fail("WiFi Direct channel unavailable")
-            return
-        }
+        val manager =
+            context.getSystemService(WifiP2pManager::class.java) ?: run {
+                fail("no WiFi Direct service")
+                return
+            }
+        val channel =
+            manager.initialize(context, Looper.getMainLooper(), null) ?: run {
+                fail("WiFi Direct channel unavailable")
+                return
+            }
         this.manager = manager
         this.channel = channel
         try {
@@ -240,6 +251,7 @@ object WifiDirectConnector {
                 channel,
                 object : WifiP2pManager.ActionListener {
                     override fun onSuccess() = requestGroup(manager, channel)
+
                     override fun onFailure(reason: Int) = fail("peer discovery failed: $reason")
                 },
             )
@@ -249,7 +261,10 @@ object WifiDirectConnector {
     }
 
     @SuppressLint("MissingPermission")
-    private fun requestGroup(manager: WifiP2pManager, channel: WifiP2pManager.Channel) {
+    private fun requestGroup(
+        manager: WifiP2pManager,
+        channel: WifiP2pManager.Channel,
+    ) {
         if (cancelled) return
         try {
             manager.requestGroupInfo(
@@ -279,7 +294,10 @@ object WifiDirectConnector {
     }
 
     @SuppressLint("MissingPermission")
-    private fun connect(manager: WifiP2pManager, channel: WifiP2pManager.Channel) {
+    private fun connect(
+        manager: WifiP2pManager,
+        channel: WifiP2pManager.Channel,
+    ) {
         // Group owner unknown yet: connect to the associated peer and let the group form.
         // The head unit drives the persistent-group invitation on its side after the
         // Bluetooth association; an empty config joins whatever it offers.
@@ -292,6 +310,7 @@ object WifiDirectConnector {
                         // Connection info arrives via the framework broadcast, which the
                         // pairing screen forwards to onConnectionChanged above.
                     }
+
                     override fun onFailure(reason: Int) = fail("WiFi Direct connect failed: $reason")
                 },
             )
@@ -305,16 +324,18 @@ object WifiDirectConnector {
      * matters ever blocks on connect.
      */
     private fun onGroupAddress(hostAddress: String) {
-        val params = synchronized(sessionLock) {
-            if (cancelled || session.state != WirelessSessionState.NEGOTIATING_WIFI) return
-            val next = WirelessLinkParams(host = hostAddress, port = GAL_PORT)
-            session.onWifiNegotiated(next)
-            TransportState.publishWireless(session)
-            next
-        }
-        worker = thread(name = "ma-auto-wireless") {
-            openSocket(params)
-        }
+        val params =
+            synchronized(sessionLock) {
+                if (cancelled || session.state != WirelessSessionState.NEGOTIATING_WIFI) return
+                val next = WirelessLinkParams(host = hostAddress, port = GAL_PORT)
+                session.onWifiNegotiated(next)
+                TransportState.publishWireless(session)
+                next
+            }
+        worker =
+            thread(name = "ma-auto-wireless") {
+                openSocket(params)
+            }
     }
 
     private fun openSocket(params: WirelessLinkParams) {
@@ -323,32 +344,33 @@ object WifiDirectConnector {
         // the transport at session end. Closing here would hand it dead streams.
         val socket = Socket()
         pendingSocket = socket
-        val transport = try {
-            socket.tcpNoDelay = true
-            // Dual-STA: pin this socket to the head-unit network when the
-            // local-network request produced one, so GAL bytes never leave
-            // over mobile data or the home WiFi. Best-effort -- a missing
-            // network keeps the bring-up going on the default route.
-            huNetwork?.let { network ->
-                runCatching { network.bindSocket(socket) }
-                    .onFailure { Log.status(TAG, "could not bind the GAL socket to the car network", it) }
+        val transport =
+            try {
+                socket.tcpNoDelay = true
+                // Dual-STA: pin this socket to the head-unit network when the
+                // local-network request produced one, so GAL bytes never leave
+                // over mobile data or the home WiFi. Best-effort -- a missing
+                // network keeps the bring-up going on the default route.
+                huNetwork?.let { network ->
+                    runCatching { network.bindSocket(socket) }
+                        .onFailure { Log.status(TAG, "could not bind the GAL socket to the car network", it) }
+                }
+                socket.connect(InetSocketAddress(params.host, params.port), CONNECT_TIMEOUT_MS)
+                LeasedSocketTransport(
+                    StreamTransport(socket.getInputStream(), socket.getOutputStream()),
+                    socket,
+                )
+            } catch (e: IOException) {
+                if (pendingSocket === socket) pendingSocket = null
+                runCatching { socket.close() }
+                if (cancelled) return
+                // T-minus fallback: the TCP leg failed after WiFi negotiated. When
+                // the CDM association named a BT peer, fall back to the RFCOMM
+                // credential handshake before giving up (see tryRfcommFallback).
+                if (FALLBACK_TO_RFCOMM_ON_T_MINUS && tryRfcommFallback(e)) return
+                fail(e.message ?: "wireless socket failed")
+                return
             }
-            socket.connect(InetSocketAddress(params.host, params.port), CONNECT_TIMEOUT_MS)
-            LeasedSocketTransport(
-                StreamTransport(socket.getInputStream(), socket.getOutputStream()),
-                socket,
-            )
-        } catch (e: IOException) {
-            if (pendingSocket === socket) pendingSocket = null
-            runCatching { socket.close() }
-            if (cancelled) return
-            // T-minus fallback: the TCP leg failed after WiFi negotiated. When
-            // the CDM association named a BT peer, fall back to the RFCOMM
-            // credential handshake before giving up (see tryRfcommFallback).
-            if (FALLBACK_TO_RFCOMM_ON_T_MINUS && tryRfcommFallback(e)) return
-            fail(e.message ?: "wireless socket failed")
-            return
-        }
         if (pendingSocket === socket) pendingSocket = null
         if (cancelled) {
             runCatching { transport.close() }
@@ -376,11 +398,14 @@ object WifiDirectConnector {
     private fun bindToWifiNetwork() {
         runCatching {
             val context = appContext ?: return
-            val connectivity = context.getSystemService(ConnectivityManager::class.java)
-                ?: return
-            val request = NetworkRequest.Builder()
-                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                .build()
+            val connectivity =
+                context.getSystemService(ConnectivityManager::class.java)
+                    ?: return
+            val request =
+                NetworkRequest
+                    .Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .build()
             registerNetworkCallback(
                 connectivity,
                 request,
@@ -408,12 +433,15 @@ object WifiDirectConnector {
     private fun requestLocalWifiNetwork() {
         runCatching {
             val context = appContext ?: return
-            val connectivity = context.getSystemService(ConnectivityManager::class.java)
-                ?: return
-            val request = NetworkRequest.Builder()
-                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .build()
+            val connectivity =
+                context.getSystemService(ConnectivityManager::class.java)
+                    ?: return
+            val request =
+                NetworkRequest
+                    .Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build()
             registerNetworkCallback(
                 connectivity,
                 request,
@@ -443,7 +471,10 @@ object WifiDirectConnector {
      * the handshake yields credentials -- until then the WiFi Direct group
      * path above is the live one.
      */
-    fun requestHiddenNetwork(ssid: String, passphrase: String) {
+    fun requestHiddenNetwork(
+        ssid: String,
+        passphrase: String,
+    ) {
         val cleanSsid = ssid.trim()
         if (cleanSsid.isEmpty() || cleanSsid.toByteArray().size > MAX_SSID_BYTES) {
             Log.status(TAG, "ignoring invalid hidden car network SSID length")
@@ -455,18 +486,23 @@ object WifiDirectConnector {
         }
         runCatching {
             val context = appContext ?: return
-            val connectivity = context.getSystemService(ConnectivityManager::class.java)
-                ?: return
-            val specifier = WifiNetworkSpecifier.Builder()
-                .setSsid(cleanSsid)
-                .setIsHiddenSsid(true)
-                .setWpa2Passphrase(passphrase)
-                .build()
-            val request = NetworkRequest.Builder()
-                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .setNetworkSpecifier(specifier)
-                .build()
+            val connectivity =
+                context.getSystemService(ConnectivityManager::class.java)
+                    ?: return
+            val specifier =
+                WifiNetworkSpecifier
+                    .Builder()
+                    .setSsid(cleanSsid)
+                    .setIsHiddenSsid(true)
+                    .setWpa2Passphrase(passphrase)
+                    .build()
+            val request =
+                NetworkRequest
+                    .Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .setNetworkSpecifier(specifier)
+                    .build()
             registerNetworkCallback(
                 connectivity,
                 request,
@@ -506,28 +542,32 @@ object WifiDirectConnector {
      * service-record connect is the CDM stage that follows this one.
      */
     private fun tryRfcommFallback(tcpCause: IOException): Boolean {
-        val address = btPeerAddress ?: run {
-            Log.status(TAG, "no BT peer from CDM; skipping RFCOMM fallback (${tcpCause.message})")
-            return false
-        }
+        val address =
+            btPeerAddress ?: run {
+                Log.status(TAG, "no BT peer from CDM; skipping RFCOMM fallback (${tcpCause.message})")
+                return false
+            }
         val context = appContext ?: return false
-        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: run {
-            Log.status(TAG, "no Bluetooth adapter for RFCOMM fallback")
-            return false
-        }
+        val adapter =
+            context.getSystemService(BluetoothManager::class.java)?.adapter ?: run {
+                Log.status(TAG, "no Bluetooth adapter for RFCOMM fallback")
+                return false
+            }
         // Discovery slows (and often breaks) an outgoing ACL connect; stop it
         // first like every BT connect path must.
         if (androidx.core.content.ContextCompat.checkSelfPermission(
-                context, android.Manifest.permission.BLUETOOTH_CONNECT,
+                context,
+                android.Manifest.permission.BLUETOOTH_CONNECT,
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
             runCatching { adapter.cancelDiscovery() }
         }
-        val device: BluetoothDevice = runCatching { adapter.getRemoteDevice(address) }.getOrNull()
-            ?: run {
-                Log.status(TAG, "RFCOMM fallback: unparsable BT peer $address")
-                return false
-            }
+        val device: BluetoothDevice =
+            runCatching { adapter.getRemoteDevice(address) }.getOrNull()
+                ?: run {
+                    Log.status(TAG, "RFCOMM fallback: unparsable BT peer $address")
+                    return false
+                }
         // Stage structure (budgets enforced by the stages that can time out):
         // ACL connect under BT_ACL_TIMEOUT_MS, then the HFP profile handshake
         // under BT_HFP_TIMEOUT_MS, then the credential exchange over the
@@ -566,11 +606,17 @@ object WifiDirectConnector {
         private val inner: StreamTransport,
         private val socket: Socket,
     ) : GalTransport {
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
-            inner.read(buffer, offset, length)
+        override fun read(
+            buffer: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Int = inner.read(buffer, offset, length)
 
-        override fun write(bytes: ByteArray, offset: Int, length: Int) =
-            inner.write(bytes, offset, length)
+        override fun write(
+            bytes: ByteArray,
+            offset: Int,
+            length: Int,
+        ) = inner.write(bytes, offset, length)
 
         override fun flush() = inner.flush()
 

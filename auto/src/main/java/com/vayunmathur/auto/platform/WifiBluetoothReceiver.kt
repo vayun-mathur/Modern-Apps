@@ -5,8 +5,8 @@ import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.network.WifiDirectConnector
+import com.vayunmathur.library.log.Log
 
 /**
  * Bluetooth + WiFi state receiver for the wireless bring-up, mirroring
@@ -20,9 +20,11 @@ import com.vayunmathur.auto.network.WifiDirectConnector
  * (`WifiDirectConnector.onConnectionChanged`), not here.
  */
 class WifiBluetoothReceiver : BroadcastReceiver() {
-
     @Suppress("DEPRECATION")
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         when (intent.action) {
             BluetoothDevice.ACTION_ACL_CONNECTED -> {
                 // Deprecated form like UsbConnector: the Class overload needs

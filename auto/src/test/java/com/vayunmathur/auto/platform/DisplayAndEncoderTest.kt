@@ -1,12 +1,12 @@
 package com.vayunmathur.auto.platform
 
 import android.graphics.SurfaceTexture
+import android.os.Looper
 import android.view.Surface
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import android.os.Looper
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -14,6 +14,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 class DisplayAndEncoderTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
+
     private fun idleMain() = Shadows.shadowOf(Looper.getMainLooper()).idle()
 
     @Test fun `encoder lifecycle without frames`() {

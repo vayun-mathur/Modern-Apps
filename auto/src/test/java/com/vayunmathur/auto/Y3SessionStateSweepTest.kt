@@ -20,6 +20,38 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class Y3SessionStateSweepTest {
+    private fun exerciseAudioAndSensorEvents() {
+        AutoSessionState.onAudioEvent(AudioEvent.SinkSetup("SYSTEM", "ok"))
+        AutoSessionState.onAudioEvent(
+            AudioEvent.SinkStatus(
+                AudioSinkStatus(
+                    AudioSinkRole.SYSTEM,
+                    AudioSinkState.STARTED,
+                    com.vayunmathur.auto.protocol.AudioGain.FULL,
+                ),
+            ),
+        )
+        AutoSessionState.onAudioEvent(AudioEvent.SinkStarted("SYSTEM", 0))
+        AutoSessionState.onAudioEvent(AudioEvent.SinkStopped("SYSTEM"))
+        AutoSessionState.onAudioEvent(AudioEvent.MicTurn(128L))
+        AutoSessionState.onAudioEvent(AudioEvent.MicAcked)
+        AutoSessionState.onAudioEvent(AudioEvent.MicIdle)
+        AutoSessionState.onAudioEvent(AudioEvent.FramesSent("SYSTEM", 100L))
+        AutoSessionState.onAudioEvent(AudioEvent.SyncReceived("SYSTEM"))
+        AutoSessionState.onAudioEvent(AudioEvent.AckReceived("SYSTEM", 3L))
+        AutoSessionState.onAudioEvent(AudioEvent.TtsSpoken(10))
+        AutoSessionState.onAudioEvent(AudioEvent.TtsDropped("x"))
+        AutoSessionState.onAudioEvent(AudioEvent.MusicCaptured(500))
+        AutoSessionState.onAudioEvent(AudioEvent.MusicDropped("muted"))
+        AutoSessionState.onSensorEvent(SensorEvent.Subscribed("SPEED"))
+        AutoSessionState.onSensorEvent(SensorEvent.SubscriptionAnswered("SPEED", 0))
+        AutoSessionState.onSensorEvent(SensorEvent.BatchReceived(2))
+        AutoSessionState.onSensorEvent(SensorEvent.SensorError("SPEED", -1))
+        AutoSessionState.onSensorEvent(SensorEvent.GuidanceSetup)
+        AutoSessionState.onSensorEvent(SensorEvent.GuidanceConfigured(true))
+        AutoSessionState.onSensorEvent(SensorEvent.NavStatusPosted)
+    }
+
     @Test fun everyEventVariantReducesIntoState() {
         AutoSessionState.onDisconnected()
         AutoSessionState.onSocketAccepted()
@@ -35,7 +67,9 @@ class Y3SessionStateSweepTest {
         assertEquals(1280, AutoSessionState.video.value?.width)
         assertTrue(AutoSessionState.framesSent.value >= 3)
 
-        AutoSessionState.onMediaEvent(MediaEvent.NowPlayingChanged(NowPlayingInfo("S", "A", true, 0, 100, null, null, false, true)))
+        AutoSessionState.onMediaEvent(
+            MediaEvent.NowPlayingChanged(NowPlayingInfo("S", "A", true, 0, 100, null, null, false, true)),
+        )
         AutoSessionState.onMessagingEvent(MessagingEvent.ThreadsPosted(4))
         AutoSessionState.onMessagingEvent(MessagingEvent.MessagePosted("t"))
         AutoSessionState.onMessagingEvent(MessagingEvent.ReplyReceived("t"))
@@ -53,29 +87,7 @@ class Y3SessionStateSweepTest {
         AutoSessionState.onInputEvent(InputEvent.FeedbackSent(1))
         AutoSessionState.onInputEvent(InputEvent.DroppedNoFocus)
 
-        AutoSessionState.onAudioEvent(AudioEvent.SinkSetup("SYSTEM", "ok"))
-        AutoSessionState.onAudioEvent(AudioEvent.SinkStatus(AudioSinkStatus(AudioSinkRole.SYSTEM, AudioSinkState.STARTED, com.vayunmathur.auto.protocol.AudioGain.FULL)))
-        AutoSessionState.onAudioEvent(AudioEvent.SinkStarted("SYSTEM", 0))
-        AutoSessionState.onAudioEvent(AudioEvent.SinkStopped("SYSTEM"))
-        AutoSessionState.onAudioEvent(AudioEvent.MicTurn(128L))
-        AutoSessionState.onAudioEvent(AudioEvent.MicAcked)
-        AutoSessionState.onAudioEvent(AudioEvent.MicIdle)
-        AutoSessionState.onAudioEvent(AudioEvent.FramesSent("SYSTEM", 100L))
-        AutoSessionState.onAudioEvent(AudioEvent.SyncReceived("SYSTEM"))
-        AutoSessionState.onAudioEvent(AudioEvent.AckReceived("SYSTEM", 3L))
-        AutoSessionState.onAudioEvent(AudioEvent.TtsSpoken(10))
-        AutoSessionState.onAudioEvent(AudioEvent.TtsDropped("x"))
-        AutoSessionState.onAudioEvent(AudioEvent.MusicCaptured(500))
-        AutoSessionState.onAudioEvent(AudioEvent.MusicDropped("muted"))
-
-        AutoSessionState.onSensorEvent(SensorEvent.Subscribed("SPEED"))
-        AutoSessionState.onSensorEvent(SensorEvent.SubscriptionAnswered("SPEED", 0))
-        AutoSessionState.onSensorEvent(SensorEvent.BatchReceived(2))
-        AutoSessionState.onSensorEvent(SensorEvent.SensorError("SPEED", -1))
-        AutoSessionState.onSensorEvent(SensorEvent.GuidanceSetup)
-        AutoSessionState.onSensorEvent(SensorEvent.GuidanceConfigured(true))
-        AutoSessionState.onSensorEvent(SensorEvent.NavStatusPosted)
-
+        exerciseAudioAndSensorEvents()
         AutoSessionState.onCallAvailability(true)
         AutoSessionState.onCredentialExpiry(30L)
         AutoSessionState.onSessionEnd(null)
@@ -83,15 +95,26 @@ class Y3SessionStateSweepTest {
     }
 
     @Test fun activeRouteValueSemantics() {
-        val a = com.vayunmathur.auto.platform.ActiveRoute(
-            points = listOf(com.vayunmathur.auto.protocol.MapRoutePoint(1.0, 2.0)),
-            nextRoad = "Market", nextTurnDistanceM = 100, maneuver = "left",
-        )
+        val a =
+            com.vayunmathur.auto.platform.ActiveRoute(
+                points =
+                    listOf(
+                        com.vayunmathur.auto.protocol
+                            .MapRoutePoint(1.0, 2.0),
+                    ),
+                nextRoad = "Market",
+                nextTurnDistanceM = 100,
+                maneuver = "left",
+            )
         val b = a.copy(nextRoad = "Other")
-        assertEquals("Market", a.nextRoad); assertEquals("Other", b.nextRoad)
-        assertTrue(a.toString().contains("Market")); assertEquals(a.hashCode(), a.copy().hashCode())
-        assertEquals(a, a.copy()); assertTrue(a != b)
+        assertEquals("Market", a.nextRoad)
+        assertEquals("Other", b.nextRoad)
+        assertTrue(a.toString().contains("Market"))
+        assertEquals(a.hashCode(), a.copy().hashCode())
+        assertEquals(a, a.copy())
+        assertTrue(a != b)
         val (points, road, dist, maneuver) = a
-        assertEquals(1, points.size); assertEquals(100, dist)
+        assertEquals(1, points.size)
+        assertEquals(100, dist)
     }
 }

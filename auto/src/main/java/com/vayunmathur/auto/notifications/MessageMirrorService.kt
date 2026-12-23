@@ -3,11 +3,11 @@ package com.vayunmathur.auto.notifications
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import com.vayunmathur.library.log.Log
 import androidx.core.app.NotificationCompat
 import com.vayunmathur.auto.platform.MessagingPrefs
 import com.vayunmathur.auto.protocol.gal.MessagingMessage
 import com.vayunmathur.auto.protocol.gal.MessagingThread
+import com.vayunmathur.library.log.Log
 
 /**
  * Mirrors phone message notifications onto the projection session's ch14 owner.
@@ -20,7 +20,6 @@ import com.vayunmathur.auto.protocol.gal.MessagingThread
  * notification-access settings; there is nothing to start or stop.
  */
 class MessageMirrorService : NotificationListenerService() {
-
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (!MessagingPrefs.isMirroringConsented(this)) return
         val notification = sbn.notification
@@ -53,26 +52,39 @@ class MessageMirrorService : NotificationListenerService() {
      * messages, or a latest message with blank text.
      */
     internal fun extract(sbn: StatusBarNotification): Pair<MessagingThread, MessagingMessage>? {
-        val messages = NotificationCompat.MessagingStyle
-            .extractMessagingStyleFromNotification(sbn.notification)
-            ?.messages
-            ?.takeIf { it.isNotEmpty() }
-            ?: return null
+        val messages =
+            NotificationCompat.MessagingStyle
+                .extractMessagingStyleFromNotification(sbn.notification)
+                ?.messages
+                ?.takeIf { it.isNotEmpty() }
+                ?: return null
         val latest = messages.lastOrNull { !it.text.isNullOrBlank() } ?: return null
         val threadId = conversationKey(sbn)
-        val thread = MessagingThread.newBuilder()
-            .setThreadId(threadId)
-            .setTitle(conversationTitle(sbn, latest))
-            .setSender(latest.person?.name?.toString().orEmpty())
-            .setLastMessageMs(latest.timestamp)
-            .build()
-        val message = MessagingMessage.newBuilder()
-            .setThreadId(threadId)
-            .setMessageId(messageKey(sbn, latest.timestamp))
-            .setSender(latest.person?.name?.toString().orEmpty())
-            .setBody(latest.text.toString())
-            .setTimestampMs(latest.timestamp)
-            .build()
+        val thread =
+            MessagingThread
+                .newBuilder()
+                .setThreadId(threadId)
+                .setTitle(conversationTitle(sbn, latest))
+                .setSender(
+                    latest.person
+                        ?.name
+                        ?.toString()
+                        .orEmpty(),
+                ).setLastMessageMs(latest.timestamp)
+                .build()
+        val message =
+            MessagingMessage
+                .newBuilder()
+                .setThreadId(threadId)
+                .setMessageId(messageKey(sbn, latest.timestamp))
+                .setSender(
+                    latest.person
+                        ?.name
+                        ?.toString()
+                        .orEmpty(),
+                ).setBody(latest.text.toString())
+                .setTimestampMs(latest.timestamp)
+                .build()
         return thread to message
     }
 
@@ -92,17 +104,20 @@ class MessageMirrorService : NotificationListenerService() {
         sbn: StatusBarNotification,
         latest: NotificationCompat.MessagingStyle.Message,
     ): String {
-        val styleTitle = NotificationCompat.MessagingStyle
-            .extractMessagingStyleFromNotification(sbn.notification)
-            ?.conversationTitle
+        val styleTitle =
+            NotificationCompat.MessagingStyle
+                .extractMessagingStyleFromNotification(sbn.notification)
+                ?.conversationTitle
         if (!styleTitle.isNullOrBlank()) return styleTitle.toString()
         val sender = latest.person?.name?.toString()
         if (!sender.isNullOrBlank()) return sender
         return sbn.packageName
     }
 
-    private fun messageKey(sbn: StatusBarNotification, timestamp: Long): String =
-        "${sbn.id}:$timestamp"
+    private fun messageKey(
+        sbn: StatusBarNotification,
+        timestamp: Long,
+    ): String = "${sbn.id}:$timestamp"
 
     /**
      * Pulls the reply/mark-read route out of a message notification, or null
@@ -140,7 +155,9 @@ class MessageMirrorService : NotificationListenerService() {
          * listener. Keyed so reposting the same notification does not inflate
          * the badge and dismissing non-message notifications does not decrement it.
          */
-        private val activeKeys = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        private val activeKeys =
+            java.util.concurrent.ConcurrentHashMap
+                .newKeySet<String>()
 
         /** See [activeKeys]; fail-closed zero when the listener never bound. */
         @JvmStatic

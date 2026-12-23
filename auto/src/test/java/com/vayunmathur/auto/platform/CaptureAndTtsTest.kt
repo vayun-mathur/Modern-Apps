@@ -31,7 +31,11 @@ class CaptureAndTtsTest {
     @Test fun `tts speak before start is dropped and after start reports unready engine`() {
         val events = mutableListOf<AudioEvent>()
         val latch = CountDownLatch(1)
-        val tts = CarTts(ctx, systemSink = { null }, onEvent = { e -> events += e; if (e is AudioEvent.TtsDropped) latch.countDown() })
+        val tts =
+            CarTts(ctx, systemSink = { null }, onEvent = { e ->
+                events += e
+                if (e is AudioEvent.TtsDropped) latch.countDown()
+            })
         tts.speak("hello") // no handler yet
         assertTrue(events.isEmpty())
         tts.start()

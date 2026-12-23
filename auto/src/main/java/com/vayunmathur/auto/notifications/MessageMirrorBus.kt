@@ -17,7 +17,11 @@ import java.util.concurrent.CopyOnWriteArraySet
 object MessageMirrorBus {
     /** Callback receiving mirrored message threads for a projection session. */
     fun interface Listener {
-        fun onMirror(thread: MessagingThread, message: MessagingMessage, route: MessageReplyRoute?)
+        fun onMirror(
+            thread: MessagingThread,
+            message: MessagingMessage,
+            route: MessageReplyRoute?,
+        )
     }
 
     private val listeners = CopyOnWriteArraySet<Listener>()
@@ -28,7 +32,11 @@ object MessageMirrorBus {
         return AutoCloseable { listeners -= listener }
     }
 
-    fun post(thread: MessagingThread, message: MessagingMessage, route: MessageReplyRoute? = null) {
+    fun post(
+        thread: MessagingThread,
+        message: MessagingMessage,
+        route: MessageReplyRoute? = null,
+    ) {
         for (listener in listeners) listener.onMirror(thread, message, route)
     }
 }

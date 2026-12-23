@@ -1,6 +1,5 @@
 package com.vayunmathur.auto.platform
 
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.protocol.GalConnection
 import com.vayunmathur.auto.protocol.GalMessage
 import com.vayunmathur.auto.protocol.InputCodec
@@ -8,6 +7,7 @@ import com.vayunmathur.auto.protocol.InputEvents
 import com.vayunmathur.auto.protocol.InputKey
 import com.vayunmathur.auto.protocol.InputPointer
 import com.vayunmathur.auto.protocol.gal.Service
+import com.vayunmathur.library.log.Log
 
 /**
  * A touch frame scaled to car-display pixels, ready to inject.
@@ -135,7 +135,11 @@ class InputChannel(
     }
 
     /** One message for this channel; anything else is ignored, never misparsed. */
-    fun onMessage(channelId: Int, type: Int, payload: ByteArray) {
+    fun onMessage(
+        channelId: Int,
+        type: Int,
+        payload: ByteArray,
+    ) {
         if (channelId != this.channelId) {
             Log.status(TAG, "ignoring 0x${type.toString(HEX_RADIX)} for channel $channelId")
             return
@@ -195,19 +199,21 @@ class InputChannel(
         displayHeight: Int,
     ) {
         events.touches.take(MAX_EVENTS_PER_REPORT).forEach { touch ->
-            val scaled = ScaledTouch(
-                action = touch.action.number,
-                pointers = touch.pointers.take(MAX_TOUCH_POINTERS).map {
-                    InputCodec.scalePointer(
-                        it,
-                        huWidth = huSize.first,
-                        huHeight = huSize.second,
-                        displayWidth = displayWidth,
-                        displayHeight = displayHeight,
-                    )
-                },
-                actionIndex = touch.actionIndex,
-            )
+            val scaled =
+                ScaledTouch(
+                    action = touch.action.number,
+                    pointers =
+                        touch.pointers.take(MAX_TOUCH_POINTERS).map {
+                            InputCodec.scalePointer(
+                                it,
+                                huWidth = huSize.first,
+                                huHeight = huSize.second,
+                                displayWidth = displayWidth,
+                                displayHeight = displayHeight,
+                            )
+                        },
+                    actionIndex = touch.actionIndex,
+                )
             if (touchSink(scaled)) {
                 onEvent(InputEvent.Touch(scaled.action, scaled.pointers.size))
                 sendInjectFeedback()

@@ -7,7 +7,6 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.Handler
 import android.os.Looper
-import com.vayunmathur.library.log.Log
 import android.view.Surface
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
@@ -15,6 +14,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.vayunmathur.auto.BuildConfig
 import com.vayunmathur.auto.protocol.NavSnapshot
 import com.vayunmathur.library.carhost.HostNavState
+import com.vayunmathur.library.log.Log
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 
@@ -47,9 +47,11 @@ class CarDisplay(
     private val trusted: Boolean = false,
 ) {
     @Volatile private var virtualDisplay: VirtualDisplay? = null
+
     @Volatile private var presentation: CarPresentation? = null
     private var carLifecycle: CarDisplayLifecycle? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+
     @Volatile private var released = false
 
     /** Latest now-playing card bounds, reported by the card; null until first layout. */
@@ -59,12 +61,13 @@ class CarDisplay(
      * Head-unit input injection: touch, keys and scroll. Reads the live decor
      * view, so it tracks presentations created later.
      */
-    internal val input = CarDisplayInput(
-        mainHandler = mainHandler,
-        decorView = { presentation?.window?.decorView },
-        cardBounds = { mediaCardBounds },
-        onCardTap = { onMediaTap?.invoke() },
-    )
+    internal val input =
+        CarDisplayInput(
+            mainHandler = mainHandler,
+            decorView = { presentation?.window?.decorView },
+            cardBounds = { mediaCardBounds },
+            onCardTap = { onMediaTap?.invoke() },
+        )
 
     /**
      * Fires when the now-playing card is tapped, locally or from the head unit
@@ -190,39 +193,41 @@ class CarDisplay(
         // without the permission throws, so it rides only on the trusted route.
         var flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION
         if (trusted) flags = flags or trustedDisplayFlag()
-        val display = displayManager.createVirtualDisplay(
-            DISPLAY_NAME,
-            width,
-            height,
-            densityDpi,
-            surface,
-            flags,
-        ) ?: error("could not create the car virtual display")
+        val display =
+            displayManager.createVirtualDisplay(
+                DISPLAY_NAME,
+                width,
+                height,
+                densityDpi,
+                surface,
+                flags,
+            ) ?: error("could not create the car virtual display")
         virtualDisplay = display
 
-        presentation = showPresentation(
-            display.display,
-            initialNowPlaying = nowPlaying,
-            initialDrivingRestricted = drivingRestricted,
-            initialNight = nightDark,
-            initialActiveCall = activeCall,
-            initialHostNav = hostNavState,
-            initialPhoneStatusSource = phoneStatusSource,
-            onMediaTap = { onMediaTap?.invoke() },
-            onPreviousTap = { onPreviousTap?.invoke() },
-            onNextTap = { onNextTap?.invoke() },
-            onAnswerCall = { onAnswerCall?.invoke() },
-            onEndCall = { onEndCall?.invoke() },
-            onHoldToggle = { onHoldToggle?.invoke() },
-            onMuteToggle = { onMuteToggle?.invoke() },
-        ).also { shown ->
-            mapSurfaceForwarder?.let { forward ->
-                shown.mapSurfaceListener = { s, w, h -> forward(s, w, h) }
+        presentation =
+            showPresentation(
+                display.display,
+                initialNowPlaying = nowPlaying,
+                initialDrivingRestricted = drivingRestricted,
+                initialNight = nightDark,
+                initialActiveCall = activeCall,
+                initialHostNav = hostNavState,
+                initialPhoneStatusSource = phoneStatusSource,
+                onMediaTap = { onMediaTap?.invoke() },
+                onPreviousTap = { onPreviousTap?.invoke() },
+                onNextTap = { onNextTap?.invoke() },
+                onAnswerCall = { onAnswerCall?.invoke() },
+                onEndCall = { onEndCall?.invoke() },
+                onHoldToggle = { onHoldToggle?.invoke() },
+                onMuteToggle = { onMuteToggle?.invoke() },
+            ).also { shown ->
+                mapSurfaceForwarder?.let { forward ->
+                    shown.mapSurfaceListener = { s, w, h -> forward(s, w, h) }
+                }
+                mapTouchForwarder?.let { forward ->
+                    shown.setMapTouchForwarder(forward)
+                }
             }
-            mapTouchForwarder?.let { forward ->
-                shown.setMapTouchForwarder(forward)
-            }
-        }
         dumpVirtualDisplay(display.display, surface)
     }
 
@@ -236,7 +241,11 @@ class CarDisplay(
      * programmatic view (including the alpha-jump keyboard) at the new size.
      * Density and encoder settings are untouched. Safe from any thread.
      */
-    fun updateConfig(width: Int, height: Int, densityDpi: Int) {
+    fun updateConfig(
+        width: Int,
+        height: Int,
+        densityDpi: Int,
+    ) {
         mainHandler.post {
             if (released) return@post
             if (width == this.width && height == this.height && densityDpi == this.densityDpi) return@post
@@ -403,13 +412,14 @@ class CarDisplay(
             if (released) return@post
             val root = presentation?.window?.decorView ?: return@post
             val delayMs = (MILLIS_PER_SECOND / fps.coerceAtLeast(1)).toLong().coerceAtLeast(1L)
-            val loop = object : Runnable {
-                override fun run() {
-                    if (released) return
-                    root.invalidate()
-                    mainHandler.postDelayed(this, delayMs)
+            val loop =
+                object : Runnable {
+                    override fun run() {
+                        if (released) return
+                        root.invalidate()
+                        mainHandler.postDelayed(this, delayMs)
+                    }
                 }
-            }
             invalidationLoop = loop
             mainHandler.post(loop)
         }
@@ -525,24 +535,25 @@ class CarDisplay(
                 onMuteToggle,
             )
         }
-        val show = FutureTask<CarPresentation> {
-            buildPresentation(
-                display,
-                initialNowPlaying,
-                initialDrivingRestricted,
-                initialNight,
-                initialActiveCall,
-                initialHostNav,
-                initialPhoneStatusSource,
-                onMediaTap,
-                onPreviousTap,
-                onNextTap,
-                onAnswerCall,
-                onEndCall,
-                onHoldToggle,
-                onMuteToggle,
-            )
-        }
+        val show =
+            FutureTask<CarPresentation> {
+                buildPresentation(
+                    display,
+                    initialNowPlaying,
+                    initialDrivingRestricted,
+                    initialNight,
+                    initialActiveCall,
+                    initialHostNav,
+                    initialPhoneStatusSource,
+                    onMediaTap,
+                    onPreviousTap,
+                    onNextTap,
+                    onAnswerCall,
+                    onEndCall,
+                    onHoldToggle,
+                    onMuteToggle,
+                )
+            }
         mainHandler.post(show)
         try {
             return show.get()
@@ -627,9 +638,16 @@ class CarDisplay(
      * Compared in presentation root-view coordinates, which are 1:1 with
      * display pixels on a virtual display.
      */
-    internal data class TapBounds(val left: Int, val top: Int, val right: Int, val bottom: Int) {
-        fun contains(x: Float, y: Float): Boolean =
-            x >= left && x <= right && y >= top && y <= bottom
+    internal data class TapBounds(
+        val left: Int,
+        val top: Int,
+        val right: Int,
+        val bottom: Int,
+    ) {
+        fun contains(
+            x: Float,
+            y: Float,
+        ): Boolean = x >= left && x <= right && y >= top && y <= bottom
     }
 
     private companion object {
@@ -664,7 +682,10 @@ class CarDisplay(
          * display id, real size, and whether the encoder input surface is live.
          * Gated on [BuildConfig.DEV_BUILD] so release logcat stays quiet.
          */
-        fun dumpVirtualDisplay(display: android.view.Display, surface: Surface) {
+        fun dumpVirtualDisplay(
+            display: android.view.Display,
+            surface: Surface,
+        ) {
             if (!BuildConfig.DEV_BUILD) return
             val size = android.graphics.Point().also { display.getRealSize(it) }
             Log.status(

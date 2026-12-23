@@ -14,9 +14,10 @@ import com.vayunmathur.auto.protocol.MaosRole
  * not-held rather than crashing the caller.
  */
 object MaosRoleStatus {
-
-    fun isProjectionRoleHeld(context: Context): Boolean = runCatching {
-        context.getSystemService(RoleManager::class.java)
-            ?.isRoleHeld(MaosRole.PROJECTION_ROLE) == true
-    }.getOrDefault(false)
+    fun isProjectionRoleHeld(context: Context): Boolean =
+        runCatching {
+            context
+                .getSystemService(RoleManager::class.java)
+                ?.isRoleHeld(MaosRole.PROJECTION_ROLE) == true
+        }.getOrDefault(false)
 }

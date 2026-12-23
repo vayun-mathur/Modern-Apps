@@ -12,6 +12,7 @@ import kotlin.test.assertNull
 @RunWith(RobolectricTestRunner::class)
 class AppScreenTest {
     @get:Rule val rule = createComposeRule()
+
     @BeforeTest fun reset() {
         CarLauncherState.selectApp(null)
         CarLauncherState.mapSurfaceListener = null

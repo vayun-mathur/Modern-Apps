@@ -8,19 +8,30 @@ package com.vayunmathur.auto.platform
  */
 sealed interface MessagingEvent {
     /** A thread-list snapshot went out on ch14; [count] is threads in it. */
-    data class ThreadsPosted(val count: Int) : MessagingEvent
+    data class ThreadsPosted(
+        val count: Int,
+    ) : MessagingEvent
 
     /** One message body went out on ch14 for [threadId]. */
-    data class MessagePosted(val threadId: String) : MessagingEvent
+    data class MessagePosted(
+        val threadId: String,
+    ) : MessagingEvent
 
     /** The head unit answered with reply text for [threadId]. */
-    data class ReplyReceived(val threadId: String) : MessagingEvent
+    data class ReplyReceived(
+        val threadId: String,
+    ) : MessagingEvent
 
     /** Reply text for [threadId] was handed to the message app for sending. */
-    data class ReplySent(val threadId: String) : MessagingEvent
+    data class ReplySent(
+        val threadId: String,
+    ) : MessagingEvent
 
     /** Reply text for [threadId] could not be handed off; [reason] is short. */
-    data class ReplyFailed(val threadId: String, val reason: String) : MessagingEvent
+    data class ReplyFailed(
+        val threadId: String,
+        val reason: String,
+    ) : MessagingEvent
 
     /**
      * The head unit marked [threadId] read. Observed only: the phone keeps no
@@ -28,5 +39,7 @@ sealed interface MessagingEvent {
      * event (rather than dropped in the channel) so a future car card can
      * render it without re-plumbing the channel.
      */
-    data class MarkedRead(val threadId: String) : MessagingEvent
+    data class MarkedRead(
+        val threadId: String,
+    ) : MessagingEvent
 }

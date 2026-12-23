@@ -16,7 +16,6 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class MusicCaptureGrantTest {
-
     @AfterTest
     fun reset() {
         MusicCaptureGrant.clear()

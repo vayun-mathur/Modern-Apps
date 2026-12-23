@@ -28,15 +28,13 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class MessageMirrorServiceTest {
-
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
 
     private val manager: NotificationManager
         get() = context.getSystemService(NotificationManager::class.java)
 
-    private fun service(): MessageMirrorService =
-        Robolectric.buildService(MessageMirrorService::class.java).get()
+    private fun service(): MessageMirrorService = Robolectric.buildService(MessageMirrorService::class.java).get()
 
     private fun messageBuilder(
         text: CharSequence?,
@@ -47,14 +45,19 @@ class MessageMirrorServiceTest {
         val style = NotificationCompat.MessagingStyle(sender)
         if (conversationTitle != null) style.conversationTitle = conversationTitle
         if (text != null) style.addMessage(text, 1_700_000_000_000L, sender)
-        return NotificationCompat.Builder(context, "messages")
+        return NotificationCompat
+            .Builder(context, "messages")
             .setSmallIcon(android.R.drawable.sym_def_app_icon)
             .setStyle(style)
             .setCategory(Notification.CATEGORY_MESSAGE)
             .apply { if (shortcutId != null) setShortcutId(shortcutId) }
     }
 
-    private fun posted(tag: String, id: Int, notification: Notification): StatusBarNotification {
+    private fun posted(
+        tag: String,
+        id: Int,
+        notification: Notification,
+    ): StatusBarNotification {
         manager.createNotificationChannel(
             NotificationChannel("messages", "messages", NotificationManager.IMPORTANCE_LOW),
         )
@@ -68,14 +71,14 @@ class MessageMirrorServiceTest {
         shortcutId: String? = null,
         tag: String = "tag1",
         id: Int = 7,
-    ): StatusBarNotification =
-        posted(tag, id, messageBuilder(text, conversationTitle, shortcutId).build())
+    ): StatusBarNotification = posted(tag, id, messageBuilder(text, conversationTitle, shortcutId).build())
 
     @Test
     fun `a messaging notification extracts its thread and message`() {
-        val (thread, message) = assertNotNull(
-            service().extract(postedMessage("On my way", "Ada")),
-        )
+        val (thread, message) =
+            assertNotNull(
+                service().extract(postedMessage("On my way", "Ada")),
+            )
         assertEquals("${context.packageName}:tag1:7", thread.threadId)
         assertEquals("Ada", thread.title)
         assertEquals("Ada", thread.sender)
@@ -88,11 +91,13 @@ class MessageMirrorServiceTest {
     @Test
     fun `a notification without messages extracts to null`() {
         val sender = Person.Builder().setName("Ada").build()
-        val notification = NotificationCompat.Builder(context, "messages")
-            .setSmallIcon(android.R.drawable.sym_def_app_icon)
-            .setStyle(NotificationCompat.MessagingStyle(sender))
-            .setCategory(Notification.CATEGORY_MESSAGE)
-            .build()
+        val notification =
+            NotificationCompat
+                .Builder(context, "messages")
+                .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                .setStyle(NotificationCompat.MessagingStyle(sender))
+                .setCategory(Notification.CATEGORY_MESSAGE)
+                .build()
         assertNull(service().extract(posted("tag2", 8, notification)))
     }
 
@@ -107,11 +112,13 @@ class MessageMirrorServiceTest {
         val style = NotificationCompat.MessagingStyle(sender)
         style.addMessage("first", 1_000L, sender)
         style.addMessage("second", 2_000L, sender)
-        val notification = NotificationCompat.Builder(context, "messages")
-            .setSmallIcon(android.R.drawable.sym_def_app_icon)
-            .setStyle(style)
-            .setCategory(Notification.CATEGORY_MESSAGE)
-            .build()
+        val notification =
+            NotificationCompat
+                .Builder(context, "messages")
+                .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                .setStyle(style)
+                .setCategory(Notification.CATEGORY_MESSAGE)
+                .build()
         val (_, message) = assertNotNull(service().extract(posted("tag4", 10, notification)))
         assertEquals("second", message.body)
         assertEquals("10:2000", message.messageId)
@@ -119,9 +126,10 @@ class MessageMirrorServiceTest {
 
     @Test
     fun `a conversation title beats the sender name`() {
-        val (thread, _) = assertNotNull(
-            service().extract(postedMessage("hi", "Family group", tag = "tag5", id = 11)),
-        )
+        val (thread, _) =
+            assertNotNull(
+                service().extract(postedMessage("hi", "Family group", tag = "tag5", id = 11)),
+            )
         assertEquals("Family group", thread.title)
     }
 

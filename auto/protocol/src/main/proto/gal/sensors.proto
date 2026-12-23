@@ -80,9 +80,28 @@ message SensorResponse {
   optional int32 status = 1;
 }
 
-// 0x8003, HU -> phone: streamed readings. MA sender-defined, same caveat.
+// 0x8003, HU -> phone: streamed readings.
+//
+// `events = 1` is the synthetic test envelope; fields 10 and 13 match the real
+// GAL wire (`zlz`, indexed by SensorType number) so live head units (DHU 2.0,
+// cars) decode directly alongside synthetic unit-test batches.
 message SensorBatch {
   repeated SensorEvent events = 1;
+  repeated NightReading night_mode_data = 10;
+  repeated WireDrivingStatus driving_status_data = 13;
+}
+
+// Wire-only fallback for `0x8003` (`zlz`) when a live head unit includes field 1
+// (real HU LocationData, which is not a synthetic SensorEvent) alongside fields
+// 10 / 13. Omitting field 1 lets protobuf skip unknown field 1 cleanly.
+message WireSensorBatch {
+  repeated NightReading night_mode_data = 10;
+  repeated WireDrivingStatus driving_status_data = 13;
+}
+
+// Real GAL wire (`zhm`) DRIVING_STATUS_DATA: 0 = unrestricted (parked).
+message WireDrivingStatus {
+  optional int32 status = 1;
 }
 
 // One reading. The declared type attributes the event; the payload present

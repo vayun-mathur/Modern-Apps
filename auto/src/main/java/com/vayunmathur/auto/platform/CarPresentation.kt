@@ -8,12 +8,14 @@ import android.view.Surface
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.auto.ui.CarTheme
 import com.vayunmathur.auto.ui.LauncherRoot
 import com.vayunmathur.library.carhost.HostNavState
-import com.vayunmathur.library.ui.DynamicTheme
 
 /**
  * The car launcher presentation: a driving-safe home screen with a bottom bar
@@ -34,16 +36,16 @@ internal class CarPresentation(
     private val appContext: Context,
     display: android.view.Display,
 ) : Presentation(appContext, display) {
-
     // Real wall-clock time, ticking every second. A driver needs to know
     // what time it is; the status cluster pulls the phone snapshot on the
     // same tick. Composition-friendly: the clock lives here, not in a flow.
-    private val ticker = object : Runnable {
-        override fun run() {
-            tickClock()
-            window?.decorView?.postDelayed(this, 1000)
+    private val ticker =
+        object : Runnable {
+            override fun run() {
+                tickClock()
+                window?.decorView?.postDelayed(this, 1000)
+            }
         }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,20 +54,23 @@ internal class CarPresentation(
         // the virtual display (160dpi on DHU = 1dp:1px). A ComposeView built
         // on the app context inherits the phone density (~2.6x) and renders
         // everything zoomed-in on the 800x480 car screen.
-        val content = ComposeView(context).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            )
-            setContent {
-                DynamicTheme(darkTheme = null) {
-                    LauncherRoot(
-                        modifier = Modifier.fillMaxSize(),
+        val content =
+            ComposeView(context).apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+                layoutParams =
+                    ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
                     )
+                setContent {
+                    val nightDark by CarLauncherState.nightDark.collectAsStateWithLifecycle()
+                    CarTheme(darkTheme = nightDark) {
+                        LauncherRoot(
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
-        }
         setContentView(
             content,
             FrameLayout.LayoutParams(

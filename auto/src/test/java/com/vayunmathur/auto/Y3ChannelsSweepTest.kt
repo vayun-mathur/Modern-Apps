@@ -2,7 +2,6 @@ package com.vayunmathur.auto
 
 import com.vayunmathur.auto.platform.GuidanceChannel
 import com.vayunmathur.auto.platform.NavStatusChannel
-import com.vayunmathur.auto.protocol.NavStatusUpdate
 import com.vayunmathur.auto.platform.SensorChannel
 import com.vayunmathur.auto.platform.SensorEvent
 import com.vayunmathur.auto.protocol.GalConnection
@@ -11,6 +10,7 @@ import com.vayunmathur.auto.protocol.GalService
 import com.vayunmathur.auto.protocol.GalTransport
 import com.vayunmathur.auto.protocol.MapsGuidance
 import com.vayunmathur.auto.protocol.NavSnapshot
+import com.vayunmathur.auto.protocol.NavStatusUpdate
 import com.vayunmathur.auto.protocol.SensorCodec
 import com.vayunmathur.auto.protocol.gal.AudioConfiguration
 import com.vayunmathur.auto.protocol.gal.MediaCodecType
@@ -29,9 +29,23 @@ import kotlin.test.assertTrue
 class Y3ChannelsSweepTest {
     private class FakeTransport : GalTransport {
         val written = ByteArrayOutputStream()
-        override fun read(b: ByteArray, o: Int, l: Int): Int = -1
-        override fun write(b: ByteArray, o: Int, l: Int) { written.write(b, o, l) }
+
+        override fun read(
+            b: ByteArray,
+            o: Int,
+            l: Int,
+        ): Int = -1
+
+        override fun write(
+            b: ByteArray,
+            o: Int,
+            l: Int,
+        ) {
+            written.write(b, o, l)
+        }
+
         override fun flush() = Unit
+
         override fun close() = Unit
     }
 
@@ -56,7 +70,8 @@ class Y3ChannelsSweepTest {
         ch.onMessage(999, GalMessage.Sensor.SENSOR_BATCH, byteArrayOf(1))
         ch.onMessage(ch.channelId, GalMessage.Sensor.SENSOR_BATCH, byteArrayOf(0, 1, 2))
         ch.onMessage(ch.channelId, 0x7777, byteArrayOf(1))
-        ch.release(); ch.release()
+        ch.release()
+        ch.release()
     }
 
     @Test fun navStatusChannelDedupAndGuidanceLifecycle() {
@@ -72,17 +87,44 @@ class Y3ChannelsSweepTest {
         nav.onMessage(999, 0x1234)
         nav.release()
 
-        val audioConfig = AudioConfiguration.newBuilder().setSamplingRate(44_100).setNumberOfBits(16).setNumberOfChannels(1).build()
-        val guidanceService = Service.newBuilder().setId(GalService.AUDIO_SINK_GUIDANCE.id)
-            .setMediaSink(MediaSinkService.newBuilder().setAvailableType(MediaCodecType.MEDIA_CODEC_AUDIO_PCM).addAudioConfigs(audioConfig).build()).build()
+        val audioConfig =
+            AudioConfiguration
+                .newBuilder()
+                .setSamplingRate(
+                    44_100,
+                ).setNumberOfBits(16)
+                .setNumberOfChannels(1)
+                .build()
+        val guidanceService =
+            Service
+                .newBuilder()
+                .setId(GalService.AUDIO_SINK_GUIDANCE.id)
+                .setMediaSink(
+                    MediaSinkService
+                        .newBuilder()
+                        .setAvailableType(
+                            MediaCodecType.MEDIA_CODEC_AUDIO_PCM,
+                        ).addAudioConfigs(audioConfig)
+                        .build(),
+                ).build()
         val guidance = GuidanceChannel(guidanceService, connection())
         guidance.onChannelOpen()
-        guidance.startStream(); guidance.startStream()
-        guidance.onMessage(guidance.channelId, GalMessage.Media.CONFIG,
-            MediaSetupResponse.newBuilder().setMediaStatus(0).addConfigurationIndices(0).build().toByteArray())
+        guidance.startStream()
+        guidance.startStream()
+        guidance.onMessage(
+            guidance.channelId,
+            GalMessage.Media.CONFIG,
+            MediaSetupResponse
+                .newBuilder()
+                .setMediaStatus(0)
+                .addConfigurationIndices(0)
+                .build()
+                .toByteArray(),
+        )
         guidance.onMessage(guidance.channelId, GalMessage.Media.ACK, byteArrayOf(1, 2))
         guidance.onMessage(999, GalMessage.Media.CONFIG, byteArrayOf())
-        guidance.stopStream(); guidance.release()
+        guidance.stopStream()
+        guidance.release()
         assertEquals(GalService.AUDIO_SINK_GUIDANCE.id, guidance.channelId)
         assertTrue(SensorCodec.STUB_SUBSCRIPTIONS.isNotEmpty())
     }
@@ -93,7 +135,8 @@ class Y3ChannelsSweepTest {
         ch.onChannelOpen()
         // Subscribes are marked at open; after the 2s answer window the next
         // inbound message sweeps them into synthesized timeout errors.
-        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(3))
+        org.robolectric.shadows.ShadowSystemClock
+            .advanceBy(java.time.Duration.ofSeconds(3))
         ch.onMessage(ch.channelId, GalMessage.Sensor.SENSOR_ERROR, byteArrayOf(0))
         assertTrue(events.any { it is SensorEvent.SensorError }, "$events")
         ch.release()

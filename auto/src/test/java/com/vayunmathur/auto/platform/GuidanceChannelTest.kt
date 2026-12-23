@@ -24,14 +24,25 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class GuidanceChannelTest {
-
     private class FakeTransport : GalTransport {
         val written = ByteArrayOutputStream()
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-        override fun write(bytes: ByteArray, offset: Int, length: Int) {
+
+        override fun read(
+            buffer: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Int = -1
+
+        override fun write(
+            bytes: ByteArray,
+            offset: Int,
+            length: Int,
+        ) {
             written.write(bytes, offset, length)
         }
+
         override fun flush() = Unit
+
         override fun close() = Unit
     }
 
@@ -40,27 +51,36 @@ class GuidanceChannelTest {
         return GalConnection(FakeTransport(), context, deviceModel = "Test").also { it.close() }
     }
 
-    private fun config(rate: Int = 44_100, bits: Int = 16, channels: Int = 1): AudioConfiguration =
-        AudioConfiguration.newBuilder()
+    private fun config(
+        rate: Int = 44_100,
+        bits: Int = 16,
+        channels: Int = 1,
+    ): AudioConfiguration =
+        AudioConfiguration
+            .newBuilder()
             .setSamplingRate(rate)
             .setNumberOfBits(bits)
             .setNumberOfChannels(channels)
             .build()
 
     private fun guidanceService(vararg configs: AudioConfiguration): Service =
-        Service.newBuilder()
+        Service
+            .newBuilder()
             .setId(GalService.AUDIO_SINK_GUIDANCE.id)
             .setMediaSink(
-                MediaSinkService.newBuilder()
+                MediaSinkService
+                    .newBuilder()
                     .setAvailableType(MediaCodecType.MEDIA_CODEC_AUDIO_PCM)
                     .addAllAudioConfigs(configs.asList())
                     .build(),
-            )
-            .build()
+            ).build()
 
     private fun configResponse(vararg indices: Int): ByteArray =
-        MediaSetupResponse.newBuilder().setMediaStatus(0)
-            .addAllConfigurationIndices(indices.asList()).build()
+        MediaSetupResponse
+            .newBuilder()
+            .setMediaStatus(0)
+            .addAllConfigurationIndices(indices.asList())
+            .build()
             .toByteArray()
 
     @Test
@@ -82,11 +102,13 @@ class GuidanceChannelTest {
     @Test
     fun `an active tts session arms the stream on the grant`() {
         val events = mutableListOf<SensorEvent>()
-        val channel = GuidanceChannel(
-            guidanceService(config()), connection(),
-            ttsActive = { true },
-            onEvent = { events += it },
-        )
+        val channel =
+            GuidanceChannel(
+                guidanceService(config()),
+                connection(),
+                ttsActive = { true },
+                onEvent = { events += it },
+            )
         channel.onChannelOpen()
         assertEquals(listOf<SensorEvent>(SensorEvent.GuidanceSetup), events)
         // CONFIG confirms: the armed stream starts instead of parking idle.
@@ -104,11 +126,13 @@ class GuidanceChannelTest {
     @Test
     fun `config without tts stays idle until start`() {
         val events = mutableListOf<SensorEvent>()
-        val channel = GuidanceChannel(
-            guidanceService(config()), connection(),
-            ttsActive = { false },
-            onEvent = { events += it },
-        )
+        val channel =
+            GuidanceChannel(
+                guidanceService(config()),
+                connection(),
+                ttsActive = { false },
+                onEvent = { events += it },
+            )
         channel.onChannelOpen()
         channel.onMessage(
             GalService.AUDIO_SINK_GUIDANCE.id,
@@ -161,7 +185,11 @@ class GuidanceChannelTest {
         channel.onMessage(
             GalService.AUDIO_SINK_GUIDANCE.id,
             com.vayunmathur.auto.protocol.GalMessage.Media.ACK,
-            com.vayunmathur.auto.protocol.gal.MediaAck.newBuilder().setSessionId(0).build().toByteArray(),
+            com.vayunmathur.auto.protocol.gal.MediaAck
+                .newBuilder()
+                .setSessionId(0)
+                .build()
+                .toByteArray(),
         )
         channel.onMessage(
             GalService.AUDIO_SINK_GUIDANCE.id,

@@ -22,7 +22,6 @@ import androidx.core.app.Person
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.auto.data.PinnedAppsPrefs
 import com.vayunmathur.auto.network.HeadUnitServer
-import com.vayunmathur.auto.network.UsbConnector
 import com.vayunmathur.auto.notifications.MessageMirrorService
 import com.vayunmathur.auto.platform.CarDisplay
 import com.vayunmathur.auto.platform.CarDisplayInput
@@ -45,7 +44,6 @@ import com.vayunmathur.auto.protocol.GalService
 import com.vayunmathur.auto.protocol.GalTransport
 import com.vayunmathur.auto.protocol.UsbSessionState
 import com.vayunmathur.auto.protocol.gal.MediaSinkService
-import com.vayunmathur.auto.protocol.gal.Service as GalServiceProto
 import com.vayunmathur.auto.protocol.gal.VideoConfiguration
 import com.vayunmathur.auto.protocol.gal.VideoResolution
 import com.vayunmathur.auto.ui.LauncherBottomBar
@@ -68,6 +66,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import com.vayunmathur.auto.protocol.gal.Service as GalServiceProto
 
 /**
  * Regression tests for confirmed bugs across :auto (network, platform,
@@ -75,7 +74,6 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class AutoBugAuditRegressionTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -99,11 +97,15 @@ class AutoBugAuditRegressionTest {
 
     @Test
     fun `UsbTPlusReceiver translates detach into detach instead of forceStart`() {
-        val accessory = UsbAccessory::class.java.getDeclaredConstructor().apply {
-            isAccessible = true
-        }.newInstance()
-        val attach = Intent(UsbTPlusReceiver.ACTION_USB_TPLUS_ATTACHED)
-            .putExtra(UsbManager.EXTRA_ACCESSORY, accessory)
+        val accessory =
+            UsbAccessory::class.java
+                .getDeclaredConstructor()
+                .apply {
+                    isAccessible = true
+                }.newInstance()
+        val attach =
+            Intent(UsbTPlusReceiver.ACTION_USB_TPLUS_ATTACHED)
+                .putExtra(UsbManager.EXTRA_ACCESSORY, accessory)
         UsbTPlusReceiver().onReceive(ctx, attach)
         assertTrue(TransportState.usbState.value != UsbSessionState.DETACHED)
 
@@ -113,8 +115,9 @@ class AutoBugAuditRegressionTest {
 
     @Test
     fun `DeepLinkResolverActivity translates WIRELESS_STARTUP to BT_START for CarStartupService`() {
-        val intent = Intent(ctx, DeepLinkResolverActivity::class.java)
-            .setAction(WirelessStartupReceiver.ACTION_WIRELESS_STARTUP)
+        val intent =
+            Intent(ctx, DeepLinkResolverActivity::class.java)
+                .setAction(WirelessStartupReceiver.ACTION_WIRELESS_STARTUP)
         val controller = Robolectric.buildActivity(DeepLinkResolverActivity::class.java, intent)
         controller.create()
         val started = Shadows.shadowOf(app).nextStartedService
@@ -140,19 +143,21 @@ class AutoBugAuditRegressionTest {
     @Test
     fun `CarDisplayInput drops empty pointers and suppresses orphan UP after card tap`() {
         val dispatched = mutableListOf<Int>()
-        val view = object : View(ctx) {
-            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-                dispatched += event.actionMasked
-                return true
+        val view =
+            object : View(ctx) {
+                override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                    dispatched += event.actionMasked
+                    return true
+                }
             }
-        }
         var cardTaps = 0
-        val input = CarDisplayInput(
-            mainHandler = Handler(Looper.getMainLooper()),
-            decorView = { view },
-            cardBounds = { CarDisplay.TapBounds(0, 0, 100, 100) },
-            onCardTap = { cardTaps++ },
-        )
+        val input =
+            CarDisplayInput(
+                mainHandler = Handler(Looper.getMainLooper()),
+                decorView = { view },
+                cardBounds = { CarDisplay.TapBounds(0, 0, 100, 100) },
+                onCardTap = { cardTaps++ },
+            )
 
         // Empty pointer list must be dropped without throwing IllegalArgumentException.
         assertFalse(input.injectTouch(MotionEvent.ACTION_POINTER_DOWN, emptyList(), 0))
@@ -171,24 +176,41 @@ class AutoBugAuditRegressionTest {
     @Test
     fun `VideoSinkChannel ignores malformed protobuf payloads instead of throwing`() {
         val ssl = SSLContext.getInstance("TLS").apply { init(null, null, null) }
-        val transport = object : GalTransport {
-            override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-            override fun write(bytes: ByteArray, offset: Int, length: Int) = Unit
-            override fun flush() = Unit
-            override fun close() = Unit
-        }
+        val transport =
+            object : GalTransport {
+                override fun read(
+                    buffer: ByteArray,
+                    offset: Int,
+                    length: Int,
+                ): Int = -1
+
+                override fun write(
+                    bytes: ByteArray,
+                    offset: Int,
+                    length: Int,
+                ) = Unit
+
+                override fun flush() = Unit
+
+                override fun close() = Unit
+            }
         val conn = GalConnection(transport, ssl, deviceModel = "Test").also { it.close() }
-        val svc = GalServiceProto.newBuilder()
-            .setId(GalService.VIDEO_SINK.id)
-            .setMediaSink(
-                MediaSinkService.newBuilder().addVideoConfigs(
-                    VideoConfiguration.newBuilder()
-                        .setCodecResolution(VideoResolution.VIDEO_800x480)
-                        .setFrameRate(30)
-                        .setDensity(160)
-                        .build(),
-                ).build(),
-            ).build()
+        val svc =
+            GalServiceProto
+                .newBuilder()
+                .setId(GalService.VIDEO_SINK.id)
+                .setMediaSink(
+                    MediaSinkService
+                        .newBuilder()
+                        .addVideoConfigs(
+                            VideoConfiguration
+                                .newBuilder()
+                                .setCodecResolution(VideoResolution.VIDEO_800x480)
+                                .setFrameRate(30)
+                                .setDensity(160)
+                                .build(),
+                        ).build(),
+                ).build()
         val channel = VideoSinkChannel(ctx, svc, conn)
         val garbage = byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x01)
         channel.onMessage(channel.channelId, GalMessage.Media.CONFIG, garbage)
@@ -203,15 +225,16 @@ class AutoBugAuditRegressionTest {
         val monitor = PhoneStatusMonitor(ctx)
         val err = AtomicReference<Throwable?>(null)
         val done = CountDownLatch(1)
-        val worker = Thread {
-            try {
-                monitor.start()
-            } catch (t: Throwable) {
-                err.set(t)
-            } finally {
-                done.countDown()
-            }
-        }.apply { start() }
+        val worker =
+            Thread {
+                try {
+                    monitor.start()
+                } catch (t: Throwable) {
+                    err.set(t)
+                } finally {
+                    done.countDown()
+                }
+            }.apply { start() }
         assertTrue(done.await(5, TimeUnit.SECONDS))
         worker.join(1_000)
         assertEquals(null, err.get())
@@ -229,18 +252,24 @@ class AutoBugAuditRegressionTest {
             NotificationChannel("messages", "messages", NotificationManager.IMPORTANCE_LOW),
         )
         val sender = Person.Builder().setName("Ada").build()
-        val style = NotificationCompat.MessagingStyle(sender)
-            .addMessage("Hello", 1_700_000_000_000L, sender)
-        val msgNotif = NotificationCompat.Builder(ctx, "messages")
-            .setSmallIcon(android.R.drawable.sym_def_app_icon)
-            .setStyle(style)
-            .setCategory(Notification.CATEGORY_MESSAGE)
-            .build()
-        val otherNotif = NotificationCompat.Builder(ctx, "messages")
-            .setSmallIcon(android.R.drawable.sym_def_app_icon)
-            .setContentTitle("Weather")
-            .setCategory(Notification.CATEGORY_STATUS)
-            .build()
+        val style =
+            NotificationCompat
+                .MessagingStyle(sender)
+                .addMessage("Hello", 1_700_000_000_000L, sender)
+        val msgNotif =
+            NotificationCompat
+                .Builder(ctx, "messages")
+                .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                .setStyle(style)
+                .setCategory(Notification.CATEGORY_MESSAGE)
+                .build()
+        val otherNotif =
+            NotificationCompat
+                .Builder(ctx, "messages")
+                .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                .setContentTitle("Weather")
+                .setCategory(Notification.CATEGORY_STATUS)
+                .build()
         nm.notify("msg", 101, msgNotif)
         nm.notify("other", 102, otherNotif)
         val msgSbn = nm.activeNotifications.first { it.id == 101 }
@@ -264,43 +293,59 @@ class AutoBugAuditRegressionTest {
     }
 
     @Test
-    fun `PinnedAppsPrefs toggle and moveBy are atomic and publish to CarLauncherState`() = runBlocking {
-        PinnedAppsPrefs.setPinned(ctx, emptyList())
-        assertTrue(PinnedAppsPrefs.toggle(ctx, "a/1"))
-        assertTrue(PinnedAppsPrefs.toggle(ctx, "b/2"))
-        assertEquals(listOf("a/1", "b/2"), CarLauncherState.pinnedOrder.value)
+    fun `PinnedAppsPrefs toggle and moveBy are atomic and publish to CarLauncherState`() =
+        runBlocking {
+            PinnedAppsPrefs.setPinned(ctx, emptyList())
+            assertTrue(PinnedAppsPrefs.toggle(ctx, "a/1"))
+            assertTrue(PinnedAppsPrefs.toggle(ctx, "b/2"))
+            assertEquals(listOf("a/1", "b/2"), CarLauncherState.pinnedOrder.value)
 
-        PinnedAppsPrefs.moveBy(ctx, "b/2", -1)
-        assertEquals(listOf("b/2", "a/1"), CarLauncherState.pinnedOrder.value)
+            PinnedAppsPrefs.moveBy(ctx, "b/2", -1)
+            assertEquals(listOf("b/2", "a/1"), CarLauncherState.pinnedOrder.value)
 
-        assertTrue(PinnedAppsPrefs.toggle(ctx, "b/2"))
-        assertEquals(listOf("a/1"), CarLauncherState.pinnedOrder.value)
-        PinnedAppsPrefs.setPinned(ctx, emptyList())
-    }
+            assertTrue(PinnedAppsPrefs.toggle(ctx, "b/2"))
+            assertEquals(listOf("a/1"), CarLauncherState.pinnedOrder.value)
+            PinnedAppsPrefs.setPinned(ctx, emptyList())
+        }
 
     @Test
     fun `CarTts stop deletes pending wav temp files`() {
         val tts = CarTts(ctx, systemSink = { null })
-        val tempFile = File(ctx.cacheDir, "maauto-tts-test-leak.wav").apply {
-            writeBytes(byteArrayOf(1, 2, 3, 4))
-        }
+        val tempFile =
+            File(ctx.cacheDir, "maauto-tts-test-leak.wav").apply {
+                writeBytes(byteArrayOf(1, 2, 3, 4))
+            }
         assertTrue(tempFile.exists())
         val pendingField = CarTts::class.java.getDeclaredField("pending").apply { isAccessible = true }
         val pendingClass = Class.forName("com.vayunmathur.auto.platform.CarTts\$PendingUtterance")
         val ctor = pendingClass.declaredConstructors.first().apply { isAccessible = true }
         val ssl = SSLContext.getInstance("TLS").apply { init(null, null, null) }
-        val transport = object : GalTransport {
-            override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-            override fun write(bytes: ByteArray, offset: Int, length: Int) = Unit
-            override fun flush() = Unit
-            override fun close() = Unit
-        }
+        val transport =
+            object : GalTransport {
+                override fun read(
+                    buffer: ByteArray,
+                    offset: Int,
+                    length: Int,
+                ): Int = -1
+
+                override fun write(
+                    bytes: ByteArray,
+                    offset: Int,
+                    length: Int,
+                ) = Unit
+
+                override fun flush() = Unit
+
+                override fun close() = Unit
+            }
         val conn = GalConnection(transport, ssl, deviceModel = "Test").also { it.close() }
-        val sink = com.vayunmathur.auto.platform.AudioSinkChannel(
-            role = com.vayunmathur.auto.protocol.AudioSinkRole.SYSTEM,
-            service = GalServiceProto.newBuilder().setId(4).build(),
-            connection = conn,
-        )
+        val sink =
+            com.vayunmathur.auto.platform.AudioSinkChannel(
+                role = com.vayunmathur.auto.protocol.AudioSinkRole.SYSTEM,
+                service = GalServiceProto.newBuilder().setId(4).build(),
+                connection = conn,
+            )
+
         @Suppress("UNCHECKED_CAST")
         val map = pendingField.get(tts) as MutableMap<String, Any>
         map[tempFile.name] = ctor.newInstance(sink, tempFile)
@@ -314,12 +359,24 @@ class AutoBugAuditRegressionTest {
     @Test
     fun `MicSourceChannel retains chunks with bounded memory`() {
         val ssl = SSLContext.getInstance("TLS").apply { init(null, null, null) }
-        val transport = object : GalTransport {
-            override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-            override fun write(bytes: ByteArray, offset: Int, length: Int) = Unit
-            override fun flush() = Unit
-            override fun close() = Unit
-        }
+        val transport =
+            object : GalTransport {
+                override fun read(
+                    buffer: ByteArray,
+                    offset: Int,
+                    length: Int,
+                ): Int = -1
+
+                override fun write(
+                    bytes: ByteArray,
+                    offset: Int,
+                    length: Int,
+                ) = Unit
+
+                override fun flush() = Unit
+
+                override fun close() = Unit
+            }
         val conn = GalConnection(transport, ssl, deviceModel = "Test").also { it.close() }
         val mic = MicSourceChannel(conn, retentionAllowed = { true })
         mic.onChannelOpen()
@@ -341,14 +398,15 @@ class AutoBugAuditRegressionTest {
     @Test
     fun `LauncherBottomBar keeps transient 6th selected app visible alongside 5 pinned apps`() {
         val icon = ColorDrawable(Color.BLUE)
-        val apps = (1..6).map { i ->
-            DiscoveredApp(
-                component = ComponentName("com.example.app$i", "com.example.app$i.Svc"),
-                label = "App$i",
-                icon = icon,
-                categories = emptySet(),
-            )
-        }
+        val apps =
+            (1..6).map { i ->
+                DiscoveredApp(
+                    component = ComponentName("com.example.app$i", "com.example.app$i.Svc"),
+                    label = "App$i",
+                    icon = icon,
+                    categories = emptySet(),
+                )
+            }
         rule.setContent {
             LauncherBottomBar(
                 pinned = apps,

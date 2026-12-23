@@ -27,6 +27,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 class CarDisplayDeepTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
+
     private fun idleMain() = Shadows.shadowOf(Looper.getMainLooper()).idle()
 
     @BeforeTest fun reset() {
@@ -44,8 +45,13 @@ class CarDisplayDeepTest {
 
     @Test fun `every late-wired transport and call callback is stored`() {
         val d = display()
-        var media = 0; var prev = 0; var next = 0
-        var answer = 0; var end = 0; var hold = 0; var mute = 0
+        var media = 0
+        var prev = 0
+        var next = 0
+        var answer = 0
+        var end = 0
+        var hold = 0
+        var mute = 0
         d.onMediaTap = { media++ }
         d.onPreviousTap = { prev++ }
         d.onNextTap = { next++ }
@@ -53,16 +59,30 @@ class CarDisplayDeepTest {
         d.onEndCall = { end++ }
         d.onHoldToggle = { hold++ }
         d.onMuteToggle = { mute++ }
-        d.onMediaTap?.invoke(); d.onPreviousTap?.invoke(); d.onNextTap?.invoke()
-        d.onAnswerCall?.invoke(); d.onEndCall?.invoke(); d.onHoldToggle?.invoke(); d.onMuteToggle?.invoke()
-        assertEquals(1, media); assertEquals(1, prev); assertEquals(1, next)
-        assertEquals(1, answer); assertEquals(1, end); assertEquals(1, hold); assertEquals(1, mute)
+        d.onMediaTap?.invoke()
+        d.onPreviousTap?.invoke()
+        d.onNextTap?.invoke()
+        d.onAnswerCall?.invoke()
+        d.onEndCall?.invoke()
+        d.onHoldToggle?.invoke()
+        d.onMuteToggle?.invoke()
+        assertEquals(1, media)
+        assertEquals(1, prev)
+        assertEquals(1, next)
+        assertEquals(1, answer)
+        assertEquals(1, end)
+        assertEquals(1, hold)
+        assertEquals(1, mute)
         var forwarded: Triple<Int, Float, Float>? = null
-        d.mapTouchForwarder = { a, x, y -> forwarded = Triple(a, x, y); true }
+        d.mapTouchForwarder = { a, x, y ->
+            forwarded = Triple(a, x, y)
+            true
+        }
         assertTrue(d.mapTouchForwarder!!.invoke(0, 3f, 4f))
         assertEquals(Triple(0, 3f, 4f), forwarded)
         idleMain()
-        d.release(); idleMain()
+        d.release()
+        idleMain()
     }
 
     @Test fun `cached feeds publish and hide without a presentation`() {
@@ -86,7 +106,8 @@ class CarDisplayDeepTest {
         CarLauncherState.mapSurfaceListener?.invoke(null, 640, 480)
         assertEquals(640, surfaceSeen)
         idleMain()
-        d.release(); idleMain()
+        d.release()
+        idleMain()
     }
 
     @Test fun `config change without a cached surface is a no-op and release is idempotent`() {
@@ -113,10 +134,13 @@ class CarDisplayDeepTest {
     }
 
     // -- CarDisplayInput -------------------------------------------------------
-    private class FakeView(context: android.content.Context) : View(context) {
+    private class FakeView(
+        context: android.content.Context,
+    ) : View(context) {
         val touches = mutableListOf<Int>()
         val genericMotions = mutableListOf<Triple<Int, Float, Float>>()
         val keys = mutableListOf<Pair<Int, Int>>()
+
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             touches += event.actionMasked
             return true

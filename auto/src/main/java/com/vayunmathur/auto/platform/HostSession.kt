@@ -1,6 +1,5 @@
 package com.vayunmathur.auto.platform
 import android.annotation.SuppressLint
-
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -10,7 +9,6 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.RemoteException
-import com.vayunmathur.library.log.Log
 import android.view.MotionEvent
 import android.view.Surface
 import androidx.car.app.CarAppService
@@ -29,6 +27,7 @@ import androidx.car.app.navigation.INavigationHost
 import androidx.car.app.serialization.Bundleable
 import com.vayunmathur.library.carhost.HostTemplate
 import com.vayunmathur.library.carhost.HostTemplateParsers
+import com.vayunmathur.library.log.Log
 import java.security.InvalidParameterException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -53,11 +52,12 @@ import kotlin.concurrent.thread
  * the caller (the `TextureView` callback is main, and the app's answer may
  * block); `clearSurface` stays synchronous so the service can release the
  * surface on return. Template callbacks post to main.
+ *
+ * This class IS the car host: it implements and calls the androidx.car.app
+ * AIDL surface (ICarApp/ISurfaceCallback/IOnDoneCallback) that the library
+ * restricts to itself, because hosting car apps is this module's purpose and
+ * there is no public host-side API. RestrictedApi is a false positive here.
  */
-// This class IS the car host: it implements and calls the androidx.car.app
-// AIDL surface (ICarApp/ISurfaceCallback/IOnDoneCallback) that the library
-// restricts to itself, because hosting car apps is this module's purpose and
-// there is no public host-side API. RestrictedApi is a false positive here.
 @SuppressLint("RestrictedApi")
 class HostSession(
     context: Context,
@@ -73,8 +73,11 @@ class HostSession(
     private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile private var carApp: ICarApp? = null
+
     @Volatile private var surfaceCallback: ISurfaceCallback? = null
+
     @Volatile private var bound = false
+
     @Volatile private var handshakeDone = false
 
     /** Whether the app declared API 9 voice-assistant capabilities. */
@@ -102,9 +105,10 @@ class HostSession(
      * Google Messages ship the service `enabled=false` and turn it on via
      * `setComponentEnabledSetting`, which `ServiceInfo.enabled` never reflects.
      */
-    fun hasService(): Boolean = runCatching {
-        appContext.packageManager.resolveService(Intent().setComponent(component), 0) != null
-    }.getOrDefault(false)
+    fun hasService(): Boolean =
+        runCatching {
+            appContext.packageManager.resolveService(Intent().setComponent(component), 0) != null
+        }.getOrDefault(false)
 
     /** Binds the service; no-op when already bound or when the service is missing. */
     fun bind() {
@@ -114,51 +118,57 @@ class HostSession(
             postError("$label has turned off its car support.")
             return
         }
-        val intent = Intent(CarAppService.SERVICE_INTERFACE).apply {
-            this.component = this@HostSession.component
-            addCategory(category)
-            SessionInfoIntentEncoder.encode(SessionInfo(SessionInfo.DISPLAY_TYPE_MAIN, SESSION_ID), this)
-        }
-        val conn = object : ServiceConnection {
-            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-                Log.status(TAG, "$component connected; starting handshake")
-                if (binder == null) {
-                    Log.status(TAG, "$component connected with null binder")
-                    postError("$label didn't respond.")
-                    return
+        val intent =
+            Intent(CarAppService.SERVICE_INTERFACE).apply {
+                this.component = this@HostSession.component
+                addCategory(category)
+                SessionInfoIntentEncoder.encode(SessionInfo(SessionInfo.DISPLAY_TYPE_MAIN, SESSION_ID), this)
+            }
+        val conn =
+            object : ServiceConnection {
+                override fun onServiceConnected(
+                    name: ComponentName?,
+                    binder: IBinder?,
+                ) {
+                    Log.status(TAG, "$component connected; starting handshake")
+                    if (binder == null) {
+                        Log.status(TAG, "$component connected with null binder")
+                        postError("$label didn't respond.")
+                        return
+                    }
+                    thread(name = "ma-auto-carhost", isDaemon = true) {
+                        runHandshake(ICarApp.Stub.asInterface(binder))
+                    }
                 }
-                thread(name = "ma-auto-carhost", isDaemon = true) {
-                    runHandshake(ICarApp.Stub.asInterface(binder))
+
+                override fun onServiceDisconnected(name: ComponentName?) {
+                    Log.status(TAG, "$component disconnected")
+                    carApp = null
+                    bound = false
+                    handshakeDone = false
+                    mainHandler.post { onTemplate(HostTemplate.Pane(title = null)) }
+                }
+
+                override fun onBindingDied(name: ComponentName?) {
+                    Log.status(TAG, "$component binding died")
+                    carApp = null
+                    bound = false
+                    handshakeDone = false
+                    postError("$label stopped unexpectedly.")
+                }
+
+                override fun onNullBinding(name: ComponentName?) {
+                    Log.status(TAG, "$component returned null binding")
+                    bound = false
+                    mainHandler.post { onTemplate(HostTemplate.Pane(title = null)) }
                 }
             }
-
-            override fun onServiceDisconnected(name: ComponentName?) {
-                Log.status(TAG, "$component disconnected")
-                carApp = null
-                bound = false
-                handshakeDone = false
-                mainHandler.post { onTemplate(HostTemplate.Pane(title = null)) }
-            }
-
-            override fun onBindingDied(name: ComponentName?) {
-                Log.status(TAG, "$component binding died")
-                carApp = null
-                bound = false
-                handshakeDone = false
-                postError("$label stopped unexpectedly.")
-            }
-
-            override fun onNullBinding(name: ComponentName?) {
-                Log.status(TAG, "$component returned null binding")
-                bound = false
-                mainHandler.post { onTemplate(HostTemplate.Pane(title = null)) }
-            }
-        }
         connection = conn
         Log.status(TAG, "binding car service $component")
-        val ok = runCatching {
-            appContext.bindService(intent, conn, Context.BIND_AUTO_CREATE)
-        }.getOrDefault(false)
+        val ok =
+            runCatching {
+                appContext.bindService(intent, conn, Context.BIND_AUTO_CREATE)
+            }.getOrDefault(false)
         bound = ok
         Log.status(TAG, "bindService returned $ok")
         if (!ok) {
@@ -176,7 +186,11 @@ class HostSession(
      * Hands a surface to the app.
      * Safe from any thread; the binder answer hops off the caller.
      */
-    fun setSurface(surface: Surface, widthPx: Int, heightPx: Int) {
+    fun setSurface(
+        surface: Surface,
+        widthPx: Int,
+        heightPx: Int,
+    ) {
         synchronized(surfaceLock) {
             localSurface = surface
             localWidth = widthPx
@@ -218,10 +232,11 @@ class HostSession(
         if (!handshakeDone) return
         thread(name = "ma-auto-carhost-night", isDaemon = true) {
             runCatching {
-                val config = Configuration(appContext.resources.configuration).apply {
-                    uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
-                        if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
-                }
+                val config =
+                    Configuration(appContext.resources.configuration).apply {
+                        uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                            if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+                    }
                 app.onConfigurationChanged(config, doneCallback())
             }.onFailure { Log.status(TAG, "onConfigurationChanged failed", it) }
         }
@@ -231,7 +246,11 @@ class HostSession(
      * Forwards one touch frame on the map surface to the app.
      * Main thread only (called from the nav renderer's touch listener).
      */
-    fun injectMapTouch(action: Int, xPx: Float, yPx: Float): Boolean {
+    fun injectMapTouch(
+        action: Int,
+        xPx: Float,
+        yPx: Float,
+    ): Boolean {
         val cb = surfaceCallback ?: return false
         return runCatching {
             when (action) {
@@ -267,7 +286,9 @@ class HostSession(
     }
 
     @Volatile private var lastTouchX = 0f
+
     @Volatile private var lastTouchY = 0f
+
     @Volatile private var touchMoved = false
 
     /** Tears the session down; the service still owns the `Surface`. */
@@ -297,10 +318,11 @@ class HostSession(
     private fun runHandshake(app: ICarApp) {
         carApp = app
         Log.status(TAG, "starting car-app handshake for $component")
-        val handshake = bundleOf(HandshakeInfo(appContext.packageName, HOST_API_LEVEL)) ?: run {
-            postError("$label couldn't start.")
-            return
-        }
+        val handshake =
+            bundleOf(HandshakeInfo(appContext.packageName, HOST_API_LEVEL)) ?: run {
+                postError("$label couldn't start.")
+                return
+            }
         when (roundTrip("onHandshakeCompleted") { cb -> app.onHandshakeCompleted(handshake, cb) }) {
             CallResult.OK -> Unit
             // An explicit handshake rejection is the app's HostValidator: it only
@@ -337,31 +359,36 @@ class HostSession(
     }
 
     /** Serializes one host object; null when the Bundler refuses it. */
-    private fun bundleOf(value: Any): Bundleable? = runCatching {
-        Bundleable.create(value)
-    }.getOrNull()
+    private fun bundleOf(value: Any): Bundleable? =
+        runCatching {
+            Bundleable.create(value)
+        }.getOrNull()
 
     private enum class CallResult { OK, REJECTED, FAILED }
 
     /** One blocking binder call with a 5s cap: REJECTED is the app saying no, FAILED is no answer. */
-    private fun roundTrip(name: String, call: (IOnDoneCallback) -> Unit): CallResult {
+    private fun roundTrip(
+        name: String,
+        call: (IOnDoneCallback) -> Unit,
+    ): CallResult {
         Log.status(TAG, "$name: calling for $component")
         val latch = CountDownLatch(1)
         val failure = AtomicReference<Throwable?>(null)
-        val cb = object : IOnDoneCallback.Stub() {
-            override fun onSuccess(response: Bundleable?) {
-                Log.status(TAG, "$name: success")
-                latch.countDown()
-            }
+        val cb =
+            object : IOnDoneCallback.Stub() {
+                override fun onSuccess(response: Bundleable?) {
+                    Log.status(TAG, "$name: success")
+                    latch.countDown()
+                }
 
-            override fun onFailure(response: Bundleable?) {
-                Log.status(TAG, "$name: failure $response")
-                failure.set(RuntimeException("$name failed: $response"))
-                latch.countDown()
-            }
+                override fun onFailure(response: Bundleable?) {
+                    Log.status(TAG, "$name: failure $response")
+                    failure.set(RuntimeException("$name failed: $response"))
+                    latch.countDown()
+                }
 
-            override fun getInterfaceVersion(): Int = IOnDoneCallback.VERSION
-        }
+                override fun getInterfaceVersion(): Int = IOnDoneCallback.VERSION
+            }
         runCatching { call(cb) }.onFailure {
             Log.status(TAG, "$name binder call threw", it)
             return CallResult.FAILED
@@ -381,19 +408,20 @@ class HostSession(
         val app = carApp ?: return
         val managerRef = AtomicReference<androidx.car.app.IAppManager?>(null)
         val latch = CountDownLatch(1)
-        val managerCb = object : IOnDoneCallback.Stub() {
-            override fun onSuccess(response: Bundleable?) {
-                managerRef.set(runCatching { response?.get() as? androidx.car.app.IAppManager }.getOrNull())
-                latch.countDown()
-            }
+        val managerCb =
+            object : IOnDoneCallback.Stub() {
+                override fun onSuccess(response: Bundleable?) {
+                    managerRef.set(runCatching { response?.get() as? androidx.car.app.IAppManager }.getOrNull())
+                    latch.countDown()
+                }
 
-            override fun onFailure(response: Bundleable?) {
-                Log.status(TAG, "fetchTemplate: getManager failure $response")
-                latch.countDown()
-            }
+                override fun onFailure(response: Bundleable?) {
+                    Log.status(TAG, "fetchTemplate: getManager failure $response")
+                    latch.countDown()
+                }
 
-            override fun getInterfaceVersion(): Int = IOnDoneCallback.VERSION
-        }
+                override fun getInterfaceVersion(): Int = IOnDoneCallback.VERSION
+            }
         runCatching { app.getManager(CarContext.APP_SERVICE, managerCb) }
             .onFailure {
                 Log.status(TAG, "getManager threw", it)
@@ -401,26 +429,28 @@ class HostSession(
                 return
             }
         runCatching { latch.await(CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
-        val manager = managerRef.get() ?: run {
-            Log.status(TAG, "getManager returned no manager")
-            postError("$label didn't respond.")
-            return
-        }
+        val manager =
+            managerRef.get() ?: run {
+                Log.status(TAG, "getManager returned no manager")
+                postError("$label didn't respond.")
+                return
+            }
         val templateRef = AtomicReference<Any?>(null)
         val templateLatch = CountDownLatch(1)
-        val templateCb = object : IOnDoneCallback.Stub() {
-            override fun onSuccess(response: Bundleable?) {
-                templateRef.set(runCatching { response?.get() }.getOrNull())
-                templateLatch.countDown()
-            }
+        val templateCb =
+            object : IOnDoneCallback.Stub() {
+                override fun onSuccess(response: Bundleable?) {
+                    templateRef.set(runCatching { response?.get() }.getOrNull())
+                    templateLatch.countDown()
+                }
 
-            override fun onFailure(response: Bundleable?) {
-                Log.status(TAG, "fetchTemplate: getTemplate failure $response")
-                templateLatch.countDown()
-            }
+                override fun onFailure(response: Bundleable?) {
+                    Log.status(TAG, "fetchTemplate: getTemplate failure $response")
+                    templateLatch.countDown()
+                }
 
-            override fun getInterfaceVersion(): Int = IOnDoneCallback.VERSION
-        }
+                override fun getInterfaceVersion(): Int = IOnDoneCallback.VERSION
+            }
         runCatching { manager.getTemplate(templateCb) }
             .onFailure {
                 Log.status(TAG, "getTemplate threw", it)
@@ -428,11 +458,12 @@ class HostSession(
                 return
             }
         runCatching { templateLatch.await(CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
-        val wrapper = templateRef.get() as? androidx.car.app.model.TemplateWrapper ?: run {
-            Log.status(TAG, "getTemplate returned no template for $component")
-            postError("$label didn't respond.")
-            return
-        }
+        val wrapper =
+            templateRef.get() as? androidx.car.app.model.TemplateWrapper ?: run {
+                Log.status(TAG, "getTemplate returned no template for $component")
+                postError("$label didn't respond.")
+                return
+            }
         val parsed = HostTemplateParsers.parse(wrapper)
         taskStack.record(parsed)
         if (!taskStack.isAllowed(parsed)) {
@@ -462,130 +493,134 @@ class HostSession(
         }.onFailure { Log.status(TAG, "onSurfaceAvailable failed", it) }
     }
 
-    private fun doneCallback(): IOnDoneCallback = object : IOnDoneCallback.Stub() {
-        override fun onSuccess(response: Bundleable?) = Unit
-        override fun onFailure(response: Bundleable?) {
-            Log.status(TAG, "host call rejected: $response")
-        }
+    private fun doneCallback(): IOnDoneCallback =
+        object : IOnDoneCallback.Stub() {
+            override fun onSuccess(response: Bundleable?) = Unit
 
-        override fun getInterfaceVersion(): Int = IOnDoneCallback.VERSION
-    }
+            override fun onFailure(response: Bundleable?) {
+                Log.status(TAG, "host call rejected: $response")
+            }
+
+            override fun getInterfaceVersion(): Int = IOnDoneCallback.VERSION
+        }
 
     // ----------------------------------------------------------------
     // Host binders (these ARE the host the app talks to)
     // ----------------------------------------------------------------
 
-    private val carHostBinder = object : ICarHost.Stub() {
-        override fun startCarApp(intent: Intent?) {
-            val validated =
-                com.vayunmathur.auto.intents.AutoEntryIntents.sanitizeCarHostLaunch(
-                    intent = intent,
-                    hostPackageName = appContext.packageName,
-                ) ?: run {
-                    if (intent != null) {
-                        Log.status(TAG, "rejected unsafe startCarApp intent from $component")
+    private val carHostBinder =
+        object : ICarHost.Stub() {
+            override fun startCarApp(intent: Intent?) {
+                val validated =
+                    com.vayunmathur.auto.intents.AutoEntryIntents.sanitizeCarHostLaunch(
+                        intent = intent,
+                        hostPackageName = appContext.packageName,
+                    ) ?: run {
+                        if (intent != null) {
+                            Log.status(TAG, "rejected unsafe startCarApp intent from $component")
+                        }
+                        return
                     }
-                    return
+                try {
+                    appContext.startActivity(validated)
+                } catch (e: android.content.ActivityNotFoundException) {
+                    Log.status(TAG, "startCarApp target not found for $component", e)
+                } catch (e: SecurityException) {
+                    Log.status(TAG, "startCarApp denied for $component", e)
                 }
-            try {
-                appContext.startActivity(validated)
-            } catch (e: android.content.ActivityNotFoundException) {
-                Log.status(TAG, "startCarApp target not found for $component", e)
-            } catch (e: SecurityException) {
-                Log.status(TAG, "startCarApp denied for $component", e)
             }
+
+            override fun getHost(hostType: String?): IBinder =
+                when (hostType) {
+                    CarContext.APP_SERVICE -> appHostBinder.asBinder()
+                    CarContext.NAVIGATION_SERVICE -> navHostBinder.asBinder()
+                    CarContext.CONSTRAINT_SERVICE -> constraintHostBinder.asBinder()
+                    CarContext.MEDIA_PLAYBACK_SERVICE -> mediaHostBinder.asBinder()
+                    CarContext.SUGGESTION_SERVICE -> suggestionHostBinder.asBinder()
+                    else -> throw InvalidParameterException("Invalid host type: $hostType")
+                }
+
+            override fun finish() = Unit
+
+            override fun getInterfaceVersion(): Int = ICarHost.VERSION
         }
 
-        override fun getHost(hostType: String?): IBinder {
-            return when (hostType) {
-                CarContext.APP_SERVICE -> appHostBinder.asBinder()
-                CarContext.NAVIGATION_SERVICE -> navHostBinder.asBinder()
-                CarContext.CONSTRAINT_SERVICE -> constraintHostBinder.asBinder()
-                CarContext.MEDIA_PLAYBACK_SERVICE -> mediaHostBinder.asBinder()
-                CarContext.SUGGESTION_SERVICE -> suggestionHostBinder.asBinder()
-                else -> throw InvalidParameterException("Invalid host type: $hostType")
+    private val appHostBinder =
+        object : IAppHost.Stub() {
+            override fun invalidate() {
+                thread(name = "ma-auto-carhost-invalidate", isDaemon = true) { fetchTemplate() }
             }
+
+            override fun showToast(
+                text: CharSequence?,
+                duration: Int,
+            ) {
+                Log.status(TAG, "car toast: $text")
+            }
+
+            override fun setSurfaceCallback(callback: ISurfaceCallback?) {
+                surfaceCallback = callback
+                thread(name = "ma-auto-carhost-surface", isDaemon = true) { pushSurface() }
+            }
+
+            override fun sendLocation(location: android.location.Location?) = Unit
+
+            override fun showAlert(alert: Bundleable?) {
+                Log.status(TAG, "car alert shown (not rendered)")
+            }
+
+            override fun dismissAlert(alertId: Int) = Unit
+
+            override fun openMicrophone(request: Bundleable?): Bundleable =
+                throw RemoteException("openMicrophone not supported")
+
+            override fun getInterfaceVersion(): Int = IAppHost.VERSION
         }
 
-        override fun finish() = Unit
+    private val navHostBinder =
+        object : INavigationHost.Stub() {
+            override fun navigationStarted() {
+                Log.status(TAG, "$component navigation started")
+                taskStack.reset() // NavigationTemplate resets the task quota
+            }
 
-        override fun getInterfaceVersion(): Int = ICarHost.VERSION
-    }
+            override fun navigationEnded() {
+                Log.status(TAG, "$component navigation ended")
+                mainHandler.post { onTemplate(HostTemplate.Pane(title = null)) }
+            }
 
-    private val appHostBinder = object : IAppHost.Stub() {
-        override fun invalidate() {
-            thread(name = "ma-auto-carhost-invalidate", isDaemon = true) { fetchTemplate() }
+            override fun updateTrip(trip: Bundleable?) = Unit
+
+            override fun setVoiceAssistantCapabilities(capabilities: Bundleable?) {
+                // API 9: nav apps declare voice actions/disruptions/consent.
+                // This host has no voice pipeline of its own — GAL carries mic
+                // audio on ch6 (MicSourceChannel) and the phone resolves intents.
+                // Record receipt so a future voice route can consume it.
+                Log.status(TAG, "$component voice-assistant capabilities received")
+                voiceCapabilities.set(capabilities != null)
+            }
+
+            override fun getInterfaceVersion(): Int = androidx.car.app.navigation.INavigationHost.VERSION
         }
 
-        override fun showToast(text: CharSequence?, duration: Int) {
-            Log.status(TAG, "car toast: $text")
+    private val constraintHostBinder =
+        object : IConstraintHost.Stub() {
+            override fun getContentLimit(contentLimitType: Int): Int = CONTENT_LIMIT_DEFAULT
+
+            override fun isAppDrivenRefreshEnabled(): Boolean = false
+
+            override fun getInterfaceVersion(): Int = IConstraintHost.VERSION
         }
 
-        override fun setSurfaceCallback(callback: ISurfaceCallback?) {
-            surfaceCallback = callback
-            thread(name = "ma-auto-carhost-surface", isDaemon = true) { pushSurface() }
-        }
-
-        override fun sendLocation(location: android.location.Location?) = Unit
-
-        override fun showAlert(alert: Bundleable?) {
-            Log.status(TAG, "car alert shown (not rendered)")
-        }
-
-        override fun dismissAlert(alertId: Int) = Unit
-
-        override fun openMicrophone(request: Bundleable?): Bundleable {
-            throw RemoteException("openMicrophone not supported")
-        }
-
-        override fun getInterfaceVersion(): Int = IAppHost.VERSION
-    }
-
-    private val navHostBinder = object : INavigationHost.Stub() {
-        override fun navigationStarted() {
-            Log.status(TAG, "$component navigation started")
-            taskStack.reset() // NavigationTemplate resets the task quota
-        }
-
-        override fun navigationEnded() {
-            Log.status(TAG, "$component navigation ended")
-            mainHandler.post { onTemplate(HostTemplate.Pane(title = null)) }
-        }
-
-        override fun updateTrip(trip: Bundleable?) = Unit
-
-        override fun setVoiceAssistantCapabilities(capabilities: Bundleable?) {
-            // API 9: nav apps declare voice actions/disruptions/consent.
-            // This host has no voice pipeline of its own — GAL carries mic
-            // audio on ch6 (MicSourceChannel) and the phone resolves intents.
-            // Record receipt so a future voice route can consume it.
-            Log.status(TAG, "$component voice-assistant capabilities received")
-            voiceCapabilities.set(capabilities != null)
-        }
-
-        override fun getInterfaceVersion(): Int =
-            androidx.car.app.navigation.INavigationHost.VERSION
-    }
-
-    private val constraintHostBinder = object : IConstraintHost.Stub() {
-        override fun getContentLimit(contentLimitType: Int): Int = CONTENT_LIMIT_DEFAULT
-
-        override fun isAppDrivenRefreshEnabled(): Boolean = false
-
-        override fun getInterfaceVersion(): Int = IConstraintHost.VERSION
-    }
-
-    /**
-     * API 3: vehicle hardware is NOT dispatched through car-app IPC on this
-     * host — and deliberately so (GAL-vs-car-app decision, recorded):
-     * `SensorChannel` already streams GPS/sensors over the GAL sensor proto,
-     * and car climate has no GAL counterpart at all. Apps calling
-     * `CarHardwareManager` against this host get `UNIMPLEMENTED`/`UNAVAILABLE`
-     * `CarValue`s (the library default when no hardware host answers), and
-     * should read location through the platform `LocationManager` path they
-     * already use. A `CarHardwareManager`→GAL bridge is a follow-up, not part
-     * of this template rollout.
-     */
+    // API 3: vehicle hardware is NOT dispatched through car-app IPC on this
+    // host — and deliberately so (GAL-vs-car-app decision, recorded):
+    // `SensorChannel` already streams GPS/sensors over the GAL sensor proto,
+    // and car climate has no GAL counterpart at all. Apps calling
+    // `CarHardwareManager` against this host get `UNIMPLEMENTED`/`UNAVAILABLE`
+    // `CarValue`s (the library default when no hardware host answers), and
+    // should read location through the platform `LocationManager` path they
+    // already use. A `CarHardwareManager`→GAL bridge is a follow-up, not part
+    // of this template rollout.
 
     /**
      * API 8: receives the app's `MediaSessionCompat.Token` bundle.
@@ -596,29 +631,29 @@ class HostSession(
      * token. No new GAL proto — media browse/playback stays on the car-app
      * channel, GAL ch5/ch6 carry the audio bytes as before.
      */
-    private val mediaHostBinder = object : androidx.car.app.media.IMediaPlaybackHost.Stub() {
-        override fun registerMediaSessionToken(token: Bundleable?) {
-            Log.status(TAG, "$component media playback token registered")
-            mediaToken.set(token != null)
-        }
+    private val mediaHostBinder =
+        object : androidx.car.app.media.IMediaPlaybackHost.Stub() {
+            override fun registerMediaSessionToken(token: Bundleable?) {
+                Log.status(TAG, "$component media playback token registered")
+                mediaToken.set(token != null)
+            }
 
-        override fun getInterfaceVersion(): Int =
-            androidx.car.app.media.IMediaPlaybackHost.VERSION
-    }
+            override fun getInterfaceVersion(): Int = androidx.car.app.media.IMediaPlaybackHost.VERSION
+        }
 
     /**
      * API 5: receives nav suggestion bundles. Same bridge policy as media:
      * logged, not re-transported — GAL `navigation.proto` stays a stub and
      * `NavStatusChannel` keeps carrying guidance bytes.
      */
-    private val suggestionHostBinder = object : androidx.car.app.suggestion.ISuggestionHost.Stub() {
-        override fun updateSuggestions(suggestions: Bundleable?) {
-            Log.status(TAG, "$component suggestions updated")
-        }
+    private val suggestionHostBinder =
+        object : androidx.car.app.suggestion.ISuggestionHost.Stub() {
+            override fun updateSuggestions(suggestions: Bundleable?) {
+                Log.status(TAG, "$component suggestions updated")
+            }
 
-        override fun getInterfaceVersion(): Int =
-            androidx.car.app.suggestion.ISuggestionHost.VERSION
-    }
+            override fun getInterfaceVersion(): Int = androidx.car.app.suggestion.ISuggestionHost.VERSION
+        }
 
     private companion object {
         const val TAG = "MaAuto.HostSession"

@@ -4,7 +4,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.auto.R as AutoR
 import com.vayunmathur.auto.platform.MessagingPrefs
 import com.vayunmathur.auto.platform.MusicCapturePrefs
 import org.junit.Rule
@@ -13,6 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import com.vayunmathur.auto.R as AutoR
 
 /**
  * Auto module: [MessagingConsentCard], [MusicCaptureCard] and
@@ -23,7 +23,6 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class ConsentCardsTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -37,9 +36,11 @@ class ConsentCardsTest {
         rule.onNodeWithText(appContext.getString(AutoR.string.messaging_headline)).assertExists()
         rule.onNodeWithText(appContext.getString(AutoR.string.messaging_consent)).assertExists()
         // Fail-closed: no listener binding under Robolectric.
-        rule.onNodeWithText(appContext.getString(AutoR.string.messaging_listener_missing))
+        rule
+            .onNodeWithText(appContext.getString(AutoR.string.messaging_listener_missing))
             .assertExists()
-        rule.onNodeWithText(appContext.getString(AutoR.string.messaging_open_settings))
+        rule
+            .onNodeWithText(appContext.getString(AutoR.string.messaging_open_settings))
             .assertExists()
     }
 
@@ -58,7 +59,8 @@ class ConsentCardsTest {
         MessagingPrefs.setMirroringConsented(appContext, true)
         try {
             rule.setContent { MessagingConsentCard() }
-            rule.onNodeWithText(appContext.getString(AutoR.string.messaging_consent_on))
+            rule
+                .onNodeWithText(appContext.getString(AutoR.string.messaging_consent_on))
                 .assertExists()
         } finally {
             MessagingPrefs.setMirroringConsented(appContext, false)
@@ -73,7 +75,8 @@ class ConsentCardsTest {
         rule.onNodeWithText(appContext.getString(AutoR.string.music_capture_headline)).assertExists()
         rule.onNodeWithText(appContext.getString(AutoR.string.music_capture_consent)).assertExists()
         // Fail-closed: no projection grant stored.
-        rule.onNodeWithText(appContext.getString(AutoR.string.music_capture_projection_missing))
+        rule
+            .onNodeWithText(appContext.getString(AutoR.string.music_capture_projection_missing))
             .assertExists()
     }
 
@@ -94,7 +97,8 @@ class ConsentCardsTest {
         rule.onNodeWithText(appContext.getString(AutoR.string.mic_headline)).assertExists()
         rule.onNodeWithText(appContext.getString(AutoR.string.mic_permission)).assertExists()
         // Robolectric grants nothing: the missing copy shows.
-        rule.onNodeWithText(appContext.getString(AutoR.string.mic_permission_missing))
+        rule
+            .onNodeWithText(appContext.getString(AutoR.string.mic_permission_missing))
             .assertExists()
     }
 }

@@ -17,7 +17,6 @@ import com.vayunmathur.library.log.Log
  * accident.
  */
 class AppDecorService : Service() {
-
     override fun onBind(intent: Intent?): IBinder? {
         // Explicit no-op-with-comment: the HU decor bind is safely rejected
         // (null) because MA draws CarDisplay drawer/launcher itself rather

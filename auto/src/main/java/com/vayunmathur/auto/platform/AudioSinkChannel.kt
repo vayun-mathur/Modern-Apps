@@ -3,7 +3,6 @@ package com.vayunmathur.auto.platform
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.protocol.AudioCodec
 import com.vayunmathur.auto.protocol.AudioGain
 import com.vayunmathur.auto.protocol.AudioSinkRole
@@ -14,6 +13,7 @@ import com.vayunmathur.auto.protocol.InboundAudio
 import com.vayunmathur.auto.protocol.SelectedConfig
 import com.vayunmathur.auto.protocol.gal.AudioFocusRequestType
 import com.vayunmathur.auto.protocol.gal.Service
+import com.vayunmathur.library.log.Log
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicInteger
@@ -72,6 +72,7 @@ class AudioSinkChannel(
     private val ackSeq = AtomicInteger(-1)
 
     private var thread: HandlerThread? = null
+
     @Volatile
     private var handler: Handler? = null
 
@@ -107,7 +108,11 @@ class AudioSinkChannel(
     }
 
     /** One message for this channel; anything else is ignored, never misparsed. */
-    fun onMessage(channelId: Int, type: Int, payload: ByteArray) {
+    fun onMessage(
+        channelId: Int,
+        type: Int,
+        payload: ByteArray,
+    ) {
         if (channelId != this.channelId) {
             Log.status(TAG, "ignoring 0x${type.toString(HEX_RADIX)} for channel $channelId")
             return
@@ -128,7 +133,10 @@ class AudioSinkChannel(
      * thread, which resamples, gains and frames it. [sampleRateHz] is the
      * buffer's native rate; 16-bit mono little-endian.
      */
-    fun feedPcm(pcm: ByteArray, sampleRateHz: Int) {
+    fun feedPcm(
+        pcm: ByteArray,
+        sampleRateHz: Int,
+    ) {
         if (pcm.isEmpty() || pcm.size > MAX_FEED_BYTES) {
             Log.status(TAG, "$role dropping out-of-bounds PCM buffer (${pcm.size}B)")
             return
@@ -187,17 +195,19 @@ class AudioSinkChannel(
     }
 
     private fun onConfig(inbound: InboundAudio.Config) {
-        val pick = selected ?: AudioCodec.selectConfig(service) ?: run {
-            state = AudioSinkState.UNSUPPORTED
-            publish()
-            return
-        }
-        val confirmed = AudioCodec.confirmConfig(inbound.response, pick, service) ?: run {
-            state = AudioSinkState.UNSUPPORTED
-            Log.status(TAG, "$role head unit confirmed nothing usable; parked")
-            publish()
-            return
-        }
+        val pick =
+            selected ?: AudioCodec.selectConfig(service) ?: run {
+                state = AudioSinkState.UNSUPPORTED
+                publish()
+                return
+            }
+        val confirmed =
+            AudioCodec.confirmConfig(inbound.response, pick, service) ?: run {
+                state = AudioSinkState.UNSUPPORTED
+                Log.status(TAG, "$role head unit confirmed nothing usable; parked")
+                publish()
+                return
+            }
         selected = confirmed
         sessionId = nextSessionId()
         val (type, payload) = AudioCodec.encodeStart(sessionId, confirmed.index)
@@ -209,11 +219,15 @@ class AudioSinkChannel(
         publish()
     }
 
-    private fun writeFramed(pcm: ByteArray, sampleRateHz: Int) {
-        val config = selected ?: run {
-            Log.dev(TAG, "$role dropping ${pcm.size}B with no confirmed config")
-            return
-        }
+    private fun writeFramed(
+        pcm: ByteArray,
+        sampleRateHz: Int,
+    ) {
+        val config =
+            selected ?: run {
+                Log.dev(TAG, "$role dropping ${pcm.size}B with no confirmed config")
+                return
+            }
         if (state != AudioSinkState.STARTED) {
             Log.dev(TAG, "$role dropping ${pcm.size}B while $state")
             return
@@ -229,32 +243,36 @@ class AudioSinkChannel(
             return
         }
         val resampled = AudioCodec.resampleLinearMono16(pcm, sampleRateHz, config.config.samplingRate)
-        val scaled = if (gain == AudioGain.DUCKED) {
-            AudioCodec.scalePcm16(resampled, AudioCodec.DUCK_NUMERATOR, AudioCodec.DUCK_DENOMINATOR)
-        } else {
-            resampled
-        }
-        val wirePcm = if (config.config.numberOfChannels == STEREO_CHANNELS) {
-            AudioCodec.monoToStereo16(scaled)
-        } else {
-            scaled
-        }
-        val frameBytes = if (config.config.numberOfChannels == STEREO_CHANNELS) {
-            FRAME_BYTES * STEREO_CHANNELS
-        } else {
-            FRAME_BYTES
-        }
+        val scaled =
+            if (gain == AudioGain.DUCKED) {
+                AudioCodec.scalePcm16(resampled, AudioCodec.DUCK_NUMERATOR, AudioCodec.DUCK_DENOMINATOR)
+            } else {
+                resampled
+            }
+        val wirePcm =
+            if (config.config.numberOfChannels == STEREO_CHANNELS) {
+                AudioCodec.monoToStereo16(scaled)
+            } else {
+                scaled
+            }
+        val frameBytes =
+            if (config.config.numberOfChannels == STEREO_CHANNELS) {
+                FRAME_BYTES * STEREO_CHANNELS
+            } else {
+                FRAME_BYTES
+            }
         var offset = 0
         while (offset < wirePcm.size) {
             val end = minOf(offset + frameBytes, wirePcm.size)
             val frame = timestampedFrame(wirePcm.copyOfRange(offset, end))
-            val sent = runCatching {
-                connection.send(channelId, GalMessage.Media.DATA_WITH_TIMESTAMP, frame)
-                true
-            }.getOrElse {
-                Log.status(TAG, "$role audio frame send failed; dropping rest of buffer", it)
-                false
-            }
+            val sent =
+                runCatching {
+                    connection.send(channelId, GalMessage.Media.DATA_WITH_TIMESTAMP, frame)
+                    true
+                }.getOrElse {
+                    Log.status(TAG, "$role audio frame send failed; dropping rest of buffer", it)
+                    false
+                }
             if (!sent) break
             onEvent(AudioEvent.FramesSent(role.name, frame.size.toLong()))
             offset = end
@@ -263,7 +281,8 @@ class AudioSinkChannel(
     }
 
     private fun timestampedFrame(audio: ByteArray): ByteArray =
-        ByteBuffer.allocate(AudioCodec.TIMESTAMP_BYTES + audio.size)
+        ByteBuffer
+            .allocate(AudioCodec.TIMESTAMP_BYTES + audio.size)
             .order(ByteOrder.BIG_ENDIAN)
             .putLong(SystemClock.elapsedRealtimeNanos() / NANOS_PER_MICRO)
             .put(audio)
@@ -284,10 +303,11 @@ class AudioSinkChannel(
     private fun startAudioThread() {
         if (thread != null) return
         val name = "ma-auto-audio-${role.name.lowercase()}"
-        thread = HandlerThread(name).also {
-            it.start()
-            handler = Handler(it.looper)
-        }
+        thread =
+            HandlerThread(name).also {
+                it.start()
+                handler = Handler(it.looper)
+            }
     }
 
     private fun publish() {
@@ -310,6 +330,7 @@ class AudioSinkChannel(
         const val MAX_FEED_BYTES = 4 * 1024 * 1024
 
         private val sessions = AtomicInteger(0)
+
         private fun nextSessionId(): Int = sessions.getAndIncrement()
     }
 }

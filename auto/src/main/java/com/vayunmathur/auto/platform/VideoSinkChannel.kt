@@ -5,7 +5,6 @@ import android.media.MediaCodec
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import com.vayunmathur.library.log.Log
 import android.view.Choreographer
 import android.view.Surface
 import com.vayunmathur.auto.BuildConfig
@@ -25,6 +24,7 @@ import com.vayunmathur.auto.protocol.gal.VideoFocusIndication
 import com.vayunmathur.auto.protocol.gal.VideoFocusMode
 import com.vayunmathur.auto.protocol.gal.VideoFocusRequest
 import com.vayunmathur.auto.protocol.gal.VideoResolution
+import com.vayunmathur.library.log.Log
 import java.nio.ByteBuffer
 
 /**
@@ -139,19 +139,24 @@ class VideoSinkChannel(
         ) ?: false
 
     /** Injects one head-unit key press or release; false with no display up. */
-    fun injectKey(keycode: Int, down: Boolean): Boolean =
-        display?.input?.injectKey(keycode, down) ?: false
+    fun injectKey(
+        keycode: Int,
+        down: Boolean,
+    ): Boolean = display?.input?.injectKey(keycode, down) ?: false
 
     /** Injects one head-unit scroll tick; false with no display up. */
-    fun injectScroll(delta: Int): Boolean =
-        display?.input?.injectScroll(delta) ?: false
+    fun injectScroll(delta: Int): Boolean = display?.input?.injectScroll(delta) ?: false
 
     /** Step 1. Called once the channel is open. */
     fun requestSetup() {
         connection.send(
             channelId,
             GalMessage.Media.SETUP_REQUEST,
-            MediaSetupRequest.newBuilder().setMediaType(MEDIA_TYPE_VIDEO).build().toByteArray(),
+            MediaSetupRequest
+                .newBuilder()
+                .setMediaType(MEDIA_TYPE_VIDEO)
+                .build()
+                .toByteArray(),
         )
     }
 
@@ -164,7 +169,11 @@ class VideoSinkChannel(
      * every service-channel message here today; a future sensor owner will take
      * its own channel's traffic.
      */
-    fun onMessage(channelId: Int, type: Int, payload: ByteArray) {
+    fun onMessage(
+        channelId: Int,
+        type: Int,
+        payload: ByteArray,
+    ) {
         if (channelId != this.channelId) {
             Log.status(TAG, "ignoring 0x${type.toString(HEX_RADIX)} for channel $channelId")
             return
@@ -183,10 +192,11 @@ class VideoSinkChannel(
     }
 
     private fun onSetupResponse(payload: ByteArray) {
-        val response = runCatching { MediaSetupResponse.parseFrom(payload) }.getOrElse {
-            Log.status(TAG, "malformed video setup response; ignoring", it)
-            return
-        }
+        val response =
+            runCatching { MediaSetupResponse.parseFrom(payload) }.getOrElse {
+                Log.status(TAG, "malformed video setup response; ignoring", it)
+                return
+            }
         configurationIndex = response.configurationIndicesList.firstOrNull() ?: 0
         // The answer selects INTO the offered list: re-index so geometry and
         // rate come from the entry the head unit actually accepted, not entry 0.
@@ -209,7 +219,8 @@ class VideoSinkChannel(
         connection.send(
             channelId,
             GalMessage.Video.FOCUS_REQUEST,
-            VideoFocusRequest.newBuilder()
+            VideoFocusRequest
+                .newBuilder()
                 .setMode(VideoFocusMode.VIDEO_FOCUS_PROJECTED)
                 .build()
                 .toByteArray(),
@@ -218,10 +229,11 @@ class VideoSinkChannel(
     }
 
     private fun onFocus(payload: ByteArray) {
-        val indication = runCatching { VideoFocusIndication.parseFrom(payload) }.getOrElse {
-            Log.status(TAG, "malformed video focus indication; ignoring", it)
-            return
-        }
+        val indication =
+            runCatching { VideoFocusIndication.parseFrom(payload) }.getOrElse {
+                Log.status(TAG, "malformed video focus indication; ignoring", it)
+                return
+            }
         // The session owns arbitration: it folds the mode -- or ignores an absent
         // one, since the lite runtime drops unknown enum values on parse -- and
         // notifies the service, which mirrors it to the phone UI and the
@@ -243,10 +255,11 @@ class VideoSinkChannel(
         // Flow control: the head unit has consumed frames. Nothing to do while we send
         // unthrottled, but parsing it confirms the session id lines up — and the ack
         // counter plus field3 entries are the sender-side sequence track of the stream.
-        val ack = runCatching { MediaAck.parseFrom(payload) }.getOrElse {
-            Log.status(TAG, "malformed video ack; ignoring", it)
-            return
-        }
+        val ack =
+            runCatching { MediaAck.parseFrom(payload) }.getOrElse {
+                Log.status(TAG, "malformed video ack; ignoring", it)
+                return
+            }
         if (ack.sessionId != sessionId) {
             Log.status(TAG, "ack for session ${ack.sessionId}, expected $sessionId")
             onEvent(VideoEvent.AckMismatch(expected = sessionId, actual = ack.sessionId))
@@ -268,12 +281,13 @@ class VideoSinkChannel(
         // invalidator below. A non-positive entry falls back to 30.
         val frameRate = negotiateFrameRate(config).coerceIn(MIN_SANE_FPS, MAX_SANE_FPS)
         val density =
-            config?.density
+            config
+                ?.density
                 ?.takeIf { it > 0 }
                 ?.coerceIn(MIN_DENSITY, MAX_DENSITY)
                 ?: DEFAULT_DENSITY
 
-        Log.status(TAG, "starting video ${width}x$height @${frameRate} dpi $density")
+        Log.status(TAG, "starting video ${width}x$height @$frameRate dpi $density")
         onEvent(VideoEvent.Setup(VideoInfo(width, height, frameRate, configurationIndex)))
         releasePreviousRenderPair()
 
@@ -358,11 +372,12 @@ class VideoSinkChannel(
      * unanswered update is courtesy, not protocol -- never fail the session.
      */
     private fun sendUpdateUiConfig() {
-        val (type, payload) = runCatching { VideoCodec.encodeUpdateUiConfig() }.getOrNull()
-            ?: run {
-                Log.debug(TAG, "update-ui-config stub; skipping 0x800A")
-                return
-            }
+        val (type, payload) =
+            runCatching { VideoCodec.encodeUpdateUiConfig() }.getOrNull()
+                ?: run {
+                    Log.debug(TAG, "update-ui-config stub; skipping 0x800A")
+                    return
+                }
         runCatching { connection.send(channelId, type, payload) }
             .onFailure { Log.debug(TAG, "update-ui-config send dropped", it) }
     }
@@ -385,11 +400,12 @@ class VideoSinkChannel(
     }
 
     /** One vsync tick: drain, count, re-arm. Main thread only. */
-    private val vsyncCallback: Choreographer.FrameCallback = Choreographer.FrameCallback {
-        if (released) return@FrameCallback
-        pumpEncoder()
-        if (!released) choreographer?.postFrameCallback(vsyncCallback)
-    }
+    private val vsyncCallback: Choreographer.FrameCallback =
+        Choreographer.FrameCallback {
+            if (released) return@FrameCallback
+            pumpEncoder()
+            if (!released) choreographer?.postFrameCallback(vsyncCallback)
+        }
 
     /**
      * Dev-build validity dump of the render pair for the Phase 0 probe: virtual-display
@@ -397,7 +413,12 @@ class VideoSinkChannel(
      * whole call from release builds via [BuildConfig.DEV_BUILD]; production logcat
      * stays quiet.
      */
-    private fun dumpSurfaces(width: Int, height: Int, density: Int, surface: Surface) {
+    private fun dumpSurfaces(
+        width: Int,
+        height: Int,
+        density: Int,
+        surface: Surface,
+    ) {
         if (!BuildConfig.DEV_BUILD) return
         Log.status(
             TAG,
@@ -406,7 +427,10 @@ class VideoSinkChannel(
         )
     }
 
-    private fun sendFrame(buffer: ByteBuffer, info: MediaCodec.BufferInfo) {
+    private fun sendFrame(
+        buffer: ByteBuffer,
+        info: MediaCodec.BufferInfo,
+    ) {
         // Parked stream: keep draining so the codec never stalls, but hold the frames --
         // the car is showing its own UI. Regaining PROJECTED asks for a keyframe (see
         // [onFocus]) and the stream restarts cleanly.
@@ -419,8 +443,9 @@ class VideoSinkChannel(
         // Encode-to-send latency: codec timestamp (queue time, monotonic) vs now.
         // Clamped at zero — a late pump can drain a frame whose timestamp predates
         // the send by more than the stream age only on clock weirdness.
-        val latencyUs = (SystemClock.elapsedRealtimeNanos() / 1_000 - info.presentationTimeUs)
-            .coerceAtLeast(0)
+        val latencyUs =
+            (SystemClock.elapsedRealtimeNanos() / 1_000 - info.presentationTimeUs)
+                .coerceAtLeast(0)
         onEvent(
             VideoEvent.FrameSent(
                 presentationTimeUs = info.presentationTimeUs,
@@ -438,10 +463,12 @@ class VideoSinkChannel(
         buffer.get(bytes)
         // Timestamped form: an 8-byte microsecond timestamp then the access unit. Codec
         // config (SPS/PPS) rides the same way, which is what a head unit expects first.
-        val payload = ByteBuffer.allocate(Long.SIZE_BYTES + bytes.size)
-            .putLong(info.presentationTimeUs)
-            .put(bytes)
-            .array()
+        val payload =
+            ByteBuffer
+                .allocate(Long.SIZE_BYTES + bytes.size)
+                .putLong(info.presentationTimeUs)
+                .put(bytes)
+                .array()
         // sendFrame runs on the main-thread Choreographer callback: a sudden
         // head-unit disconnect raises IOException from the I/O thread, which
         // must never propagate uncaught onto the Android main thread.
@@ -542,27 +569,32 @@ class VideoSinkChannel(
      * probe: resolution enum, rate, density, and which index the head unit
      * picked. Dev builds only; release logcat stays quiet like [dumpSurfaces].
      */
-    private fun logOfferedConfigs(offered: List<VideoConfiguration>, accepted: Int) {
+    private fun logOfferedConfigs(
+        offered: List<VideoConfiguration>,
+        accepted: Int,
+    ) {
         if (!BuildConfig.DEV_BUILD) return
-        val entries = offered.mapIndexed { index, config ->
-            "$index:${config.codecResolution}:@${config.frameRate}:dpi${config.density}" +
-                if (index == accepted) "*" else ""
-        }
+        val entries =
+            offered.mapIndexed { index, config ->
+                "$index:${config.codecResolution}:@${config.frameRate}:dpi${config.density}" +
+                    if (index == accepted) "*" else ""
+            }
         Log.status(TAG, "offered video configs [${entries.joinToString(", ")}]")
     }
 
-    private fun VideoResolution?.dimensions(): Pair<Int, Int> = when (this) {
-        VideoResolution.VIDEO_1280x720 -> DIM_1280 to DIM_720
-        VideoResolution.VIDEO_1920x1080 -> DIM_1920 to DIM_1080
-        VideoResolution.VIDEO_2560x1440 -> DIM_2560 to DIM_1440
-        VideoResolution.VIDEO_3840x2160 -> DIM_3840 to DIM_2160
-        VideoResolution.VIDEO_720x1280 -> DIM_720 to DIM_1280
-        VideoResolution.VIDEO_1080x1920 -> DIM_1080 to DIM_1920
-        VideoResolution.VIDEO_1440x2560 -> DIM_1440 to DIM_2560
-        VideoResolution.VIDEO_2160x3840 -> DIM_2160 to DIM_3840
-        // 800x480 is the DHU default and a sane fallback for anything unrecognised.
-        else -> DIM_800 to DIM_480
-    }
+    private fun VideoResolution?.dimensions(): Pair<Int, Int> =
+        when (this) {
+            VideoResolution.VIDEO_1280x720 -> DIM_1280 to DIM_720
+            VideoResolution.VIDEO_1920x1080 -> DIM_1920 to DIM_1080
+            VideoResolution.VIDEO_2560x1440 -> DIM_2560 to DIM_1440
+            VideoResolution.VIDEO_3840x2160 -> DIM_3840 to DIM_2160
+            VideoResolution.VIDEO_720x1280 -> DIM_720 to DIM_1280
+            VideoResolution.VIDEO_1080x1920 -> DIM_1080 to DIM_1920
+            VideoResolution.VIDEO_1440x2560 -> DIM_1440 to DIM_2560
+            VideoResolution.VIDEO_2160x3840 -> DIM_2160 to DIM_3840
+            // 800x480 is the DHU default and a sane fallback for anything unrecognised.
+            else -> DIM_800 to DIM_480
+        }
 
     private companion object {
         const val TAG = "MaAuto.Video"

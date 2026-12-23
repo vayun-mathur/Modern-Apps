@@ -7,7 +7,6 @@ import com.vayunmathur.auto.platform.AutoSessionState
 import com.vayunmathur.auto.platform.AutoViewModel
 import com.vayunmathur.auto.platform.PairingViewModel
 import com.vayunmathur.auto.telephony.CarProjectionInCallService
-import com.vayunmathur.auto.R as AutoR
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -15,13 +14,16 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import com.vayunmathur.auto.R as AutoR
 
 @RunWith(RobolectricTestRunner::class)
 class NavigationAndTelephonyTest {
     @get:Rule val rule = createComposeRule()
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
 
-    @BeforeTest fun reset() { AutoSessionState.onDisconnected() }
+    @BeforeTest fun reset() {
+        AutoSessionState.onDisconnected()
+    }
 
     @Test fun `navigation home renders the auto screen`() {
         val autoVm = AutoViewModel()

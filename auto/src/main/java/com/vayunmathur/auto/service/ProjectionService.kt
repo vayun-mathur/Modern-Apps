@@ -7,29 +7,25 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.IBinder
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.network.HeadUnitServer
 import com.vayunmathur.auto.network.TransportIntake
 import com.vayunmathur.auto.platform.AudioSinkChannel
 import com.vayunmathur.auto.platform.AutoSessionState
+import com.vayunmathur.auto.platform.CallCardPush
 import com.vayunmathur.auto.platform.CarTts
 import com.vayunmathur.auto.platform.GuidanceChannel
 import com.vayunmathur.auto.platform.InputChannel
 import com.vayunmathur.auto.platform.InputEvent
 import com.vayunmathur.auto.platform.MediaEvent
 import com.vayunmathur.auto.platform.MediaPlaybackMonitor
-import com.vayunmathur.auto.platform.MessagingEvent
 import com.vayunmathur.auto.platform.MicPermission
 import com.vayunmathur.auto.platform.MicSourceChannel
-import com.vayunmathur.auto.platform.CallCardPush
 import com.vayunmathur.auto.platform.MusicCaptureSinkHolder
 import com.vayunmathur.auto.platform.NavGuidanceMonitor
 import com.vayunmathur.auto.platform.NavStatusChannel
-import com.vayunmathur.auto.platform.NightSource
 import com.vayunmathur.auto.platform.PhoneStatusMonitor
 import com.vayunmathur.auto.platform.SensorChannel
 import com.vayunmathur.auto.platform.VideoSinkChannel
-import com.vayunmathur.auto.telephony.CarProjectionInCallService
 import com.vayunmathur.auto.protocol.AudioSinkRole
 import com.vayunmathur.auto.protocol.ChannelMessage
 import com.vayunmathur.auto.protocol.GalConnection
@@ -41,8 +37,8 @@ import com.vayunmathur.auto.protocol.NavSnapshot
 import com.vayunmathur.auto.protocol.ReconnectBackoff
 import com.vayunmathur.auto.protocol.SessionState
 import com.vayunmathur.auto.protocol.StreamTransport
-import com.vayunmathur.auto.protocol.gal.Service as GalServiceProto
 import com.vayunmathur.auto.protocol.isMediaBrowserChannel
+import com.vayunmathur.library.log.Log
 import kotlin.concurrent.thread
 
 /**
@@ -59,23 +55,28 @@ import kotlin.concurrent.thread
  * matching discipline on the UI side.
  */
 class ProjectionService : Service() {
-
     private var worker: Thread? = null
     private var connectivityReceiver: com.vayunmathur.auto.platform.ConnectivityEventReceiver? = null
+
     @Volatile private var running = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     @androidx.car.app.annotations.ExperimentalCarApi
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
         if (running) return START_STICKY
-        val promoted = runCatching {
-            startForeground(ProjectionNotification.NOTIFICATION_ID, ProjectionNotification.build(this))
-            true
-        }.getOrElse {
-            Log.status(TAG, "could not promote ProjectionService to foreground", it)
-            false
-        }
+        val promoted =
+            runCatching {
+                startForeground(ProjectionNotification.NOTIFICATION_ID, ProjectionNotification.build(this))
+                true
+            }.getOrElse {
+                Log.status(TAG, "could not promote ProjectionService to foreground", it)
+                false
+            }
         if (!promoted) {
             stopSelf()
             return START_NOT_STICKY
@@ -84,13 +85,16 @@ class ProjectionService : Service() {
         publishCredentialExpiry()
         // The now-playing feed outlives any one session: the phone card shows it
         // between connections, and the car card picks the latest up on bring-up.
-        mediaMonitor = MediaPlaybackMonitor(this) { info ->
-            AutoSessionState.onMediaEvent(MediaEvent.NowPlayingChanged(info))
-            video?.wiring?.setNowPlaying(info)
-        }.also { it.start() }
+        mediaMonitor =
+            MediaPlaybackMonitor(this) { info ->
+                AutoSessionState.onMediaEvent(MediaEvent.NowPlayingChanged(info))
+                video?.wiring?.setNowPlaying(info)
+            }.also { it.start() }
         // Connectivity changes are implicit broadcasts: a manifest entry
         // never fires on API 24+, so the receiver lives with the session.
-        connectivityReceiver = com.vayunmathur.auto.platform.ConnectivityEventReceiver()
+        connectivityReceiver =
+            com.vayunmathur.auto.platform
+                .ConnectivityEventReceiver()
         androidx.core.content.ContextCompat.registerReceiver(
             this,
             connectivityReceiver,
@@ -109,7 +113,8 @@ class ProjectionService : Service() {
         // this -- accept() ignores thread interruption.
         connectivityReceiver?.let { runCatching { unregisterReceiver(it) } }
         connectivityReceiver = null
-        com.vayunmathur.auto.network.WifiDirectConnector.cancel()
+        com.vayunmathur.auto.network.WifiDirectConnector
+            .cancel()
         TransportIntake.drainAndClose()
         server?.close()
         activeConnection?.close()
@@ -128,7 +133,9 @@ class ProjectionService : Service() {
     private var activeConnection: GalConnection? = null
 
     /** Set when [TransportIntake.offer] deliberately closes the TCP listener to hand off a transport. */
-    private val intakeWokeServer = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val intakeWokeServer =
+        java.util.concurrent.atomic
+            .AtomicBoolean(false)
 
     /** Backoff between sessions; owns no threads, just the delay policy. */
     private val reconnectBackoff = ReconnectBackoff()
@@ -226,16 +233,19 @@ class ProjectionService : Service() {
      * Best-effort: any failure answers "day" rather than failing the
      * bring-up, and the head unit's stream overrides it anyway.
      */
-    internal fun isNightNow(): Boolean = runCatching {
-        val uiMode = getSystemService(UiModeManager::class.java)?.nightMode
-            ?: resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        when (uiMode) {
-            UiModeManager.MODE_NIGHT_YES -> true
-            UiModeManager.MODE_NIGHT_NO -> false
-            else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-        }
-    }.getOrDefault(false)
+    internal fun isNightNow(): Boolean =
+        runCatching {
+            val uiMode =
+                getSystemService(UiModeManager::class.java)?.nightMode
+                    ?: resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            when (uiMode) {
+                UiModeManager.MODE_NIGHT_YES -> true
+                UiModeManager.MODE_NIGHT_NO -> false
+                else ->
+                    (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                        Configuration.UI_MODE_NIGHT_YES
+            }
+        }.getOrDefault(false)
 
     @androidx.car.app.annotations.ExperimentalCarApi
     private fun session(server: HeadUnitServer) {
@@ -259,7 +269,10 @@ class ProjectionService : Service() {
      * owns everything GAL.
      */
     @androidx.car.app.annotations.ExperimentalCarApi
-    private fun sessionOnTransport(transport: GalTransport, carName: String) {
+    private fun sessionOnTransport(
+        transport: GalTransport,
+        carName: String,
+    ) {
         // A head unit is on the wire; the phone status screen leaves Disconnected.
         AutoSessionState.onSocketAccepted()
         val connection =
@@ -382,12 +395,13 @@ class ProjectionService : Service() {
         // Phone-side TTS starts with the session, not with any channel
         // grant. It also owns the ch3 guidance stream lifecycle (arms on
         // start, parks on stop); the owner appears on the ch3 grant, after this.
-        tts = CarTts(
-            this,
-            systemSink = { audioSys },
-            guidance = { guidance },
-            onEvent = AutoSessionState::onAudioEvent,
-        ).also { it.start() }
+        tts =
+            CarTts(
+                this,
+                systemSink = { audioSys },
+                guidance = { guidance },
+                onEvent = AutoSessionState::onAudioEvent,
+            ).also { it.start() }
 
         // Guidance + the car-app host start with the session too: fixes flow
         // from the first tick, and the host binds MapsCarAppService so the
@@ -395,9 +409,10 @@ class ProjectionService : Service() {
         // NavigationTemplate) instead of MA Auto re-rendering a second map.
         // Owned by CarAppHostSession (split for the 800-line limit).
         carAppHostSession.start()
-        guidanceMonitor = NavGuidanceMonitor(this) { snapshot ->
-            onGuidanceSnapshot(snapshot)
-        }.also { it.start() }
+        guidanceMonitor =
+            NavGuidanceMonitor(this) { snapshot ->
+                onGuidanceSnapshot(snapshot)
+            }.also { it.start() }
 
         // Music capture starts with the session too, in its own
         // mediaProjection-typed service (the projection type cannot ride
@@ -409,6 +424,10 @@ class ProjectionService : Service() {
         // signal/battery/DND/badge from it on its 1Hz tick, and the call
         // card pushes come from the InCall owners below.
         phoneStatusMonitor = PhoneStatusMonitor(this).also { it.start() }
+
+        // Launcher-side message mirror: populates CarLauncherState.messages for
+        // the Coolwalk dashboard message card and Notification Center.
+        launcherMessageMirror = CarLauncherMessageMirror(this).also { it.start() }
     }
 
     /** Folds one guidance fix into the car pixels and the ch7/ch10 live values. */
@@ -420,13 +439,11 @@ class ProjectionService : Service() {
         // postUpdate so a stationary fix rate stays quiet.
         sensors?.postLiveEvents(MapsGuidance.toSensorEvents(snapshot))
         navStatus?.postUpdate(MapsGuidance.toNavStatus(snapshot))
-        // Car pixels follow the same snapshot: night restyles the rail,
-        // cards and drawer plus the map palette; parked clears the
-        // driving-restriction gate (drawer lockout down, media row
-        // visible). Both are last-known-wins with the ch7 NIGHT_MODE
-        // batch (the head unit owns the car truth; the phone only seeds
-        // it). Trip-end drawer close stays on setParked.
-        video?.wiring?.setNightDark(snapshot.isNight ?: isNightNow())
+        // Car pixels follow the same snapshot: night restyles the nav card,
+        // hosted apps, call/message surfaces and the map palette; parked clears
+        // the driving-restriction gate. The head unit's NIGHT_MODE stream wins
+        // once it has spoken; phone GPS only seeds when HU night is unknown.
+        applyNight(sensors?.headUnitNight ?: snapshot.isNight ?: isNightNow())
         video?.wiring?.setParkedBrowsingGate(snapshot.parked)
         if (snapshot.parked) video?.wiring?.closeDrawerOnPark()
     }
@@ -474,12 +491,15 @@ class ProjectionService : Service() {
         sensors?.release()
         sensors = null
         sensorChannelId = null
+        latestNightDark = null
         guidance?.release()
         guidance = null
         navStatus?.release()
         navStatus = null
         phoneStatusMonitor?.stop()
         phoneStatusMonitor = null
+        launcherMessageMirror?.stop()
+        launcherMessageMirror = null
         CallCardPush.push = null
     }
 
@@ -490,7 +510,10 @@ class ProjectionService : Service() {
      * I/O thread owns every wrap/unwrap/write. Channel opens go out sequentially
      * in HU-discovery wire order, one in flight at a time; see [openNext].
      */
-    private fun pumpUntilGone(connection: GalConnection, carName: String) {
+    private fun pumpUntilGone(
+        connection: GalConnection,
+        carName: String,
+    ) {
         val pending = ChannelSetups()
         var reportedActive = false
         while (running && connection.pump()) {
@@ -510,7 +533,11 @@ class ProjectionService : Service() {
      * control-24 call-availability verdict (parsed protocol-side into
      * session.callAvailable) mirrors into the phone flows with the session.
      */
-    private fun reportActiveOnce(connection: GalConnection, carName: String, reported: Boolean): Boolean {
+    private fun reportActiveOnce(
+        connection: GalConnection,
+        carName: String,
+        reported: Boolean,
+    ): Boolean {
         if (reported) return true
         AutoSessionState.onActive(carName)
         connection.session.callAvailable?.let {
@@ -539,13 +566,19 @@ class ProjectionService : Service() {
      * acking wait for theirs. Acting before the HU opens the channel earns a
      * bare 0xff.
      */
-    private fun setUpGrantedChannels(connection: GalConnection, pending: ChannelSetups) {
+    private fun setUpGrantedChannels(
+        connection: GalConnection,
+        pending: ChannelSetups,
+    ) {
         setUpMediaChannels(connection, pending)
         setUpSensorChannels(connection, pending)
         setUpAudioChannels(connection, pending)
     }
 
-    private fun setUpMediaChannels(connection: GalConnection, pending: ChannelSetups) {
+    private fun setUpMediaChannels(
+        connection: GalConnection,
+        pending: ChannelSetups,
+    ) {
         val open = connection.session.openChannels
         if (!pending.video && GalService.VIDEO_SINK.id in open) {
             pending.video = true
@@ -568,7 +601,10 @@ class ProjectionService : Service() {
         }
     }
 
-    private fun setUpSensorChannels(connection: GalConnection, pending: ChannelSetups) {
+    private fun setUpSensorChannels(
+        connection: GalConnection,
+        pending: ChannelSetups,
+    ) {
         val open = connection.session.openChannels
         // The sensor entry subscribes on its own grant: subscribing
         // before the HU opens the channel earns a bare 0xff.
@@ -592,7 +628,10 @@ class ProjectionService : Service() {
         }
     }
 
-    private fun setUpAudioChannels(connection: GalConnection, pending: ChannelSetups) {
+    private fun setUpAudioChannels(
+        connection: GalConnection,
+        pending: ChannelSetups,
+    ) {
         val open = connection.session.openChannels
         // ch4/ch5 claim their sinks on their own grants: setup before the
         // HU opens the channel earns a bare 0xff.
@@ -625,6 +664,7 @@ class ProjectionService : Service() {
      * up.
      */
     @Volatile internal var input: InputChannel? = null
+
     /** Discovery-bound input channel id; null until the input entry opens. */
     @Volatile internal var inputChannelId: Int? = null
 
@@ -648,6 +688,7 @@ class ProjectionService : Service() {
      * sensors-dev's [GuidanceChannel] stub -- this owner answers only for 4/5.
      */
     @Volatile internal var audioSys: AudioSinkChannel? = null
+
     @Volatile internal var audioMedia: AudioSinkChannel? = null
 
     /**
@@ -658,6 +699,7 @@ class ProjectionService : Service() {
      * without the grant chunks are acked and counted only.
      */
     @Volatile internal var mic: MicSourceChannel? = null
+
     /** Discovery-bound mic channel id; null until the mic entry opens. */
     @Volatile internal var micChannelId: Int? = null
 
@@ -679,8 +721,12 @@ class ProjectionService : Service() {
      * seams.
      */
     @Volatile internal var sensors: SensorChannel? = null
+
     /** Discovery-bound sensor channel id; null until the sensor entry opens. */
     @Volatile internal var sensorChannelId: Int? = null
+
+    /** Last night state pushed during this session; replays when video opens after sensors. */
+    @Volatile internal var latestNightDark: Boolean? = null
 
     /**
      * The Phase 5 guidance owner, created when ch3 opens in [openNext] like
@@ -709,6 +755,8 @@ class ProjectionService : Service() {
      */
     @Volatile internal var phoneStatusMonitor: PhoneStatusMonitor? = null
 
+    @Volatile internal var launcherMessageMirror: CarLauncherMessageMirror? = null
+
     /**
      * Session-scoped guidance, like TTS: started with the session (position
      * live from the first fix), stopped with it. Snapshots push the nav
@@ -719,39 +767,19 @@ class ProjectionService : Service() {
     @Volatile internal var guidanceMonitor: NavGuidanceMonitor? = null
     internal val carAppHostSession = CarAppHostSession(this) { video }
 
-    /**
-     * Seeds the credential-expiry flow once per service start, off the pump thread.
-     *
-     * Reads the shipped leaf through the public asset constant, so a rotation that
-     * swaps the PEMs updates the session card with no code change. On parse
-     * failure the flow stays null (unknown) instead of failing the service.
-     */
+    /** Seeds the credential-expiry flow once per service start, off the pump thread. */
     private fun publishCredentialExpiry() {
-        // daysRemaining parses the PEM (CertificateFactory + an X509 cast),
-        // so it belongs inside runCatching too: a malformed or rotated
-        // asset must leave the expiry unknown, not crash onStartCommand.
         runCatching {
             val certPem = assets.open(GalCredential.CERT_ASSET).use { it.readBytes().decodeToString() }
             GalCredential.daysRemaining(certPem)
-        }.onSuccess { days ->
-            AutoSessionState.onCredentialExpiry(days)
-        }.onFailure {
-            Log.status(TAG, "could not read GAL leaf expiry", it)
-        }
+        }.onSuccess { AutoSessionState.onCredentialExpiry(it) }
+            .onFailure { Log.status(TAG, "could not read GAL leaf expiry", it) }
     }
 
     /** Start helper and constants for [ProjectionService]. */
     companion object {
         internal const val TAG = "MaAuto.Service"
-
-        /** Radix for hex message-id logging. */
         private const val HEX_RADIX = 16
-
-        /**
-         * Interim car name until the head unit reports its own. The GAL services the DHU
-         * advertises carry no human-readable name, so the status screen says where the
-         * pixels are going rather than guessing a make.
-         */
         private const val CAR_NAME = "Desktop Head Unit"
 
         fun start(context: Context) {

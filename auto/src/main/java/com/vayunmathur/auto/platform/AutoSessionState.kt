@@ -27,10 +27,14 @@ data class VideoInfo(
  */
 sealed interface VideoEvent {
     /** The head unit accepted video; these are the parameters it chose. */
-    data class Setup(val info: VideoInfo) : VideoEvent
+    data class Setup(
+        val info: VideoInfo,
+    ) : VideoEvent
 
     /** Video focus moved, e.g. to `VIDEO_FOCUS_NATIVE` when the car takes the screen back. */
-    data class FocusChanged(val mode: String) : VideoEvent
+    data class FocusChanged(
+        val mode: String,
+    ) : VideoEvent
 
     /** The first encoded frame went out. */
     data object FirstFrame : VideoEvent
@@ -43,7 +47,10 @@ sealed interface VideoEvent {
      * Sender-side only: this counts frames handed to the socket, never frames
      * decoded or shown by the head unit.
      */
-    data class FrameSent(val presentationTimeUs: Long, val latencyUs: Long) : VideoEvent
+    data class FrameSent(
+        val presentationTimeUs: Long,
+        val latencyUs: Long,
+    ) : VideoEvent
 
     /**
      * The head unit acknowledged frames (0x8004 on the video channel).
@@ -55,16 +62,26 @@ sealed interface VideoEvent {
      * confirms receipt, not visibility — the sender-side proxy for "visible" is
      * acks advancing in step with frames.
      */
-    data class AckReceived(val ackSeq: Long?, val extraCount: Int) : VideoEvent
+    data class AckReceived(
+        val ackSeq: Long?,
+        val extraCount: Int,
+    ) : VideoEvent
 
     /** An ack named a session that is not ours; the session id lines up otherwise. */
-    data class AckMismatch(val expected: Int, val actual: Int) : VideoEvent
+    data class AckMismatch(
+        val expected: Int,
+        val actual: Int,
+    ) : VideoEvent
 
     /** One encoder drain produced [framesOut] frames (0 when it had nothing ready). */
-    data class EncoderDrained(val framesOut: Int) : VideoEvent
+    data class EncoderDrained(
+        val framesOut: Int,
+    ) : VideoEvent
 
     /** The virtual-display + encoder-input-surface pair became valid or went away. */
-    data class SurfaceChanged(val valid: Boolean) : VideoEvent
+    data class SurfaceChanged(
+        val valid: Boolean,
+    ) : VideoEvent
 }
 
 /**
@@ -247,6 +264,7 @@ object AutoSessionState {
     /** Live telecom calls currently tracked by the InCall owners; 0 with none. */
     private val _activeCalls = MutableStateFlow(0)
     val activeCalls: StateFlow<Int> = _activeCalls.asStateFlow()
+
     /**
      * Whether the head unit reports calls available (control 24, parsed
      * protocol-side into the session). Null until the first verdict; the
@@ -451,13 +469,14 @@ object AutoSessionState {
             is VideoEvent.FrameSent -> {
                 _framesSent.update { it + 1 }
                 val now = SystemClock.uptimeMillis()
-                val fps = synchronized(telemetryLock) {
-                    frameTimes.addLast(now)
-                    while (frameTimes.isNotEmpty() && now - frameTimes.first() > FPS_WINDOW_MS) {
-                        frameTimes.removeFirst()
+                val fps =
+                    synchronized(telemetryLock) {
+                        frameTimes.addLast(now)
+                        while (frameTimes.isNotEmpty() && now - frameTimes.first() > FPS_WINDOW_MS) {
+                            frameTimes.removeFirst()
+                        }
+                        frameTimes.size * MILLIS_PER_SECOND / FPS_WINDOW_MS
                     }
-                    frameTimes.size * MILLIS_PER_SECOND / FPS_WINDOW_MS
-                }
                 _encodedFps.value = fps
                 // Blend this frame's encode-to-send latency into the rolling mean.
                 _avgEncodeLatencyUs.update { previous ->

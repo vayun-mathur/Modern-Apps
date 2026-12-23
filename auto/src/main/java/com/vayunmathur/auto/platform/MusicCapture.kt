@@ -43,6 +43,7 @@ class MusicCapture(
     private val appContext = context.applicationContext
 
     private var thread: HandlerThread? = null
+
     @Volatile
     private var handler: Handler? = null
 
@@ -62,10 +63,11 @@ class MusicCapture(
      * unit stays silent on ch5 and the session card keeps its zero counters.
      */
     fun start(projection: MediaProjection?) {
-        val target = handler ?: run {
-            Log.debug(TAG, "dropping music capture start; no capture thread")
-            return
-        }
+        val target =
+            handler ?: run {
+                Log.debug(TAG, "dropping music capture start; no capture thread")
+                return
+            }
         target.post {
             if (running || threadReleased) return@post
             if (!MusicCapturePrefs.isMusicCaptureConsented(appContext)) {
@@ -107,10 +109,11 @@ class MusicCapture(
     fun startThread() {
         if (thread != null) return
         threadReleased = false
-        thread = HandlerThread("ma-auto-music-capture").also {
-            it.start()
-            handler = Handler(it.looper)
-        }
+        thread =
+            HandlerThread("ma-auto-music-capture").also {
+                it.start()
+                handler = Handler(it.looper)
+            }
     }
 
     /**
@@ -181,32 +184,39 @@ class MusicCapture(
      * usages (calls, alarms) are excluded by construction.
      */
     private fun buildRecord(projection: MediaProjection): AudioRecord? {
-        val config = AudioPlaybackCaptureConfiguration.Builder(projection)
-            .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
-            .build()
-        val format = AudioFormat.Builder()
-            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-            .setSampleRate(CAPTURE_RATE_HZ)
-            .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
-            .build()
-        val minBytes = AudioRecord.getMinBufferSize(
-            CAPTURE_RATE_HZ,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-        )
+        val config =
+            AudioPlaybackCaptureConfiguration
+                .Builder(projection)
+                .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+                .build()
+        val format =
+            AudioFormat
+                .Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(CAPTURE_RATE_HZ)
+                .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                .build()
+        val minBytes =
+            AudioRecord.getMinBufferSize(
+                CAPTURE_RATE_HZ,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+            )
         if (minBytes <= 0) {
             Log.status(TAG, "music capture has no viable buffer ($minBytes)")
             return null
         }
         if (androidx.core.content.ContextCompat.checkSelfPermission(
-                appContext, android.Manifest.permission.RECORD_AUDIO,
+                appContext,
+                android.Manifest.permission.RECORD_AUDIO,
             ) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
             Log.status(TAG, "music capture needs the microphone permission")
             return null
         }
         return runCatching {
-            AudioRecord.Builder()
+            AudioRecord
+                .Builder()
                 .setAudioPlaybackCaptureConfig(config)
                 .setAudioFormat(format)
                 .setBufferSizeInBytes((minBytes * BUFFER_SIZE_MULTIPLIER).coerceAtLeast(CHUNK_BYTES * 2))
@@ -228,12 +238,17 @@ class MusicCapture(
         for (i in mono.indices) {
             val left = shorts.get(i * 2).toInt()
             val right = shorts.get(i * 2 + 1).toInt()
-            mono[i] = ((left + right) / 2).coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-                .toShort()
+            mono[i] =
+                ((left + right) / 2)
+                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                    .toShort()
         }
-        return ByteBuffer.allocate(mono.size * 2).order(ByteOrder.LITTLE_ENDIAN).apply {
-            asShortBuffer().put(mono)
-        }.array()
+        return ByteBuffer
+            .allocate(mono.size * 2)
+            .order(ByteOrder.LITTLE_ENDIAN)
+            .apply {
+                asShortBuffer().put(mono)
+            }.array()
     }
 
     private companion object {

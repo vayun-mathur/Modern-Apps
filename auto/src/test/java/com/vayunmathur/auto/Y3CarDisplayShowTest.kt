@@ -25,23 +25,38 @@ class Y3CarDisplayShowTest {
         val surface = Surface(texture)
         runCatching { display.show(surface) }
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-        Thread.sleep(300); Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        Thread.sleep(300)
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         display.setNowPlaying(NowPlayingInfo("Song", "Artist", true, 1_000, 60_000, null, null, true, true))
         display.hideNowPlaying()
-        display.setDrivingRestricted(true); display.setDrivingRestricted(false)
-        display.setParked(true); display.setParkedBrowsingGate(true); display.setParked(false)
+        display.setDrivingRestricted(true)
+        display.setDrivingRestricted(false)
+        display.setParked(true)
+        display.setParkedBrowsingGate(true)
+        display.setParked(false)
         display.setNight(true)
-        display.onNightConfigChanged(Configuration(ctx.resources.configuration).apply { uiMode = Configuration.UI_MODE_NIGHT_YES })
+        display.onNightConfigChanged(
+            Configuration(ctx.resources.configuration).apply {
+                uiMode =
+                    Configuration.UI_MODE_NIGHT_YES
+            },
+        )
         display.setActiveCall(ActiveCallInfo(telecomState = 1, number = "+1", acceptedMs = 1000L))
         display.setActiveCall(null)
-        runCatching { display.setNavSnapshot(NavSnapshot(latitudeE7 = 10, longitudeE7 = 20, parked = false, isNight = true)) }
+        runCatching {
+            display.setNavSnapshot(
+                NavSnapshot(latitudeE7 = 10, longitudeE7 = 20, parked = false, isNight = true),
+            )
+        }
         display.setMapSurfaceListener { _, _, _ -> }
         display.updateConfig(1280, 720, 240)
         display.startFrameInvalidation(30)
         Thread.sleep(200)
         display.stopFrameInvalidation()
-        display.release(); display.release()
-        surface.release(); texture.release()
+        display.release()
+        display.release()
+        surface.release()
+        texture.release()
         assertTrue(true)
     }
 
@@ -52,6 +67,7 @@ class Y3CarDisplayShowTest {
         runCatching { display.show(surface) }
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         display.release()
-        surface.release(); texture.release()
+        surface.release()
+        texture.release()
     }
 }

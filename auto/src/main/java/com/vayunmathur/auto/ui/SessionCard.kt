@@ -290,7 +290,10 @@ internal fun CredentialRow(daysLeft: Long?) {
  * timestamp; a dash while no ack has arrived.
  */
 @Composable
-private fun AckAgeRow(lastAckAt: Long?, nowMillis: Long? = null) {
+private fun AckAgeRow(
+    lastAckAt: Long?,
+    nowMillis: Long? = null,
+) {
     val now = rememberClock(1.seconds)
     val tick = nowMillis ?: now()
     if (lastAckAt == null) {
@@ -319,7 +322,10 @@ private fun formatAge(millis: Long): String {
 
 /** Live mm:ss counter since the session became active; a dash when there is no session. */
 @Composable
-private fun SessionElapsedRow(sessionStartedAt: Long?, nowMillis: Long? = null) {
+private fun SessionElapsedRow(
+    sessionStartedAt: Long?,
+    nowMillis: Long? = null,
+) {
     val now = rememberClock(1.seconds)
     val tick = nowMillis ?: now()
     val elapsed =
@@ -333,13 +339,8 @@ private fun formatElapsed(millis: Long): String {
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
 
-/** Days of GAL leaf validity left at which the session card starts warning. */
 private const val WARNING_DAYS = 90L
-
-/** Days left at which the warning turns urgent. */
 private const val URGENT_DAYS = 30L
-
-/** Days left at which the warning names renewal explicitly. */
 private const val CRITICAL_DAYS = 7L
 
 private fun Long.coerceToQuantity(): Int = coerceIn(0, Int.MAX_VALUE.toLong()).toInt()

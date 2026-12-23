@@ -1,19 +1,19 @@
 package com.vayunmathur.auto.platform
 
 import android.os.SystemClock
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.protocol.GalConnection
 import com.vayunmathur.auto.protocol.GalService
 import com.vayunmathur.auto.protocol.InboundSensor
 import com.vayunmathur.auto.protocol.SensorCodec
 import com.vayunmathur.auto.protocol.SensorRequestTracker
 import com.vayunmathur.auto.protocol.SensorSnapshot
-import com.vayunmathur.auto.protocol.gal.SensorEvent as GalSensorEvent
 import com.vayunmathur.auto.protocol.gal.SensorType
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.updateAndGet
+import com.vayunmathur.auto.protocol.gal.SensorEvent as GalSensorEvent
 
 /**
  * How the channel answers "is it night": the head unit's NIGHT_MODE stream wins
@@ -77,11 +77,17 @@ class SensorChannel(
         subscriptions.distinct().take(MAX_SUBSCRIPTIONS)
 
     private val _snapshot = MutableStateFlow(SensorSnapshot())
+
     /** Last-known sensor values; parked / speed 0 / night-unknown until batches move them. */
     val snapshot: StateFlow<SensorSnapshot> = _snapshot.asStateFlow()
 
     @Volatile
     private var open = false
+
+    /** Authoritative night flag from the head unit's NIGHT_MODE stream; null until HU speaks. */
+    @Volatile
+    var headUnitNight: Boolean? = null
+        private set
 
     /**
      * Tracks subscribes against the 2 s `rvb` timeout: each subscribe
@@ -120,7 +126,11 @@ class SensorChannel(
     }
 
     /** One message for this channel; anything else is ignored, never misparsed. */
-    fun onMessage(channelId: Int, type: Int, payload: ByteArray) {
+    fun onMessage(
+        channelId: Int,
+        type: Int,
+        payload: ByteArray,
+    ) {
         if (channelId != this.channelId) {
             Log.status(TAG, "ignoring 0x${type.toString(HEX_RADIX)} for channel $channelId")
             return
@@ -152,6 +162,11 @@ class SensorChannel(
             is InboundSensor.Readings -> {
                 // A NIGHT_MODE event with a payload overrides the phone seed;
                 // payload-less events keep last-known inside withEvents.
+                for (event in inbound.events) {
+                    if (event.sensorType == SensorType.NIGHT_MODE && event.hasNight() && event.night.hasIsNight()) {
+                        headUnitNight = event.night.isNight
+                    }
+                }
                 val next = _snapshot.updateAndGet { it.withEvents(inbound.events) }
                 onValues(next)
                 Log.dev(TAG, "sensor batch: ${inbound.events.size} events")
@@ -175,7 +190,12 @@ class SensorChannel(
      */
     fun postLiveEvents(events: List<GalSensorEvent>) {
         if (!open) return
-        val next = _snapshot.updateAndGet { it.withEvents(events) }
+        val huNight = headUnitNight
+        val next =
+            _snapshot.updateAndGet { current ->
+                val updated = current.withEvents(events)
+                if (huNight != null) updated.copy(isNight = huNight) else updated
+            }
         onValues(next)
         Log.dev(TAG, "sensor live batch: ${events.size} events")
         onEvent(SensorEvent.BatchReceived(events.size))

@@ -33,7 +33,10 @@ class ConnectorsTest {
         assertFalse(UsbConnector.onPermissionResult(ctx, Intent("com.example.OTHER")))
         assertTrue(UsbConnector.onPermissionResult(ctx, Intent(UsbConnector.ACTION_USB_PERMISSION)))
         // denied / no accessory publishes denied-or-detached state without opening
-        assertTrue(TransportState.usbState.value == UsbSessionState.DETACHED || TransportState.usbState.value == UsbSessionState.PERMISSION_DENIED)
+        assertTrue(
+            TransportState.usbState.value == UsbSessionState.DETACHED ||
+                TransportState.usbState.value == UsbSessionState.PERMISSION_DENIED,
+        )
         UsbConnector.retryPermission(ctx) // no accessory: no-op
     }
 

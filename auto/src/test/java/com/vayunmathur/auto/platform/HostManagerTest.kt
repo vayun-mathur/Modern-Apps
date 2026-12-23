@@ -1,13 +1,13 @@
 package com.vayunmathur.auto.platform
 
 import android.content.ComponentName
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.carhost.HostTemplate
 import com.vayunmathur.library.carhost.HostUiAction
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import android.os.Looper
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,14 +18,21 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 class HostManagerTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private fun app(pkg: String, cats: Set<String>) = DiscoveredApp(ComponentName(pkg, "$pkg.Svc"), pkg, null, cats)
+
+    private fun app(
+        pkg: String,
+        cats: Set<String>,
+    ) = DiscoveredApp(ComponentName(pkg, "$pkg.Svc"), pkg, null, cats)
+
     private val maps = app("com.example.maps", setOf("nav"))
     private val noCat = app("com.example.nocat", emptySet())
 
     @BeforeTest fun reset() {
-        CarLauncherState.setDiscovered(emptyList()); CarLauncherState.selectApp(null)
+        CarLauncherState.setDiscovered(emptyList())
+        CarLauncherState.selectApp(null)
         CarLauncherState.updateActions { CarLauncherActions() }
     }
+
     private fun idleMain() = Shadows.shadowOf(Looper.getMainLooper()).idle()
 
     @Test fun `bindAll with no category binds nothing`() {
@@ -48,7 +55,8 @@ class HostManagerTest {
 
     @Test fun `focus and surface forwarding with no session are safe`() {
         val mgr = HostManager(ctx)
-        mgr.bindAll(listOf(maps)); idleMain()
+        mgr.bindAll(listOf(maps))
+        idleMain()
         mgr.setFocused(maps.component)
         assertEquals(maps.component, mgr.focused.value)
         mgr.setFocused(maps.component) // same: no-op
@@ -64,19 +72,27 @@ class HostManagerTest {
 
     @Test fun `dropGone removes templates for disappeared apps`() {
         val mgr = HostManager(ctx)
-        mgr.bindAll(listOf(maps)); idleMain()
+        mgr.bindAll(listOf(maps))
+        idleMain()
         assertTrue(mgr.templateFor(maps.component) is HostTemplate.Message)
-        mgr.bindAll(emptyList()); idleMain()
+        mgr.bindAll(emptyList())
+        idleMain()
         assertNull(mgr.templateFor(maps.component))
         mgr.unbindAll()
     }
 
     @Test fun `template bus maps navigation to legacy and ignores others`() {
-        val nav = HostTemplate.Navigation(
-            navigating = true, loading = false, cue = "Turn left", road = "Main St",
-            distanceText = "200 m", etaText = "5 min", lanesText = "2",
-            actions = listOf(HostUiAction("Dismiss") {}),
-        )
+        val nav =
+            HostTemplate.Navigation(
+                navigating = true,
+                loading = false,
+                cue = "Turn left",
+                road = "Main St",
+                distanceText = "200 m",
+                etaText = "5 min",
+                lanesText = "2",
+                actions = listOf(HostUiAction("Dismiss") {}),
+            )
         val legacy = HostTemplateBus.toLegacy(nav)
         assertEquals(true, legacy?.mapsPresent)
         assertEquals(true, legacy?.navigating)

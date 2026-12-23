@@ -6,9 +6,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CallCardPushTest {
-    private fun ringing(number: String?): ActiveCallInfo {
-        return ActiveCallInfo(telecomState = 1, number = number, acceptedMs = 0L)
-    }
+    private fun ringing(number: String?): ActiveCallInfo =
+        ActiveCallInfo(telecomState = 1, number = number, acceptedMs = 0L)
 
     @Test
     fun pushWithNoSessionInstalledIsANoOp() {

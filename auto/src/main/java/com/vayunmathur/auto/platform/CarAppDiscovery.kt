@@ -4,8 +4,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
-import com.vayunmathur.library.log.Log
 import androidx.car.app.CarAppService
+import com.vayunmathur.library.log.Log
 
 /**
  * One car-app-capable app: its service component, label, icon and the
@@ -41,50 +41,57 @@ object CarAppDiscovery {
         val pm = context.packageManager
         val merged = linkedMapOf<ComponentName, MutableSet<String>>()
         for (category in HOSTED_CATEGORIES) {
-            val intent = android.content.Intent(CarAppService.SERVICE_INTERFACE)
-                .addCategory(category)
-            val found = runCatching {
-                pm.queryIntentServices(intent, PackageManager.GET_META_DATA)
-            }.getOrElse {
-                Log.status(TAG, "could not query car apps for $category", it)
-                emptyList()
-            }
+            val intent =
+                android.content
+                    .Intent(CarAppService.SERVICE_INTERFACE)
+                    .addCategory(category)
+            val found =
+                runCatching {
+                    pm.queryIntentServices(intent, PackageManager.GET_META_DATA)
+                }.getOrElse {
+                    Log.status(TAG, "could not query car apps for $category", it)
+                    emptyList()
+                }
             for (info in found) {
-                val component = ComponentName(info.serviceInfo.packageName, info.serviceInfo.name)
+                val pkg = info.serviceInfo.packageName
+                if (pkg == context.packageName || pkg in EXCLUDED_HOST_PACKAGES) continue
+                val component = ComponentName(pkg, info.serviceInfo.name)
                 merged.getOrPut(component) { linkedSetOf() } += category
             }
         }
-        return merged.mapNotNull { (component, categories) ->
-            if (RefusedCarApps.isRefused(context, component)) {
-                Log.status(TAG, "hiding $component: it refused this host")
-                return@mapNotNull null
-            }
-            runCatching {
-                val info = pm.getServiceInfo(component, 0)
-                DiscoveredApp(
-                    component = component,
-                    label = info.loadLabel(pm),
-                    icon = runCatching { info.loadIcon(pm) }.getOrNull(),
-                    categories = categories,
-                )
-            }.getOrElse {
-                Log.status(TAG, "could not load car app $component", it)
-                null
-            }
-        }.sortedBy { it.label.toString().lowercase() }
+        return merged
+            .mapNotNull { (component, categories) ->
+                if (RefusedCarApps.isRefused(context, component)) {
+                    Log.status(TAG, "hiding $component: it refused this host")
+                    return@mapNotNull null
+                }
+                runCatching {
+                    val info = pm.getServiceInfo(component, 0)
+                    DiscoveredApp(
+                        component = component,
+                        label = info.loadLabel(pm),
+                        icon = runCatching { info.loadIcon(pm) }.getOrNull(),
+                        categories = categories,
+                    )
+                }.getOrElse {
+                    Log.status(TAG, "could not load car app $component", it)
+                    null
+                }
+            }.sortedBy { it.label.toString().lowercase() }
     }
 
     /** Categories the launcher hosts templates for. */
     @androidx.car.app.annotations.ExperimentalCarApi
-    val HOSTED_CATEGORIES: List<String> = listOf(
-        CarAppService.CATEGORY_NAVIGATION_APP,
-        CarAppService.CATEGORY_POI_APP,
-        CarAppService.CATEGORY_IOT_APP,
-        CarAppService.CATEGORY_WEATHER_APP,
-        CarAppService.CATEGORY_MESSAGING_APP,
-        CarAppService.CATEGORY_CALLING_APP,
-        CarAppService.CATEGORY_MEDIA_APP,
-    )
+    val HOSTED_CATEGORIES: List<String> =
+        listOf(
+            CarAppService.CATEGORY_NAVIGATION_APP,
+            CarAppService.CATEGORY_POI_APP,
+            CarAppService.CATEGORY_IOT_APP,
+            CarAppService.CATEGORY_WEATHER_APP,
+            CarAppService.CATEGORY_MESSAGING_APP,
+            CarAppService.CATEGORY_CALLING_APP,
+            CarAppService.CATEGORY_MEDIA_APP,
+        )
 
     /**
      * Category query plus first-party services, by component id: what the
@@ -132,20 +139,23 @@ object CarAppDiscovery {
     )
 
     @androidx.car.app.annotations.ExperimentalCarApi
-    private val FIRST_PARTY_COMPONENTS: List<FirstPartyComponent> = listOf(
-        FirstPartyComponent(
-            packageName = "com.vayunmathur.music",
-            className = "com.vayunmathur.music.service.car.MusicCarAppService",
-            label = "Music",
-            categories = setOf("androidx.car.app.category.MEDIA"),
-        ),
-        FirstPartyComponent(
-            packageName = "com.vayunmathur.communicate",
-            className = "com.vayunmathur.communicate.service.car.CommunicateCarAppService",
-            label = "Communicate",
-            categories = setOf(CarAppService.CATEGORY_MESSAGING_APP),
-        ),
-    )
+    private val FIRST_PARTY_COMPONENTS: List<FirstPartyComponent> =
+        listOf(
+            FirstPartyComponent(
+                packageName = "com.vayunmathur.music",
+                className = "com.vayunmathur.music.service.car.MusicCarAppService",
+                label = "Music",
+                categories = setOf("androidx.car.app.category.MEDIA"),
+            ),
+            FirstPartyComponent(
+                packageName = "com.vayunmathur.communicate",
+                className = "com.vayunmathur.communicate.service.car.CommunicateCarAppService",
+                label = "Communicate",
+                categories = setOf(CarAppService.CATEGORY_MESSAGING_APP),
+            ),
+        )
+
+    private val EXCLUDED_HOST_PACKAGES = setOf("com.google.android.projection.gearhead")
 
     private const val TAG = "MaAuto.CarDiscovery"
 }

@@ -29,10 +29,14 @@ class CaptureDeepTest {
         return List(buffer.remaining()) { buffer.get(it).toInt() }
     }
 
-    private fun stereoToMono(capture: MusicCapture, stereo: ByteArray): ByteArray {
-        val m = MusicCapture::class.java
-            .getDeclaredMethod("stereoToMono", ByteArray::class.java)
-            .apply { isAccessible = true }
+    private fun stereoToMono(
+        capture: MusicCapture,
+        stereo: ByteArray,
+    ): ByteArray {
+        val m =
+            MusicCapture::class.java
+                .getDeclaredMethod("stereoToMono", ByteArray::class.java)
+                .apply { isAccessible = true }
         return m.invoke(capture, stereo) as ByteArray
     }
 

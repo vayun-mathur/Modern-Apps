@@ -26,7 +26,10 @@ object MusicCaptureGrant {
     fun hasGrant(): Boolean = resultData != null
 
     /** Stores the consent-activity result. Called from the capture card. */
-    fun storeResult(code: Int, data: Intent) {
+    fun storeResult(
+        code: Int,
+        data: Intent,
+    ) {
         resultCode = code
         resultData = data
     }

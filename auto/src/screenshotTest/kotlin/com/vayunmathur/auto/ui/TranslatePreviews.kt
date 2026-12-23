@@ -1,14 +1,19 @@
 package com.vayunmathur.auto.ui
 
+import android.content.ComponentName
+import androidx.car.app.CarAppService
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -16,9 +21,11 @@ import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.auto.R
 import com.vayunmathur.auto.data.PinnedAppsPrefs
+import com.vayunmathur.auto.platform.ActiveCallInfo
 import com.vayunmathur.auto.platform.AudioSinkState
 import com.vayunmathur.auto.platform.AudioSinkStatus
 import com.vayunmathur.auto.platform.AutoConnectionState
+import com.vayunmathur.auto.platform.DiscoveredApp
 import com.vayunmathur.auto.platform.NowPlayingInfo
 import com.vayunmathur.auto.platform.VideoInfo
 import com.vayunmathur.auto.protocol.AudioGain
@@ -28,6 +35,7 @@ import com.vayunmathur.auto.protocol.UsbSessionState
 import com.vayunmathur.auto.protocol.VideoFocus
 import com.vayunmathur.auto.protocol.WirelessSessionState
 import com.vayunmathur.auto.protocol.gal.AudioFocusState
+import com.vayunmathur.library.carhost.HostTemplate
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DynamicTheme
@@ -38,6 +46,7 @@ import com.vayunmathur.library.ui.Text
 
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 private const val CAR = "spec:width=1024dp,height=600dp,dpi=160"
+private const val CAR_COMPACT = "spec:width=800dp,height=480dp,dpi=160"
 private const val FIXED_NOW_MS = 1_768_651_200_000L
 
 /**
@@ -45,57 +54,61 @@ private const val FIXED_NOW_MS = 1_768_651_200_000L
  * context on `git.maproj.org/translate` for every UI string state in `:auto`.
  */
 class TranslatePreviews {
-
-    private val baseSession = SessionSnapshot(
-        video = VideoInfo(width = 1280, height = 720, frameRate = 60, configIndex = 0),
-        focusMode = "VIDEO_FOCUS_PROJECTED",
-        videoFocus = VideoFocus.PROJECTED,
-        audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_GAIN,
-        inputAllowed = true,
-        framesSent = 12_480L,
-        acksSeen = 12_475L,
-        ackMismatches = 0L,
-        encodedFps = 59.8,
-        ackFps = 59.7,
-        lastAckAt = null,
-        lastAckSeq = 214L,
-        avgEncodeLatencyUs = 8_400L,
-        encoderDrains = 312L,
-        surfaceValid = true,
-        credentialDaysLeft = 320L,
-        sessionStartedAt = null,
-        nowPlaying = NowPlayingInfo(
-            title = "Midnight Drive",
-            artist = "Night Signals",
-            playing = true,
-            positionMs = 95_000L,
-            durationMs = 214_000L,
-        ),
-        threadsPosted = 3L,
-        messagesPosted = 11L,
-        repliesReceived = 2L,
-        sinkStatus = mapOf(
-            AudioSinkRole.SYSTEM to AudioSinkStatus(
-                role = AudioSinkRole.SYSTEM,
-                state = AudioSinkState.STARTED,
-                gain = AudioGain.FULL,
-            ),
-            AudioSinkRole.MEDIA to AudioSinkStatus(
-                role = AudioSinkRole.MEDIA,
-                state = AudioSinkState.STARTED,
-                gain = AudioGain.DUCKED,
-            ),
-        ),
-        audioBytesSent = 4_194_304L,
-        micTurns = 5L,
-        micAcks = 140L,
-        ttsSpoken = 3L,
-        touchesInjected = 42L,
-        keysInjected = 7L,
-        scrollsInjected = 12L,
-        inputDropped = 3L,
-        musicBytesCaptured = 2_097_152L,
-    )
+    private val baseSession =
+        SessionSnapshot(
+            video = VideoInfo(width = 1280, height = 720, frameRate = 60, configIndex = 0),
+            focusMode = "VIDEO_FOCUS_PROJECTED",
+            videoFocus = VideoFocus.PROJECTED,
+            audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_GAIN,
+            inputAllowed = true,
+            framesSent = 12_480L,
+            acksSeen = 12_475L,
+            ackMismatches = 0L,
+            encodedFps = 59.8,
+            ackFps = 59.7,
+            lastAckAt = null,
+            lastAckSeq = 214L,
+            avgEncodeLatencyUs = 8_400L,
+            encoderDrains = 312L,
+            surfaceValid = true,
+            credentialDaysLeft = 320L,
+            sessionStartedAt = null,
+            nowPlaying =
+                NowPlayingInfo(
+                    title = "Midnight Drive",
+                    artist = "Night Signals",
+                    playing = true,
+                    positionMs = 95_000L,
+                    durationMs = 214_000L,
+                ),
+            threadsPosted = 3L,
+            messagesPosted = 11L,
+            repliesReceived = 2L,
+            sinkStatus =
+                mapOf(
+                    AudioSinkRole.SYSTEM to
+                        AudioSinkStatus(
+                            role = AudioSinkRole.SYSTEM,
+                            state = AudioSinkState.STARTED,
+                            gain = AudioGain.FULL,
+                        ),
+                    AudioSinkRole.MEDIA to
+                        AudioSinkStatus(
+                            role = AudioSinkRole.MEDIA,
+                            state = AudioSinkState.STARTED,
+                            gain = AudioGain.DUCKED,
+                        ),
+                ),
+            audioBytesSent = 4_194_304L,
+            micTurns = 5L,
+            micAcks = 140L,
+            ttsSpoken = 3L,
+            touchesInjected = 42L,
+            keysInjected = 7L,
+            scrollsInjected = 12L,
+            inputDropped = 3L,
+            musicBytesCaptured = 2_097_152L,
+        )
 
     @PreviewTest
     @Preview(name = "90-disconnected", device = PHONE, group = "translate", showSystemUi = true)
@@ -104,17 +117,18 @@ class TranslatePreviews {
         DynamicTheme(darkTheme = true) {
             AutoScreen(
                 state = AutoConnectionState.Disconnected,
-                session = baseSession.copy(
-                    video = null,
-                    focusMode = null,
-                    videoFocus = VideoFocus.NONE,
-                    audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_INVALID,
-                    inputAllowed = false,
-                    ackMismatches = 2L,
-                    lastAckSeq = null,
-                    avgEncodeLatencyUs = null,
-                    surfaceValid = false,
-                ),
+                session =
+                    baseSession.copy(
+                        video = null,
+                        focusMode = null,
+                        videoFocus = VideoFocus.NONE,
+                        audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_INVALID,
+                        inputAllowed = false,
+                        ackMismatches = 2L,
+                        lastAckSeq = null,
+                        avgEncodeLatencyUs = null,
+                        surfaceValid = false,
+                    ),
                 onPairing = {},
                 onPinnedApps = {},
             )
@@ -128,10 +142,11 @@ class TranslatePreviews {
         DynamicTheme(darkTheme = true) {
             AutoScreen(
                 state = AutoConnectionState.Connecting,
-                session = baseSession.copy(
-                    videoFocus = VideoFocus.NATIVE,
-                    audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_GAIN_TRANSIENT,
-                ),
+                session =
+                    baseSession.copy(
+                        videoFocus = VideoFocus.NATIVE,
+                        audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_GAIN_TRANSIENT,
+                    ),
                 onPairing = {},
                 onPinnedApps = {},
             )
@@ -145,9 +160,10 @@ class TranslatePreviews {
         DynamicTheme(darkTheme = true) {
             AutoScreen(
                 state = AutoConnectionState.Rejected,
-                session = baseSession.copy(
-                    audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_GAIN_MEDIA_ONLY,
-                ),
+                session =
+                    baseSession.copy(
+                        audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_GAIN_MEDIA_ONLY,
+                    ),
                 onPairing = {},
                 onPinnedApps = {},
             )
@@ -162,12 +178,13 @@ class TranslatePreviews {
             AppScaffold(title = stringResource(R.string.app_name)) { padding ->
                 Column(Modifier.padding(padding).padding(16.dp)) {
                     SessionCard(
-                        session = baseSession.copy(
-                            audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_GAIN_TRANSIENT_GUIDANCE_ONLY,
-                            lastAckAt = FIXED_NOW_MS - 400L,
-                            surfaceValid = true,
-                            sessionStartedAt = FIXED_NOW_MS - 125_000L,
-                        ),
+                        session =
+                            baseSession.copy(
+                                audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_GAIN_TRANSIENT_GUIDANCE_ONLY,
+                                lastAckAt = FIXED_NOW_MS - 400L,
+                                surfaceValid = true,
+                                sessionStartedAt = FIXED_NOW_MS - 125_000L,
+                            ),
                         nowMillis = FIXED_NOW_MS,
                     )
                 }
@@ -183,10 +200,11 @@ class TranslatePreviews {
             AppScaffold(title = stringResource(R.string.app_name)) { padding ->
                 Column(Modifier.padding(padding).padding(16.dp)) {
                     SessionCard(
-                        session = baseSession.copy(
-                            audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_LOSS,
-                            surfaceValid = false,
-                        ),
+                        session =
+                            baseSession.copy(
+                                audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_LOSS,
+                                surfaceValid = false,
+                            ),
                         nowMillis = FIXED_NOW_MS,
                     )
                 }
@@ -202,9 +220,10 @@ class TranslatePreviews {
             AppScaffold(title = stringResource(R.string.app_name)) { padding ->
                 Column(Modifier.padding(padding).padding(16.dp)) {
                     SessionCard(
-                        session = baseSession.copy(
-                            audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_LOSS_TRANSIENT,
-                        ),
+                        session =
+                            baseSession.copy(
+                                audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_LOSS_TRANSIENT,
+                            ),
                         nowMillis = FIXED_NOW_MS,
                     )
                 }
@@ -220,9 +239,10 @@ class TranslatePreviews {
             AppScaffold(title = stringResource(R.string.app_name)) { padding ->
                 Column(Modifier.padding(padding).padding(16.dp)) {
                     SessionCard(
-                        session = baseSession.copy(
-                            audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_LOSS_TRANSIENT_CAN_DUCK,
-                        ),
+                        session =
+                            baseSession.copy(
+                                audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_LOSS_TRANSIENT_CAN_DUCK,
+                            ),
                         nowMillis = FIXED_NOW_MS,
                     )
                 }
@@ -266,13 +286,15 @@ class TranslatePreviews {
                     Card(Modifier.fillMaxWidth()) {
                         Column {
                             AudioRow(
-                                sinkStatus = mapOf(
-                                    AudioSinkRole.SYSTEM to AudioSinkStatus(
-                                        role = AudioSinkRole.SYSTEM,
-                                        state = AudioSinkState.STARTED,
-                                        gain = AudioGain.FULL,
+                                sinkStatus =
+                                    mapOf(
+                                        AudioSinkRole.SYSTEM to
+                                            AudioSinkStatus(
+                                                role = AudioSinkRole.SYSTEM,
+                                                state = AudioSinkState.STARTED,
+                                                gain = AudioGain.FULL,
+                                            ),
                                     ),
-                                ),
                                 bytesSent = 4_194_304L,
                                 musicCaptured = 2_097_152L,
                                 micTurns = 5L,
@@ -309,18 +331,21 @@ class TranslatePreviews {
                     Card(Modifier.fillMaxWidth()) {
                         Column {
                             AudioRow(
-                                sinkStatus = mapOf(
-                                    AudioSinkRole.SYSTEM to AudioSinkStatus(
-                                        role = AudioSinkRole.SYSTEM,
-                                        state = AudioSinkState.IDLE,
-                                        gain = AudioGain.FULL,
+                                sinkStatus =
+                                    mapOf(
+                                        AudioSinkRole.SYSTEM to
+                                            AudioSinkStatus(
+                                                role = AudioSinkRole.SYSTEM,
+                                                state = AudioSinkState.IDLE,
+                                                gain = AudioGain.FULL,
+                                            ),
+                                        AudioSinkRole.MEDIA to
+                                            AudioSinkStatus(
+                                                role = AudioSinkRole.MEDIA,
+                                                state = AudioSinkState.UNSUPPORTED,
+                                                gain = AudioGain.MUTED,
+                                            ),
                                     ),
-                                    AudioSinkRole.MEDIA to AudioSinkStatus(
-                                        role = AudioSinkRole.MEDIA,
-                                        state = AudioSinkState.UNSUPPORTED,
-                                        gain = AudioGain.MUTED,
-                                    ),
-                                ),
                                 bytesSent = 0L,
                                 musicCaptured = 0L,
                                 micTurns = 1L,
@@ -564,11 +589,12 @@ class TranslatePreviews {
                     onMoveDown = {},
                 )
                 PreviewSnackbar(
-                    message = pluralStringResource(
-                        R.plurals.pinned_apps_full,
-                        PinnedAppsPrefs.MAX_PINNED,
-                        PinnedAppsPrefs.MAX_PINNED,
-                    ),
+                    message =
+                        pluralStringResource(
+                            R.plurals.pinned_apps_full,
+                            PinnedAppsPrefs.MAX_PINNED,
+                            PinnedAppsPrefs.MAX_PINNED,
+                        ),
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -579,21 +605,244 @@ class TranslatePreviews {
     @Preview(name = "99j-car-launcher-empty", device = CAR, group = "translate", showSystemUi = false)
     @Composable
     fun Preview99jCarLauncherEmpty() {
-        DynamicTheme(darkTheme = true) {
-            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-                Column(Modifier.fillMaxSize()) {
+        CarTheme(darkTheme = true) {
+            val palette = LocalCarPalette.current
+            Column(Modifier.fillMaxSize().background(palette.backdrop)) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(start = CarGutterPadding, top = CarGutterPadding, end = CarGutterPadding),
+                ) {
                     LauncherHomeGrid(
                         apps = emptyList(),
                         onOpen = {},
-                        modifier = Modifier.weight(1f),
-                    )
-                    LauncherBottomBar(
-                        pinned = emptyList(),
-                        selectedId = null,
-                        onHome = {},
-                        onPin = {},
                     )
                 }
+                LauncherBottomBar(
+                    pinned = emptyList(),
+                    selectedId = null,
+                    onHome = {},
+                    onPin = {},
+                    modifier = Modifier.fillMaxWidth().height(CarHorizontalRailHeight),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "80-in-call", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview80InCallActive() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarInCallScreen(
+                    call =
+                        ActiveCallInfo(
+                            telecomState = 4,
+                            number = "Alex Morgan",
+                            acceptedMs = FIXED_NOW_MS - 125_000L,
+                            held = false,
+                            muted = false,
+                        ),
+                    callbacks =
+                        CarInCallCallbacks(
+                            onBack = {},
+                            onAnswer = {},
+                            onEnd = {},
+                            onMuteToggle = {},
+                            onHoldToggle = {},
+                        ),
+                    nowMillis = FIXED_NOW_MS,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "81-in-call-held", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview81InCallHeldMuted() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarInCallScreen(
+                    call =
+                        ActiveCallInfo(
+                            telecomState = 3,
+                            number = null,
+                            acceptedMs = FIXED_NOW_MS - 60_000L,
+                            held = true,
+                            muted = true,
+                        ),
+                    callbacks =
+                        CarInCallCallbacks(
+                            onBack = {},
+                            onAnswer = {},
+                            onEnd = {},
+                            onMuteToggle = {},
+                            onHoldToggle = {},
+                        ),
+                    nowMillis = FIXED_NOW_MS,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "82-in-call-incoming", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview82InCallIncoming() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarInCallScreen(
+                    call =
+                        ActiveCallInfo(
+                            telecomState = 2,
+                            number = "+1 555-0199",
+                            acceptedMs = 0L,
+                        ),
+                    callbacks =
+                        CarInCallCallbacks(
+                            onBack = {},
+                            onAnswer = {},
+                            onEnd = {},
+                            onMuteToggle = {},
+                            onHoldToggle = {},
+                        ),
+                    nowMillis = FIXED_NOW_MS,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "83-dashboard-day-call", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview83DashboardDayWithCall() {
+        val maps =
+            DiscoveredApp(
+                component = ComponentName("com.vayunmathur.maps", "com.vayunmathur.maps.MapsCarAppService"),
+                label = "Maps",
+                icon = null,
+                categories = setOf(CarAppService.CATEGORY_NAVIGATION_APP),
+            )
+        val music =
+            DiscoveredApp(
+                component = ComponentName("com.vayunmathur.music", "com.vayunmathur.music.MusicCarAppService"),
+                label = "Music",
+                icon = null,
+                categories = setOf("androidx.car.app.category.MEDIA"),
+            )
+        CarTheme(darkTheme = false) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarDashboard(
+                    state =
+                        CarDashboardState(
+                            navApp = maps,
+                            navTemplate =
+                                HostTemplate.Navigation(
+                                    navigating = true,
+                                    cue = null,
+                                    road = null,
+                                    distanceText = "300 m",
+                                ),
+                            mediaApp = music,
+                            nowPlaying =
+                                NowPlayingInfo(
+                                    title = "Morning Commute",
+                                    artist = "City Radio",
+                                    playing = false,
+                                    positionMs = 30_000L,
+                                    durationMs = 180_000L,
+                                    hasPrevious = true,
+                                    hasNext = true,
+                                ),
+                            activeCall =
+                                ActiveCallInfo(
+                                    telecomState = 4,
+                                    number = null,
+                                    acceptedMs = FIXED_NOW_MS - 42_000L,
+                                ),
+                            nowMillis = FIXED_NOW_MS,
+                        ),
+                    callbacks =
+                        CarDashboardCallbacks(
+                            onOpenNav = {},
+                            onOpenMedia = {},
+                            onOpenInCall = {},
+                            onOpenNotifications = {},
+                            onDismissMessage = {},
+                            onPlayPause = {},
+                            onPrevious = {},
+                            onNext = {},
+                            onAnswerCall = {},
+                            onEndCall = {},
+                            onMuteToggle = {},
+                            onHoldToggle = {},
+                        ),
+                    mapContent = { mod -> Box(mod.background(Color(0xFFDDE6EE))) },
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "84-dashboard-fallback", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview84DashboardFallback() {
+        val music =
+            DiscoveredApp(
+                component = ComponentName("com.vayunmathur.music", "com.vayunmathur.music.MusicCarAppService"),
+                label = "Music",
+                icon = null,
+                categories = setOf("androidx.car.app.category.MEDIA"),
+            )
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarDashboard(
+                    state =
+                        CarDashboardState(
+                            navApp = null,
+                            mediaApp = music,
+                            nowPlaying = null,
+                        ),
+                    callbacks =
+                        CarDashboardCallbacks(
+                            onOpenNav = {},
+                            onOpenMedia = {},
+                            onOpenInCall = {},
+                            onOpenNotifications = {},
+                            onDismissMessage = {},
+                            onPlayPause = {},
+                            onPrevious = {},
+                            onNext = {},
+                            onAnswerCall = {},
+                            onEndCall = {},
+                            onMuteToggle = {},
+                            onHoldToggle = {},
+                        ),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "85-notifications-empty", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview85NotificationsEmpty() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarNotificationsScreen(
+                    messages = emptyList(),
+                    canOpenMessaging = false,
+                    callbacks =
+                        CarNotificationsCallbacks(
+                            onClearAll = {},
+                            onClose = {},
+                            onReply = {},
+                            onDismiss = {},
+                        ),
+                )
             }
         }
     }

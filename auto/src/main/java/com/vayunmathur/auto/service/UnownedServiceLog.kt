@@ -1,8 +1,8 @@
 package com.vayunmathur.auto.service
 
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.protocol.GalService
 import com.vayunmathur.auto.protocol.gal.Service
+import com.vayunmathur.library.log.Log
 
 /**
  * Observe-only pass for advertised services with no app owner. The channel
@@ -18,14 +18,15 @@ internal fun observeUnownedService(service: Service) {
         // BT_START -> RFCOMM -> TCP) owns this when it lands; until then
         // the descriptor is the value -- which car, which pairing
         // methods -- and ch9 traffic stays ignored.
-        GalService.BLUETOOTH.id -> if (service.hasBluetooth()) {
-            val bt = service.bluetooth
-            Log.status(
-                TAG,
-                "head-unit bluetooth ${bt.carAddress} " +
-                    "(${bt.supportedPairingMethodsCount} pairing methods); no owner yet",
-            )
-        }
+        GalService.BLUETOOTH.id ->
+            if (service.hasBluetooth()) {
+                val bt = service.bluetooth
+                Log.status(
+                    TAG,
+                    "head-unit bluetooth ${bt.carAddress} " +
+                        "(${bt.supportedPairingMethodsCount} pairing methods); no owner yet",
+                )
+            }
         // Phone status: control 24 carries the call verdict into
         // session.callAvailable; the ch13 descriptor and traffic stay
         // observed until an InCall owner needs more.
@@ -35,24 +36,26 @@ internal fun observeUnownedService(service: Service) {
         GalService.RADIO.id -> Log.status(TAG, "head-unit radio advertised; no owner yet")
         // Vendor extension ("vcar" slot): typed DTO, no owner; the name
         // and allowlist size say who is extending, nothing more.
-        GalService.VENDOR_EXTENSION.id -> if (service.hasVendorExtension()) {
-            val vendor = service.vendorExtension
-            Log.status(
-                TAG,
-                "head-unit vendor extension ${vendor.name} " +
-                    "(${vendor.packageAllowlistCount} packages); no owner yet",
-            )
-        }
+        GalService.VENDOR_EXTENSION.id ->
+            if (service.hasVendorExtension()) {
+                val vendor = service.vendorExtension
+                Log.status(
+                    TAG,
+                    "head-unit vendor extension ${vendor.name} " +
+                        "(${vendor.packageAllowlistCount} packages); no owner yet",
+                )
+            }
         // Wireless trigger services: the CDM association owns these when
         // it lands (see CarCompanionDeviceService); until then the BSSID
         // hint is the value and ch17/18 traffic stays ignored.
-        GalService.WIFI_PROJECTION.id -> if (service.hasWifiProjection()) {
-            Log.status(
-                TAG,
-                "head-unit wifi-projection advertised " +
-                    "(bssid=${service.wifiProjection.carWifiBssid}); no owner yet",
-            )
-        }
+        GalService.WIFI_PROJECTION.id ->
+            if (service.hasWifiProjection()) {
+                Log.status(
+                    TAG,
+                    "head-unit wifi-projection advertised " +
+                        "(bssid=${service.wifiProjection.carWifiBssid}); no owner yet",
+                )
+            }
         GalService.WIFI_DISCOVERY.id ->
             Log.status(TAG, "head-unit wifi-discovery advertised; no owner yet")
         // Car-control family: descriptor payloads are generic bytes

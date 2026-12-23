@@ -1,11 +1,11 @@
 package com.vayunmathur.auto.network
 
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class HeadUnitServerTest {
-
     private fun freePort(): Int = ServerSocket(0).use { it.localPort }
 
     /**

@@ -7,14 +7,13 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.os.Build
 import android.os.IBinder
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.R
 import com.vayunmathur.auto.platform.AutoSessionState
 import com.vayunmathur.auto.platform.MusicCapture
 import com.vayunmathur.auto.platform.MusicCaptureSinkHolder
 import com.vayunmathur.auto.ui.MusicCaptureGrant
+import com.vayunmathur.library.log.Log
 
 /**
  * Holds the media-projection token while music capture runs.
@@ -29,11 +28,14 @@ import com.vayunmathur.auto.ui.MusicCaptureGrant
  * is gone. Fail-closed: without a stored grant it logs and stops immediately.
  */
 class MusicCaptureService : Service() {
-
     override fun onBind(intent: Intent?): IBinder? = null
 
     @androidx.car.app.annotations.ExperimentalCarApi
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
         if (!MusicCaptureGrant.hasGrant()) {
             Log.status(TAG, "no projection grant; not capturing")
             stopSelf()
@@ -43,17 +45,18 @@ class MusicCaptureService : Service() {
         // On Android 14+ (API 34+), startForeground with FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
         // MUST run BEFORE MediaProjectionManager.getMediaProjection(), or getMediaProjection()
         // throws SecurityException.
-        val startedForeground = runCatching {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
-            )
-            true
-        }.getOrElse {
-            Log.status(TAG, "could not promote MusicCaptureService to foreground", it)
-            false
-        }
+        val startedForeground =
+            runCatching {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
+                )
+                true
+            }.getOrElse {
+                Log.status(TAG, "could not promote MusicCaptureService to foreground", it)
+                false
+            }
         if (!startedForeground) {
             stopSelf()
             return START_NOT_STICKY
@@ -70,12 +73,13 @@ class MusicCaptureService : Service() {
         capture = null
         runCatching { activeProjection?.stop() }
         activeProjection = projection
-        val newCapture = MusicCapture(
-            this,
-            mediaSink = { MusicCaptureSinkHolder.sink },
-            isPlayingNow = { AutoSessionState.nowPlaying.value?.playing == true },
-            onEvent = AutoSessionState::onAudioEvent,
-        )
+        val newCapture =
+            MusicCapture(
+                this,
+                mediaSink = { MusicCaptureSinkHolder.sink },
+                isPlayingNow = { AutoSessionState.nowPlaying.value?.playing == true },
+                onEvent = AutoSessionState::onAudioEvent,
+            )
         capture = newCapture
         runCatching {
             newCapture.startThread()
@@ -123,7 +127,8 @@ class MusicCaptureService : Service() {
                 },
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
             )
-        return Notification.Builder(this, CHANNEL_ID)
+        return Notification
+            .Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.music_capture_notification))
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentIntent(openApp)

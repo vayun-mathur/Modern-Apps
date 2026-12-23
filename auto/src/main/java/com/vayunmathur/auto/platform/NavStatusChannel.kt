@@ -1,10 +1,10 @@
 package com.vayunmathur.auto.platform
 
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.protocol.GalConnection
 import com.vayunmathur.auto.protocol.GalService
 import com.vayunmathur.auto.protocol.NavStatusCodec
 import com.vayunmathur.auto.protocol.NavStatusUpdate
+import com.vayunmathur.library.log.Log
 
 /**
  * The navigation-status channel: posts phone-side turn guidance onto ch10.
@@ -28,6 +28,7 @@ class NavStatusChannel(
     val channelId: Int get() = GalService.NAVIGATION_STATUS.id
 
     private val lock = Any()
+
     @Volatile
     private var open = false
 
@@ -51,7 +52,10 @@ class NavStatusChannel(
     }
 
     /** One message for this channel; the head unit sends nothing normative, so all inbound is observed. */
-    fun onMessage(channelId: Int, type: Int) {
+    fun onMessage(
+        channelId: Int,
+        type: Int,
+    ) {
         if (channelId != this.channelId) {
             Log.status(TAG, "ignoring 0x${type.toString(HEX_RADIX)} for channel $channelId")
             return
@@ -67,14 +71,15 @@ class NavStatusChannel(
      * state, and posts before the grant are dropped, never queued.
      */
     fun postUpdate(update: NavStatusUpdate) {
-        val shouldPost = synchronized(lock) {
-            if (!open || update == lastPosted) {
-                false
-            } else {
-                lastPosted = update
-                true
+        val shouldPost =
+            synchronized(lock) {
+                if (!open || update == lastPosted) {
+                    false
+                } else {
+                    lastPosted = update
+                    true
+                }
             }
-        }
         if (!shouldPost) return
         postStatus(update.guidanceActive, update.nextRoad, update.nextTurnDistanceM, update.maneuver)
     }
@@ -91,12 +96,13 @@ class NavStatusChannel(
         maneuver: String? = null,
     ) {
         if (!open) return
-        val (type, payload) = NavStatusCodec.encodeStatus(
-            guidanceActive,
-            nextRoad,
-            nextTurnDistanceM,
-            maneuver,
-        )
+        val (type, payload) =
+            NavStatusCodec.encodeStatus(
+                guidanceActive,
+                nextRoad,
+                nextTurnDistanceM,
+                maneuver,
+            )
         connection.send(channelId, type, payload)
         onEvent(SensorEvent.NavStatusPosted)
     }

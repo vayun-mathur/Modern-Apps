@@ -12,17 +12,20 @@ import kotlin.test.assertNull
  * registered listener; closing the registration stops delivery.
  */
 class MessageMirrorBusTest {
+    private fun thread(id: String) =
+        MessagingThread
+            .newBuilder()
+            .setThreadId(id)
+            .setTitle("Title $id")
+            .build()
 
-    private fun thread(id: String) = MessagingThread.newBuilder()
-        .setThreadId(id)
-        .setTitle("Title $id")
-        .build()
-
-    private fun message(threadId: String) = MessagingMessage.newBuilder()
-        .setThreadId(threadId)
-        .setMessageId("m-$threadId")
-        .setBody("hello $threadId")
-        .build()
+    private fun message(threadId: String) =
+        MessagingMessage
+            .newBuilder()
+            .setThreadId(threadId)
+            .setMessageId("m-$threadId")
+            .setBody("hello $threadId")
+            .build()
 
     @Test
     fun `a post with no listeners is a silent no-op`() {
@@ -36,12 +39,13 @@ class MessageMirrorBusTest {
         var seenRoute: MessageReplyRoute? = null
         var calls = 0
         val route = MessageReplyRoute("t1", null, null, null)
-        val registration = MessageMirrorBus.register { t, m, r ->
-            seenThread = t
-            seenMessage = m
-            seenRoute = r
-            calls++
-        }
+        val registration =
+            MessageMirrorBus.register { t, m, r ->
+                seenThread = t
+                seenMessage = m
+                seenRoute = r
+                calls++
+            }
         try {
             MessageMirrorBus.post(thread("t1"), message("t1"), route)
             assertEquals(1, calls)
@@ -83,10 +87,11 @@ class MessageMirrorBusTest {
     fun `a null route arrives as null at the listener`() {
         var routeSeen: MessageReplyRoute? = MessageReplyRoute("x", null, null, null)
         var calls = 0
-        val registration = MessageMirrorBus.register { _, _, r ->
-            routeSeen = r
-            calls++
-        }
+        val registration =
+            MessageMirrorBus.register { _, _, r ->
+                routeSeen = r
+                calls++
+            }
         try {
             MessageMirrorBus.post(thread("t3"), message("t3"), null)
             assertEquals(1, calls)

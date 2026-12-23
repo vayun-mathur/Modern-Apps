@@ -9,10 +9,10 @@ import android.location.LocationManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import com.vayunmathur.library.log.Log
-import com.vayunmathur.auto.protocol.MapsGuidance
 import com.vayunmathur.auto.protocol.MapRoutePoint
+import com.vayunmathur.auto.protocol.MapsGuidance
 import com.vayunmathur.auto.protocol.NavSnapshot
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,6 +77,7 @@ class NavGuidanceMonitor(
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private val _snapshots = MutableStateFlow<NavSnapshot?>(null)
+
     /** Latest snapshot; null until the first fix or last-known seed. */
     val snapshots: StateFlow<NavSnapshot?> = _snapshots.asStateFlow()
 
@@ -85,6 +86,7 @@ class NavGuidanceMonitor(
 
     private var locationManager: LocationManager? = null
     private var listener: LocationListener? = null
+
     @Volatile private var stopped = false
 
     /**
@@ -98,23 +100,30 @@ class NavGuidanceMonitor(
             if (stopped) return@post
             listener?.let { existing -> runCatching { locationManager?.removeUpdates(existing) } }
             listener = null
-            val manager = context.getSystemService(LocationManager::class.java) ?: run {
-                Log.status(TAG, "no location manager; guidance stays empty")
-                return@post
-            }
+            val manager =
+                context.getSystemService(LocationManager::class.java) ?: run {
+                    Log.status(TAG, "no location manager; guidance stays empty")
+                    return@post
+                }
             locationManager = manager
-            val active = object : LocationListener {
-                override fun onLocationChanged(location: Location) = publish(location)
+            val active =
+                object : LocationListener {
+                    override fun onLocationChanged(location: Location) = publish(location)
 
-                @Deprecated(
-                    "Required by the old LocationListener interface; " +
-                        "status callbacks are no longer delivered on API 29+.",
-                )
-                override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-            }
+                    @Deprecated(
+                        "Required by the old LocationListener interface; " +
+                            "status callbacks are no longer delivered on API 29+.",
+                    )
+                    override fun onStatusChanged(
+                        provider: String?,
+                        status: Int,
+                        extras: Bundle?,
+                    ) {}
+                }
             listener = active
             if (androidx.core.content.ContextCompat.checkSelfPermission(
-                    context, android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    context,
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
                 ) != android.content.pm.PackageManager.PERMISSION_GRANTED
             ) {
                 Log.status(TAG, "no location permission; guidance holds last-known")
@@ -131,8 +140,9 @@ class NavGuidanceMonitor(
                 }
             }.onFailure { Log.status(TAG, "network location updates unavailable", it) }
             runCatching {
-                val last = runCatching { manager.getLastKnownLocation(LocationManager.GPS_PROVIDER) }.getOrNull()
-                    ?: runCatching { manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) }.getOrNull()
+                val last =
+                    runCatching { manager.getLastKnownLocation(LocationManager.GPS_PROVIDER) }.getOrNull()
+                        ?: runCatching { manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) }.getOrNull()
                 last?.let { publish(it) }
             }.onFailure {
                 // No permission (or no provider): last-known stays, live fixes
@@ -166,28 +176,31 @@ class NavGuidanceMonitor(
         if (!location.latitude.isFinite() || !location.longitude.isFinite()) return
         val speed = if (location.hasSpeed() && location.speed.isFinite()) location.speed.toDouble() else 0.0
         val course = location.validCourseDeg()
-        val accuracy = if (location.hasAccuracy() && location.accuracy.isFinite()) {
-            location.accuracy.roundToInt()
-        } else {
-            null
-        }
+        val accuracy =
+            if (location.hasAccuracy() && location.accuracy.isFinite()) {
+                location.accuracy.roundToInt()
+            } else {
+                null
+            }
         val route = runCatching { routeProvider?.current() }.getOrNull()
-        val snapshot = MapsGuidance.snapshotFromFix(
-            latitude = location.latitude,
-            longitude = location.longitude,
-            accuracyM = accuracy,
-            fixTimestampMs = location.time,
-            speedMps = speed,
-            parked = speed < PARKED_MAX_SPEED_MPS,
-            isNight = isNightNow(),
-        ).copy(
-            guidanceActive = route != null,
-            nextRoad = route?.nextRoad,
-            nextTurnDistanceM = route?.nextTurnDistanceM,
-            maneuver = route?.maneuver,
-            bearingDeg = course,
-            route = route?.points,
-        )
+        val snapshot =
+            MapsGuidance
+                .snapshotFromFix(
+                    latitude = location.latitude,
+                    longitude = location.longitude,
+                    accuracyM = accuracy,
+                    fixTimestampMs = location.time,
+                    speedMps = speed,
+                    parked = speed < PARKED_MAX_SPEED_MPS,
+                    isNight = isNightNow(),
+                ).copy(
+                    guidanceActive = route != null,
+                    nextRoad = route?.nextRoad,
+                    nextTurnDistanceM = route?.nextTurnDistanceM,
+                    maneuver = route?.maneuver,
+                    bearingDeg = course,
+                    route = route?.points,
+                )
         _snapshots.value = snapshot
         onUpdate(snapshot)
     }
@@ -200,18 +213,21 @@ class NavGuidanceMonitor(
      * Whoever wires the monitor passes this in as the `SensorChannel`
      * `NightSource` so the two agree; dedup when the tree settles.
      */
-    private fun isNightNow(): Boolean? = runCatching {
-        // Car-dock UiMode first (a phone in a car holder at night reports car
-        // mode), then the system night flag. Null only when both are unknown.
-        val uiMode = context.getSystemService(UiModeManager::class.java)?.nightMode
-            ?: (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
-        when (uiMode) {
-            UiModeManager.MODE_NIGHT_YES -> true
-            UiModeManager.MODE_NIGHT_NO -> false
-            else -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-        }
-    }.getOrNull()
+    private fun isNightNow(): Boolean? =
+        runCatching {
+            // Car-dock UiMode first (a phone in a car holder at night reports car
+            // mode), then the system night flag. Null only when both are unknown.
+            val uiMode =
+                context.getSystemService(UiModeManager::class.java)?.nightMode
+                    ?: (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
+            when (uiMode) {
+                UiModeManager.MODE_NIGHT_YES -> true
+                UiModeManager.MODE_NIGHT_NO -> false
+                else ->
+                    (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                        Configuration.UI_MODE_NIGHT_YES
+            }
+        }.getOrNull()
 
     private fun Location.validCourseDeg(): Float? {
         if (!hasBearing() || !bearing.isFinite()) return null

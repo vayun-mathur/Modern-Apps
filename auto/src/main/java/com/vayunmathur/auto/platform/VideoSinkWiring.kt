@@ -33,6 +33,10 @@ internal class VideoSinkWiring(
     /** Map palette applier; see [setMapDarkApplier]. */
     private var mapDarkApplier: ((Boolean) -> Unit)? = null
 
+    /** Cached night state for displays created after the sensor channel opens. */
+    @Volatile
+    private var nightDark: Boolean? = null
+
     /** Map-touch hookup for displays created later; see [setMapTouchForwarder]. */
     private var mapTouchForwarder: ((Int, Float, Float) -> Boolean)? = null
 
@@ -65,6 +69,7 @@ internal class VideoSinkWiring(
             display.onNextTap = callbacks.onNext
         }
         mapDarkApplier?.let { applier -> display.mapDarkApplier = applier }
+        nightDark?.let { dark -> display.setNight(dark) }
         mapTouchForwarder?.let { forward -> display.mapTouchForwarder = forward }
         phoneStatusSource?.let { source -> display.phoneStatusSource = source }
         callSource?.let { source ->
@@ -85,7 +90,10 @@ internal class VideoSinkWiring(
     }
 
     /** Wires the now-playing feed from the media monitor; see [nowPlayingSource]. */
-    fun setNowPlayingSource(get: () -> NowPlayingInfo?, onTap: () -> Unit) {
+    fun setNowPlayingSource(
+        get: () -> NowPlayingInfo?,
+        onTap: () -> Unit,
+    ) {
         nowPlayingSource = NowPlayingSource(get, onTap)
         nowPlayingSource?.get()?.let { info ->
             if (info.shouldShowCard()) current()?.setNowPlaying(info)
@@ -102,7 +110,10 @@ internal class VideoSinkWiring(
      * Stored like [nowPlayingSource] so a display created later still gets
      * them; applied immediately when the render pair is already up.
      */
-    fun setTransportCallbacks(onPrevious: () -> Unit, onNext: () -> Unit) {
+    fun setTransportCallbacks(
+        onPrevious: () -> Unit,
+        onNext: () -> Unit,
+    ) {
         transportCallbacks = TransportCallbacks(onPrevious, onNext)
         current()?.onPreviousTap = onPrevious
         current()?.onNextTap = onNext
@@ -125,7 +136,14 @@ internal class VideoSinkWiring(
      * display caches both for presentations created later.
      */
     fun setNightDark(dark: Boolean) {
-        current()?.setNight(dark)
+        nightDark = dark
+        CarLauncherState.setNight(dark)
+        val display = current()
+        if (display != null) {
+            display.setNight(dark)
+        } else {
+            mapDarkApplier?.invoke(dark)
+        }
     }
 
     /** Pushes parked state to the driving-restriction gate; see [setNightDark]. */

@@ -1,6 +1,5 @@
 package com.vayunmathur.auto.service
 
-import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.auto.notifications.MessageMirrorBus
 import com.vayunmathur.auto.platform.AudioEvent
 import com.vayunmathur.auto.platform.MessagingEvent
@@ -25,26 +24,62 @@ import kotlin.test.assertTrue
 class MessagingServicesTest {
     private class FakeTransport : GalTransport {
         val written = ByteArrayOutputStream()
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-        override fun write(bytes: ByteArray, offset: Int, length: Int) { written.write(bytes, offset, length) }
+
+        override fun read(
+            buffer: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Int = -1
+
+        override fun write(
+            bytes: ByteArray,
+            offset: Int,
+            length: Int,
+        ) {
+            written.write(bytes, offset, length)
+        }
+
         override fun flush() = Unit
+
         override fun close() = Unit
     }
+
     private fun connection(): GalConnection {
         val ctx = SSLContext.getInstance("TLS").apply { init(null, null, null) }
         return GalConnection(FakeTransport(), ctx, deviceModel = "Test").also { it.close() }
     }
-    private fun action(type: MessagingActionType, thread: String, text: String = ""): ByteArray =
-        MessagingAction.newBuilder().setAction(type).setThreadId(thread).setReplyText(text).build().toByteArray()
+
+    private fun action(
+        type: MessagingActionType,
+        thread: String,
+        text: String = "",
+    ): ByteArray =
+        MessagingAction
+            .newBuilder()
+            .setAction(type)
+            .setThreadId(thread)
+            .setReplyText(text)
+            .build()
+            .toByteArray()
 
     @Test fun `reply without route drops with failure and forwards to reply callback`() {
         val events = mutableListOf<MessagingEvent>()
         val replies = mutableListOf<Pair<String, String>>()
-        val svc = MessagingCarAppService(connection(), onEvent = { events += it }, onReply = { t, x -> replies += t to x })
+        val svc =
+            MessagingCarAppService(connection(), onEvent = { events += it }, onReply = {
+                t,
+                x,
+                ->
+                replies += t to x
+            })
         assertEquals(GalService.NOTIFICATION.id, svc.channelId)
         svc.onMessage(999, GalMessage.Notification.ACTION, action(MessagingActionType.MESSAGE_REPLY, "t1", "hi"))
         assertTrue(events.isEmpty()) // wrong channel ignored
-        svc.onMessage(svc.channelId, GalMessage.Notification.ACTION, action(MessagingActionType.MESSAGE_REPLY, "t1", "hi"))
+        svc.onMessage(
+            svc.channelId,
+            GalMessage.Notification.ACTION,
+            action(MessagingActionType.MESSAGE_REPLY, "t1", "hi"),
+        )
         assertEquals(listOf("t1" to "hi"), replies)
         assertTrue(events.any { it is MessagingEvent.ReplyReceived && it.threadId == "t1" })
         assertTrue(events.any { it is MessagingEvent.ReplyFailed && it.reason == "no-route" })
@@ -54,7 +89,11 @@ class MessagingServicesTest {
     @Test fun `mark read without route and unhandled types are ignored`() {
         val events = mutableListOf<MessagingEvent>()
         val svc = MessagingCarAppService(connection(), onEvent = { events += it })
-        svc.onMessage(svc.channelId, GalMessage.Notification.ACTION, action(MessagingActionType.MESSAGE_MARK_READ, "t9"))
+        svc.onMessage(
+            svc.channelId,
+            GalMessage.Notification.ACTION,
+            action(MessagingActionType.MESSAGE_MARK_READ, "t9"),
+        )
         assertTrue(events.any { it is MessagingEvent.MarkedRead && it.threadId == "t9" })
         val before = events.size
         svc.onMessage(svc.channelId, 0x7777, byteArrayOf(1))
@@ -67,11 +106,31 @@ class MessagingServicesTest {
         val events = mutableListOf<MessagingEvent>()
         val svc = MessagingCarAppService(connection(), onEvent = { events += it })
         svc.onChannelOpen()
-        svc.onMessage(svc.channelId, GalMessage.Notification.ACTION, action(MessagingActionType.MESSAGE_VOICE_REPLY_BEGIN, "t2"))
+        svc.onMessage(
+            svc.channelId,
+            GalMessage.Notification.ACTION,
+            action(MessagingActionType.MESSAGE_VOICE_REPLY_BEGIN, "t2"),
+        )
         // Mirror a phone message through the bus
         MessageMirrorBus.post(
-            MessagingThread.newBuilder().setThreadId("t2").setTitle("Ada").setSender("+1").setLastMessageMs(1L).setUnreadCount(1).build(),
-            MessagingMessage.newBuilder().setThreadId("t2").setMessageId("m1").setSender("Ada").setBody("hello").setTimestampMs(1L).build(),
+            MessagingThread
+                .newBuilder()
+                .setThreadId(
+                    "t2",
+                ).setTitle("Ada")
+                .setSender("+1")
+                .setLastMessageMs(1L)
+                .setUnreadCount(1)
+                .build(),
+            MessagingMessage
+                .newBuilder()
+                .setThreadId(
+                    "t2",
+                ).setMessageId("m1")
+                .setSender("Ada")
+                .setBody("hello")
+                .setTimestampMs(1L)
+                .build(),
             null,
         )
         assertTrue(events.any { it is MessagingEvent.ThreadsPosted })
@@ -80,8 +139,24 @@ class MessagingServicesTest {
         // After release, bus messages no longer post
         val before = events.size
         MessageMirrorBus.post(
-            MessagingThread.newBuilder().setThreadId("t3").setTitle("Bob").setSender("+2").setLastMessageMs(2L).setUnreadCount(1).build(),
-            MessagingMessage.newBuilder().setThreadId("t3").setMessageId("m2").setSender("Bob").setBody("late").setTimestampMs(2L).build(),
+            MessagingThread
+                .newBuilder()
+                .setThreadId(
+                    "t3",
+                ).setTitle("Bob")
+                .setSender("+2")
+                .setLastMessageMs(2L)
+                .setUnreadCount(1)
+                .build(),
+            MessagingMessage
+                .newBuilder()
+                .setThreadId(
+                    "t3",
+                ).setMessageId("m2")
+                .setSender("Bob")
+                .setBody("late")
+                .setTimestampMs(2L)
+                .build(),
             null,
         )
         assertEquals(before, events.size)
@@ -100,10 +175,18 @@ class MessagingServicesTest {
     @Test fun `unowned service log handles every descriptor family`() {
         // Just exercise each branch; logging is the observable behaviour (no crash, no return value)
         for (id in listOf(
-            GalService.BLUETOOTH.id, GalService.PHONE_STATUS.id, GalService.RADIO.id,
-            GalService.VENDOR_EXTENSION.id, GalService.WIFI_PROJECTION.id, GalService.WIFI_DISCOVERY.id,
-            GalService.CAR_CONTROL.id, GalService.CAR_LOCAL_MEDIA.id, GalService.BUFFERED_MEDIA_SINK.id,
-            GalService.CAR_INTENT.id, GalService.VIDEO_SINK.id, 999,
+            GalService.BLUETOOTH.id,
+            GalService.PHONE_STATUS.id,
+            GalService.RADIO.id,
+            GalService.VENDOR_EXTENSION.id,
+            GalService.WIFI_PROJECTION.id,
+            GalService.WIFI_DISCOVERY.id,
+            GalService.CAR_CONTROL.id,
+            GalService.CAR_LOCAL_MEDIA.id,
+            GalService.BUFFERED_MEDIA_SINK.id,
+            GalService.CAR_INTENT.id,
+            GalService.VIDEO_SINK.id,
+            999,
         )) {
             observeUnownedService(Service.newBuilder().setId(id).build())
         }

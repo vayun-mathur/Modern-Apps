@@ -47,9 +47,10 @@ class Y3AutoDiscoveryTest {
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         // Drive the player listener reflectively: with no controller bound,
         // publish() must emit the empty now-playing snapshot, not crash.
-        val listenerField = MediaPlaybackMonitor::class.java.declaredFields
-            .first { Player.Listener::class.java.isAssignableFrom(it.type) }
-            .apply { isAccessible = true }
+        val listenerField =
+            MediaPlaybackMonitor::class.java.declaredFields
+                .first { Player.Listener::class.java.isAssignableFrom(it.type) }
+                .apply { isAccessible = true }
         val listener = listenerField.get(monitor) as Player.Listener
         listener.onIsPlayingChanged(true)
         listener.onPlaybackStateChanged(Player.STATE_READY)
@@ -58,7 +59,9 @@ class Y3AutoDiscoveryTest {
         listener.onTimelineChanged(Timeline.EMPTY, Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED)
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         assertTrue(updates.isEmpty(), "$updates") // no controller: publish() is a safe no-op, nothing fabricated
-        monitor.toggle(); monitor.seekToNext(); monitor.seekToPrevious()
+        monitor.toggle()
+        monitor.seekToNext()
+        monitor.seekToPrevious()
         monitor.stop()
     }
 }

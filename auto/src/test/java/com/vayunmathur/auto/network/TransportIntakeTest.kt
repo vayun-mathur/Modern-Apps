@@ -10,9 +10,20 @@ import kotlin.test.assertSame
 
 class TransportIntakeTest {
     private class FakeTransport : GalTransport {
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-        override fun write(bytes: ByteArray, offset: Int, length: Int): Unit = Unit
+        override fun read(
+            buffer: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Int = -1
+
+        override fun write(
+            bytes: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Unit = Unit
+
         override fun flush(): Unit = Unit
+
         override fun close(): Unit = Unit
     }
 
@@ -22,9 +33,10 @@ class TransportIntakeTest {
         }
     }
 
-    private fun pending(carName: String, kind: TransportKind): TransportIntake.Pending {
-        return TransportIntake.Pending(FakeTransport(), carName, kind)
-    }
+    private fun pending(
+        carName: String,
+        kind: TransportKind,
+    ): TransportIntake.Pending = TransportIntake.Pending(FakeTransport(), carName, kind)
 
     @Test
     fun takeFromEmptyReturnsNull() {

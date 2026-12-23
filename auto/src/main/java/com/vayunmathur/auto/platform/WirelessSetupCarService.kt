@@ -17,7 +17,6 @@ import com.vayunmathur.library.log.Log
  * owns the phone half.
  */
 class WirelessSetupCarService : Service() {
-
     override fun onBind(intent: Intent?): IBinder? {
         // Explicit no-op-with-comment: the HU wireless-handshake bind is
         // safely rejected (null) -- credentials ride the CDM/RFCOMM path,

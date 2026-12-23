@@ -9,13 +9,13 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Comprehensive effect e2e for Auto (phone-side only; car display needs DHU).
@@ -31,7 +31,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveEffectE2eTest {
-
     @Test
     fun pairing_noCodeField_searchChangesWirelessState() {
         val device = launchApp()
@@ -48,14 +47,15 @@ class ComprehensiveEffectE2eTest {
         // Pairing-instructions effect: tapping Look for cars must change state
         // (searching + Stop, connected, or the permission-denied message).
         clickText(device, "Look for cars")
-        val changed = waitAny(
-            device,
-            "Looking for cars…",
-            "Stop",
-            "Nearby devices permission required",
-            "Car found — connecting…",
-            "Connected wirelessly",
-        )
+        val changed =
+            waitAny(
+                device,
+                "Looking for cars…",
+                "Stop",
+                "Nearby devices permission required",
+                "Car found — connecting…",
+                "Connected wirelessly",
+            )
         assertTrue(changed.isNotEmpty())
         assertEquals(packageName(device), device.currentPackageName)
     }
@@ -116,13 +116,19 @@ class ComprehensiveEffectE2eTest {
         return device
     }
 
-    private fun waitText(device: UiDevice, text: String): UiObject2 {
+    private fun waitText(
+        device: UiDevice,
+        text: String,
+    ): UiObject2 {
         val o = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
         assertNotNull("never appeared: $text", o)
         return o!!
     }
 
-    private fun waitAny(device: UiDevice, vararg texts: String): String {
+    private fun waitAny(
+        device: UiDevice,
+        vararg texts: String,
+    ): String {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
             for (t in texts) device.findObject(By.text(t))?.let { return t }
@@ -131,19 +137,27 @@ class ComprehensiveEffectE2eTest {
         throw AssertionError("none appeared: ${texts.joinToString()}")
     }
 
-    private fun clickText(device: UiDevice, text: String) {
+    private fun clickText(
+        device: UiDevice,
+        text: String,
+    ) {
         val o = waitText(device, text)
         val b = o.visibleBounds
         device.click(b.centerX(), b.centerY())
         Thread.sleep(600)
     }
 
-    private fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = try {
-            pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
+    private fun grantAll(
+        ua: UiAutomation,
+        pm: PackageManager,
+        pkg: String,
+    ) {
+        val info =
+            try {
+                pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $pkg not installed", e)
+            }
         for (p in info.requestedPermissions.orEmpty()) {
             try {
                 ua.executeShellCommand("pm grant $pkg $p").close()
@@ -165,9 +179,10 @@ class ComprehensiveEffectE2eTest {
         const val SHORT_MS = 5_000L
         const val GATE_MS = 5_000L
         const val GATE = "Grant Required Permissions"
-        val SPECIAL = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        val SPECIAL =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

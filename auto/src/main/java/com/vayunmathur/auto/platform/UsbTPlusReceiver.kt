@@ -4,8 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.hardware.usb.UsbManager
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.network.UsbConnector
+import com.vayunmathur.library.log.Log
 
 /**
  * TPlus USB receiver, mirroring gearhead's `CarUsbReceiverTPlus`: a TPlus
@@ -18,8 +18,10 @@ import com.vayunmathur.auto.network.UsbConnector
  * difference is HU-side; the GAL bytes ride unchanged.
  */
 class UsbTPlusReceiver : BroadcastReceiver() {
-
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         when (intent.action) {
             ACTION_USB_TPLUS_ATTACHED -> {
                 Log.status(TAG, "TPlus accessory attached; entering the USB attach path")

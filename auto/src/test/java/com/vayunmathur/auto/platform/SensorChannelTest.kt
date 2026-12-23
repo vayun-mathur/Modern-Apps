@@ -24,14 +24,25 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class SensorChannelTest {
-
     private class FakeTransport : GalTransport {
         val written = ByteArrayOutputStream()
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-        override fun write(bytes: ByteArray, offset: Int, length: Int) {
+
+        override fun read(
+            buffer: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Int = -1
+
+        override fun write(
+            bytes: ByteArray,
+            offset: Int,
+            length: Int,
+        ) {
             written.write(bytes, offset, length)
         }
+
         override fun flush() = Unit
+
         override fun close() = Unit
     }
 
@@ -43,14 +54,19 @@ class SensorChannelTest {
     private fun channel(
         events: MutableList<SensorEvent> = mutableListOf(),
         night: Boolean = false,
-    ): SensorChannel = SensorChannel(
-        connection(),
-        night = NightSource { night },
-        onEvent = { events += it },
-    )
+    ): SensorChannel =
+        SensorChannel(
+            connection(),
+            night = NightSource { night },
+            onEvent = { events += it },
+        )
 
     private fun answer(status: Int = 0): ByteArray =
-        SensorResponse.newBuilder().setStatus(status).build().toByteArray()
+        SensorResponse
+            .newBuilder()
+            .setStatus(status)
+            .build()
+            .toByteArray()
 
     @Test
     fun `channel id is the sensor source`() {
@@ -61,12 +77,13 @@ class SensorChannelTest {
     fun `the grant subscribes to every advertised type and seeds night`() {
         val events = mutableListOf<SensorEvent>()
         val seen = mutableListOf<com.vayunmathur.auto.protocol.SensorSnapshot>()
-        val channel = SensorChannel(
-            connection(),
-            night = NightSource { true },
-            onEvent = { events += it },
-            onValues = { seen += it },
-        )
+        val channel =
+            SensorChannel(
+                connection(),
+                night = NightSource { true },
+                onEvent = { events += it },
+                onValues = { seen += it },
+            )
         channel.onChannelOpen()
         assertEquals(SensorCodec.STUB_SUBSCRIPTIONS.size, events.count { it is SensorEvent.Subscribed })
         assertTrue(channel.snapshot.value.isNight == true)
@@ -109,7 +126,8 @@ class SensorChannelTest {
         val channel = channel(events)
         channel.onChannelOpen()
         channel.onMessage(
-            7, GalMessage.Sensor.SENSOR_BATCH,
+            7,
+            GalMessage.Sensor.SENSOR_BATCH,
             SensorCodec.buildCompassBatch(headingDeg = 270),
         )
         assertEquals(270, channel.snapshot.value.compassHeadingDeg)
@@ -120,10 +138,11 @@ class SensorChannelTest {
     fun `live posts fold like head-unit batches and drop pre-grant`() {
         val events = mutableListOf<SensorEvent>()
         val channel = channel(events)
-        val batch = SensorCodec.decodeInbound(
-            GalMessage.Sensor.SENSOR_BATCH,
-            SensorCodec.buildCompassBatch(headingDeg = 90),
-        ) as com.vayunmathur.auto.protocol.InboundSensor.Readings
+        val batch =
+            SensorCodec.decodeInbound(
+                GalMessage.Sensor.SENSOR_BATCH,
+                SensorCodec.buildCompassBatch(headingDeg = 90),
+            ) as com.vayunmathur.auto.protocol.InboundSensor.Readings
         // Pre-grant: dropped, never queued.
         channel.postLiveEvents(batch.events)
         assertTrue(events.isEmpty())
@@ -152,11 +171,47 @@ class SensorChannelTest {
         channel.release()
         // Double release is safe (idempotent park).
         channel.release()
-        val batch = SensorCodec.decodeInbound(
-            GalMessage.Sensor.SENSOR_BATCH,
-            SensorCodec.buildCompassBatch(headingDeg = 90),
-        ) as com.vayunmathur.auto.protocol.InboundSensor.Readings
+        val batch =
+            SensorCodec.decodeInbound(
+                GalMessage.Sensor.SENSOR_BATCH,
+                SensorCodec.buildCompassBatch(headingDeg = 90),
+            ) as com.vayunmathur.auto.protocol.InboundSensor.Readings
         channel.postLiveEvents(batch.events)
         assertFalse(channel.snapshot.value.compassHeadingDeg == 90)
+    }
+
+    @Test
+    fun `head unit night reading wins over phone live events until head unit flips back`() {
+        val seen = mutableListOf<com.vayunmathur.auto.protocol.SensorSnapshot>()
+        val channel =
+            SensorChannel(
+                connection(),
+                night = NightSource { false },
+                onValues = { seen += it },
+            )
+        channel.onChannelOpen()
+        assertEquals(false, channel.snapshot.value.isNight)
+
+        // Live DHU wire NIGHT_MODE = true (`zlz` field 10: 52 02 08 01).
+        channel.onMessage(7, GalMessage.Sensor.SENSOR_BATCH, byteArrayOf(0x52, 0x02, 0x08, 0x01))
+        assertEquals(true, channel.headUnitNight)
+        assertEquals(true, channel.snapshot.value.isNight)
+        assertEquals(true, seen.last().isNight)
+
+        // Phone GPS live batch reporting day must NOT clobber the HU's night mode.
+        val phoneDayEvents =
+            (
+                SensorCodec.decodeInbound(
+                    GalMessage.Sensor.SENSOR_BATCH,
+                    SensorCodec.buildNightBatch(false),
+                ) as com.vayunmathur.auto.protocol.InboundSensor.Readings
+            ).events
+        channel.postLiveEvents(phoneDayEvents)
+        assertEquals(true, channel.snapshot.value.isNight)
+
+        // Head unit explicitly switching back to day wins.
+        channel.onMessage(7, GalMessage.Sensor.SENSOR_BATCH, byteArrayOf(0x52, 0x02, 0x08, 0x00))
+        assertEquals(false, channel.headUnitNight)
+        assertEquals(false, channel.snapshot.value.isNight)
     }
 }

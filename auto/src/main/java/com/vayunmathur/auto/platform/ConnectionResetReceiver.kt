@@ -3,8 +3,8 @@ package com.vayunmathur.auto.platform
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.service.ProjectionService
+import com.vayunmathur.library.log.Log
 
 /**
  * USB role/port reset receiver, mirroring gearhead's
@@ -21,8 +21,10 @@ import com.vayunmathur.auto.service.ProjectionService
  * (a head unit never broadcasts these; gearhead sends them to itself).
  */
 class ConnectionResetReceiver : BroadcastReceiver() {
-
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         when (intent.action) {
             ACTION_RESET_USB_PORT,
             ACTION_RESET_GADGET,

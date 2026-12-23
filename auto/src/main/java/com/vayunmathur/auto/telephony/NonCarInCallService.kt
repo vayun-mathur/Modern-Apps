@@ -18,7 +18,6 @@ import com.vayunmathur.library.log.Log
  * [CarProjectionInCallService].
  */
 class NonCarInCallService : InCallService() {
-
     override fun onCallAdded(call: Call) {
         // Disabled: must never happen. Log and release the call reference
         // without registering anything, so a stray bind leaks nothing.

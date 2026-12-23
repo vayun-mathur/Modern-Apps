@@ -6,12 +6,12 @@ import android.content.Intent
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
 import android.os.ParcelFileDescriptor
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.platform.TransportState
 import com.vayunmathur.auto.platform.UsbReceiver
 import com.vayunmathur.auto.protocol.StreamTransport
 import com.vayunmathur.auto.protocol.TransportKind
 import com.vayunmathur.auto.protocol.UsbSession
+import com.vayunmathur.library.log.Log
 
 /**
  * The USB (AOAP) bring-up: accessory attach → permission → open → intake.
@@ -29,7 +29,6 @@ import com.vayunmathur.auto.protocol.UsbSession
  * session, owned by the reconnect logic.
  */
 object UsbConnector {
-
     /** Broadcast action for the accessory-permission round-trip; see [UsbReceiver]. */
     const val ACTION_USB_PERMISSION = "com.vayunmathur.auto.USB_PERMISSION"
 
@@ -56,7 +55,11 @@ object UsbConnector {
         context: Context,
         intent: Intent,
     ): Boolean =
-        when (val parsed = com.vayunmathur.auto.intents.AutoEntryIntents.parseMainIntent(intent)) {
+        when (
+            val parsed =
+                com.vayunmathur.auto.intents.AutoEntryIntents
+                    .parseMainIntent(intent)
+        ) {
             is com.vayunmathur.auto.intents.AutoEntryIntents.MainAction.UsbAttached -> {
                 onAttached(context, parsed.accessory)
                 true
@@ -84,10 +87,11 @@ object UsbConnector {
      * on the plain open path, which needs no privileged grant.
      */
     fun forceStart(context: Context) {
-        val accessory = lastAccessory ?: run {
-            Log.status(TAG, "USB force-start with no accessory seen; ignoring")
-            return
-        }
+        val accessory =
+            lastAccessory ?: run {
+                Log.status(TAG, "USB force-start with no accessory seen; ignoring")
+                return
+            }
         Log.status(TAG, "USB force-start for ${accessory.model}")
         onAttached(context, accessory)
     }
@@ -98,7 +102,10 @@ object UsbConnector {
      * @return true when the intent was the permission answer this consumed.
      */
     @Suppress("DEPRECATION")
-    fun onPermissionResult(context: Context, intent: Intent): Boolean {
+    fun onPermissionResult(
+        context: Context,
+        intent: Intent,
+    ): Boolean {
         if (intent.action != ACTION_USB_PERMISSION) return false
         val accessory = intent.getParcelableExtra<UsbAccessory>(UsbManager.EXTRA_ACCESSORY)
         val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
@@ -120,7 +127,10 @@ object UsbConnector {
         requestPermission(context, accessory)
     }
 
-    private fun onAttached(context: Context, accessory: UsbAccessory) {
+    private fun onAttached(
+        context: Context,
+        accessory: UsbAccessory,
+    ) {
         lastAccessory = accessory
         val manager = context.getSystemService(UsbManager::class.java)
         if (manager == null) {
@@ -145,7 +155,10 @@ object UsbConnector {
         if (granted) open(context, accessory) else requestPermission(context, accessory)
     }
 
-    private fun requestPermission(context: Context, accessory: UsbAccessory) {
+    private fun requestPermission(
+        context: Context,
+        accessory: UsbAccessory,
+    ) {
         // App-private round-trip (setPackage): without MANAGE_USB this app
         // cannot grant itself accessory access, so the system dialog (via
         // UsbReceiver) is the only path -- hence no silent retry here, only
@@ -155,31 +168,38 @@ object UsbConnector {
         // for a FLAG_MUTABLE PendingIntent backed by an implicit Intent.
         val intent = Intent(context, UsbReceiver::class.java).setAction(ACTION_USB_PERMISSION)
         // Mutable: the system fills in the grant answer on delivery (required on S+).
-        val pending = PendingIntent.getBroadcast(
-            context,
-            0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-        )
+        val pending =
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+            )
         manager.requestPermission(accessory, pending)
     }
 
-    private fun open(context: Context, accessory: UsbAccessory) {
-        val manager = context.getSystemService(UsbManager::class.java) ?: run {
-            session.onOpenFailed("no USB service")
-            TransportState.publishUsb(session)
-            return
-        }
-        val fd: ParcelFileDescriptor = runCatching { manager.openAccessory(accessory) }
-            .getOrNull() ?: run {
+    private fun open(
+        context: Context,
+        accessory: UsbAccessory,
+    ) {
+        val manager =
+            context.getSystemService(UsbManager::class.java) ?: run {
+                session.onOpenFailed("no USB service")
+                TransportState.publishUsb(session)
+                return
+            }
+        val fd: ParcelFileDescriptor =
+            runCatching { manager.openAccessory(accessory) }
+                .getOrNull() ?: run {
                 session.onOpenFailed("could not open ${accessory.model}")
                 TransportState.publishUsb(session)
                 return
             }
-        val transport = StreamTransport(
-            ParcelFileDescriptor.AutoCloseInputStream(fd),
-            ParcelFileDescriptor.AutoCloseOutputStream(fd),
-        )
+        val transport =
+            StreamTransport(
+                ParcelFileDescriptor.AutoCloseInputStream(fd),
+                ParcelFileDescriptor.AutoCloseOutputStream(fd),
+            )
         TransportIntake.offer(
             TransportIntake.Pending(
                 transport = transport,

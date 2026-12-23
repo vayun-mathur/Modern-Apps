@@ -59,7 +59,11 @@ class Y3BringupServicesTest {
             runCatching { c.pause().stop().destroy() }
         }
         // Resolver with no data and with a maps deep link.
-        val c2 = Robolectric.buildActivity(DeepLinkResolverActivity::class.java, Intent(ctx, DeepLinkResolverActivity::class.java))
+        val c2 =
+            Robolectric.buildActivity(
+                DeepLinkResolverActivity::class.java,
+                Intent(ctx, DeepLinkResolverActivity::class.java),
+            )
         runCatching { c2.create() }
         runCatching { c2.destroy() }
     }

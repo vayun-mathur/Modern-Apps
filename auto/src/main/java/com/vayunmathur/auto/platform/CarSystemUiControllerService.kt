@@ -18,7 +18,6 @@ import com.vayunmathur.library.log.Log
  * never open a privileged surface by accident.
  */
 class CarSystemUiControllerService : Service() {
-
     override fun onBind(intent: Intent?): IBinder? {
         // Explicit no-op-with-comment: the HU compositor bind is safely
         // rejected (null) because MA renders CarDisplay into ch2 video

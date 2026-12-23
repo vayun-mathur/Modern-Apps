@@ -30,6 +30,8 @@ import com.vayunmathur.auto.protocol.gal.SensorType
 import com.vayunmathur.auto.protocol.gal.SpeedReading
 import com.vayunmathur.auto.protocol.gal.TirePressureReading
 import com.vayunmathur.auto.protocol.gal.TollCardReading
+import com.vayunmathur.auto.protocol.gal.WireDrivingStatus
+import com.vayunmathur.auto.protocol.gal.WireSensorBatch
 
 /** Last-known location fix from a LOCATION batch event, or null before the first one. */
 data class LocationFix(
@@ -89,10 +91,12 @@ data class SensorSnapshot(
     fun withEvents(events: List<SensorEvent>): SensorSnapshot {
         var next = this
         for (event in events) {
-            next = next.withCoreEvent(event)
-                .withComfortEvent(event)
-                .withChassisEvent(event)
-                .withPowertrainEvent(event)
+            next =
+                next
+                    .withCoreEvent(event)
+                    .withComfortEvent(event)
+                    .withChassisEvent(event)
+                    .withPowertrainEvent(event)
         }
         return next
     }
@@ -102,14 +106,15 @@ data class SensorSnapshot(
      * status and compass. Anything else (or a payload-less event) keeps
      * the snapshot unchanged.
      */
-    private fun SensorSnapshot.withCoreEvent(event: SensorEvent): SensorSnapshot = when (event.sensorType) {
-        SensorType.LOCATION -> withLocation(event)
-        SensorType.SPEED -> withSpeed(event)
-        SensorType.NIGHT_MODE -> withNightMode(event)
-        SensorType.DRIVING_STATUS_DATA -> withDrivingStatus(event)
-        SensorType.COMPASS -> withCompass(event)
-        else -> this
-    }
+    private fun SensorSnapshot.withCoreEvent(event: SensorEvent): SensorSnapshot =
+        when (event.sensorType) {
+            SensorType.LOCATION -> withLocation(event)
+            SensorType.SPEED -> withSpeed(event)
+            SensorType.NIGHT_MODE -> withNightMode(event)
+            SensorType.DRIVING_STATUS_DATA -> withDrivingStatus(event)
+            SensorType.COMPASS -> withCompass(event)
+            else -> this
+        }
 
     /** Folds a LOCATION fix; events without a full lat/long pair keep last-known. */
     private fun SensorSnapshot.withLocation(event: SensorEvent): SensorSnapshot {
@@ -121,12 +126,13 @@ data class SensorSnapshot(
         // 0 would fabricate a position and clobber the last real fix.
         if (!fix.hasLatitudeE7() || !fix.hasLongitudeE7()) return this
         return copy(
-            location = LocationFix(
-                latitudeE7 = fix.latitudeE7,
-                longitudeE7 = fix.longitudeE7,
-                accuracyM = if (fix.hasAccuracyM()) fix.accuracyM else null,
-                timestampMs = if (fix.hasTimestampMs()) fix.timestampMs else null,
-            ),
+            location =
+                LocationFix(
+                    latitudeE7 = fix.latitudeE7,
+                    longitudeE7 = fix.longitudeE7,
+                    accuracyM = if (fix.hasAccuracyM()) fix.accuracyM else null,
+                    timestampMs = if (fix.hasTimestampMs()) fix.timestampMs else null,
+                ),
         )
     }
 
@@ -172,11 +178,12 @@ data class SensorSnapshot(
     /** Folds ENVIRONMENT/HVAC readings; anything else keeps the snapshot. */
     private fun SensorSnapshot.withClimateEvent(event: SensorEvent): SensorSnapshot =
         when (event.sensorType) {
-            SensorType.ENVIRONMENT_DATA -> if (event.hasEnvironment()) {
-                copy(environment = event.environment)
-            } else {
-                this
-            }
+            SensorType.ENVIRONMENT_DATA ->
+                if (event.hasEnvironment()) {
+                    copy(environment = event.environment)
+                } else {
+                    this
+                }
             SensorType.HVAC_DATA -> if (event.hasHvac()) copy(hvac = event.hvac) else this
             else -> this
         }
@@ -184,22 +191,25 @@ data class SensorSnapshot(
     /** Folds body readings (doors, lights, brake, gear); else unchanged. */
     private fun SensorSnapshot.withBodyEvent(event: SensorEvent): SensorSnapshot =
         when (event.sensorType) {
-            SensorType.PASSENGER_DATA -> if (event.hasPassenger()) {
-                copy(passenger = event.passenger)
-            } else {
-                this
-            }
+            SensorType.PASSENGER_DATA ->
+                if (event.hasPassenger()) {
+                    copy(passenger = event.passenger)
+                } else {
+                    this
+                }
             SensorType.DOOR_DATA -> if (event.hasDoor()) copy(door = event.door) else this
-            SensorType.LIGHT_DATA -> if (event.hasLight()) {
-                copy(light = event.light)
-            } else {
-                this
-            }
-            SensorType.PARKING_BRAKE -> if (event.hasParkingBrake()) {
-                copy(parkingBrake = event.parkingBrake)
-            } else {
-                this
-            }
+            SensorType.LIGHT_DATA ->
+                if (event.hasLight()) {
+                    copy(light = event.light)
+                } else {
+                    this
+                }
+            SensorType.PARKING_BRAKE ->
+                if (event.hasParkingBrake()) {
+                    copy(parkingBrake = event.parkingBrake)
+                } else {
+                    this
+                }
             SensorType.GEAR -> if (event.hasGear()) copy(gear = event.gear) else this
             else -> this
         }
@@ -216,48 +226,55 @@ data class SensorSnapshot(
     private fun SensorSnapshot.withEngineEvent(event: SensorEvent): SensorSnapshot =
         when (event.sensorType) {
             SensorType.RPM -> if (event.hasRpm()) copy(rpm = event.rpm) else this
-            SensorType.ODOMETER -> if (event.hasOdometer()) {
-                copy(odometer = event.odometer)
-            } else {
-                this
-            }
+            SensorType.ODOMETER ->
+                if (event.hasOdometer()) {
+                    copy(odometer = event.odometer)
+                } else {
+                    this
+                }
             SensorType.FUEL -> if (event.hasFuel()) copy(fuel = event.fuel) else this
-            SensorType.OBDII_DIAGNOSTIC_CODE -> if (event.hasObdii()) {
-                copy(obdii = event.obdii)
-            } else {
-                this
-            }
+            SensorType.OBDII_DIAGNOSTIC_CODE ->
+                if (event.hasObdii()) {
+                    copy(obdii = event.obdii)
+                } else {
+                    this
+                }
             else -> this
         }
 
     /** Folds motion readings (dead-reckoning, tires, IMU, GPS); else unchanged. */
     private fun SensorSnapshot.withMotionEvent(event: SensorEvent): SensorSnapshot =
         when (event.sensorType) {
-            SensorType.DEAD_RECKONING_DATA -> if (event.hasDeadReckoning()) {
-                copy(deadReckoning = event.deadReckoning)
-            } else {
-                this
-            }
-            SensorType.TIRE_PRESSURE_DATA -> if (event.hasTirePressure()) {
-                copy(tirePressure = event.tirePressure)
-            } else {
-                this
-            }
-            SensorType.ACCELEROMETER_DATA -> if (event.hasAccelerometer()) {
-                copy(accelerometer = event.accelerometer)
-            } else {
-                this
-            }
-            SensorType.GYROSCOPE_DATA -> if (event.hasGyroscope()) {
-                copy(gyroscope = event.gyroscope)
-            } else {
-                this
-            }
-            SensorType.GPS_SATELLITE_DATA -> if (event.hasGpsSatellite()) {
-                copy(gpsSatellite = event.gpsSatellite)
-            } else {
-                this
-            }
+            SensorType.DEAD_RECKONING_DATA ->
+                if (event.hasDeadReckoning()) {
+                    copy(deadReckoning = event.deadReckoning)
+                } else {
+                    this
+                }
+            SensorType.TIRE_PRESSURE_DATA ->
+                if (event.hasTirePressure()) {
+                    copy(tirePressure = event.tirePressure)
+                } else {
+                    this
+                }
+            SensorType.ACCELEROMETER_DATA ->
+                if (event.hasAccelerometer()) {
+                    copy(accelerometer = event.accelerometer)
+                } else {
+                    this
+                }
+            SensorType.GYROSCOPE_DATA ->
+                if (event.hasGyroscope()) {
+                    copy(gyroscope = event.gyroscope)
+                } else {
+                    this
+                }
+            SensorType.GPS_SATELLITE_DATA ->
+                if (event.hasGpsSatellite()) {
+                    copy(gpsSatellite = event.gpsSatellite)
+                } else {
+                    this
+                }
             else -> this
         }
 
@@ -268,25 +285,29 @@ data class SensorSnapshot(
      */
     private fun SensorSnapshot.withPowertrainEvent(event: SensorEvent): SensorSnapshot =
         when (event.sensorType) {
-            SensorType.TOLL_CARD -> if (event.hasTollCard()) {
-                copy(tollCard = event.tollCard)
-            } else {
-                this
-            }
-            SensorType.RAW_VEHICLE_ENERGY_MODEL -> if (event.hasRawVehicleEnergy()) {
-                copy(rawVehicleEnergy = event.rawVehicleEnergy)
-            } else {
-                this
-            }
-            SensorType.RAW_EV_TRIP_SETTINGS -> if (event.hasRawEvTrip()) {
-                copy(rawEvTrip = event.rawEvTrip)
-            } else {
-                this
-            }
+            SensorType.TOLL_CARD ->
+                if (event.hasTollCard()) {
+                    copy(tollCard = event.tollCard)
+                } else {
+                    this
+                }
+            SensorType.RAW_VEHICLE_ENERGY_MODEL ->
+                if (event.hasRawVehicleEnergy()) {
+                    copy(rawVehicleEnergy = event.rawVehicleEnergy)
+                } else {
+                    this
+                }
+            SensorType.RAW_EV_TRIP_SETTINGS ->
+                if (event.hasRawEvTrip()) {
+                    copy(rawEvTrip = event.rawEvTrip)
+                } else {
+                    this
+                }
             // MISSING payloads (`gal/sensors.proto`): `xgu` unrecovered,
             // `xon` empty -- nothing to fold, last-known stands.
             SensorType.VEHICLE_ENERGY_MODEL_DATA,
-            SensorType.TRAILER_DATA -> this
+            SensorType.TRAILER_DATA,
+            -> this
             else -> this
         }
 }
@@ -298,10 +319,14 @@ sealed interface InboundSensor {
      * subscribed. The wire (`xnv`/`xow`) carries no sensor type -- the owner
      * attributes answers FIFO in subscribe order (see [SensorCodec]).
      */
-    data class Subscribed(val status: Int) : InboundSensor
+    data class Subscribed(
+        val status: Int,
+    ) : InboundSensor
 
     /** Streamed readings (0x8003); empty when the batch carried no events. */
-    data class Readings(val events: List<SensorEvent>) : InboundSensor
+    data class Readings(
+        val events: List<SensorEvent>,
+    ) : InboundSensor
 
     /**
      * A subscription or stream failure (0x8004).
@@ -310,10 +335,15 @@ sealed interface InboundSensor {
      * ACTION on ch14, so this only ever means SensorError on ch7. Owners must
      * scope by channel id -- the 0x04 CONTROL frame flag never enters routing.
      */
-    data class Error(val type: SensorType, val status: Int) : InboundSensor
+    data class Error(
+        val type: SensorType,
+        val status: Int,
+    ) : InboundSensor
 
     /** Malformed bytes, a future extension, anything unclassified. Observed, never fatal. */
-    data class Observed(val type: Int) : InboundSensor
+    data class Observed(
+        val type: Int,
+    ) : InboundSensor
 }
 
 /**
@@ -337,7 +367,6 @@ sealed interface InboundSensor {
  * accidental renumber here, not at a DHU.
  */
 object SensorCodec {
-
     /**
      * How long a subscribe (0x8001) may go unanswered before it is a timeout.
      * The `rvb` endpoint is synchronous with a 2000 ms timeout (documented
@@ -371,34 +400,35 @@ object SensorCodec {
      * unanswered subscribes surface through [SensorRequestTracker] after
      * [REQUEST_TIMEOUT_MS].
      */
-    val STUB_SUBSCRIPTIONS: List<SensorType> = listOf(
-        SensorType.LOCATION,
-        SensorType.COMPASS,
-        SensorType.SPEED,
-        SensorType.RPM,
-        SensorType.ODOMETER,
-        SensorType.FUEL,
-        SensorType.PARKING_BRAKE,
-        SensorType.GEAR,
-        SensorType.OBDII_DIAGNOSTIC_CODE,
-        SensorType.NIGHT_MODE,
-        SensorType.ENVIRONMENT_DATA,
-        SensorType.HVAC_DATA,
-        SensorType.DRIVING_STATUS_DATA,
-        SensorType.DEAD_RECKONING_DATA,
-        SensorType.PASSENGER_DATA,
-        SensorType.DOOR_DATA,
-        SensorType.LIGHT_DATA,
-        SensorType.TIRE_PRESSURE_DATA,
-        SensorType.ACCELEROMETER_DATA,
-        SensorType.GYROSCOPE_DATA,
-        SensorType.GPS_SATELLITE_DATA,
-        SensorType.TOLL_CARD,
-        SensorType.VEHICLE_ENERGY_MODEL_DATA,
-        SensorType.TRAILER_DATA,
-        SensorType.RAW_VEHICLE_ENERGY_MODEL,
-        SensorType.RAW_EV_TRIP_SETTINGS,
-    )
+    val STUB_SUBSCRIPTIONS: List<SensorType> =
+        listOf(
+            SensorType.LOCATION,
+            SensorType.COMPASS,
+            SensorType.SPEED,
+            SensorType.RPM,
+            SensorType.ODOMETER,
+            SensorType.FUEL,
+            SensorType.PARKING_BRAKE,
+            SensorType.GEAR,
+            SensorType.OBDII_DIAGNOSTIC_CODE,
+            SensorType.NIGHT_MODE,
+            SensorType.ENVIRONMENT_DATA,
+            SensorType.HVAC_DATA,
+            SensorType.DRIVING_STATUS_DATA,
+            SensorType.DEAD_RECKONING_DATA,
+            SensorType.PASSENGER_DATA,
+            SensorType.DOOR_DATA,
+            SensorType.LIGHT_DATA,
+            SensorType.TIRE_PRESSURE_DATA,
+            SensorType.ACCELEROMETER_DATA,
+            SensorType.GYROSCOPE_DATA,
+            SensorType.GPS_SATELLITE_DATA,
+            SensorType.TOLL_CARD,
+            SensorType.VEHICLE_ENERGY_MODEL_DATA,
+            SensorType.TRAILER_DATA,
+            SensorType.RAW_VEHICLE_ENERGY_MODEL,
+            SensorType.RAW_EV_TRIP_SETTINGS,
+        )
 
     /**
      * Phone -> HU: subscribe to [type]. Field 2 is always written (gearhead's
@@ -436,23 +466,79 @@ object SensorCodec {
      * (MediaAck on media channels, ACTION on ch14), so only ch7 traffic
      * belongs here.
      */
-    fun decodeInbound(type: Int, payload: ByteArray): InboundSensor = when (type) {
-        GalMessage.Sensor.SENSOR_RESPONSE -> runCatching { SensorResponse.parseFrom(payload) }
-            .getOrNull()
-            ?.takeIf { it.hasStatus() }
-            ?.let { InboundSensor.Subscribed(it.status) }
-            ?: InboundSensor.Observed(type)
-        GalMessage.Sensor.SENSOR_BATCH -> runCatching { SensorBatch.parseFrom(payload) }
-            .getOrNull()
-            ?.takeIf { it.isInitialized }
-            ?.let { InboundSensor.Readings(it.eventsList) }
-            ?: InboundSensor.Observed(type)
-        GalMessage.Sensor.SENSOR_ERROR -> runCatching { SensorError.parseFrom(payload) }
-            .getOrNull()
-            ?.takeIf { it.isInitialized }
-            ?.let { InboundSensor.Error(it.sensorType, if (it.hasStatus()) it.status else 0) }
-            ?: InboundSensor.Observed(type)
-        else -> InboundSensor.Observed(type)
+    fun decodeInbound(
+        type: Int,
+        payload: ByteArray,
+    ): InboundSensor =
+        when (type) {
+            GalMessage.Sensor.SENSOR_RESPONSE ->
+                runCatching { SensorResponse.parseFrom(payload) }
+                    .getOrNull()
+                    ?.takeIf { it.hasStatus() }
+                    ?.let { InboundSensor.Subscribed(it.status) }
+                    ?: InboundSensor.Observed(type)
+            GalMessage.Sensor.SENSOR_BATCH -> decodeSensorBatch(payload) ?: InboundSensor.Observed(type)
+            GalMessage.Sensor.SENSOR_ERROR ->
+                runCatching { SensorError.parseFrom(payload) }
+                    .getOrNull()
+                    ?.takeIf { it.isInitialized }
+                    ?.let { InboundSensor.Error(it.sensorType, if (it.hasStatus()) it.status else 0) }
+                    ?: InboundSensor.Observed(type)
+            else -> InboundSensor.Observed(type)
+        }
+
+    /**
+     * Decodes a `0x8003` sensor batch, supporting both synthetic [SensorBatch.events]
+     * and real GAL wire (`zlz`) per-type repeated fields (`night_mode_data = 10`,
+     * `driving_status_data = 13`). Falls back to [WireSensorBatch] when field 1
+     * carries a live HU LocationData message that does not satisfy synthetic
+     * `SensorEvent` required fields.
+     */
+    private fun decodeSensorBatch(payload: ByteArray): InboundSensor.Readings? {
+        val batch = runCatching { SensorBatch.parseFrom(payload) }.getOrNull()
+        if (batch != null && batch.isInitialized) {
+            val events =
+                buildList {
+                    addAll(batch.eventsList)
+                    addWireReadings(batch.nightModeDataList, batch.drivingStatusDataList)
+                }
+            return InboundSensor.Readings(events)
+        }
+        val wire = runCatching { WireSensorBatch.parseFrom(payload) }.getOrNull() ?: return null
+        val wireEvents =
+            buildList {
+                addWireReadings(wire.nightModeDataList, wire.drivingStatusDataList)
+            }
+        return if (wireEvents.isNotEmpty()) InboundSensor.Readings(wireEvents) else null
+    }
+
+    private fun MutableList<SensorEvent>.addWireReadings(
+        nights: List<NightReading>,
+        drivingStatuses: List<WireDrivingStatus>,
+    ) {
+        for (night in nights) {
+            add(
+                SensorEvent
+                    .newBuilder()
+                    .setSensorType(SensorType.NIGHT_MODE)
+                    .setNight(night)
+                    .build(),
+            )
+        }
+        for (driving in drivingStatuses) {
+            if (driving.hasStatus()) {
+                add(
+                    SensorEvent
+                        .newBuilder()
+                        .setSensorType(SensorType.DRIVING_STATUS_DATA)
+                        .setDrivingStatus(
+                            DrivingStatusReading
+                                .newBuilder()
+                                .setParked(driving.status == 0),
+                        ).build(),
+                )
+            }
+        }
     }
 
     /** Builds one batch carrying location, for tests and head-unit stand-ins. */
@@ -462,63 +548,75 @@ object SensorCodec {
         accuracyM: Int? = null,
         timestampMs: Long? = null,
     ): ByteArray {
-        val fix = LocationReading.newBuilder()
-            .setLatitudeE7(latitudeE7)
-            .setLongitudeE7(longitudeE7)
+        val fix =
+            LocationReading
+                .newBuilder()
+                .setLatitudeE7(latitudeE7)
+                .setLongitudeE7(longitudeE7)
         if (accuracyM != null) fix.accuracyM = accuracyM
         if (timestampMs != null) fix.timestampMs = timestampMs
-        return SensorBatch.newBuilder()
+        return SensorBatch
+            .newBuilder()
             .addEvents(
-                SensorEvent.newBuilder()
+                SensorEvent
+                    .newBuilder()
                     .setSensorType(SensorType.LOCATION)
                     .setLocation(fix),
-            )
-            .build()
+            ).build()
             .toByteArray()
     }
 
     /** Builds one batch carrying speed, for tests and head-unit stand-ins. */
-    fun buildSpeedBatch(speedMps: Double): ByteArray = SensorBatch.newBuilder()
-        .addEvents(
-            SensorEvent.newBuilder()
-                .setSensorType(SensorType.SPEED)
-                .setSpeed(SpeedReading.newBuilder().setSpeedMps(speedMps)),
-        )
-        .build()
-        .toByteArray()
+    fun buildSpeedBatch(speedMps: Double): ByteArray =
+        SensorBatch
+            .newBuilder()
+            .addEvents(
+                SensorEvent
+                    .newBuilder()
+                    .setSensorType(SensorType.SPEED)
+                    .setSpeed(SpeedReading.newBuilder().setSpeedMps(speedMps)),
+            ).build()
+            .toByteArray()
 
     /** Builds one batch carrying night mode, for tests and head-unit stand-ins. */
-    fun buildNightBatch(isNight: Boolean): ByteArray = SensorBatch.newBuilder()
-        .addEvents(
-            SensorEvent.newBuilder()
-                .setSensorType(SensorType.NIGHT_MODE)
-                .setNight(NightReading.newBuilder().setIsNight(isNight)),
-        )
-        .build()
-        .toByteArray()
+    fun buildNightBatch(isNight: Boolean): ByteArray =
+        SensorBatch
+            .newBuilder()
+            .addEvents(
+                SensorEvent
+                    .newBuilder()
+                    .setSensorType(SensorType.NIGHT_MODE)
+                    .setNight(NightReading.newBuilder().setIsNight(isNight)),
+            ).build()
+            .toByteArray()
 
     /** Builds one batch carrying parked state, for tests and head-unit stand-ins. */
-    fun buildDrivingStatusBatch(parked: Boolean): ByteArray = SensorBatch.newBuilder()
-        .addEvents(
-            SensorEvent.newBuilder()
-                .setSensorType(SensorType.DRIVING_STATUS_DATA)
-                .setDrivingStatus(DrivingStatusReading.newBuilder().setParked(parked)),
-        )
-        .build()
-        .toByteArray()
+    fun buildDrivingStatusBatch(parked: Boolean): ByteArray =
+        SensorBatch
+            .newBuilder()
+            .addEvents(
+                SensorEvent
+                    .newBuilder()
+                    .setSensorType(SensorType.DRIVING_STATUS_DATA)
+                    .setDrivingStatus(DrivingStatusReading.newBuilder().setParked(parked)),
+            ).build()
+            .toByteArray()
 
     /** Builds one batch carrying compass heading, for tests and head-unit stand-ins. */
-    fun buildCompassBatch(headingDeg: Int): ByteArray = SensorBatch.newBuilder()
-        .addEvents(
-            SensorEvent.newBuilder()
-                .setSensorType(SensorType.COMPASS)
-                .setCompass(
-                    CompassReading.newBuilder()
-                        .setHeadingDeg(headingDeg),
-                ),
-        )
-        .build()
-        .toByteArray()
+    fun buildCompassBatch(headingDeg: Int): ByteArray =
+        SensorBatch
+            .newBuilder()
+            .addEvents(
+                SensorEvent
+                    .newBuilder()
+                    .setSensorType(SensorType.COMPASS)
+                    .setCompass(
+                        CompassReading
+                            .newBuilder()
+                            .setHeadingDeg(headingDeg),
+                    ),
+            ).build()
+            .toByteArray()
 }
 
 /**
@@ -539,7 +637,10 @@ class SensorRequestTracker {
     private val requestedAt = mutableMapOf<SensorType, Long>()
 
     /** Records a subscribe sent at [nowMs]. Re-sending restarts the timeout. */
-    fun markRequested(type: SensorType, nowMs: Long) {
+    fun markRequested(
+        type: SensorType,
+        nowMs: Long,
+    ) {
         requestedAt[type] = nowMs
     }
 
@@ -557,10 +658,11 @@ class SensorRequestTracker {
         nowMs: Long,
         timeoutMs: Long = SensorCodec.REQUEST_TIMEOUT_MS,
     ): List<InboundSensor.Error> {
-        val timedOut = requestedAt
-            .filter { nowMs - it.value >= timeoutMs }
-            .keys
-            .toList()
+        val timedOut =
+            requestedAt
+                .filter { nowMs - it.value >= timeoutMs }
+                .keys
+                .toList()
         timedOut.forEach { requestedAt.remove(it) }
         return timedOut.map { InboundSensor.Error(it, SensorCodec.TIMEOUT_STATUS) }
     }

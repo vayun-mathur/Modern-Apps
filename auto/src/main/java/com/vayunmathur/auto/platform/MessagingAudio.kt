@@ -37,6 +37,10 @@ interface MessagingAudio {
     /** Pre-audio-dev holder: observes the call shape, moves no audio. */
     object NoOp : MessagingAudio {
         override fun speakOnCar(text: String) = Unit
-        override fun beginVoiceReply(threadId: String, onResult: (String) -> Unit) = Unit
+
+        override fun beginVoiceReply(
+            threadId: String,
+            onResult: (String) -> Unit,
+        ) = Unit
     }
 }

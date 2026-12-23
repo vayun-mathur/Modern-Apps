@@ -4,7 +4,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.auto.R as AutoR
 import com.vayunmathur.auto.platform.AudioSinkState
 import com.vayunmathur.auto.platform.AudioSinkStatus
 import com.vayunmathur.auto.platform.NowPlayingInfo
@@ -17,6 +16,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
+import com.vayunmathur.auto.R as AutoR
 
 /**
  * Auto module: [SessionCard] — the projection session status rows over a
@@ -25,7 +25,6 @@ import kotlin.test.Test
  */
 @RunWith(RobolectricTestRunner::class)
 class AutoSessionCardTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -38,82 +37,87 @@ class AutoSessionCardTest {
     private val fixedLastAckAt = 1_786_500_000_000L
     private val fixedSessionStartedAt = fixedLastAckAt - 65_000L
 
-    private fun bareSnapshot() = SessionSnapshot(
-        video = null,
-        focusMode = null,
-        videoFocus = VideoFocus.NONE,
-        audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_INVALID,
-        inputAllowed = false,
-        framesSent = 0L,
-        acksSeen = 0L,
-        ackMismatches = 0L,
-        encodedFps = 0.0,
-        ackFps = 0.0,
-        lastAckAt = null,
-        lastAckSeq = null,
-        avgEncodeLatencyUs = null,
-        encoderDrains = 0L,
-        surfaceValid = false,
-        credentialDaysLeft = null,
-        sessionStartedAt = null,
-        nowPlaying = null,
-        threadsPosted = 0L,
-        messagesPosted = 0L,
-        repliesReceived = 0L,
-        sinkStatus = emptyMap(),
-        audioBytesSent = 0L,
-        micTurns = 0L,
-        micAcks = 0L,
-        ttsSpoken = 0L,
-        touchesInjected = 0L,
-        keysInjected = 0L,
-        scrollsInjected = 0L,
-        inputDropped = 0L,
-        musicBytesCaptured = 0L,
-    )
+    private fun bareSnapshot() =
+        SessionSnapshot(
+            video = null,
+            focusMode = null,
+            videoFocus = VideoFocus.NONE,
+            audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_INVALID,
+            inputAllowed = false,
+            framesSent = 0L,
+            acksSeen = 0L,
+            ackMismatches = 0L,
+            encodedFps = 0.0,
+            ackFps = 0.0,
+            lastAckAt = null,
+            lastAckSeq = null,
+            avgEncodeLatencyUs = null,
+            encoderDrains = 0L,
+            surfaceValid = false,
+            credentialDaysLeft = null,
+            sessionStartedAt = null,
+            nowPlaying = null,
+            threadsPosted = 0L,
+            messagesPosted = 0L,
+            repliesReceived = 0L,
+            sinkStatus = emptyMap(),
+            audioBytesSent = 0L,
+            micTurns = 0L,
+            micAcks = 0L,
+            ttsSpoken = 0L,
+            touchesInjected = 0L,
+            keysInjected = 0L,
+            scrollsInjected = 0L,
+            inputDropped = 0L,
+            musicBytesCaptured = 0L,
+        )
 
-    private fun liveSnapshot() = bareSnapshot().copy(
-        video = VideoInfo(width = 720, height = 480, frameRate = 30, configIndex = 1),
-        focusMode = "VIDEO_FOCUS_PROJECTED",
-        videoFocus = VideoFocus.PROJECTED,
-        audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_GAIN,
-        inputAllowed = true,
-        framesSent = 100L,
-        acksSeen = 99L,
-        ackMismatches = 2L,
-        encodedFps = 30.0,
-        ackFps = 29.5,
-        lastAckAt = fixedLastAckAt,
-        lastAckSeq = 77L,
-        avgEncodeLatencyUs = 1500L,
-        encoderDrains = 4L,
-        surfaceValid = true,
-        credentialDaysLeft = 5L,
-        sessionStartedAt = fixedSessionStartedAt,
-        nowPlaying = NowPlayingInfo(
-            title = "Test Song",
-            artist = "Test Band",
-            playing = true,
-            positionMs = 0L,
-            durationMs = null,
-        ),
-        threadsPosted = 3L,
-        messagesPosted = 7L,
-        repliesReceived = 2L,
-        sinkStatus = mapOf(
-            AudioSinkRole.SYSTEM to AudioSinkStatus(AudioSinkRole.SYSTEM, AudioSinkState.STARTED, AudioGain.FULL),
-            AudioSinkRole.MEDIA to AudioSinkStatus(AudioSinkRole.MEDIA, AudioSinkState.IDLE, AudioGain.FULL),
-        ),
-        audioBytesSent = 4096L,
-        micTurns = 3L,
-        micAcks = 2L,
-        ttsSpoken = 1L,
-        touchesInjected = 10L,
-        keysInjected = 4L,
-        scrollsInjected = 2L,
-        inputDropped = 1L,
-        musicBytesCaptured = 2048L,
-    )
+    private fun liveSnapshot() =
+        bareSnapshot().copy(
+            video = VideoInfo(width = 720, height = 480, frameRate = 30, configIndex = 1),
+            focusMode = "VIDEO_FOCUS_PROJECTED",
+            videoFocus = VideoFocus.PROJECTED,
+            audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_GAIN,
+            inputAllowed = true,
+            framesSent = 100L,
+            acksSeen = 99L,
+            ackMismatches = 2L,
+            encodedFps = 30.0,
+            ackFps = 29.5,
+            lastAckAt = fixedLastAckAt,
+            lastAckSeq = 77L,
+            avgEncodeLatencyUs = 1500L,
+            encoderDrains = 4L,
+            surfaceValid = true,
+            credentialDaysLeft = 5L,
+            sessionStartedAt = fixedSessionStartedAt,
+            nowPlaying =
+                NowPlayingInfo(
+                    title = "Test Song",
+                    artist = "Test Band",
+                    playing = true,
+                    positionMs = 0L,
+                    durationMs = null,
+                ),
+            threadsPosted = 3L,
+            messagesPosted = 7L,
+            repliesReceived = 2L,
+            sinkStatus =
+                mapOf(
+                    AudioSinkRole.SYSTEM to
+                        AudioSinkStatus(AudioSinkRole.SYSTEM, AudioSinkState.STARTED, AudioGain.FULL),
+                    AudioSinkRole.MEDIA to AudioSinkStatus(AudioSinkRole.MEDIA, AudioSinkState.IDLE, AudioGain.FULL),
+                ),
+            audioBytesSent = 4096L,
+            micTurns = 3L,
+            micAcks = 2L,
+            ttsSpoken = 1L,
+            touchesInjected = 10L,
+            keysInjected = 4L,
+            scrollsInjected = 2L,
+            inputDropped = 1L,
+            musicBytesCaptured = 2048L,
+        )
 
     @Test
     fun `a bare session shows dashes and no video`() {
@@ -149,27 +153,37 @@ class AutoSessionCardTest {
     @Test
     fun `now playing renders track artist and state`() {
         rule.setContent { SessionCard(session = liveSnapshot()) }
-        val line = appContext.getString(
-            AutoR.string.session_now_playing_value,
-            "Test Song",
-            "Test Band",
-            appContext.getString(AutoR.string.session_now_playing_playing),
-        )
+        val line =
+            appContext.getString(
+                AutoR.string.session_now_playing_value,
+                "Test Song",
+                "Test Band",
+                appContext.getString(AutoR.string.session_now_playing_playing),
+            )
         assertSingleText(line)
     }
 
     @Test
     fun `unknown artists fall back to placeholders`() {
-        val snapshot = liveSnapshot().copy(
-            nowPlaying = NowPlayingInfo(title = null, artist = null, playing = false, positionMs = 0L, durationMs = null),
-        )
+        val snapshot =
+            liveSnapshot().copy(
+                nowPlaying =
+                    NowPlayingInfo(
+                        title = null,
+                        artist = null,
+                        playing = false,
+                        positionMs = 0L,
+                        durationMs = null,
+                    ),
+            )
         rule.setContent { SessionCard(session = snapshot) }
-        val line = appContext.getString(
-            AutoR.string.session_now_playing_value,
-            appContext.getString(AutoR.string.session_now_playing_unknown),
-            appContext.getString(AutoR.string.session_now_playing_unknown_artist),
-            appContext.getString(AutoR.string.session_now_playing_paused),
-        )
+        val line =
+            appContext.getString(
+                AutoR.string.session_now_playing_value,
+                appContext.getString(AutoR.string.session_now_playing_unknown),
+                appContext.getString(AutoR.string.session_now_playing_unknown_artist),
+                appContext.getString(AutoR.string.session_now_playing_paused),
+            )
         assertSingleText(line)
     }
 
@@ -191,19 +205,28 @@ class AutoSessionCardTest {
 
     @Test
     fun `credential warning renders under sixty days`() {
-        credentialRenders(60L, appContext.resources.getQuantityString(AutoR.plurals.session_credential_warning, 60, 60L))
+        credentialRenders(
+            60L,
+            appContext.resources.getQuantityString(AutoR.plurals.session_credential_warning, 60, 60L),
+        )
     }
 
     @Test
     fun `healthy credentials render the plain day count`() {
-        credentialRenders(200L, appContext.resources.getQuantityString(AutoR.plurals.session_credential_days, 200, 200L))
+        credentialRenders(
+            200L,
+            appContext.resources.getQuantityString(AutoR.plurals.session_credential_days, 200, 200L),
+        )
     }
 
     /**
      * One content per test: the rule hosts a single composition, so each
      * threshold gets its own test rather than re-setting content in a loop.
      */
-    private fun credentialRenders(days: Long, expected: String) {
+    private fun credentialRenders(
+        days: Long,
+        expected: String,
+    ) {
         rule.setContent { SessionCard(session = bareSnapshot().copy(credentialDaysLeft = days)) }
         assertSingleText(expected)
     }
@@ -218,16 +241,22 @@ class AutoSessionCardTest {
         assertSingleText(mic)
     }
 
-
     @Test
     fun `native focus and unsupported sinks render their rows`() {
-        val snapshot = bareSnapshot().copy(
-            videoFocus = VideoFocus.NATIVE,
-            audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_LOSS,
-            sinkStatus = mapOf(
-                AudioSinkRole.MEDIA to AudioSinkStatus(AudioSinkRole.MEDIA, AudioSinkState.UNSUPPORTED, AudioGain.MUTED),
-            ),
-        )
+        val snapshot =
+            bareSnapshot().copy(
+                videoFocus = VideoFocus.NATIVE,
+                audioFocus = AudioFocusState.AUDIO_FOCUS_STATE_LOSS,
+                sinkStatus =
+                    mapOf(
+                        AudioSinkRole.MEDIA to
+                            AudioSinkStatus(
+                                AudioSinkRole.MEDIA,
+                                AudioSinkState.UNSUPPORTED,
+                                AudioGain.MUTED,
+                            ),
+                    ),
+            )
         rule.setContent { SessionCard(session = snapshot) }
         assertSingleText(appContext.getString(AutoR.string.session_focus_native))
         assertSingleText(appContext.getString(AutoR.string.session_audio_sink_unsupported))

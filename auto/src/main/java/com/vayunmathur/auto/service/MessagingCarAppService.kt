@@ -1,6 +1,5 @@
 package com.vayunmathur.auto.service
 
-import com.vayunmathur.library.log.Log
 import android.app.RemoteInput
 import com.vayunmathur.auto.notifications.MessageMirrorBus
 import com.vayunmathur.auto.notifications.MessageReplyRoute
@@ -12,6 +11,7 @@ import com.vayunmathur.auto.protocol.InboundMessagingAction
 import com.vayunmathur.auto.protocol.MessagingCodec
 import com.vayunmathur.auto.protocol.gal.MessagingMessage
 import com.vayunmathur.auto.protocol.gal.MessagingThread
+import com.vayunmathur.library.log.Log
 
 /**
  * The messaging channel: mirrors phone threads onto ch14 and routes head-unit replies back.
@@ -39,6 +39,7 @@ class MessagingCarAppService(
     val channelId: Int get() = GalService.NOTIFICATION.id
 
     private val lock = Any()
+
     @Volatile
     private var open = false
     private var mirror: AutoCloseable? = null
@@ -53,20 +54,26 @@ class MessagingCarAppService(
 
     /** The channel grant arrived; start mirroring the phone side. */
     fun onChannelOpen() {
-        val oldMirror = synchronized(lock) {
-            open = true
-            mirror.also {
-                mirror = MessageMirrorBus.register { thread, message, route ->
-                    onPhoneMessage(thread, message, route)
+        val oldMirror =
+            synchronized(lock) {
+                open = true
+                mirror.also {
+                    mirror =
+                        MessageMirrorBus.register { thread, message, route ->
+                            onPhoneMessage(thread, message, route)
+                        }
                 }
             }
-        }
         runCatching { oldMirror?.close() }
         Log.status(TAG, "messaging channel open; mirroring message threads")
     }
 
     /** One message for this channel; anything else is ignored, never misparsed. */
-    fun onMessage(channelId: Int, type: Int, payload: ByteArray) {
+    fun onMessage(
+        channelId: Int,
+        type: Int,
+        payload: ByteArray,
+    ) {
         if (channelId != this.channelId) {
             Log.status(TAG, "ignoring 0x${type.toString(HEX_RADIX)} for channel $channelId")
             return
@@ -87,10 +94,11 @@ class MessagingCarAppService(
                 onEvent(MessagingEvent.MarkedRead(action.threadId))
                 sendMarkRead(action.threadId)
             }
-            is InboundMessagingAction.VoiceReplyBegin -> audio.beginVoiceReply(action.threadId) { text ->
-                onEvent(MessagingEvent.ReplyReceived(action.threadId))
-                sendReply(action.threadId, text)
-            }
+            is InboundMessagingAction.VoiceReplyBegin ->
+                audio.beginVoiceReply(action.threadId) { text ->
+                    onEvent(MessagingEvent.ReplyReceived(action.threadId))
+                    sendReply(action.threadId, text)
+                }
         }
     }
 
@@ -102,7 +110,10 @@ class MessagingCarAppService(
      * fire what it advertised. Missing routes and failed sends drop with a
      * count, never a crash.
      */
-    private fun sendReply(threadId: String, text: String) {
+    private fun sendReply(
+        threadId: String,
+        text: String,
+    ) {
         val boundedText = text.take(MAX_REPLY_CHARS)
         val route = synchronized(lock) { routes[threadId] }
         val intent = route?.replyIntent
@@ -113,36 +124,36 @@ class MessagingCarAppService(
             onReply(threadId, boundedText)
             return
         }
-        val appContext = context() ?: run {
-            Log.status(TAG, "reply for $threadId with no context; dropping")
-            onEvent(MessagingEvent.ReplyFailed(threadId, "no-context"))
-            onReply(threadId, boundedText)
-            return
-        }
+        val appContext =
+            context() ?: run {
+                Log.status(TAG, "reply for $threadId with no context; dropping")
+                onEvent(MessagingEvent.ReplyFailed(threadId, "no-context"))
+                onReply(threadId, boundedText)
+                return
+            }
         runCatching {
             val fillIn = android.content.Intent()
             val results = android.os.Bundle()
             results.putCharSequence(remoteInput.resultKey, boundedText)
             RemoteInput.addResultsToIntent(arrayOf(remoteInput), fillIn, results)
             intent.send(appContext, 0, fillIn)
+        }.onSuccess {
+            Log.status(TAG, "reply for $threadId handed to message app")
+            onEvent(MessagingEvent.ReplySent(threadId))
+        }.onFailure {
+            Log.status(TAG, "reply for $threadId failed to send", it)
+            onEvent(MessagingEvent.ReplyFailed(threadId, "send-failed"))
         }
-            .onSuccess {
-                Log.status(TAG, "reply for $threadId handed to message app")
-                onEvent(MessagingEvent.ReplySent(threadId))
-            }
-            .onFailure {
-                Log.status(TAG, "reply for $threadId failed to send", it)
-                onEvent(MessagingEvent.ReplyFailed(threadId, "send-failed"))
-            }
         onReply(threadId, boundedText)
     }
 
     /** Fires the thread's mark-read intent, if the app advertised one. */
     private fun sendMarkRead(threadId: String) {
-        val readIntent = synchronized(lock) { routes[threadId]?.readIntent } ?: run {
-            Log.dev(TAG, "mark-read for $threadId with no app route")
-            return
-        }
+        val readIntent =
+            synchronized(lock) { routes[threadId]?.readIntent } ?: run {
+                Log.dev(TAG, "mark-read for $threadId with no app route")
+                return
+            }
         runCatching { readIntent.send() }
             .onFailure { Log.status(TAG, "mark-read for $threadId failed", it) }
     }
@@ -153,21 +164,22 @@ class MessagingCarAppService(
         message: MessagingMessage,
         route: MessageReplyRoute?,
     ) {
-        val threadList = synchronized(lock) {
-            if (!open) return
-            threads.remove(thread.threadId)
-            threads[thread.threadId] = thread
-            if (route != null) {
-                routes.remove(route.threadId)
-                routes[route.threadId] = route
+        val threadList =
+            synchronized(lock) {
+                if (!open) return
+                threads.remove(thread.threadId)
+                threads[thread.threadId] = thread
+                if (route != null) {
+                    routes.remove(route.threadId)
+                    routes[route.threadId] = route
+                }
+                while (threads.size > MAX_THREADS) {
+                    val oldestKey = threads.keys.firstOrNull() ?: break
+                    threads.remove(oldestKey)
+                    routes.remove(oldestKey)
+                }
+                threads.values.toList()
             }
-            while (threads.size > MAX_THREADS) {
-                val oldestKey = threads.keys.firstOrNull() ?: break
-                threads.remove(oldestKey)
-                routes.remove(oldestKey)
-            }
-            threads.values.toList()
-        }
         val (threadsType, threadsPayload) = MessagingCodec.encodeThreads(threadList)
         connection.send(channelId, threadsType, threadsPayload)
         onEvent(MessagingEvent.ThreadsPosted(threadList.size))
@@ -178,12 +190,13 @@ class MessagingCarAppService(
     }
 
     fun release() {
-        val oldMirror = synchronized(lock) {
-            open = false
-            routes.clear()
-            threads.clear()
-            mirror.also { mirror = null }
-        }
+        val oldMirror =
+            synchronized(lock) {
+                open = false
+                routes.clear()
+                threads.clear()
+                mirror.also { mirror = null }
+            }
         runCatching { oldMirror?.close() }
         runCatching { audio.release() }
     }

@@ -11,7 +11,6 @@ import android.media.AudioRecord
 import android.media.MediaCodec
 import android.os.Handler
 import android.os.HandlerThread
-import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.auto.network.TransportIntake
 import com.vayunmathur.auto.network.UsbConnector
@@ -33,7 +32,6 @@ import com.vayunmathur.auto.protocol.gal.AudioFocusState
 import com.vayunmathur.auto.protocol.gal.MediaCodecType
 import com.vayunmathur.auto.protocol.gal.MediaSetupResponse
 import com.vayunmathur.auto.protocol.gal.MediaSinkService
-import com.vayunmathur.auto.protocol.gal.Service as GalServiceProto
 import com.vayunmathur.auto.protocol.gal.VideoConfiguration
 import com.vayunmathur.auto.protocol.gal.VideoFocusMode
 import com.vayunmathur.auto.protocol.gal.VideoResolution
@@ -59,6 +57,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.vayunmathur.auto.protocol.gal.Service as GalServiceProto
 
 /**
  * Regression tests for verified high-impact bugs across :auto:
@@ -74,7 +73,6 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class BugHuntRegressionTest {
-
     private val app: Application get() = ApplicationProvider.getApplicationContext()
     private val ctx: Context get() = app
 
@@ -88,17 +86,38 @@ class BugHuntRegressionTest {
     }
 
     private class ThrowingWriteTransport : GalTransport {
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-        override fun write(bytes: ByteArray, offset: Int, length: Int): Unit =
-            throw IOException("Broken pipe")
+        override fun read(
+            buffer: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Int = -1
+
+        override fun write(
+            bytes: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Unit = throw IOException("Broken pipe")
+
         override fun flush() = Unit
+
         override fun close() = Unit
     }
 
     private class NoOpTransport : GalTransport {
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-        override fun write(bytes: ByteArray, offset: Int, length: Int) = Unit
+        override fun read(
+            buffer: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Int = -1
+
+        override fun write(
+            bytes: ByteArray,
+            offset: Int,
+            length: Int,
+        ) = Unit
+
         override fun flush() = Unit
+
         override fun close() = Unit
     }
 
@@ -131,9 +150,10 @@ class BugHuntRegressionTest {
         service.sensorChannelId = 1
         service.micChannelId = 7
 
-        val tearDown = ProjectionService::class.java
-            .getDeclaredMethod("tearDownSession", GalConnection::class.java)
-            .apply { isAccessible = true }
+        val tearDown =
+            ProjectionService::class.java
+                .getDeclaredMethod("tearDownSession", GalConnection::class.java)
+                .apply { isAccessible = true }
         tearDown.invoke(service, conn)
 
         assertNull(service.inputChannelId)
@@ -143,9 +163,12 @@ class BugHuntRegressionTest {
 
     @Test
     fun `usb permission request uses explicit UsbReceiver intent for API 34+ mutable PendingIntent`() {
-        val accessory = UsbAccessory::class.java.getDeclaredConstructor().apply {
-            isAccessible = true
-        }.newInstance()
+        val accessory =
+            UsbAccessory::class.java
+                .getDeclaredConstructor()
+                .apply {
+                    isAccessible = true
+                }.newInstance()
         UsbConnector.onAccessoryIntent(
             ctx,
             Intent(UsbManager.ACTION_USB_ACCESSORY_ATTACHED)
@@ -167,28 +190,34 @@ class BugHuntRegressionTest {
         val capture = MusicCapture(ctx, mediaSink = { null })
         capture.startThread()
 
-        val recordField = MusicCapture::class.java.getDeclaredField("record").apply {
-            isAccessible = true
-        }
-        val runningField = MusicCapture::class.java.getDeclaredField("running").apply {
-            isAccessible = true
-        }
-        val threadField = MusicCapture::class.java.getDeclaredField("thread").apply {
-            isAccessible = true
-        }
+        val recordField =
+            MusicCapture::class.java.getDeclaredField("record").apply {
+                isAccessible = true
+            }
+        val runningField =
+            MusicCapture::class.java.getDeclaredField("running").apply {
+                isAccessible = true
+            }
+        val threadField =
+            MusicCapture::class.java.getDeclaredField("thread").apply {
+                isAccessible = true
+            }
         val worker = threadField.get(capture) as HandlerThread
 
         // Install a dummy AudioRecord instance (uninitialized) and mark running;
         // releaseThread must clear both running and record via the capture thread before exit.
-        val dummyRecord = runCatching {
-            val unsafe = Class.forName("sun.misc.Unsafe")
-                .getDeclaredField("theUnsafe")
-                .apply { isAccessible = true }
-                .get(null)
-            unsafe.javaClass
-                .getMethod("allocateInstance", Class::class.java)
-                .invoke(unsafe, AudioRecord::class.java) as AudioRecord
-        }.getOrNull()
+        val dummyRecord =
+            runCatching {
+                val unsafe =
+                    Class
+                        .forName("sun.misc.Unsafe")
+                        .getDeclaredField("theUnsafe")
+                        .apply { isAccessible = true }
+                        .get(null)
+                unsafe.javaClass
+                    .getMethod("allocateInstance", Class::class.java)
+                    .invoke(unsafe, AudioRecord::class.java) as AudioRecord
+            }.getOrNull()
         recordField.set(capture, dummyRecord)
         runningField.set(capture, true)
 
@@ -223,29 +252,36 @@ class BugHuntRegressionTest {
     fun `video sink sendFrame survives broken pipe IOException without crashing main thread`() {
         val conn = openConnection(ThrowingWriteTransport())
         try {
-            val service = GalServiceProto.newBuilder()
-                .setId(GalService.VIDEO_SINK.id)
-                .setMediaSink(
-                    MediaSinkService.newBuilder().addVideoConfigs(
-                        VideoConfiguration.newBuilder()
-                            .setCodecResolution(VideoResolution.VIDEO_800x480)
-                            .setFrameRate(30)
-                            .setDensity(160)
-                            .build(),
-                    ).build(),
-                ).build()
+            val service =
+                GalServiceProto
+                    .newBuilder()
+                    .setId(GalService.VIDEO_SINK.id)
+                    .setMediaSink(
+                        MediaSinkService
+                            .newBuilder()
+                            .addVideoConfigs(
+                                VideoConfiguration
+                                    .newBuilder()
+                                    .setCodecResolution(VideoResolution.VIDEO_800x480)
+                                    .setFrameRate(30)
+                                    .setDensity(160)
+                                    .build(),
+                            ).build(),
+                    ).build()
             val events = mutableListOf<VideoEvent>()
             val channel = VideoSinkChannel(ctx, service, conn, onEvent = { events += it })
             conn.session.focus.onVideoFocus(VideoFocusMode.VIDEO_FOCUS_PROJECTED)
 
-            val sendFrame = VideoSinkChannel::class.java
-                .getDeclaredMethod("sendFrame", ByteBuffer::class.java, MediaCodec.BufferInfo::class.java)
-                .apply { isAccessible = true }
-            val info = MediaCodec.BufferInfo().apply {
-                offset = 0
-                size = 4
-                presentationTimeUs = 1_000L
-            }
+            val sendFrame =
+                VideoSinkChannel::class.java
+                    .getDeclaredMethod("sendFrame", ByteBuffer::class.java, MediaCodec.BufferInfo::class.java)
+                    .apply { isAccessible = true }
+            val info =
+                MediaCodec.BufferInfo().apply {
+                    offset = 0
+                    size = 4
+                    presentationTimeUs = 1_000L
+                }
             // Must not throw IOException out of Choreographer/main thread.
             sendFrame.invoke(channel, ByteBuffer.wrap(byteArrayOf(0, 0, 0, 1)), info)
             assertTrue(events.any { it is VideoEvent.FrameSent })
@@ -302,7 +338,11 @@ class BugHuntRegressionTest {
         stereoChannel.onMessage(
             AudioSinkRole.MEDIA.serviceId,
             GalMessage.Media.CONFIG,
-            MediaSetupResponse.newBuilder().setMediaStatus(0).build().toByteArray(),
+            MediaSetupResponse
+                .newBuilder()
+                .setMediaStatus(0)
+                .build()
+                .toByteArray(),
         )
         // Feed 100 mono bytes (50 samples) -> upmixed stereo must be 200 PCM bytes + 8B timestamp = 208B.
         stereoChannel.feedPcm(ByteArray(100) { 1 }, 48_000)
@@ -332,7 +372,11 @@ class BugHuntRegressionTest {
             AudioSinkChannel::class.java
                 .getDeclaredField("selected")
                 .apply { isAccessible = true }
-                .set(errChannel, com.vayunmathur.auto.protocol.AudioCodec.selectConfig(stereoService))
+                .set(
+                    errChannel,
+                    com.vayunmathur.auto.protocol.AudioCodec
+                        .selectConfig(stereoService),
+                )
             AudioSinkChannel::class.java
                 .getDeclaredField("state")
                 .apply { isAccessible = true }

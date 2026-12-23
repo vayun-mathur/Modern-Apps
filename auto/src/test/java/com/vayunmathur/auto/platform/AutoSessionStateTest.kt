@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class AutoSessionStateTest {
-
     @BeforeTest
     fun reset() {
         AutoSessionState.onDisconnected()

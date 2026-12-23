@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class PhoneStatusMonitorTest {
-
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
 
@@ -76,10 +75,12 @@ class PhoneStatusMonitorTest {
     fun `battery broadcast updates the level and charging`() {
         val monitor = PhoneStatusMonitor(context)
         monitor.start()
+
         fun broadcast(intent: Intent) {
             context.sendBroadcast(intent)
             // Delivery to the registered receiver hops the paused main looper.
-            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            org.robolectric.shadows.ShadowLooper
+                .idleMainLooper()
         }
         try {
             broadcast(

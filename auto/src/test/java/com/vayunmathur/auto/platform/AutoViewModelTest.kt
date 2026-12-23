@@ -27,7 +27,6 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AutoViewModelTest {
-
     private val context: android.content.Context
         get() = ApplicationProvider.getApplicationContext()
 
@@ -48,11 +47,13 @@ class AutoViewModelTest {
     private fun viewModel(): AutoViewModel {
         store.clear()
         store = ViewModelStore()
-        return ViewModelProvider(store, object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
-                AutoViewModel() as T
-        })[AutoViewModel::class.java]
+        return ViewModelProvider(
+            store,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T = AutoViewModel() as T
+            },
+        )[AutoViewModel::class.java]
     }
 
     @Test

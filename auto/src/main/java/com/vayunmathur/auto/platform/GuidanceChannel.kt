@@ -1,12 +1,11 @@
 package com.vayunmathur.auto.platform
 
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.protocol.AudioCodec
 import com.vayunmathur.auto.protocol.GalConnection
-import com.vayunmathur.auto.protocol.GalService
 import com.vayunmathur.auto.protocol.InboundAudio
 import com.vayunmathur.auto.protocol.SelectedConfig
 import com.vayunmathur.auto.protocol.gal.Service
+import com.vayunmathur.library.log.Log
 
 /**
  * The guidance audio sink: claims ch3 through the shared sink handshake,
@@ -71,7 +70,11 @@ class GuidanceChannel(
     }
 
     /** One message for this channel; anything else is ignored, never misparsed. */
-    fun onMessage(channelId: Int, type: Int, payload: ByteArray) {
+    fun onMessage(
+        channelId: Int,
+        type: Int,
+        payload: ByteArray,
+    ) {
         if (channelId != this.channelId) {
             Log.status(TAG, "ignoring 0x${type.toString(HEX_RADIX)} for channel $channelId")
             return
@@ -107,15 +110,17 @@ class GuidanceChannel(
      * is harmless (same session id and config).
      */
     fun startStream(sessionId: Int = 0) {
-        val config = synchronized(lock) {
-            startRequested = true
-            val cfg = selected ?: run {
-                Log.status(TAG, "guidance start armed; starts on CONFIG confirm")
-                return
+        val config =
+            synchronized(lock) {
+                startRequested = true
+                val cfg =
+                    selected ?: run {
+                        Log.status(TAG, "guidance start armed; starts on CONFIG confirm")
+                        return
+                    }
+                this.sessionId = sessionId
+                cfg
             }
-            this.sessionId = sessionId
-            cfg
-        }
         val (type, payload) = AudioCodec.encodeStart(sessionId, config.index)
         connection.send(channelId, type, payload)
         Log.status(TAG, "guidance stream started (session $sessionId, config ${config.index})")
@@ -127,15 +132,16 @@ class GuidanceChannel(
      * later CONFIG confirm cannot restart a parked stream by itself.
      */
     fun stopStream() {
-        val hadSession = synchronized(lock) {
-            startRequested = false
-            if (sessionId < 0) {
-                false
-            } else {
-                sessionId = -1
-                true
+        val hadSession =
+            synchronized(lock) {
+                startRequested = false
+                if (sessionId < 0) {
+                    false
+                } else {
+                    sessionId = -1
+                    true
+                }
             }
-        }
         if (!hadSession) return
         val (type, payload) = AudioCodec.encodeStop()
         connection.send(channelId, type, payload)

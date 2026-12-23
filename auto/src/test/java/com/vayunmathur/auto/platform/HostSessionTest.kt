@@ -2,6 +2,7 @@ package com.vayunmathur.auto.platform
 
 import android.content.ComponentName
 import android.graphics.SurfaceTexture
+import android.os.Looper
 import android.view.Surface
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -9,7 +10,6 @@ import com.vayunmathur.library.carhost.HostTemplate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import android.os.Looper
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,6 +19,7 @@ import kotlin.test.assertTrue
 class HostSessionTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val component = ComponentName("com.example.maps", "com.example.maps.Svc")
+
     private fun idleMain() = Shadows.shadowOf(Looper.getMainLooper()).idle()
 
     @Test fun `missing service bind posts can't-open message`() {
@@ -26,7 +27,8 @@ class HostSessionTest {
         val session = HostSession(ctx, component, "nav", "Maps", onTemplate = { templates += it })
         assertEquals(component, session.componentName())
         assertFalse(session.hasService())
-        session.bind(); idleMain()
+        session.bind()
+        idleMain()
         val msg = templates.filterIsInstance<HostTemplate.Message>().single()
         assertEquals("Can't open Maps", msg.title)
         session.bind() // missing again: another message, still no crash

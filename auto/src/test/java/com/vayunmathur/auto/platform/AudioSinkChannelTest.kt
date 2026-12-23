@@ -7,13 +7,13 @@ import com.vayunmathur.auto.protocol.GalMessage
 import com.vayunmathur.auto.protocol.GalService
 import com.vayunmathur.auto.protocol.GalTransport
 import com.vayunmathur.auto.protocol.gal.AudioConfiguration
+import com.vayunmathur.auto.protocol.gal.AudioFocusState
 import com.vayunmathur.auto.protocol.gal.MediaAck
 import com.vayunmathur.auto.protocol.gal.MediaCodecType
 import com.vayunmathur.auto.protocol.gal.MediaSetupResponse
 import com.vayunmathur.auto.protocol.gal.MediaSinkService
 import com.vayunmathur.auto.protocol.gal.Service
 import com.vayunmathur.auto.protocol.gal.VideoFocusMode
-import com.vayunmathur.auto.protocol.gal.AudioFocusState
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
@@ -33,14 +33,25 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class AudioSinkChannelTest {
-
     private class FakeTransport : GalTransport {
         val written = ByteArrayOutputStream()
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-        override fun write(bytes: ByteArray, offset: Int, length: Int) {
+
+        override fun read(
+            buffer: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Int = -1
+
+        override fun write(
+            bytes: ByteArray,
+            offset: Int,
+            length: Int,
+        ) {
             written.write(bytes, offset, length)
         }
+
         override fun flush() = Unit
+
         override fun close() = Unit
     }
 
@@ -49,23 +60,29 @@ class AudioSinkChannelTest {
         return GalConnection(FakeTransport(), context, deviceModel = "Test").also { it.close() }
     }
 
-    private fun config(rate: Int = 44_100, bits: Int = 16, channels: Int = 1): AudioConfiguration =
-        AudioConfiguration.newBuilder()
+    private fun config(
+        rate: Int = 44_100,
+        bits: Int = 16,
+        channels: Int = 1,
+    ): AudioConfiguration =
+        AudioConfiguration
+            .newBuilder()
             .setSamplingRate(rate)
             .setNumberOfBits(bits)
             .setNumberOfChannels(channels)
             .build()
 
     private fun service(vararg configs: AudioConfiguration): Service =
-        Service.newBuilder()
+        Service
+            .newBuilder()
             .setId(GalService.AUDIO_SINK_SYSTEM.id)
             .setMediaSink(
-                MediaSinkService.newBuilder()
+                MediaSinkService
+                    .newBuilder()
                     .setAvailableType(MediaCodecType.MEDIA_CODEC_AUDIO_PCM)
                     .addAllAudioConfigs(configs.asList())
                     .build(),
-            )
-            .build()
+            ).build()
 
     private fun projectingFocus(): FocusArbitration =
         FocusArbitration().also {
@@ -76,19 +93,25 @@ class AudioSinkChannelTest {
     private fun channel(
         service: Service = service(config()),
         events: MutableList<AudioEvent> = mutableListOf(),
-    ): AudioSinkChannel = AudioSinkChannel(
-        AudioSinkRole.SYSTEM,
-        service,
-        connection(),
-        focus = ::projectingFocus,
-        onEvent = { events += it },
-    )
+    ): AudioSinkChannel =
+        AudioSinkChannel(
+            AudioSinkRole.SYSTEM,
+            service,
+            connection(),
+            focus = ::projectingFocus,
+            onEvent = { events += it },
+        )
 
     private fun configResponse(): ByteArray =
-        MediaSetupResponse.newBuilder().setMediaStatus(0).build().toByteArray()
+        MediaSetupResponse
+            .newBuilder()
+            .setMediaStatus(0)
+            .build()
+            .toByteArray()
 
     private fun drainLoopers() {
-        for (looper in org.robolectric.shadows.ShadowLooper.getAllLoopers()) {
+        for (looper in org.robolectric.shadows.ShadowLooper
+            .getAllLoopers()) {
             runCatching { Shadows.shadowOf(looper).idle() }
         }
     }
@@ -101,15 +124,17 @@ class AudioSinkChannelTest {
     @Test
     fun `an aac-only service parks unsupported`() {
         val events = mutableListOf<AudioEvent>()
-        val aac = Service.newBuilder()
-            .setId(GalService.AUDIO_SINK_SYSTEM.id)
-            .setMediaSink(
-                MediaSinkService.newBuilder()
-                    .setAvailableType(MediaCodecType.MEDIA_CODEC_AUDIO_AAC_LC)
-                    .addAudioConfigs(config())
-                    .build(),
-            )
-            .build()
+        val aac =
+            Service
+                .newBuilder()
+                .setId(GalService.AUDIO_SINK_SYSTEM.id)
+                .setMediaSink(
+                    MediaSinkService
+                        .newBuilder()
+                        .setAvailableType(MediaCodecType.MEDIA_CODEC_AUDIO_AAC_LC)
+                        .addAudioConfigs(config())
+                        .build(),
+                ).build()
         channel(aac, events).requestSetup()
         val setup = events.filterIsInstance<AudioEvent.SinkSetup>()
         assertEquals(1, setup.size)
@@ -156,7 +181,11 @@ class AudioSinkChannelTest {
         channel.onMessage(
             GalService.AUDIO_SINK_SYSTEM.id,
             GalMessage.Media.ACK,
-            MediaAck.newBuilder().setSessionId(0).build().toByteArray(),
+            MediaAck
+                .newBuilder()
+                .setSessionId(0)
+                .build()
+                .toByteArray(),
         )
         channel.onMessage(GalService.AUDIO_SINK_SYSTEM.id, GalMessage.Audio.SYNC, byteArrayOf())
         assertEquals(1, events.filterIsInstance<AudioEvent.AckReceived>().size)

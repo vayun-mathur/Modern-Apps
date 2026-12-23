@@ -12,7 +12,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -25,7 +24,6 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class BringupReceiversTest {
-
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
 
@@ -49,9 +47,10 @@ class BringupReceiversTest {
 
     @Test
     fun `usb permission denial is consumed`() {
-        val denial = Intent(UsbConnector.ACTION_USB_PERMISSION).apply {
-            putExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
-        }
+        val denial =
+            Intent(UsbConnector.ACTION_USB_PERMISSION).apply {
+                putExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+            }
         assertTrue(UsbConnector.onPermissionResult(context, denial))
         UsbReceiver().onReceive(context, denial)
     }
@@ -146,8 +145,10 @@ class BringupReceiversTest {
     @Test
     fun `boot completed restarts the projection listener`() {
         BootReceiver().onReceive(context, intent(Intent.ACTION_BOOT_COMPLETED))
-        val next = Shadows.shadowOf(context as android.app.Application)
-            .nextStartedService
+        val next =
+            Shadows
+                .shadowOf(context as android.app.Application)
+                .nextStartedService
         assertTrue(next?.component?.className?.endsWith("ProjectionService") == true)
     }
 
@@ -157,8 +158,10 @@ class BringupReceiversTest {
             context,
             intent(ConnectionResetReceiver.ACTION_RESET_USB_PORT),
         )
-        val next = Shadows.shadowOf(context as android.app.Application)
-            .nextStartedService
+        val next =
+            Shadows
+                .shadowOf(context as android.app.Application)
+                .nextStartedService
         assertTrue(next?.component?.className?.endsWith("ProjectionService") == true)
         // Unknown actions are ignored.
         ConnectionResetReceiver().onReceive(context, intent("com.example.NOPE"))

@@ -59,10 +59,11 @@ object TransportState {
     }
 
     private fun refreshSelection() {
-        _selected.value = TransportSelector.select(
-            usbReady = _usbState.value == UsbSessionState.CONNECTED,
-            wirelessReady = _wirelessState.value == WirelessSessionState.CONNECTED,
-            devBuild = BuildConfig.DEV_BUILD,
-        )
+        _selected.value =
+            TransportSelector.select(
+                usbReady = _usbState.value == UsbSessionState.CONNECTED,
+                wirelessReady = _wirelessState.value == WirelessSessionState.CONNECTED,
+                devBuild = BuildConfig.DEV_BUILD,
+            )
     }
 }

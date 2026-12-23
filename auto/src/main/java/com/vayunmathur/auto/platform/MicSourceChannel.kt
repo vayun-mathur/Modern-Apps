@@ -2,10 +2,10 @@ package com.vayunmathur.auto.platform
 
 import android.os.Handler
 import android.os.HandlerThread
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.protocol.AudioCodec
 import com.vayunmathur.auto.protocol.GalConnection
 import com.vayunmathur.auto.protocol.GalMessage
+import com.vayunmathur.library.log.Log
 import java.io.ByteArrayOutputStream
 
 /**
@@ -50,7 +50,6 @@ class MicSourceChannel(
     /** Discovery-bound channel id (DHU 2.0: 7; gearhead rro: 6). */
     val channelId: Int = com.vayunmathur.auto.protocol.GalService.AUDIO_SOURCE.id,
 ) {
-
     @Volatile
     private var open = false
 
@@ -61,6 +60,7 @@ class MicSourceChannel(
     private var turnCallback: ((ByteArray) -> Unit)? = null
 
     private var thread: HandlerThread? = null
+
     @Volatile
     private var handler: Handler? = null
 
@@ -72,7 +72,11 @@ class MicSourceChannel(
     }
 
     /** One message for this channel; anything else is ignored, never misparsed. */
-    fun onMessage(channelId: Int, type: Int, payload: ByteArray) {
+    fun onMessage(
+        channelId: Int,
+        type: Int,
+        payload: ByteArray,
+    ) {
         if (channelId != this.channelId) {
             Log.status(TAG, "ignoring 0x${type.toString(HEX_RADIX)} for channel $channelId")
             return
@@ -87,10 +91,11 @@ class MicSourceChannel(
             Log.dev(TAG, "unhandled mic message 0x${type.toString(HEX_RADIX)}")
             return
         }
-        val target = handler ?: run {
-            ack()
-            return
-        }
+        val target =
+            handler ?: run {
+                ack()
+                return
+            }
         val snapshot = chunk.pcm.copyOf()
         target.post {
             val buffer = retained
@@ -162,10 +167,11 @@ class MicSourceChannel(
 
     private fun startMicThread() {
         if (thread != null) return
-        thread = HandlerThread("ma-auto-mic").also {
-            it.start()
-            handler = Handler(it.looper)
-        }
+        thread =
+            HandlerThread("ma-auto-mic").also {
+                it.start()
+                handler = Handler(it.looper)
+            }
     }
 
     private companion object {

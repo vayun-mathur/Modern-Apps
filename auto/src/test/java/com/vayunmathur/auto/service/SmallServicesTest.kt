@@ -1,6 +1,7 @@
 package com.vayunmathur.auto.service
 
 import android.content.Intent
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.auto.platform.CarLauncherState
 import com.vayunmathur.auto.platform.CarStartupService
@@ -9,7 +10,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import android.os.Looper
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -18,6 +18,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 class SmallServicesTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
+
     private fun idleMain() = Shadows.shadowOf(Looper.getMainLooper()).idle()
 
     @Test fun `music capture service without grant stops itself`() {
@@ -42,11 +43,19 @@ class SmallServicesTest {
         idleMain()
         // Discovery on Robolectric finds no car apps, so the bundled Maps fallback is published
         assertTrue(CarLauncherState.discovered.value.isNotEmpty())
-        assertEquals("com.vayunmathur.maps", CarLauncherState.discovered.value.first().component.packageName)
+        assertEquals(
+            "com.vayunmathur.maps",
+            CarLauncherState.discovered.value
+                .first()
+                .component.packageName,
+        )
         session.start() // idempotent while running
         session.setFocused(null)
         session.resetApp(null)
-        session.onTemplate(com.vayunmathur.library.carhost.HostTemplate.Pane(title = "x"))
+        session.onTemplate(
+            com.vayunmathur.library.carhost.HostTemplate
+                .Pane(title = "x"),
+        )
         session.stop()
         session.stop()
         CarLauncherState.setDiscovered(emptyList())

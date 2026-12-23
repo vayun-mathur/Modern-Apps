@@ -17,20 +17,25 @@ import kotlinx.coroutines.flow.stateIn
  * never writes — mirroring [AutoViewModel].
  */
 class PairingViewModel : ViewModel() {
-    val usbState: StateFlow<UsbSessionState> = TransportState.usbState
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UsbSessionState.DETACHED)
+    val usbState: StateFlow<UsbSessionState> =
+        TransportState.usbState
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UsbSessionState.DETACHED)
 
-    val usbLabel: StateFlow<String?> = TransportState.usbLabel
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+    val usbLabel: StateFlow<String?> =
+        TransportState.usbLabel
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
-    val wirelessState: StateFlow<WirelessSessionState> = TransportState.wirelessState
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), WirelessSessionState.IDLE)
+    val wirelessState: StateFlow<WirelessSessionState> =
+        TransportState.wirelessState
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), WirelessSessionState.IDLE)
 
-    val roleHeld: StateFlow<Boolean> = TransportState.roleHeld
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
+    val roleHeld: StateFlow<Boolean> =
+        TransportState.roleHeld
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
-    val selected: StateFlow<TransportKind?> = TransportState.selected
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+    val selected: StateFlow<TransportKind?> =
+        TransportState.selected
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

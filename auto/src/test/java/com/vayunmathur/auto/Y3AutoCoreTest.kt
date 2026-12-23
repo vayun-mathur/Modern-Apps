@@ -42,12 +42,16 @@ class Y3AutoCoreTest {
         Dispatchers.setMain(Dispatchers.Unconfined)
         runBlocking { PinnedAppsPrefs.setPinned(ctx, emptyList()) }
     }
+
     @AfterTest fun tearDown() {
         runBlocking { PinnedAppsPrefs.setPinned(ctx, emptyList()) }
         Dispatchers.resetMain()
     }
 
-    private fun waitPinned(expected: List<String>, timeoutMs: Long = 10_000) {
+    private fun waitPinned(
+        expected: List<String>,
+        timeoutMs: Long = 10_000,
+    ) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (runBlocking { PinnedAppsPrefs.pinnedNow(ctx) } == expected) return
@@ -65,33 +69,51 @@ class Y3AutoCoreTest {
         val deadline = System.currentTimeMillis() + 10_000
         while (vm.rejected.value == null && System.currentTimeMillis() < deadline) Thread.sleep(50)
         assertEquals("f", vm.rejected.value)
-        vm.consumeRejected(); assertEquals(null, vm.rejected.value)
+        vm.consumeRejected()
+        assertEquals(null, vm.rejected.value)
         // Reorder: move e up twice, a down once.
-        vm.moveUp("e"); waitPinned(listOf("a", "b", "c", "e", "d")); vm.moveUp("e"); waitPinned(listOf("a", "b", "e", "c", "d"))
-        vm.moveDown("a"); waitPinned(listOf("b", "a", "e", "c", "d"))
-        vm.moveUp("b"); waitPinned(listOf("b", "a", "e", "c", "d")) // already first: no-op
-        vm.moveDown("missing"); vm.moveUp("missing")
+        vm.moveUp("e")
+        waitPinned(listOf("a", "b", "c", "e", "d"))
+        vm.moveUp("e")
+        waitPinned(listOf("a", "b", "e", "c", "d"))
+        vm.moveDown("a")
+        waitPinned(listOf("b", "a", "e", "c", "d"))
+        vm.moveUp("b")
+        waitPinned(listOf("b", "a", "e", "c", "d")) // already first: no-op
+        vm.moveDown("missing")
+        vm.moveUp("missing")
         // Unpin.
-        vm.toggle("b"); waitPinned(listOf("a", "e", "c", "d"))
-        vm.refresh(); assertNotNull(vm.allApps)
+        vm.toggle("b")
+        waitPinned(listOf("a", "e", "c", "d"))
+        vm.refresh()
+        assertNotNull(vm.allApps)
     }
 
     @Test fun pinnedScreenStatelessToggleAndMoveCallbacks() {
         val app1 = DiscoveredApp(android.content.ComponentName("com.a", "com.a.Car"), "Alpha", null, emptySet())
         val app2 = DiscoveredApp(android.content.ComponentName("com.b", "com.b.Car"), "Beta", null, emptySet())
-        val toggled = mutableListOf<String>(); val ups = mutableListOf<String>(); val downs = mutableListOf<String>()
+        val toggled = mutableListOf<String>()
+        val ups = mutableListOf<String>()
+        val downs = mutableListOf<String>()
         var back = 0
         compose.setContent {
             PinnedAppsScreen(
                 onNavigateBack = { back++ },
                 rows = listOf(PinnedAppRow(app1, 0), PinnedAppRow(app2, null)),
-                onToggle = { toggled += it }, onMoveUp = { ups += it }, onMoveDown = { downs += it },
+                onToggle = { toggled += it },
+                onMoveUp = { ups += it },
+                onMoveDown = { downs += it },
             )
         }
         compose.onNodeWithText("Alpha").assertExists()
         compose.onNodeWithText("Beta").assertExists()
         // Checkbox toggles pin (Beta is the second, unpinned row).
-        compose.onAllNodes(androidx.compose.ui.test.isToggleable())[1].performClick()
+        compose
+            .onAllNodes(
+                androidx.compose.ui.test
+                    .isToggleable(),
+            )[1]
+            .performClick()
         assertTrue(toggled.contains("com.b/com.b.Car"), "$toggled")
         assertEquals(0, back)
     }
@@ -104,7 +126,8 @@ class Y3AutoCoreTest {
         tts.speak("hello car")
         Thread.sleep(800)
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        tts.stop(); tts.stop()
+        tts.stop()
+        tts.stop()
         // Engine never became ready under Robolectric: either dropped or silent, never a crash.
         assertTrue(events.all { it is com.vayunmathur.auto.platform.AudioEvent.TtsDropped })
     }
@@ -113,7 +136,8 @@ class Y3AutoCoreTest {
         val c = Robolectric.buildActivity(MainActivity::class.java, Intent(ctx, MainActivity::class.java))
         c.create().start().resume()
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        Thread.sleep(500); Shadows.shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(500)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
         assertNotNull(c.get())
         c.newIntent(Intent(ctx, MainActivity::class.java))
         Shadows.shadowOf(Looper.getMainLooper()).idle()
@@ -121,27 +145,35 @@ class Y3AutoCoreTest {
     }
 
     @Test fun routesAreDistinct() {
-        val routes = listOf(
-            Route.Loading,
-            Route.Home,
-            Route.Pairing,
-            Route.PinnedApps,
-            Route.LauncherHome,
-            Route.App("maps"),
-        )
-        assertEquals(6, routes.toSet().size)
+        val routes =
+            listOf(
+                Route.Loading,
+                Route.Home,
+                Route.Pairing,
+                Route.PinnedApps,
+                Route.LauncherHome,
+                Route.AppLauncher,
+                Route.Notifications,
+                Route.InCall,
+                Route.App("maps"),
+            )
+        assertEquals(9, routes.toSet().size)
     }
 
     @Test fun routeSerializationRoundTrip() {
         val json = kotlinx.serialization.json.Json
-        val allRoutes = listOf<Route>(
-            Route.Loading,
-            Route.Home,
-            Route.Pairing,
-            Route.PinnedApps,
-            Route.LauncherHome,
-            Route.App("maps"),
-        )
+        val allRoutes =
+            listOf<Route>(
+                Route.Loading,
+                Route.Home,
+                Route.Pairing,
+                Route.PinnedApps,
+                Route.LauncherHome,
+                Route.AppLauncher,
+                Route.Notifications,
+                Route.InCall,
+                Route.App("maps"),
+            )
         for (route in allRoutes) {
             val text = json.encodeToString(Route.serializer(), route)
             assertEquals(route, json.decodeFromString(Route.serializer(), text))
@@ -149,11 +181,24 @@ class Y3AutoCoreTest {
     }
 
     @Test fun navigationGraphRendersHome() {
-        val vm = com.vayunmathur.auto.platform.AutoViewModel()
-        val pairing = com.vayunmathur.auto.platform.PairingViewModel()
+        val vm =
+            com.vayunmathur.auto.platform
+                .AutoViewModel()
+        val pairing =
+            com.vayunmathur.auto.platform
+                .PairingViewModel()
         compose.setContent { Navigation(vm, pairing) }
         Thread.sleep(500)
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-        assertTrue(compose.onAllNodesWithText(ctx.getString(R.string.app_name), substring = true).fetchSemanticsNodes().isNotEmpty())
+        org.robolectric.Shadows
+            .shadowOf(android.os.Looper.getMainLooper())
+            .idle()
+        assertTrue(
+            compose
+                .onAllNodesWithText(
+                    ctx.getString(R.string.app_name),
+                    substring = true,
+                ).fetchSemanticsNodes()
+                .isNotEmpty(),
+        )
     }
 }

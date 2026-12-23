@@ -4,9 +4,9 @@ import com.vayunmathur.auto.protocol.GalConnection
 import com.vayunmathur.auto.protocol.GalMessage
 import com.vayunmathur.auto.protocol.GalService
 import com.vayunmathur.auto.protocol.GalTransport
-import org.junit.runner.RunWith
 import org.junit.Rule
 import org.junit.rules.Timeout
+import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.LooperMode
@@ -28,7 +28,6 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @LooperMode(LooperMode.Mode.LEGACY)
 class MicSourceChannelTest {
-
     @get:Rule
     val timeout: Timeout = Timeout.seconds(30)
 
@@ -36,18 +35,31 @@ class MicSourceChannelTest {
     @Volatile
     private var barrier: java.util.concurrent.CountDownLatch? = null
 
-    private fun observe(events: MutableList<AudioEvent>): (AudioEvent) -> Unit = { event ->
-        events += event
-        barrier?.countDown()
-    }
+    private fun observe(events: MutableList<AudioEvent>): (AudioEvent) -> Unit =
+        { event ->
+            events += event
+            barrier?.countDown()
+        }
 
     private class FakeTransport : GalTransport {
         val written = ByteArrayOutputStream()
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-        override fun write(bytes: ByteArray, offset: Int, length: Int) {
+
+        override fun read(
+            buffer: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Int = -1
+
+        override fun write(
+            bytes: ByteArray,
+            offset: Int,
+            length: Int,
+        ) {
             written.write(bytes, offset, length)
         }
+
         override fun flush() = Unit
+
         override fun close() = Unit
     }
 
@@ -57,7 +69,12 @@ class MicSourceChannelTest {
     }
 
     private fun chunk(pcm: ByteArray): ByteArray {
-        val header = ByteBuffer.allocate(8).order(ByteOrder.BIG_ENDIAN).putLong(123L).array()
+        val header =
+            ByteBuffer
+                .allocate(8)
+                .order(ByteOrder.BIG_ENDIAN)
+                .putLong(123L)
+                .array()
         return header + pcm
     }
 
@@ -119,11 +136,12 @@ class MicSourceChannelTest {
     fun `a turn without retention yields nothing`() {
         val events = mutableListOf<AudioEvent>()
         var callbackFired = false
-        val channel = MicSourceChannel(
-            connection(),
-            retentionAllowed = { false },
-            onEvent = observe(events),
-        )
+        val channel =
+            MicSourceChannel(
+                connection(),
+                retentionAllowed = { false },
+                onEvent = observe(events),
+            )
         channel.onChannelOpen()
         channel.beginTurn { callbackFired = true }
         channel.onMessage(channel.channelId, GalMessage.Media.DATA_WITH_TIMESTAMP, chunk(byteArrayOf(9)))
@@ -137,11 +155,12 @@ class MicSourceChannelTest {
     fun `a retained turn hands the buffered pcm to its callback`() {
         val events = mutableListOf<AudioEvent>()
         var result: ByteArray? = null
-        val channel = MicSourceChannel(
-            connection(),
-            retentionAllowed = { true },
-            onEvent = observe(events),
-        )
+        val channel =
+            MicSourceChannel(
+                connection(),
+                retentionAllowed = { true },
+                onEvent = observe(events),
+            )
         channel.onChannelOpen()
         channel.beginTurn { result = it }
         channel.onMessage(channel.channelId, GalMessage.Media.DATA_WITH_TIMESTAMP, chunk(byteArrayOf(1, 2)))
@@ -173,7 +192,8 @@ class MicSourceChannelTest {
             )
             // The mic looper is paused under Robolectric: idle every known
             // looper (a no-op for idle ones) so the barrier chunk runs.
-            for (looper in org.robolectric.shadows.ShadowLooper.getAllLoopers()) {
+            for (looper in org.robolectric.shadows.ShadowLooper
+                .getAllLoopers()) {
                 runCatching { Shadows.shadowOf(looper).idle() }
             }
             assertTrue(

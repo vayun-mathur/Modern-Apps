@@ -9,7 +9,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.auto.R as AutoR
 import com.vayunmathur.auto.domain.PinnedAppRow
 import com.vayunmathur.auto.platform.DiscoveredApp
 import org.junit.Rule
@@ -17,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import com.vayunmathur.auto.R as AutoR
 
 /**
  * Auto module: stateless [PinnedAppsScreen] and [LauncherHomeGrid]. The pin
@@ -25,22 +25,29 @@ import kotlin.test.assertEquals
  */
 @RunWith(RobolectricTestRunner::class)
 class PinnedAppsAndGridTest {
-
     @get:Rule
     val rule = createComposeRule()
 
     private val appContext: android.content.Context
         get() = ApplicationProvider.getApplicationContext()
 
-    private fun app(packageName: String, className: String, label: String) = DiscoveredApp(
+    private fun app(
+        packageName: String,
+        className: String,
+        label: String,
+    ) = DiscoveredApp(
         component = ComponentName(packageName, className),
         label = label,
         icon = null,
         categories = emptySet(),
     )
 
-    private fun row(packageName: String, className: String, label: String, rank: Int?) =
-        PinnedAppRow(app(packageName, className, label), rank)
+    private fun row(
+        packageName: String,
+        className: String,
+        label: String,
+        rank: Int?,
+    ) = PinnedAppRow(app(packageName, className, label), rank)
 
     @Test
     fun `pin picker renders the body rows and routes toggle and reorder`() {
@@ -50,18 +57,20 @@ class PinnedAppsAndGridTest {
         rule.setContent {
             PinnedAppsScreen(
                 onNavigateBack = {},
-                rows = listOf(
-                    row("com.example.maps", "com.example.maps.MapsService", "Maps", 0),
-                    row("com.example.music", "com.example.music.MusicService", "Music", null),
-                ),
+                rows =
+                    listOf(
+                        row("com.example.maps", "com.example.maps.MapsService", "Maps", 0),
+                        row("com.example.music", "com.example.music.MusicService", "Music", null),
+                    ),
                 onToggle = { toggled += it },
                 onMoveUp = { up += it },
                 onMoveDown = { down += it },
             )
         }
-        rule.onNodeWithText(
-            appContext.resources.getQuantityString(AutoR.plurals.pinned_apps_body, 5, 5),
-        ).assertExists()
+        rule
+            .onNodeWithText(
+                appContext.resources.getQuantityString(AutoR.plurals.pinned_apps_body, 5, 5),
+            ).assertExists()
         rule.onNodeWithText("Maps").assertExists()
         rule.onNodeWithText("Music").assertExists()
 
@@ -101,17 +110,19 @@ class PinnedAppsAndGridTest {
         val opened = mutableListOf<String>()
         rule.setContent {
             LauncherHomeGrid(
-                apps = listOf(
-                    app("com.example.maps", "com.example.maps.MapsService", "Maps"),
-                    app("com.example.music", "com.example.music.MusicService", "Music"),
-                ),
+                apps =
+                    listOf(
+                        app("com.example.maps", "com.example.maps.MapsService", "Maps"),
+                        app("com.example.music", "com.example.music.MusicService", "Music"),
+                    ),
                 onOpen = { opened += it },
             )
         }
         rule.onNodeWithText("Maps").assertExists()
         rule.onNodeWithText("Music").assertExists()
         // The empty state must not render alongside real cells.
-        rule.onAllNodes(hasText(appContext.getString(AutoR.string.car_no_apps)))
+        rule
+            .onAllNodes(hasText(appContext.getString(AutoR.string.car_no_apps)))
             .assertCountEquals(0)
         rule.onNodeWithText("Maps").performClick()
         assertEquals(listOf("com.example.maps/com.example.maps.MapsService"), opened)

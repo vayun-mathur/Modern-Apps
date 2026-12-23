@@ -3,9 +3,9 @@ package com.vayunmathur.auto.platform
 import android.companion.AssociationInfo
 import android.companion.CompanionDeviceService
 import android.os.Build
-import com.vayunmathur.library.log.Log
 import androidx.annotation.RequiresApi
 import com.vayunmathur.auto.network.WifiDirectConnector
+import com.vayunmathur.library.log.Log
 
 /**
  * The companion-device trigger for wireless projection, mirroring gearhead's
@@ -26,7 +26,6 @@ import com.vayunmathur.auto.network.WifiDirectConnector
  * presence callbacks do not); guarded, never called below.
  */
 class CarCompanionDeviceService : CompanionDeviceService() {
-
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     override fun onDeviceAppeared(associationInfo: AssociationInfo) {
         // The CDM association names the head unit: its MAC arms the wireless

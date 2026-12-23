@@ -24,14 +24,17 @@ import com.vayunmathur.library.log.Log
  * end-of-stream path above stays the source of truth either way.
  */
 class ConnectivityEventReceiver : BroadcastReceiver() {
-
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.action != ConnectivityManager.CONNECTIVITY_ACTION) return
         val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return
-        val network = connectivity.activeNetwork ?: run {
-            Log.status(TAG, "connectivity lost; wireless bring-up (if any) is stale")
-            return
-        }
+        val network =
+            connectivity.activeNetwork ?: run {
+                Log.status(TAG, "connectivity lost; wireless bring-up (if any) is stale")
+                return
+            }
         val caps = connectivity.getNetworkCapabilities(network) ?: return
         if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
             Log.debug(TAG, "active network is not WiFi; wireless bring-up unaffected")

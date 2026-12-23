@@ -30,16 +30,21 @@ class DiscoveryDeepTest {
     private val pm get() = ctx.packageManager
     private val shadow get() = Shadows.shadowOf(pm)
 
-    private fun install(packageName: String, versionCode: Long = 7L) {
-        val info = PackageInfo().apply {
-            this.packageName = packageName
-            @Suppress("DEPRECATION")
-            this.versionCode = versionCode.toInt()
-            applicationInfo = ApplicationInfo().apply {
+    private fun install(
+        packageName: String,
+        versionCode: Long = 7L,
+    ) {
+        val info =
+            PackageInfo().apply {
                 this.packageName = packageName
-                nonLocalizedLabel = packageName
+                @Suppress("DEPRECATION")
+                this.versionCode = versionCode.toInt()
+                applicationInfo =
+                    ApplicationInfo().apply {
+                        this.packageName = packageName
+                        nonLocalizedLabel = packageName
+                    }
             }
-        }
         // Robolectric tracks longVersionCode from the int field on this API level.
         runCatching { shadow.installPackage(info) }
     }
@@ -64,14 +69,16 @@ class DiscoveryDeepTest {
 
     @Test fun `assistant resolves through the assist intent when installed`() {
         val target = ComponentName("com.example.assistant", "com.example.assistant.Main")
-        val resolve = ResolveInfo().apply {
-            activityInfo = ActivityInfo().apply {
-                packageName = target.packageName
-                name = target.className
-                nonLocalizedLabel = "Assistant"
-                applicationInfo = ApplicationInfo().apply { packageName = target.packageName }
+        val resolve =
+            ResolveInfo().apply {
+                activityInfo =
+                    ActivityInfo().apply {
+                        packageName = target.packageName
+                        name = target.className
+                        nonLocalizedLabel = "Assistant"
+                        applicationInfo = ApplicationInfo().apply { packageName = target.packageName }
+                    }
             }
-        }
         runCatching {
             shadow.addResolveInfoForIntent(Intent(Intent.ACTION_ASSIST), resolve)
         }
@@ -86,21 +93,24 @@ class DiscoveryDeepTest {
 
     @Test fun `query merges a resolved car service and sorts it in`() {
         val component = ComponentName("com.example.maps", "com.example.maps.Svc")
-        val serviceInfo = ServiceInfo().apply {
-            packageName = component.packageName
-            name = component.className
-            nonLocalizedLabel = "Zebra Maps"
-            applicationInfo = ApplicationInfo().apply {
+        val serviceInfo =
+            ServiceInfo().apply {
                 packageName = component.packageName
+                name = component.className
                 nonLocalizedLabel = "Zebra Maps"
+                applicationInfo =
+                    ApplicationInfo().apply {
+                        packageName = component.packageName
+                        nonLocalizedLabel = "Zebra Maps"
+                    }
             }
-        }
         // Register the service + its intent filter so both getServiceInfo and
         // queryIntentServices can find it, as an installed manifest would.
         shadow.addOrUpdateService(serviceInfo)
-        val filter = android.content.IntentFilter(androidx.car.app.CarAppService.SERVICE_INTERFACE).apply {
-            addCategory(androidx.car.app.CarAppService.CATEGORY_NAVIGATION_APP)
-        }
+        val filter =
+            android.content.IntentFilter(androidx.car.app.CarAppService.SERVICE_INTERFACE).apply {
+                addCategory(androidx.car.app.CarAppService.CATEGORY_NAVIGATION_APP)
+            }
         shadow.addIntentFilterForService(component, filter)
 
         val found = CarAppDiscovery.query(ctx)

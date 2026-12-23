@@ -1,6 +1,5 @@
 package com.vayunmathur.auto
 
-import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
@@ -8,13 +7,12 @@ import kotlinx.serialization.Serializable
  * Auto's destinations, phone-side and car-side.
  *
  * The phone side ([Home]/[Pairing]/[PinnedApps]) is only somewhere to see
- * whether a car is attached and how it is attached. The interesting
- * interface lives on the car's display: its launcher is a stack of
- * [LauncherHome] under at most one [App], synced from
- * `CarLauncherState.selectedApp` (which stays the session's selection
- * engine — the projection session focus reads). Hosted apps keep their
- * own template stacks inside [App]; the car stack only decides home grid
- * versus one hosted app, never what that app shows.
+ * whether a car is attached and how it is attached. The car display runs a
+ * Coolwalk launcher stack rooted at [LauncherHome] (the split-screen
+ * dashboard) with sibling car destinations [AppLauncher], [Notifications],
+ * [InCall], and hosted [App]. Hosted apps keep their own template stacks
+ * inside [App]; `CarLauncherState.selectedApp` stays the hosted-app selection
+ * engine synced onto the stack by `syncCarRoute`.
  */
 @Serializable
 sealed interface Route : NavKey {
@@ -34,12 +32,25 @@ sealed interface Route : NavKey {
     @Serializable
     data object PinnedApps : Route
 
-    /** The car launcher's home grid. Root of the car-side stack. */
+    /** The car launcher's Coolwalk split-screen dashboard. Root of the car-side stack. */
     @Serializable
     data object LauncherHome : Route
 
+    /** The car launcher's full-screen app grid, toggled from the navigation rail. */
+    @Serializable
+    data object AppLauncher : Route
+
+    /** The car launcher's Notification Center showing mirrored phone messages. */
+    @Serializable
+    data object Notifications : Route
+
+    /** The car launcher's full-screen in-call view for an active or incoming call. */
+    @Serializable
+    data object InCall : Route
+
     /** One hosted car app, by `DiscoveredApp.id`. */
     @Serializable
-    data class App(val appId: String) : Route
+    data class App(
+        val appId: String,
+    ) : Route
 }
-

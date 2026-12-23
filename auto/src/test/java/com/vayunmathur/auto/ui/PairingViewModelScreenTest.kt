@@ -3,7 +3,6 @@ package com.vayunmathur.auto.ui
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.auto.R as AutoR
 import com.vayunmathur.auto.platform.PairingViewModel
 import com.vayunmathur.auto.platform.TransportState
 import com.vayunmathur.auto.protocol.UsbSession
@@ -13,6 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import com.vayunmathur.auto.R as AutoR
 
 /**
  * The ViewModel-backed [PairingScreen] overload: collects the transport
@@ -46,15 +46,18 @@ class PairingViewModelScreenTest {
         rule.setContent {
             PinnedAppsScreen(
                 onNavigateBack = {},
-                rows = listOf(
-                    com.vayunmathur.auto.domain.PinnedAppRow(
-                        com.vayunmathur.auto.platform.DiscoveredApp(
-                            component = android.content.ComponentName("com.example.maps", "com.example.maps.Svc"),
-                            label = "Maps", icon = null, categories = emptySet(),
+                rows =
+                    listOf(
+                        com.vayunmathur.auto.domain.PinnedAppRow(
+                            com.vayunmathur.auto.platform.DiscoveredApp(
+                                component = android.content.ComponentName("com.example.maps", "com.example.maps.Svc"),
+                                label = "Maps",
+                                icon = null,
+                                categories = emptySet(),
+                            ),
+                            rank = 0,
                         ),
-                        rank = 0,
                     ),
-                ),
                 onToggle = {},
                 onMoveUp = { ups += it },
                 onMoveDown = { downs += it },

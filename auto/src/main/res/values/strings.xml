@@ -315,7 +315,75 @@
     <!-- PinnedAppsScreen: accessibility action to move an app down in the dock. {app} is the car app label. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="pinned_apps_move_down">Move <xliff:g example="Maps" id="app">%1$s</xliff:g> down</string>
-    <!-- LauncherBottomBar: label/button for the car launcher home. "Home" here means the launcher home screen, not a residence. -->
+    <!-- LauncherBottomBar: label/button for returning to the car launcher dashboard home. "Home" here means the launcher home screen, not a residence. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="car_dock_home">Car launcher home</string>
+    <!-- LauncherBottomBar: accessibility label for opening the full-screen car app launcher grid. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_dock_apps">App launcher</string>
+    <!-- LauncherBottomBar: accessibility label for the status bar pill that opens Notification Center. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_dock_status">Notifications and status</string>
+    <!-- CarDashboardNavCard: fallback heading when no navigation car app is installed. -->
+    <string name="car_nav_title">Navigation</string>
+    <!-- CarDashboardNavCard: fallback subtitle when no navigation car app is installed. -->
+    <string name="car_nav_no_app">No navigation app installed</string>
+    <!-- CarDashboardNavCard: fallback maneuver heading when turn-by-turn guidance has no cue or road name. -->
+    <string name="car_nav_guiding">Navigating</string>
+    <!-- CarMediaCard: title shown on the car dashboard media card when no media is playing. -->
+    <string name="car_media_nothing_playing">Nothing playing</string>
+    <!-- CarMediaCard: subtitle shown on the idle media card when tapping opens the media app. -->
+    <string name="car_media_open">Open media</string>
+    <!-- CarMediaCard/CarRailWidget: accessibility label for skipping to the previous media track. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_media_previous">Previous track</string>
+    <!-- CarMediaCard/CarRailWidget: accessibility label for starting media playback. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_media_play">Play</string>
+    <!-- CarMediaCard/CarRailWidget: accessibility label for pausing media playback. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_media_pause">Pause</string>
+    <!-- CarMediaCard/CarRailWidget: accessibility label for skipping to the next media track. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_media_next">Next track</string>
+    <!-- CarCallCard/CarInCallScreen: fallback caller name when no caller number or name is available. -->
+    <string name="car_call_unknown">Unknown caller</string>
+    <!-- CarCallCard/CarInCallScreen: status label while an incoming phone call is ringing. -->
+    <string name="car_call_incoming">Incoming call</string>
+    <!-- CarCallCard/CarInCallScreen: status label while an active phone call is on hold. -->
+    <string name="car_call_on_hold">On hold</string>
+    <!-- CarInCallScreen: label for muting the call microphone. -->
+    <string name="car_call_mute">Mute</string>
+    <!-- CarInCallScreen: label for unmuting the call microphone. -->
+    <string name="car_call_unmute">Unmute</string>
+    <!-- CarInCallScreen: label for placing an active call on hold. -->
+    <string name="car_call_hold">Hold</string>
+    <!-- CarInCallScreen: label for resuming a held call. -->
+    <string name="car_call_resume">Resume</string>
+    <!-- CarInCallScreen: label for answering an incoming phone call. -->
+    <string name="car_call_answer">Answer</string>
+    <!-- CarInCallScreen: label for declining an incoming phone call. -->
+    <string name="car_call_decline">Decline</string>
+    <!-- CarInCallScreen: label for ending an active phone call. -->
+    <string name="car_call_end">End</string>
+    <!-- CarInCallScreen: accessibility label for minimizing the full-screen call back to the dashboard. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_in_call_back">Return to dashboard</string>
+    <!-- CarNotificationsScreen: heading for the car Notification Center card. -->
+    <string name="car_notifications_title">Notifications</string>
+    <!-- CarNotificationsScreen: button clearing all mirrored message notifications. -->
+    <string name="car_notifications_clear_all">Clear all</string>
+    <!-- CarNotificationsScreen: empty-state message when there are no mirrored messages. -->
+    <string name="car_notifications_empty">No new messages</string>
+    <!-- CarNotificationsScreen: button sending a quick reply or opening messaging for a mirrored message. -->
+    <string name="car_notifications_reply">Reply</string>
+    <!-- CarNotificationsScreen: quick-reply preset text sent from the car launcher when replying to a message. -->
+    <!-- STRING SCREENSHOT EXCEPTION: message reply payload sent via RemoteInput to messaging apps, not rendered as UI text -->
+    <string name="car_notifications_quick_reply_text">On my way</string>
+    <!-- CarMessageCard/CarNotificationsScreen: accessibility label for dismissing one message notification. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_notifications_dismiss">Dismiss message</string>
+    <!-- CarNotificationsScreen: accessibility label for closing the Notification Center card. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_notifications_close">Close notifications</string>
 </resources>

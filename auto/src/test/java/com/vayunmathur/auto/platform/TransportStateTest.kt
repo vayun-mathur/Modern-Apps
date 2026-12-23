@@ -17,7 +17,6 @@ import kotlin.test.assertNull
  */
 @RunWith(RobolectricTestRunner::class)
 class TransportStateTest {
-
     private fun reset() {
         TransportState.publishUsb(UsbSession())
         TransportState.publishWireless(WirelessSession())
@@ -72,10 +71,11 @@ class TransportStateTest {
     @Test
     fun `usb connected selects usb transport`() {
         reset()
-        val usb = UsbSession().also {
-            it.onAttached("ACME", "Car")
-            it.onPermissionGranted()
-        }
+        val usb =
+            UsbSession().also {
+                it.onAttached("ACME", "Car")
+                it.onPermissionGranted()
+            }
         TransportState.publishUsb(usb)
         assertEquals(UsbSessionState.CONNECTED, TransportState.usbState.value)
         assertEquals(TransportKind.USB, TransportState.selected.value)
@@ -84,10 +84,11 @@ class TransportStateTest {
     @Test
     fun `denial clears the label only on detach, retry re-arms`() {
         reset()
-        val usb = UsbSession().also {
-            it.onAttached("ACME", "Car")
-            it.onPermissionDenied()
-        }
+        val usb =
+            UsbSession().also {
+                it.onAttached("ACME", "Car")
+                it.onPermissionDenied()
+            }
         TransportState.publishUsb(usb)
         assertEquals(UsbSessionState.PERMISSION_DENIED, TransportState.usbState.value)
         assertEquals(true, usb.retryPermission())

@@ -38,6 +38,7 @@ class CarTts(
     private val appContext = context.applicationContext
 
     private var thread: HandlerThread? = null
+
     @Volatile
     private var handler: Handler? = null
 
@@ -53,15 +54,16 @@ class CarTts(
         thread = worker
         handler = Handler(worker.looper)
         handler?.post {
-            engine = TextToSpeech(appContext) { status ->
-                engineReady = status == TextToSpeech.SUCCESS
-                if (engineReady) {
-                    engine?.language = Locale.getDefault()
-                    engine?.setOnUtteranceProgressListener(progressListener)
-                } else {
-                    Log.status(TAG, "tts engine unavailable (status $status)")
+            engine =
+                TextToSpeech(appContext) { status ->
+                    engineReady = status == TextToSpeech.SUCCESS
+                    if (engineReady) {
+                        engine?.language = Locale.getDefault()
+                        engine?.setOnUtteranceProgressListener(progressListener)
+                    } else {
+                        Log.status(TAG, "tts engine unavailable (status $status)")
+                    }
                 }
-            }
         }
         // Owns the guidance stream: arms it now (a no-op until the ch3 owner
         // exists and confirms -- see GuidanceChannel), so guidance audio has
@@ -80,13 +82,17 @@ class CarTts(
         // Parks the guidance stream with the session; the channel itself
         // stays open and idle until teardown releases it.
         runCatching { guidance()?.stopStream() }
-        val leftover = synchronized(pending) {
-            pending.values.toList().also { pending.clear() }
-        }
+        val leftover =
+            synchronized(pending) {
+                pending.values.toList().also { pending.clear() }
+            }
         leftover.forEach { runCatching { it.file.delete() } }
         handler?.removeCallbacksAndMessages(null)
         handler?.post {
-            runCatching { engine?.stop(); engine?.shutdown() }
+            runCatching {
+                engine?.stop()
+                engine?.shutdown()
+            }
             engine = null
             engineReady = false
         }
@@ -102,11 +108,12 @@ class CarTts(
             onEvent(AudioEvent.TtsDropped("engine-unready"))
             return
         }
-        val sink = systemSink() ?: run {
-            Log.dev(TAG, "dropping ${text.length} chars; no system sink")
-            onEvent(AudioEvent.TtsDropped("no-sink"))
-            return
-        }
+        val sink =
+            systemSink() ?: run {
+                Log.dev(TAG, "dropping ${text.length} chars; no system sink")
+                onEvent(AudioEvent.TtsDropped("no-sink"))
+                return
+            }
         val file = File(appContext.cacheDir, "maauto-tts-${UUID.randomUUID()}.wav")
         val utteranceId = file.name
         // Register under lock BEFORE synthesizeToFile so a fast or synchronous
@@ -124,46 +131,54 @@ class CarTts(
         }
     }
 
-    private data class PendingUtterance(val sink: AudioSinkChannel, val file: File)
+    private data class PendingUtterance(
+        val sink: AudioSinkChannel,
+        val file: File,
+    )
 
     private val pending = mutableMapOf<String, PendingUtterance>()
 
-    private val progressListener = object : UtteranceProgressListener() {
-        override fun onStart(utteranceId: String?) = Unit
+    private val progressListener =
+        object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) = Unit
 
-        override fun onDone(utteranceId: String?) {
-            val pendingUtterance = synchronized(pending) { pending.remove(utteranceId) }
-                ?: return
-            val fileLength = pendingUtterance.file.length()
-            if (fileLength > MAX_WAV_BYTES) {
+            override fun onDone(utteranceId: String?) {
+                val pendingUtterance =
+                    synchronized(pending) { pending.remove(utteranceId) }
+                        ?: return
+                val fileLength = pendingUtterance.file.length()
+                if (fileLength > MAX_WAV_BYTES) {
+                    runCatching { pendingUtterance.file.delete() }
+                    Log.status(TAG, "dropping oversized tts wav ($fileLength B)")
+                    onEvent(AudioEvent.TtsDropped("oversized"))
+                    return
+                }
+                val wav = runCatching { pendingUtterance.file.readBytes() }.getOrNull()
                 runCatching { pendingUtterance.file.delete() }
-                Log.status(TAG, "dropping oversized tts wav ($fileLength B)")
-                onEvent(AudioEvent.TtsDropped("oversized"))
-                return
+                if (wav == null) {
+                    onEvent(AudioEvent.TtsDropped("read-failed"))
+                    return
+                }
+                pendingUtterance.sink.feedWav(wav)
             }
-            val wav = runCatching { pendingUtterance.file.readBytes() }.getOrNull()
-            runCatching { pendingUtterance.file.delete() }
-            if (wav == null) {
-                onEvent(AudioEvent.TtsDropped("read-failed"))
-                return
-            }
-            pendingUtterance.sink.feedWav(wav)
-        }
 
-        override fun onError(utteranceId: String?) {
-            synchronized(pending) { pending.remove(utteranceId) }?.let {
-                runCatching { it.file.delete() }
+            override fun onError(utteranceId: String?) {
+                synchronized(pending) { pending.remove(utteranceId) }?.let {
+                    runCatching { it.file.delete() }
+                }
+                Log.status(TAG, "tts utterance $utteranceId failed")
+                onEvent(AudioEvent.TtsDropped("utterance-error"))
             }
-            Log.status(TAG, "tts utterance $utteranceId failed")
-            onEvent(AudioEvent.TtsDropped("utterance-error"))
-        }
 
-        override fun onStop(utteranceId: String?, interrupted: Boolean) {
-            synchronized(pending) { pending.remove(utteranceId) }?.let {
-                runCatching { it.file.delete() }
+            override fun onStop(
+                utteranceId: String?,
+                interrupted: Boolean,
+            ) {
+                synchronized(pending) { pending.remove(utteranceId) }?.let {
+                    runCatching { it.file.delete() }
+                }
             }
         }
-    }
 
     private companion object {
         const val TAG = "MaAuto.Tts"

@@ -41,25 +41,29 @@ class Y3AutoBitsTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
     private val ctx: Context get() = app
 
-    @BeforeTest fun setUp() { Dispatchers.setMain(Dispatchers.Unconfined) }
+    @BeforeTest fun setUp() {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+    }
+
     @AfterTest fun tearDown() {
         MusicCaptureGrant.clear()
         runBlocking { PinnedAppsPrefs.setPinned(ctx, emptyList()) }
         Dispatchers.resetMain()
     }
 
-    @Test fun pinnedRowsFlowCombinesDiscoveredAndPinned() = runBlocking {
-        PinnedAppsPrefs.setPinned(ctx, listOf("com.a/com.a.Svc"))
-        val vm = PinnedAppsViewModel(app)
-        val scope = CoroutineScope(Dispatchers.Unconfined)
-        val job = scope.launch { vm.rows.collect() }
-        Thread.sleep(500)
-        // Discovery is empty in this sandbox: rows is the pinned-first
-        // combination of an empty discovered set, computed by the combine.
-        assertEquals(emptyList(), vm.rows.value)
-        job.cancel()
-        Unit
-    }
+    @Test fun pinnedRowsFlowCombinesDiscoveredAndPinned() =
+        runBlocking {
+            PinnedAppsPrefs.setPinned(ctx, listOf("com.a/com.a.Svc"))
+            val vm = PinnedAppsViewModel(app)
+            val scope = CoroutineScope(Dispatchers.Unconfined)
+            val job = scope.launch { vm.rows.collect() }
+            Thread.sleep(500)
+            // Discovery is empty in this sandbox: rows is the pinned-first
+            // combination of an empty discovered set, computed by the combine.
+            assertEquals(emptyList(), vm.rows.value)
+            job.cancel()
+            Unit
+        }
 
     @Test fun musicCaptureGrantStoreProjectionClear() {
         assertFalse(MusicCaptureGrant.hasGrant())
@@ -99,28 +103,56 @@ class Y3AutoBitsTest {
 
     @Test fun messagingAudioVoiceReplyWithMicChannel() {
         // Real mic channel over a closed connection.
-        val transport = object : com.vayunmathur.auto.protocol.GalTransport {
-            val out = java.io.ByteArrayOutputStream()
-            override fun read(b: ByteArray, o: Int, l: Int): Int = -1
-            override fun write(b: ByteArray, o: Int, l: Int) { out.write(b, o, l) }
-            override fun flush() = Unit; override fun close() = Unit
-        }
-        val ssl = javax.net.ssl.SSLContext.getInstance("TLS").apply { init(null, null, null) }
-        val conn = com.vayunmathur.auto.protocol.GalConnection(transport, ssl, deviceModel = "Test").also { it.close() }
-        val mic = com.vayunmathur.auto.platform.MicSourceChannel(conn, retentionAllowed = { true })
+        val transport =
+            object : com.vayunmathur.auto.protocol.GalTransport {
+                val out = java.io.ByteArrayOutputStream()
+
+                override fun read(
+                    b: ByteArray,
+                    o: Int,
+                    l: Int,
+                ): Int = -1
+
+                override fun write(
+                    b: ByteArray,
+                    o: Int,
+                    l: Int,
+                ) {
+                    out.write(b, o, l)
+                }
+
+                override fun flush() = Unit
+
+                override fun close() = Unit
+            }
+        val ssl =
+            javax.net.ssl.SSLContext
+                .getInstance("TLS")
+                .apply { init(null, null, null) }
+        val conn =
+            com.vayunmathur.auto.protocol
+                .GalConnection(transport, ssl, deviceModel = "Test")
+                .also { it.close() }
+        val mic =
+            com.vayunmathur.auto.platform
+                .MicSourceChannel(conn, retentionAllowed = { true })
         mic.onChannelOpen()
         var transcribed: String? = null
-        val audio = CarMessagingAudio(
-            tts = { null }, mic = { mic },
-            transcribe = { pcm, cb -> if (pcm.isNotEmpty()) cb("turn left") },
-        )
+        val audio =
+            CarMessagingAudio(
+                tts = { null },
+                mic = { mic },
+                transcribe = { pcm, cb -> if (pcm.isNotEmpty()) cb("turn left") },
+            )
         audio.beginVoiceReply("t9") { transcribed = it }
         // Feed one mic chunk (0x0000 bulk) then end the turn: retained PCM transcribes.
         // decodeMicData expects the raw chunk payload form used by the protocol tests:
         mic.onMessage(mic.channelId, com.vayunmathur.auto.protocol.GalMessage.Media.DATA, byteArrayOf(1, 2, 3, 4))
         mic.endTurn()
         Thread.sleep(600)
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        org.robolectric.Shadows
+            .shadowOf(android.os.Looper.getMainLooper())
+            .idle()
         // Transcription may or may not land depending on chunk decoding; the turn lifecycle must not crash.
         mic.release()
         assertTrue(transcribed == null || transcribed == "turn left")

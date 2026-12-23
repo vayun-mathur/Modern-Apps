@@ -1,8 +1,8 @@
 package com.vayunmathur.auto.service
 
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.platform.AudioSinkChannel
 import com.vayunmathur.auto.platform.AutoSessionState
+import com.vayunmathur.auto.platform.CarLauncherState
 import com.vayunmathur.auto.platform.GuidanceChannel
 import com.vayunmathur.auto.platform.InputChannel
 import com.vayunmathur.auto.platform.MicPermission
@@ -15,10 +15,12 @@ import com.vayunmathur.auto.platform.VideoSinkChannel
 import com.vayunmathur.auto.protocol.AudioSinkRole
 import com.vayunmathur.auto.protocol.GalConnection
 import com.vayunmathur.auto.protocol.GalService
-import com.vayunmathur.auto.protocol.gal.Service as GalServiceProto
+import com.vayunmathur.auto.protocol.SensorSnapshot
 import com.vayunmathur.auto.protocol.gal.SensorType
 import com.vayunmathur.auto.service.ProjectionService.Companion.TAG
 import com.vayunmathur.auto.telephony.CarProjectionInCallService
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.auto.protocol.gal.Service as GalServiceProto
 
 // Channel bring-up: openNext + the per-service maybeCreate* factories.
 // Split from ProjectionService.kt to keep that file under the 800-line limit.
@@ -40,10 +42,11 @@ import com.vayunmathur.auto.telephony.CarProjectionInCallService
 internal fun ProjectionService.openNext(connection: GalConnection) {
     val session = connection.session
     if (session.pendingChannels.isNotEmpty()) return
-    val next = session.services.firstOrNull {
-        it.id !in session.openChannels &&
-            it.id !in session.refusedChannels
-    } ?: return
+    val next =
+        session.services.firstOrNull {
+            it.id !in session.openChannels &&
+                it.id !in session.refusedChannels
+        } ?: return
     connection.send(session.openChannel(next))
     Log.status(TAG, "requesting channel open for service ${next.id}")
     maybeCreateVideoSink(next, connection)
@@ -58,44 +61,53 @@ internal fun ProjectionService.openNext(connection: GalConnection) {
 }
 
 /** Creates the video sink when its entry opens; wires every display feed. */
-private fun ProjectionService.maybeCreateVideoSink(next: GalServiceProto, connection: GalConnection) {
+private fun ProjectionService.maybeCreateVideoSink(
+    next: GalServiceProto,
+    connection: GalConnection,
+) {
     if (next.id != GalService.VIDEO_SINK.id || !next.hasMediaSink()) return
-    video = VideoSinkChannel(this, next, connection, AutoSessionState::onVideoEvent)
-        .also { sink ->
-            sink.wiring.setNowPlayingSource(
-                get = { AutoSessionState.nowPlaying.value },
-                onTap = { mediaMonitor?.toggle() },
-            )
-            // Prev/next ride the same monitor as the card tap; unset
-            // (null monitor) means the buttons show but stay disabled.
-            sink.wiring.setTransportCallbacks(
-                onPrevious = { mediaMonitor?.seekToPrevious() },
-                onNext = { mediaMonitor?.seekToNext() },
-            )
-            // Night, map surface and map touches ride the session's
-            // car-app host (owned by CarAppHostSession, split for
-            // the 800-line limit).
-            carAppHostSession.wireInto(
-                sink,
-                snapshots = { guidanceMonitor?.snapshots?.value },
-            )
-            // Rail cluster + call card feeds: the display caches
-            // both for presentations created later. Refresh DND + badge
-            // on the 1Hz pull so updates during a drive show live.
-            sink.wiring.setPhoneStatusSource {
-                phoneStatusMonitor?.let { monitor ->
-                    monitor.refreshDndAndBadge()
-                    monitor.snapshot
+    video =
+        VideoSinkChannel(this, next, connection, AutoSessionState::onVideoEvent)
+            .also { sink ->
+                sink.wiring.setNowPlayingSource(
+                    get = { AutoSessionState.nowPlaying.value },
+                    onTap = { mediaMonitor?.toggle() },
+                )
+                // Prev/next ride the same monitor as the card tap; unset
+                // (null monitor) means the buttons show but stay disabled.
+                sink.wiring.setTransportCallbacks(
+                    onPrevious = { mediaMonitor?.seekToPrevious() },
+                    onNext = { mediaMonitor?.seekToNext() },
+                )
+                // Night, map surface and map touches ride the session's
+                // car-app host (owned by CarAppHostSession, split for
+                // the 800-line limit).
+                carAppHostSession.wireInto(
+                    sink,
+                    snapshots = { guidanceMonitor?.snapshots?.value },
+                )
+                // Replay any night reading received before video opened (e.g.
+                // DHU service 1 sensor_source opens before service 2 video).
+                sink.wiring.setNightDark(
+                    latestNightDark ?: sensors?.snapshot?.value?.isNight ?: isNightNow(),
+                )
+                // Rail cluster + call card feeds: the display caches
+                // both for presentations created later. Refresh DND + badge
+                // on the 1Hz pull so updates during a drive show live.
+                sink.wiring.setPhoneStatusSource {
+                    phoneStatusMonitor?.let { monitor ->
+                        monitor.refreshDndAndBadge()
+                        monitor.snapshot
+                    }
                 }
+                sink.wiring.setCallSource(
+                    get = { AutoSessionState.activeCall.value },
+                    onAnswer = { CarProjectionInCallService.answerCall() },
+                    onEnd = { CarProjectionInCallService.endCall() },
+                    onHold = { CarProjectionInCallService.toggleHold() },
+                    onMute = { CarProjectionInCallService.toggleMute() },
+                )
             }
-            sink.wiring.setCallSource(
-                get = { AutoSessionState.activeCall.value },
-                onAnswer = { CarProjectionInCallService.answerCall() },
-                onEnd = { CarProjectionInCallService.endCall() },
-                onHold = { CarProjectionInCallService.toggleHold() },
-                onMute = { CarProjectionInCallService.toggleMute() },
-            )
-        }
 }
 
 /**
@@ -106,21 +118,26 @@ private fun ProjectionService.maybeCreateVideoSink(next: GalServiceProto, connec
  * utterances wait for no grant. The owner starts mirroring on its grant
  * (see MessagingCarAppService.onChannelOpen).
  */
-private fun ProjectionService.maybeCreateMessaging(next: GalServiceProto, connection: GalConnection) {
+private fun ProjectionService.maybeCreateMessaging(
+    next: GalServiceProto,
+    connection: GalConnection,
+) {
     if (next.id != GalService.NOTIFICATION.id) return
-    messaging = MessagingCarAppService(
-        connection,
-        audio = CarMessagingAudio(
-            tts = { tts },
-            mic = { mic },
-            onEvent = AutoSessionState::onAudioEvent,
-        ),
-        onEvent = AutoSessionState::onMessagingEvent,
-        onReply = { threadId, text ->
-            Log.status(TAG, "head-unit reply for $threadId (${text.length} chars)")
-        },
-        context = { this },
-    )
+    messaging =
+        MessagingCarAppService(
+            connection,
+            audio =
+                CarMessagingAudio(
+                    tts = { tts },
+                    mic = { mic },
+                    onEvent = AutoSessionState::onAudioEvent,
+                ),
+            onEvent = AutoSessionState::onMessagingEvent,
+            onReply = { threadId, text ->
+                Log.status(TAG, "head-unit reply for $threadId (${text.length} chars)")
+            },
+            context = { this },
+        )
 }
 
 /**
@@ -134,19 +151,23 @@ private fun ProjectionService.maybeCreateMessaging(next: GalServiceProto, connec
  * wherever its id lands. The video/audio-sink ids (2/4/5) happen to
  * line up, so those keep their id checks as a second factor.
  */
-private fun ProjectionService.maybeCreateInput(next: GalServiceProto, connection: GalConnection) {
+private fun ProjectionService.maybeCreateInput(
+    next: GalServiceProto,
+    connection: GalConnection,
+) {
     if (!next.hasInputSource()) return
     inputChannelId = next.id
-    input = InputChannel(
-        service = next,
-        connection = connection,
-        isInputAllowed = { connection.session.focus.inputAllowed },
-        displaySize = { video?.displaySize() },
-        onEvent = AutoSessionState::onInputEvent,
-        touchSink = { touch -> video?.injectTouch(touch) ?: false },
-        keySink = { key -> video?.injectKey(key.keycode, key.down) ?: false },
-        scrollSink = { delta -> video?.injectScroll(delta) ?: false },
-    )
+    input =
+        InputChannel(
+            service = next,
+            connection = connection,
+            isInputAllowed = { connection.session.focus.inputAllowed },
+            displaySize = { video?.displaySize() },
+            onEvent = AutoSessionState::onInputEvent,
+            touchSink = { touch -> video?.injectTouch(touch) ?: false },
+            keySink = { key -> video?.injectKey(key.keycode, key.down) ?: false },
+            scrollSink = { delta -> video?.injectScroll(delta) ?: false },
+        )
 }
 
 /**
@@ -156,16 +177,34 @@ private fun ProjectionService.maybeCreateInput(next: GalServiceProto, connection
  * UiModeManager seam stays out of the service -- maps-dev owns the live
  * night source next.
  */
-private fun ProjectionService.maybeCreateSensors(next: GalServiceProto, connection: GalConnection) {
+private fun ProjectionService.maybeCreateSensors(
+    next: GalServiceProto,
+    connection: GalConnection,
+) {
     if (!next.hasSensorSource()) return
     sensorChannelId = next.id
-    sensors = SensorChannel(
-        connection = connection,
-        night = NightSource { isNightNow() },
-        onEvent = AutoSessionState::onSensorEvent,
-        channelId = next.id,
-        subscriptions = next.sensorSource.sensorsList.mapNotNull { SensorType.forNumber(it.type) },
-    )
+    sensors =
+        SensorChannel(
+            connection = connection,
+            night = NightSource { isNightNow() },
+            onEvent = AutoSessionState::onSensorEvent,
+            onValues = { snapshot -> onSensorSnapshot(snapshot) },
+            channelId = next.id,
+            subscriptions = next.sensorSource.sensorsList.mapNotNull { SensorType.forNumber(it.type) },
+        )
+}
+
+/** Pushes night state into launcher state and the video display (even before video opens). */
+internal fun ProjectionService.applyNight(dark: Boolean) {
+    latestNightDark = dark
+    CarLauncherState.setNight(dark)
+    video?.wiring?.setNightDark(dark)
+}
+
+/** Applies inbound sensor readings (HU NIGHT_MODE and DRIVING_STATUS) to the car UI. */
+internal fun ProjectionService.onSensorSnapshot(snapshot: SensorSnapshot) {
+    snapshot.isNight?.let { dark -> applyNight(dark) }
+    video?.wiring?.setParkedBrowsingGate(snapshot.parked)
 }
 
 /**
@@ -174,26 +213,34 @@ private fun ProjectionService.maybeCreateSensors(next: GalServiceProto, connecti
  * TTS-owned: the session predates ch3, so the grant arms it when the
  * TTS session is already running.
  */
-private fun ProjectionService.maybeCreateGuidance(next: GalServiceProto, connection: GalConnection) {
+private fun ProjectionService.maybeCreateGuidance(
+    next: GalServiceProto,
+    connection: GalConnection,
+) {
     if (next.id != GalService.AUDIO_SINK_GUIDANCE.id || !next.hasMediaSink()) return
-    guidance = GuidanceChannel(
-        service = next,
-        connection = connection,
-        ttsActive = { tts != null },
-        onEvent = AutoSessionState::onSensorEvent,
-    )
+    guidance =
+        GuidanceChannel(
+            service = next,
+            connection = connection,
+            ttsActive = { tts != null },
+            onEvent = AutoSessionState::onSensorEvent,
+        )
 }
 
 /**
  * Creates the ch10 nav-status owner when it opens. The owner posts the
  * inactive stub on its grant (see NavStatusChannel.onChannelOpen).
  */
-private fun ProjectionService.maybeCreateNavStatus(next: GalServiceProto, connection: GalConnection) {
+private fun ProjectionService.maybeCreateNavStatus(
+    next: GalServiceProto,
+    connection: GalConnection,
+) {
     if (next.id != GalService.NAVIGATION_STATUS.id) return
-    navStatus = NavStatusChannel(
-        connection = connection,
-        onEvent = AutoSessionState::onSensorEvent,
-    )
+    navStatus =
+        NavStatusChannel(
+            connection = connection,
+            onEvent = AutoSessionState::onSensorEvent,
+        )
 }
 
 /**
@@ -202,24 +249,29 @@ private fun ProjectionService.maybeCreateNavStatus(next: GalServiceProto, connec
  * Focus asks ride control 0x18 right after setup -- the head unit
  * answers with 0x13 notifications, which refresh the sink gains.
  */
-private fun ProjectionService.maybeCreateAudioSinks(next: GalServiceProto, connection: GalConnection) {
+private fun ProjectionService.maybeCreateAudioSinks(
+    next: GalServiceProto,
+    connection: GalConnection,
+) {
     if (next.id == AudioSinkRole.SYSTEM.serviceId && next.hasMediaSink()) {
-        audioSys = AudioSinkChannel(
-            role = AudioSinkRole.SYSTEM,
-            service = next,
-            connection = connection,
-            focus = { connection.session.focus },
-            onEvent = AutoSessionState::onAudioEvent,
-        )
+        audioSys =
+            AudioSinkChannel(
+                role = AudioSinkRole.SYSTEM,
+                service = next,
+                connection = connection,
+                focus = { connection.session.focus },
+                onEvent = AutoSessionState::onAudioEvent,
+            )
     }
     if (next.id == AudioSinkRole.MEDIA.serviceId && next.hasMediaSink()) {
-        audioMedia = AudioSinkChannel(
-            role = AudioSinkRole.MEDIA,
-            service = next,
-            connection = connection,
-            focus = { connection.session.focus },
-            onEvent = AutoSessionState::onAudioEvent,
-        )
+        audioMedia =
+            AudioSinkChannel(
+                role = AudioSinkRole.MEDIA,
+                service = next,
+                connection = connection,
+                focus = { connection.session.focus },
+                onEvent = AutoSessionState::onAudioEvent,
+            )
         // The music-capture service resolves this lazily per feed; publish
         // it now so capture starts flowing once the sink starts.
         MusicCaptureSinkHolder.sink = audioMedia
@@ -233,13 +285,17 @@ private fun ProjectionService.maybeCreateAudioSinks(next: GalServiceProto, conne
  * Retention needs RECORD_AUDIO; without it chunks are acked and
  * counted only, so the head unit still sees a live endpoint.
  */
-private fun ProjectionService.maybeCreateMic(next: GalServiceProto, connection: GalConnection) {
+private fun ProjectionService.maybeCreateMic(
+    next: GalServiceProto,
+    connection: GalConnection,
+) {
     if (!next.hasMediaSource()) return
     micChannelId = next.id
-    mic = MicSourceChannel(
-        connection = connection,
-        retentionAllowed = { MicPermission.isGranted(this) },
-        onEvent = AutoSessionState::onAudioEvent,
-        channelId = next.id,
-    )
+    mic =
+        MicSourceChannel(
+            connection = connection,
+            retentionAllowed = { MicPermission.isGranted(this) },
+            onEvent = AutoSessionState::onAudioEvent,
+            channelId = next.id,
+        )
 }

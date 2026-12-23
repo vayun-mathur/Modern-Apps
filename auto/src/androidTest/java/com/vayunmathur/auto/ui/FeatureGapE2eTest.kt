@@ -9,13 +9,13 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Feature-gap e2e for Auto: PinnedApps add/remove, LauncherHome, app
@@ -37,7 +37,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Test
     fun pinnedApps_addRemove_togglesPinnedLabelOrHonestEmptyState() {
         val device = launchApp()
@@ -142,13 +141,19 @@ class FeatureGapE2eTest {
         return device
     }
 
-    private fun waitText(device: UiDevice, text: String): UiObject2 {
+    private fun waitText(
+        device: UiDevice,
+        text: String,
+    ): UiObject2 {
         val obj = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
 
-    private fun waitAny(device: UiDevice, vararg texts: String): String {
+    private fun waitAny(
+        device: UiDevice,
+        vararg texts: String,
+    ): String {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
             for (t in texts) device.findObject(By.text(t))?.let { return t }
@@ -158,19 +163,27 @@ class FeatureGapE2eTest {
         throw AssertionError("none appeared: ${texts.joinToString()}")
     }
 
-    private fun clickText(device: UiDevice, text: String) {
+    private fun clickText(
+        device: UiDevice,
+        text: String,
+    ) {
         val obj = waitText(device, text)
         val bounds = obj.visibleBounds
         device.click(bounds.centerX(), bounds.centerY())
         Thread.sleep(600)
     }
 
-    private fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = try {
-            pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
+    private fun grantAll(
+        ua: UiAutomation,
+        pm: PackageManager,
+        pkg: String,
+    ) {
+        val info =
+            try {
+                pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $pkg not installed", e)
+            }
         for (p in info.requestedPermissions.orEmpty()) {
             try {
                 ua.executeShellCommand("pm grant $pkg $p").close()
@@ -223,9 +236,10 @@ class FeatureGapE2eTest {
         const val STOP = "Stop"
         const val ACTIVE_TRANSPORT = "Active transport"
         const val SYSTEM_ROLE = "System role"
-        val SPECIAL = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        val SPECIAL =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

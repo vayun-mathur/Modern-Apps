@@ -1,9 +1,14 @@
 package com.vayunmathur.auto.platform
 
 import android.content.ComponentName
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
+import android.content.pm.ServiceInfo
+import androidx.car.app.CarAppService
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,7 +24,6 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @androidx.car.app.annotations.ExperimentalCarApi
 class CarDiscoveryTest {
-
     private val context: android.content.Context
         get() = ApplicationProvider.getApplicationContext()
 
@@ -52,12 +56,72 @@ class CarDiscoveryTest {
 
     @Test
     fun `pin id is the flattened component string`() {
-        val app = DiscoveredApp(
-            component = ComponentName("com.example", "com.example.CarService"),
-            label = "Example",
-            icon = null,
-            categories = emptySet(),
-        )
+        val app =
+            DiscoveredApp(
+                component = ComponentName("com.example", "com.example.CarService"),
+                label = "Example",
+                icon = null,
+                categories = emptySet(),
+            )
         assertEquals("com.example/com.example.CarService", app.id)
+    }
+
+    @Test
+    fun `query excludes own package and stock gearhead car host services`() {
+        val shadow = Shadows.shadowOf(context.packageManager)
+
+        fun registerCarService(
+            packageName: String,
+            className: String,
+            label: String,
+            category: String,
+        ) {
+            val component = ComponentName(packageName, className)
+            val info =
+                ServiceInfo().apply {
+                    this.packageName = packageName
+                    this.name = className
+                    nonLocalizedLabel = label
+                    applicationInfo =
+                        ApplicationInfo().apply {
+                            this.packageName = packageName
+                            nonLocalizedLabel = label
+                        }
+                }
+            shadow.addOrUpdateService(info)
+            shadow.addIntentFilterForService(
+                component,
+                IntentFilter(CarAppService.SERVICE_INTERFACE).apply { addCategory(category) },
+            )
+        }
+
+        registerCarService(
+            "com.google.android.projection.gearhead",
+            "com.google.android.projection.gearhead.FirstHostService",
+            "Android Auto",
+            CarAppService.CATEGORY_NAVIGATION_APP,
+        )
+        registerCarService(
+            "com.google.android.projection.gearhead",
+            "com.google.android.projection.gearhead.SecondHostService",
+            "Android Auto",
+            CarAppService.CATEGORY_POI_APP,
+        )
+        registerCarService(
+            context.packageName,
+            "${context.packageName}.OwnHostService",
+            "Auto",
+            CarAppService.CATEGORY_MESSAGING_APP,
+        )
+        val realNav = ComponentName("com.example.maps", "com.example.maps.NavCarAppService")
+        registerCarService(
+            realNav.packageName,
+            realNav.className,
+            "Maps",
+            CarAppService.CATEGORY_NAVIGATION_APP,
+        )
+
+        val discovered = CarAppDiscovery.query(context)
+        assertEquals(listOf(realNav), discovered.map { it.component })
     }
 }

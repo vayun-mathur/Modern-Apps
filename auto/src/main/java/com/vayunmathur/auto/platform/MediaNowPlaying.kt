@@ -53,12 +53,15 @@ data class NowPlayingInfo(
     }
 
     private fun matchesScalars(other: NowPlayingInfo): Boolean =
-        title == other.title && artist == other.artist && playing == other.playing &&
-            positionMs == other.positionMs && durationMs == other.durationMs &&
-            hasPrevious == other.hasPrevious && hasNext == other.hasNext
+        title == other.title &&
+            artist == other.artist &&
+            playing == other.playing &&
+            positionMs == other.positionMs &&
+            durationMs == other.durationMs &&
+            hasPrevious == other.hasPrevious &&
+            hasNext == other.hasNext
 
-    private fun matchesIcon(other: NowPlayingInfo): Boolean =
-        displayIcon === other.displayIcon
+    private fun matchesIcon(other: NowPlayingInfo): Boolean = displayIcon === other.displayIcon
 
     private fun matchesArtwork(other: NowPlayingInfo): Boolean {
         if (artworkData == null && other.artworkData == null) return true
@@ -88,5 +91,7 @@ data class NowPlayingInfo(
  */
 sealed interface MediaEvent {
     /** The media session reported a new snapshot. */
-    data class NowPlayingChanged(val info: NowPlayingInfo) : MediaEvent
+    data class NowPlayingChanged(
+        val info: NowPlayingInfo,
+    ) : MediaEvent
 }

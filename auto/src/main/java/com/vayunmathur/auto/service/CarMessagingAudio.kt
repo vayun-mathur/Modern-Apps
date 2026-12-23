@@ -1,11 +1,11 @@
 package com.vayunmathur.auto.service
 import android.os.Handler
 import android.os.Looper
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.platform.AudioEvent
 import com.vayunmathur.auto.platform.CarTts
 import com.vayunmathur.auto.platform.MessagingAudio
 import com.vayunmathur.auto.platform.MicSourceChannel
+import com.vayunmathur.library.log.Log
 
 /**
  * The audio half of messaging, backed by the Phase 3 channels.
@@ -32,7 +32,6 @@ class CarMessagingAudio(
     /** Hands retained mic PCM to whoever transcribes; empty when nobody does. */
     private val transcribe: (ByteArray, (String) -> Unit) -> Unit = { _, _ -> },
 ) : MessagingAudio {
-
     private val mainHandler = Handler(Looper.getMainLooper())
     private val timeoutLock = Any()
     private var pendingTimeout: Runnable? = null
@@ -41,11 +40,15 @@ class CarMessagingAudio(
         tts()?.speak(text) ?: onEvent(AudioEvent.TtsDropped("no-tts"))
     }
 
-    override fun beginVoiceReply(threadId: String, onResult: (String) -> Unit) {
-        val channel = mic() ?: run {
-            Log.status(TAG, "voice reply for $threadId with no mic channel")
-            return
-        }
+    override fun beginVoiceReply(
+        threadId: String,
+        onResult: (String) -> Unit,
+    ) {
+        val channel =
+            mic() ?: run {
+                Log.status(TAG, "voice reply for $threadId with no mic channel")
+                return
+            }
         val timeout = Runnable { channel.endTurn() }
         synchronized(timeoutLock) {
             pendingTimeout?.let(mainHandler::removeCallbacks)

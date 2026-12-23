@@ -11,8 +11,8 @@ import android.os.Looper
 import android.telephony.PhoneStateListener
 import android.telephony.SignalStrength
 import android.telephony.TelephonyManager
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.notifications.MessageMirrorService
+import com.vayunmathur.library.log.Log
 
 /**
  * The phone's own status for the rail status cluster (`rail_statusbar`):
@@ -28,8 +28,9 @@ import com.vayunmathur.auto.notifications.MessageMirrorService
  * tick rather than observing a flow (the cluster lives on a private
  * Presentation with no lifecycle owner for collectors).
  */
-class PhoneStatusMonitor(private val context: Context) {
-
+class PhoneStatusMonitor(
+    private val context: Context,
+) {
     /** Latest snapshot; read on the main thread by the car status cluster. */
     @Volatile
     var snapshot: PhoneStatus = PhoneStatus()
@@ -40,6 +41,7 @@ class PhoneStatusMonitor(private val context: Context) {
     private var telephony: TelephonyManager? = null
     private var signalListener: PhoneStateListener? = null
     private var batteryReceiver: BroadcastReceiver? = null
+
     @Volatile private var started = false
 
     private fun updateSnapshot(transform: (PhoneStatus) -> PhoneStatus) {
@@ -61,22 +63,27 @@ class PhoneStatusMonitor(private val context: Context) {
         }
         // Battery level + charging: sticky broadcast, no permission needed.
         runCatching {
-            val receiver = object : BroadcastReceiver() {
-                override fun onReceive(context: Context, intent: Intent) {
-                    if (intent.action != Intent.ACTION_BATTERY_CHANGED) return
-                    val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-                    val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-                    val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-                    if (level < 0 || scale <= 0) return
-                    updateSnapshot {
-                        it.copy(
-                            batteryPercent = (level * 100 / scale).coerceIn(0, 100),
-                            batteryCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
-                                status == BatteryManager.BATTERY_STATUS_FULL,
-                        )
+            val receiver =
+                object : BroadcastReceiver() {
+                    override fun onReceive(
+                        context: Context,
+                        intent: Intent,
+                    ) {
+                        if (intent.action != Intent.ACTION_BATTERY_CHANGED) return
+                        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                        if (level < 0 || scale <= 0) return
+                        updateSnapshot {
+                            it.copy(
+                                batteryPercent = (level * 100 / scale).coerceIn(0, 100),
+                                batteryCharging =
+                                    status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                                        status == BatteryManager.BATTERY_STATUS_FULL,
+                            )
+                        }
                     }
                 }
-            }
             batteryReceiver = receiver
             androidx.core.content.ContextCompat.registerReceiver(
                 context,
@@ -94,13 +101,14 @@ class PhoneStatusMonitor(private val context: Context) {
         runCatching {
             val manager = context.getSystemService(TelephonyManager::class.java) ?: return@runCatching
             telephony = manager
-            val listener = object : PhoneStateListener() {
-                @Deprecated("Deprecated in Java")
-                override fun onSignalStrengthsChanged(strength: SignalStrength?) {
-                    val level = strength?.level ?: return
-                    updateSnapshot { it.copy(signalBars = level.coerceIn(0, 4)) }
+            val listener =
+                object : PhoneStateListener() {
+                    @Deprecated("Deprecated in Java")
+                    override fun onSignalStrengthsChanged(strength: SignalStrength?) {
+                        val level = strength?.level ?: return
+                        updateSnapshot { it.copy(signalBars = level.coerceIn(0, 4)) }
+                    }
                 }
-            }
             signalListener = listener
             @Suppress("DEPRECATION")
             manager.listen(listener, PhoneStateListener.LISTEN_SIGNAL_STRENGTHS)
@@ -113,11 +121,13 @@ class PhoneStatusMonitor(private val context: Context) {
      * message notifications, the DND reads the interruption filter).
      */
     fun refreshDndAndBadge() {
-        val dnd = runCatching {
-            val manager = context.getSystemService(NotificationManager::class.java)
-                ?: return@runCatching false
-            manager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
-        }.getOrDefault(false)
+        val dnd =
+            runCatching {
+                val manager =
+                    context.getSystemService(NotificationManager::class.java)
+                        ?: return@runCatching false
+                manager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
+            }.getOrDefault(false)
         val badge = runCatching { MessageMirrorService.activeMessageCount() }.getOrDefault(0)
         updateSnapshot { it.copy(doNotDisturb = dnd, notificationCount = badge) }
     }

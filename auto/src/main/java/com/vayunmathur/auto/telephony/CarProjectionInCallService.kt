@@ -5,10 +5,10 @@ import android.os.IBinder
 import android.telecom.Call
 import android.telecom.InCallService
 import android.telecom.VideoProfile
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.platform.ActiveCallInfo
 import com.vayunmathur.auto.platform.AutoSessionState
 import com.vayunmathur.auto.platform.CallCardPush
+import com.vayunmathur.library.log.Log
 
 /**
  * The car-projection call path: an [InCallService] the platform binds while
@@ -29,17 +29,23 @@ import com.vayunmathur.auto.platform.CallCardPush
  * the card's answer/end/hold/mute actions; cleared on unbind.
  */
 class CarProjectionInCallService : InCallService() {
+    private val callback =
+        object : Call.Callback() {
+            override fun onStateChanged(
+                call: Call,
+                state: Int,
+            ) {
+                Log.status(TAG, "car-projection call state: $state")
+                pushSnapshot(call, state)
+            }
 
-    private val callback = object : Call.Callback() {
-        override fun onStateChanged(call: Call, state: Int) {
-            Log.status(TAG, "car-projection call state: $state")
-            pushSnapshot(call, state)
+            override fun onDetailsChanged(
+                call: Call,
+                details: Call.Details?,
+            ) {
+                pushSnapshot(call, call.state)
+            }
         }
-
-        override fun onDetailsChanged(call: Call, details: Call.Details?) {
-            pushSnapshot(call, call.state)
-        }
-    }
 
     override fun onCallAdded(call: Call) {
         // Projected calls only: a call added while the session is not
@@ -75,7 +81,10 @@ class CarProjectionInCallService : InCallService() {
         return super.onUnbind(intent)
     }
 
-    private fun pushSnapshot(call: Call, state: Int) {
+    private fun pushSnapshot(
+        call: Call,
+        state: Int,
+    ) {
         val info = snapshotOf(call, state)
         if (info.acceptedMs > 0L) lastAcceptedMs = info.acceptedMs
         if (state == Call.STATE_DISCONNECTED) lastAcceptedMs = 0L
@@ -90,12 +99,17 @@ class CarProjectionInCallService : InCallService() {
         pushSnapshot(active, active.state)
     }
 
-    private fun snapshotOf(call: Call, state: Int): ActiveCallInfo {
+    private fun snapshotOf(
+        call: Call,
+        state: Int,
+    ): ActiveCallInfo {
         val details = runCatching { call.details }.getOrNull()
         // The handle's scheme part is the dialable number; withheld handles
         // stay null (never faked) and the card shows the unknown string.
-        val number = runCatching { details?.handle?.schemeSpecificPart }
-            .getOrNull()?.takeIf { it.isNotBlank() }
+        val number =
+            runCatching { details?.handle?.schemeSpecificPart }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
         // CAPABILITY_HOLD indicates the call *can* be held, not that it *is* held.
         val held = state == Call.STATE_HOLDING
         return ActiveCallInfo(
@@ -143,7 +157,8 @@ class CarProjectionInCallService : InCallService() {
         fun answerCall() {
             val service = current ?: return
             runCatching {
-                service.calls.firstOrNull { it.state == Call.STATE_RINGING }
+                service.calls
+                    .firstOrNull { it.state == Call.STATE_RINGING }
                     ?.answer(VideoProfile.STATE_AUDIO_ONLY)
             }.onFailure { Log.status(TAG, "answer call failed", it) }
         }

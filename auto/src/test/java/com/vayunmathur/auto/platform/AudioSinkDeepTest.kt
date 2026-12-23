@@ -4,7 +4,6 @@ import com.vayunmathur.auto.protocol.AudioSinkRole
 import com.vayunmathur.auto.protocol.FocusArbitration
 import com.vayunmathur.auto.protocol.GalConnection
 import com.vayunmathur.auto.protocol.GalMessage
-import com.vayunmathur.auto.protocol.GalService
 import com.vayunmathur.auto.protocol.GalTransport
 import com.vayunmathur.auto.protocol.gal.AudioConfiguration
 import com.vayunmathur.auto.protocol.gal.AudioFocusState
@@ -33,9 +32,23 @@ import kotlin.test.assertTrue
 class AudioSinkDeepTest {
     private class FakeTransport : GalTransport {
         val written = ByteArrayOutputStream()
-        override fun read(b: ByteArray, o: Int, l: Int): Int = -1
-        override fun write(b: ByteArray, o: Int, l: Int) { written.write(b, o, l) }
+
+        override fun read(
+            b: ByteArray,
+            o: Int,
+            l: Int,
+        ): Int = -1
+
+        override fun write(
+            b: ByteArray,
+            o: Int,
+            l: Int,
+        ) {
+            written.write(b, o, l)
+        }
+
         override fun flush() = Unit
+
         override fun close() = Unit
     }
 
@@ -45,25 +58,34 @@ class AudioSinkDeepTest {
     }
 
     private fun drainAudio() {
-        for (looper in org.robolectric.shadows.ShadowLooper.getAllLoopers()) {
+        for (looper in org.robolectric.shadows.ShadowLooper
+            .getAllLoopers()) {
             runCatching { Shadows.shadowOf(looper).idle() }
         }
         Thread.sleep(50) // HandlerThread is a real thread; give its queue a beat
-        for (looper in org.robolectric.shadows.ShadowLooper.getAllLoopers()) {
+        for (looper in org.robolectric.shadows.ShadowLooper
+            .getAllLoopers()) {
             runCatching { Shadows.shadowOf(looper).idle() }
         }
     }
 
-    private fun service(role: AudioSinkRole): Service = Service.newBuilder()
-        .setId(role.serviceId)
-        .setMediaSink(
-            MediaSinkService.newBuilder()
-                .setAvailableType(MediaCodecType.MEDIA_CODEC_AUDIO_PCM)
-                .addAudioConfigs(
-                    AudioConfiguration.newBuilder()
-                        .setSamplingRate(44_100).setNumberOfBits(16).setNumberOfChannels(1).build(),
-                ).build(),
-        ).build()
+    private fun service(role: AudioSinkRole): Service =
+        Service
+            .newBuilder()
+            .setId(role.serviceId)
+            .setMediaSink(
+                MediaSinkService
+                    .newBuilder()
+                    .setAvailableType(MediaCodecType.MEDIA_CODEC_AUDIO_PCM)
+                    .addAudioConfigs(
+                        AudioConfiguration
+                            .newBuilder()
+                            .setSamplingRate(44_100)
+                            .setNumberOfBits(16)
+                            .setNumberOfChannels(1)
+                            .build(),
+                    ).build(),
+            ).build()
 
     private fun focus(gain: Boolean): FocusArbitration =
         if (gain) {
@@ -77,14 +99,24 @@ class AudioSinkDeepTest {
             FocusArbitration()
         }
 
-    private fun wav(pcm: ByteArray, rate: Int = 44_100): ByteArray {
+    private fun wav(
+        pcm: ByteArray,
+        rate: Int = 44_100,
+    ): ByteArray {
         val buffer = ByteBuffer.allocate(44 + pcm.size).order(ByteOrder.LITTLE_ENDIAN)
-        buffer.put("RIFF".toByteArray(Charsets.US_ASCII)); buffer.putInt(36 + pcm.size)
+        buffer.put("RIFF".toByteArray(Charsets.US_ASCII))
+        buffer.putInt(36 + pcm.size)
         buffer.put("WAVE".toByteArray(Charsets.US_ASCII))
-        buffer.put("fmt ".toByteArray(Charsets.US_ASCII)); buffer.putInt(16)
-        buffer.putShort(1); buffer.putShort(1); buffer.putInt(rate)
-        buffer.putInt(rate * 2); buffer.putShort(2); buffer.putShort(16)
-        buffer.put("data".toByteArray(Charsets.US_ASCII)); buffer.putInt(pcm.size)
+        buffer.put("fmt ".toByteArray(Charsets.US_ASCII))
+        buffer.putInt(16)
+        buffer.putShort(1)
+        buffer.putShort(1)
+        buffer.putInt(rate)
+        buffer.putInt(rate * 2)
+        buffer.putShort(2)
+        buffer.putShort(16)
+        buffer.put("data".toByteArray(Charsets.US_ASCII))
+        buffer.putInt(pcm.size)
         buffer.put(pcm)
         return buffer.array()
     }
@@ -94,11 +126,20 @@ class AudioSinkDeepTest {
         gain: Boolean = true,
         events: MutableList<AudioEvent> = mutableListOf(),
     ): AudioSinkChannel {
-        val channel = AudioSinkChannel(role, service(role), connection(), focus = { focus(gain) }, onEvent = { events += it })
+        val channel =
+            AudioSinkChannel(role, service(role), connection(), focus = { focus(gain) }, onEvent = {
+                events +=
+                    it
+            })
         channel.requestSetup()
         channel.onMessage(
-            role.serviceId, GalMessage.Media.CONFIG,
-            MediaSetupResponse.newBuilder().setMediaStatus(0).build().toByteArray(),
+            role.serviceId,
+            GalMessage.Media.CONFIG,
+            MediaSetupResponse
+                .newBuilder()
+                .setMediaStatus(0)
+                .build()
+                .toByteArray(),
         )
         return channel
     }
@@ -106,7 +147,13 @@ class AudioSinkDeepTest {
     @Test fun `started sink frames pcm and speaks wav`() {
         val events = mutableListOf<AudioEvent>()
         val channel = startedChannel(events = events)
-        assertEquals(AudioSinkState.STARTED, events.filterIsInstance<AudioEvent.SinkStatus>().last().status.state)
+        assertEquals(
+            AudioSinkState.STARTED,
+            events
+                .filterIsInstance<AudioEvent.SinkStatus>()
+                .last()
+                .status.state,
+        )
         channel.feedPcm(ByteArray(4096) { (it % 128).toByte() }, 44_100)
         channel.feedWav(wav(ByteArray(2048) { 1 }))
         // Poll the real audio thread instead of sleeping a fixed span.
@@ -134,13 +181,29 @@ class AudioSinkDeepTest {
     @Test fun `config the head unit cannot confirm parks unsupported`() {
         val events = mutableListOf<AudioEvent>()
         val role = AudioSinkRole.MEDIA
-        val channel = AudioSinkChannel(role, service(role), connection(), focus = { focus(true) }, onEvent = { events += it })
+        val channel =
+            AudioSinkChannel(role, service(role), connection(), focus = { focus(true) }, onEvent = {
+                events +=
+                    it
+            })
         channel.requestSetup()
         channel.onMessage(
-            role.serviceId, GalMessage.Media.CONFIG,
-            MediaSetupResponse.newBuilder().addConfigurationIndices(99).setMediaStatus(0).build().toByteArray(),
+            role.serviceId,
+            GalMessage.Media.CONFIG,
+            MediaSetupResponse
+                .newBuilder()
+                .addConfigurationIndices(99)
+                .setMediaStatus(0)
+                .build()
+                .toByteArray(),
         )
-        assertEquals(AudioSinkState.UNSUPPORTED, events.filterIsInstance<AudioEvent.SinkStatus>().last().status.state)
+        assertEquals(
+            AudioSinkState.UNSUPPORTED,
+            events
+                .filterIsInstance<AudioEvent.SinkStatus>()
+                .last()
+                .status.state,
+        )
         channel.release()
     }
 

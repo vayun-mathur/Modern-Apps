@@ -46,6 +46,7 @@ import kotlin.test.assertTrue
 class HostSessionDeepTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val component = ComponentName("com.example.maps", "com.example.maps.Svc")
+
     private fun idleMain() = Shadows.shadowOf(Looper.getMainLooper()).idle()
 
     // -- reflection helpers (private session internals under test) -----------
@@ -54,14 +55,19 @@ class HostSessionDeepTest {
         return f.get(this)
     }
 
-    private fun Any.setField(name: String, value: Any?) {
+    private fun Any.setField(
+        name: String,
+        value: Any?,
+    ) {
         val f = HostSession::class.java.getDeclaredField(name).apply { isAccessible = true }
         f.set(this, value)
     }
 
     private fun HostSession.runHandshake(app: ICarApp) {
-        val m = HostSession::class.java.getDeclaredMethod("runHandshake", ICarApp::class.java)
-            .apply { isAccessible = true }
+        val m =
+            HostSession::class.java
+                .getDeclaredMethod("runHandshake", ICarApp::class.java)
+                .apply { isAccessible = true }
         m.invoke(this, app)
     }
 
@@ -73,24 +79,55 @@ class HostSessionDeepTest {
         var available = 0
         var fail = false
 
-        override fun onSurfaceAvailable(b: Bundleable?, cb: IOnDoneCallback?) {
-            available++; cb?.onSuccess(null)
+        override fun onSurfaceAvailable(
+            b: Bundleable?,
+            cb: IOnDoneCallback?,
+        ) {
+            available++
+            cb?.onSuccess(null)
         }
 
-        override fun onVisibleAreaChanged(r: android.graphics.Rect?, cb: IOnDoneCallback?) = Unit
-        override fun onStableAreaChanged(r: android.graphics.Rect?, cb: IOnDoneCallback?) = Unit
-        override fun onSurfaceDestroyed(b: Bundleable?, cb: IOnDoneCallback?) {
-            destroyed++; cb?.onSuccess(null)
+        override fun onVisibleAreaChanged(
+            r: android.graphics.Rect?,
+            cb: IOnDoneCallback?,
+        ) = Unit
+
+        override fun onStableAreaChanged(
+            r: android.graphics.Rect?,
+            cb: IOnDoneCallback?,
+        ) = Unit
+
+        override fun onSurfaceDestroyed(
+            b: Bundleable?,
+            cb: IOnDoneCallback?,
+        ) {
+            destroyed++
+            cb?.onSuccess(null)
         }
 
-        override fun onScroll(dx: Float, dy: Float) {
+        override fun onScroll(
+            dx: Float,
+            dy: Float,
+        ) {
             if (fail) throw IllegalStateException("scroll failed")
             scrolls += dx to dy
         }
 
-        override fun onFling(vx: Float, vy: Float) = Unit
-        override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) = Unit
-        override fun onClick(x: Float, y: Float) {
+        override fun onFling(
+            vx: Float,
+            vy: Float,
+        ) = Unit
+
+        override fun onScale(
+            focusX: Float,
+            focusY: Float,
+            scaleFactor: Float,
+        ) = Unit
+
+        override fun onClick(
+            x: Float,
+            y: Float,
+        ) {
             if (fail) throw IllegalStateException("click failed")
             clicks += x to y
         }
@@ -103,13 +140,19 @@ class HostSessionDeepTest {
         private val failTemplate: Boolean = false,
     ) : IAppManager.Stub() {
         override fun getTemplate(cb: IOnDoneCallback?) {
-            if (failTemplate) cb?.onFailure(null)
-            else cb?.onSuccess(template?.let { Bundleable.create(it) })
+            if (failTemplate) {
+                cb?.onFailure(null)
+            } else {
+                cb?.onSuccess(template?.let { Bundleable.create(it) })
+            }
         }
 
         override fun onBackPressed(cb: IOnDoneCallback?) = Unit
+
         override fun startLocationUpdates(cb: IOnDoneCallback?) = Unit
+
         override fun stopLocationUpdates(cb: IOnDoneCallback?) = Unit
+
         override fun getInterfaceVersion(): Int = IAppManager.VERSION
     }
 
@@ -127,7 +170,10 @@ class HostSessionDeepTest {
         var pauseCalls = 0
         var stopCalls = 0
 
-        private fun answer(mode: Mode, cb: IOnDoneCallback?) {
+        private fun answer(
+            mode: Mode,
+            cb: IOnDoneCallback?,
+        ) {
             when (mode) {
                 Mode.OK -> cb?.onSuccess(null)
                 Mode.FAIL -> cb?.onFailure(null)
@@ -135,24 +181,50 @@ class HostSessionDeepTest {
             }
         }
 
-        override fun onHandshakeCompleted(info: Bundleable?, cb: IOnDoneCallback?) =
-            answer(handshake, cb)
+        override fun onHandshakeCompleted(
+            info: Bundleable?,
+            cb: IOnDoneCallback?,
+        ) = answer(handshake, cb)
 
         override fun onAppCreate(
-            host: ICarHost?, intent: Intent?, config: Configuration?, cb: IOnDoneCallback?,
+            host: ICarHost?,
+            intent: Intent?,
+            config: Configuration?,
+            cb: IOnDoneCallback?,
         ) = answer(create, cb)
 
         override fun onAppStart(cb: IOnDoneCallback?) = answer(create, cb)
-        override fun onAppResume(cb: IOnDoneCallback?) = answer(create, cb)
-        override fun onAppPause(cb: IOnDoneCallback?) { pauseCalls++; cb?.onSuccess(null) }
-        override fun onAppStop(cb: IOnDoneCallback?) { stopCalls++; cb?.onSuccess(null) }
-        override fun onNewIntent(intent: Intent?, cb: IOnDoneCallback?) = Unit
 
-        override fun onConfigurationChanged(config: Configuration?, cb: IOnDoneCallback?) {
-            lastConfig.set(config); configLatch.countDown(); cb?.onSuccess(null)
+        override fun onAppResume(cb: IOnDoneCallback?) = answer(create, cb)
+
+        override fun onAppPause(cb: IOnDoneCallback?) {
+            pauseCalls++
+            cb?.onSuccess(null)
         }
 
-        override fun getManager(type: String?, cb: IOnDoneCallback?) {
+        override fun onAppStop(cb: IOnDoneCallback?) {
+            stopCalls++
+            cb?.onSuccess(null)
+        }
+
+        override fun onNewIntent(
+            intent: Intent?,
+            cb: IOnDoneCallback?,
+        ) = Unit
+
+        override fun onConfigurationChanged(
+            config: Configuration?,
+            cb: IOnDoneCallback?,
+        ) {
+            lastConfig.set(config)
+            configLatch.countDown()
+            cb?.onSuccess(null)
+        }
+
+        override fun getManager(
+            type: String?,
+            cb: IOnDoneCallback?,
+        ) {
             if (throwOnGetManager) throw IllegalStateException("getManager dead")
             when (managerMode) {
                 Mode.OK -> cb?.onSuccess(manager?.let { Bundleable.create(it) })
@@ -162,7 +234,9 @@ class HostSessionDeepTest {
         }
 
         override fun getAppInfo(cb: IOnDoneCallback?) = Unit
+
         override fun getAppTheme(cb: IOnDoneCallback?) = Unit
+
         override fun getInterfaceVersion(): Int = ICarApp.VERSION
     }
 
@@ -270,13 +344,14 @@ class HostSessionDeepTest {
     }
 
     @Test fun `fetch template failure modes all post did-not-respond`() {
-        val modes = listOf(
-            FakeCarApp(managerMode = FakeCarApp.Mode.FAIL),
-            FakeCarApp(manager = null), // success with no manager bundle
-            FakeCarApp(throwOnGetManager = true),
-            FakeCarApp(manager = FakeManager(null)), // manager but no template
-            FakeCarApp(manager = FakeManager(null, failTemplate = true)),
-        )
+        val modes =
+            listOf(
+                FakeCarApp(managerMode = FakeCarApp.Mode.FAIL),
+                FakeCarApp(manager = null), // success with no manager bundle
+                FakeCarApp(throwOnGetManager = true),
+                FakeCarApp(manager = FakeManager(null)), // manager but no template
+                FakeCarApp(manager = FakeManager(null, failTemplate = true)),
+            )
         for (app in modes) {
             val templates = mutableListOf<HostTemplate>()
             val s = session(templates)
@@ -284,7 +359,8 @@ class HostSessionDeepTest {
             s.fetchTemplate()
             idleMain()
             assertTrue(
-                templates.filterIsInstance<HostTemplate.Message>()
+                templates
+                    .filterIsInstance<HostTemplate.Message>()
                     .any { it.message!!.contains("didn't respond") },
                 "expected did-not-respond for $app, got $templates",
             )
@@ -348,8 +424,11 @@ class HostSessionDeepTest {
         nav.updateTrip(null)
         nav.setVoiceAssistantCapabilities(null)
         @Suppress("UNCHECKED_CAST")
-        val voice = HostSession::class.java.getDeclaredField("voiceCapabilities")
-            .apply { isAccessible = true }.get(s) as java.util.concurrent.atomic.AtomicReference<Boolean>
+        val voice =
+            HostSession::class.java
+                .getDeclaredField("voiceCapabilities")
+                .apply { isAccessible = true }
+                .get(s) as java.util.concurrent.atomic.AtomicReference<Boolean>
         assertFalse(voice.get())
         nav.setVoiceAssistantCapabilities(Bundleable.create("caps"))
         assertTrue(voice.get())
@@ -366,8 +445,11 @@ class HostSessionDeepTest {
         val media = s.field("mediaHostBinder") as androidx.car.app.media.IMediaPlaybackHost
         media.registerMediaSessionToken(null)
         @Suppress("UNCHECKED_CAST")
-        val token = HostSession::class.java.getDeclaredField("mediaToken")
-            .apply { isAccessible = true }.get(s) as java.util.concurrent.atomic.AtomicReference<Boolean>
+        val token =
+            HostSession::class.java
+                .getDeclaredField("mediaToken")
+                .apply { isAccessible = true }
+                .get(s) as java.util.concurrent.atomic.AtomicReference<Boolean>
         assertFalse(token.get())
         media.registerMediaSessionToken(Bundleable.create("token"))
         assertTrue(token.get())

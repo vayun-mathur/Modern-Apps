@@ -17,7 +17,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -29,20 +28,24 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 class HostBindAndInCallTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
+
     private fun idleMain() = Shadows.shadowOf(Looper.getMainLooper()).idle()
+
     private val component = ComponentName("com.example.maps", "com.example.maps.Svc")
 
     private fun installCarService() {
-        val serviceInfo = ServiceInfo().apply {
-            packageName = component.packageName
-            name = component.className
-            applicationInfo = ApplicationInfo().apply { packageName = component.packageName }
-        }
-        val pkg = PackageInfo().apply {
-            packageName = component.packageName
-            services = arrayOf(serviceInfo)
-            applicationInfo = serviceInfo.applicationInfo
-        }
+        val serviceInfo =
+            ServiceInfo().apply {
+                packageName = component.packageName
+                name = component.className
+                applicationInfo = ApplicationInfo().apply { packageName = component.packageName }
+            }
+        val pkg =
+            PackageInfo().apply {
+                packageName = component.packageName
+                services = arrayOf(serviceInfo)
+                applicationInfo = serviceInfo.applicationInfo
+            }
         runCatching { Shadows.shadowOf(ctx.packageManager).installPackage(pkg) }
     }
 
@@ -63,7 +66,9 @@ class HostBindAndInCallTest {
         idleMain()
         conn.onBindingDied(component)
         idleMain()
-        assertTrue(templates.filterIsInstance<HostTemplate.Message>().any { it.message!!.contains("stopped unexpectedly") })
+        assertTrue(
+            templates.filterIsInstance<HostTemplate.Message>().any { it.message!!.contains("stopped unexpectedly") },
+        )
         session.unbind()
         conn.onServiceConnected(component, null) // null binder: posts didn't-respond
         idleMain()
@@ -81,7 +86,9 @@ class HostBindAndInCallTest {
         CarProjectionInCallService.endCall()
         CarProjectionInCallService.toggleHold()
         CarProjectionInCallService.toggleMute()
-        service.onCallAudioStateChanged(CallAudioState(false, CallAudioState.ROUTE_EARPIECE, CallAudioState.ROUTE_EARPIECE))
+        service.onCallAudioStateChanged(
+            CallAudioState(false, CallAudioState.ROUTE_EARPIECE, CallAudioState.ROUTE_EARPIECE),
+        )
         service.onUnbind(Intent())
         assertNull(CarProjectionInCallService.current)
         controller.destroy()

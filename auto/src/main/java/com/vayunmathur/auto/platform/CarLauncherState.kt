@@ -17,14 +17,16 @@ import kotlinx.coroutines.flow.update
  * they share nothing but these flows. Setting a [MutableStateFlow] value is
  * thread-safe, which is what makes worker-thread emission safe here.
  *
- * Session feeds ([nowPlaying], [activeCall], [navSnapshot] ...) are written by
- * [CarDisplay]'s setters (which keep their signatures so [VideoSinkChannel]
- * compiles unchanged) and collected by the launcher composables. The hosted
- * surface hooks ([mapSurfaceListener], [mapTouchForwarder]) stay imperative
- * volatile vars like [CallCardPush]: they are called from `TextureView`
- * callbacks, not from composition.
+ * Session feeds ([nowPlaying], [activeCall], [navSnapshot], [messages] ...)
+ * are written by [CarDisplay]'s setters and [ProjectionService] and collected
+ * by the launcher composables. The hosted surface hooks ([mapSurfaceListener],
+ * [mapTouchForwarder]) stay imperative volatile vars like [CallCardPush]:
+ * they are called from `TextureView` callbacks, not from composition.
  */
 object CarLauncherState {
+    /** Upper bound on mirrored message notifications retained in the car launcher. */
+    const val MAX_MIRRORED_MESSAGES = 32
+
     private val _nowPlaying = MutableStateFlow<NowPlayingInfo?>(null)
 
     /** Latest now-playing snapshot; null until the media session reports. */
@@ -55,6 +57,11 @@ object CarLauncherState {
     /** Latest guidance snapshot for the pre-host nav fallback. */
     val navSnapshot: StateFlow<com.vayunmathur.auto.protocol.NavSnapshot?> = _navSnapshot.asStateFlow()
 
+    private val _messages = MutableStateFlow<List<CarMirroredMessage>>(emptyList())
+
+    /** Bounded newest-first list of mirrored phone message notifications. */
+    val messages: StateFlow<List<CarMirroredMessage>> = _messages.asStateFlow()
+
     private val _actions = MutableStateFlow(CarLauncherActions())
 
     /** Card taps and call actions, late-wired by the service like before. */
@@ -63,17 +70,16 @@ object CarLauncherState {
     private val _selectedApp = MutableStateFlow<String?>(null)
 
     /**
-     * Selected app id (`DiscoveredApp.id`); null means the home grid.
+     * Selected app id (`DiscoveredApp.id`); null means a non-app car
+     * destination (Dashboard, App Launcher, Notifications, or In-Call).
      * Written by launcher taps, read by the session focus, and projected
-     * onto the car-side `Route` stack by the launcher (Route.kt's
-     * `syncCarRoute`): this flow stays the selection engine, the stack
-     * is only its screen.
+     * onto the car-side `Route` stack by `syncCarRoute`.
      */
     val selectedApp: StateFlow<String?> = _selectedApp.asStateFlow()
 
     private val _discovered = MutableStateFlow<List<DiscoveredApp>>(emptyList())
 
-    /** Latest discovery snapshot for the home grid. */
+    /** Latest discovery snapshot for the home grid and dashboard roles. */
     val discovered: StateFlow<List<DiscoveredApp>> = _discovered.asStateFlow()
 
     private val _hasLoadedDiscovered = MutableStateFlow(false)
@@ -93,11 +99,7 @@ object CarLauncherState {
 
     private val _hostNav = MutableStateFlow<HostNavState?>(null)
 
-    /**
-     * Legacy Maps-only template state, read by the pre-Phase-C status path.
-     * Superseded by [templates]; retained until the session rewire drops the
-     * `setHostNavState` call.
-     */
+    /** Legacy Maps-only template state retained for pre-host callers. */
     val hostNav: StateFlow<HostNavState?> = _hostNav.asStateFlow()
 
     /**
@@ -150,6 +152,24 @@ object CarLauncherState {
         _navSnapshot.value = snapshot
     }
 
+    /** Prepends one mirrored message (deduped by id), bounded to [MAX_MIRRORED_MESSAGES]. */
+    fun addMirroredMessage(message: CarMirroredMessage) {
+        _messages.update { current ->
+            (listOf(message) + current.filterNot { it.id == message.id })
+                .take(MAX_MIRRORED_MESSAGES)
+        }
+    }
+
+    /** Removes one mirrored message by [id]. Thread-safe. */
+    fun dismissMirroredMessage(id: String) {
+        _messages.update { current -> current.filterNot { it.id == id } }
+    }
+
+    /** Clears all mirrored messages from the car launcher. Thread-safe. */
+    fun clearMirroredMessages() {
+        _messages.value = emptyList()
+    }
+
     /** Replaces the card/call actions wholesale. Thread-safe. */
     fun updateActions(transform: (CarLauncherActions) -> CarLauncherActions) {
         _actions.update(transform)
@@ -172,7 +192,10 @@ object CarLauncherState {
     }
 
     /** Publishes one parsed template for [id]. Thread-safe. */
-    fun setTemplate(id: String, template: HostTemplate) {
+    fun setTemplate(
+        id: String,
+        template: HostTemplate,
+    ) {
         _templates.update { it + (id to template) }
     }
 
@@ -181,7 +204,7 @@ object CarLauncherState {
         _pinnedOrder.value = ids
     }
 
-    /** Pushes one Maps-only template state. Replaced by Phase B's generic flow. */
+    /** Pushes one Maps-only template state. */
     fun setHostNav(state: HostNavState) {
         _hostNav.value = state
     }
@@ -203,14 +226,19 @@ data class CarLauncherActions(
     val onHoldToggle: () -> Unit = {},
     val onMuteToggle: () -> Unit = {},
     /**
+     * Quick reply to a mirrored message thread via its cached `RemoteInput`
+     * route. Late-wired by `ProjectionService`; no-op until a session starts.
+     */
+    val onQuickReply: (threadId: String, text: String) -> Unit = { _, _ -> },
+    /**
      * Re-tap on the open app's dock icon: resets that app to its home
-     * screen. Late-wired by [CarAppHostSession]; no-op until the session
+     * screen. Late-wired by `CarAppHostSession`; no-op until the session
      * starts.
      */
     val onAppHomeTap: (android.content.ComponentName) -> Unit = {},
     /**
      * Selecting an app in the launcher: moves the host's surface/touch
-     * focus to that app's session. Late-wired by [CarAppHostSession]
+     * focus to that app's session. Late-wired by `CarAppHostSession`
      * like [onAppHomeTap]; no-op until the session starts.
      */
     val onAppSelected: (android.content.ComponentName) -> Unit = {},

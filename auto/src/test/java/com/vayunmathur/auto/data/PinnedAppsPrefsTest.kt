@@ -17,7 +17,6 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class PinnedAppsPrefsTest {
-
     private val context: android.content.Context
         get() = ApplicationProvider.getApplicationContext()
 
@@ -37,58 +36,63 @@ class PinnedAppsPrefsTest {
     }
 
     @Test
-    fun `empty until the user pins something`() = runTest {
-        PinnedAppsPrefs.setPinned(context, emptyList())
-        awaitPinned(emptyList())
-        assertEquals(emptyList(), PinnedAppsPrefs.pinnedFlow(context).first())
-    }
+    fun `empty until the user pins something`() =
+        runTest {
+            PinnedAppsPrefs.setPinned(context, emptyList())
+            awaitPinned(emptyList())
+            assertEquals(emptyList(), PinnedAppsPrefs.pinnedFlow(context).first())
+        }
 
     @Test
-    fun `pin order round-trips through the flow`() = runTest {
-        val ids = listOf("com.a/.Car", "com.b/.Car")
-        PinnedAppsPrefs.setPinned(context, ids)
-        awaitPinned(ids)
-        assertEquals(ids, PinnedAppsPrefs.pinnedFlow(context).first())
-        PinnedAppsPrefs.setPinned(context, emptyList())
-    }
+    fun `pin order round-trips through the flow`() =
+        runTest {
+            val ids = listOf("com.a/.Car", "com.b/.Car")
+            PinnedAppsPrefs.setPinned(context, ids)
+            awaitPinned(ids)
+            assertEquals(ids, PinnedAppsPrefs.pinnedFlow(context).first())
+            PinnedAppsPrefs.setPinned(context, emptyList())
+        }
 
     @Test
-    fun `writes truncate to the max dock size`() = runTest {
-        val ids = (1..8).map { "com.app$it/.Car" }
-        PinnedAppsPrefs.setPinned(context, ids)
-        awaitPinned(ids.take(PinnedAppsPrefs.MAX_PINNED))
-        PinnedAppsPrefs.setPinned(context, emptyList())
-    }
+    fun `writes truncate to the max dock size`() =
+        runTest {
+            val ids = (1..8).map { "com.app$it/.Car" }
+            PinnedAppsPrefs.setPinned(context, ids)
+            awaitPinned(ids.take(PinnedAppsPrefs.MAX_PINNED))
+            PinnedAppsPrefs.setPinned(context, emptyList())
+        }
 
     @Test
-    fun `pin appends and rejects when full`() = runTest {
-        PinnedAppsPrefs.setPinned(context, emptyList())
-        assertTrue(PinnedAppsPrefs.pin(context, "com.a/.Car"))
-        // Re-pinning is a no-op success.
-        assertTrue(PinnedAppsPrefs.pin(context, "com.a/.Car"))
-        awaitPinned(listOf("com.a/.Car"))
-        val full = (1..PinnedAppsPrefs.MAX_PINNED).map { "com.app$it/.Car" }
-        PinnedAppsPrefs.setPinned(context, full)
-        awaitPinned(full)
-        assertFalse(PinnedAppsPrefs.pin(context, "com.full/.Car"))
-        assertEquals(PinnedAppsPrefs.MAX_PINNED, PinnedAppsPrefs.pinnedNow(context).size)
-        PinnedAppsPrefs.setPinned(context, emptyList())
-    }
+    fun `pin appends and rejects when full`() =
+        runTest {
+            PinnedAppsPrefs.setPinned(context, emptyList())
+            assertTrue(PinnedAppsPrefs.pin(context, "com.a/.Car"))
+            // Re-pinning is a no-op success.
+            assertTrue(PinnedAppsPrefs.pin(context, "com.a/.Car"))
+            awaitPinned(listOf("com.a/.Car"))
+            val full = (1..PinnedAppsPrefs.MAX_PINNED).map { "com.app$it/.Car" }
+            PinnedAppsPrefs.setPinned(context, full)
+            awaitPinned(full)
+            assertFalse(PinnedAppsPrefs.pin(context, "com.full/.Car"))
+            assertEquals(PinnedAppsPrefs.MAX_PINNED, PinnedAppsPrefs.pinnedNow(context).size)
+            PinnedAppsPrefs.setPinned(context, emptyList())
+        }
 
     @Test
-    fun `unpin and move reorder the dock`() = runTest {
-        PinnedAppsPrefs.setPinned(context, listOf("a", "b", "c"))
-        PinnedAppsPrefs.unpin(context, "b")
-        awaitPinned(listOf("a", "c"))
-        // Unpinning an absent id is a no-op.
-        PinnedAppsPrefs.unpin(context, "zzz")
-        awaitPinned(listOf("a", "c"))
-        PinnedAppsPrefs.move(context, "c", 0)
-        awaitPinned(listOf("c", "a"))
-        // Moving an absent id is a no-op; out-of-range indices clamp.
-        PinnedAppsPrefs.move(context, "zzz", 0)
-        PinnedAppsPrefs.move(context, "a", 99)
-        awaitPinned(listOf("c", "a"))
-        PinnedAppsPrefs.setPinned(context, emptyList())
-    }
+    fun `unpin and move reorder the dock`() =
+        runTest {
+            PinnedAppsPrefs.setPinned(context, listOf("a", "b", "c"))
+            PinnedAppsPrefs.unpin(context, "b")
+            awaitPinned(listOf("a", "c"))
+            // Unpinning an absent id is a no-op.
+            PinnedAppsPrefs.unpin(context, "zzz")
+            awaitPinned(listOf("a", "c"))
+            PinnedAppsPrefs.move(context, "c", 0)
+            awaitPinned(listOf("c", "a"))
+            // Moving an absent id is a no-op; out-of-range indices clamp.
+            PinnedAppsPrefs.move(context, "zzz", 0)
+            PinnedAppsPrefs.move(context, "a", 99)
+            awaitPinned(listOf("c", "a"))
+            PinnedAppsPrefs.setPinned(context, emptyList())
+        }
 }

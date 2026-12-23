@@ -44,20 +44,22 @@ class AutoConnectionStateTest {
 
     @Test
     fun statesAreExhaustiveAndDistinct() {
-        val states: List<AutoConnectionState> = listOf(
-            AutoConnectionState.Disconnected,
-            AutoConnectionState.Connecting,
-            AutoConnectionState.Projecting("Car"),
-            AutoConnectionState.Rejected,
-        )
-        val labels = states.map { state ->
-            when (state) {
-                AutoConnectionState.Disconnected -> "disconnected"
-                AutoConnectionState.Connecting -> "connecting"
-                is AutoConnectionState.Projecting -> "projecting"
-                AutoConnectionState.Rejected -> "rejected"
+        val states: List<AutoConnectionState> =
+            listOf(
+                AutoConnectionState.Disconnected,
+                AutoConnectionState.Connecting,
+                AutoConnectionState.Projecting("Car"),
+                AutoConnectionState.Rejected,
+            )
+        val labels =
+            states.map { state ->
+                when (state) {
+                    AutoConnectionState.Disconnected -> "disconnected"
+                    AutoConnectionState.Connecting -> "connecting"
+                    is AutoConnectionState.Projecting -> "projecting"
+                    AutoConnectionState.Rejected -> "rejected"
+                }
             }
-        }
         assertEquals(listOf("disconnected", "connecting", "projecting", "rejected"), labels)
         assertTrue(states.toSet().size == 4, "each connection state must be distinct")
     }

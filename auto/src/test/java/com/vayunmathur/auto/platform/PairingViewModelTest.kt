@@ -27,15 +27,24 @@ class PairingViewModelTest {
         Dispatchers.setMain(Dispatchers.Unconfined)
         TransportState.publishRole(false)
     }
-    @AfterTest fun tearDown() { Dispatchers.resetMain(); TransportState.publishRole(false) }
+
+    @AfterTest fun tearDown() {
+        Dispatchers.resetMain()
+        TransportState.publishRole(false)
+    }
 
     private var store = ViewModelStore()
+
     private fun vm(): PairingViewModel {
-        store.clear(); store = ViewModelStore()
-        return ViewModelProvider(store, object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : androidx.lifecycle.ViewModel> create(c: Class<T>): T = PairingViewModel() as T
-        })[PairingViewModel::class.java]
+        store.clear()
+        store = ViewModelStore()
+        return ViewModelProvider(
+            store,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(c: Class<T>): T = PairingViewModel() as T
+            },
+        )[PairingViewModel::class.java]
     }
 
     @Test fun `defaults mirror transport state`() {
@@ -52,6 +61,11 @@ class PairingViewModelTest {
         TransportState.publishRole(true)
         val vm = vm()
         val job = CoroutineScope(Dispatchers.Unconfined).launch { vm.roleHeld.collect() }
-        try { assertEquals(true, vm.roleHeld.value) } finally { job.cancel(); store.clear() }
+        try {
+            assertEquals(true, vm.roleHeld.value)
+        } finally {
+            job.cancel()
+            store.clear()
+        }
     }
 }

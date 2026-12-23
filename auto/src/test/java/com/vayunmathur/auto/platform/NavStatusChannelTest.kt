@@ -20,14 +20,25 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class NavStatusChannelTest {
-
     private class FakeTransport : GalTransport {
         val written = ByteArrayOutputStream()
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-        override fun write(bytes: ByteArray, offset: Int, length: Int) {
+
+        override fun read(
+            buffer: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Int = -1
+
+        override fun write(
+            bytes: ByteArray,
+            offset: Int,
+            length: Int,
+        ) {
             written.write(bytes, offset, length)
         }
+
         override fun flush() = Unit
+
         override fun close() = Unit
     }
 

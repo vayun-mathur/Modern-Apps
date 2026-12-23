@@ -29,14 +29,25 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class InputChannelTest {
-
     private class FakeTransport : GalTransport {
         val written = ByteArrayOutputStream()
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
-        override fun write(bytes: ByteArray, offset: Int, length: Int) {
+
+        override fun read(
+            buffer: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Int = -1
+
+        override fun write(
+            bytes: ByteArray,
+            offset: Int,
+            length: Int,
+        ) {
             written.write(bytes, offset, length)
         }
+
         override fun flush() = Unit
+
         override fun close() = Unit
     }
 
@@ -49,17 +60,23 @@ class InputChannelTest {
     private fun service(
         keycodes: List<Int> = listOf(19, 20),
         feedback: List<Int> = emptyList(),
-    ): Service = Service.newBuilder()
-        .setId(8)
-        .setInputSource(
-            InputSourceService.newBuilder()
-                .addAllKeycodesSupported(keycodes)
-                .addAllFeedbackEventsSupported(feedback)
-                .addTouchscreen(
-                    TouchConfig.newBuilder().setWidth(800).setHeight(480).build(),
-                ),
-        )
-        .build()
+    ): Service =
+        Service
+            .newBuilder()
+            .setId(8)
+            .setInputSource(
+                InputSourceService
+                    .newBuilder()
+                    .addAllKeycodesSupported(keycodes)
+                    .addAllFeedbackEventsSupported(feedback)
+                    .addTouchscreen(
+                        TouchConfig
+                            .newBuilder()
+                            .setWidth(800)
+                            .setHeight(480)
+                            .build(),
+                    ),
+            ).build()
 
     @Test
     fun `channel id comes from discovery`() {
@@ -94,13 +111,15 @@ class InputChannelTest {
     @Test
     fun `key report without input focus drops`() {
         val events = mutableListOf<InputEvent>()
-        val channel = InputChannel(
-            service(), connection(),
-            isInputAllowed = { false },
-            displaySize = { 800 to 480 },
-            onEvent = { events += it },
-            keySink = { error("must not inject without focus") },
-        )
+        val channel =
+            InputChannel(
+                service(),
+                connection(),
+                isInputAllowed = { false },
+                displaySize = { 800 to 480 },
+                onEvent = { events += it },
+                keySink = { error("must not inject without focus") },
+            )
         channel.requestBinding()
         assertEquals(
             listOf(InputEvent.BindingRequested(2)),
@@ -113,13 +132,15 @@ class InputChannelTest {
     @Test
     fun `key report without a display drops`() {
         val events = mutableListOf<InputEvent>()
-        val channel = InputChannel(
-            service(), connection(),
-            isInputAllowed = { true },
-            displaySize = { null },
-            onEvent = { events += it },
-            keySink = { error("must not inject without a display") },
-        )
+        val channel =
+            InputChannel(
+                service(),
+                connection(),
+                isInputAllowed = { true },
+                displaySize = { null },
+                onEvent = { events += it },
+                keySink = { error("must not inject without a display") },
+            )
         channel.requestBinding()
         channel.onMessage(8, GalMessage.Input.REPORT, InputCodec.buildKeyReport(0, 19 to true))
         assertTrue(events.contains(InputEvent.DroppedNoFocus))
@@ -129,13 +150,18 @@ class InputChannelTest {
     fun `key press injects and volume keys are consumed`() {
         val events = mutableListOf<InputEvent>()
         val injected = mutableListOf<InputKey>()
-        val channel = InputChannel(
-            service(), connection(),
-            isInputAllowed = { true },
-            displaySize = { 800 to 480 },
-            onEvent = { events += it },
-            keySink = { injected += it; true },
-        )
+        val channel =
+            InputChannel(
+                service(),
+                connection(),
+                isInputAllowed = { true },
+                displaySize = { 800 to 480 },
+                onEvent = { events += it },
+                keySink = {
+                    injected += it
+                    true
+                },
+            )
         channel.requestBinding()
         channel.onMessage(8, GalMessage.Input.REPORT, InputCodec.buildKeyReport(0, 19 to true))
         assertEquals(listOf(InputKey(19, true)), injected)
@@ -149,12 +175,17 @@ class InputChannelTest {
     @Test
     fun `touch report scales to the car display and injects`() {
         val injected = mutableListOf<ScaledTouch>()
-        val channel = InputChannel(
-            service(), connection(),
-            isInputAllowed = { true },
-            displaySize = { 800 to 480 },
-            touchSink = { injected += it; true },
-        )
+        val channel =
+            InputChannel(
+                service(),
+                connection(),
+                isInputAllowed = { true },
+                displaySize = { 800 to 480 },
+                touchSink = {
+                    injected += it
+                    true
+                },
+            )
         channel.requestBinding()
         channel.onMessage(8, GalMessage.Input.REPORT, InputCodec.buildReport())
         assertEquals(1, injected.size)
@@ -164,12 +195,14 @@ class InputChannelTest {
     @Test
     fun `unknown message types are observed and ignored`() {
         val events = mutableListOf<InputEvent>()
-        val channel = InputChannel(
-            service(), connection(),
-            isInputAllowed = { true },
-            displaySize = { 800 to 480 },
-            onEvent = { events += it },
-        )
+        val channel =
+            InputChannel(
+                service(),
+                connection(),
+                isInputAllowed = { true },
+                displaySize = { 800 to 480 },
+                onEvent = { events += it },
+            )
         channel.requestBinding()
         val before = events.size
         channel.onMessage(8, 0x1234, byteArrayOf(1, 2, 3))
@@ -180,13 +213,18 @@ class InputChannelTest {
     fun `scroll report injects its delta`() {
         val events = mutableListOf<InputEvent>()
         val deltas = mutableListOf<Int>()
-        val channel = InputChannel(
-            service(), connection(),
-            isInputAllowed = { true },
-            displaySize = { 800 to 480 },
-            onEvent = { events += it },
-            scrollSink = { deltas += it; true },
-        )
+        val channel =
+            InputChannel(
+                service(),
+                connection(),
+                isInputAllowed = { true },
+                displaySize = { 800 to 480 },
+                onEvent = { events += it },
+                scrollSink = {
+                    deltas += it
+                    true
+                },
+            )
         channel.requestBinding()
         channel.onMessage(8, GalMessage.Input.REPORT, InputCodec.buildScrollReport(delta = 3))
         assertEquals(listOf(3), deltas)
@@ -196,15 +234,21 @@ class InputChannelTest {
     @Test
     fun `tap-as-select presses dpad center`() {
         val injected = mutableListOf<InputKey>()
-        val channel = InputChannel(
-            service(), connection(),
-            isInputAllowed = { true },
-            displaySize = { 800 to 480 },
-            keySink = { injected += it; true },
-        )
+        val channel =
+            InputChannel(
+                service(),
+                connection(),
+                isInputAllowed = { true },
+                displaySize = { 800 to 480 },
+                keySink = {
+                    injected += it
+                    true
+                },
+            )
         channel.requestBinding()
         channel.onMessage(
-            8, GalMessage.Input.REPORT,
+            8,
+            GalMessage.Input.REPORT,
             InputCodec.buildAbsoluteReport(keycode = InputCodec.TAP_SELECT_KEYCODE, value = 1),
         )
         assertEquals(listOf(InputKey(InputCodec.KEYCODE_DPAD_CENTER, true)), injected)

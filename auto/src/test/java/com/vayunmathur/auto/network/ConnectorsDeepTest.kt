@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
-import android.net.NetworkInfo
 import android.net.wifi.p2p.WifiP2pManager
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.auto.platform.TransportState
@@ -28,13 +27,18 @@ import kotlin.test.assertTrue
 class ConnectorsDeepTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
 
-    private fun accessory(manufacturer: String, model: String): UsbAccessory {
+    private fun accessory(
+        manufacturer: String,
+        model: String,
+    ): UsbAccessory {
         val ctor = UsbAccessory::class.java.getDeclaredConstructor().apply { isAccessible = true }
         val accessory = ctor.newInstance()
         for ((field, value) in listOf("mManufacturer" to manufacturer, "mModel" to model)) {
             runCatching {
-                UsbAccessory::class.java.getDeclaredField(field)
-                    .apply { isAccessible = true }.set(accessory, value)
+                UsbAccessory::class.java
+                    .getDeclaredField(field)
+                    .apply { isAccessible = true }
+                    .set(accessory, value)
             }
         }
         return accessory
@@ -53,9 +57,10 @@ class ConnectorsDeepTest {
             TransportState.usbState.value == UsbSessionState.AWAITING_PERMISSION ||
                 TransportState.usbState.value == UsbSessionState.PERMISSION_DENIED,
         )
-        val denied = Intent(UsbConnector.ACTION_USB_PERMISSION)
-            .putExtra(UsbManager.EXTRA_ACCESSORY, accessory)
-            .putExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+        val denied =
+            Intent(UsbConnector.ACTION_USB_PERMISSION)
+                .putExtra(UsbManager.EXTRA_ACCESSORY, accessory)
+                .putExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
         assertTrue(UsbConnector.onPermissionResult(ctx, denied))
         assertEquals(UsbSessionState.PERMISSION_DENIED, TransportState.usbState.value)
         // Retry is only legal from the denied state; it re-enters awaiting.
@@ -71,9 +76,10 @@ class ConnectorsDeepTest {
     @Test fun `permission granted opens the accessory and parks its transport`() {
         val accessory = accessory("ACME", "Roadster HU")
         assertTrue(UsbConnector.onAccessoryIntent(ctx, attachIntent(accessory)))
-        val granted = Intent(UsbConnector.ACTION_USB_PERMISSION)
-            .putExtra(UsbManager.EXTRA_ACCESSORY, accessory)
-            .putExtra(UsbManager.EXTRA_PERMISSION_GRANTED, true)
+        val granted =
+            Intent(UsbConnector.ACTION_USB_PERMISSION)
+                .putExtra(UsbManager.EXTRA_ACCESSORY, accessory)
+                .putExtra(UsbManager.EXTRA_PERMISSION_GRANTED, true)
         assertTrue(UsbConnector.onPermissionResult(ctx, granted))
         // Robolectric's UsbManager hands back an fd, so the open succeeds: the
         // session connects and the fd transport parks for the service loop.
@@ -114,5 +120,5 @@ class ConnectorsDeepTest {
     }
 
     @Suppress("DEPRECATION")
-    private fun ConnectivityManagerType(): Int = android.net.ConnectivityManager.TYPE_WIFI
+    private fun connectivityManagerType(): Int = android.net.ConnectivityManager.TYPE_WIFI
 }

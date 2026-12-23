@@ -30,9 +30,23 @@ class Y3MessagingRouteTest {
 
     private class FakeTransport : GalTransport {
         val written = ByteArrayOutputStream()
-        override fun read(b: ByteArray, o: Int, l: Int): Int = -1
-        override fun write(b: ByteArray, o: Int, l: Int) { written.write(b, o, l) }
+
+        override fun read(
+            b: ByteArray,
+            o: Int,
+            l: Int,
+        ): Int = -1
+
+        override fun write(
+            b: ByteArray,
+            o: Int,
+            l: Int,
+        ) {
+            written.write(b, o, l)
+        }
+
         override fun flush() = Unit
+
         override fun close() = Unit
     }
 
@@ -41,43 +55,81 @@ class Y3MessagingRouteTest {
         return GalConnection(FakeTransport(), ssl, deviceModel = "Test").also { it.close() }
     }
 
-    private fun action(type: MessagingActionType, threadId: String, text: String = ""): ByteArray =
-        MessagingAction.newBuilder().setAction(type).setThreadId(threadId).setReplyText(text).build().toByteArray()
+    private fun action(
+        type: MessagingActionType,
+        threadId: String,
+        text: String = "",
+    ): ByteArray =
+        MessagingAction
+            .newBuilder()
+            .setAction(type)
+            .setThreadId(threadId)
+            .setReplyText(text)
+            .build()
+            .toByteArray()
 
-    @Test fun replyWithRouteSendsAndMarkReadFires() {
-        val events = mutableListOf<MessagingEvent>()
-        val replies = mutableListOf<Pair<String, String>>()
-        val svc = MessagingCarAppService(
-            connection(),
-            onEvent = { events += it },
-            onReply = { t, x -> replies += t to x },
-            context = { ctx },
-        )
-        svc.onChannelOpen()
-        val replyIntent = PendingIntent.getActivity(
-            ctx, 0, Intent(ctx, MainActivity::class.java).setAction("reply"),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-        )
-        val readIntent = PendingIntent.getActivity(
-            ctx, 1, Intent(ctx, MainActivity::class.java).setAction("read"),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-        )
-        val route = MessageReplyRoute(
-            threadId = "t7",
+    private fun buildTestRoute(threadId: String): MessageReplyRoute {
+        val replyIntent =
+            PendingIntent.getActivity(
+                ctx,
+                0,
+                Intent(ctx, MainActivity::class.java).setAction("reply"),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+            )
+        val readIntent =
+            PendingIntent.getActivity(
+                ctx,
+                1,
+                Intent(ctx, MainActivity::class.java).setAction("read"),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+            )
+        return MessageReplyRoute(
+            threadId = threadId,
             replyIntent = replyIntent,
             remoteInput = RemoteInput.Builder("reply_key").build(),
             readIntent = readIntent,
         )
-        // Posting the phone message registers the route for this thread.
+    }
+
+    @Test fun replyWithRouteSendsAndMarkReadFires() {
+        val events = mutableListOf<MessagingEvent>()
+        val replies = mutableListOf<Pair<String, String>>()
+        val svc =
+            MessagingCarAppService(
+                connection(),
+                onEvent = { events += it },
+                onReply = { t, x -> replies += t to x },
+                context = { ctx },
+            )
+        svc.onChannelOpen()
         MessageMirrorBus.post(
-            MessagingThread.newBuilder().setThreadId("t7").setTitle("Ada").build(),
-            MessagingMessage.newBuilder().setThreadId("t7").setMessageId("m7").setSender("Ada").setBody("hi").setTimestampMs(1L).build(),
-            route,
+            MessagingThread
+                .newBuilder()
+                .setThreadId("t7")
+                .setTitle("Ada")
+                .build(),
+            MessagingMessage
+                .newBuilder()
+                .setThreadId("t7")
+                .setMessageId("m7")
+                .setSender("Ada")
+                .setBody("hi")
+                .setTimestampMs(1L)
+                .build(),
+            buildTestRoute("t7"),
         )
-        svc.onMessage(svc.channelId, GalMessage.Notification.ACTION, action(MessagingActionType.MESSAGE_REPLY, "t7", "on my way"))
+        svc.onMessage(
+            svc.channelId,
+            GalMessage.Notification.ACTION,
+            action(MessagingActionType.MESSAGE_REPLY, "t7", "on my way"),
+        )
         assertEquals(listOf("t7" to "on my way"), replies)
         assertTrue(events.any { it is MessagingEvent.ReplySent || it is MessagingEvent.ReplyFailed }, "$events")
-        svc.onMessage(svc.channelId, GalMessage.Notification.ACTION, action(MessagingActionType.MESSAGE_MARK_READ, "t7"))
+        svc.onMessage(
+            svc.channelId,
+            GalMessage.Notification.ACTION,
+            action(MessagingActionType.MESSAGE_MARK_READ, "t7"),
+        )
         assertTrue(events.any { it is MessagingEvent.MarkedRead })
         svc.release()
     }

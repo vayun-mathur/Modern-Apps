@@ -3,8 +3,8 @@ package com.vayunmathur.auto.platform
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.service.ProjectionService
+import com.vayunmathur.library.log.Log
 
 /**
  * Wireless first-run activity, mirroring gearhead's
@@ -17,7 +17,6 @@ import com.vayunmathur.auto.service.ProjectionService
  * already running) rather than showing a dead screen.
  */
 class WirelessStartupActivity : Activity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Log.status(TAG, "wireless startup; entering the BT_START chain")

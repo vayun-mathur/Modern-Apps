@@ -16,7 +16,6 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class CarLauncherStateTest {
-
     @BeforeTest
     fun reset() {
         CarLauncherState.setNowPlaying(
@@ -26,6 +25,7 @@ class CarLauncherStateTest {
         CarLauncherState.setDrivingRestricted(false)
         CarLauncherState.setNight(false)
         CarLauncherState.setActiveCall(null)
+        CarLauncherState.clearMirroredMessages()
         CarLauncherState.selectApp(null)
         CarLauncherState.setDiscovered(emptyList())
         CarLauncherState.setPinnedOrder(emptyList())
@@ -95,5 +95,47 @@ class CarLauncherStateTest {
         assertFalse(CarLauncherState.nightDark.value)
         assertNull(CarLauncherState.selectedApp.value)
         assertEquals(emptyList(), CarLauncherState.discovered.value)
+        assertEquals(emptyList(), CarLauncherState.messages.value)
+    }
+
+    @Test
+    fun `mirrored messages prepend, deduplicate, bound, dismiss and clear`() {
+        val first = CarMirroredMessage(id = "m1", threadId = "t1", sender = "Alex", body = "Hi", timestampMs = 1_000L)
+        val second =
+            CarMirroredMessage(id = "m2", threadId = "t2", sender = "Sam", body = "On my way", timestampMs = 2_000L)
+        CarLauncherState.addMirroredMessage(first)
+        CarLauncherState.addMirroredMessage(second)
+        assertEquals(listOf(second, first), CarLauncherState.messages.value)
+
+        // Re-adding an existing id moves the updated entry to the front without duplicating.
+        val updatedFirst = first.copy(body = "Hi again")
+        CarLauncherState.addMirroredMessage(updatedFirst)
+        assertEquals(listOf(updatedFirst, second), CarLauncherState.messages.value)
+
+        CarLauncherState.dismissMirroredMessage("m1")
+        assertEquals(listOf(second), CarLauncherState.messages.value)
+
+        for (i in 1..40) {
+            CarLauncherState.addMirroredMessage(
+                CarMirroredMessage(
+                    id = "bulk-$i",
+                    threadId = "t-$i",
+                    sender = "User $i",
+                    body = "Msg $i",
+                    timestampMs =
+                        i * 1_000L,
+                ),
+            )
+        }
+        assertEquals(CarLauncherState.MAX_MIRRORED_MESSAGES, CarLauncherState.messages.value.size)
+        assertEquals(
+            "bulk-40",
+            CarLauncherState.messages.value
+                .first()
+                .id,
+        )
+
+        CarLauncherState.clearMirroredMessages()
+        assertEquals(emptyList(), CarLauncherState.messages.value)
     }
 }
