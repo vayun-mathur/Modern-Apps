@@ -27,7 +27,9 @@ class FeatureGapE2eTest {
     // Expression.prohibitedSingleLetterVariableNames); d is assignable.
     @Test fun variableAssignment_d5_thenDplus2_equals7() {
         val device = device(); launch(device)
-        assertNotNull("keypad never appeared", waitDesc(device, "Return"))
+        assertNotNull("keypad never appeared", waitText(device, "Advanced"))
+        assertTrue("Advanced mode must open", clickText(device, "Advanced"))
+        assertNotNull("advanced keypad never appeared", waitDesc(device, "Return"))
         assertTrue("Variables key (var dropup) must open", clickDesc(device, "Variables") || clickText(device, "var"))
         assertTrue("assignable letter d must be offered", clickText(device, "d"))
         clickText(device, "="); clickText(device, "5"); clickDesc(device, "Return")

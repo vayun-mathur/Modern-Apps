@@ -100,7 +100,7 @@ class FullE2eTest {
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
         private const val BOTTOM_TAB_LABEL = "Calculator"
-        private const val EQUALS_KEY = "Return"
+        private const val EQUALS_KEY = "Equals"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
         /**

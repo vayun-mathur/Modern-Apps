@@ -121,7 +121,7 @@ class MetadataPreviews {
     @Preview(name = "5-keypad-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview5KeypadExpanded() {
-        ChromePreview(Route.Calculator)
+        ChromePreview(Route.Calculator, scientificExpanded = true)
     }
 }
 
@@ -130,15 +130,25 @@ class MetadataPreviews {
  * host every destination behind the real navigation chrome.
  */
 @Composable
-private fun KeypadContent() {
+private fun KeypadContent(scientificExpanded: Boolean = false) {
     CalculatorScreen(
         state =
-            CalculatorUiState(
-                input = "sin(45) + 2^10",
-                preview = "1024.707",
-                variables = mapOf("a" to "12.5"),
-                angleMode = AngleMode.DEGREES,
-            ),
+            if (scientificExpanded) {
+                CalculatorUiState(
+                    input = "sin(45) + 2^10",
+                    preview = "1024.707",
+                    variables = mapOf("a" to "12.5"),
+                    angleMode = AngleMode.DEGREES,
+                    scientificExpanded = true,
+                )
+            } else {
+                CalculatorUiState(
+                    input = "245*18",
+                    preview = "4410",
+                    angleMode = AngleMode.DEGREES,
+                    scientificExpanded = false,
+                )
+            },
         actions = CalculatorActions.Noop,
     )
 }
@@ -151,11 +161,11 @@ private fun HistoryContent() {
                 input = "12!",
                 preview = "479001600",
                 angleMode = AngleMode.RADIANS,
+                scientificExpanded = true,
                 history =
                     listOf(
                         HistoryEntry("sin(45) + 2^10", "1024.707"),
                         HistoryEntry("nCr(52,5)", "2598960"),
-                        HistoryEntry("|-17.5| * pi", "54.978"),
                         HistoryEntry("log(2,4096)", "12"),
                     ),
             ),
@@ -216,6 +226,7 @@ private fun UnitsContent() {
 private fun ChromePreview(
     route: Route,
     showHistory: Boolean = false,
+    scientificExpanded: Boolean = false,
 ) {
     DynamicTheme(darkTheme = true) {
         // NavDisplay requires a NavigationEventDispatcherOwner, which an Activity
@@ -227,7 +238,7 @@ private fun ChromePreview(
                     parent = null,
                 ),
         ) {
-            ChromePreviewContent(route, showHistory)
+            ChromePreviewContent(route, showHistory, scientificExpanded)
         }
     }
 }
@@ -236,6 +247,7 @@ private fun ChromePreview(
 private fun ChromePreviewContent(
     route: Route,
     showHistory: Boolean = false,
+    scientificExpanded: Boolean = false,
 ) {
     val backStack = rememberNavBackStack(route)
     val current = backStack.last()
@@ -247,7 +259,7 @@ private fun ChromePreviewContent(
         )
     val entries: @Composable () -> Unit = {
         when (current) {
-            Route.Calculator -> if (showHistory) HistoryContent() else KeypadContent()
+            Route.Calculator -> if (showHistory) HistoryContent() else KeypadContent(scientificExpanded)
             Route.Graph -> GraphContent()
             Route.Units -> UnitsContent()
         }

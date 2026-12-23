@@ -100,6 +100,7 @@ class CalculatorScreensComposeTest {
         val appended = mutableListOf<String>()
         var evaluated = 0
         var usedHistory: HistoryEntry? = null
+        val scientificModes = mutableListOf<Boolean>()
 
         override fun append(text: String) {
             appended += text
@@ -112,6 +113,30 @@ class CalculatorScreensComposeTest {
         override fun useHistory(entry: HistoryEntry) {
             usedHistory = entry
         }
+
+        override fun setScientificExpanded(expanded: Boolean) {
+            scientificModes += expanded
+        }
+    }
+
+    @Test fun simpleKeypadRowsShapeAndActions() {
+        val rows = buildSimpleCalculatorRows()
+        assertEquals(5, rows.size)
+        assertTrue(rows.all { row -> row.sumOf { it.weight.toDouble() } == 4.0 })
+        assertEquals(listOf("AC", "%", "⌫", "÷"), rows[0].map { it.label })
+        assertEquals(listOf("7", "8", "9", "×"), rows[1].map { it.label })
+        assertEquals(listOf("4", "5", "6", "−"), rows[2].map { it.label })
+        assertEquals(listOf("1", "2", "3", "+"), rows[3].map { it.label })
+        assertEquals(listOf("0", ".", "="), rows[4].map { it.label })
+        assertEquals(2f, rows[4][2].weight)
+        val labels = rows.flatten().map { it.label }
+        assertTrue(labels.none { it in listOf("ans", "nCr", "sin", "2nd", "var") }, labels.toString())
+
+        val actions = RecordingActions()
+        rows[1][0].onPress(actions) // 7
+        rows[4][2].onPress(actions) // =
+        assertEquals(listOf("7"), actions.appended)
+        assertEquals(1, actions.evaluated)
     }
 
     @Test fun calculatorScreenShowsInputPreviewAndKeys() {
@@ -124,17 +149,85 @@ class CalculatorScreensComposeTest {
         }
         rule.onNodeWithText("2+3").assertIsDisplayed()
         rule.onAllNodesWithText("5")[0].assertIsDisplayed()
+        rule.onNodeWithText("Simple").assertIsDisplayed()
+        rule.onNodeWithText("Advanced").assertIsDisplayed()
         rule.onNodeWithText("7").assertIsDisplayed()
         rule.onNodeWithText("7").performClick()
         assertEquals(listOf("7"), actions.appended)
-        rule.onNodeWithContentDescription("Return").performClick()
+        rule.onNodeWithContentDescription("Equals").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Equals").performClick()
         assertEquals(1, actions.evaluated)
+        // Scientific keys are hidden by default in Simple Mode.
+        assertTrue(rule.onAllNodesWithText("sin").fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText("ans").fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText("nCr").fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText("2nd").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun calculatorScreenTogglesBetweenSimpleAndAdvancedModes() {
+        val actions = RecordingActions()
+        val expandedState = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            CalculatorScreen(
+                state = CalculatorUiState(scientificExpanded = expandedState.value),
+                actions =
+                    object : CalculatorActions {
+                        override fun setScientificExpanded(expanded: Boolean) {
+                            actions.setScientificExpanded(expanded)
+                            expandedState.value = expanded
+                        }
+                    },
+            )
+        }
+        rule.onNodeWithContentDescription("Equals").assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithText("sin").fetchSemanticsNodes().isEmpty())
+
+        rule.onNodeWithText("Advanced").performClick()
+        assertEquals(listOf(true), actions.scientificModes)
+        rule.onNodeWithText("sin").assertIsDisplayed()
+        rule.onNodeWithText("ans").assertIsDisplayed()
+        rule.onNodeWithText("nCr").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Return").assertIsDisplayed()
+
+        rule.onNodeWithText("Simple").performClick()
+        assertEquals(listOf(true, false), actions.scientificModes)
+        rule.onNodeWithContentDescription("Equals").assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithText("sin").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun calculatorPageSimpleArithmeticAndAdvancedScientificWorkEndToEnd() {
+        val app =
+            androidx.test.core.app.ApplicationProvider
+                .getApplicationContext<android.app.Application>()
+        val vm = com.vayunmathur.calculator.platform.CalculatorViewModel(app)
+        vm.setScientificExpanded(false)
+        rule.setContent { CalculatorPage(vm) }
+        try {
+            // Simple Mode: 1 + 2 = 3
+            rule.onNodeWithText("1").performClick()
+            rule.onNodeWithText("+").performClick()
+            rule.onNodeWithText("2").performClick()
+            rule.onNodeWithContentDescription("Equals").performClick()
+            assertEquals("3", vm.calculatorUiState.input)
+            assertEquals("3", vm.calculatorUiState.history.first().result)
+
+            // Switch to Advanced Mode and evaluate sin(0) = 0
+            rule.onNodeWithText("Advanced").performClick()
+            rule.onNodeWithText("AC").performClick()
+            rule.onNodeWithText("sin").performClick()
+            rule.onNodeWithText("0").performClick()
+            rule.onNodeWithText(")").performClick()
+            rule.onNodeWithContentDescription("Return").performClick()
+            assertEquals("0", vm.calculatorUiState.input)
+        } finally {
+            vm.setScientificExpanded(false)
+        }
     }
 
     @Test fun calculatorScreenSecondKeyKeepsDigitsAsDigits() {
         val actions = RecordingActions()
         rule.setContent {
-            CalculatorScreen(state = CalculatorUiState(), actions = actions)
+            CalculatorScreen(state = CalculatorUiState(scientificExpanded = true), actions = actions)
         }
         rule.onNodeWithText("2nd").performClick()
         // Function keys shift, digit keys do not relabel to letters.
@@ -146,7 +239,7 @@ class CalculatorScreensComposeTest {
     @Test fun enterKeyUsesFilledReturnIcon() {
         val actions = RecordingActions()
         rule.setContent {
-            CalculatorScreen(state = CalculatorUiState(), actions = actions)
+            CalculatorScreen(state = CalculatorUiState(scientificExpanded = true), actions = actions)
         }
         // The filled IconReturn wrapper (AutoMirrored.Filled.KeyboardReturn
         // in icons.tsv) carries the "Return" content description.
@@ -158,7 +251,7 @@ class CalculatorScreensComposeTest {
     @Test fun calculatorScreenSecondKeySwapsLabels() {
         val actions = RecordingActions()
         rule.setContent {
-            CalculatorScreen(state = CalculatorUiState(), actions = actions)
+            CalculatorScreen(state = CalculatorUiState(scientificExpanded = true), actions = actions)
         }
         rule.onNodeWithText("2nd").performClick()
         rule.onNodeWithText("sin⁻¹").assertIsDisplayed()
@@ -194,7 +287,7 @@ class CalculatorScreensComposeTest {
             }
         rule.setContent {
             CalculatorScreen(
-                state = CalculatorUiState(variables = mapOf("d" to "5")),
+                state = CalculatorUiState(variables = mapOf("d" to "5"), scientificExpanded = true),
                 actions = actions,
             )
         }

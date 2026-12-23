@@ -35,7 +35,7 @@ class DeepAuditAccessibilityAndTabletTest {
     fun calculatorKeypadAndDisplayExposeTalkBackSemanticsAndLiveRegion() {
         rule.setContent {
             CalculatorScreen(
-                state = CalculatorUiState(input = "6*7", preview = "42"),
+                state = CalculatorUiState(input = "6*7", preview = "42", scientificExpanded = true),
                 actions = CalculatorActions.Noop,
             )
         }
@@ -47,7 +47,7 @@ class DeepAuditAccessibilityAndTabletTest {
         rule.onNodeWithContentDescription("Power").assertIsDisplayed()
         rule.onNodeWithContentDescription("Backspace").assertIsDisplayed()
         rule.onNodeWithContentDescription("All clear").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Assign equals").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Equals, assign variable").assertIsDisplayed()
         rule.onNodeWithContentDescription("Sine").assertIsDisplayed()
         rule.onNodeWithContentDescription("Logarithm base 10").assertIsDisplayed()
         rule.onNodeWithContentDescription("Variables").assertIsDisplayed()
@@ -63,6 +63,27 @@ class DeepAuditAccessibilityAndTabletTest {
         rule.onNodeWithContentDescription("Inverse sine").assertIsDisplayed()
         rule.onNodeWithContentDescription("Cube root").assertIsDisplayed()
         rule.onNodeWithContentDescription("Square").assertIsDisplayed()
+    }
+
+    @Test
+    fun simpleModeKeypadExposesAccessibleModeToggleAndEqualsLabel() {
+        rule.setContent {
+            CalculatorScreen(
+                state = CalculatorUiState(input = "6*7", preview = "42"),
+                actions = CalculatorActions.Noop,
+            )
+        }
+        rule.onNodeWithText("Simple").assertIsDisplayed()
+        rule.onNodeWithText("Advanced").assertIsDisplayed()
+        rule.onNodeWithContentDescription("All clear").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Modulo").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Backspace").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Divide").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Multiply").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Minus").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Plus").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Decimal point").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Equals").assertIsDisplayed()
     }
 
     @Test
@@ -137,7 +158,27 @@ class ExpandedTabletLayoutTest {
         }
         rule.onNodeWithText("12×8").assertIsDisplayed()
         rule.onNodeWithText("96").assertIsDisplayed()
+        rule.onNodeWithText("Simple").assertIsDisplayed()
+        rule.onNodeWithText("Advanced").assertIsDisplayed()
         rule.onNodeWithText("7").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Equals").assertIsDisplayed()
+    }
+
+    @Test
+    fun calculatorScreenRendersAdvancedSideBySideOnExpandedTablet() {
+        rule.setContent {
+            CalculatorScreen(
+                state =
+                    CalculatorUiState(
+                        input = "12*8",
+                        preview = "96",
+                        history = listOf(HistoryEntry("2+2", "4")),
+                        scientificExpanded = true,
+                    ),
+                actions = CalculatorActions.Noop,
+            )
+        }
+        rule.onNodeWithText("sin").assertIsDisplayed()
         rule.onNodeWithContentDescription("Return").assertIsDisplayed()
     }
 

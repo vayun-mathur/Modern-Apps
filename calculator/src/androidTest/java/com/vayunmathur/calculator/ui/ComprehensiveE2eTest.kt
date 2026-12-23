@@ -27,9 +27,9 @@ class ComprehensiveE2eTest {
 
     @Test fun calc_7plus8_historyReuse_graph_units_currency() {
         val device = device(); launch(device)
-        assertNotNull(waitDesc(device, "Return"))
-        // 7+8=15 exact (keys are text labels; Enter is desc "Return")
-        clickText(device, "7"); clickText(device, "+"); clickText(device, "8"); clickDesc(device, "Return")
+        assertNotNull(waitDesc(device, "Equals"))
+        // 7+8=15 exact (keys are text labels; Simple Mode equals is desc "Equals")
+        clickText(device, "7"); clickText(device, "+"); clickText(device, "8"); clickDesc(device, "Equals")
         assertNotNull("7+8 must show exact 15", waitText(device, "15"))
         // History tap reuse: tapping the history/result line reuses 15
         val hist = waitTextContains(device, "7") ; assertNotNull(hist)
@@ -49,7 +49,7 @@ class ComprehensiveE2eTest {
     }
     @Test fun historyTap_reusesResult() {
         val device = device(); launch(device)
-        clickText(device, "7"); clickText(device, "+"); clickText(device, "8"); clickDesc(device, "Return")
+        clickText(device, "7"); clickText(device, "+"); clickText(device, "8"); clickDesc(device, "Equals")
         assertNotNull(waitText(device, "15"))
         val row = waitText(device, "15"); row?.click(); Thread.sleep(600)
         assertNotNull("history tap reuses 15", waitText(device, "15", SHORT_TIMEOUT_MS))

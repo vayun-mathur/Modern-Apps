@@ -70,6 +70,7 @@ class TranslatePreviews {
                         angleMode = AngleMode.DEGREES,
                         unitOptions = lengthUnits.take(5),
                         selectedUnit = lengthUnits[2],
+                        scientificExpanded = true,
                     ),
                 actions = CalculatorActions.Noop,
                 initialSecond = true,

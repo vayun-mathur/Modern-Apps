@@ -123,10 +123,66 @@ class DeepAuditRegressionTest {
     @Test
     fun calculatorPrefsKeyNamesAndFallbackDefaultsAreStable() {
         assertEquals("calculator_units_category", CalculatorPrefs.KEY_UNITS_CATEGORY)
+        assertEquals("calculator_scientific_expanded", CalculatorPrefs.KEY_SCIENTIFIC_EXPANDED)
         assertEquals("calculator_units_from_Mass", CalculatorPrefs.unitsFromKey("Mass"))
         assertEquals("calculator_units_to_Mass", CalculatorPrefs.unitsToKey("Mass"))
         val prefs = CalculatorPrefs(app)
         // Missing category returns null rather than throwing.
         assertEquals(null, prefs.getRememberedUnits("NonExistentCategory"))
+        assertFalse(prefs.getScientificExpanded())
+    }
+
+    @Test
+    fun keypadModeDefaultsToSimpleAndPersistsAcrossRecreationAndRelaunch() {
+        val prefs = CalculatorPrefs(app)
+        val offlineConverter = { handle: SavedStateHandle? ->
+            com.vayunmathur.calculator.platform.UnitConverterTab(app, handle) {
+                throw java.io.IOException("offline (test)")
+            }
+        }
+        try {
+            kotlinx.coroutines.runBlocking { prefs.setScientificExpanded(false) }
+
+            // Fresh launch defaults to Simple Mode.
+            val handle = SavedStateHandle()
+            val vm1 = CalculatorViewModel(app, savedStateHandle = handle, converter = offlineConverter(handle))
+            assertFalse(vm1.scientificExpanded)
+            assertFalse(vm1.calculatorUiState.scientificExpanded)
+
+            // Toggle to Advanced Mode and verify SavedStateHandle survival.
+            vm1.setScientificExpanded(true)
+            assertTrue(vm1.scientificExpanded)
+            assertTrue(vm1.calculatorUiState.scientificExpanded)
+            val vmRecreated = CalculatorViewModel(app, savedStateHandle = handle, converter = offlineConverter(handle))
+            assertTrue(vmRecreated.scientificExpanded)
+
+            // Wait for DataStore write to settle, then verify fresh relaunch (no SavedStateHandle) restores Advanced Mode.
+            val deadline = System.currentTimeMillis() + 5_000
+            while (System.currentTimeMillis() < deadline && !prefs.getScientificExpanded()) {
+                org.robolectric.Shadows
+                    .shadowOf(android.os.Looper.getMainLooper())
+                    .idle()
+                Thread.sleep(20)
+            }
+            assertTrue(prefs.getScientificExpanded())
+            val vmRelaunched = CalculatorViewModel(app, savedStateHandle = null, converter = offlineConverter(null))
+            assertTrue(vmRelaunched.scientificExpanded)
+
+            // Toggle back to Simple Mode and verify relaunch restores Simple Mode.
+            vmRelaunched.setScientificExpanded(false)
+            val collapseDeadline = System.currentTimeMillis() + 5_000
+            while (System.currentTimeMillis() < collapseDeadline && prefs.getScientificExpanded()) {
+                org.robolectric.Shadows
+                    .shadowOf(android.os.Looper.getMainLooper())
+                    .idle()
+                Thread.sleep(20)
+            }
+            assertFalse(prefs.getScientificExpanded())
+            val vmRelaunchedSimple =
+                CalculatorViewModel(app, savedStateHandle = null, converter = offlineConverter(null))
+            assertFalse(vmRelaunchedSimple.scientificExpanded)
+        } finally {
+            kotlinx.coroutines.runBlocking { prefs.setScientificExpanded(false) }
+        }
     }
 }

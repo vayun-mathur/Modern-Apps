@@ -20,6 +20,22 @@ class CalculatorPrefs(
 ) {
     private val dataStore = DataStoreUtils.getInstance(context)
 
+    /** Cached snapshot of whether the full scientific/advanced keypad is expanded (default false = Simple Mode). */
+    fun getScientificExpanded(): Boolean = dataStore.getBoolean(KEY_SCIENTIFIC_EXPANDED, false)
+
+    /** Suspend read of whether the full scientific/advanced keypad is expanded; defaults to false (Simple Mode). */
+    suspend fun getScientificExpandedAwait(): Boolean =
+        safeRead("read keypad mode") {
+            dataStore.getBooleanAwait(KEY_SCIENTIFIC_EXPANDED, false)
+        } ?: false
+
+    /** Persist whether the full scientific/advanced keypad is expanded; logs and recovers on I/O failure. */
+    suspend fun setScientificExpanded(expanded: Boolean) {
+        safeWrite("persist keypad mode") {
+            dataStore.setBoolean(KEY_SCIENTIFIC_EXPANDED, expanded)
+        }
+    }
+
     /** Cached snapshot of the last unit-converter pair for [categoryName], or null when unset. */
     fun getRememberedUnits(categoryName: String): Pair<String, String>? {
         val from = dataStore.getString(unitsFromKey(categoryName)) ?: return null
@@ -117,6 +133,7 @@ class CalculatorPrefs(
 
         const val KEY_UNITS_CATEGORY = "calculator_units_category"
         const val KEY_CURRENCY_RATES_CACHE = "calculator_currency_rates_cache"
+        const val KEY_SCIENTIFIC_EXPANDED = "calculator_scientific_expanded"
 
         fun unitsFromKey(categoryName: String) = "calculator_units_from_$categoryName"
 

@@ -99,14 +99,22 @@ class LandscapeScreenTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun calculatorScreenUsesLandscapeLayoutOnShortWindow() {
+        val expandedState = androidx.compose.runtime.mutableStateOf(false)
         rule.setContent {
             CalculatorScreen(
-                state = CalculatorUiState(input = "2+2", preview = "4"),
-                actions = CalculatorActions.Noop,
+                state = CalculatorUiState(input = "2+2", preview = "4", scientificExpanded = expandedState.value),
+                actions =
+                    object : CalculatorActions {
+                        override fun setScientificExpanded(expanded: Boolean) {
+                            expandedState.value = expanded
+                        }
+                    },
             )
         }
         rule.onNodeWithText("2+2").assertIsDisplayed()
         rule.onNodeWithText("7").assertIsDisplayed()
+        rule.onNodeWithText("=").assertIsDisplayed()
+        rule.onNodeWithText("Advanced").performClick()
         rule.onNodeWithText("sin").assertIsDisplayed()
     }
 }

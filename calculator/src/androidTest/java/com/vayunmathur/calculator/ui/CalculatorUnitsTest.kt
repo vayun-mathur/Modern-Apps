@@ -96,7 +96,7 @@ class CalculatorUnitsTest {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val EQUALS_KEY = "Return"
+        private const val EQUALS_KEY = "Equals"
         private const val UNITS_TAB = "Units"
 
         // Candidate categories observed on device; the converter opens on

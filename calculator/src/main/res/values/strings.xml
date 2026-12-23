@@ -200,6 +200,13 @@
     <!-- Keypad: accessibility label for the + key (addition). -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="key_desc_plus">Plus</string>
+    <!-- Simple keypad: accessibility label for the = key, which evaluates the current expression. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="key_desc_equals">Equals</string>
+    <!-- Calculator keypad mode toggle: label for the compact basic arithmetic keypad. -->
+    <string name="mode_simple">Simple</string>
+    <!-- Calculator keypad mode toggle: label for the full scientific keypad with functions and variables. -->
+    <string name="mode_advanced">Advanced</string>
     <!-- Keypad: state announced for the 2nd toggle when the secondary-function layer is on. "Active" here means the 2nd layer is on, not an active calculation. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription on the 2nd toggle key (not rendered as visible text and not captured by PreviewStringCapture) -->
     <string name="key_state_active">Active</string>

@@ -8,9 +8,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.calculator.data.CalculatorPrefs
 import com.vayunmathur.calculator.domain.AngleMode
 import com.vayunmathur.calculator.domain.FeatureKind
 import com.vayunmathur.calculator.domain.GraphPoint
+import kotlinx.coroutines.launch
 
 /** One plotted curve on the graph screen — Cartesian `y = f(x)` or polar `r = f(θ)`. */
 data class GraphFunction(
@@ -70,15 +72,28 @@ class CalculatorViewModel(
      */
     constructor(application: Application) : this(application, savedStateHandle = null)
 
+    private val prefs = CalculatorPrefs(application)
+    private var keypadModeChangedByUser = false
+
     // ---- Shared ----
     var angleMode by mutableStateOf(restoreAngleMode(savedStateHandle))
         private set
+
+    private var scientificExpandedState by mutableStateOf(restoreScientificExpanded(savedStateHandle, prefs))
+
+    /** Whether the full scientific/advanced keypad is expanded; defaults to Simple Mode (`false`). */
+    val scientificExpanded: Boolean
+        get() = scientificExpandedState
 
     /**
      * Snapshot of everything the keypad screen draws.
      */
     val calculatorUiState: CalculatorUiState
-        get() = calculator.uiState.copy(angleMode = angleMode)
+        get() =
+            calculator.uiState.copy(
+                angleMode = angleMode,
+                scientificExpanded = scientificExpandedState,
+            )
 
     /** Snapshot of everything the graph screen draws. */
     val graphUiState: GraphUiState
@@ -91,6 +106,23 @@ class CalculatorViewModel(
         calculator.angleMode = angleMode
         graph.angleMode = angleMode
         converter.start(viewModelScope)
+        if (savedStateHandle?.contains(STATE_SCIENTIFIC_EXPANDED) != true) {
+            viewModelScope.launch {
+                val persisted = prefs.getScientificExpandedAwait()
+                if (!keypadModeChangedByUser) {
+                    scientificExpandedState = persisted
+                    savedStateHandle?.set(STATE_SCIENTIFIC_EXPANDED, persisted)
+                }
+            }
+        }
+    }
+
+    /** Switch between Simple Mode (`false`) and Advanced/Scientific Mode (`true`) and persist the choice. */
+    override fun setScientificExpanded(expanded: Boolean) {
+        keypadModeChangedByUser = true
+        scientificExpandedState = expanded
+        savedStateHandle?.set(STATE_SCIENTIFIC_EXPANDED, expanded)
+        viewModelScope.launch { prefs.setScientificExpanded(expanded) }
     }
 
     /**
@@ -106,14 +138,20 @@ class CalculatorViewModel(
         calculator.refresh()
     }
 
-    /** Saved-state key and helper for restoring [angleMode]. */
+    /** Saved-state keys and helpers for restoring [angleMode] and [scientificExpanded]. */
     companion object {
         private const val STATE_ANGLE_MODE = "calc_angle_mode"
+        private const val STATE_SCIENTIFIC_EXPANDED = "calc_scientific_expanded"
 
         private fun restoreAngleMode(handle: SavedStateHandle?): AngleMode =
             handle
                 ?.get<String>(STATE_ANGLE_MODE)
                 ?.let { name -> AngleMode.entries.firstOrNull { it.name == name } }
                 ?: AngleMode.RADIANS
+
+        private fun restoreScientificExpanded(
+            handle: SavedStateHandle?,
+            prefs: CalculatorPrefs,
+        ): Boolean = handle?.get<Boolean>(STATE_SCIENTIFIC_EXPANDED) ?: prefs.getScientificExpanded()
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,6 +37,10 @@ import com.vayunmathur.library.ui.isExpandedWidth
 /** Maximum keypad width on expanded windows so keys stay ergonomic on large tablets/desktops. */
 private val ExpandedKeypadMaxWidth = 560.dp
 
+/** Portrait Simple Mode vertical split between the display and the 5-row stretched keypad. */
+private const val SIMPLE_DISPLAY_WEIGHT = 0.39f
+private const val SIMPLE_KEYPAD_WEIGHT = 0.61f
+
 /**
  * The keypad screen, with no dependency on the ViewModel so it can be rendered from a
  * `@Preview` — see `src/screenshotTest`, which is where the store listing images come from.
@@ -55,7 +60,8 @@ fun CalculatorScreen(
     var second by rememberSaveable { mutableStateOf(initialSecond) }
     var showUnitPicker by rememberSaveable { mutableStateOf(initialShowUnitPicker) }
 
-    val rows: List<List<Key>> = remember(state.angleMode) { buildCalculatorRows(state.angleMode) }
+    val advancedRows: List<List<Key>> = remember(state.angleMode) { buildCalculatorRows(state.angleMode) }
+    val simpleRows: List<List<Key>> = remember { buildSimpleCalculatorRows() }
     val insertUnitLabel = stringResource(R.string.insert_unit)
 
     AppScaffold(
@@ -91,15 +97,34 @@ fun CalculatorScreen(
         when {
             compactHeight -> {
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    LandscapeDisplay(state, Modifier.fillMaxWidth())
-                    LandscapeKeypad(
-                        rows,
-                        actions,
-                        second,
-                        { second = !second },
-                        Modifier.fillMaxWidth().weight(1f),
-                        state.variables,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CalculatorModeToggle(
+                            scientificExpanded = state.scientificExpanded,
+                            onScientificExpandedChange = actions::setScientificExpanded,
+                            compact = true,
+                        )
+                        LandscapeDisplay(state, Modifier.weight(1f))
+                    }
+                    if (state.scientificExpanded) {
+                        LandscapeKeypad(
+                            advancedRows,
+                            actions,
+                            second,
+                            { second = !second },
+                            Modifier.fillMaxWidth().weight(1f),
+                            state.variables,
+                        )
+                    } else {
+                        SimpleKeypadColumn(
+                            rows = simpleRows,
+                            actions = actions,
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            compact = true,
+                        )
+                    }
                 }
             }
             expandedWidth -> {
@@ -108,23 +133,65 @@ fun CalculatorScreen(
                     Row(Modifier.fillMaxSize()) {
                         DisplayColumn(state, actions, Modifier.weight(1f).fillMaxHeight())
                         VerticalDivider()
-                        KeypadColumn(
-                            rows = rows,
-                            actions = actions,
-                            second = second,
-                            onToggleSecond = { second = !second },
-                            modifier = Modifier.width(keypadWidth).fillMaxHeight(),
-                            variables = state.variables,
-                            scrollable = true,
-                        )
+                        Column(Modifier.width(keypadWidth).fillMaxHeight()) {
+                            CalculatorModeToggle(
+                                scientificExpanded = state.scientificExpanded,
+                                onScientificExpandedChange = actions::setScientificExpanded,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                            if (state.scientificExpanded) {
+                                KeypadColumn(
+                                    rows = advancedRows,
+                                    actions = actions,
+                                    second = second,
+                                    onToggleSecond = { second = !second },
+                                    modifier = Modifier.fillMaxWidth().weight(1f),
+                                    variables = state.variables,
+                                    scrollable = true,
+                                )
+                            } else {
+                                SimpleKeypadColumn(
+                                    rows = simpleRows,
+                                    actions = actions,
+                                    modifier = Modifier.fillMaxWidth().weight(1f),
+                                )
+                            }
+                        }
                     }
                 }
             }
             else -> {
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    DisplayColumn(state, actions, Modifier.fillMaxWidth().weight(1f))
+                    DisplayColumn(
+                        state = state,
+                        actions = actions,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(if (state.scientificExpanded) 1f else SIMPLE_DISPLAY_WEIGHT),
+                    )
                     HorizontalDivider()
-                    KeypadColumn(rows, actions, second, { second = !second }, Modifier.fillMaxWidth(), state.variables)
+                    CalculatorModeToggle(
+                        scientificExpanded = state.scientificExpanded,
+                        onScientificExpandedChange = actions::setScientificExpanded,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                    if (state.scientificExpanded) {
+                        KeypadColumn(
+                            advancedRows,
+                            actions,
+                            second,
+                            { second = !second },
+                            Modifier.fillMaxWidth(),
+                            state.variables,
+                        )
+                    } else {
+                        SimpleKeypadColumn(
+                            rows = simpleRows,
+                            actions = actions,
+                            modifier = Modifier.fillMaxWidth().weight(SIMPLE_KEYPAD_WEIGHT),
+                        )
+                    }
                 }
             }
         }

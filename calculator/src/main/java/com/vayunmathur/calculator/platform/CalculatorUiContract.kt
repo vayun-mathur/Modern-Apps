@@ -132,6 +132,8 @@ data class CalculatorUiState(
     val selectedUnit: UnitDef? = null,
     /** Every category the unit picker can insert from. */
     val unitCategories: List<UnitCategory> = emptyList(),
+    /** Whether the full scientific/advanced keypad is expanded; defaults to false (Simple Mode). */
+    val scientificExpanded: Boolean = false,
 )
 
 /** Everything the graph screen draws. */
@@ -165,6 +167,9 @@ interface CalculatorActions {
     fun evaluate() {}
 
     fun toggleAngleMode() {}
+
+    /** Switch between Simple Mode (`false`) and Advanced/Scientific Mode (`true`). */
+    fun setScientificExpanded(expanded: Boolean) {}
 
     /**
      * Insert just the variable [name] at the end of the input (the variable
