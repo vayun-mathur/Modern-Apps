@@ -51,7 +51,6 @@ interface PuzzleActions {
 
     /** Loads a fresh random puzzle from the [difficulty] band. */
     fun loadRandom(difficulty: PuzzleDifficulty) {}
-    fun retry() {}
     fun showSolution() {}
 
     /** Shared constants and helpers for PuzzleActions. */

@@ -53,7 +53,7 @@ enum class PuzzleStatus {
     Solving,
     /** The full solution has been played. */
     Solved,
-    /** The player played a legal but incorrect move. */
+    /** The player played a legal but incorrect move; the board stays at the pre-move position for direct retry. */
     Failed,
     /** The solution is being replayed for the player to watch. */
     ShowingSolution
@@ -192,8 +192,9 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
 
     private suspend fun writeInProgress() {
         val state = _uiState.value
+        val inProgress = state.status == PuzzleStatus.Solving || state.status == PuzzleStatus.Failed
         when {
-            state.puzzle == null || state.status != PuzzleStatus.Solving ||
+            state.puzzle == null || !inProgress ||
                 state.board.promotionPosition != null ->
                 store.removeKeys(listOf(IN_PROGRESS_KEY))
             else -> store.setString(IN_PROGRESS_KEY, PuzzleProgressCodec.encode(state))
@@ -232,9 +233,8 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
     // The board before the pawn stepped onto the last rank, while its promotion is pending.
     private var promotionUndo: Board? = null
 
-    // Monotonic token incremented on every puzzle load, retry, or replay so stale delayed
-    // coroutines (setup move, opponent reply, solution replay) cannot mutate a newer attempt
-    // even when retrying the exact same Puzzle instance.
+    // Monotonic token incremented on every puzzle load or replay so stale delayed coroutines
+    // (setup move, opponent reply, solution replay) cannot mutate a newer attempt.
     private var puzzleToken = 0
 
     // True while the opponent's delayed reply is pending after a correct player move, so taps
@@ -257,10 +257,8 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
         }
     }
 
-    /** Restarts the current puzzle from the beginning. */
-    override fun retry() {
-        val puzzle = _uiState.value.puzzle ?: return
-        val difficulty = _uiState.value.difficulty
+    /** Loads a specific [puzzle] directly. Exposed for deterministic tests. */
+    internal fun loadPuzzle(puzzle: Puzzle, difficulty: PuzzleDifficulty = PuzzleDifficulty.EASY) {
         viewModelScope.launch { startPuzzle(puzzle, difficulty) }
     }
 
@@ -287,7 +285,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
         )
 
         delay(setupDelayMs)
-        if (puzzleToken != myToken) return // a newer puzzle, retry, or replay superseded this one
+        if (puzzleToken != myToken) return // a newer puzzle or replay superseded this one
         val afterSetup = puzzle.board.movePiece(setup.from, setup.to, setup.promotion)
         _uiState.update {
             it.copy(
@@ -301,7 +299,8 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
     override fun onSquareClick(position: Position) {
         val state = _uiState.value
         state.puzzle ?: return
-        if (state.status != PuzzleStatus.Solving || waitingForReply || state.board.promotionPosition != null) return
+        val canMove = state.status == PuzzleStatus.Solving || state.status == PuzzleStatus.Failed
+        if (!canMove || waitingForReply || state.board.promotionPosition != null) return
 
         val board = state.board
         val pieceAt = board.pieces[position.row][position.col]
@@ -381,13 +380,29 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
         val promoPos = state.board.promotionPosition ?: return
         val expected = puzzle.solution.getOrNull(state.solutionIndex) ?: return
 
+        val undo = promotionUndo
         promotionUndo = null
-        val newBoard = state.board.promotePawn(promoPos, pieceType)
         if (pieceType != expected.promotion) {
-            _uiState.update { it.copy(board = newBoard, status = PuzzleStatus.Failed) }
+            val restored = undo ?: replayToIndex(puzzle, state.solutionIndex)
+            _uiState.update {
+                it.copy(
+                    board = restored,
+                    selectedPiece = null,
+                    status = PuzzleStatus.Failed,
+                )
+            }
             return
         }
+        val newBoard = state.board.promotePawn(promoPos, pieceType)
         advanceAfterPlayerMove(newBoard)
+    }
+
+    private fun replayToIndex(puzzle: Puzzle, index: Int): Board {
+        var board = puzzle.board
+        for (move in puzzle.solution.subList(0, index.coerceAtMost(puzzle.solution.size))) {
+            board = board.movePiece(move.from, move.to, move.promotion)
+        }
+        return board
     }
 
     /**

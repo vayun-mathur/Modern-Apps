@@ -34,10 +34,9 @@ class PuzzleAndLearnScreensTest {
 
     private class RecordingPuzzleActions : PuzzleActions {
         val clicks = mutableListOf<Position>()
-        var loads = 0; var retries = 0; var solutions = 0
+        var loads = 0; var solutions = 0
         override fun onSquareClick(position: Position) { clicks += position }
         override fun loadRandom(difficulty: PuzzleDifficulty) { loads++ }
-        override fun retry() { retries++ }
         override fun showSolution() { solutions++ }
     }
 
@@ -52,12 +51,16 @@ class PuzzleAndLearnScreensTest {
         assertEquals(1, actions.loads)
     }
 
-    @Test fun `puzzle failed state offers retry and solution`() {
+    @Test fun `puzzle failed state offers solution without retry`() {
         val actions = RecordingPuzzleActions()
         rule.setContent {
             PuzzleBoardScreen(state = PuzzleUiState(status = PuzzleStatus.Failed, rating = 1500, playerColor = PieceColor.BLACK), actions = actions)
         }
         rule.onNodeWithText(str(R.string.puzzle_black_to_move)).assertExists()
+        rule.onNodeWithText(str(R.string.puzzle_failed)).assertExists()
+        rule.onNodeWithText(str(R.string.retry)).assertDoesNotExist()
+        rule.onNode(androidx.compose.ui.test.hasContentDescription("e7,", substring = true)).performClick()
+        assertEquals(listOf(Position(1, 4)), actions.clicks)
         clickByText(str(R.string.puzzle_show_solution))
         assertEquals(1, actions.solutions)
     }

@@ -151,11 +151,12 @@ class ViewModelCoverageTest {
         kotlin.test.assertNotNull(wrong)
         vm.onSquareClick(wrong.start); vm.onSquareClick(wrong.end)
         await("failed") { vm.uiState.value.status == PuzzleStatus.Failed }
-        vm.onSquareClick(expected.from) // input is closed while Failed
-        assertNull(vm.uiState.value.selectedPiece)
+        vm.onSquareClick(expected.from) // board stays interactive while Failed so the player can retry directly
+        assertEquals(expected.from, vm.uiState.value.selectedPiece)
         vm.showSolution()
         await("replayed") { vm.uiState.value.status == PuzzleStatus.Solved }
-        assertEquals(st.puzzle!!.solution.size, vm.uiState.value.solutionIndex)
+        assertNull(vm.uiState.value.selectedPiece)
+        assertEquals(st.puzzle.solution.size, vm.uiState.value.solutionIndex)
     }
 
     // -- LearnViewModel -------------------------------------------------------

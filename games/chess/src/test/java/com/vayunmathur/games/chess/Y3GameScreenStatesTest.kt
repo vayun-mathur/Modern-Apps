@@ -87,7 +87,7 @@ class Y3GameScreenStatesTest {
         rule.onNodeWithText("Check!").assertExists()
     }
 
-    @Test fun puzzleBoardFailedStateShowsRetryActions() {
+    @Test fun puzzleBoardFailedStateShowsSolutionWithoutRetry() {
         val actions = object : com.vayunmathur.games.chess.util.PuzzleActions {}
         rule.setContent {
             PuzzleBoardScreen(
@@ -96,6 +96,8 @@ class Y3GameScreenStatesTest {
             )
         }
         rule.onNodeWithText(ctx.getString(R.string.puzzle_rating, 1500), substring = true).assertExists()
+        rule.onNodeWithText(ctx.getString(R.string.puzzle_show_solution)).assertExists()
+        rule.onNodeWithText(ctx.getString(R.string.retry)).assertDoesNotExist()
     }
 
     @Test fun puzzleBoardSolvedAndLoadingStates() {

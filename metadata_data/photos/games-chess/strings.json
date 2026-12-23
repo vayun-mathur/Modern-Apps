@@ -118,11 +118,13 @@
   "learn_level_completed_description": [
     {"shot": "translate/14.png", "preview": "904-learn-stage-intro", "box": [225, 1406, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/15.png", "preview": "905-learn-level-completed", "box": [225, 1406, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/16.png", "preview": "906-learn-stage-complete", "box": [225, 1406, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/16.png", "preview": "906-learn-stage-complete", "box": [225, 1406, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "923-learn-level-failed", "box": [225, 1406, 126, 126], "img_size": [1079, 2339]}
   ],
   "learn_level_description": [
     {"shot": "translate/14.png", "preview": "904-learn-stage-intro", "box": [477, 1406, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "905-learn-level-completed", "box": [477, 1406, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/15.png", "preview": "905-learn-level-completed", "box": [477, 1406, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "923-learn-level-failed", "box": [351, 1406, 126, 126], "img_size": [1079, 2339]}
   ],
   "learn_next_stage": [
     {"shot": "translate/16.png", "preview": "906-learn-stage-complete", "box": [400, 1325, 280, 53], "img_size": [1079, 2339]}
@@ -350,7 +352,8 @@
     {"shot": "translate/11.png", "preview": "901-puzzle-failed", "box": [417, 305, 245, 53], "img_size": [1079, 2339]}
   ],
   "puzzle_failed": [
-    {"shot": "translate/11.png", "preview": "901-puzzle-failed", "box": [299, 1856, 481, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/11.png", "preview": "901-puzzle-failed", "box": [299, 1856, 481, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "923-learn-level-failed", "box": [325, 1564, 430, 63], "img_size": [1079, 2339]}
   ],
   "puzzle_loading": [
     {"shot": "translate/13.png", "preview": "903-puzzle-loading", "box": [354, 1856, 372, 63], "img_size": [1079, 2339]}
@@ -368,7 +371,7 @@
     {"shot": "translate/13.png", "preview": "903-puzzle-loading", "box": [418, 221, 243, 63], "img_size": [1079, 2339]}
   ],
   "puzzle_show_solution": [
-    {"shot": "translate/11.png", "preview": "901-puzzle-failed", "box": [540, 2040, 235, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/11.png", "preview": "901-puzzle-failed", "box": [422, 2040, 235, 53], "img_size": [1079, 2339]}
   ],
   "puzzle_solved": [
     {"shot": "translate/12.png", "preview": "902-puzzle-solved", "box": [457, 1856, 165, 63], "img_size": [1079, 2339]}
@@ -382,7 +385,7 @@
     {"shot": "phone/2.png", "preview": "2-puzzles", "box": [190, 1688, 699, 63], "img_size": [1079, 2339]}
   ],
   "retry": [
-    {"shot": "translate/11.png", "preview": "901-puzzle-failed", "box": [305, 2040, 88, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/33.png", "preview": "923-learn-level-failed", "box": [496, 1685, 88, 53], "img_size": [1079, 2339]}
   ],
   "square_empty": [
     {"shot": "phone/1.png", "preview": "1-game", "box": [134, 699, 135, 135], "img_size": [1079, 2339]},
@@ -412,7 +415,8 @@
     {"shot": "translate/28.png", "preview": "918-online-result-loss", "box": [167, 389, 125, 125], "img_size": [1079, 2339]},
     {"shot": "translate/29.png", "preview": "919-online-result-draw", "box": [167, 389, 125, 125], "img_size": [1079, 2339]},
     {"shot": "translate/30.png", "preview": "920-online-result-resigned", "box": [167, 389, 125, 125], "img_size": [1079, 2339]},
-    {"shot": "translate/31.png", "preview": "921-online-result-opponent-resigned", "box": [167, 389, 125, 125], "img_size": [1079, 2339]}
+    {"shot": "translate/31.png", "preview": "921-online-result-opponent-resigned", "box": [167, 389, 125, 125], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "923-learn-level-failed", "box": [42, 379, 125, 125], "img_size": [1079, 2339]}
   ],
   "square_with_piece": [
     {"shot": "phone/1.png", "preview": "1-game", "box": [0, 699, 134, 134], "img_size": [1079, 2339]},
@@ -442,7 +446,8 @@
     {"shot": "translate/28.png", "preview": "918-online-result-loss", "box": [42, 389, 125, 125], "img_size": [1079, 2339]},
     {"shot": "translate/29.png", "preview": "919-online-result-draw", "box": [42, 389, 125, 125], "img_size": [1079, 2339]},
     {"shot": "translate/30.png", "preview": "920-online-result-resigned", "box": [42, 389, 125, 125], "img_size": [1079, 2339]},
-    {"shot": "translate/31.png", "preview": "921-online-result-opponent-resigned", "box": [42, 389, 125, 125], "img_size": [1079, 2339]}
+    {"shot": "translate/31.png", "preview": "921-online-result-opponent-resigned", "box": [42, 389, 125, 125], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "923-learn-level-failed", "box": [541, 754, 124, 124], "img_size": [1079, 2339]}
   ],
   "stalemate": [
     {"shot": "translate/7.png", "preview": "96-stalemate", "box": [216, 2266, 648, 73], "img_size": [1079, 2339]}

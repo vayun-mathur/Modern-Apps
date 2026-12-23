@@ -196,31 +196,22 @@ private fun PuzzleBoardBox(state: PuzzleUiState, actions: PuzzleActions, modifie
     }
 }
 
-/** Status, the Failed actions and Next: the controls that must stay reachable. */
+/** Status, the Show Solution action on failure, and Next: the controls that must stay reachable. */
 @Composable
 private fun PuzzleControls(state: PuzzleUiState, actions: PuzzleActions) {
     PuzzleStatusText(status = state.status)
     Spacer(Modifier.height(16.dp))
 
-    // Reserve the action-row height whether or not the Failed buttons are
+    // Reserve the action-row height whether or not the Show Solution button is
     // shown, so the board and everything above it never shift.
     Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
         if (state.status == PuzzleStatus.Failed) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { actions.retry() }) {
-                    Text(
-                        stringResource(R.string.retry),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                OutlinedButton(onClick = { actions.showSolution() }) {
-                    Text(
-                        stringResource(R.string.puzzle_show_solution),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+            OutlinedButton(onClick = { actions.showSolution() }) {
+                Text(
+                    stringResource(R.string.puzzle_show_solution),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

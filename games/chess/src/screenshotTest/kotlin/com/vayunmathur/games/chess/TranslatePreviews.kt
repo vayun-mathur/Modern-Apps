@@ -569,6 +569,23 @@ class TranslatePreviews {
         }
     }
 
+    @PreviewTest
+    @Preview(name = "923-learn-level-failed", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview923LearnLevelFailed() {
+        DynamicTheme(darkTheme = true) {
+            LearnStageBoardScreen(
+                ui = sampleLearnUiState(
+                    levelIndex = 1,
+                    status = LearnStatus.Failed,
+                    stageStars = listOf(3, 0, 0, 0, 0),
+                ),
+                showIntro = false,
+                nextTitle = "The Bishop",
+            )
+        }
+    }
+
     @Composable
     private fun OnlineResultPreview(resultText: String) {
         DynamicTheme(darkTheme = true) {

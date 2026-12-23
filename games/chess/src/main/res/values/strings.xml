@@ -236,6 +236,6 @@
     <string name="new_game">New Game</string>
     <!-- ChessLearnScreens: button advancing to next Learn level; next = following lesson level, not next puzzle. Adverb/button label -->
     <string name="next">Next</string>
-    <!-- ChessPuzzleScreens + ChessLearnScreens: button trying a failed puzzle/level again; retry = repeat the attempt, not resend a network request only. Verb -->
+    <!-- ChessLearnScreens: button trying a failed Learn level again; retry = repeat the attempt, not resend a network request only. Verb -->
     <string name="retry">Retry</string>
 </resources>

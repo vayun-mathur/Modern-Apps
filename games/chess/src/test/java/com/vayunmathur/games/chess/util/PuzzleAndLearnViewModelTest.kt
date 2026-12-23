@@ -3,8 +3,13 @@ package com.vayunmathur.games.chess.util
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.games.chess.data.Board
 import com.vayunmathur.games.chess.data.LearnRepository
+import com.vayunmathur.games.chess.data.PieceColor
 import com.vayunmathur.games.chess.data.PieceType
+import com.vayunmathur.games.chess.data.Position
+import com.vayunmathur.games.chess.data.Puzzle
+import com.vayunmathur.games.chess.data.PuzzleMove
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -40,21 +45,20 @@ class PuzzleAndLearnViewModelTest {
     @Test fun `puzzle loads, wrong clicks fail or deselect, solution replay solves`() {
         val vm = PuzzleViewModel(app)
         assertEquals(PuzzleStatus.Loading, vm.uiState.value.status)
-        vm.onSquareClick(com.vayunmathur.games.chess.data.Position(0, 0)) // no puzzle yet
-        vm.retry(); vm.showSolution(); vm.onPromote(PieceType.QUEEN) // no-ops without a puzzle
+        vm.onSquareClick(Position(0, 0)) // no puzzle yet
+        vm.showSolution(); vm.onPromote(PieceType.QUEEN) // no-ops without a puzzle
         vm.loadRandom(PuzzleDifficulty.EASY)
         await("puzzle solving") { vm.uiState.value.status == PuzzleStatus.Solving && vm.uiState.value.puzzle != null }
         val state = vm.uiState.value
         val puzzle = assertNotNull(state.puzzle)
         assertTrue(puzzle.rating in PuzzleDifficulty.EASY.range)
         assertEquals(1, state.solutionIndex)
-        // Replay solution, then restart via retry and fail with a wrong legal move if possible
         vm.showSolution()
         await("solution solved") { vm.uiState.value.status == PuzzleStatus.Solved }
         assertEquals(puzzle.solution.size, vm.uiState.value.solutionIndex)
     }
 
-    @Test fun `playing the solution solves and a wrong legal move fails then retry restarts`() {
+    @Test fun `playing the solution solves and a wrong legal move allows direct retry`() {
         val vm = PuzzleViewModel(app)
         vm.loadRandom(PuzzleDifficulty.EASY)
         await("solving") { vm.uiState.value.status == PuzzleStatus.Solving }
@@ -77,19 +81,121 @@ class PuzzleAndLearnViewModelTest {
         }
         await("solved") { vm.uiState.value.status == PuzzleStatus.Solved }
 
-        // New puzzle: make a legal but wrong move and expect Failed, then retry
-        vm.loadRandom(PuzzleDifficulty.EASY)
-        await("solving again") { vm.uiState.value.status == PuzzleStatus.Solving }
-        val st = vm.uiState.value
-        val expected = st.puzzle!!.solution[st.solutionIndex]
-        val wrong = st.board.legalMoves(st.playerColor).firstOrNull { it.start != expected.from || it.end != expected.to }
-        if (wrong != null) {
-            vm.onSquareClick(wrong.start); vm.onSquareClick(wrong.end)
-            if (vm.uiState.value.status == PuzzleStatus.Failed) {
-                vm.retry()
-                await("retry solving") { vm.uiState.value.status == PuzzleStatus.Solving }
-            }
+        // Deterministic puzzle: fail once, fail a second time, then solve directly by moving again.
+        fun sq(file: Char, rank: Int) = Position(8 - rank, file - 'a')
+        val scholarsMate = Puzzle(
+            rating = 812,
+            board = Board.fromFen("rnbqk1nr/pppp1ppp/8/2b1p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 3"),
+            solution = listOf(
+                PuzzleMove(sq('g', 8), sq('f', 6), null),
+                PuzzleMove(sq('h', 5), sq('f', 7), null),
+            ),
+        )
+        vm.loadPuzzle(scholarsMate)
+        await("scholars mate ready") { vm.uiState.value.status == PuzzleStatus.Solving }
+        val preWrongBoard = vm.uiState.value.board
+
+        // First wrong move -> Failed, board stays at pre-wrong-move position.
+        vm.onSquareClick(sq('h', 5))
+        vm.onSquareClick(sq('e', 5))
+        assertEquals(PuzzleStatus.Failed, vm.uiState.value.status)
+        assertEquals(preWrongBoard, vm.uiState.value.board)
+        assertEquals(1, vm.uiState.value.solutionIndex)
+        assertNull(vm.uiState.value.selectedPiece)
+
+        // Second wrong move directly from Failed -> stays Failed, board still intact.
+        vm.onSquareClick(sq('d', 2))
+        assertEquals(sq('d', 2), vm.uiState.value.selectedPiece)
+        vm.onSquareClick(sq('d', 3))
+        assertEquals(PuzzleStatus.Failed, vm.uiState.value.status)
+        assertEquals(preWrongBoard, vm.uiState.value.board)
+        assertEquals(1, vm.uiState.value.solutionIndex)
+        assertNull(vm.uiState.value.selectedPiece)
+
+        // Correct move directly from Failed -> solves cleanly.
+        vm.onSquareClick(sq('h', 5))
+        vm.onSquareClick(sq('f', 7))
+        assertEquals(PuzzleStatus.Solved, vm.uiState.value.status)
+        assertEquals(2, vm.uiState.value.solutionIndex)
+    }
+
+    @Test fun `direct retry from failed works via drag, mid-line, showSolution, and wrong promotion`() {
+        fun sq(file: Char, rank: Int) = Position(8 - rank, file - 'a')
+        val vm = PuzzleViewModel(app)
+
+        // Multi-move puzzle: play move 1 right, fail on move 2, retry by drag without resetting move 1.
+        val foolsMate = Puzzle(
+            rating = 900,
+            board = Board.initialState,
+            solution = listOf(
+                PuzzleMove(sq('f', 2), sq('f', 3), null),
+                PuzzleMove(sq('e', 7), sq('e', 5), null),
+                PuzzleMove(sq('g', 2), sq('g', 4), null),
+                PuzzleMove(sq('d', 8), sq('h', 4), null),
+            ),
+        )
+        vm.loadPuzzle(foolsMate)
+        await("fools mate ready") { vm.uiState.value.status == PuzzleStatus.Solving }
+        vm.onSquareDrop(sq('e', 7), sq('e', 5))
+        await("opponent reply landed") {
+            vm.uiState.value.status == PuzzleStatus.Solving && vm.uiState.value.solutionIndex == 3
         }
+        val move2Board = vm.uiState.value.board
+
+        // Wrong move at solutionIndex 3 via drag -> Failed, stays at index 3.
+        vm.onSquareDrop(sq('d', 7), sq('d', 6))
+        assertEquals(PuzzleStatus.Failed, vm.uiState.value.status)
+        assertEquals(3, vm.uiState.value.solutionIndex)
+        assertEquals(move2Board, vm.uiState.value.board)
+
+        // Correct move at solutionIndex 3 directly via drag -> Solved.
+        vm.onSquareDrop(sq('d', 8), sq('h', 4))
+        assertEquals(PuzzleStatus.Solved, vm.uiState.value.status)
+        assertEquals(4, vm.uiState.value.solutionIndex)
+
+        // Show solution still works from Failed state.
+        vm.loadPuzzle(foolsMate)
+        await("fools mate reloaded") { vm.uiState.value.status == PuzzleStatus.Solving }
+        vm.onSquareClick(sq('d', 7))
+        vm.onSquareClick(sq('d', 6))
+        assertEquals(PuzzleStatus.Failed, vm.uiState.value.status)
+        vm.showSolution()
+        await("solution replayed from failed") { vm.uiState.value.status == PuzzleStatus.Solved }
+        assertEquals(4, vm.uiState.value.solutionIndex)
+
+        // Wrong promotion piece restores the pawn to the 7th rank so the player can retry directly.
+        val promoPuzzle = Puzzle(
+            rating = 1100,
+            board = Board.fromFen("4k3/P7/8/8/8/8/8/4K3 b - - 0 1"),
+            solution = listOf(
+                PuzzleMove(sq('e', 8), sq('d', 7), null),
+                PuzzleMove(sq('a', 7), sq('a', 8), PieceType.QUEEN),
+            ),
+        )
+        vm.loadPuzzle(promoPuzzle)
+        await("promo puzzle ready") { vm.uiState.value.status == PuzzleStatus.Solving }
+        val prePromoBoard = vm.uiState.value.board
+
+        vm.onSquareClick(sq('a', 7))
+        vm.onSquareClick(sq('a', 8))
+        assertEquals(sq('a', 8), vm.uiState.value.board.promotionPosition)
+
+        // Pick wrong promotion piece -> Failed, pawn restored to a7, dialog closed.
+        vm.onPromote(PieceType.KNIGHT)
+        assertEquals(PuzzleStatus.Failed, vm.uiState.value.status)
+        assertNull(vm.uiState.value.board.promotionPosition)
+        assertEquals(prePromoBoard, vm.uiState.value.board)
+        assertEquals(PieceType.PAWN, vm.uiState.value.board.pieces[1][0]?.type)
+        assertEquals(PieceColor.WHITE, vm.uiState.value.board.pieces[1][0]?.color)
+        assertNull(vm.uiState.value.board.pieces[0][0])
+
+        // Retry directly from Failed with the correct promotion piece -> Solved.
+        vm.onSquareClick(sq('a', 7))
+        vm.onSquareClick(sq('a', 8))
+        assertEquals(sq('a', 8), vm.uiState.value.board.promotionPosition)
+        vm.onPromote(PieceType.QUEEN)
+        assertEquals(PuzzleStatus.Solved, vm.uiState.value.status)
+        assertEquals(PieceType.QUEEN, vm.uiState.value.board.pieces[0][0]?.type)
     }
 
     @Test fun `puzzle difficulty bands map to rating ranges`() {

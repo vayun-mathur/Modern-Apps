@@ -49,7 +49,6 @@ class ScreensCoverageTest {
         override fun onPromote(pieceType: PieceType) { calls += "promote:$pieceType" }
         override fun onCancelPromotion() { calls += "cancelPromotion" }
         override fun loadRandom(difficulty: PuzzleDifficulty) { calls += "load:$difficulty" }
-        override fun retry() { calls += "retry" }
         override fun showSolution() { calls += "showSolution" }
     }
 
@@ -147,10 +146,10 @@ class ScreensCoverageTest {
         state = PuzzleUiState(status = PuzzleStatus.Failed, rating = 900)
         rule.waitForIdle()
         rule.onNodeWithText(str(R.string.puzzle_failed)).assertExists()
-        rule.onNodeWithText(str(R.string.retry)).performClick()
+        rule.onNodeWithText(str(R.string.retry)).assertDoesNotExist()
         rule.onNodeWithText(str(R.string.puzzle_show_solution)).performClick()
         rule.onNodeWithText(str(R.string.puzzle_next)).performClick()
-        assertEquals(listOf("retry", "showSolution", "load:EASY"), actions.calls)
+        assertEquals(listOf("showSolution", "load:EASY"), actions.calls)
     }
 
     @Test fun `puzzle difficulty selector routes through actions`() {
