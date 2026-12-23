@@ -44,4 +44,13 @@
     <string name="sort_title">Name</string>
     <string name="task_deleted">Aufgabe gelöscht</string>
     <string name="blocked">Blockiert</string>
+    <string name="no_priority">Keine Priorität</string>
+    <string name="move_to">Verschieben nach...</string>
+    <string name="pick_date">Datum auswählen...</string>
+    <string name="all_done">Alles erledigt!</string>
+    <string name="next_week">Nächste Woche</string>
+    <string name="paste_title">Mehrere Aufgaben hinzufügen?</string>
+    <string name="empty_search">Keine passenden Aufgaben</string>
+    <string name="select_all">Alle auswählen</string>
+    <string name="empty_body">Aufgabe oben hinzufügen</string>
 </resources>
