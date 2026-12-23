@@ -283,4 +283,5 @@
     <string name="move_dropped_comm_pref">Bevorzugte Kontakt-Methode</string>
     <string name="move_dropped_groups">Gruppen</string>
     <string name="move_dropped_nickname">Spitzname</string>
+    <string name="move_failed">Verschieben fehlgeschlagen</string>
 </resources>
