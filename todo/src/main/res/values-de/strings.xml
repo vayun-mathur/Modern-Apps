@@ -12,4 +12,11 @@
     <string name="delete">Löschen</string>
     <string name="ok">OK</string>
     <string name="untitled">Unbenannt</string>
+    <string name="view_completed">Erledigt</string>
+    <string name="view_upcoming">Anstehend</string>
+    <string name="view_inbox">Eingang</string>
+    <string name="view_priority">Prioritär</string>
+    <string name="view_today">Heute</string>
+    <string name="add_task_hint">Aufgabe hinzufügen</string>
+    <string name="view_all">Alle Aufgaben</string>
 </resources>
