@@ -126,8 +126,8 @@ private class Camera2NightPreviewSession(
     @Volatile
     private var facadeSnapshot: LensCharacteristicsSnapshot? = null
 
-    @Volatile
-    private var closed = false
+    private val closedFlag = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val closed: Boolean get() = closedFlag.get()
 
     private val errorGate = OnceErrorReporter(onError)
 
@@ -243,7 +243,7 @@ private class Camera2NightPreviewSession(
             pendingInitError = "Camera2 night preview init failed for facing $lensFacing: ${e.message}"
         }
         if (closed) {
-            built?.close()
+            runCatching { built?.close() }
             return
         }
         session = built
@@ -257,9 +257,13 @@ private class Camera2NightPreviewSession(
     }
 
     fun close() {
-        closed = true
-        session?.close()
+        if (!closedFlag.compareAndSet(false, true)) return
+        val s = session
         session = null
-        executor.shutdown()
+        if (s != null) {
+            s.closeAndShutdown()
+        } else {
+            executor.shutdown()
+        }
     }
 }

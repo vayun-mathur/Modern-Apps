@@ -97,6 +97,10 @@ import com.vayunmathur.camera.platform.VideoCodec
     val camera2SloMoFallbackBindKey: String? = null,
     /** True while a Camera2 recording engine owns the camera. */
     val camera2Recording: Boolean = false,
+    /** Night-mode flag held across an in-flight capture/burst for preview session binding. */
+    val bindNightModeActive: Boolean = nightModeActive,
+    /** Night-extension usability held across an in-flight capture/burst for preview session binding. */
+    val bindNightExtAvailable: Boolean = nightExtAvailable,
 ) {
     var activeSetting by activeSettingState
     var maskBitmap by maskBitmapState
@@ -116,10 +120,10 @@ import com.vayunmathur.camera.platform.VideoCodec
         else -> SessionKind.PHOTO
     }
 
-    // Auto night: when getNightModeIndicator()/luminance reports a dark scene (nightModeActive) in
-    // PHOTO mode and the extension is usable, bind the vendor NIGHT extension preview.
+    // Auto night: when luminance reports a dark scene in PHOTO mode and the extension is usable,
+    // bind the vendor NIGHT extension preview — held across any in-flight still/burst capture.
     val useNightPreview get() = sessionKind == SessionKind.PHOTO && cameraMode == CameraMode.PHOTO &&
-        nightModeActive && nightExtAvailable
+        bindNightModeActive && bindNightExtAvailable
 
     /**
      * True when the Camera2 preview engine owns the viewfinder (gate on +
@@ -152,7 +156,7 @@ import com.vayunmathur.camera.platform.VideoCodec
      */
     val useCamera2NightPreview: Boolean
         get() {
-            if (cameraMode != CameraMode.PHOTO || !nightModeActive) return false
+            if (cameraMode != CameraMode.PHOTO || !bindNightModeActive) return false
             val cameraId = selectedLens?.logicalCameraId
             if (cameraId.isNullOrEmpty()) return false
             val bindKey = com.vayunmathur.camera.platform.camera2.Camera2FallbackLatch
@@ -229,3 +233,14 @@ import com.vayunmathur.camera.platform.VideoCodec
         hasFlashUnit,
     )
 }
+
+/**
+ * Holds a preview-session rebind key across an in-flight capture or burst so
+ * even a state flip queued in the same vsync as a shutter press cannot tear
+ * down the live Camera2 session mid-capture.
+ */
+internal fun <T> resolveCaptureHeldValue(
+    desired: T,
+    committed: T,
+    captureInFlight: Boolean,
+): T = if (captureInFlight) committed else desired

@@ -75,7 +75,7 @@ class ZslGatingTest {
         v.manualIsoIndexMutable.value=0; idle(); assertTrue(v.zslCompatible.value); v.engageNight(); assertFalse(v.zslCompatible.value)
     }
     @Test fun valueHeldWhileCapturing() {
-        val v=vm(); idle(); v.isCapturingMutable.value=true; idle(); v.engageNight(); assertTrue(v.zslCompatible.value)
+        val v=vm(); idle(); v.isCapturingMutable.value=true; idle(); v.lowLightDetectedMutable.value=true; idle(); assertTrue(v.zslCompatible.value)
         v.isCapturingMutable.value=false; idle(); assertFalse(v.zslCompatible.value)
     }
     @Test fun ringSessionNeverTakesNightPath() {

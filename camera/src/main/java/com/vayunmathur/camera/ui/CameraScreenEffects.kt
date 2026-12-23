@@ -293,11 +293,18 @@ internal fun CameraScreenEffects(
             awaitCancellation()
         }
     }
-    // Codec/audio-device/mirror are fixed at bind time (held in bindTimeSettings while recording);
-    // ZSL capture mode is also bind-time for PHOTO.
-    val zslCompatible by viewModel.zslCompatible.collectAsState()
+    // Codec/audio-device/mirror and ZSL are fixed at bind time and held across in-flight captures/recordings.
+    val captureInFlight = state.isCapturing || state.burstActive
+    val zslCompatibleRaw by viewModel.zslCompatible.collectAsState()
+    val zslRef = remember { booleanArrayOf(zslCompatibleRaw) }
+    val zslCompatible = resolveCaptureHeldValue(zslCompatibleRaw, zslRef[0], captureInFlight)
     val zslKey = if (sessionKind == SessionKind.PHOTO) zslCompatible else null
-    val bindSettings by viewModel.bindTimeSettings.collectAsState()
+    val bindSettingsRaw by viewModel.bindTimeSettings.collectAsState()
+    val bindRef = remember { arrayOf(bindSettingsRaw) }
+    val bindSettings = resolveCaptureHeldValue(bindSettingsRaw, bindRef[0], captureInFlight)
+    androidx.compose.runtime.SideEffect {
+        if (!captureInFlight) { zslRef[0] = zslCompatible; bindRef[0] = bindSettings }
+    }
     LaunchedEffect(
         cameraMode,
         lensFacing,

@@ -477,6 +477,17 @@ class Camera2Session(
         coordinator.close()
     }
 
+    /** Tears the session down and shuts down [executor] once the device's `onClosed` drains. */
+    fun closeAndShutdown(
+        timeoutMs: Long = Camera2DeviceCoordinator.DEFAULT_CLOSE_DRAIN_TIMEOUT_MS,
+        onComplete: () -> Unit = {},
+    ) {
+        coordinator.closeAndThen(timeoutMs) {
+            executor.shutdown(timeoutMs = 0)
+            onComplete()
+        }
+    }
+
     private fun closeOutputs() {
         stillDelivery.cancelForTeardown()
         runCatching { stillOutput?.close() }

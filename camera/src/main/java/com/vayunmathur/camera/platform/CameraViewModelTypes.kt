@@ -131,8 +131,8 @@ fun buildColorAdjustmentMatrix(warmth: Float, shadows: Float): ColorMatrix = Col
     )
 )
 
-/** One [CameraViewModel.zslCompatible] input sample: wanted value plus whether a shot is in flight. */
-internal class ZslGate(val compatible: Boolean, val capturing: Boolean)
+/** One held-boolean input sample: wanted value plus whether a capture or burst is in flight. */
+internal class CaptureBindGate(val value: Boolean, val capturing: Boolean)
 
-/** One [CameraViewModel.bindTimeSettings] input sample: desired settings plus recording state. */
-internal class BindSettingsGate(val settings: BindTimeSettings, val recording: Boolean)
+/** One [CameraViewModel.bindTimeSettings] input sample: desired settings plus deferral state. */
+internal class BindSettingsGate(val settings: BindTimeSettings, val deferRebind: Boolean)

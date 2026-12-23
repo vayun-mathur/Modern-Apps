@@ -36,6 +36,17 @@ suspend fun CameraViewModel.refreshNightExtensionUsable(cameraMode: CameraMode) 
  * user's per-scene override is reset so the next dark scene re-engages cleanly.
  */
 fun CameraViewModel.onLuminance(avg: Float) {
+    // Ignore luminance samples taken while a still capture or burst is in
+    // flight: pre-flash or shutter exposure changes can briefly skew scene
+    // brightness and must never flip auto-night mid-capture.
+    if (isCapturingMutable.value || burstActiveMutable.value) {
+        Log.dev(
+            "NightPreview",
+            "onLuminance() ignored while capturing (avg=$avg capturing=${isCapturingMutable.value} " +
+                "burst=${burstActiveMutable.value})",
+        )
+        return
+    }
     // Night engagement is this luma hysteresis (there is no Camera2
     // night-mode indicator equivalent; see Camera2ExtensionProbe's
     // detection contract).

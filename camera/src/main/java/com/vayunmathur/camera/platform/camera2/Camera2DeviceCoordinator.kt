@@ -39,6 +39,8 @@ internal class Camera2DeviceCoordinator<OpenRequest>(
     private var deviceCallbackGeneration: Long? = null
     private var deviceClosedGeneration: Long? = null
     private var pendingOpen: Pair<OpenRequest, (OpenRequest) -> Unit>? = null
+    private var shutdownAfterClosed: (() -> Unit)? = null
+    private var cancelShutdownTimeout: (() -> Unit)? = null
 
     fun isCurrent(candidateGeneration: Long): Boolean = stateMachine.isCurrent(candidateGeneration)
 
@@ -59,6 +61,42 @@ internal class Camera2DeviceCoordinator<OpenRequest>(
     /** Schedules [teardownNow] on [executor]. Idempotent. */
     fun close() {
         executor.execute { teardownNow() }
+    }
+
+    /**
+     * Tears down the session on [executor] and invokes [onComplete] on [executor]
+     * once no `CameraDevice.close()` is still awaiting `onClosed` — immediately
+     * when no device was closing, or from `DeviceCallback.onClosed` so the
+     * handler thread stays alive for the HAL's `onClosed` callback (avoiding
+     * dead-thread Handler warnings). Falls back after [timeoutMs] if the HAL
+     * never delivers `onClosed`.
+     */
+    fun closeAndThen(
+        timeoutMs: Long = DEFAULT_CLOSE_DRAIN_TIMEOUT_MS,
+        onComplete: () -> Unit,
+    ) {
+        val posted =
+            runCatching {
+                executor.execute {
+                    teardownNow()
+                    if (awaitingDeviceClosedGeneration == null) {
+                        onComplete()
+                    } else {
+                        shutdownAfterClosed = onComplete
+                        cancelShutdownTimeout?.invoke()
+                        cancelShutdownTimeout =
+                            executor.postDelayed(timeoutMs) {
+                                val pending = shutdownAfterClosed ?: return@postDelayed
+                                shutdownAfterClosed = null
+                                cancelShutdownTimeout = null
+                                awaitingDeviceClosedGeneration = null
+                                pending()
+                            }
+                    }
+                }
+                true
+            }.getOrDefault(false)
+        if (!posted) onComplete()
     }
 
     /** Opens [cameraId] on [executor] and invokes [onConfigure] once the device opens. */
@@ -190,6 +228,14 @@ internal class Camera2DeviceCoordinator<OpenRequest>(
             deviceClosedGeneration = gen
             if (awaitingDeviceClosedGeneration == gen) {
                 awaitingDeviceClosedGeneration = null
+                val afterClose = shutdownAfterClosed
+                if (afterClose != null) {
+                    shutdownAfterClosed = null
+                    cancelShutdownTimeout?.invoke()
+                    cancelShutdownTimeout = null
+                    afterClose()
+                    return
+                }
                 val pending = pendingOpen
                 pendingOpen = null
                 if (pending != null && stateMachine.state == SessionState.CLOSED) {
@@ -213,6 +259,10 @@ internal class Camera2DeviceCoordinator<OpenRequest>(
             reportError("camera open error $errorCode")
             teardownNow()
         }
+    }
+
+    companion object {
+        const val DEFAULT_CLOSE_DRAIN_TIMEOUT_MS = 1_000L
     }
 }
 

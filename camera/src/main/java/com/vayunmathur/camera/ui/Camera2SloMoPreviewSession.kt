@@ -49,7 +49,8 @@ internal class Camera2SloMoPreviewSession(
 
     @Volatile private var recordStartedAtMs: Long = 0L
 
-    @Volatile private var closed = false
+    private val closedFlag = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val closed: Boolean get() = closedFlag.get()
     private val errorGate = OnceErrorReporter(onError)
 
     @Volatile private var pendingInitError: String? = null
@@ -176,7 +177,7 @@ internal class Camera2SloMoPreviewSession(
             pendingInitError = "Camera2 slo-mo preview init failed for facing $lensFacing: ${e.message}"
         }
         if (closed) {
-            built?.close()
+            runCatching { built?.close() }
             builtCore?.release()
             return
         }
@@ -321,12 +322,17 @@ internal class Camera2SloMoPreviewSession(
     }
 
     fun close() {
-        closed = true
-        session?.close()
+        if (!closedFlag.compareAndSet(false, true)) return
+        val s = session
         session = null
-        core?.release()
+        val liveCore = core
         core = null
-        executor.shutdown()
+        if (s != null) {
+            s.closeAndShutdown { runCatching { liveCore?.release() } }
+        } else {
+            runCatching { liveCore?.release() }
+            executor.shutdown()
+        }
     }
 
     private companion object {

@@ -2,6 +2,7 @@ package com.vayunmathur.camera.ui
 
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,12 +58,14 @@ internal fun rememberCameraScreenState(viewModel: CameraViewModel): CameraScreen
     val longExposureRemaining by viewModel.longExposureRemaining.collectAsState()
     val lowLightDetected by viewModel.lowLightDetected.collectAsState()
     val nightModeActive by viewModel.nightModeActive.collectAsState()
+    val bindNightModeActiveRaw by viewModel.bindNightModeActive.collectAsState()
     val extensionStrength by viewModel.extensionStrength.collectAsState()
     val sloMoSupported by viewModel.sloMoSupported.collectAsState()
     val highSpeedActive by viewModel.highSpeedActive.collectAsState()
     val photoSessionActive by viewModel.photoSessionActive.collectAsState()
     val analysisStreamActive by viewModel.analysisStreamActive.collectAsState()
     val nightExtAvailable by viewModel.nightExtensionUsable.collectAsState()
+    val bindNightExtAvailableRaw by viewModel.bindNightExtensionUsable.collectAsState()
     val camera2FallbackBindKey by viewModel.camera2FallbackBindKey.collectAsState()
     val camera2NightSessionActive by viewModel.camera2NightSessionActive.collectAsState()
     val camera2NightFallbackBindKey by viewModel.camera2NightFallbackBindKey.collectAsState()
@@ -89,6 +92,20 @@ internal fun rememberCameraScreenState(viewModel: CameraViewModel): CameraScreen
     val maskBitmapState = remember { mutableStateOf<Bitmap?>(null) }
     val deviceRotationState = rememberSaveable { mutableIntStateOf(0) }
 
+    val captureInFlight = isCapturing || burstActive
+    val committedNightModeRef = remember { booleanArrayOf(bindNightModeActiveRaw) }
+    val committedNightExtRef = remember { booleanArrayOf(bindNightExtAvailableRaw) }
+    val bindNightModeActive =
+        resolveCaptureHeldValue(bindNightModeActiveRaw, committedNightModeRef[0], captureInFlight)
+    val bindNightExtAvailable =
+        resolveCaptureHeldValue(bindNightExtAvailableRaw, committedNightExtRef[0], captureInFlight)
+    SideEffect {
+        if (!captureInFlight) {
+            committedNightModeRef[0] = bindNightModeActive
+            committedNightExtRef[0] = bindNightExtAvailable
+        }
+    }
+
     return remember(
         cameraMode, lensFacing, selectedLens, availableLenses, hasFlashUnit, flashMode, torchEnabled, videoCodec, audioInputDevice, mirrorFront, isRecording, recordingDuration,
         timerCountdown, qrResult, aspectRatio, zoomRatio, timerDuration,
@@ -96,8 +113,8 @@ internal fun rememberCameraScreenState(viewModel: CameraViewModel): CameraScreen
         videoSnapshotSupported, lastCaptureUri, gridEnabled, levelEnabled, roll,
         blurStrength, exposureComp, warmth, shadows, exposureTimeIndex, manualIsoIndex,
         isoStops, longExposureProgress, longExposureRemaining, lowLightDetected,
-        nightModeActive, extensionStrength, sloMoSupported, highSpeedActive,
-        photoSessionActive, analysisStreamActive, nightExtAvailable,
+        nightModeActive, bindNightModeActive, extensionStrength, sloMoSupported, highSpeedActive,
+        photoSessionActive, analysisStreamActive, nightExtAvailable, bindNightExtAvailable,
         camera2FallbackBindKey, camera2NightSessionActive,
         camera2NightFallbackBindKey, camera2SloMoFallbackBindKey, camera2Recording,
         sessionBindFailed, sessionBindRetry,
@@ -174,6 +191,8 @@ internal fun rememberCameraScreenState(viewModel: CameraViewModel): CameraScreen
             camera2NightFallbackBindKey = camera2NightFallbackBindKey,
             camera2SloMoFallbackBindKey = camera2SloMoFallbackBindKey,
             camera2Recording = camera2Recording,
+            bindNightModeActive = bindNightModeActive,
+            bindNightExtAvailable = bindNightExtAvailable,
         )
     }
 }

@@ -280,6 +280,14 @@ class CameraViewModel(
     internal val isCapturingMutable = MutableStateFlow(false)
     val isCapturing = isCapturingMutable.asStateFlow()
 
+    // Burst mode (press-and-hold shutter): fires single-frame captures back-to-back with only one
+    // in flight at a time, up to BURST_MAX, until the user releases (stopBurst).
+    internal val burstActiveMutable = MutableStateFlow(false)
+    val burstActive = burstActiveMutable.asStateFlow()
+
+    internal val burstCountMutable = MutableStateFlow(0)
+    val burstCount = burstCountMutable.asStateFlow()
+
     // Fires when the sensor starts exposing a still (CameraX onCaptureStarted), so the viewfinder
     // can flash at the real moment of capture instead of when the file lands (#914).
     internal val shutterFeedbackMutable = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -435,20 +443,29 @@ class CameraViewModel(
         combine(lowLightDetectedMutable, nightModeOverriddenOffMutable) { low, off -> low && !off }
             .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    private val captureInFlight =
+        combine(isCapturingMutable, burstActiveMutable) { capturing, burst -> capturing || burst }
+
+    /** Night-mode flag held across an in-flight capture/burst so preview sessions never rebind mid-shot. */
+    val bindNightModeActive =
+        combine(nightModeActive, captureInFlight) { night, capturing -> CaptureBindGate(night, capturing) }
+            .runningFold(false) { held, gate -> if (gate.capturing) held else gate.value }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     // Whether live state lets the photo session use zero-shutter-lag capture: exposure and ISO on
     // Auto, night off (see StillCaptureModePolicy). The photo session rebinds when this flips,
-    // but never mid-shot: while a capture is in flight the previous value is held (#914).
+    // but never mid-shot: while a capture or burst is in flight the previous value is held (#914).
     val zslCompatible =
         combine(
             exposureTimeIndexMutable,
             manualIsoIndexMutable,
             nightModeActive,
-            isCapturingMutable,
-        ) { exposure, iso, night, capturing -> ZslGate(exposure == 0 && iso == 0 && !night, capturing) }
-            .runningFold(true) { held, gate -> if (gate.capturing) held else gate.compatible }
+            captureInFlight,
+        ) { exposure, iso, night, capturing -> CaptureBindGate(exposure == 0 && iso == 0 && !night, capturing) }
+            .runningFold(true) { held, gate -> if (gate.capturing) held else gate.value }
             .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-    /** The user's chosen bind-time settings, before any recording deferral. */
+    /** The user's chosen bind-time settings, before any recording/capture deferral. */
     private val desiredBindSettings =
         combine(
             videoCodecMutable,
@@ -457,25 +474,19 @@ class CameraViewModel(
         ) { video, device, mirror -> BindTimeSettings(video, device, mirror) }
 
     /**
-     * The bind-time settings a session bind must actually use. Codec, audio input device and
-     * mirroring are fixed when the Recorder/VideoCapture is built, so changing them used
-     * to rebind the session mid-recording: teardown stopped the active recording with no
-     * warning and the user lost the take believing it continued. While recording, this
-     * snapshot is held at the bound values (the desired values still persist and show in
-     * Settings); when the recording stops it releases to the desired values, whose change
-     * is the session-effect key that rebinds for the next recording. Same held-value
-     * pattern as [zslCompatible] while a still is in flight.
+     * Bind-time settings snapshot held unchanged while a recording or still/burst capture is in
+     * flight (desired values still persist and show in Settings), releasing once idle.
      */
     val bindTimeSettings =
-        combine(desiredBindSettings, isRecordingMutable) { desired, recording ->
-            BindSettingsGate(desired, recording)
+        combine(desiredBindSettings, isRecordingMutable, captureInFlight) { desired, recording, capturing ->
+            BindSettingsGate(desired, recording || capturing)
         }.runningFold(
             BindTimeSettings(
                 CodecSupport.defaultVideoCodec,
                 com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection.AUTO,
                 true,
             ),
-        ) { held, gate -> if (gate.recording) held else gate.settings }
+        ) { held, gate -> if (gate.deferRebind) held else gate.settings }
             .stateIn(
                 viewModelScope,
                 SharingStarted.Eagerly,
@@ -486,22 +497,26 @@ class CameraViewModel(
                 ),
             )
 
-    /** True while a bind-time setting has been changed mid-recording and awaits the stop. */
+    /** True while a bind-time setting changed mid-recording or mid-capture and awaits completion. */
     val deferredBindSettingsPending =
         combine(
             desiredBindSettings,
             bindTimeSettings,
             isRecordingMutable,
-        ) { desired, applied, recording -> recording && desired != applied }
+            captureInFlight,
+        ) { desired, applied, recording, capturing -> (recording || capturing) && desired != applied }
             .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    // Whether to offer the vendor NIGHT extension. We optimistically probe with the
-    // isSessionConfigSupported check, but the authoritative signal is the actual bind: if
-    // the night preview session ever fails to bind on this device, we remember that (persisted, with a
-    // ~1-week TTL) and stop offering night for a week — so a broken extender (GrapheneOS/Pixel)
-    // makes at most one failed attempt per week instead of engaging/failing in a loop.
+    // Whether to offer the vendor NIGHT extension (persisted 7-day failure cache suppresses broken extenders).
     internal val nightExtensionUsableMutable = MutableStateFlow(false)
     val nightExtensionUsable = nightExtensionUsableMutable.asStateFlow()
+
+    /** Night-extension usability held across an in-flight capture/burst so preview sessions never rebind mid-shot. */
+    val bindNightExtensionUsable =
+        combine(nightExtensionUsableMutable, captureInFlight) { usable, capturing ->
+            CaptureBindGate(usable, capturing)
+        }.runningFold(false) { held, gate -> if (gate.capturing) held else gate.value }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     // Night-mode detection lives in CameraNightMode.kt as extensions.
     // Debounce counters for the luminance hysteresis filter (accessed from those extensions).
@@ -661,14 +676,6 @@ class CameraViewModel(
     // Hardware-shutter (volume key) events, collected by the UI to run the same capture action.
     internal val shutterEventsMutable = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val shutterEvents = shutterEventsMutable.asSharedFlow()
-
-    // Burst mode (press-and-hold shutter): fires single-frame captures back-to-back with only one
-    // in flight at a time, up to BURST_MAX, until the user releases (stopBurst).
-    internal val burstActiveMutable = MutableStateFlow(false)
-    val burstActive = burstActiveMutable.asStateFlow()
-
-    internal val burstCountMutable = MutableStateFlow(0)
-    val burstCount = burstCountMutable.asStateFlow()
 
     /**
      * One Motion-Photo ring-buffer entry: the last ~MOTION_WINDOW of analysis frames (RGB copies),

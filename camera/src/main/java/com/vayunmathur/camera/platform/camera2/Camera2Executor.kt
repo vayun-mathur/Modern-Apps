@@ -41,6 +41,18 @@ class Camera2Executor(
     fun postMain(task: Runnable): Boolean = !isShutdown && mainHandler.post(task)
 
     /**
+     * Posts [command] after [delayMs] on the camera thread; returns a cancel
+     * handle, or null when already shut down.
+     */
+    fun postDelayed(
+        delayMs: Long,
+        command: Runnable,
+    ): (() -> Unit)? {
+        if (isShutdown || !handler.postDelayed(command, delayMs)) return null
+        return { handler.removeCallbacks(command) }
+    }
+
+    /**
      * Deterministic shutdown: stops accepting work, quits safely (already-queued
      * tasks run to completion), then joins the thread for up to [timeoutMs].
      * Idempotent. Returns true when the thread actually terminated.

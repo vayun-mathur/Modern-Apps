@@ -47,8 +47,8 @@ internal class Camera2PreviewSession(
     @Volatile
     private var resolvedCameraId: String? = null
 
-    @Volatile
-    private var closed = false
+    private val closedFlag = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val closed: Boolean get() = closedFlag.get()
 
     /** Invoked (on the session executor) when a pre-streaming failure should rebuild degraded. */
     @Volatile
@@ -168,7 +168,7 @@ internal class Camera2PreviewSession(
             pendingInitError = "Camera2 preview init failed for facing $lensFacing: ${e.message}"
         }
         if (closed) {
-            built?.close()
+            runCatching { built?.close() }
             return
         }
         session = built
@@ -251,7 +251,7 @@ internal class Camera2PreviewSession(
             buildSessionForProfile(snapshot, manager)
         }
         if (closed) {
-            built?.close()
+            runCatching { built?.close() }
             rebuildInFlight.set(false)
             return null
         }
@@ -293,10 +293,14 @@ internal class Camera2PreviewSession(
     fun isClosedForRebuild(): Boolean = closed
 
     fun close() {
-        closed = true
-        session?.close()
+        if (!closedFlag.compareAndSet(false, true)) return
+        val s = session
         session = null
-        executor.shutdown()
+        if (s != null) {
+            s.closeAndShutdown()
+        } else {
+            executor.shutdown()
+        }
     }
 
     private companion object {
