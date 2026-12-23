@@ -37,8 +37,7 @@ fun YouPipePlayingBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val active by ypvm.activePlayback.collectAsState()
-    val current = backStack.last()
-    val visible = active != null && current !is Route.VideoPage && current !is Route.Loading
+    val visible = shouldShowYouPipeMiniPlayer(backStack, active != null)
     val info = active?.takeIf { visible } ?: return
 
     val context = LocalContext.current
@@ -145,4 +144,17 @@ fun YouPipePlayingBottomBar(
         player = controller?.takeUnless { isCasting },
         videoAspectRatio = videoAspectRatio,
     )
+}
+
+/**
+ * True when the docked mini-player should render: playback is active and the active non-dialog
+ * destination is neither [Route.VideoPage] (even beneath a dialog) nor [Route.Loading].
+ */
+internal fun shouldShowYouPipeMiniPlayer(
+    backStack: NavBackStack<Route>,
+    hasActivePlayback: Boolean,
+): Boolean {
+    if (!hasActivePlayback) return false
+    val activePage = activePageRoute(backStack)
+    return activePage !is Route.VideoPage && activePage !is Route.Loading
 }

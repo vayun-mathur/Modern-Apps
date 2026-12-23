@@ -85,7 +85,7 @@ fun VideoDetailScreen(
 
     AppScaffold(
         topBar = {},
-        containerColor = if (progress > 0f) Color.Transparent else sheetBgColor,
+        containerColor = if (progress > 0f) Color.Black.copy(alpha = backdropDim) else sheetBgColor,
     ) { paddingValues ->
         val insetModifier = if (fullscreen) {
             Modifier.padding(
@@ -98,7 +98,6 @@ fun VideoDetailScreen(
         Box(
             modifier = insetModifier
                 .fillMaxSize()
-                .then(if (backdropDim > 0f) Modifier.background(Color.Black.copy(alpha = backdropDim)) else Modifier)
                 .onSizeChanged { size ->
                     if (!fullscreen && sheetDragState != null) {
                         sheetDragState.updateCollapseDistance(

@@ -15,8 +15,8 @@ import com.vayunmathur.youpipe.R
  * Startup loading screen for `Route.Loading`: keeps the home search bar visible
  * inside [AppScaffold] with `isRefreshing = true` while leaving the body clean
  * (no empty-state text or skeleton placeholders) until initial local Room data
- * lands. Hosted inside `TabbedPagerScaffold(loadingRoute = Route.Loading)` so
- * the bottom navigation bar (or rail on expanded widths) stays visible.
+ * lands. Hosted inside `MainNavigation` (with `Route.Loading` keeping the bottom
+ * navigation bar or expanded rail visible) so chrome stays anchored across load.
  */
 @Composable
 fun YouPipeLoadingScreen() {

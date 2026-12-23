@@ -24,7 +24,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.captionBarPadding
@@ -61,7 +61,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -425,7 +429,7 @@ private val NavMorphContentFade: FiniteAnimationSpec<Float> =
  * [NavDisplay] - a `@Preview`, a screenshot test, an Activity hosting one page directly - is a
  * legitimate caller that should simply not animate rather than crash.
  */
-private val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
+internal val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
 
 /**
  * True when the host is showing more than one pane side by side.
@@ -574,6 +578,11 @@ fun <T : NavKey> MainNavigation(
      * seam shape as OpenAssistant's `composerInsets`).
      */
     hostBottomInsets: WindowInsets = WindowInsets.navigationBars.union(WindowInsets.ime),
+    /**
+     * Optional leading navigation rail rendered beside the base scene (e.g. on expanded
+     * tablet/desktop windows) and beneath any full-screen [BackdropPage] overlay.
+     */
+    startBar: @Composable () -> Unit = {},
     entryProvider: EntryProviderScope<T>.() -> Unit,
 ) {
     val sceneStrategy: ListDetailSceneStrategy<T> = rememberListDetailSceneStrategy()
@@ -634,6 +643,7 @@ fun <T : NavKey> MainNavigation(
         overlayHostState = overlayHostState,
         transitions = transitions,
         entryProvider = entryProvider,
+        startBar = startBar,
         bottomBar = bottomBar,
         bottomBarOwnsInsets = bottomBarOwnsInsets,
         hostBottomInsets = hostBottomInsets,
@@ -684,6 +694,10 @@ private fun NavMessageDrain(snackbarHostState: SnackbarHostState) {
     }
 }
 
+private const val NAV_START_BAR_ID = "nav_start_bar"
+private const val NAV_BOTTOM_BAR_ID = "nav_bottom_bar"
+private const val NAV_CONTENT_ID = "nav_content"
+
 @OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 private fun <T : NavKey> NavHostChrome(
@@ -698,6 +712,7 @@ private fun <T : NavKey> NavHostChrome(
     overlayHostState: OverlayHostState,
     transitions: NavTransitions,
     entryProvider: EntryProviderScope<T>.() -> Unit,
+    startBar: @Composable () -> Unit,
     bottomBar: @Composable () -> Unit,
     bottomBarOwnsInsets: Boolean = false,
     hostBottomInsets: WindowInsets = WindowInsets.navigationBars.union(WindowInsets.ime),
@@ -705,17 +720,14 @@ private fun <T : NavKey> NavHostChrome(
     // Measured height of the bottom-bar slot. BottomNavBar (and every other
     // bar apps pass here) claims `navigationBars ∪ ime` itself via its own
     // windowInsets, so a slot that renders anything has already lifted the
-    // whole Column by a keyboard height. Consuming the same insets for the
-    // NavDisplay area (below) is what stops a hosted screen's inner Scaffold
-    // from padding its content bottom by that keyboard a second time — the
-    // double lift behind "the screen moves too far up when the keyboard
-    // opens" in every bottom-bar app that did not pass
-    // bottomBarOwnsInsets = true (calculator, taxi, chess, logicgate,
-    // securemail; health had the flag by hand). A slot that renders nothing
-    // on this route (chess/logicgate/securemail hide the bar on detail
-    // routes) measures zero and consumes nothing, so a detail screen's own
-    // scaffold/composer IME handling keeps working there.
+    // base scene by a keyboard height. Consuming the same insets for the
+    // NavDisplay base area (below) stops a hosted screen's inner Scaffold
+    // from padding its content bottom by that keyboard a second time. A slot
+    // that renders nothing measures zero and consumes nothing, so a detail
+    // screen's own scaffold/composer IME handling keeps working there.
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
+    var startBarWidthPx by remember { mutableIntStateOf(0) }
+    val startBarInsetDp = with(LocalDensity.current) { startBarWidthPx.toDp() }
     // An outer host (TabbedPagerScaffold's tab bar, SwipeRouteHost's
     // bottom bar) may already own the bottom insets around this
     // MainNavigation; preserve that ownership instead of resetting it.
@@ -748,58 +760,110 @@ private fun <T : NavKey> NavHostChrome(
                     LocalNavMultiPane provides multiPane,
                     LocalNavMotion provides topMotion,
                 ) {
-                    Column(Modifier.fillMaxSize()) {
-                        // The host bottom bar (below, a sibling) owns the
-                        // IME + navigation-bar insets once via its own
-                        // windowInsets. Consuming them for the NavDisplay
-                        // area stops every hosted screen's inner Scaffold
-                        // from padding its content bottom by the same IME
-                        // again — that duplicate was a keyboard-height blank
-                        // above the bar that clipped picker/search content
-                        // (health CatalogPickerPage and every sibling
-                        // chooser). This is automatic whenever the bar
-                        // slot renders (measured above), not only when the
-                        // caller passed bottomBarOwnsInsets. Dialog windows
-                        // are separate windows and keep their own insets.
-                        NavDisplay(
-                            modifier =
-                                Modifier.weight(1f).then(
-                                    if (hostOwnsBottomInsets) {
-                                        Modifier.consumeWindowInsets(hostBottomInsets)
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                            sceneStrategies = listOf(DialogSceneStrategy(), OverlaySceneStrategy(), sceneStrategy),
-                            // The destination decides: the motion is read off the entry the user is
-                            // arriving at when pushing, and off the one they are leaving when popping,
-                            // so a route animates the same way in both directions. Leaving a LoadingPage
-                            // always crossfades so resolved home data lands in place instead of sliding.
-                            transitionSpec = {
-                                val motion =
-                                    if (initialState.isLoadingPage()) {
-                                        NavMotion.Sibling
-                                    } else {
-                                        targetState.navMotion()
-                                    }
-                                transitions.push(motion)
-                            },
-                            popTransitionSpec = { transitions.pop(initialState.navMotion()) },
-                            predictivePopTransitionSpec = { swipeEdge ->
-                                transitions.predictivePop(initialState.navMotion(), swipeEdge)
-                            },
-                            backStack = backStack.backStack,
-                            entryProvider = {
-                                checkNotNull(
-                                    EntryProviderScope(it)
-                                        .apply {
-                                            entryProvider()
-                                        }.result,
-                                ) { "No NavEntry registered for key: $it" }
-                            },
-                        )
-                        Box(Modifier.onSizeChanged { bottomBarHeightPx = it.height }) {
-                            bottomBar()
+                    // Single-pass layout: bottomBar and startBar sit beside the base scene
+                    // (NavDisplay's DeferredAnimatedContent, tagged NAV_CONTENT_ID), while any
+                    // full-screen OverlayScene emitted by NavDisplay (such as BackdropScene) gets
+                    // the full host bounds and paints above both the base scene and host chrome.
+                    Layout(
+                        modifier = Modifier.fillMaxSize(),
+                        content = {
+                            Box(
+                                Modifier
+                                    .layoutId(NAV_START_BAR_ID)
+                                    .onSizeChanged { startBarWidthPx = it.width },
+                            ) {
+                                startBar()
+                            }
+                            Box(
+                                Modifier
+                                    .layoutId(NAV_BOTTOM_BAR_ID)
+                                    .onSizeChanged { bottomBarHeightPx = it.height },
+                            ) {
+                                bottomBar()
+                            }
+                            NavDisplay(
+                                modifier =
+                                    Modifier
+                                        .layoutId(NAV_CONTENT_ID)
+                                        .then(
+                                            if (startBarWidthPx > 0) {
+                                                Modifier.consumeWindowInsets(PaddingValues(start = startBarInsetDp))
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .then(
+                                            if (hostOwnsBottomInsets) {
+                                                Modifier.consumeWindowInsets(hostBottomInsets)
+                                            } else {
+                                                Modifier
+                                            },
+                                        ),
+                                sceneStrategies =
+                                    listOf(
+                                        DialogSceneStrategy(),
+                                        BackdropSceneStrategy(),
+                                        OverlaySceneStrategy(),
+                                        sceneStrategy,
+                                    ),
+                                // The destination decides: the motion is read off the entry the user is
+                                // arriving at when pushing, and off the one they are leaving when popping,
+                                // so a route animates the same way in both directions. Leaving a LoadingPage
+                                // always crossfades so resolved home data lands in place instead of sliding.
+                                transitionSpec = {
+                                    val motion =
+                                        if (initialState.isLoadingPage()) {
+                                            NavMotion.Sibling
+                                        } else {
+                                            targetState.navMotion()
+                                        }
+                                    transitions.push(motion)
+                                },
+                                popTransitionSpec = { transitions.pop(initialState.navMotion()) },
+                                predictivePopTransitionSpec = { swipeEdge ->
+                                    transitions.predictivePop(initialState.navMotion(), swipeEdge)
+                                },
+                                backStack = backStack.backStack,
+                                entryProvider = {
+                                    checkNotNull(
+                                        EntryProviderScope(it)
+                                            .apply {
+                                                entryProvider()
+                                            }.result,
+                                    ) { "No NavEntry registered for key: $it" }
+                                },
+                            )
+                        },
+                    ) { measurables, constraints ->
+                        val maxW = constraints.maxWidth
+                        val maxH = constraints.maxHeight
+                        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+                        val bottomBarMeasurable = measurables.firstOrNull { it.layoutId == NAV_BOTTOM_BAR_ID }
+                        val startBarMeasurable = measurables.firstOrNull { it.layoutId == NAV_START_BAR_ID }
+                        val contentMeasurable = measurables.firstOrNull { it.layoutId == NAV_CONTENT_ID }
+
+                        val bottomPlaceable = bottomBarMeasurable?.measure(loose)
+                        val bottomH = bottomPlaceable?.height ?: 0
+                        val contentH = (maxH - bottomH).coerceAtLeast(0)
+
+                        val startPlaceable = startBarMeasurable?.measure(loose.copy(maxHeight = contentH))
+                        val startW = startPlaceable?.width ?: 0
+                        val contentW = (maxW - startW).coerceAtLeast(0)
+
+                        val contentPlaceable = contentMeasurable?.measure(Constraints.fixed(contentW, contentH))
+                        val overlayPlaceables =
+                            measurables
+                                .filter {
+                                    it.layoutId != NAV_BOTTOM_BAR_ID &&
+                                        it.layoutId != NAV_START_BAR_ID &&
+                                        it.layoutId != NAV_CONTENT_ID
+                                }.map { it.measure(Constraints.fixed(maxW, maxH)) }
+
+                        layout(maxW, maxH) {
+                            bottomPlaceable?.placeRelative(0, contentH)
+                            startPlaceable?.placeRelative(0, 0)
+                            contentPlaceable?.placeRelative(startW, 0)
+                            overlayPlaceables.forEach { it.placeRelative(0, 0) }
                         }
                     }
                 }

@@ -311,7 +311,6 @@ fun VideoPage(
             }
         },
         fullscreen = isFullscreen,
-        titleSharedKey = "youpipe-video-title-$videoID",
         sheetDragState = sheetDragState,
         miniPlayerAuthor = videoData?.author.orEmpty(),
         miniPlayerIsPlaying = transport.playing,

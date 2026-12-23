@@ -8,6 +8,7 @@ import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.IconSubscriptions
 import com.vayunmathur.library.ui.RouteTab
+import com.vayunmathur.library.util.BackdropPage
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.LoadingPage
@@ -49,10 +50,10 @@ internal fun EntryProviderScope<Route>.detailEntries(
     backStack: NavBackStack<Route>,
     ypvm: YouPipeViewModel,
 ) {
-    // Morph, not Fullscreen: the feed row's title travels into the title under the player, and
-    // a morph only works against a crossfade - the immersive scale would move the target while
-    // the title is still on its way to it.
-    entry<Route.VideoPage>(metadata = MorphPage()) {
+    // BackdropPage keeps the underlying browse screen composed live behind VideoPage so dragging
+    // the video downward reveals Home / Subscriptions / ChannelPage / PlaylistDetail continuously,
+    // while stacked VideoPage(A) -> VideoPage(B) mounts only the active VideoPage over the base.
+    entry<Route.VideoPage>(metadata = BackdropPage()) {
         VideoPage(backStack, ypvm, it.videoID)
     }
     // Morph: a subscription row carries its avatar and name up into the header here. The other
@@ -115,3 +116,22 @@ internal fun EntryProviderScope<Route>.settingsEntries(
         ManageInterestsPage(backStack, ypvm)
     }
 }
+
+internal fun Route.isDialogRoute(): Boolean =
+    this is Route.CreateSubscriptionCategory ||
+        this is Route.CreatePlaylist ||
+        this is Route.AddToPlaylist ||
+        this is Route.AddToWatchLater ||
+        this is Route.ClearHistoryDialog ||
+        this is Route.DownloadOptionsDialog
+
+/** Topmost non-dialog destination on [backStack] (the active full-screen or backdrop page). */
+internal fun activePageRoute(backStack: NavBackStack<Route>): Route =
+    backStack.backStack.lastOrNull { !it.isDialogRoute() } ?: backStack.last()
+
+/**
+ * Topmost non-backdrop, non-dialog destination on [backStack] — the underlying browse screen
+ * that remains composed behind [Route.VideoPage] and dialogs, governing tab chrome visibility.
+ */
+internal fun underlyingBrowseRoute(backStack: NavBackStack<Route>): Route =
+    backStack.backStack.lastOrNull { !it.isDialogRoute() && it !is Route.VideoPage } ?: backStack.last()

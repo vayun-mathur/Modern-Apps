@@ -266,26 +266,26 @@ internal fun VideoSheetMiniBarChrome(
     }
 }
 
-/** Pops [Route.VideoPage] down to the underlying browse screen (or Home if stacked video-on-video). */
+/** Pops all stacked [Route.VideoPage] entries down to the underlying browse screen (or Home). */
 internal fun minimizeVideoPage(backStack: NavBackStack<Route>) {
-    if (backStack.last() is Route.VideoPage) {
+    if (backStack.last() !is Route.VideoPage) return
+    while (backStack.backStack.size > 1 && backStack.last() is Route.VideoPage) {
         backStack.pop()
-        if (backStack.last() is Route.VideoPage) {
-            backStack.reset(Route.Home)
-        }
+    }
+    if (backStack.last() is Route.VideoPage) {
+        backStack.reset(Route.Home)
     }
 }
 
 /**
- * True when popping [Route.VideoPage] lands on a top-level tab route with a visible bottom
+ * True when minimizing [Route.VideoPage] lands on a top-level tab route with a visible bottom
  * navigation bar (so the docked mini-player sits [com.vayunmathur.library.util.BottomNavBarHeight]
  * above the bottom edge of the video screen).
  */
 internal fun landsOnBottomNavBar(backStack: NavBackStack<Route>, isExpandedWidth: Boolean): Boolean {
     if (isExpandedWidth) return false
-    val below = backStack.backStack.dropLast(1).lastOrNull() ?: return true
-    return below is Route.VideoPage ||
-        below == Route.Home ||
+    val below = backStack.backStack.dropLastWhile { it is Route.VideoPage }.lastOrNull() ?: return true
+    return below == Route.Home ||
         below == Route.Subscriptions ||
         below == Route.History ||
         below == Route.Saved ||

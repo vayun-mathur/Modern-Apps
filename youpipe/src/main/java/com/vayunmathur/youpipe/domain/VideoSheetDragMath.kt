@@ -40,7 +40,7 @@ object VideoSheetDragMath {
     private const val MINI_CHROME_FADE_START = 0.35f
     private const val MINI_CHROME_FADE_END = 0.90f
     private const val CORNER_RAMP_FRACTION = 0.15f
-    private const val MAX_BACKDROP_DIM_ALPHA = 0.25f
+    private const val MAX_BACKDROP_DIM_ALPHA = 0.32f
 
     /** Interpolated bounds and corner radius for the video slot at a given collapse progress. */
     data class VideoMorphMetrics(
