@@ -250,6 +250,9 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"), proguardFile.absolutePath,
             )
+            if (providers.gradleProperty("modernapps.r8NoOptimize").orNull == "true") {
+                proguardFiles(File(rootDir, "build-logic/proguard-fast-local.pro").absolutePath)
+            }
             val appProguardFile = File(projectDir, "proguard-rules.pro")
             if (appProguardFile.exists()) {
                 proguardFiles(appProguardFile.absolutePath)

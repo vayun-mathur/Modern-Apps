@@ -76,8 +76,13 @@ Notes:
   - Installs to the first connected device whose serial does not start with 'emulator'
     (unless 8|9 selects the Pixel 8 or Pixel 9)
   - Set INSTALL_DRY_RUN=1 or pass --dry-run for dry-run mode
-  - INSTALL_JOBS=N: parallel session installs (default 4). INSTALL_SKIP_UNCHANGED=0:
-    always push+install, never skip byte-identical APKs.
+  - INSTALL_JOBS=N: parallel session installs (default 10). INSTALL_SKIP_UNCHANGED=0:
+    always push+install, never skip byte-identical APKs. INSTALL_DELTA=0: disable
+    ZIP-entry delta reconstruction. INSTALL_DEXOPT_FILTER=default: restore full
+    install-time dexopt (default: skip). INSTALL_R8_OPTIMIZE=1: keep full R8
+    optimization on small (<=8 app) local builds. INSTALL_DETERMINISTIC_R8=1:
+    use single-threaded reproducible F-Droid R8. INSTALL_AUTO_DIRECT_ADB=0:
+    disable automatic Linux Enkaku USB ADB (tcp:127.0.0.1:15040) selection.
 
 EOF
 }
@@ -564,33 +569,59 @@ else
 fi
 
 TARGET_SERIAL=""
-if [[ -n "$ADB_BIN" ]]; then
-  # hint '' = first non-emulator device; '8' = model Pixel_8;
-  # '9' = model Pixel_9* (covers Pixel_9 and Pixel_9_Pro_XL).
+TARGET_VIA_DIRECT_ADB=0
+find_matching_device() {
+  local want_usb="${1:-0}" dev_line dev_serial dev_state dev_model
   while read -r dev_line; do
     dev_serial="$(echo "$dev_line" | awk '{print $1}')"
     dev_state="$(echo "$dev_line" | awk '{print $2}')"
     [[ "$dev_state" == "device" ]] || continue
-    case "$dev_serial" in emulator*) continue;; esac
-    case "$dev_serial" in "List"*) continue;; esac
+    case "$dev_serial" in emulator*|"List"*) continue;; esac
+    if [[ "$want_usb" -eq 1 ]] && [[ "$dev_line" != *" usb:"* ]]; then
+      continue
+    fi
     if [[ -z "$DEVICE_HINT" ]]; then
-      TARGET_SERIAL="$dev_serial"
-      break
+      echo "$dev_serial"
+      return 0
     fi
     dev_model="$(echo "$dev_line" | sed -nE 's/.*model:([^[:space:]]+).*/\1/p')"
     if [[ "$DEVICE_HINT" == "8" && "$dev_model" == "Pixel_8" ]]; then
-      TARGET_SERIAL="$dev_serial"
-      break
+      echo "$dev_serial"
+      return 0
     fi
     if [[ "$DEVICE_HINT" == "9" && "$dev_model" == Pixel_9* ]]; then
-      TARGET_SERIAL="$dev_serial"
-      break
+      echo "$dev_serial"
+      return 0
     fi
     if [[ "$DEVICE_HINT" == "watch" && "$dev_model" == *Watch* ]]; then
-      TARGET_SERIAL="$dev_serial"
-      break
+      echo "$dev_serial"
+      return 0
     fi
   done < <("$ADB_BIN" devices -l 2>/dev/null | tr -d '\r')
+  return 1
+}
+
+if [[ -n "$ADB_BIN" ]]; then
+  TARGET_SERIAL="$(find_matching_device 0 || true)"
+  # On Linux devvms with Enkaku, default adb often exposes the phone over a
+  # forwarded TCP loopback (127.0.0.1:15556) that drops under parallel load,
+  # while tcp:127.0.0.1:15040 exposes the exact same device directly on USB
+  # (faster throughput and rock-solid under concurrent sessions). Auto-prefer
+  # the direct socket only when ADB_SERVER_SOCKET is unset, port 15040 is
+  # already listening (never start a new server), and it lists a matching usb:
+  # device. Set ADB_SERVER_SOCKET explicitly or INSTALL_AUTO_DIRECT_ADB=0 to override.
+  if [[ -z "${ADB_SERVER_SOCKET:-}" && "${INSTALL_AUTO_DIRECT_ADB:-1}" != "0" && "$(uname -s 2>/dev/null || true)" == "Linux" ]]; then
+    if [[ -z "$TARGET_SERIAL" || "$TARGET_SERIAL" == 127.0.0.1:* || "$TARGET_SERIAL" == localhost:* ]]; then
+      if (exec 3<>/dev/tcp/127.0.0.1/15040) 2>/dev/null; then
+        direct_serial="$(ADB_SERVER_SOCKET=tcp:127.0.0.1:15040 find_matching_device 1 || true)"
+        if [[ -n "$direct_serial" ]]; then
+          export ADB_SERVER_SOCKET="tcp:127.0.0.1:15040"
+          TARGET_SERIAL="$direct_serial"
+          TARGET_VIA_DIRECT_ADB=1
+        fi
+      fi
+    fi
+  fi
 fi
 
 if [[ -z "$ADB_BIN" ]]; then
@@ -603,10 +634,14 @@ if [[ -z "$ADB_BIN" ]]; then
   fi
 elif [[ -n "$TARGET_SERIAL" ]]; then
   export ANDROID_SERIAL="$TARGET_SERIAL"
+  direct_note=""
+  if [[ "$TARGET_VIA_DIRECT_ADB" -eq 1 ]]; then
+    direct_note=" via direct USB ADB tcp:127.0.0.1:15040"
+  fi
   if [[ -n "$DEVICE_HINT" ]]; then
-    echo "Target device: $ANDROID_SERIAL (Pixel $DEVICE_HINT)"
+    echo "Target device: $ANDROID_SERIAL (Pixel $DEVICE_HINT${direct_note})"
   else
-    echo "Target device: $ANDROID_SERIAL (first connected device not starting with 'emulator')"
+    echo "Target device: $ANDROID_SERIAL (first connected device not starting with 'emulator'${direct_note})"
   fi
 elif [[ $DRY_RUN -eq 1 ]]; then
   if [[ -n "$DEVICE_HINT" ]]; then
@@ -705,7 +740,9 @@ adb_dev() {
       else
         echo "  adb: transport to $TARGET_SERIAL lost (attempt $attempt); reconnecting..." >&2
       fi
-      adb_run_timed 15 connect "$TARGET_SERIAL" >/dev/null 2>&1 || true
+      if [[ "$TARGET_SERIAL" == *":"* ]]; then
+        adb_run_timed 15 connect "$TARGET_SERIAL" >/dev/null 2>&1 || true
+      fi
       # Bounded wait: a tunnel that stays down must fail this app, not
       # freeze the whole run on wait-for-device.
       local waited=0
@@ -767,17 +804,23 @@ install_apk_via_session() {
     prefix=""
   fi
   echo "${prefix}Installing $package_id ($apk_name, ${apk_mb} MB)..."
-  # Fast path: ZIP-entry delta reconstruction on-device for already-installed
-  # APKs >= 4 MiB (streams only changed dex/headers/signing block, verifies
-  # exact SHA-256 on-device, and commits in one `adb` call). Falls back to
-  # normal `adb push` on exit code 3.
-  if [[ -n "${DELTA_CD_DIR:-}" && -n "$old_dev_apk" && "$apk_size" -ge 4194304 && -f "$DELTA_CD_DIR/${package_id}.cd" ]]; then
+  # Fast path 1: ZIP-entry delta reconstruction on-device for already-installed
+  # APKs >= 1 MiB (streams only changed dex/headers/signing block + optional
+  # embedded .idsig, verifies exact SHA-256 on-device, and commits in ONE
+  # `adb shell` call). Falls back on exit code 3 to 1-shot streamed install.
+  local embed_idsig=""
+  if [[ -f "$idsig" && $idsig_prestaged -eq 0 ]]; then
+    embed_idsig="$idsig"
+  fi
+  if [[ -n "${DELTA_CD_DIR:-}" && -n "$old_dev_apk" && "$apk_size" -ge 1048576 && -f "$DELTA_CD_DIR/${package_id}.cd" ]]; then
     if [[ -z "$local_sha" ]]; then
       local_sha="$(host_sha256 "$apk" | tr '[:upper:]' '[:lower:]')"
     fi
     if [[ -n "$local_sha" ]]; then
       local delta_out delta_rc=0
-      delta_out="$(python3 "$SCRIPT_DIR/tools/adb_delta_push.py" delta-install         "$ADB_BIN" "$TARGET_SERIAL" "$apk" "$package_id" "$device_apk" "$old_dev_apk"         "$DELTA_CD_DIR/${package_id}.cd" "$device_idsig" "${idsig_size:-0}" "$local_sha" 2>&1)" || delta_rc=$?
+      delta_out="$(python3 "$SCRIPT_DIR/tools/adb_delta_push.py" delta-install \
+        "$ADB_BIN" "$TARGET_SERIAL" "$apk" "$package_id" "$device_apk" "$old_dev_apk" \
+        "$DELTA_CD_DIR/${package_id}.cd" "$device_idsig" "${idsig_size:-0}" "$local_sha" "$embed_idsig" 2>&1)" || delta_rc=$?
       if [[ $delta_rc -eq 0 && "$delta_out" == DELTA_OK* ]]; then
         t_done="$(date +%s)"
         total_secs=$((t_done - t_start)); if [[ $total_secs -lt 1 ]]; then total_secs=1; fi
@@ -790,8 +833,28 @@ install_apk_via_session() {
         fi
         return 0
       elif [[ $delta_rc -ne 3 ]]; then
-        echo "  ${prefix}Delta install retry via full push for $package_id..."
+        echo "  ${prefix}Delta install retry via stream/push for $package_id..."
       fi
+    fi
+  fi
+  # Fast path 2: 1-shot tar | gzip -1 | adb shell install for non-delta APKs
+  # (eliminates 2 separate ADB RTTs for APK push + .idsig push + pm shell).
+  if [[ -f "$SCRIPT_DIR/tools/adb_delta_push.py" ]] && command -v python3 >/dev/null 2>&1; then
+    local stream_dir="/data/local/tmp/install_st_${package_id}_${mod_slug}"
+    local stream_out stream_rc=0
+    stream_out="$(python3 "$SCRIPT_DIR/tools/adb_delta_push.py" stream-install \
+      "$ADB_BIN" "$TARGET_SERIAL" "$apk" "$package_id" "$stream_dir" "$device_idsig" "${idsig_size:-0}" "$embed_idsig" 2>&1)" || stream_rc=$?
+    if [[ $stream_rc -eq 0 && "$stream_out" == STREAM_OK* ]]; then
+      t_done="$(date +%s)"
+      total_secs=$((t_done - t_start)); if [[ $total_secs -lt 1 ]]; then total_secs=1; fi
+      local swire_mb sfull_mb
+      IFS='|' read -r _ swire_mb sfull_mb <<< "$stream_out"
+      if [[ -n "$cur" && -n "$total" ]]; then
+        echo "  Installed $package_id in ${total_secs}s (stream ${swire_mb} MB / ${sfull_mb} MB). [$cur/$total done]"
+      else
+        echo "  Installed $package_id in ${total_secs}s (stream ${swire_mb} MB / ${sfull_mb} MB)."
+      fi
+      return 0
     fi
   fi
   adb_dev push "${ADB_PUSH_COMPRESS_ARGS[@]}" "$apk" "$device_apk" >/dev/null || {
@@ -809,8 +872,13 @@ install_apk_via_session() {
   # Collapse create + write(apk) + write(idsig) + commit + cleanup into one
   # `adb shell` call (1 round trip instead of 5), preserving V4 .idsig staging
   # for MAOS/GrapheneOS fs-verity and abandoning/cleaning up on any failure.
-  local pm_script
-  pm_script="s=\$(pm install-create -r | sed -nE 's/.*\[([0-9]+)\].*/\1/p'); "
+  local pm_script dexopt_flt="${INSTALL_DEXOPT_FILTER:-skip}"
+  if [[ -n "$dexopt_flt" && "$dexopt_flt" != "default" && "$dexopt_flt" != "none" ]]; then
+    pm_script="s=\$(pm install-create -r --dexopt-compiler-filter '$dexopt_flt' 2>/dev/null | sed -nE 's/.*\[([0-9]+)\].*/\1/p'); "
+    pm_script+="[ -n \"\$s\" ] || s=\$(pm install-create -r | sed -nE 's/.*\[([0-9]+)\].*/\1/p'); "
+  else
+    pm_script="s=\$(pm install-create -r | sed -nE 's/.*\[([0-9]+)\].*/\1/p'); "
+  fi
   pm_script+="[ -n \"\$s\" ] || { rm -f '$device_apk' '$device_idsig'; echo 'Error: could not create install session'; exit 1; }; "
   pm_script+="pm install-write -S $apk_size \"\$s\" base.apk '$device_apk' >/dev/null || { pm install-abandon \"\$s\" >/dev/null 2>&1; rm -f '$device_apk' '$device_idsig'; echo 'Error: failed to stage APK'; exit 1; }; "
   if [[ -n "$idsig_size" ]]; then
@@ -848,11 +916,41 @@ GRADLE_ARGS=(--continue -P"formFactor=$FORM_FACTOR")
 gradle_args_str=" --continue -PformFactor=$FORM_FACTOR"
 if [[ "$VARIANT_LC" == "release" ]]; then
   # Local phone installs don't need single-threaded F-Droid reproducibility:
-  # use multi-threaded R8 (fastR8 profile: 4 threads/process x 48 workers =
-  # 192 threads on this box) unless INSTALL_DETERMINISTIC_R8=1 is set.
+  # scale R8 profile by batch size unless INSTALL_DETERMINISTIC_R8=1 is set.
+  #   - 1 app: in-process R8 inside the warm Gradle daemon (fastR8InProc,
+  #     32 threads, zero JVM startup overhead, warm C2 JIT across builds).
+  #   - 2..8 apps: parallel 16-thread R8 worker processes (fastR8Single).
+  #   - >8 apps / all: 48 parallel 4-thread R8 workers (fastR8 = 192 vCPUs).
+  # Small local installs (<=8 apps, not `all`) also opt into -dontoptimize
+  # (-Pmodernapps.r8NoOptimize=true; set INSTALL_R8_OPTIMIZE=1 for full R8
+  # optimization) while keeping full shrinking, resource shrinking, and signing.
+  MOD_COUNT=${#NORMALIZED_MODULES[@]}
   if [[ "${INSTALL_DETERMINISTIC_R8:-0}" != "1" ]]; then
-    GRADLE_ARGS+=(-P"modernapps.fastR8=true" -P"android.r8.threadPoolSize=4" -P"android.r8.maxWorkers=48")
-    gradle_args_str="$gradle_args_str -Pmodernapps.fastR8=true -Pandroid.r8.threadPoolSize=4 -Pandroid.r8.maxWorkers=48"
+    if [[ $MOD_COUNT -eq 1 ]]; then
+      GRADLE_ARGS+=(-P"modernapps.fastR8=inproc" -P"android.r8.threadPoolSize=32" -P"android.r8.maxWorkers=1")
+      gradle_args_str="$gradle_args_str -Pmodernapps.fastR8=inproc -Pandroid.r8.threadPoolSize=32 -Pandroid.r8.maxWorkers=1"
+    elif [[ $ALL_EXPANDED -eq 0 && $MOD_COUNT -le 8 ]]; then
+      GRADLE_ARGS+=(-P"modernapps.fastR8=single" -P"android.r8.threadPoolSize=16" -P"android.r8.maxWorkers=8")
+      gradle_args_str="$gradle_args_str -Pmodernapps.fastR8=single -Pandroid.r8.threadPoolSize=16 -Pandroid.r8.maxWorkers=8"
+    else
+      GRADLE_ARGS+=(-P"modernapps.fastR8=true" -P"android.r8.threadPoolSize=4" -P"android.r8.maxWorkers=48")
+      gradle_args_str="$gradle_args_str -Pmodernapps.fastR8=true -Pandroid.r8.threadPoolSize=4 -Pandroid.r8.maxWorkers=48"
+    fi
+    if [[ $ALL_EXPANDED -eq 0 && $MOD_COUNT -le 8 && "${INSTALL_R8_OPTIMIZE:-0}" != "1" ]]; then
+      GRADLE_ARGS+=(-P"modernapps.r8NoOptimize=true")
+      gradle_args_str="$gradle_args_str -Pmodernapps.r8NoOptimize=true"
+    fi
+    # Skip non-essential Play/ART-profile/symbol-table tasks on local installs
+    # (deterministic/F-Droid builds and direct ./gradlew runs keep all of them).
+    GRADLE_ARGS+=(
+      -x produceReleaseComposeMapping
+      -x mergeReleaseComposeMapping
+      -x reportReleaseComposeMappingErrors
+      -x expandReleaseArtProfileWildcards
+      -x compileReleaseArtProfile
+      -x extractReleaseNativeSymbolTables
+    )
+    gradle_args_str="$gradle_args_str -x produceReleaseComposeMapping -x mergeReleaseComposeMapping -x reportReleaseComposeMappingErrors -x expandReleaseArtProfileWildcards -x compileReleaseArtProfile -x extractReleaseNativeSymbolTables"
   elif [[ $ALL_EXPANDED -eq 1 ]]; then
     GRADLE_ARGS+=(-P"android.r8.maxWorkers=76")
     gradle_args_str="$gradle_args_str -Pandroid.r8.maxWorkers=76"
@@ -888,13 +986,11 @@ fi
 REPO_VERSION="$(sed -n '1p' "$ROOT/version.txt" | tr -d '[:space:]')"
 NEED_BUMP="$REPO_VERSION"
 if [[ -n "$TARGET_SERIAL" ]]; then
-  # Batch the device queries: one `pm list packages` for every package's
-  # versionCode and one for the system-package set, instead of two adb
-  # round trips per module (146 calls for `all`, ~0.3s each over the
-  # forwarded transport — ~45s of pure latency before Gradle even starts).
-  # Falls back to the per-package queries if a batch call returns nothing.
-  ALL_PKG_VERSIONS="$(adb_dev shell pm list packages --show-versioncode 2>/dev/null | tr -d '\r' || true)"
-  SYSTEM_PKGS="$(adb_dev shell pm list packages -s 2>/dev/null | tr -d '\r' || true)"
+  # Batch BOTH device queries into ONE `adb shell` call (saving a full RTT
+  # before Gradle starts). Falls back to per-package queries if empty.
+  PKG_QUERY_OUT="$(adb_dev shell 'pm list packages --show-versioncode; echo __MA_SYS_SPLIT__; pm list packages -s' 2>/dev/null | tr -d '\r' || true)"
+  ALL_PKG_VERSIONS="$(printf '%s\n' "$PKG_QUERY_OUT" | awk '/^__MA_SYS_SPLIT__$/ { exit } { print }')"
+  SYSTEM_PKGS="$(printf '%s\n' "$PKG_QUERY_OUT" | awk 'f { print } /^__MA_SYS_SPLIT__$/ { f=1 }')"
   batched_version_code() {
     printf '%s\n' "$ALL_PKG_VERSIONS" | awk -v k="package:$1" '$1 == k { sub(/^versionCode:/, "", $2); print $2; exit }'
   }
@@ -949,6 +1045,62 @@ fi
 echo "Running: $SCRIPT_DIR/gradlew $tasks_str$gradle_args_str"
 echo ""
 
+# Clean up any temp files/dirs (and background probe) on exit or interrupt.
+SKIP_PROBE_FILE=""
+DELTA_CD_DIR=""
+HOST_SHA_FILE=""
+BG_PROBE_PID=""
+BG_PROBE_OUT=""
+IDSIG_STAGE_DIR=""
+IDSIG_BATCH_STAGED=0
+FAIL_DIR=""
+SKIP_DIR=""
+cleanup_install_temps() {
+  if [[ -n "${BG_PROBE_PID:-}" ]]; then
+    kill "$BG_PROBE_PID" 2>/dev/null || true
+    wait "$BG_PROBE_PID" 2>/dev/null || true
+  fi
+  [[ -n "${BG_PROBE_OUT:-}" ]] && rm -f "$BG_PROBE_OUT"
+  [[ -n "${SKIP_PROBE_FILE:-}" ]] && rm -f "$SKIP_PROBE_FILE"
+  [[ -n "${DELTA_CD_DIR:-}" ]] && rm -rf "$DELTA_CD_DIR"
+  [[ -n "${IDSIG_STAGE_DIR:-}" ]] && rm -rf "$IDSIG_STAGE_DIR"
+  [[ -n "${FAIL_DIR:-}" ]] && rm -rf "$FAIL_DIR"
+  [[ -n "${SKIP_DIR:-}" ]] && rm -rf "$SKIP_DIR"
+}
+trap cleanup_install_temps EXIT
+
+export INSTALL_DEXOPT_FILTER="${INSTALL_DEXOPT_FILTER:-skip}"
+WANT_SKIP=0
+if [[ "${INSTALL_SKIP_UNCHANGED:-1}" != "0" ]]; then
+  WANT_SKIP=1
+fi
+WANT_DELTA=0
+if [[ "${INSTALL_DELTA:-1}" != "0" ]]; then
+  WANT_DELTA=1
+fi
+
+# For small installs (<=8 modules), overlap on-device APK probing (path, size,
+# SHA-256, and >=1 MiB ZIP Central Directory tails) WITH the Gradle build so
+# post-build probe wait drops to ~0s. The installed APKs do not change while
+# Gradle compiles; large `all` runs keep the post-build probe so the device
+# only hashes APKs whose built size matches.
+if [[ ${#NORMALIZED_MODULES[@]} -le 8 && ( $WANT_SKIP -eq 1 || $WANT_DELTA -eq 1 ) && -n "$TARGET_SERIAL" && -f "$SCRIPT_DIR/tools/adb_delta_push.py" ]] && command -v python3 >/dev/null 2>&1; then
+  DELTA_CD_DIR="$(mktemp -d)"
+  BG_PROBE_OUT="$(mktemp)"
+  bg_specs="$DELTA_CD_DIR/pre_specs.txt"
+  : > "$bg_specs"
+  idx=0
+  while [[ $idx -lt ${#NORMALIZED_MODULES[@]} ]]; do
+    bg_pkg="$(module_application_id "${NORMALIZED_MODULES[$idx]}")"
+    [[ -n "$bg_pkg" ]] && printf '%s|-1|\n' "$bg_pkg" >> "$bg_specs"
+    idx=$((idx + 1))
+  done
+  if [[ -s "$bg_specs" ]]; then
+    python3 "$SCRIPT_DIR/tools/adb_delta_push.py" probe-all "$ADB_BIN" "$TARGET_SERIAL" "$DELTA_CD_DIR" "$bg_specs" 1048576 "$WANT_DELTA" >"$BG_PROBE_OUT" 2>/dev/null &
+    BG_PROBE_PID=$!
+  fi
+fi
+
 # Execute with all tasks expanded cleanly.
 # --continue (in GRADLE_ARGS): one failing module must not starve the rest of
 # the build, and the installer below already session-installs whichever APKs
@@ -958,22 +1110,6 @@ BUILD_EXIT=0
 "$SCRIPT_DIR/gradlew" "${TASKS[@]}" "${GRADLE_ARGS[@]}" || BUILD_EXIT=$?
 echo ""
 
-# Clean up any temp files/dirs on exit or interrupt.
-SKIP_PROBE_FILE=""
-DELTA_CD_DIR=""
-IDSIG_STAGE_DIR=""
-IDSIG_BATCH_STAGED=0
-FAIL_DIR=""
-SKIP_DIR=""
-cleanup_install_temps() {
-  [[ -n "${SKIP_PROBE_FILE:-}" ]] && rm -f "$SKIP_PROBE_FILE"
-  [[ -n "${DELTA_CD_DIR:-}" ]] && rm -rf "$DELTA_CD_DIR"
-  [[ -n "${IDSIG_STAGE_DIR:-}" ]] && rm -rf "$IDSIG_STAGE_DIR"
-  [[ -n "${FAIL_DIR:-}" ]] && rm -rf "$FAIL_DIR"
-  [[ -n "${SKIP_DIR:-}" ]] && rm -rf "$SKIP_DIR"
-}
-trap cleanup_install_temps EXIT
-
 # Install whichever APKs were (re)built, even if sibling modules failed (--continue).
 FAILURES=0
 SKIPPED=0
@@ -982,42 +1118,136 @@ if [[ $BUILD_EXIT -ne 0 ]]; then
 fi
 TOTAL=${#NORMALIZED_MODULES[@]}
 echo ""
-# --- Skip-unchanged probe: one device query for every package -------------
-# Pushing dominates install time (a dev `all` run pushes ~8.4 GB over the
-# forwarded adb transport; at the observed ~3.4 MB/s per stream that is most
-# of the run). When a rebuild reproduces the exact APK already installed --
-# the common case for modules a change did not touch -- the push, the session
-# round trips and the on-device commit are all wasted work. Compare size +
-# SHA-256 of each built APK against the on-device base.apk: byte-identical
-# means same versionCode, same signature and same fs-verity state, so
-# skipping cannot bypass the versionCodeOverride or .idsig rules above. Any
-# doubt (package absent, split APKs, size/hash unavailable) falls through to
-# a normal install. The device hashes only when the size already matches, so
-# a fleet-wide probe is one adb call plus on-device hashing of candidates.
-if [[ "${INSTALL_SKIP_UNCHANGED:-1}" != "0" && -n "$TARGET_SERIAL" ]]; then
-  probe_specs=()
-  idx=0
-  while [[ $idx -lt ${#NORMALIZED_MODULES[@]} ]]; do
-    mod="${NORMALIZED_MODULES[$idx]}"
-    if apk="$(built_apk "$mod")"; then
-      probe_pkg="$(module_application_id "$mod")"
-      if [[ -n "$probe_pkg" ]]; then
-        probe_specs+=("$probe_pkg:$(wc -c < "$apk" | tr -d ' ')")
+# --- Combined skip-unchanged + delta-CD probe: ONE device query ------------
+# Small installs (<=8 modules) already ran probe-all in the background during
+# Gradle above; collect that result here (~0s wait). Larger runs (`all`) run
+# one gzip-compressed `adb exec-out` probe-all call now.
+host_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  else
+    shasum -a 256 "$1" | awk '{print $1}'
+  fi
+}
+cached_host_sha256() {
+  local pkg="$1" apk="$2" sha=""
+  if [[ -n "$HOST_SHA_FILE" && -f "$HOST_SHA_FILE" ]]; then
+    sha="$(awk -F'|' -v p="$pkg" '$1 == p { print $2; exit }' "$HOST_SHA_FILE")"
+  fi
+  if [[ -z "$sha" ]]; then
+    sha="$(host_sha256 "$apk" | tr '[:upper:]' '[:lower:]')"
+  fi
+  printf '%s' "$sha"
+}
+if [[ -n "${BG_PROBE_PID:-}" ]]; then
+  bg_rc=0
+  wait "$BG_PROBE_PID" || bg_rc=$?
+  BG_PROBE_PID=""
+  probe_res="$(cat "$BG_PROBE_OUT" 2>/dev/null || true)"
+  rm -f "$BG_PROBE_OUT"
+  BG_PROBE_OUT=""
+  if [[ $bg_rc -eq 0 && -f "$DELTA_CD_DIR/skipchk.txt" ]]; then
+    SKIP_PROBE_FILE="$DELTA_CD_DIR/skipchk.txt"
+    IFS='|' read -r _ _p_cnt _cd_cnt <<< "$probe_res"
+    echo "On-device APK probe completed during build (${_cd_cnt:-0} delta CD(s); 0s wait)."
+  else
+    rm -rf "$DELTA_CD_DIR"
+    DELTA_CD_DIR=""
+  fi
+fi
+if [[ -z "$SKIP_PROBE_FILE" && ( $WANT_SKIP -eq 1 || $WANT_DELTA -eq 1 ) && -n "$TARGET_SERIAL" ]]; then
+  if [[ -f "$SCRIPT_DIR/tools/adb_delta_push.py" ]] && command -v python3 >/dev/null 2>&1; then
+    DELTA_CD_DIR="$(mktemp -d)"
+    HOST_SHA_FILE="$DELTA_CD_DIR/host_shas.txt"
+    probe_specs_file="$DELTA_CD_DIR/probe_specs.txt"
+    : > "$HOST_SHA_FILE"
+    : > "$probe_specs_file"
+    apk_list_file="$DELTA_CD_DIR/apk_list.txt"
+    : > "$apk_list_file"
+    probe_count=0
+    idx=0
+    while [[ $idx -lt ${#NORMALIZED_MODULES[@]} ]]; do
+      mod="${NORMALIZED_MODULES[$idx]}"
+      if apk="$(built_apk "$mod")"; then
+        probe_pkg="$(module_application_id "$mod")"
+        if [[ -n "$probe_pkg" ]]; then
+          printf '%s|%s\n' "$probe_pkg" "$apk" >> "$apk_list_file"
+          probe_count=$((probe_count + 1))
+        fi
       fi
-    fi
-    idx=$((idx + 1))
-  done
-  if [[ ${#probe_specs[@]} -gt 0 ]]; then
-    echo "Probing on-device APKs for unchanged installs (one query for ${#probe_specs[@]} package(s))..."
-    probe_t0="$(date +%s)"
-    probe_cmd='for spec in '"${probe_specs[*]}"'; do p=${spec%:*}; want=${spec##*:}; paths=$(pm path "$p" 2>/dev/null); cnt=$(printf "%s" "$paths" | grep -c "^package:"); if [ "$cnt" = "1" ]; then f=${paths#package:}; f=$(printf "%s" "$f" | tr -d "\r"); sz=$(stat -c %s "$f" 2>/dev/null); sha=; if [ "$sz" = "$want" ]; then sha=$(sha256sum "$f" 2>/dev/null | cut -d" " -f1); fi; echo "SKIPCHK|$p|$sz|$sha|$f"; else echo "SKIPCHK|$p|||"; fi; done'
-    SKIP_PROBE_FILE="$(mktemp)"
-    if ! adb_dev shell "$probe_cmd" > "$SKIP_PROBE_FILE" 2>/dev/null; then
-      echo "  Probe failed; installing everything (no skips)."
-      rm -f "$SKIP_PROBE_FILE"
-      SKIP_PROBE_FILE=""
+      idx=$((idx + 1))
+    done
+    if [[ $probe_count -gt 0 ]]; then
+      # Hash local APKs in parallel on host so the device skips CD extraction
+      # for byte-identical packages and install_one reuses the cached SHA.
+      python3 - "$apk_list_file" "$probe_specs_file" "$HOST_SHA_FILE" "$WANT_SKIP" <<'PY'
+import concurrent.futures, hashlib, os, sys
+list_f, specs_f, shas_f, want_skip = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+rows = []
+with open(list_f, "r", encoding="utf-8") as f:
+    for line in f:
+        line = line.strip()
+        if "|" in line:
+            rows.append(tuple(line.split("|", 1)))
+def work(item):
+    pkg, apk = item
+    sz = os.path.getsize(apk)
+    h = hashlib.sha256()
+    with open(apk, "rb") as fp:
+        for chunk in iter(lambda: fp.read(1048576), b""):
+            h.update(chunk)
+    return pkg, sz, h.hexdigest()
+with concurrent.futures.ThreadPoolExecutor(max_workers=min(32, max(1, len(rows)))) as ex:
+    res = list(ex.map(work, rows))
+with open(specs_f, "w", encoding="utf-8") as sf, open(shas_f, "w", encoding="utf-8") as hf:
+    for pkg, sz, sha in res:
+        hf.write(f"{pkg}|{sha}\n")
+        sf.write(f"{pkg}|{sz}|{sha if want_skip else ''}\n")
+PY
+      echo "Probing on-device APKs (unchanged + delta CDs in 1 query for $probe_count package(s))..."
+      probe_t0="$(date +%s)"
+      probe_res=""
+      if probe_res="$(python3 "$SCRIPT_DIR/tools/adb_delta_push.py" probe-all "$ADB_BIN" "$TARGET_SERIAL" "$DELTA_CD_DIR" "$probe_specs_file" 1048576 "$WANT_DELTA" 2>/dev/null)" && [[ -f "$DELTA_CD_DIR/skipchk.txt" ]]; then
+        SKIP_PROBE_FILE="$DELTA_CD_DIR/skipchk.txt"
+        IFS='|' read -r _ _p_cnt _cd_cnt <<< "$probe_res"
+        echo "  Probe done in $(( $(date +%s) - probe_t0 ))s (${_cd_cnt:-0} delta CD(s); INSTALL_SKIP_UNCHANGED=0 / INSTALL_DELTA=0 disable)."
+      else
+        echo "  Combined probe failed; installing everything (no skips/delta)."
+        rm -rf "$DELTA_CD_DIR"
+        DELTA_CD_DIR=""
+        HOST_SHA_FILE=""
+      fi
     else
-      echo "  Probe done in $(( $(date +%s) - probe_t0 ))s. Byte-identical apps will be skipped (INSTALL_SKIP_UNCHANGED=0 disables)."
+      rm -rf "$DELTA_CD_DIR"
+      DELTA_CD_DIR=""
+      HOST_SHA_FILE=""
+    fi
+  elif [[ $WANT_SKIP -eq 1 ]]; then
+    # Fallback when python3 is absent: shell-only SKIPCHK probe.
+    probe_specs=()
+    idx=0
+    while [[ $idx -lt ${#NORMALIZED_MODULES[@]} ]]; do
+      mod="${NORMALIZED_MODULES[$idx]}"
+      if apk="$(built_apk "$mod")"; then
+        probe_pkg="$(module_application_id "$mod")"
+        if [[ -n "$probe_pkg" ]]; then
+          probe_specs+=("$probe_pkg:$(wc -c < "$apk" | tr -d ' ')")
+        fi
+      fi
+      idx=$((idx + 1))
+    done
+    if [[ ${#probe_specs[@]} -gt 0 ]]; then
+      echo "Probing on-device APKs for unchanged installs (one query for ${#probe_specs[@]} package(s))..."
+      probe_t0="$(date +%s)"
+      probe_cmd='for spec in '"${probe_specs[*]}"'; do p=${spec%:*}; want=${spec##*:}; paths=$(pm path "$p" 2>/dev/null); cnt=$(printf "%s" "$paths" | grep -c "^package:"); if [ "$cnt" = "1" ]; then f=${paths#package:}; f=$(printf "%s" "$f" | tr -d "\r"); sz=$(stat -c %s "$f" 2>/dev/null); sha=; if [ "$sz" = "$want" ]; then sha=$(sha256sum "$f" 2>/dev/null | cut -d" " -f1); fi; echo "SKIPCHK|$p|$sz|$sha|$f"; else echo "SKIPCHK|$p|||"; fi; done'
+      SKIP_PROBE_FILE="$(mktemp)"
+      if ! adb_dev shell "$probe_cmd" > "$SKIP_PROBE_FILE" 2>/dev/null; then
+        echo "  Probe failed; installing everything (no skips)."
+        rm -f "$SKIP_PROBE_FILE"
+        SKIP_PROBE_FILE=""
+      else
+        echo "  Probe done in $(( $(date +%s) - probe_t0 ))s. Byte-identical apps will be skipped (INSTALL_SKIP_UNCHANGED=0 disables)."
+      fi
     fi
   fi
 fi
@@ -1034,13 +1264,6 @@ device_apk_path() {
     return 0
   fi
   awk -F'|' -v p="$1" '$1 == "SKIPCHK" && $2 == p { gsub(/\r/, "", $5); print $5; exit }' "$SKIP_PROBE_FILE"
-}
-host_sha256() {
-  if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$1" | awk '{print $1}'
-  else
-    shasum -a 256 "$1" | awk '{print $1}'
-  fi
 }
 # --- Install order: largest APK first --------------------------------------
 # Waves run INSTALL_JOBS at a time and wait for the slowest member, so
@@ -1061,16 +1284,6 @@ done
 while read -r _ord_size ord_idx; do
   INSTALL_ORDER+=("$ord_idx")
 done < <(printf '%s\n' "${order_lines[@]}" | sort -rn)
-# Session installs run INSTALL_JOBS at a time (default 4): every install is
-# a push plus four `pm` round trips over the forwarded transport, so serial
-# installs spent minutes on latency alone for `all`. PackageManager accepts
-# concurrent sessions; pushes share the transport but overlap the round
-# trips. The default stays at 4: the forwarded endpoint already drops the
-# device for seconds at a time under install load at 4 (see adb_dev), and
-# per-app push/commit timings printed below now make the right value
-# measurable -- try INSTALL_JOBS=6 or 8 on an idle device and compare the
-# aggregate MB/s before raising the default. Set INSTALL_JOBS=1 for the old
-# serial behaviour.
 INSTALL_JOBS="${INSTALL_JOBS:-10}"
 case "$INSTALL_JOBS" in ""|*[!0-9]*|0) INSTALL_JOBS=10;; esac
 echo "Installing $TOTAL app(s) to $TARGET_SERIAL (${INSTALL_JOBS} concurrent pool, largest first)..."
@@ -1090,7 +1303,7 @@ if [[ $TOTAL -gt 1 && -n "$TARGET_SERIAL" ]] && command -v tar >/dev/null 2>&1 &
     fi
   done
   if [[ $idsig_count -gt 0 ]]; then
-    if tar -C "$IDSIG_STAGE_DIR" -cf - . | gzip -1 | adb_run_timed 45 -s "$TARGET_SERIAL" exec-in sh -c 'rm -rf /data/local/tmp/ma_idsigs && mkdir -p /data/local/tmp/ma_idsigs && tar xzf - -C /data/local/tmp/ma_idsigs' >/dev/null 2>&1; then
+    if tar -C "$IDSIG_STAGE_DIR" -cf - . | gzip -1 | adb_run_timed 45 -s "$TARGET_SERIAL" shell 'rm -rf /data/local/tmp/ma_idsigs && mkdir -p /data/local/tmp/ma_idsigs && tar xzf - -C /data/local/tmp/ma_idsigs' >/dev/null 2>&1; then
       IDSIG_BATCH_STAGED=1
       echo "  Pre-staged $idsig_count .idsig sidecar(s) in 1 transfer."
     fi
@@ -1099,63 +1312,19 @@ if [[ $TOTAL -gt 1 && -n "$TARGET_SERIAL" ]] && command -v tar >/dev/null 2>&1 &
   IDSIG_STAGE_DIR=""
 fi
 
-# Batch-fetch ZIP Central Directories of already-installed large APKs (>= 4 MiB)
-# in one adb call so changed APKs can reuse unchanged models/.so/assets on-device.
-if [[ "${INSTALL_DELTA:-1}" != "0" && -n "$SKIP_PROBE_FILE" && -n "$TARGET_SERIAL" && -f "$SCRIPT_DIR/tools/adb_delta_push.py" ]] && command -v python3 >/dev/null 2>&1; then
-  DELTA_CD_DIR="$(mktemp -d)"
-  cd_specs="$DELTA_CD_DIR/specs.txt"
-  : > "$cd_specs"
-  cd_count=0
-  for idx in "${INSTALL_ORDER[@]}"; do
-    mod="${NORMALIZED_MODULES[$idx]}"
-    if apk="$(built_apk "$mod")"; then
-      apk_sz="$(wc -c < "$apk" | tr -d ' ')"
-      if [[ "$apk_sz" -ge 4194304 ]]; then
-        pkg="$(module_application_id "$mod")"
-        dev_path="$(device_apk_path "$pkg")"
-        dev_state="$(device_apk_state "$pkg")"
-        dev_sz="$(printf '%s' "$dev_state" | awk '{print $1}')"
-        dev_sha="$(printf '%s' "$dev_state" | awk '{print $2}')"
-        if [[ -n "$dev_path" && -n "$dev_sz" && "$dev_sz" -gt 0 ]]; then
-          # Skip CD fetch if this package is already byte-identical.
-          if [[ -n "$dev_sha" && "$dev_sz" == "$apk_sz" ]]; then
-            hsha="$(host_sha256 "$apk" | tr '[:upper:]' '[:lower:]')"
-            [[ "$hsha" == "$(printf '%s' "$dev_sha" | tr '[:upper:]' '[:lower:]')" ]] && continue
-          fi
-          printf '%s|%s|%s
-' "$pkg" "$dev_path" "$dev_sz" >> "$cd_specs"
-          cd_count=$((cd_count + 1))
-        fi
-      fi
-    fi
-  done
-  if [[ $cd_count -gt 0 ]]; then
-    cd_t0="$(date +%s)"
-    if python3 "$SCRIPT_DIR/tools/adb_delta_push.py" probe-cds "$ADB_BIN" "$TARGET_SERIAL" "$DELTA_CD_DIR" "$cd_specs" 2>/dev/null; then
-      echo "  Delta CD probe for $cd_count large app(s) done in $(( $(date +%s) - cd_t0 ))s (INSTALL_DELTA=0 disables)."
-    else
-      rm -rf "$DELTA_CD_DIR"
-      DELTA_CD_DIR=""
-    fi
-  else
-    rm -rf "$DELTA_CD_DIR"
-    DELTA_CD_DIR=""
-  fi
-fi
-
 install_one() {
   local mod="$1" cur="$2" apk pkg local_size dev_state dev_size dev_sha local_sha="" dev_path=""
   if apk="$(built_apk "$mod")"; then
     pkg="$(module_application_id "$mod")"
-    # Skip only on a full size + SHA-256 match against the installed base.apk.
     if [[ -n "$SKIP_PROBE_FILE" ]]; then
       local_size="$(wc -c < "$apk" | tr -d ' ')"
       dev_state="$(device_apk_state "$pkg")"
       dev_size="$(printf '%s' "$dev_state" | awk '{print $1}')"
       dev_sha="$(printf '%s' "$dev_state" | awk '{print $2}')"
       dev_path="$(device_apk_path "$pkg")"
-      if [[ -n "$dev_size" && -n "$dev_sha" && "$dev_size" == "$local_size" ]]; then
-        local_sha="$(host_sha256 "$apk" | tr '[:upper:]' '[:lower:]')"
+      local_sha="$(cached_host_sha256 "$pkg" "$apk")"
+      # Skip only on a full size + SHA-256 match against the installed base.apk.
+      if [[ $WANT_SKIP -eq 1 && -n "$dev_size" && -n "$dev_sha" && "$dev_size" == "$local_size" ]]; then
         if [[ -n "$local_sha" && "$local_sha" == "$(printf '%s' "$dev_sha" | tr '[:upper:]' '[:lower:]')" ]]; then
           echo "[$cur/$TOTAL] Skipping $pkg (identical APK already installed, $(awk "BEGIN {printf \"%.1f\", $local_size/1048576}") MB)."
           return 2

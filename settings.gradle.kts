@@ -41,10 +41,15 @@ android {
                     )
                 }
             }
-            // Local/dev release builds (`./install`, `-Pmodernapps.fastR8=true`):
-            // run multi-threaded R8 in-process inside the Gradle daemon so R8
-            // JIT-compiles once across all 76 apps without spawning 76 competing
-            // JVMs/GC pools; F-Droid / release-cut builds stay on deterministicR8.
+            // Local/dev release builds (`./install`): F-Droid / default Gradle builds
+            // stay on `deterministicR8` above.
+            //   - `fastR8` (`-Pmodernapps.fastR8=true`): bounded 4-thread R8 worker
+            //     processes for `all` / large batches (48 workers x 4 threads = 192 vCPUs).
+            //   - `fastR8Single` (`-Pmodernapps.fastR8=single`): 16-thread R8 worker
+            //     processes for small multi-app batches (2-8 apps in parallel).
+            //   - `fastR8InProc` (`-Pmodernapps.fastR8=inproc`): in-process R8 inside
+            //     the warm Gradle daemon for 1-app incremental installs (zero JVM
+            //     startup overhead, warm C2 JIT across builds).
             create("fastR8") {
                 r8 {
                     runInSeparateProcess = true
@@ -56,12 +61,29 @@ android {
                     )
                 }
             }
+            create("fastR8Single") {
+                r8 {
+                    runInSeparateProcess = true
+                    jvmOptions += listOf(
+                        "-Xmx6g", "-XX:+UseParallelGC", "-Dfile.encoding=UTF-8",
+                        "-XX:ActiveProcessorCount=16",
+                        "-XX:ParallelGCThreads=4",
+                        "-XX:CICompilerCount=4",
+                    )
+                }
+            }
+            create("fastR8InProc") {
+                r8 {
+                    runInSeparateProcess = false
+                }
+            }
         }
         defaultProfile =
-            if (providers.gradleProperty("modernapps.fastR8").orNull == "true") {
-                "fastR8"
-            } else {
-                "deterministicR8"
+            when (providers.gradleProperty("modernapps.fastR8").orNull) {
+                "single" -> "fastR8Single"
+                "inproc" -> "fastR8InProc"
+                "true" -> "fastR8"
+                else -> "deterministicR8"
             }
     }
 }

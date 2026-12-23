@@ -454,6 +454,9 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"), proguardFile.absolutePath,
             )
+            if (providers.gradleProperty("modernapps.r8NoOptimize").orNull == "true") {
+                proguardFiles(File(rootDir, "build-logic/proguard-fast-local.pro").absolutePath)
+            }
             // App-specific keeps belong next to the app, not in the shared root file.
             // Resolved to an absolute path here at configuration time so no Project
             // reference is captured in a task action (configuration cache).
