@@ -8,4 +8,8 @@
     <string name="pass_not_found">Pass nicht gefunden</string>
     <string name="app_name">Wallet</string>
     <string name="pass_import">Pass importieren</string>
+    <string name="pass_back_fields">Felder auf Rückseite</string>
+    <string name="pass_share">Pass teilen</string>
+    <string name="pass_barcode_message">Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
+    <string name="pass_details">Details</string>
 </resources>
