@@ -181,4 +181,9 @@
         <item quantity="one">Erledigt (<xliff:g id="count" example="1">%d</xliff:g>)</item>
         <item quantity="other">Erledigt (<xliff:g id="count" example="4">%d</xliff:g>)</item>
     </plurals>
+    <string name="edited_at">Bearbeitet <xliff:g id="when" example="Mar 9, 2026">%s</xliff:g></string>
+    <string name="created_at">Erstellt <xliff:g id="when" example="Mar 9, 2026">%s</xliff:g></string>
+    <string name="starts_on">Verborgen bis <xliff:g id="date" example="Mar 9">%s</xliff:g></string>
+    <string name="delete_list_title">\"<xliff:g id="name" example="Work">%s</xliff:g>\" löschen?</string>
+    <string name="completed_at">Erledigt <xliff:g id="when" example="Mar 9, 2026">%s</xliff:g></string>
 </resources>
