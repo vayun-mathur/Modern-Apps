@@ -56,6 +56,7 @@ class PdfViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
+                    PdfSubstituteFonts.init(getApplication())
                     PdfStateStore.warmUp(getApplication())
                     PdfNative.isAvailable
                 }

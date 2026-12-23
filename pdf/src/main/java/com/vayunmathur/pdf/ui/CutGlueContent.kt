@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,6 +59,7 @@ import com.vayunmathur.library.ui.itemMotion
 import com.vayunmathur.library.ui.rememberReorderableLazyGridState
 import com.vayunmathur.library.ui.reorderGridDragHandle
 import com.vayunmathur.pdf.R
+import com.vayunmathur.pdf.platform.PdfSubstituteFonts
 import com.vayunmathur.pdf.platform.SafePdfPage
 
 /**
@@ -194,6 +196,7 @@ private fun ComposePageThumb(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    PdfSubstituteFonts.init(LocalContext.current)
     val removePageDesc = stringResource(R.string.remove_page_number, (index + 1).coerceAtLeast(1))
     val page by produceState<SafePdfPage?>(cache[pageKey], pageKey) {
         cache[pageKey]?.let {

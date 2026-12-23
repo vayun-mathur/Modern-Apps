@@ -65,7 +65,7 @@ sealed interface PdfPrimitive {
      * stroke for Tr modes 1,2,5,6. [renderMode] is the PDF text render mode (Tr):
      * 0 fill, 1 stroke, 2 fill+stroke, 3 invisible, 4-6 = 0-2 plus clip, 7 clip.
      * v8 adds isBold/isItalic recovered from font BaseFont/FontDescriptor, plus
-     * [hScale]. [fontFamily] selects the substitute system typeface: 0 sans-serif,
+     * [hScale]. [fontFamily] selects the substitute typeface: 0 sans-serif,
      * 1 serif, 2 monospace (also from BaseFont/FontDescriptor).
      */
     data class Text(

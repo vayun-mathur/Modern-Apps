@@ -4,6 +4,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import com.vayunmathur.library.ocr.OcrEngine
 import com.vayunmathur.pdf.platform.PdfPrimitive
+import com.vayunmathur.pdf.platform.PdfSubstituteFonts
+import com.vayunmathur.pdf.platform.ResolvedPdfTypeface
 import com.vayunmathur.pdf.platform.SafePdfPage
 
 /** A single selectable glyph in reading order (stores String for ligatures / astral codepoints). */
@@ -30,21 +32,17 @@ internal fun selGlyph(ch: String, left: Float, top: Float, right: Float, bottom:
     Offset(left, bottom),
 )
 
-/** Substitute system [android.graphics.Typeface] matching family (0 sans, 1 serif, 2 mono) + style. */
-internal fun pdfTypeface(family: Int, bold: Boolean, italic: Boolean): android.graphics.Typeface {
-    val base = when (family) {
-        1 -> android.graphics.Typeface.SERIF
-        2 -> android.graphics.Typeface.MONOSPACE
-        else -> android.graphics.Typeface.SANS_SERIF
-    }
-    val style = when {
-        bold && italic -> android.graphics.Typeface.BOLD_ITALIC
-        bold -> android.graphics.Typeface.BOLD
-        italic -> android.graphics.Typeface.ITALIC
-        else -> android.graphics.Typeface.NORMAL
-    }
-    return android.graphics.Typeface.create(base, style)
-}
+/**
+ * Resolve bundled metric-compatible substitute [ResolvedPdfTypeface] (Liberation Sans/Serif/Mono)
+ * matching family (0 sans, 1 serif, 2 mono) + style, falling back to system typefaces only when
+ * assets are unavailable.
+ */
+internal fun resolvePdfTypeface(family: Int, bold: Boolean, italic: Boolean): ResolvedPdfTypeface =
+    PdfSubstituteFonts.resolve(family, bold, italic)
+
+/** Substitute [android.graphics.Typeface] matching family (0 sans, 1 serif, 2 mono) + style. */
+internal fun pdfTypeface(family: Int, bold: Boolean, italic: Boolean): android.graphics.Typeface =
+    resolvePdfTypeface(family, bold, italic).typeface
 
 /** A glyph plus its page-space ordering keys (baseline-Y desc, X asc) for merge+sort. */
 internal data class OrderedGlyph(val orderY: Float, val orderX: Float, val glyph: SelGlyph)
@@ -68,13 +66,13 @@ internal fun buildEmbeddedGlyphs(page: SafePdfPage, ch: Float, scale: Float): Li
     }
     for (prim in page.primitives) {
         if (prim !is PdfPrimitive.Text || prim.text.isEmpty()) continue
-        val selTf = pdfTypeface(prim.fontFamily, prim.isBold, prim.isItalic)
+        val resolvedTf = resolvePdfTypeface(prim.fontFamily, prim.isBold, prim.isItalic)
         val flippedY = prim.size < 0f
         val absSize = kotlin.math.abs(prim.size)
         val absAdvance = kotlin.math.abs(prim.advance)
-        tmpPaint.typeface = selTf
-        tmpPaint.isFakeBoldText = prim.isBold && !selTf.isBold
-        tmpPaint.textSkewX = if (prim.isItalic && !selTf.isItalic) -0.25f else 0f
+        tmpPaint.typeface = resolvedTf.typeface
+        tmpPaint.isFakeBoldText = resolvedTf.needsFakeBold(prim.isBold)
+        tmpPaint.textSkewX = if (resolvedTf.needsFakeItalic(prim.isItalic)) -0.25f else 0f
         tmpPaint.textScaleX = kotlin.math.abs(prim.hScale).coerceIn(MIN_TEXT_H_SCALE, MAX_TEXT_H_SCALE)
         tmpPaint.textSize = (absSize * scale).coerceAtLeast(1f)
         val textStr = prim.text

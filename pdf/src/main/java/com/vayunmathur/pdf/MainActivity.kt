@@ -10,6 +10,7 @@ import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.pdf.intents.LaunchIntentContract
+import com.vayunmathur.pdf.platform.PdfSubstituteFonts
 import com.vayunmathur.pdf.platform.PdfViewModel
 
 /**
@@ -29,6 +30,7 @@ class MainActivity : MaActivity() {
     private var startedWithIntent = false
 
     override fun onCreateBeforeContent() {
+        PdfSubstituteFonts.init(this)
         val validatedUri = LaunchIntentContract.parse(this, intent)
         startedWithIntent = validatedUri != null
         initialRoute = validatedUri?.let { Route.Viewer(it.toString()) } ?: Route.Home

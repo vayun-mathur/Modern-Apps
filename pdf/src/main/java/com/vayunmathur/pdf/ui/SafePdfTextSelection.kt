@@ -22,10 +22,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ocr.OcrEngine
 import com.vayunmathur.pdf.R
+import com.vayunmathur.pdf.platform.PdfSubstituteFonts
 import com.vayunmathur.pdf.platform.SafePdfPage
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -43,6 +45,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 @Composable
 internal fun TextSelectionLayer(page: SafePdfPage, ch: Float, scale: Float, ocr: OcrEngine?) {
+    PdfSubstituteFonts.init(LocalContext.current)
     val textClipLabel = stringResource(R.string.text)
     val clipboard = androidx.compose.ui.platform.LocalClipboard.current
     val scope = rememberCoroutineScope()

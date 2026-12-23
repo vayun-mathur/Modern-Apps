@@ -34,16 +34,20 @@ internal fun SafePdfDrawContext.drawTextPrim(prim: PdfPrimitive.Text) {
     val willStroke = prim.strokeColor != null && prim.strokeWidth >= 0f
     val isStrokeOnly = willStroke && (rm == 1 || rm == 5)
 
-    // v8: substitute the embedded font with a system typeface matching the
-    // generic family (sans/serif/mono) + bold/italic recovered by Rust. Rust
-    // already emits one glyph per prim at its exact advance-based origin, so
-    // letters are correctly spaced without distorting glyph widths — we draw
-    // each glyph at its natural width and apply the wire's horizontal scale.
-    val tf = pdfTypeface(prim.fontFamily, prim.isBold, prim.isItalic)
-    // Only synthesize bold/italic when the real typeface can't supply it,
-    // so a genuine bold serif isn't double-weighted into a heavy/wrong look.
-    val fakeBold = prim.isBold && !tf.isBold
-    val skew = if (prim.isItalic && !tf.isItalic) -0.25f else 0f
+    // v8: substitute unembedded fonts with bundled metric-compatible Liberation
+    // typefaces matching the generic family (sans/serif/mono) + bold/italic
+    // recovered by Rust (falling back to system typefaces only when assets are
+    // unavailable). Rust already emits one glyph per prim at its exact
+    // advance-based origin, so letters are correctly spaced without distorting
+    // glyph widths — we draw each glyph at its natural width and apply the
+    // wire's horizontal scale.
+    val resolvedTf = resolvePdfTypeface(prim.fontFamily, prim.isBold, prim.isItalic)
+    val tf = resolvedTf.typeface
+    // Only synthesize bold/italic when the resolved typeface lacks a real
+    // bold/italic face (fallback path), so bundled Bold/Italic TTFs are never
+    // double-weighted or double-skewed.
+    val fakeBold = resolvedTf.needsFakeBold(prim.isBold)
+    val skew = if (resolvedTf.needsFakeItalic(prim.isItalic)) -0.25f else 0f
     var hs = kotlin.math.abs(prim.hScale).coerceIn(MIN_TEXT_H_SCALE, MAX_TEXT_H_SCALE)
     textPaint.typeface = tf
     textPaint.textSize = ts

@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -25,6 +26,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.pdf.R
+import com.vayunmathur.pdf.platform.PdfSubstituteFonts
 import com.vayunmathur.pdf.platform.SafePdfPage
 
 /**
@@ -48,6 +50,7 @@ fun SafePdfPageCanvas(
     failureReason: String? = null,
     overlays: @Composable BoxWithConstraintsScope.(cw: Float, ch: Float, scale: Float) -> Unit = { _, _, _ -> },
 ) {
+    PdfSubstituteFonts.init(LocalContext.current)
     // A wrong placeholder ratio makes the item change height the moment the page decodes,
     // which shifts every item below it. Use the page's real ratio when known (see
     // SafePdfDocument.knownAspectRatio) and only fall back to letter-portrait when it isn't.

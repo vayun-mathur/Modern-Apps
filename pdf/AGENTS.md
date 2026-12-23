@@ -35,6 +35,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - Outline drawer intent is owned by `ui/PdfOutlineState` (saveable, explicit user action only) and drives the Material drawer state; width changes are layout only and never open or close it, and the wide layout's side pane is derived from the width class, not from drawer state
 - Viewer text search is declared through `SafePdfViewerChrome`'s `AppScaffold(search = ScaffoldSearch(...))` while `state.searching`; the case-sensitive (`Aa`) toggle and match navigation stay in the scaffold actions. Every `Route` leaf has a deterministic capture in `src/screenshotTest` (`<n>-<route-kebab>` in `MetadataPreviews`)
 - Opening hands native a file descriptor (`SafePdfDocument.acquireDocumentFd` -> `PdfNative.openDocumentFd`): Rust dups and mmaps it, so no whole-file copy exists in the Kotlin heap or across JNI and file size alone never refuses an open; that one attempt classifies Opened / NeedsPassword / Failed (incl. not-a-PDF). Providers without a descriptor fall back to spooling the stream to a cache file in chunks (O(chunk) memory) and opening its descriptor. Cut-and-glue appends take the same descriptor path (`appendPdfFd`). The byte[] native API remains for small in-memory documents and keeps its own native size guard. Redaction presence is probed lazily once editing starts, not at open
+- Bundled Standard-14 substitute fonts (`assets/fonts/Liberation{Sans,Serif,Mono}-{Regular,Bold,Italic,BoldItalic}.ttf`, SIL OFL 1.1 in `assets/fonts/LICENSE.txt`) are loaded lazily and cached process-wide by `platform/PdfSubstituteFonts` (bound from `MainActivity`, `PdfViewModel`, `SafePdfPageCanvas`, `CutGlueContent`, and `TextSelectionLayer`). Both text drawing (`SafePdfDrawText`) and selection glyph measurement (`SafePdfSelectionGlyphs`) resolve through `resolvePdfTypeface` so OEM system font overrides never change PDF typography or desync selection quads, and genuine Bold/Italic TTFs never receive faux-bold or italic skew; system typefaces are used only as a fallback when assets are unavailable
 
 ## Key files
 ### Root — entry + navigation
@@ -94,6 +95,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### platform/ — ViewModel, engine wrappers, capture pipeline
 - com/vayunmathur/pdf/platform/PdfViewModel.kt
 - com/vayunmathur/pdf/platform/PdfStateStore.kt
+- com/vayunmathur/pdf/platform/PdfSubstituteFonts.kt — lazy thread-safe cache for bundled Liberation Standard-14 substitute TTFs in `assets/fonts/`
 - com/vayunmathur/pdf/platform/SafePdfDocument.kt
 - com/vayunmathur/pdf/platform/SafePdfDocumentEdits.kt
 - com/vayunmathur/pdf/platform/SafePdfParser.kt
