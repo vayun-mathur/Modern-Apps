@@ -22,4 +22,14 @@
     <string name="history_empty">Noch keine Übersetzungen</string>
     <string name="no_languages_match">Keine Sprachen passen zu \"<xliff:g id="query" example="xyz">%1$s</xliff:g>\"</string>
     <string name="history">Verlauf</string>
+    <string name="shared_image_too_large">Bild ist zu groß</string>
+    <string name="translation_placeholder">Übersetzung wird hier erscheinen</string>
+    <string name="listening">Höre zu...</string>
+    <string name="transcribing">Transkribiere...</string>
+    <string name="pick_another_image">Wählen Sie ein anderes Bild</string>
+    <string name="mic_permission_required">Mikrofon-Berechtigung ist erforderlich</string>
+    <string name="saved">Gespeichert</string>
+    <string name="could_not_read_image">Bild konnte nicht gelesen werden</string>
+    <string name="save">Speichern</string>
+    <string name="loading">Wird geladen...</string>
 </resources>
