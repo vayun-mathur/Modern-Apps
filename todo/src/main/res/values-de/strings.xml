@@ -100,4 +100,13 @@
     <string name="sort_created">Neueste zuerst</string>
     <string name="unit_weeks">Wochen</string>
     <string name="from_completion">Ab Erledigung zählen</string>
+    <string name="settings_start_view">Bei Start öffnen</string>
+    <string name="delete_list_message">Aufgaben in Eingang verschoben.</string>
+    <string name="settings_default_sort">Standard-Sortierung</string>
+    <string name="settings_show_completed">Erledigte Aufgaben anzeigen</string>
+    <string name="save">Speichern</string>
+    <string name="delete_list">Liste löschen</string>
+    <string name="settings_general">Allgemein</string>
+    <string name="settings_data">Daten</string>
+    <string name="settings">Einstellungen</string>
 </resources>
