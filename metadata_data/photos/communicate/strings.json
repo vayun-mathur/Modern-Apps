@@ -116,10 +116,12 @@
     {"shot": "translate/19.png", "preview": "108-accounts-signed-out", "box": [84, 210, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "109-accounts-signed-in", "box": [84, 210, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/22.png", "preview": "111-conversation-rich-and-banners", "box": [323, 32, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "114-in-app-call-incoming", "box": [698, 2066, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-in-app-call-incoming", "box": [698, 2066, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/35.png", "preview": "124-unsaved-caller-details", "box": [698, 2066, 63, 63], "img_size": [1079, 2339]}
   ],
   "call_answer": [
-    {"shot": "translate/25.png", "preview": "114-in-app-call-incoming", "box": [673, 2213, 113, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-in-app-call-incoming", "box": [673, 2213, 113, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/35.png", "preview": "124-unsaved-caller-details", "box": [673, 2213, 113, 42], "img_size": [1079, 2339]}
   ],
   "call_back": [
     {"shot": "wear/3.png", "preview": "3-reply-round", "box": [104, 437, 141, 17], "img_size": [454, 454]},
@@ -136,13 +138,15 @@
   ],
   "call_decline": [
     {"shot": "wear/7.png", "preview": "7-incoming-call-round", "box": [206, 330, 107, 35], "img_size": [454, 454]},
-    {"shot": "translate/25.png", "preview": "114-in-app-call-incoming", "box": [294, 2213, 112, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "114-in-app-call-incoming", "box": [294, 2213, 112, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/35.png", "preview": "124-unsaved-caller-details", "box": [294, 2213, 112, 42], "img_size": [1079, 2339]}
   ],
   "call_end": [
     {"shot": "wear/7.png", "preview": "7-incoming-call-round", "box": [142, 323, 48, 48], "img_size": [454, 454]},
     {"shot": "translate/25.png", "preview": "114-in-app-call-incoming", "box": [318, 2066, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/26.png", "preview": "115-in-app-call-ongoing-audio", "box": [480, 2213, 120, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/27.png", "preview": "116-in-app-call-video-and-states", "box": [480, 1613, 120, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/27.png", "preview": "116-in-app-call-video-and-states", "box": [480, 1613, 120, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/35.png", "preview": "124-unsaved-caller-details", "box": [318, 2066, 63, 63], "img_size": [1079, 2339]}
   ],
   "call_failed": [
     {"shot": "translate/32.png", "preview": "121-call-permission-snackbars", "box": [74, 1199, 291, 53], "img_size": [1079, 2339]}
@@ -210,6 +214,24 @@
     {"shot": "phone/2.png", "preview": "2-dialer", "box": [169, 1470, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-empty-contacts", "box": [169, 1638, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-no-contacts-match-digits", "box": [169, 1638, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "caller_type_landline": [
+    {"shot": "translate/35.png", "preview": "124-unsaved-caller-details", "box": [341, 1177, 166, 63], "img_size": [1079, 2339]}
+  ],
+  "caller_type_mobile": [
+    {"shot": "translate/35.png", "preview": "124-unsaved-caller-details", "box": [301, 1093, 134, 63], "img_size": [1079, 2339]}
+  ],
+  "caller_type_premium_rate": [
+    {"shot": "translate/35.png", "preview": "124-unsaved-caller-details", "box": [261, 925, 264, 63], "img_size": [1079, 2339]}
+  ],
+  "caller_type_short_code": [
+    {"shot": "translate/35.png", "preview": "124-unsaved-caller-details", "box": [434, 1261, 211, 63], "img_size": [1079, 2339]}
+  ],
+  "caller_type_toll_free": [
+    {"shot": "translate/35.png", "preview": "124-unsaved-caller-details", "box": [311, 841, 164, 63], "img_size": [1079, 2339]}
+  ],
+  "caller_type_voip": [
+    {"shot": "translate/35.png", "preview": "124-unsaved-caller-details", "box": [322, 1009, 92, 63], "img_size": [1079, 2339]}
   ],
   "cancel": [
     {"shot": "phone/9.png", "preview": "9-delete-conversation-dialog", "box": [463, 342, 113, 53], "img_size": [861, 494]},

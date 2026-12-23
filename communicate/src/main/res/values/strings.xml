@@ -449,6 +449,18 @@
     <string name="clear">Clear</string>
     <!-- DialerContent section label. "contacts" here means address-book people, not lenses or physical touches. -->
     <string name="contacts">Contacts</string>
+    <!-- CallHeader/CallLogsContent/call notifications: unsaved caller number-type badge for toll-free numbers (e.g. 800). -->
+    <string name="caller_type_toll_free">Toll-free</string>
+    <!-- CallHeader/CallLogsContent/call notifications: unsaved caller number-type badge for paid premium-rate numbers (e.g. 900). -->
+    <string name="caller_type_premium_rate">Premium rate</string>
+    <!-- CallHeader/CallLogsContent/call notifications: unsaved caller number-type badge for internet VoIP numbers. -->
+    <string name="caller_type_voip">VoIP</string>
+    <!-- CallHeader/CallLogsContent/call notifications: unsaved caller number-type badge for mobile/cellular numbers. -->
+    <string name="caller_type_mobile">Mobile</string>
+    <!-- CallHeader/CallLogsContent/call notifications: unsaved caller number-type badge for fixed-line landline numbers. -->
+    <string name="caller_type_landline">Landline</string>
+    <!-- CallHeader/CallLogsContent/call notifications: unsaved caller number-type badge for short-code service numbers (e.g. 611, 22334). -->
+    <string name="caller_type_short_code">Short code</string>
     <!-- Delete dialogs and menus action. "delete" here means remove the item permanently, not merely clear/erase a field. -->
     <string name="delete">Delete</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.vayunmathur.communicate.telephony
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -15,10 +16,15 @@ import androidx.core.content.ContextCompat
 import com.vayunmathur.communicate.MainActivity
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateLine
+import com.vayunmathur.communicate.data.CommunicateRepository
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.call.InAppCallState
+import com.vayunmathur.communicate.data.findContactName
+import com.vayunmathur.communicate.data.formatUnsavedCallerDetails
+import com.vayunmathur.communicate.data.hasPermission
 import com.vayunmathur.communicate.domain.dialableNumberOrNull
+import com.vayunmathur.communicate.domain.unsavedCallNumberOrNull
 import com.vayunmathur.communicate.notifications.setCallFullScreenIntent
 import com.vayunmathur.library.util.deleteNotificationChannel
 import com.vayunmathur.library.util.ensureNotificationChannel
@@ -28,6 +34,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Keeps a WhatsApp or Signal call alive off-screen — its socket, mic capture and process — and shows the
@@ -71,9 +78,9 @@ class InAppCallForegroundService : Service() {
         val state = InAppCallRegistry.state.value
         updateRinging(state)
         val notification = if (state.phase == InAppCallPhase.Incoming) {
-            buildIncomingCallNotification(state.peerName)
+            buildIncomingCallNotification(state)
         } else {
-            buildOngoingCallNotification(state.phase, state.peerName)
+            buildOngoingCallNotification(state)
         }
         // Screen capture is only permitted while a mediaProjection-typed service is in the foreground.
         val types = if (state.screenSharing) {
@@ -90,6 +97,9 @@ class InAppCallForegroundService : Service() {
      * calls, which ring from their own services, so only this service's lines ring here.
      */
     private var blockedCheckedFor: String? = null
+    private var lookedUpNumber: String? = null
+    private var lookedUpName: String? = null
+    private var lookedUpComplete: Boolean = false
 
     private fun updateRinging(state: InAppCallState) {
         val ownLine = state.line == CommunicateLine.WhatsApp || state.line == CommunicateLine.Signal
@@ -147,12 +157,13 @@ class InAppCallForegroundService : Service() {
      * green answer / red decline buttons and full-screen ringing treatment. Hand-built actions would render
      * in the app's theme colours instead, which reads as an ordinary notification rather than a ringing call.
      */
-    private fun buildIncomingCallNotification(peerName: String): Notification {
+    private fun buildIncomingCallNotification(state: InAppCallState): Notification {
+        val (label, unsavedDetails) = callerDisplay(state)
         val caller = Person.Builder()
-            .setName(peerName.ifBlank { getString(R.string.call_state_incoming_generic) })
+            .setName(label.ifBlank { getString(R.string.call_state_incoming_generic) })
             .setImportant(true)
             .build()
-        return Notification.Builder(this, INCOMING_CHANNEL_ID)
+        val builder = Notification.Builder(this, INCOMING_CHANNEL_ID)
             .setStyle(
                 Notification.CallStyle.forIncomingCall(
                     caller,
@@ -169,30 +180,76 @@ class InAppCallForegroundService : Service() {
             .setAutoCancel(false)
             .setContentIntent(callActivityIntent(0))
             .setCallFullScreenIntent(this, callActivityIntent(1))
-            .build()
+        if (!unsavedDetails.isNullOrBlank()) {
+            builder.setContentText(unsavedDetails)
+        }
+        return builder.build()
     }
 
-    private fun buildOngoingCallNotification(phase: InAppCallPhase, peerName: String): Notification {
+    private fun buildOngoingCallNotification(state: InAppCallState): Notification {
+        val (label, unsavedDetails) = callerDisplay(state)
         val caller = Person.Builder()
-            .setName(peerName.ifBlank { getString(R.string.app_name) })
+            .setName(label.ifBlank { getString(R.string.app_name) })
             .setImportant(true)
             .build()
-        val title = when (phase) {
+        val title = when (state.phase) {
             InAppCallPhase.Outgoing -> getString(R.string.call_state_dialing)
             InAppCallPhase.Connecting -> getString(R.string.call_state_connecting)
             else -> getString(R.string.inapp_ongoing_call)
         }
-        return Notification.Builder(this, CHANNEL_ID)
-            .setStyle(Notification.CallStyle.forOngoingCall(
-                caller,
-                serviceActionIntent(ACTION_HANGUP, HANGUP_REQUEST_CODE)))
+        val builder = Notification.Builder(this, CHANNEL_ID)
+            .setStyle(
+                Notification.CallStyle.forOngoingCall(
+                    caller,
+                    serviceActionIntent(ACTION_HANGUP, HANGUP_REQUEST_CODE),
+                ),
+            )
             .setContentTitle(title)
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setCategory(Notification.CATEGORY_CALL)
             .setColorized(true)
             .setOngoing(true)
             .setContentIntent(callActivityIntent(0))
-            .build()
+        if (!unsavedDetails.isNullOrBlank()) {
+            builder.setContentText(unsavedDetails)
+        }
+        return builder.build()
+    }
+
+    private fun callerDisplay(state: InAppCallState): Pair<String, String?> {
+        val unsavedNumber = unsavedCallNumberOrNull(state.peerId, state.peerName)
+            ?: return state.peerName to null
+        if (unsavedNumber == lookedUpNumber) {
+            lookedUpName?.let { return it to null }
+            val details = if (lookedUpComplete) formatUnsavedCallerDetails(this, unsavedNumber) else null
+            return state.peerName.ifBlank { unsavedNumber } to details
+        }
+        lookedUpNumber = unsavedNumber
+        lookedUpName = null
+        if (!hasPermission(Manifest.permission.READ_CONTACTS)) {
+            lookedUpComplete = true
+            return state.peerName.ifBlank { unsavedNumber } to formatUnsavedCallerDetails(this, unsavedNumber)
+        }
+        lookedUpComplete = false
+        val appContext = applicationContext
+        val peerId = state.peerId
+        scope.launch {
+            val resolved = withContext(Dispatchers.IO) {
+                CommunicateRepository.findContactName(appContext, unsavedNumber)
+            }
+            if (lookedUpNumber == unsavedNumber) {
+                lookedUpName = resolved
+                lookedUpComplete = true
+                val active = InAppCallRegistry.state.value
+                if (active.peerId == peerId &&
+                    active.phase != InAppCallPhase.Idle &&
+                    active.phase != InAppCallPhase.Ended
+                ) {
+                    startForegroundWithNotification()
+                }
+            }
+        }
+        return state.peerName.ifBlank { unsavedNumber } to null
     }
 
     private fun serviceActionIntent(action: String, requestCode: Int): PendingIntent = PendingIntent.getService(

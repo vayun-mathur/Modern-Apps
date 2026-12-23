@@ -1,5 +1,6 @@
 package com.vayunmathur.communicate.telephony
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -13,6 +14,8 @@ import com.vayunmathur.communicate.MainActivity
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateRepository
 import com.vayunmathur.communicate.data.findContactName
+import com.vayunmathur.communicate.data.formatUnsavedCallerDetails
+import com.vayunmathur.communicate.data.hasPermission
 import com.vayunmathur.communicate.notifications.setCallFullScreenIntent
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.deleteNotificationChannel
@@ -84,7 +87,7 @@ class CommunicateInCallService : InCallService() {
                 }
             }
         }
-        SimCallBridge.onCallAdded(this, call, number, callerLabel(number))
+        SimCallBridge.onCallAdded(this, call, number, callerDisplay(number).first)
         updateRinging()
         // Ringing must surface the screen, not just a notification: bring the app forward so the
         // InAppCallOverlay shows the incoming call with answer / decline.
@@ -102,6 +105,9 @@ class CommunicateInCallService : InCallService() {
         if (active != null) {
             showOrClearNotification(active)
         } else {
+            lookedUpNumber = null
+            lookedUpName = null
+            lookedUpComplete = false
             clearNotification()
         }
         SimCallBridge.onCallRemoved(call)
@@ -213,9 +219,14 @@ class CommunicateInCallService : InCallService() {
             return
         }
         val number = call.details.handle?.schemeSpecificPart.orEmpty()
+        val (label, unsavedDetails) = callerDisplay(number)
+        val ongoingText = listOfNotNull(
+            label.takeIf { it.isNotBlank() },
+            unsavedDetails,
+        ).joinToString(" · ").ifBlank { getString(R.string.app_name) }
         val builder = Notification.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.inapp_ongoing_call))
-            .setContentText(callerLabel(number).ifBlank { getString(R.string.app_name) })
+            .setContentText(ongoingText)
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setCategory(Notification.CATEGORY_CALL)
             .setPriority(Notification.PRIORITY_HIGH)
@@ -240,11 +251,12 @@ class CommunicateInCallService : InCallService() {
      */
     private fun showIncomingCallNotification(call: Call) {
         val number = call.details.handle?.schemeSpecificPart.orEmpty()
+        val (label, unsavedDetails) = callerDisplay(number)
         val caller = android.app.Person.Builder()
-            .setName(callerLabel(number).ifBlank { getString(R.string.call_state_incoming_generic) })
+            .setName(label.ifBlank { getString(R.string.call_state_incoming_generic) })
             .setImportant(true)
             .build()
-        val notification = Notification.Builder(this, CHANNEL_ID)
+        val builder = Notification.Builder(this, CHANNEL_ID)
             .setStyle(
                 Notification.CallStyle.forIncomingCall(
                     caller,
@@ -261,9 +273,11 @@ class CommunicateInCallService : InCallService() {
             .setAutoCancel(false)
             .setContentIntent(activityIntent())
             .setCallFullScreenIntent(this, fullScreenIntent())
-            .build()
+        if (!unsavedDetails.isNullOrBlank()) {
+            builder.setContentText(unsavedDetails)
+        }
         val nm = getSystemService(NotificationManager::class.java) ?: return
-        nm.notify(NOTIFICATION_ID, notification)
+        nm.notify(NOTIFICATION_ID, builder.build())
     }
 
     private fun fullScreenIntent(): PendingIntent = PendingIntent.getActivity(
@@ -276,20 +290,31 @@ class CommunicateInCallService : InCallService() {
     )
 
     /**
-     * Returns the cached contact name immediately (falling back to [number]) and resolves
-     * uncached numbers asynchronously on [Dispatchers.IO] so the main thread never blocks on
-     * a Contacts provider query. Once resolved, refreshes the active call notification.
+     * Returns `(displayLabel, unsavedCallerDetails)` immediately from cache (falling back to
+     * [number]) and resolves uncached numbers asynchronously on [Dispatchers.IO] so the main
+     * thread never blocks on a Contacts provider query. Once resolved, refreshes the active
+     * call notification with either the saved contact name or offline unsaved caller details.
      */
-    private fun callerLabel(number: String): String {
-        if (number.isBlank()) return number
-        if (number == lookedUpNumber) return lookedUpName ?: number
+    private fun callerDisplay(number: String): Pair<String, String?> {
+        if (number.isBlank()) return number to null
+        if (number == lookedUpNumber) {
+            lookedUpName?.let { return it to null }
+            val details = if (lookedUpComplete) formatUnsavedCallerDetails(this, number) else null
+            return number to details
+        }
         lookedUpNumber = number
         lookedUpName = null
+        if (!hasPermission(Manifest.permission.READ_CONTACTS)) {
+            lookedUpComplete = true
+            return number to formatUnsavedCallerDetails(this, number)
+        }
+        lookedUpComplete = false
         val appContext = applicationContext
         serviceScope.launch {
             val resolved = CommunicateRepository.findContactName(appContext, number)
-            if (resolved != null && lookedUpNumber == number) {
+            if (lookedUpNumber == number) {
                 lookedUpName = resolved
+                lookedUpComplete = true
                 withContext(Dispatchers.Main) {
                     val active = currentCall
                     if (active != null && active.details.handle?.schemeSpecificPart.orEmpty() == number) {
@@ -298,7 +323,7 @@ class CommunicateInCallService : InCallService() {
                 }
             }
         }
-        return number
+        return number to null
     }
 
     private fun clearNotification() {
@@ -338,5 +363,6 @@ class CommunicateInCallService : InCallService() {
         private var currentCall: Call? = null
         private var lookedUpNumber: String? = null
         private var lookedUpName: String? = null
+        private var lookedUpComplete: Boolean = false
     }
 }

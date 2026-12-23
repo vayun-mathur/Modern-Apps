@@ -1,5 +1,6 @@
 package com.vayunmathur.communicate.telephony
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -12,9 +13,13 @@ import android.os.IBinder
 import androidx.core.content.ContextCompat
 import com.vayunmathur.communicate.MainActivity
 import com.vayunmathur.communicate.R
+import com.vayunmathur.communicate.data.CommunicateRepository
+import com.vayunmathur.communicate.data.findContactName
+import com.vayunmathur.communicate.data.formatUnsavedCallerDetails
 import com.vayunmathur.communicate.data.googlevoice.call.CallPhase
 import com.vayunmathur.communicate.data.googlevoice.call.CallState
 import com.vayunmathur.communicate.data.googlevoice.call.GoogleVoiceCallManager
+import com.vayunmathur.communicate.data.hasPermission
 import com.vayunmathur.communicate.domain.dialableNumberOrNull
 import com.vayunmathur.communicate.notifications.setCallFullScreenIntent
 import com.vayunmathur.library.util.deleteNotificationChannel
@@ -25,6 +30,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Foreground service (type `phoneCall`) that keeps a Google Voice call — its SIP socket, mic
@@ -78,6 +84,9 @@ class GoogleVoiceCallForegroundService : Service() {
     }
 
     private var blockedCheckedFor: String? = null
+    private var lookedUpNumber: String? = null
+    private var lookedUpName: String? = null
+    private var lookedUpComplete: Boolean = false
 
     private fun updateRinging(state: CallState) {
         if (state.phase == CallPhase.Incoming) {
@@ -134,11 +143,12 @@ class GoogleVoiceCallForegroundService : Service() {
      * notification rather than a ringing call.
      */
     private fun buildIncomingCallNotification(remoteNumber: String, contentIntent: PendingIntent): Notification {
+        val (label, unsavedDetails) = callerDisplay(remoteNumber)
         val caller = android.app.Person.Builder()
-            .setName(remoteNumber.ifBlank { getString(R.string.account_google_voice) })
+            .setName(label.ifBlank { getString(R.string.account_google_voice) })
             .setImportant(true)
             .build()
-        return Notification.Builder(this, INCOMING_CHANNEL_ID)
+        val builder = Notification.Builder(this, INCOMING_CHANNEL_ID)
             .setStyle(
                 Notification.CallStyle.forIncomingCall(
                     caller,
@@ -155,7 +165,10 @@ class GoogleVoiceCallForegroundService : Service() {
             .setAutoCancel(false)
             .setContentIntent(contentIntent)
             .setCallFullScreenIntent(this, callActivityIntent(1))
-            .build()
+        if (!unsavedDetails.isNullOrBlank()) {
+            builder.setContentText(unsavedDetails)
+        }
+        return builder.build()
     }
 
     private fun buildOngoingCallNotification(
@@ -168,9 +181,14 @@ class GoogleVoiceCallForegroundService : Service() {
             CallPhase.Ringing -> getString(R.string.call_state_ringing)
             else -> getString(R.string.gv_ongoing_call)
         }
+        val (label, unsavedDetails) = callerDisplay(remoteNumber)
+        val contentText = listOfNotNull(
+            label.takeIf { it.isNotBlank() },
+            unsavedDetails,
+        ).joinToString(" · ")
         return Notification.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
-            .setContentText(remoteNumber)
+            .setContentText(contentText)
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setCategory(Notification.CATEGORY_CALL)
             .setOngoing(true)
@@ -181,6 +199,40 @@ class GoogleVoiceCallForegroundService : Service() {
                 serviceActionIntent(ACTION_HANGUP, HANGUP_REQUEST_CODE),
             )
             .build()
+    }
+
+    private fun callerDisplay(remoteNumber: String): Pair<String, String?> {
+        if (remoteNumber.isBlank()) return remoteNumber to null
+        if (remoteNumber == lookedUpNumber) {
+            lookedUpName?.let { return it to null }
+            val details = if (lookedUpComplete) formatUnsavedCallerDetails(this, remoteNumber) else null
+            return remoteNumber to details
+        }
+        lookedUpNumber = remoteNumber
+        lookedUpName = null
+        if (!hasPermission(Manifest.permission.READ_CONTACTS)) {
+            lookedUpComplete = true
+            return remoteNumber to formatUnsavedCallerDetails(this, remoteNumber)
+        }
+        lookedUpComplete = false
+        val appContext = applicationContext
+        scope.launch {
+            val resolved = withContext(Dispatchers.IO) {
+                CommunicateRepository.findContactName(appContext, remoteNumber)
+            }
+            if (lookedUpNumber == remoteNumber) {
+                lookedUpName = resolved
+                lookedUpComplete = true
+                val active = GoogleVoiceCallManager.state.value
+                if (active.remoteNumber == remoteNumber &&
+                    active.phase != CallPhase.Idle &&
+                    active.phase != CallPhase.Ended
+                ) {
+                    startForegroundWithNotification()
+                }
+            }
+        }
+        return remoteNumber to null
     }
 
     private fun serviceActionIntent(action: String, requestCode: Int): PendingIntent = PendingIntent.getService(

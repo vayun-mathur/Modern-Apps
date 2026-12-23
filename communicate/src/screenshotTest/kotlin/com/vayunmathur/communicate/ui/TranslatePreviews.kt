@@ -888,6 +888,57 @@ class TranslatePreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "124-unsaved-caller-details", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview124UnsavedCallerDetails() {
+        DynamicTheme(darkTheme = true) {
+            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.xl, vertical = Spacing.xxl),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    CallHeader(
+                        state = InAppCallState(
+                            phase = InAppCallPhase.Incoming,
+                            line = CommunicateLine.Sim,
+                            peerId = "+14155550109",
+                            peerName = "+14155550109",
+                        ),
+                        showMonogram = true,
+                    )
+                    Spacer(Modifier.height(Spacing.lg))
+                    listOf(
+                        R.string.caller_type_toll_free to " · United States",
+                        R.string.caller_type_premium_rate to " · United States",
+                        R.string.caller_type_voip to " · United Kingdom",
+                        R.string.caller_type_mobile to " · United Kingdom",
+                        R.string.caller_type_landline to " · Singapore",
+                        R.string.caller_type_short_code to "",
+                    ).forEach { (labelRes, suffix) ->
+                        Row {
+                            Text(
+                                stringResource(labelRes),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (suffix.isNotEmpty()) {
+                                Text(
+                                    suffix,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    IncomingControls(onAnswer = {})
+                }
+            }
+        }
+    }
 }
 
 @Composable

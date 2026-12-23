@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -21,8 +22,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateCallLogEntry
-import com.vayunmathur.communicate.data.CommunicatePrefs
 import com.vayunmathur.communicate.data.CommunicateCallType
+import com.vayunmathur.communicate.data.CommunicatePrefs
+import com.vayunmathur.communicate.data.deviceCountryIso
+import com.vayunmathur.communicate.data.formatUnsavedCallerDetails
 import com.vayunmathur.communicate.domain.callDurationParts
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.launch
@@ -52,6 +55,8 @@ fun CallLogsContent(
     onCall: (CommunicateCallLogEntry) -> Unit,
     onDelete: (CommunicateCallLogEntry) -> Unit,
 ) {
+    val context = LocalContext.current
+    val defaultRegion = remember(context) { deviceCountryIso(context) }
     DesktopMaxWidthContainer(modifier = modifier) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -60,6 +65,7 @@ fun CallLogsContent(
             items(entries, key = { it.id }) { entry ->
                 CallLogRow(
                     entry = entry,
+                    defaultRegion = defaultRegion,
                     onClick = { onCall(entry) },
                     onDelete = { onDelete(entry) },
                 )
@@ -69,10 +75,22 @@ fun CallLogsContent(
 }
 
 @Composable
-private fun CallLogRow(entry: CommunicateCallLogEntry, onClick: () -> Unit, onDelete: () -> Unit = {}) {
+private fun CallLogRow(
+    entry: CommunicateCallLogEntry,
+    defaultRegion: String,
+    onClick: () -> Unit,
+    onDelete: () -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val title = entry.displayName ?: entry.phoneNumber
+    val unsavedDetails = remember(entry.displayName, entry.phoneNumber, defaultRegion) {
+        if (entry.displayName == null) {
+            formatUnsavedCallerDetails(context, entry.phoneNumber, defaultRegion)
+        } else {
+            null
+        }
+    }
     val callBackLabel = stringResource(R.string.call_back, title)
     ListItem(
         content = {
@@ -94,7 +112,15 @@ private fun CallLogRow(entry: CommunicateCallLogEntry, onClick: () -> Unit, onDe
                 MaterialTheme.colorScheme.onSurfaceVariant
             }
             Column {
-                Text(entry.phoneNumber, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val subtitleLine = if (entry.displayName != null) entry.phoneNumber else unsavedDetails
+                if (!subtitleLine.isNullOrBlank()) {
+                    Text(
+                        subtitleLine,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Row {
                     Text(
                         entry.type.label(),
