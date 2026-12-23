@@ -542,11 +542,7 @@ class YouPipeViewModel internal constructor(
         .booleanFlow("ai_clickbait_enabled", true)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
-    /** Whether likely-clickbait videos are hidden from feeds instead of only labeled. */
-    val clickbaitHide: StateFlow<Boolean> = DataStoreUtils
-        .getInstance(application)
-        .booleanFlow("ai_clickbait_hide", false)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
 
     /** Per-category playback actions (skip / notify / off) for detected segments. */
     val segmentActions: StateFlow<Map<String, SegmentAction>> =
@@ -644,11 +640,7 @@ class YouPipeViewModel internal constructor(
         }
     }
 
-    fun setClickbaitHide(hide: Boolean) {
-        viewModelScope.launch {
-            DataStoreUtils.getInstance(getApplication()).setBoolean("ai_clickbait_hide", hide)
-        }
-    }
+
 
     fun setSegmentAction(category: String, action: SegmentAction) {
         viewModelScope.launch {

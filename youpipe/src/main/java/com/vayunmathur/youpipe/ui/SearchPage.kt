@@ -92,7 +92,6 @@ fun SearchPage(
     }
 
     fun rowFor(video: VideoInfo, reason: String? = null): VideoRowState {
-        val clickbait = if (clickbaitEnabled) clickbaitCache[video.videoID] else null
         val watched = progressById[video.videoID] ?: 0L
         return videoRowState(
             context = context,
@@ -100,7 +99,6 @@ fun SearchPage(
             showAuthor = true,
             reason = reason,
             percentWatched = watchedPercent(watched, video.duration),
-            clickbaitLikely = clickbait?.let { youPipeViewModel.isClickbaitScoreLikely(it.score) } ?: false,
             deArrowThumbnailURL = if (clickbaitEnabled) deArrowThumbs[video.videoID] else null,
         )
     }

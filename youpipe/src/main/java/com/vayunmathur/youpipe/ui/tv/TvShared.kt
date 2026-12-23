@@ -62,11 +62,9 @@ internal fun rememberTvVideoRows(
 ): List<TvVideoRow> {
     val context = LocalContext.current
     val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
-    val clickbaitCache by ypvm.clickbaitCache.collectAsState()
     val deArrowThumbs by ypvm.deArrowThumbnailCache.collectAsState()
-    return remember(videos, clickbaitEnabled, clickbaitCache, historyProgressMsById, showAuthor, reasonsById) {
+    return remember(videos, clickbaitEnabled, deArrowThumbs, historyProgressMsById, showAuthor, reasonsById) {
         videos.map { video ->
-            val clickbait = if (clickbaitEnabled) clickbaitCache[video.videoID] else null
             val watchedMs = historyProgressMsById[video.videoID] ?: 0L
             val row = videoRowState(
                 context = context,
@@ -78,7 +76,6 @@ internal fun rememberTvVideoRows(
                 } else {
                     0f
                 },
-                clickbaitLikely = clickbait?.let { ypvm.isClickbaitScoreLikely(it.score) } ?: false,
                 deArrowThumbnailURL = if (clickbaitEnabled) deArrowThumbs[video.videoID] else null,
             )
             TvVideoRow(row, video)

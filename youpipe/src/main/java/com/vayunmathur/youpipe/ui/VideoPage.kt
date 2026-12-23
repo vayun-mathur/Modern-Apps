@@ -238,14 +238,12 @@ fun VideoPage(
             description = videoData?.description.orEmpty(),
             comments = comments,
             relatedVideos = relatedVideos.map { related ->
-                val relatedClickbait = if (clickbaitEnabled) clickbaitCache[related.videoID] else null
                 val watched = progressById[related.videoID] ?: 0L
                 videoRowState(
                     context = context,
                     videoInfo = related,
                     showAuthor = true,
                     percentWatched = watchedPercent(watched, related.duration),
-                    clickbaitLikely = ypvm.isClickbaitScoreLikely(relatedClickbait?.score ?: 0f),
                     deArrowThumbnailURL = if (clickbaitEnabled) deArrowThumbs[related.videoID] else null,
                 )
             },
@@ -257,7 +255,6 @@ fun VideoPage(
                 null
             },
             showingOriginalTitle = showOriginalTitle,
-            clickbaitLikely = clickbaitEnabled && likelyClickbait,
             noTranscriptNote = videoState.aiAnalyzed && !videoState.hasTranscript,
             downloaded = downloadedVideo != null,
             downloadProgress = activeDownloads[videoID]?.progress?.toFloat(),

@@ -74,7 +74,6 @@ fun videoRowState(
     showAuthor: Boolean,
     reason: String? = null,
     percentWatched: Float = 0f,
-    clickbaitLikely: Boolean = false,
     deArrowThumbnailURL: String? = null,
 ): VideoRowState = VideoRowState(
     videoID = videoInfo.videoID,
@@ -99,7 +98,6 @@ fun videoRowState(
     // `1f - this`; an out-of-range caller value would pin or invert it.
     percentWatched = percentWatched.coerceIn(0f, 1f),
     representativeThumbnail = deArrowThumbnailURL != null,
-    clickbaitLikely = clickbaitLikely,
 )
 
 /**
@@ -232,15 +230,6 @@ private fun VideoSupportingText(row: VideoRowState) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (row.clickbaitLikely) {
-            Text(
-                stringResource(R.string.clickbait_likely),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
         val reason = row.reason
         if (reason != null) {
             Text(

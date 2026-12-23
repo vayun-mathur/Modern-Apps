@@ -256,18 +256,12 @@
     <string name="label_sponsorblock">Segment actions</string>
     <!-- Toggle: enable on-device clickbait scoring and honest titles. Noun phrase -->
     <string name="label_clickbait">Clickbait filter</string>
-    <!-- Description: on-device clickbait scoring, honest titles and real frames. Sentence -->
-    <string name="label_clickbait_description">Flag clickbait and show honest titles on device</string>
+    <!-- Description: on-device honest titles and real frames for clickbait videos. Sentence -->
+    <string name="label_clickbait_description">Replace clickbait titles with honest titles on device</string>
     <!-- Toggle: on-device sponsor segment detection. Noun phrase -->
     <string name="label_ai_sponsor">Sponsor segments</string>
     <!-- Description: transcripts are analysed on this device only. Sentence -->
     <string name="label_ai_sponsor_description">Detect segments from captions on device</string>
-    <!-- Toggle: hide likely clickbait from feeds. Noun phrase -->
-    <string name="label_clickbait_hide">Hide likely clickbait</string>
-    <!-- Description: hidden videos are removed from feeds instead of only labeled. Sentence "remove" here means remove/delete an item, not move to another place. -->
-    <string name="label_clickbait_hide_description">Remove instead of labeling</string>
-    <!-- Feed label: title scored as likely clickbait on device. Noun phrase -->
-    <string name="clickbait_likely">Clickbait likely</string>
     <!-- Player message: a segment was skipped automatically. Sentence -->
     <string name="ai_skipped_segment">Skipped segment</string>
     <!-- Player message: playback entered a labeled segment set to notify. Sentence -->

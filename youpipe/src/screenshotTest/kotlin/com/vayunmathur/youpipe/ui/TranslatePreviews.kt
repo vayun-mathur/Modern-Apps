@@ -207,7 +207,6 @@ class TranslatePreviews {
                             title = "YOU WON'T BELIEVE WHAT HAPPENED TO THIS GPU!",
                             author = "Tech Clips",
                             stats = "215K views | 1 day ago",
-                            clickbaitLikely = true,
                         ),
                     )
                     Card(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -741,14 +740,7 @@ class TranslatePreviews {
                             trailingContent = { IconArrowDropDown() },
                         )
                     }
-                    SettingsSection(title = stringResource(R.string.label_clickbait)) {
-                        SettingsSwitchRow(
-                            title = stringResource(R.string.label_clickbait_hide),
-                            supportingText = stringResource(R.string.label_clickbait_hide_description),
-                            checked = false,
-                            onCheckedChange = {},
-                        )
-                    }
+
                 }
             }
         }

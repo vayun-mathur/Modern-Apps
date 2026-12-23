@@ -93,7 +93,6 @@ fun VideoItem(
             showAuthor = showAuthor,
             reason = reason,
             percentWatched = percentWatched,
-            clickbaitLikely = clickbait?.let { youPipeViewModel.isClickbaitScoreLikely(it.score) } ?: false,
             deArrowThumbnailURL = if (clickbaitEnabled) deArrowThumbs[videoInfo.videoID] else null,
         ),
         modifier = itemModifier,

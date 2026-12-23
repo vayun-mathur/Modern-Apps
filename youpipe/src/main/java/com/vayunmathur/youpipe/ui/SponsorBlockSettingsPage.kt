@@ -41,7 +41,6 @@ fun SponsorBlockSettingsPage(
     val aiSponsorEnabled by ypvm.aiSponsorEnabled.collectAsState()
     val segmentActions by ypvm.segmentActions.collectAsState()
     val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
-    val clickbaitHide by ypvm.clickbaitHide.collectAsState()
 
     AppScaffold(
         title = stringResource(R.string.settings_sponsorblock),
@@ -75,12 +74,6 @@ fun SponsorBlockSettingsPage(
                     supportingText = stringResource(R.string.label_clickbait_description),
                     checked = clickbaitEnabled,
                     onCheckedChange = { ypvm.setClickbaitEnabled(it) },
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.label_clickbait_hide),
-                    supportingText = stringResource(R.string.label_clickbait_hide_description),
-                    checked = clickbaitHide,
-                    onCheckedChange = { ypvm.setClickbaitHide(it) },
                 )
             }
         }

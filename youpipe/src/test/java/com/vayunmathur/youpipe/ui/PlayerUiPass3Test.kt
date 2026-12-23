@@ -80,12 +80,11 @@ class PlayerUiPass3Test {
         assertEquals("Auth & Co", paid.author)
         val flagged = videoRowState(
             context = context, videoInfo = info, showAuthor = false,
-            percentWatched = 0.25f, clickbaitLikely = true,
+            percentWatched = 0.25f,
         )
         assertEquals("Plain & Simple", flagged.title)
         assertEquals("https://img/42.jpg", flagged.thumbnailURL)
         assertEquals(null, flagged.author)
-        assertTrue(flagged.clickbaitLikely)
         assertTrue(!flagged.representativeThumbnail)
         assertEquals(0.25f, flagged.percentWatched)
         val free = videoRowState(

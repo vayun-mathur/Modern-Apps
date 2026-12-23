@@ -49,8 +49,7 @@ data class VideoRowState(
     val percentWatched: Float = 0f,
     /** Whether [thumbnailURL] is a representative frame picked on device. Only affects the memory-cache key. */
     val representativeThumbnail: Boolean = false,
-    /** Whether the on-device classifier scored the original title as likely clickbait. */
-    val clickbaitLikely: Boolean = false,
+
 )
 
 // ===================== Home =====================
@@ -156,8 +155,7 @@ data class VideoDetailUiState(
     val originalTitle: String? = null,
     /** Whether the original (likely clickbait) title is the one being shown. */
     val showingOriginalTitle: Boolean = false,
-    /** Whether the original title scored as likely clickbait on device. */
-    val clickbaitLikely: Boolean = false,
+
     /** Whether sponsor analysis ran without captions (chapter titles only). */
     val noTranscriptNote: Boolean = false,
 )
