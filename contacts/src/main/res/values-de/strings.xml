@@ -174,22 +174,22 @@
     <!-- Dialog title for deleting a group -->
     <string name="delete_group_title">Gruppe löschen</string>
     <!-- Confirmation message for deleting group, contacts not deleted -->
-    <string name="delete_group_confirm">Sind Sie sich sicher, dass sie diese Gruppe löschen wollen? Die Kontakte werden nicht gelöscht.</string>
+    <string name="delete_group_confirm">Diese Gruppe löschen? Kontakte werden nicht gelöscht.</string>
     <!-- Import VCF screen and common toasts -->
     <!-- Empty state for groups screen when no groups exist -->
-    <string name="no_groups_found">Keine Gruppe gefunden. Erstelle eine Gruppe im Gruppen-Tab.</string>
+    <string name="no_groups_found">Keine Gruppe gefunden. Erstellen Sie eine Gruppe im Gruppen-Tab.</string>
     <!-- Settings row and header: import .vcf file for contacts -->
     <string name="import_vcf_file">vCard-Datei (VCF) importieren</string>
     <!-- Import flow: option to import into existing account -->
-    <string name="import_to_existing_account">In ein existierendes Konto importieren</string>
+    <string name="import_to_existing_account">In existierendes Konto importieren</string>
     <!-- Import flow: option to create new account for imported contacts -->
     <string name="create_new_account_option">Neues Konto erstellen</string>
     <!-- Empty state when VCF file contains no contacts -->
     <string name="no_contacts_found">Keine Kontakte gefunden</string>
     <!-- Summary showing number of contacts parsed from VCF ready to import. %1$d = contact count -->
     <plurals name="import_summary_contacts">
-        <item quantity="one"><xliff:g id="count" example="10">%1$d</xliff:g> Kontakt zum Importieren verfügbar</item>
-        <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> Kontakte zum Importieren verfügbar</item>
+        <item quantity="one"><xliff:g id="count" example="10">%1$d</xliff:g> Kontakt bereit zum Importieren</item>
+        <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> Kontakte bereit zum Importieren</item>
     </plurals>
     <!-- Dialog title: select account from list -->
     <string name="select_account">Konto auswählen</string>
