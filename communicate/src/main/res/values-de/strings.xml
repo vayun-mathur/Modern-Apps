@@ -23,4 +23,17 @@
     <string name="message_hint">Nachricht</string>
     <string name="empty_voicemails">Noch keine Voicemails</string>
     <string name="empty_contacts_for_digits">Keine passenden Kontakte gefunden</string>
+    <string name="call_blocking_title">Anruf-Filter</string>
+    <string name="gv_sign_in_title">Bei Google Voice anmelden</string>
+    <string name="gv_signed_out">Bei Google Voice abgemeldet</string>
+    <string name="missed_call">Verpasst</string>
+    <string name="block_hidden_numbers">Unterdrückte Nummern blockieren</string>
+    <string name="rejected_call">Abgelehnt</string>
+    <string name="gv_signed_in">Google Voice verbunden</string>
+    <string name="incoming_call">Eingehend</string>
+    <string name="unknown_call">Unbekannt</string>
+    <string name="voicemail_call">Voicemail</string>
+    <string name="accounts_title">Konten</string>
+    <string name="blocked_call">Blockiert</string>
+    <string name="outgoing_call">Ausgehend</string>
 </resources>
