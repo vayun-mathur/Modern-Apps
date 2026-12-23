@@ -36,4 +36,14 @@
     <string name="accounts_title">Konten</string>
     <string name="blocked_call">Blockiert</string>
     <string name="outgoing_call">Ausgehend</string>
+    <string name="invalid_phone_number">Eine gültige Telefonnummer eingeben</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="unblock">Nicht mehr blockieren</string>
+    <string name="voicemail_play_failed">Voicemail konnte nicht abgespielt werden</string>
+    <string name="block_number">Diese Nummer blockieren</string>
+    <string name="unblock_confirm">Diese Nummer nicht mehr blockieren?</string>
+    <string name="add_blocked_number">Blockierte Nummer hinzufügen</string>
+    <string name="no_blocked_numbers">Keine Nummern blockiert</string>
+    <string name="delete_voicemail_title">Voicemail löschen?</string>
+    <string name="blocked_numbers_title">Blockierte Nummern</string>
 </resources>
