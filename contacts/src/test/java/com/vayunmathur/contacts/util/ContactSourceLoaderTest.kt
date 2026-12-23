@@ -386,4 +386,73 @@ class ContactSourceLoaderTest {
             loader.close()
         }
     }
+
+    @Test
+    fun refreshPreservesPreviousSimContactsWhileSimLoaderIsInFlight() = runBlocking {
+        val loader = ContactSourceLoader()
+        try {
+            val device = listOf(contact(1, "Alice"))
+            val prevSim = listOf(contact(-1, "SimOld"))
+            val freshSim = listOf(contact(-1, "SimNew"))
+            val published = java.util.concurrent.CopyOnWriteArrayList<List<Contact>>()
+
+            val result = withTimeout(5_000) {
+                loader.loadContacts(
+                    deviceLoader = { device },
+                    simLoader = {
+                        Thread.sleep(150)
+                        freshSim
+                    },
+                    timeoutMillis = 2_000,
+                    publish = { published.add(it) },
+                    previousDevice = device,
+                    previousSim = prevSim,
+                )
+            }
+
+            assertEquals(device + freshSim, result)
+            assertEquals(2, published.size)
+            // First publish (when device landed before SIM) kept previous SIM contacts — zero flicker!
+            assertEquals(device + prevSim, published[0])
+            assertEquals(device + freshSim, published[1])
+        } finally {
+            loader.close()
+        }
+    }
+
+    @Test
+    fun refreshPreservesPreviousSimOnFailureAndRemovesOnExplicitEmpty() = runBlocking {
+        val loader = ContactSourceLoader()
+        try {
+            val device = listOf(contact(1, "Alice"))
+            val prevSim = listOf(contact(-1, "SimOne"))
+            val publishedOnFail = mutableListOf<List<Contact>>()
+
+            val afterFail = withTimeout(5_000) {
+                loader.loadContacts(
+                    deviceLoader = { device },
+                    simLoader = { error("ICC temporarily busy") },
+                    timeoutMillis = 1_000,
+                    publish = { publishedOnFail.add(it) },
+                    previousDevice = device,
+                    previousSim = prevSim,
+                )
+            }
+            assertEquals(device + prevSim, afterFail)
+            assertTrue(publishedOnFail.all { it.containsAll(prevSim) })
+
+            val afterEmpty = withTimeout(5_000) {
+                loader.loadContacts(
+                    deviceLoader = { device },
+                    simLoader = { emptyList() },
+                    timeoutMillis = 1_000,
+                    previousDevice = device,
+                    previousSim = prevSim,
+                )
+            }
+            assertEquals(device, afterEmpty)
+        } finally {
+            loader.close()
+        }
+    }
 }

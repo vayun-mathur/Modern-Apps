@@ -147,6 +147,13 @@ internal class ContactSyncCoordinator(
      * first call and a single-phase full load on every subsequent refresh.
      */
     suspend fun syncContacts(onBeforeFullRefresh: () -> Unit = {}): List<SimProfile> {
+        val providerSims =
+            sourceLoader.load(
+                sourceName = "provider-sim-accounts",
+                timeoutMillis = sourceTimeoutMillis,
+            ) { defaultAccountSource.providerSimAccountDetails() } ?: emptyList()
+        synchronized(snapshotLock) { latestProviderSimAccounts = providerSims }
+
         if (!hasLoadedContacts.value) {
             sourceLoader.loadContactsTwoPhase(
                 sources =
@@ -165,11 +172,20 @@ internal class ContactSyncCoordinator(
             )
         } else {
             onBeforeFullRefresh()
+            val (previousDevice, previousSimRecords) =
+                synchronized(snapshotLock) { latestDeviceContacts to latestSimRecords }
+            val previousSim =
+                SimContactsDataSource.projectRecordsAsContacts(
+                    previousSimRecords,
+                    ContactsPrefs(app).favoriteSimKeys(),
+                )
             sourceLoader.loadContacts(
                 deviceLoader = { Contact.getAllContacts(app) },
                 simLoader = { loadReconciledSimContacts() },
                 timeoutMillis = sourceTimeoutMillis,
                 publish = { publishMerged(it) },
+                previousDevice = previousDevice,
+                previousSim = previousSim,
             )
             hasHydratedContacts.value = true
         }
@@ -182,14 +198,6 @@ internal class ContactSyncCoordinator(
             ) { SimPhonebookStore.querySimProfiles(app) } ?: emptyList()
         simProfilesState.value = profiles
         updateSimPhonebookObservers(profiles)
-
-        val providerSims =
-            sourceLoader.load(
-                sourceName = "provider-sim-accounts",
-                timeoutMillis = sourceTimeoutMillis,
-            ) { defaultAccountSource.providerSimAccountDetails() } ?: emptyList()
-        synchronized(snapshotLock) { latestProviderSimAccounts = providerSims }
-        if (providerSims.isNotEmpty()) republishCurrentSnapshot()
 
         return profiles
     }

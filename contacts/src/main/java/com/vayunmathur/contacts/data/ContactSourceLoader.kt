@@ -135,12 +135,29 @@ internal class ContactSourceLoader(
         return emptyList<Contact>() to true
     }
 
-    private fun launchLateCompletions(
+    private suspend fun awaitOutcomeWithTimeout(
+        label: String,
+        deferred: kotlinx.coroutines.Deferred<SourceOutcome>,
+        timeoutMillis: Long,
+        fallback: List<Contact>,
+    ): Pair<List<Contact>, Boolean> {
+        val outcome = withTimeoutOrNull(timeoutMillis) { deferred.await() }
+        return when (outcome) {
+            is SourceOutcome.Loaded -> outcome.contacts to false
+            SourceOutcome.Failed -> fallback to false
+            null -> {
+                Log.status(TAG, "$label contact source timed out after ${timeoutMillis}ms")
+                fallback to true
+            }
+        }
+    }
+
+    private fun launchLateOutcomeCompletions(
         generation: Long,
         initialDevice: List<Contact>,
         initialSim: List<Contact>,
-        deviceDeferred: kotlinx.coroutines.Deferred<List<Contact>>?,
-        simDeferred: kotlinx.coroutines.Deferred<List<Contact>>?,
+        deviceDeferred: kotlinx.coroutines.Deferred<SourceOutcome>?,
+        simDeferred: kotlinx.coroutines.Deferred<SourceOutcome>?,
         publish: (List<Contact>) -> Unit,
     ) {
         val lateLock = Any()
@@ -153,9 +170,11 @@ internal class ContactSourceLoader(
         deviceDeferred?.let { deferred ->
             scope.launch {
                 try {
-                    val late = deferred.await()
-                    synchronized(lateLock) { latestDevice = late }
-                    publishLate()
+                    val outcome = deferred.await()
+                    if (outcome is SourceOutcome.Loaded) {
+                        synchronized(lateLock) { latestDevice = outcome.contacts }
+                        publishLate()
+                    }
                 } catch (_: CancellationException) {
                     // Loader closed (ViewModel cleared) before the source landed.
                 }
@@ -164,9 +183,11 @@ internal class ContactSourceLoader(
         simDeferred?.let { deferred ->
             scope.launch {
                 try {
-                    val late = deferred.await()
-                    synchronized(lateLock) { latestSim = late }
-                    publishLate()
+                    val outcome = deferred.await()
+                    if (outcome is SourceOutcome.Loaded) {
+                        synchronized(lateLock) { latestSim = outcome.contacts }
+                        publishLate()
+                    }
                 } catch (_: CancellationException) {
                     // Loader closed (ViewModel cleared) before the source landed.
                 }
@@ -179,17 +200,23 @@ internal class ContactSourceLoader(
         simLoader: suspend () -> List<Contact>,
         timeoutMillis: Long = CONTACT_SOURCE_TIMEOUT_MILLIS,
         publish: (List<Contact>) -> Unit = {},
+        previousDevice: List<Contact> = emptyList(),
+        previousSim: List<Contact> = emptyList(),
     ): List<Contact> {
-        val deviceDeferred = asyncContactSource("Device", deviceLoader)
-        val simDeferred = asyncContactSource("SIM", simLoader)
+        val deviceDeferred = asyncSourceOutcome("Device", deviceLoader)
+        val simDeferred = asyncSourceOutcome("SIM", simLoader)
         val generation = latestLoadGeneration.incrementAndGet()
-        val (device, deviceTimedOut) = awaitSourceWithTimeout("Device", deviceDeferred, timeoutMillis)
-        if (latestLoadGeneration.get() == generation) publish(device)
-        val (sim, simTimedOut) = awaitSourceWithTimeout("SIM", simDeferred, timeoutMillis)
+        val (device, deviceTimedOut) =
+            awaitOutcomeWithTimeout("Device", deviceDeferred, timeoutMillis, fallback = previousDevice)
+        // Preserve already-loaded SIM contacts while simLoader is still in flight so
+        // refreshing the main page never removes and then suddenly re-adds SIM contacts.
+        if (latestLoadGeneration.get() == generation) publish(device + previousSim)
+        val (sim, simTimedOut) =
+            awaitOutcomeWithTimeout("SIM", simDeferred, timeoutMillis, fallback = previousSim)
         val merged = device + sim
         if (latestLoadGeneration.get() == generation) publish(merged)
         if (deviceTimedOut || simTimedOut) {
-            launchLateCompletions(
+            launchLateOutcomeCompletions(
                 generation = generation,
                 initialDevice = device,
                 initialSim = sim,
