@@ -1,3 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+    
+    <string name="grant_microphone">Mikrofon-Berechtigung gewähren</string>
+    <string name="test_microphone">Mikrofon testen</string>
+    <string name="try_it">Ausprobieren</string>
+    <string name="app_name">Speech</string>
+    <string name="open_voice_input_settings">Einstellungen für Spracheingabe öffnen</string>
+    <string name="open_text_to_speech_settings">Einstellungen für Text-zu-Sprache öffnen</string>
+    <string name="recognition_service_label">MA Speech</string>
+    <string name="tts_engine_label">MA Speech</string>
+</resources>
