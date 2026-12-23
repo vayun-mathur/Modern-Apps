@@ -19,4 +19,10 @@
     <string name="speak_sample">Stimmprobe</string>
     <string name="try_the_voice">Stimme testen</string>
     <string name="status_listening">Höre zu...</string>
+    <string name="status_error">Fehler (<xliff:g id="error_code" example="7">%1$d</xliff:g>)</string>
+    <string name="status_recognizer_busy">Erkennungsmodul reagiert nicht.</string>
+    <string name="status_mic_permission_needed">Mikrofon-Berechtigung erforderlich.</string>
+    <string name="status_audio_error">Audio-Fehler.</string>
+    <string name="status_transcribing">Transkribiere...</string>
+    <string name="status_no_speech">Keine Sprache erkannt.</string>
 </resources>
