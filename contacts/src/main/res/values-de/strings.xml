@@ -264,4 +264,6 @@
     <string name="my_numbers">Meine Nummern</string>
     <string name="number_copied">Nummer kopiert</string>
     <string name="sim_index">SIM-Index</string>
+    <string name="account_unavailable_cloud_default">Nicht verfügbar (Standard: <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>)</string>
+    <string name="cloud_default_rejected_generic">Speicherung ist hier mit einem Cloud-Konto als Standard nicht möglich.</string>
 </resources>
