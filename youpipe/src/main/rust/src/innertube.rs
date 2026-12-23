@@ -6,6 +6,7 @@
 
 use serde_json::{json, Value};
 use std::sync::{OnceLock, RwLock};
+use std::time::{Duration, Instant};
 
 use crate::http::{Headers, HttpClient, Request, Result};
 
@@ -21,10 +22,16 @@ pub const DESKTOP_CLIENT_PLATFORM: &str = "DESKTOP";
 pub const WEB_HARDCODED_CLIENT_VERSION: &str = "2.20260120.01.00";
 
 const SW_JS_URL: &str = "https://www.youtube.com/sw.js";
+const CLIENT_VERSION_TTL: Duration = Duration::from_secs(6 * 60 * 60);
 
-/// Cached live client version. `RwLock` rather than `OnceLock` so it can be reset on failure.
-fn cache() -> &'static RwLock<Option<String>> {
-    static CACHE: OnceLock<RwLock<Option<String>>> = OnceLock::new();
+struct CachedVersion {
+    value: String,
+    fetched_at: Instant,
+}
+
+/// Cached live client version. `RwLock` rather than `OnceLock` so it can expire or reset on failure.
+fn cache() -> &'static RwLock<Option<CachedVersion>> {
+    static CACHE: OnceLock<RwLock<Option<CachedVersion>>> = OnceLock::new();
     CACHE.get_or_init(|| RwLock::new(None))
 }
 
@@ -52,7 +59,9 @@ pub fn youtube_headers(client_version: &str) -> Headers {
 /// avoid fingerprinting on a pinned version. The HTML fallback is not ported yet; failure here
 /// drops to [`WEB_HARDCODED_CLIENT_VERSION`], which is what upstream's last resort does anyway.
 pub fn client_version(http: &dyn HttpClient) -> String {
-    if let Some(v) = cache().read().ok().and_then(|g| g.clone()) {
+    if let Some(v) = cache().read().ok().and_then(|g| {
+        g.as_ref().filter(|c| c.fetched_at.elapsed() < CLIENT_VERSION_TTL).map(|c| c.value.clone())
+    }) {
         return v;
     }
 
@@ -60,7 +69,7 @@ pub fn client_version(http: &dyn HttpClient) -> String {
         .unwrap_or_else(|_| WEB_HARDCODED_CLIENT_VERSION.to_string());
 
     if let Ok(mut g) = cache().write() {
-        *g = Some(extracted.clone());
+        *g = Some(CachedVersion { value: extracted.clone(), fetched_at: Instant::now() });
     }
     extracted
 }
@@ -180,5 +189,30 @@ mod tests {
             endpoint_url("search"),
             "https://www.youtube.com/youtubei/v1/search?prettyPrint=false"
         );
+    }
+
+    #[test]
+    fn expired_client_version_refetches_from_sw_js() {
+        struct StubSw(&'static str);
+        impl HttpClient for StubSw {
+            fn execute(&self, _: Request<'_>) -> Result<crate::http::Response> {
+                Ok(crate::http::Response {
+                    code: 200,
+                    headers: Headers::new(),
+                    body: format!(r#"{{"INNERTUBE_CONTEXT_CLIENT_VERSION":"{}"}}"#, self.0)
+                        .into_bytes(),
+                    latest_url: SW_JS_URL.to_string(),
+                })
+            }
+        }
+        let expired = Instant::now()
+            .checked_sub(CLIENT_VERSION_TTL + Duration::from_secs(60))
+            .unwrap_or_else(Instant::now);
+        if let Ok(mut g) = cache().write() {
+            *g = Some(CachedVersion { value: "2.stale".to_string(), fetched_at: expired });
+        }
+        let fresh = client_version(&StubSw("2.20261224.01.00"));
+        assert_eq!(fresh, "2.20261224.01.00");
+        reset_client_version();
     }
 }

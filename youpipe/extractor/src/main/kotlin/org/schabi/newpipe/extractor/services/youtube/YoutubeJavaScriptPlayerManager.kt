@@ -190,17 +190,23 @@ object YoutubeJavaScriptPlayerManager {
 
         val startedAtNanos = System.nanoTime()
         val decoder = YoutubeApiDecoder.getLocalDecoder()
-        val metadata = if (decoder != null) {
-            val data = decoder.getPlayerData(videoId)
-            PlayerMetadata(
-                data.getPlayerId(),
-                data.getSignatureTimestamp(),
-                System.currentTimeMillis() + PLAYER_METADATA_TTL_MILLIS
-            ).also { logPerformance(videoId, "ejs.playerMetadata.local", startedAtNanos) }
-        } else {
-            fetchLatestPlayerMetadata()
-                .also { logPerformance(videoId, "ejs.playerMetadata.remoteFallback", startedAtNanos) }
+        if (decoder != null) {
+            try {
+                val data = decoder.getPlayerData(videoId)
+                val localMetadata = PlayerMetadata(
+                    data.getPlayerId(),
+                    data.getSignatureTimestamp(),
+                    System.currentTimeMillis() + PLAYER_METADATA_TTL_MILLIS
+                )
+                playerMetadata = localMetadata
+                logPerformance(videoId, "ejs.playerMetadata.local", startedAtNanos)
+                return localMetadata
+            } catch (_: Exception) {
+                logPerformance(videoId, "ejs.playerMetadata.localFailed", startedAtNanos)
+            }
         }
+        val metadata = fetchLatestPlayerMetadata()
+            .also { logPerformance(videoId, "ejs.playerMetadata.remoteFallback", startedAtNanos) }
         playerMetadata = metadata
         return metadata
     }

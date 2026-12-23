@@ -45,6 +45,7 @@ class YoutubeSabrResponse {
     private var streamProtectionMaxRetries = -1
     private var backoffTimeMs = -1
     private var reloadRequested = false
+    private var reloadToken: String? = null
 
     internal fun complete(
         requestInfo: YoutubeSabrInfo,
@@ -170,6 +171,10 @@ class YoutubeSabrResponse {
         reloadRequested = value
     }
 
+    fun setReloadToken(value: String?) {
+        reloadToken = value
+    }
+
     fun getInfo(): YoutubeSabrInfo =
         checkNotNull(info) { "SABR response has not completed yet" }
     fun getSegments(): List<SabrMediaSegment> = segments
@@ -201,6 +206,7 @@ class YoutubeSabrResponse {
     fun getStreamProtectionMaxRetries(): Int = streamProtectionMaxRetries
     fun getBackoffTimeMs(): Int = backoffTimeMs
     fun isReloadRequested(): Boolean = reloadRequested
+    fun getReloadToken(): String? = reloadToken
     fun hasMedia(): Boolean = mediaHeaders.isNotEmpty() || mediaBytesByHeaderId.isNotEmpty()
     fun isNoMediaResponse(): Boolean = !hasMedia()
     fun isPolicyOnlyResponse(): Boolean = isNoMediaResponse() && nextRequestPolicy != null

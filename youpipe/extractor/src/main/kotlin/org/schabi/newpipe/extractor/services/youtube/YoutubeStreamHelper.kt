@@ -64,7 +64,7 @@ object YoutubeStreamHelper {
         val body = builder.done().toString().toByteArray(Charsets.UTF_8)
 
         val url = YOUTUBEI_V1_URL + PLAYER + "?" + DISABLE_PRETTY_PRINT_PARAMETER +
-            "&\$fields=microformat,videoDetails.thumbnail.thumbnails,videoDetails.videoId"
+            "&\$fields=microformat,videoDetails.thumbnail.thumbnails,videoDetails.videoId,captions"
 
         return JsonUtils.toJsonObject(
             getValidJsonResponseBody(

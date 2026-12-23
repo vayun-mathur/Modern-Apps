@@ -27,11 +27,19 @@ object TranscriptFetcher {
             ?: tracks.first()
     }
 
+    /** Ensures a YouTube timedtext URL requests WebVTT for [VttParser], even when playback uses TTML. */
+    internal fun toVttUrl(url: String): String {
+        val cleaned = url.replace(Regex("([?&])fmt=[^&]*"), "$1").replace("&&", "&").replace("?&", "?")
+        val trimmed = cleaned.trimEnd('&', '?')
+        val sep = if (trimmed.contains("?")) "&" else "?"
+        return "${trimmed}${sep}fmt=vtt"
+    }
+
     /** The parsed cues of the preferred track, or null when the video has no usable captions. */
     suspend fun fetchTranscript(tracks: List<SubtitleTrack>): List<TranscriptCue>? {
         val track = preferredTrack(tracks) ?: return null
         return try {
-            val response = NetworkClient.performRequest(track.url)
+            val response = NetworkClient.performRequest(toVttUrl(track.url))
             if (!response.isSuccess) {
                 Log.status(TAG, "Caption fetch failed with status ${response.status}")
                 return null

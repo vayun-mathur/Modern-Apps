@@ -16,6 +16,17 @@ import java.util.concurrent.TimeUnit
 
 /** Builds and sends session-based SABR requests and decodes their UMP responses. */
 object YoutubeSabrRequestHelper {
+    /**
+     * Raised when a SABR endpoint answers with a non-UMP HTTP response (for example HTTP 403/410
+     * when a `serverAbrStreamingUrl` has expired). Subclasses [SabrProtocolException] so existing
+     * protocol-error handlers continue to see it while [YoutubeSabrSession] can trigger a reload.
+     */
+    class SabrHttpStatusException(
+        val statusCode: Int,
+        val contentType: String?,
+        message: String
+    ) : SabrProtocolException(message)
+
     private const val MWEB_CLIENT_ID = 2
     private const val MAX_INITIALIZATION_BYTES = 4 * 1024 * 1024
     private const val MWEB_USER_AGENT =
@@ -116,7 +127,9 @@ object YoutubeSabrRequestHelper {
             if (contentType == null ||
                 !contentType.lowercase().contains("application/vnd.yt-ump")
             ) {
-                throw SabrProtocolException(
+                throw SabrHttpStatusException(
+                    response.responseCode(),
+                    contentType,
                     "Expected UMP response, got content type: " + contentType +
                         ", status=" + response.responseCode()
                 )

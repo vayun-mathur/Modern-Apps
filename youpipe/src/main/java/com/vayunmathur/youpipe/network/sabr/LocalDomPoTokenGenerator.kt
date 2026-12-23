@@ -24,6 +24,9 @@ internal class LocalDomPoTokenGenerator private constructor(
 ) : Closeable {
     private val appContext = context.applicationContext
     private val runtime = SharedWebViewRuntime.get(appContext)
+    private val userAgent = SharedWebViewRuntime.getUserAgent(appContext)
+    @Volatile
+    private var runtimeGeneration = runtime.currentGeneration()
     private val sessionId = runtime.registerSabrLocalDomCallbacks(Callbacks())
     private val tokenWaiters = mutableMapOf<String, TokenWaiter>()
     @Volatile
@@ -34,6 +37,7 @@ internal class LocalDomPoTokenGenerator private constructor(
     private fun loadScriptAndInitialize() {
         try {
             runtime.ensureReady(INIT_TIMEOUT_MS, "Local DOM PO token initialization")
+            runtimeGeneration = runtime.currentGeneration()
             runtime.evaluateJavascriptBlocking(
                 runtime.loadAsset(ASSET) + "\ntrue",
                 INIT_TIMEOUT_MS,
@@ -53,7 +57,7 @@ internal class LocalDomPoTokenGenerator private constructor(
     @Synchronized
     @Throws(SabrProtocolException::class)
     fun mint(identifier: String): ByteArray {
-        if (closed) {
+        if (closed || runtime.currentGeneration() != runtimeGeneration) {
             throw closedGeneratorException()
         }
         val waiter = TokenWaiter()
@@ -124,6 +128,7 @@ internal class LocalDomPoTokenGenerator private constructor(
         SabrProtocolException("Local DOM PO token generation returned no token")
 
     fun isExpired(): Boolean {
+        if (closed || runtime.currentGeneration() != runtimeGeneration) return true
         val expires = expirationInstant ?: return true
         return Instant.now().isAfter(expires)
     }
@@ -158,7 +163,7 @@ internal class LocalDomPoTokenGenerator private constructor(
                 val response = downloader.post(
                     url,
                     mapOf(
-                        "User-Agent" to listOf(SharedWebViewRuntime.USER_AGENT),
+                        "User-Agent" to listOf(userAgent),
                         "Accept" to listOf("application/json"),
                         "Content-Type" to listOf(contentType),
                         "x-goog-api-key" to listOf(GOOGLE_API_KEY),
@@ -191,7 +196,7 @@ internal class LocalDomPoTokenGenerator private constructor(
                 val response = downloader.get(
                     url,
                     mapOf(
-                        "User-Agent" to listOf(SharedWebViewRuntime.USER_AGENT),
+                        "User-Agent" to listOf(userAgent),
                         "Accept" to listOf("*/*"),
                     ),
                 )
@@ -212,6 +217,13 @@ internal class LocalDomPoTokenGenerator private constructor(
     private fun failInitialization(error: Throwable) {
         initialization.error.compareAndSet(null, error)
         initialization.latch.countDown()
+        synchronized(tokenWaiters) {
+            tokenWaiters.values.forEach {
+                it.error.compareAndSet(null, error)
+                it.latch.countDown()
+            }
+            tokenWaiters.clear()
+        }
         close()
     }
 

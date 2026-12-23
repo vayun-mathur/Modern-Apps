@@ -242,7 +242,14 @@ internal fun rememberVideoPlayerPlaybackState(
 
     val aspectRatioState = remember { mutableFloatStateOf(16f / 9f) }
 
-    VideoPlayerTransportObserver(controller, aspectRatioState, cuesState)
+    VideoPlayerTransportObserver(
+        ypvm,
+        videoInfo.videoID,
+        controller,
+        selectedSubtitle,
+        aspectRatioState,
+        cuesState,
+    )
     VideoPlayerPositionLoop(
         ypvm, videoInfo, controller, isDragging, sponsorBlockEnabled, sponsorSegments, segmentActions,
         historyPositionState, historyDurationState,
@@ -259,10 +266,16 @@ internal fun rememberVideoPlayerPlaybackState(
     val mediaItemStartedState = remember(videoInfo.videoID) { mutableStateOf(false) }
 
     VideoPlayerMediaItemEffect(
-        controller, currentVideoStream, currentAudioStream, videoInfo, subtitles, timeWatched,
+        controller,
+        currentVideoStream,
+        currentAudioStream,
+        videoInfo,
+        subtitles,
+        timeWatched,
         mediaItemStartedState,
+        streamReloadKey = videoState.loadedAtMs,
     )
-    VideoPlayerSubtitleEffect(controller, selectedSubtitle)
+    VideoPlayerSubtitleEffect(controller, selectedSubtitle, cuesState)
     VideoPlayerTempoEffect(controller, playbackSpeed)
 
     return VideoPlayerPlaybackState(

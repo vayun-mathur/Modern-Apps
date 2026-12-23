@@ -17,6 +17,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.WebSettingsCompat
@@ -26,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -69,8 +71,32 @@ class SharedWebViewRuntime private constructor(context: Context) {
     private var nextInitializationAttemptId: Long = 0
     private var initializationFailureCallback: InitializationFailureCallback? = null
     private var webView: WebView? = null
+    private val runtimeGeneration = AtomicLong(0L)
 
     @Volatile private var ready = false
+
+    /**
+     * Monotonic generation incremented whenever a WebView renderer dies or is torn down.
+     * Callers holding JS state in the WebView (such as [LocalDomPoTokenGenerator]) compare
+     * against the generation captured at creation to detect renderer death immediately instead
+     * of invoking JS on a fresh blank WebView and timing out.
+     */
+    fun currentGeneration(): Long = runtimeGeneration.get()
+
+    /**
+     * Clears a failed initialization so that a subsequent [warmUp] or [ensureReady] can retry.
+     * Does nothing while the runtime is ready or still initializing (matching PipePipe).
+     */
+    fun resetFailedInitialization() {
+        synchronized(initLock) {
+            if (ready || initError?.get() == null) {
+                return
+            }
+            initLatch = null
+            initError = null
+            activeInitializationAttempt = null
+        }
+    }
 
     fun warmUp() {
         warmUp(null)
@@ -294,7 +320,7 @@ class SharedWebViewRuntime private constructor(context: Context) {
             // Android 18 (target 38) flips the default to false; attestation renders inline HTML only.
             settings.allowContentAccess = false
             settings.allowFileAccess = false
-            settings.userAgentString = USER_AGENT
+            settings.userAgentString = getUserAgent(appContext)
             settings.blockNetworkLoads = true
             if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
                 WebSettingsCompat.setSafeBrowsingEnabled(settings, false)
@@ -332,6 +358,14 @@ class SharedWebViewRuntime private constructor(context: Context) {
                             initLatch = null
                             initError = null
                         }
+                    }
+                    runtimeGeneration.incrementAndGet()
+                    // Fail any active JS session waiters immediately so they do not hang 30s
+                    // waiting on a dead renderer's callbacks.
+                    sabrLocalDomCallbacks.values.forEach { cb ->
+                        cb.onJsInitializationError(
+                            "WebView renderer process gone (didCrash=${detail.didCrash()})"
+                        )
                     }
                     if (wasReady) {
                         destroyWebView(view)
@@ -564,7 +598,39 @@ class SharedWebViewRuntime private constructor(context: Context) {
         internal const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.3"
 
+        @Volatile private var resolvedUserAgent: String? = null
         @Volatile private var instance: SharedWebViewRuntime? = null
+
+        /**
+         * The user agent of the device's WebView engine without the `wv` marker, matching
+         * PipePipe's `SharedWebViewRuntime.getUserAgent`: BotGuard validates that the declared
+         * browser matches the engine running the interpreter.
+         */
+        @JvmStatic
+        fun getUserAgent(context: Context): String {
+            resolvedUserAgent?.let { return it }
+            val value = try {
+                val raw = WebSettings.getDefaultUserAgent(context.applicationContext)
+                if (raw.isNullOrBlank()) USER_AGENT else normalizeUserAgent(raw)
+            } catch (_: Throwable) {
+                USER_AGENT
+            }
+            resolvedUserAgent = value
+            return value
+        }
+
+        /** Strips `; wv` and inserts `Mobile` before `Safari/` on TV/tablet WebViews. */
+        internal fun normalizeUserAgent(webViewUserAgent: String): String {
+            val value = webViewUserAgent.replace("; wv", "")
+            if (value.contains(" Mobile ") || value.contains(" Mobile/")) {
+                return value
+            }
+            val safari = value.lastIndexOf(" Safari/")
+            if (safari < 0) {
+                return value
+            }
+            return value.substring(0, safari) + " Mobile" + value.substring(safari)
+        }
 
         @JvmStatic
         fun get(context: Context): SharedWebViewRuntime =

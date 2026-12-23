@@ -54,6 +54,7 @@ class SabrNgDashMediaSource(
     // Nullable: a missing/dead player read must NOT coalesce to 0 and shadow the
     // segment-tracked fallback (that froze the playhead and metered sessions to death).
     private val playheadMsProvider: (() -> Long?)? = null,
+    private val playbackRateProvider: (() -> Float)? = null,
 ) : CompositeMediaSource<Int>() {
 
     private val appContext: Context = context.applicationContext
@@ -93,7 +94,9 @@ class SabrNgDashMediaSource(
             // Heavy, off-main: mint the PO token (WebView/DOM JS) and fetch init segments.
             val spec = specSupplier()
             val spoolDir = File(appContext.cacheDir, "sabrng").apply { mkdirs() }
-            val builtSession = SabrNgSession(spec, spoolDir, tokenMinter, playheadMsProvider)
+            val builtSession = SabrNgSession(spec, spoolDir, tokenMinter, playheadMsProvider).apply {
+                setPlaybackRateProvider(playbackRateProvider)
+            }
             val durationMs = spec.getDurationMs()
             val dataSourceFactory = DataSource.Factory {
                 SabrNgSegmentDataSource(builtSession, SEGMENT_TIMEOUT_MS)

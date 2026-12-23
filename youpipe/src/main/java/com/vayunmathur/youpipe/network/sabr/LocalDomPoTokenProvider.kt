@@ -12,6 +12,7 @@ import java.util.Base64
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.FutureTask
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Global PO-token minter for the session-based SABR stack.
@@ -19,20 +20,18 @@ import java.util.concurrent.FutureTask
  * Port of PipePipe's `LocalDomPoTokenProvider` (post-#84 rewrite): a single mint session is
  * bootstrapped from the YouTube home page ([parseYoutubePageAttestationBootstrap]) and every
  * token — per-video content tokens for SABR playback/downloads and the session token for the
- * WEB player fetch — is minted from that one BotGuard session. The previous design minted each
- * video's token from its own `youtubei/v1/att/get` UNBOUND attestation, whose tokens the server
- * leaves at attestation-pending forever (#565: playback stalls mid-video after 6 no-media
- * responses).
+ * WEB player fetch — is minted from that one BotGuard session.
  *
- * When the server rejects the attestation identity, [invalidate] tears the whole session down
- * and re-bootstraps from a fresh home page (upstream `invalidate()`), so the next mint comes
- * from a new identity instead of re-minting from the burned one.
+ * Tracks a monotonic minter generation (matching PipePipeClient) so concurrent sessions do not
+ * double-invalidate a freshly rebuilt minter, automatically recovers if the headless WebView
+ * renderer dies or times out mid-mint, and tears down burned identities via [invalidate].
  */
 class LocalDomPoTokenProvider(context: Context) : YoutubeSessionPoTokenProvider {
     private data class MintState(
         val bootstrap: YoutubePageAttestationBootstrap,
         val generator: LocalDomPoTokenGenerator,
         val sessionPoToken: ByteArray?,
+        val generation: Long,
     )
 
     private val appContext = context.applicationContext
@@ -40,6 +39,11 @@ class LocalDomPoTokenProvider(context: Context) : YoutubeSessionPoTokenProvider 
         Thread(runnable, "YoutubePoTokenWarmup").apply { isDaemon = true }
     }
     private val initializationLock = Any()
+    private val generationCounter = AtomicLong()
+    private val mintedTokenGenerations = object : LinkedHashMap<String, Long>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>): Boolean =
+            size > MAX_TRACKED_TOKENS
+    }
 
     @Volatile
     private var initializationTask: FutureTask<MintState>? = null
@@ -48,9 +52,16 @@ class LocalDomPoTokenProvider(context: Context) : YoutubeSessionPoTokenProvider 
         ensureInitializationTask()
     }
 
+    /** Generation of the minter that produced [token], or null if not recently minted. */
+    fun generationOf(token: ByteArray): Long? {
+        val key = encodeToken(token)
+        return synchronized(mintedTokenGenerations) { mintedTokenGenerations[key] }
+    }
+
     /**
      * Raw PO token bytes for the session-based SABR stack ([SabrNgSession]), minted from the
-     * global home-page session for [videoId].
+     * global home-page session for [videoId]. Automatically invalidates and retries once if a
+     * previously initialized minter fails (for example after Android reclaims the WebView renderer).
      */
     @JvmOverloads
     fun getPoTokenBytes(
@@ -60,14 +71,13 @@ class LocalDomPoTokenProvider(context: Context) : YoutubeSessionPoTokenProvider 
         if (forceRefresh) {
             invalidate()
         }
-        val state = getState()
-        return when (state.bootstrap.binding) {
-            YoutubePoTokenBinding.CONTENT -> state.generator.mint(videoId)
-            YoutubePoTokenBinding.SESSION ->
-                requireNotNull(state.sessionPoToken).clone()
-            YoutubePoTokenBinding.NONE -> throw SabrProtocolException(
-                "YouTube home does not enable a supported PO token binding",
-            )
+        return mintWithSingleRecovery { state ->
+            when (state.bootstrap.binding) {
+                YoutubePoTokenBinding.CONTENT -> recordToken(state.generator.mint(videoId), state.generation)
+                YoutubePoTokenBinding.SESSION ->
+                    recordToken(requireNotNull(state.sessionPoToken).clone(), state.generation)
+                YoutubePoTokenBinding.NONE -> throw unsupportedBindingException()
+            }
         }
     }
 
@@ -77,10 +87,25 @@ class LocalDomPoTokenProvider(context: Context) : YoutubeSessionPoTokenProvider 
      * burned session. Port of upstream `LocalDomPoTokenProvider.invalidate()`.
      */
     fun invalidate() {
-        val sessionToClose: LocalDomPoTokenGenerator
+        invalidateMatching(null)
+    }
+
+    /** Replaces the minter only if it is still the one of [generation] (matching PipePipeClient). */
+    fun invalidate(generation: Long) {
+        invalidateMatching(generation)
+    }
+
+    private fun invalidateMatching(generation: Long?) {
+        val sessionToClose: LocalDomPoTokenGenerator?
         synchronized(initializationLock) {
             val task = initializationTask ?: return
-            if (!task.isDone || task.isCancelled) return
+            if (!task.isDone) {
+                return
+            }
+            if (task.isCancelled) {
+                initializationTask = null
+                return
+            }
             val state = try {
                 task.get()
             } catch (e: InterruptedException) {
@@ -88,13 +113,17 @@ class LocalDomPoTokenProvider(context: Context) : YoutubeSessionPoTokenProvider 
                 Log.dev(TAG, "Interrupted reading PO token state during invalidate", e)
                 return
             } catch (e: ExecutionException) {
-                Log.dev(TAG, "Failed reading PO token state during invalidate", e)
+                initializationTask = null
+                Log.dev(TAG, "Cleared failed PO token state during invalidate", e)
+                return
+            }
+            if (generation != null && state.generation != generation) {
                 return
             }
             initializationTask = null
             sessionToClose = state.generator
         }
-        sessionToClose.close()
+        sessionToClose?.close()
         Log.status(TAG, "Invalidated rejected PO token minter")
         warmUp()
     }
@@ -105,23 +134,56 @@ class LocalDomPoTokenProvider(context: Context) : YoutubeSessionPoTokenProvider 
         contentCountry: ContentCountry,
         loggedIn: Boolean,
     ): YoutubeSessionPoToken? {
-        val state = getState()
-        if (state.bootstrap.binding == YoutubePoTokenBinding.NONE) {
-            throw SabrProtocolException(
-                "YouTube home does not enable a supported PO token binding",
+        return mintWithSingleRecovery { state ->
+            if (state.bootstrap.binding == YoutubePoTokenBinding.NONE) {
+                throw unsupportedBindingException()
+            }
+            // Token for the WEB player request's serviceIntegrityDimensions, bound to the same
+            // BotGuard session as the per-video SABR tokens.
+            val rawToken = state.sessionPoToken
+                ?: state.generator.mint(state.bootstrap.visitorData)
+            recordToken(rawToken, state.generation)
+            val encoded = encodeToken(rawToken)
+            Log.status(
+                TAG,
+                "session token ready client=$clientName loggedIn=$loggedIn bytes=${rawToken.size}",
+            )
+            YoutubeSessionPoToken(
+                state.bootstrap.visitorData,
+                encoded,
+                state.bootstrap.clientVersion,
             )
         }
-        // Token for the WEB player request's serviceIntegrityDimensions, bound to the same
-        // BotGuard session as the per-video SABR tokens.
-        val rawToken = state.sessionPoToken
-            ?: state.generator.mint(state.bootstrap.visitorData)
-        val encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(rawToken)
-        Log.status(
-            TAG,
-            "session token ready client=$clientName loggedIn=$loggedIn bytes=${rawToken.size}",
-        )
-        return YoutubeSessionPoToken(state.bootstrap.visitorData, encoded)
     }
+
+    private inline fun <T> mintWithSingleRecovery(block: (MintState) -> T): T {
+        val firstState = getState()
+        return try {
+            block(firstState)
+        } catch (error: SabrProtocolException) {
+            if (firstState.bootstrap.binding == YoutubePoTokenBinding.NONE) {
+                throw error
+            }
+            Log.status(
+                TAG,
+                "PO token mint failed on gen=${firstState.generation}; rebuilding minter once",
+                error,
+            )
+            invalidate(firstState.generation)
+            block(getState())
+        }
+    }
+
+    private fun recordToken(token: ByteArray, generation: Long): ByteArray {
+        val key = encodeToken(token)
+        synchronized(mintedTokenGenerations) {
+            mintedTokenGenerations[key] = generation
+        }
+        return token
+    }
+
+    private fun encodeToken(token: ByteArray): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(token)
 
     fun prewarmSessionPoToken() {
         warmUp()
@@ -197,7 +259,12 @@ class LocalDomPoTokenProvider(context: Context) : YoutubeSessionPoTokenProvider 
         var minted: MintState? = null
         var failure: Exception? = null
         try {
-            minted = MintState(bootstrap, generator, mintSessionToken(generator, bootstrap))
+            minted = MintState(
+                bootstrap,
+                generator,
+                mintSessionToken(generator, bootstrap),
+                generationCounter.incrementAndGet(),
+            )
         } catch (error: IllegalStateException) {
             failure = error
         } catch (error: java.io.IOException) {
@@ -241,7 +308,7 @@ class LocalDomPoTokenProvider(context: Context) : YoutubeSessionPoTokenProvider 
             mapOf(
                 "Accept-Language" to listOf("en-US"),
                 "Cookie" to listOf(ANONYMOUS_COOKIE),
-                "User-Agent" to listOf(SharedWebViewRuntime.USER_AGENT),
+                "User-Agent" to listOf(SharedWebViewRuntime.getUserAgent(appContext)),
             ),
         )
         if (response.responseCode() != HTTP_OK) {
@@ -255,9 +322,11 @@ class LocalDomPoTokenProvider(context: Context) : YoutubeSessionPoTokenProvider 
     /** Shared constants and helpers for LocalDomPoTokenProvider. */
     companion object {
         private const val TAG = "SabrLocalDomPoToken"
-        private const val YOUTUBE_HOME = "https://www.youtube.com"
-        private const val ANONYMOUS_COOKIE = "PREF=hl=en&gl=US"
+        // Mobile WebView UA still receives the WEB home page and its WEB attestation with app=desktop.
+        private const val YOUTUBE_HOME = "https://www.youtube.com/?app=desktop&persist_app=1"
+        private const val ANONYMOUS_COOKIE = "PREF=hl=en&gl=US&app=desktop"
         private const val HTTP_OK = 200
+        private const val MAX_TRACKED_TOKENS = 64
 
         @Volatile
         private var sharedInstance: LocalDomPoTokenProvider? = null

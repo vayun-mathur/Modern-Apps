@@ -21,6 +21,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.text.Cue
 import androidx.media3.common.text.CueGroup
@@ -31,9 +32,11 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.HistoryVideo
+import com.vayunmathur.youpipe.network.sabr.LocalDomPoTokenProvider
 import com.vayunmathur.youpipe.ui.findActivity
 import com.vayunmathur.youpipe.platform.CastPlayback
 import com.vayunmathur.youpipe.platform.PlaybackService
+import com.vayunmathur.youpipe.platform.reloadVideo
 import com.vayunmathur.youpipe.domain.AiSegment
 import com.vayunmathur.youpipe.domain.SegmentAction
 import com.vayunmathur.youpipe.domain.SponsorSegmentDetector
@@ -86,23 +89,30 @@ internal fun VideoPlayerControllerLifecycle(
     }
 }
 
-/** Observes the controller into the shared transport, aspect ratio and cues. */
+/** Observes the controller into the shared transport, aspect ratio, cues, and error recovery. */
 @Composable
 internal fun VideoPlayerTransportObserver(
+    ypvm: YouPipeViewModel,
+    videoId: Long,
     controller: MediaController?,
+    selectedSubtitle: SubtitleTrack?,
     aspectRatioState: MutableFloatState,
     cuesState: MutableState<List<Cue>>,
 ) {
     val context = LocalContext.current
     var aspectRatio by aspectRatioState
     var cues by cuesState
+    val latestSelectedSubtitle by rememberUpdatedState(selectedSubtitle)
     // #565: a mid-playback SABR failure used to surface as a silent stall (the spinner spins,
-    // nothing says why). Surface ExoPlayer errors as a message so the user knows playback died.
+    // nothing says why). Attempt one automatic stream reload on recoverable expiry/403 errors
+    // before surfacing an error message.
     val playbackErrorMessage = stringResource(R.string.playback_error)
-    DisposableEffect(controller) {
+    DisposableEffect(controller, videoId) {
         val player = controller ?: return@DisposableEffect onDispose {}
-        // Sync initial playing state and aspect ratio once controller is available
+        var autoRecoveryAttempted = false
+        // Sync initial playing state, cues, and aspect ratio once controller is available
         CastPlayback.update { it.copy(playing = player.isPlaying) }
+        cues = player.currentCues.cues
         val initialSize = player.videoSize
         if (initialSize.width > 0 && initialSize.height > 0) {
             val computed = initialSize.width.toFloat() / initialSize.height.toFloat() * initialSize.pixelWidthHeightRatio
@@ -115,6 +125,9 @@ internal fun VideoPlayerTransportObserver(
         val listener = object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 if (events.contains(Player.EVENT_TIMELINE_CHANGED) || events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED)) {
+                    if (player.playbackState == Player.STATE_READY) {
+                        autoRecoveryAttempted = false
+                    }
                     CastPlayback.update {
                         it.copy(
                             durationMs = player.duration.coerceAtLeast(0L),
@@ -124,8 +137,20 @@ internal fun VideoPlayerTransportObserver(
                     }
                 }
             }
+            override fun onTracksChanged(tracks: Tracks) {
+                applySubtitleSelection(player, latestSelectedSubtitle)
+            }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 Log.error("YouPipePlayer", "Playback error", error)
+                if (!autoRecoveryAttempted && isRecoverablePlaybackError(error)) {
+                    autoRecoveryAttempted = true
+                    if (shouldInvalidatePoTokenOnError(error)) {
+                        LocalDomPoTokenProvider.shared(context.applicationContext).invalidate()
+                    }
+                    Log.status("YouPipePlayer", "Attempting automatic stream reload after error=${error.errorCodeName}")
+                    ypvm.reloadVideo(videoId, downloadedVideo = null)
+                    return
+                }
                 AppMessages.show(playbackErrorMessage)
             }
             override fun onIsPlayingChanged(isPlayingNow: Boolean) {
@@ -250,22 +275,15 @@ internal fun VideoPlayerHistoryPersist(
 internal fun VideoPlayerSubtitleEffect(
     controller: MediaController?,
     selectedSubtitle: SubtitleTrack?,
+    cuesState: MutableState<List<Cue>>,
 ) {
     LaunchedEffect(controller, selectedSubtitle) {
         val player = controller ?: return@LaunchedEffect
         Log.dev("YouPipeSubs", "Selected subtitle changed: ${selectedSubtitle?.languageTag} url=${selectedSubtitle?.url}")
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().apply {
-            val sub = selectedSubtitle
-            if (sub == null) {
-                setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-            } else {
-                setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                setPreferredTextLanguage(sub.languageTag)
-                setPreferredTextRoleFlags(
-                    if (sub.autoGenerated) C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND else C.ROLE_FLAG_CAPTION
-                )
-            }
-        }.build()
+        if (selectedSubtitle == null) {
+            cuesState.value = emptyList()
+        }
+        applySubtitleSelection(player, selectedSubtitle)
     }
 }
 

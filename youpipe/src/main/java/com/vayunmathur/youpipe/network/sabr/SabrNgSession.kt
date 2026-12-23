@@ -2,6 +2,7 @@ package com.vayunmathur.youpipe.network.sabr
 
 import com.vayunmathur.library.log.Log
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
+import org.schabi.newpipe.extractor.services.youtube.sabrng.SabrInfoReloader
 import org.schabi.newpipe.extractor.services.youtube.sabrng.YoutubeSabrInfo
 import org.schabi.newpipe.extractor.services.youtube.sabrng.YoutubeSabrRequest
 import org.schabi.newpipe.extractor.services.youtube.sabrng.YoutubeSabrSession
@@ -26,7 +27,23 @@ class SabrNgSession(
     // segment-tracked fallback. `() -> Long` lambdas remain source-compatible (covariant).
     private val playheadMsProvider: (() -> Long?)? = null,
 ) {
-    private val session: YoutubeSabrSession = newSession(spec.info, spoolDirectory, spec.poToken)
+    @Volatile
+    private var playbackRateProvider: (() -> Float)? = null
+
+    private val session: YoutubeSabrSession = newSession(
+        spec.info,
+        spoolDirectory,
+        spec.poToken,
+        SabrNgSessionStore.buildInfoReloader(spec.localization, tokenMinter),
+    )
+
+    fun setPlaybackRateProvider(provider: (() -> Float)?) {
+        playbackRateProvider = provider
+    }
+
+    fun setInfoReloader(reloader: SabrInfoReloader?) {
+        session.setInfoReloader(reloader)
+    }
     private val coordinator = SabrRequestCoordinator(
         session, SabrAttestationRetryHandler(spec.videoId, tokenMinter), null
     )
@@ -67,12 +84,14 @@ class SabrNgSession(
     private fun newSession(
         info: YoutubeSabrInfo,
         spoolDirectory: File?,
-        poToken: ByteArray?
+        poToken: ByteArray?,
+        infoReloader: SabrInfoReloader?,
     ): YoutubeSabrSession {
         val created = YoutubeSabrSession(info, spoolDirectory)
         if (poToken != null && poToken.isNotEmpty()) {
             created.setPoToken(poToken)
         }
+        created.setInfoReloader(infoReloader)
         return created
     }
 
@@ -158,6 +177,19 @@ class SabrNgSession(
         }
     }
 
+    internal fun currentPlaybackRate(): Float {
+        val supplied = try {
+            playbackRateProvider?.invoke()
+        } catch (_: Exception) {
+            null
+        }
+        return if (supplied != null && supplied.isFinite() && supplied > 0f) {
+            supplied
+        } else {
+            playbackRate
+        }
+    }
+
     /** Repositions both tracks so the pump re-requests media from [positionMs]. */
     fun requestSeek(positionMs: Long) {
         val clamped = maxOf(0, positionMs)
@@ -230,7 +262,7 @@ class SabrNgSession(
             }
             val request = YoutubeSabrRequest.playback(
                 currentPlayheadMs(),
-                playbackRate,
+                currentPlaybackRate(),
                 listOf(
                     YoutubeSabrRequest.Track.of(
                         spec.audioFormat, spec.audioTimeline, audioBufferedThrough
@@ -279,6 +311,7 @@ class SabrNgSession(
             val prev = mediaCache.put(key(itag, header.getSequenceNumber()), segment)
             if (prev != null && prev !== segment) prev.delete()
             advanceBufferedThrough(itag)
+            evictSegmentsBehindPlayhead()
         }
         if (stopped) {
             mediaCache.values.forEach { it.delete() }
@@ -293,6 +326,36 @@ class SabrNgSession(
         when (itag) {
             spec.audioFormat.getItag() -> audioBufferedThrough = contiguousEnd(itag, audioBufferedThrough)
             spec.videoFormat.getItag() -> videoBufferedThrough = contiguousEnd(itag, videoBufferedThrough)
+        }
+    }
+
+    /**
+     * Evicts old media segments well behind the current playhead once the cache grows past
+     * [MAX_CACHED_SEGMENTS] so multi-hour playback cannot fill cache storage or heap.
+     */
+    private fun evictSegmentsBehindPlayhead() {
+        if (mediaCache.size <= MAX_CACHED_SEGMENTS) return
+        val playheadMs = currentPlayheadMs()
+        val audioFloor = (spec.audioTimeline.getSequenceAt(playheadMs) - BEHIND_PLAYHEAD_KEEP_SEGMENTS)
+            .coerceAtLeast(1)
+        val videoFloor = (spec.videoTimeline.getSequenceAt(playheadMs) - BEHIND_PLAYHEAD_KEEP_SEGMENTS)
+            .coerceAtLeast(1)
+        val audioItag = spec.audioFormat.getItag()
+        val videoItag = spec.videoFormat.getItag()
+        val iterator = mediaCache.entries.iterator()
+        while (iterator.hasNext()) {
+            val entry = iterator.next()
+            val itag = (entry.key ushr ITAG_SHIFT_BITS).toInt()
+            val seq = (entry.key and SEQUENCE_MASK).toInt()
+            val floor = when (itag) {
+                audioItag -> audioFloor
+                videoItag -> videoFloor
+                else -> continue
+            }
+            if (seq < floor) {
+                iterator.remove()
+                entry.value.delete()
+            }
         }
     }
 
@@ -417,6 +480,12 @@ class SabrNgSession(
 
         /** Mask for the sequence-number half of the segment-cache key. */
         private const val SEQUENCE_MASK = 0xffffffffL
+
+        /** Bound cached segments (and disk spool files) on long videos, matching PipePipe. */
+        private const val MAX_CACHED_SEGMENTS = 64
+
+        /** Keep a few segments behind the playhead so small back-seeks hit cache. */
+        private const val BEHIND_PLAYHEAD_KEEP_SEGMENTS = 6
     }
 
     private fun sleepQuietly(millis: Long) {

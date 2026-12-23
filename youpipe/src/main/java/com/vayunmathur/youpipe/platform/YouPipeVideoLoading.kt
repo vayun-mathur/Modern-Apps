@@ -27,6 +27,8 @@ import kotlin.time.Clock
 import kotlin.time.toKotlinInstant
 import com.vayunmathur.youpipe.network.channelURLtoID
 import com.vayunmathur.youpipe.network.decodeHtml
+import com.vayunmathur.youpipe.network.decodeVideoID
+import com.vayunmathur.youpipe.network.sabr.SabrNgSessionStore
 import com.vayunmathur.youpipe.network.toVideoInfo
 import com.vayunmathur.youpipe.network.videoIDtoURL
 
@@ -34,21 +36,75 @@ private const val TAG = "YouPipeViewModel"
 private const val MILLIS_PER_SECOND = 1000L
 private const val FALLBACK_DOWNLOAD_WIDTH = 1920
 private const val FALLBACK_DOWNLOAD_HEIGHT = 1080
+private const val STREAM_FALLBACK_TTL_MS = 4L * 60L * 60L * 1000L
+private const val STREAM_EXPIRE_SAFETY_MARGIN_MS = 5L * 60L * 1000L
+private val STREAM_EXPIRE_REGEX = Regex("[?&]expire=(\\d+)")
+
+/**
+ * True when cached remote streams have aged past their `expire=` timestamp (with safety margin)
+ * or the fallback TTL so reopening a video after a long pause fetches fresh URLs instead of
+ * handing expired links to ExoPlayer. Local downloaded files never expire.
+ */
+internal fun areStreamsExpired(
+    videoStreams: List<VideoStream>,
+    audioStreams: List<AudioStream>,
+    loadedAtMs: Long,
+    nowMs: Long = System.currentTimeMillis(),
+): Boolean {
+    if (videoStreams.isEmpty()) return true
+    val urls = videoStreams.map { it.url } + audioStreams.map { it.url }
+    val allLocal = urls.all { url ->
+        !url.startsWith("http://", ignoreCase = true) &&
+            !url.startsWith("https://", ignoreCase = true) &&
+            !url.startsWith("sabr://", ignoreCase = true)
+    }
+    if (allLocal) return false
+
+    val earliestExpireSec = urls.mapNotNull { url ->
+        STREAM_EXPIRE_REGEX.find(url)?.groupValues?.getOrNull(1)?.toLongOrNull()
+    }.minOrNull()
+    if (earliestExpireSec != null) {
+        return nowMs >= earliestExpireSec * MILLIS_PER_SECOND - STREAM_EXPIRE_SAFETY_MARGIN_MS
+    }
+    if (loadedAtMs <= 0L) return false
+    return nowMs - loadedAtMs >= STREAM_FALLBACK_TTL_MS
+}
 
 fun YouPipeViewModel.loadVideo(videoID: Long, downloadedVideo: DownloadedVideo?) {
     val current = videoStateMutable.value
     val alreadyLoaded = current.videoId == videoID &&
         !current.error &&
         current.data != null &&
-        current.videoStreams.isNotEmpty()
+        current.videoStreams.isNotEmpty() &&
+        !areStreamsExpired(current.videoStreams, current.audioStreams, current.loadedAtMs)
     val alreadyLoading = current.videoId == videoID && !current.error && videoJob?.isActive == true
     if (alreadyLoaded || alreadyLoading) {
         return
     }
+    startVideoLoad(videoID, downloadedVideo, preserveExistingUi = false)
+}
 
+/**
+ * Forces a fresh stream extraction for [videoID] after an expiry/403/SABR playback failure,
+ * evicting any cached SABR info so ExoPlayer receives freshly signed URLs and tokens.
+ */
+fun YouPipeViewModel.reloadVideo(videoID: Long, downloadedVideo: DownloadedVideo?) {
+    SabrNgSessionStore.evict(decodeVideoID(videoID))
+    startVideoLoad(videoID, downloadedVideo, preserveExistingUi = true)
+}
+
+private fun YouPipeViewModel.startVideoLoad(
+    videoID: Long,
+    downloadedVideo: DownloadedVideo?,
+    preserveExistingUi: Boolean,
+) {
     videoJob?.cancel()
     sponsorJob?.cancel()
-    videoStateMutable.value = YouPipeViewModel.VideoState(videoId = videoID)
+    if (!preserveExistingUi || videoStateMutable.value.videoId != videoID) {
+        videoStateMutable.value = YouPipeViewModel.VideoState(videoId = videoID)
+    } else {
+        videoStateMutable.update { it.copy(error = false) }
+    }
 
     videoJob = viewModelScope.launch {
         val url = videoIDtoURL(videoID)
@@ -105,6 +161,7 @@ private suspend fun YouPipeViewModel.loadVideoContent(
                 segments = streams.segments,
                 subtitles = streams.subtitles,
                 relatedVideos = related,
+                loadedAtMs = System.currentTimeMillis(),
             )
         }
 
@@ -241,9 +298,17 @@ private fun loadNetworkStreams(
             it.getPreviewUrl(),
         )
     }
-    val subtitles = ex.getSubtitles(
-        org.schabi.newpipe.extractor.MediaFormat.VTT,
-    ).map { it.toSubtitleTrack() }
+    // Use TTML for playback (matching PipePipeExtractor): YouTube's TTML captions carry clean
+    // timed <p> cues without WebVTT's rolling word-by-word ASR duplication, while TranscriptFetcher
+    // rewrites the fmt query parameter to vtt for on-device AI analysis.
+    val subtitles = try {
+        ex.getSubtitles(
+            org.schabi.newpipe.extractor.MediaFormat.TTML,
+        ).map { it.toSubtitleTrack() }
+    } catch (error: Exception) {
+        Log.status(TAG, "Could not parse subtitles", error)
+        emptyList()
+    }
     val partition = partitionStreams(ex)
     val videoId = ex.getId()
     logStreamPartition(videoId, partition)

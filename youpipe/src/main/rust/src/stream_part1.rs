@@ -24,6 +24,62 @@ fn extract_likes_from_primary(primary: &Value) -> i64 {
     -1
 }
 
+/// Extracts caption tracks from `captions.playerCaptionsTracklistRenderer.captionTracks`,
+/// normalizing relative `baseUrl` values and stripping preexisting `fmt`/`tlang` params to match
+/// PipePipeExtractor.
+fn extract_subtitles(player_response: &Value) -> Vec<SubtitleTrack> {
+    let tracks = player_response
+        .obj("captions")
+        .obj("playerCaptionsTracklistRenderer")
+        .arr("captionTracks");
+    let mut out = Vec::with_capacity(tracks.len());
+    for track in tracks {
+        let Some(language_code) = track.str("languageCode").filter(|s| !s.is_empty()) else {
+            continue;
+        };
+        let Some(base_url) = track.str("baseUrl").filter(|s| !s.is_empty()) else {
+            continue;
+        };
+        let vss_id = track.str("vssId").unwrap_or("");
+        let auto_generated =
+            vss_id.starts_with("a.") || track.str("kind") == Some("asr");
+        let absolute = if base_url.starts_with('/') {
+            format!("https://www.youtube.com{base_url}")
+        } else {
+            base_url.to_string()
+        };
+        let cleaned = strip_query_param(&strip_query_param(&absolute, "fmt"), "tlang");
+        let separator = if cleaned.contains('?') { '&' } else { '?' };
+        let url = format!("{cleaned}{separator}fmt=ttml");
+        let name = text_from_object(track.obj("name")).filter(|s| !s.is_empty());
+        out.push(SubtitleTrack {
+            url,
+            language_code: language_code.to_string(),
+            name,
+            auto_generated,
+        });
+    }
+    out
+}
+
+fn strip_query_param(url: &str, name: &str) -> String {
+    let Some((base, query)) = url.split_once('?') else {
+        return url.to_string();
+    };
+    let kept: Vec<&str> = query
+        .split('&')
+        .filter(|part| {
+            let key = part.split_once('=').map_or(*part, |(k, _)| k);
+            key != name
+        })
+        .collect();
+    if kept.is_empty() {
+        base.to_string()
+    } else {
+        format!("{base}?{}", kept.join("&"))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -111,5 +167,44 @@ mod tests {
         assert_eq!(stream.init_start, 0);
         assert_eq!(stream.index_end, 0);
         assert_eq!(stream.width, 640);
+    }
+
+    #[test]
+    fn extracts_captions_with_relative_url_and_auto_detection() {
+        let response = json!({
+            "captions": {
+                "playerCaptionsTracklistRenderer": {
+                    "captionTracks": [
+                        {
+                            "languageCode": "en",
+                            "vssId": ".en",
+                            "baseUrl": "/api/timedtext?v=abc&fmt=srv3&tlang=fr",
+                            "name": { "simpleText": "English" }
+                        },
+                        {
+                            "languageCode": "es",
+                            "vssId": "a.es",
+                            "kind": "asr",
+                            "baseUrl": "https://www.youtube.com/api/timedtext?v=abc&lang=es",
+                            "name": { "runs": [{ "text": "Spanish (auto-generated)" }] }
+                        },
+                        {
+                            "languageCode": "",
+                            "baseUrl": "https://www.youtube.com/api/timedtext?v=abc"
+                        }
+                    ]
+                }
+            }
+        });
+        let subs = extract_subtitles(&response);
+        assert_eq!(subs.len(), 2);
+        assert_eq!(subs[0].language_code, "en");
+        assert!(!subs[0].auto_generated);
+        assert_eq!(subs[0].name.as_deref(), Some("English"));
+        assert_eq!(subs[0].url, "https://www.youtube.com/api/timedtext?v=abc&fmt=ttml");
+        assert_eq!(subs[1].language_code, "es");
+        assert!(subs[1].auto_generated);
+        assert_eq!(subs[1].name.as_deref(), Some("Spanish (auto-generated)"));
+        assert_eq!(subs[1].url, "https://www.youtube.com/api/timedtext?v=abc&lang=es&fmt=ttml");
     }
 }

@@ -4,28 +4,41 @@ import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.services.youtube.sabrng.exception.SabrAttestationException
 import org.schabi.newpipe.extractor.services.youtube.sabrng.exception.SabrProtocolException
 import org.schabi.newpipe.extractor.services.youtube.sabrng.exception.SabrRecoverableException
+import org.schabi.newpipe.extractor.services.youtube.sabrng.exception.SabrReloadException
 import org.schabi.newpipe.extractor.services.youtube.sabrng.media.SabrMediaSegment
 import org.schabi.newpipe.extractor.services.youtube.sabrng.protocol.SabrProto
 import org.schabi.newpipe.extractor.services.youtube.sabrng.protocol.SabrStreamingResponseReader
 import java.io.File
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
 import java.net.URI
+import java.net.URLDecoder
+import java.net.UnknownHostException
+import java.nio.charset.StandardCharsets
 import java.util.Collections
 
 /**
  * Drives the session-based SABR protocol: builds requests, sends them via
  * [YoutubeSabrRequestHelper], ingests control/attestation/protection state, handles redirects,
- * backoff and bounded recovery, and forwards media segments to a consumer.
+ * player reload requests (`RELOAD_PLAYER_RESPONSE` / expired URL 403/410), `googlevideo` `mn`
+ * host rotation, backoff and bounded recovery, and forwards media segments to a consumer.
  */
 class YoutubeSabrSession @JvmOverloads constructor(
-    private val info: YoutubeSabrInfo,
+    info: YoutubeSabrInfo,
     private val segmentSpoolDirectory: File? = null
 ) {
+    private var info: YoutubeSabrInfo = info
+    @Volatile
+    private var infoReloader: SabrInfoReloader? = null
     private var serverAbrStreamingUrl: String
+    private var hostCandidates: List<String> = emptyList()
+    private var hostCandidateIndex = 0
     private var requestNumber = 0
     private var redirectCount = 0
     private var consecutiveIntegrityFailures = 0
     private var consecutiveAttestationPendingResponses = 0
+    private var reloads = 0
     private var playbackCookie: ByteArray? = null
     private val sabrContexts = LinkedHashMap<Int, ByteArray>()
     private val activeSabrContextTypes = LinkedHashSet<Int>()
@@ -45,6 +58,12 @@ class YoutubeSabrSession @JvmOverloads constructor(
         val url = info.getServerAbrStreamingUrl()
         require(!url.isNullOrEmpty()) { "Missing SABR streaming URL" }
         serverAbrStreamingUrl = url
+        updateHostCandidates(url)
+    }
+
+    /** Installs the callback used to fetch a fresh player response on reload or URL expiry. */
+    fun setInfoReloader(reloader: SabrInfoReloader?) {
+        infoReloader = reloader
     }
 
     @Throws(IOException::class, ExtractionException::class)
@@ -67,10 +86,7 @@ class YoutubeSabrSession @JvmOverloads constructor(
         val startedConsumer = SabrStreamingResponseReader.SegmentConsumer { }
         val result: YoutubeSabrResponse
         try {
-            result = YoutubeSabrRequestHelper.post(
-                info, request, this, serverAbrStreamingUrl, requestNumber, timedConsumer,
-                startedConsumer, segmentSpoolDirectory
-            )
+            result = postWithHostRotation(request, timedConsumer, startedConsumer)
         } catch (e: IOException) {
             addDiagnosticEvent(
                 "request_failed n=" + requestNumber + " type=" + e.javaClass.simpleName +
@@ -105,6 +121,53 @@ class YoutubeSabrSession @JvmOverloads constructor(
         updateBandwidthEstimate(result.getResponseBytes(), result.getRequestElapsedMs())
         requestNumber++
         return result
+    }
+
+    /**
+     * Posts a SABR request, rotating across sibling `googlevideo` nodes advertised in the URL's
+     * `mn` query parameter on transport-level host failures (`UnknownHostException`,
+     * `ConnectException`, `NoRouteToHostException`), matching PipePipeExtractor.
+     */
+    @Throws(IOException::class, ExtractionException::class)
+    private fun postWithHostRotation(
+        request: YoutubeSabrRequest,
+        segmentConsumer: SabrStreamingResponseReader.SegmentConsumer?,
+        startedConsumer: SabrStreamingResponseReader.SegmentConsumer?
+    ): YoutubeSabrResponse {
+        while (true) {
+            try {
+                return YoutubeSabrRequestHelper.post(
+                    info, request, this, serverAbrStreamingUrl, requestNumber, segmentConsumer,
+                    startedConsumer, segmentSpoolDirectory
+                )
+            } catch (e: IOException) {
+                if (e !is UnknownHostException && e !is ConnectException && e !is NoRouteToHostException) {
+                    throw e
+                }
+                addDiagnosticEvent(
+                    "host_unreachable n=$requestNumber host=${hostOf(serverAbrStreamingUrl)}" +
+                        " type=${e.javaClass.simpleName}"
+                )
+                if (!rotateHost()) {
+                    throw e
+                }
+                addDiagnosticEvent("host_rotate n=$requestNumber host=${hostOf(serverAbrStreamingUrl)}")
+            }
+        }
+    }
+
+    private fun updateHostCandidates(url: String) {
+        hostCandidates = buildHostCandidates(url)
+        hostCandidateIndex = 0
+    }
+
+    private fun rotateHost(): Boolean {
+        if (hostCandidateIndex + 1 >= hostCandidates.size) {
+            return false
+        }
+        hostCandidateIndex++
+        serverAbrStreamingUrl = hostCandidates[hostCandidateIndex]
+        return true
     }
 
     @Synchronized
@@ -159,6 +222,14 @@ class YoutubeSabrSession @JvmOverloads constructor(
                 return null
             }
             throw e
+        } catch (e: YoutubeSabrRequestHelper.SabrHttpStatusException) {
+            // An expired serverAbrStreamingUrl (for example after a long pause) returns HTTP
+            // 403 or 410 with a non-UMP body. Hot-swap via the installed reloader so playback
+            // resumes seamlessly in place.
+            if ((e.statusCode == 403 || e.statusCode == 410) && tryReload("")) {
+                return null
+            }
+            throw e
         }
         val decoded = result
         val integrityIssues = decoded.getIntegrityIssues()
@@ -176,7 +247,7 @@ class YoutubeSabrSession @JvmOverloads constructor(
         return result
     }
 
-    @Throws(SabrProtocolException::class)
+    @Throws(IOException::class, ExtractionException::class)
     private fun handleControlResponse(result: YoutubeSabrResponse) {
         val decoded = result
         if (decoded.isAttestationPending() && decoded.isNoMediaResponse()) {
@@ -203,6 +274,7 @@ class YoutubeSabrSession @JvmOverloads constructor(
             }
             validateRedirectUrl(redirectUrl)
             serverAbrStreamingUrl = redirectUrl
+            updateHostCandidates(redirectUrl)
         }
 
         if (decoded.getSabrError() != null) {
@@ -214,13 +286,67 @@ class YoutubeSabrSession @JvmOverloads constructor(
             )
         }
         if (decoded.isReloadRequested()) {
-            throw SabrProtocolException(
-                "SABR requested player reload: " + decoded.summarizeNoMediaResponse()
+            if (tryReload(decoded.getReloadToken())) {
+                return
+            }
+            throw SabrReloadException(
+                "SABR requested player reload: " + decoded.summarizeNoMediaResponse(),
+                decoded.getReloadToken()
             )
         }
 
         if (result.getSegmentCount() > 0) {
             redirectCount = 0
+            reloads = 0
+        }
+    }
+
+    /**
+     * Handles a server-requested player reload (UMP `RELOAD_PLAYER_RESPONSE` or expired URL HTTP
+     * 403/410): fetches a fresh [YoutubeSabrInfo] through [infoReloader] and hot-swaps the
+     * streaming URL, ustreamer config, host candidates, and PO token in place.
+     */
+    @Throws(IOException::class, ExtractionException::class)
+    private fun tryReload(token: String?): Boolean {
+        val reloader = infoReloader ?: return false
+        if (reloads >= MAX_RELOADS_PER_SESSION) {
+            return false
+        }
+        reloads++
+        addDiagnosticEvent(
+            "reload_requested n=$requestNumber attempt=$reloads" +
+                " token=${if (token.isNullOrEmpty()) "absent" else "present"}"
+        )
+        val fresh = try {
+            reloader.reload(info.getVideoId(), token ?: "")
+        } catch (e: Exception) {
+            addDiagnosticEvent("reload_failed n=$requestNumber error=${e.javaClass.simpleName}")
+            return false
+        }
+        val freshUrl = fresh?.getServerAbrStreamingUrl()
+        if (fresh == null || freshUrl.isNullOrEmpty()) {
+            addDiagnosticEvent("reload_failed n=$requestNumber")
+            return false
+        }
+        applyReload(fresh, freshUrl)
+        addDiagnosticEvent("reload_applied n=$requestNumber host=${hostOf(freshUrl)}")
+        return true
+    }
+
+    @Synchronized
+    private fun applyReload(fresh: YoutubeSabrInfo, freshUrl: String) {
+        info = fresh
+        serverAbrStreamingUrl = freshUrl
+        updateHostCandidates(freshUrl)
+        redirectCount = 0
+        consecutiveIntegrityFailures = 0
+        consecutiveAttestationPendingResponses = 0
+        playbackCookie = null
+        sabrContexts.clear()
+        activeSabrContextTypes.clear()
+        val freshPoToken = fresh.getPoToken()
+        if (freshPoToken != null && freshPoToken.isNotEmpty()) {
+            poToken = freshPoToken.clone()
         }
     }
 
@@ -375,6 +501,29 @@ class YoutubeSabrSession @JvmOverloads constructor(
         consecutiveAttestationPendingResponses = 0
     }
 
+    /**
+     * Drops protocol state accumulated from server responses (playback cookie, SABR contexts,
+     * redirected host) so the next request is sent like the first request of a fresh session.
+     * Playback position and the PO token are kept, matching PipePipeExtractor's
+     * `YoutubeSabrSession.resetProtocolState()`.
+     */
+    @Synchronized
+    fun resetProtocolState() {
+        playbackCookie = null
+        sabrContexts.clear()
+        activeSabrContextTypes.clear()
+        val initialUrl = info.getServerAbrStreamingUrl()
+        if (!initialUrl.isNullOrEmpty()) {
+            serverAbrStreamingUrl = initialUrl
+            updateHostCandidates(initialUrl)
+        }
+        redirectCount = 0
+        consecutiveIntegrityFailures = 0
+        consecutiveAttestationPendingResponses = 0
+    }
+
+    fun getCurrentStreamingUrl(): String = serverAbrStreamingUrl
+
     internal fun getRawPoToken(): ByteArray? = poToken
 
     internal fun getBandwidthEstimate(): Long = bandwidthEstimate
@@ -466,7 +615,72 @@ class YoutubeSabrSession @JvmOverloads constructor(
         private const val MAX_REDIRECTS_PER_SESSION = 3
         private const val MAX_INCOMPLETE_MEDIA_RESPONSES = 3
         private const val MAX_CONSECUTIVE_ATTESTATION_PENDING_RESPONSES = 3
+        private const val MAX_RELOADS_PER_SESSION = 2
         private const val MAX_BACKOFF_MS = 30_000
+        private val GOOGLEVIDEO_HOST_REGEX = Regex("^rr(\\d+)---[^/]+\\.googlevideo\\.com$")
+
+        fun buildHostCandidates(url: String): List<String> {
+            val uri = try {
+                URI.create(url)
+            } catch (_: IllegalArgumentException) {
+                return listOf(url)
+            }
+            val host = uri.host ?: return listOf(url)
+            val hostMatch = GOOGLEVIDEO_HOST_REGEX.matchEntire(host) ?: return listOf(url)
+            val mn = queryParam(uri.rawQuery, "mn")?.takeIf { it.isNotEmpty() } ?: return listOf(url)
+            val mvi = queryParam(uri.rawQuery, "mvi")
+            val rrIndex = if (mvi != null && mvi.all(Char::isDigit) && mvi.isNotEmpty()) {
+                mvi
+            } else {
+                hostMatch.groupValues[1]
+            }
+            val candidates = ArrayList<String>()
+            candidates.add(url)
+            for (node in mn.split(",")) {
+                val trimmed = node.trim()
+                if (trimmed.isEmpty()) continue
+                val candidateHost = "rr$rrIndex---$trimmed.googlevideo.com"
+                if (candidateHost == host) continue
+                val replaced = replaceUriHost(url, host, candidateHost)
+                if (replaced != null && !candidates.contains(replaced)) {
+                    candidates.add(replaced)
+                }
+            }
+            return candidates
+        }
+
+        private fun replaceUriHost(url: String, oldHost: String, newHost: String): String? {
+            val schemeEnd = url.indexOf("://")
+            if (schemeEnd < 0) return null
+            val hostStart = schemeEnd + 3
+            val hostEnd = url.indexOfAny(charArrayOf('/', '?', '#', ':'), hostStart).let {
+                if (it < 0) url.length else it
+            }
+            if (url.substring(hostStart, hostEnd) != oldHost) return null
+            return url.substring(0, hostStart) + newHost + url.substring(hostEnd)
+        }
+
+        private fun queryParam(rawQuery: String?, name: String): String? {
+            if (rawQuery.isNullOrEmpty()) return null
+            for (part in rawQuery.split("&")) {
+                val eq = part.indexOf('=')
+                if (eq <= 0) continue
+                if (part.substring(0, eq) == name) {
+                    return try {
+                        URLDecoder.decode(part.substring(eq + 1), StandardCharsets.UTF_8.name())
+                    } catch (_: Exception) {
+                        part.substring(eq + 1)
+                    }
+                }
+            }
+            return null
+        }
+
+        private fun hostOf(url: String): String? = try {
+            URI.create(url).host
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
         private fun isRecoverableIncompleteMediaResponse(integrityIssues: List<String>): Boolean {
             if (integrityIssues.isEmpty()) {

@@ -21,7 +21,7 @@ use crate::http::{Error, HttpClient, Request, Result};
 use crate::innertube::{client_version, endpoint_url, youtube_headers, WEB_CLIENT_NAME};
 use crate::json::JsonExt;
 use crate::linkhandler;
-use crate::model::{AudioStream, StreamInfo, StreamKind, VideoStream};
+use crate::model::{AudioStream, StreamInfo, StreamKind, SubtitleTrack, VideoStream};
 use crate::parsing::{
     channel_url_from_navigation_endpoint, is_verified, parse_view_count, text_from_object,
     thumbnails_from_array,
@@ -80,6 +80,7 @@ pub fn stream_info(
     info.video_streams = formats.video;
     info.audio_streams = formats.audio;
     info.video_only_streams = formats.video_only;
+    info.subtitles = extract_subtitles(&player_response);
 
     // Adaptive formats with neither `url` nor `signatureCipher` mean YouTube is serving SABR only.
     info.sabr_only = info.audio_streams.is_empty()

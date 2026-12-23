@@ -451,6 +451,7 @@ class YouPipeViewModel internal constructor(
         val hasTranscript: Boolean = false,
         val aiAnalyzed: Boolean = false,
         val error: Boolean = false,
+        val loadedAtMs: Long = 0L,
     )
 
     internal val videoStateMutable = MutableStateFlow(VideoState())

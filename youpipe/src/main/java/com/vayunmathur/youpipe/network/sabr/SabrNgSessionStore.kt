@@ -1,13 +1,15 @@
 package com.vayunmathur.youpipe.network.sabr
 
 import com.vayunmathur.library.log.Log
+import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.services.youtube.sabrng.SabrInfoReloader
 import org.schabi.newpipe.extractor.services.youtube.sabrng.YoutubeSabrInfo
+import org.schabi.newpipe.extractor.services.youtube.sabrng.YoutubeSabrNgInfoBuilder
 import org.schabi.newpipe.extractor.services.youtube.sabrng.YoutubeSabrRequest
 import org.schabi.newpipe.extractor.services.youtube.sabrng.YoutubeSabrSession
 import org.schabi.newpipe.extractor.services.youtube.sabrng.protocol.SabrStreamingResponseReader
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Extractor→player handoff and source-spec factory for the session-based ([SabrNgSession]) SABR
@@ -16,24 +18,128 @@ import java.util.concurrent.ConcurrentHashMap
  * format's initialization segment (which carries the segment index used to publish the DASH
  * timeline).
  *
- * Note: SABR-only formats carry NO per-format media URL, so the init segment CANNOT be fetched with
- * a direct HTTP range GET (that path — `YoutubeSabrRequestHelper.fetchInitializationData` — needs a
- * `initializationUrl` that these formats do not have). The init segment is delivered by the SABR
- * server itself in response to a preparation request, exactly like the follow-up media segments.
+ * Stored entries are bounded in size and checked against the `expire=` parameter of
+ * `serverAbrStreamingUrl` (plus a fallback TTL) so paused or reopened videos never hand out
+ * expired SABR sessions.
  */
 object SabrNgSessionStore {
     private const val TAG = "SabrNgSessionStore"
+    private const val MAX_STORED_INFOS = 32
+    internal const val EXPIRE_SAFETY_MARGIN_MS = 5L * 60L * 1000L
+    internal const val FALLBACK_TTL_MS = 4L * 60L * 60L * 1000L
+    private const val MILLIS_PER_SECOND = 1000L
+    private val EXPIRE_PARAM_REGEX = Regex("[?&]expire=(\\d+)")
 
-    private val extractorInfo = ConcurrentHashMap<String, YoutubeSabrInfo>()
+    private data class StoredInfo(
+        val info: YoutubeSabrInfo,
+        val storedAtMs: Long,
+    )
 
-    fun putExtractorInfo(videoId: String, info: YoutubeSabrInfo) {
-        extractorInfo[videoId] = info
+    private val storeLock = Any()
+    private val extractorInfo = object : LinkedHashMap<String, StoredInfo>(MAX_STORED_INFOS, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, StoredInfo>?): Boolean =
+            size > MAX_STORED_INFOS
     }
 
-    fun getExtractorInfo(videoId: String): YoutubeSabrInfo? = extractorInfo[videoId]
+    fun putExtractorInfo(videoId: String, info: YoutubeSabrInfo) {
+        putExtractorInfo(videoId, info, System.currentTimeMillis())
+    }
+
+    internal fun putExtractorInfo(videoId: String, info: YoutubeSabrInfo, storedAtMs: Long) {
+        synchronized(storeLock) {
+            extractorInfo[videoId] = StoredInfo(info, storedAtMs)
+        }
+    }
+
+    fun getExtractorInfo(videoId: String): YoutubeSabrInfo? =
+        getExtractorInfo(videoId, System.currentTimeMillis())
+
+    internal fun getExtractorInfo(videoId: String, nowMs: Long): YoutubeSabrInfo? {
+        synchronized(storeLock) {
+            val entry = extractorInfo[videoId] ?: return null
+            if (isInfoExpired(entry.info, entry.storedAtMs, nowMs)) {
+                extractorInfo.remove(videoId)
+                Log.status(TAG, "Evicted expired SABR info for $videoId")
+                return null
+            }
+            return entry.info
+        }
+    }
+
+    /**
+     * Returns a fresh cached [YoutubeSabrInfo] for [videoId], or re-fetches one when missing or
+     * expired so playback can resume after long pauses without failing on stale URLs.
+     */
+    @Throws(IOException::class)
+    fun getOrFetchExtractorInfo(
+        videoId: String,
+        localization: Localization = Localization.DEFAULT,
+        contentCountry: ContentCountry = ContentCountry.DEFAULT,
+    ): YoutubeSabrInfo {
+        getExtractorInfo(videoId)?.let { return it }
+        return try {
+            val fresh = YoutubeSabrNgInfoBuilder.fetchSabrInfo(videoId, localization, contentCountry)
+            putExtractorInfo(videoId, fresh)
+            fresh
+        } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
+            throw IOException("Failed to refresh SABR info for $videoId", e)
+        }
+    }
 
     fun evict(videoId: String) {
-        extractorInfo.remove(videoId)
+        synchronized(storeLock) {
+            extractorInfo.remove(videoId)
+        }
+    }
+
+    internal fun isInfoExpired(
+        info: YoutubeSabrInfo,
+        storedAtMs: Long,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        val url = info.getServerAbrStreamingUrl()
+        val expireSec = url?.let { extractExpireEpochSeconds(it) }
+        if (expireSec != null) {
+            return nowMs >= expireSec * MILLIS_PER_SECOND - EXPIRE_SAFETY_MARGIN_MS
+        }
+        return nowMs - storedAtMs >= FALLBACK_TTL_MS
+    }
+
+    internal fun extractExpireEpochSeconds(url: String): Long? =
+        EXPIRE_PARAM_REGEX.find(url)?.groupValues?.getOrNull(1)?.toLongOrNull()
+
+    internal fun buildInfoReloader(
+        localization: Localization,
+        tokenMinter: ((Boolean) -> ByteArray?)?,
+    ): SabrInfoReloader = SabrInfoReloader { vid, reloadToken ->
+        try {
+            val fresh = YoutubeSabrNgInfoBuilder.fetchSabrInfoForReload(
+                vid, reloadToken, localization, ContentCountry.DEFAULT
+            )
+            val freshToken = runCatching { tokenMinter?.invoke(false) }.getOrNull()
+            val updated = if (freshToken != null && freshToken.isNotEmpty() && fresh.getPoToken() == null) {
+                YoutubeSabrInfo(
+                    fresh.getVideoId(),
+                    fresh.getCpn(),
+                    fresh.getClientVersion(),
+                    fresh.getVisitorData(),
+                    fresh.getServerAbrStreamingUrl(),
+                    fresh.getVideoPlaybackUstreamerConfig(),
+                    fresh.getFormats(),
+                    freshToken,
+                )
+            } else {
+                fresh
+            }
+            putExtractorInfo(vid, updated)
+            updated
+        } catch (e: IOException) {
+            Log.status(TAG, "SABR reload IO error for $vid", e)
+            null
+        } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
+            Log.status(TAG, "SABR reload extraction error for $vid", e)
+            null
+        }
     }
 
     @Throws(IOException::class)
@@ -52,7 +158,7 @@ object SabrNgSessionStore {
         val audioFormat = requireAudioFormat(info, videoId, preferredAudioItag, preferredAudioTrackId)
         val token = poToken ?: info.getPoToken() ?: ByteArray(0)
         val initByItag = fetchInitializationSegments(
-            videoId, info, listOf(audioFormat, videoFormat), token, tokenMinter
+            videoId, info, listOf(audioFormat, videoFormat), token, localization, tokenMinter
         )
         val audioInit = initByItag[audioFormat.getItag()]
             ?: throw missingInitIOException(videoId, "audio", audioFormat.getItag())
@@ -75,12 +181,14 @@ object SabrNgSessionStore {
         info: YoutubeSabrInfo,
         formats: List<YoutubeSabrInfo.Format>,
         token: ByteArray,
+        localization: Localization,
         tokenMinter: ((Boolean) -> ByteArray?)?
     ): Map<Int, ByteArray> {
         val session = YoutubeSabrSession(info)
         if (token.isNotEmpty()) {
             session.setPoToken(token)
         }
+        session.setInfoReloader(buildInfoReloader(localization, tokenMinter))
         val initByItag = HashMap<Int, ByteArray>()
         val neededItags = formats.mapTo(HashSet()) { it.getItag() }
         val consumer = SabrStreamingResponseReader.SegmentConsumer { segment ->

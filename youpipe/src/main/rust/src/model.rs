@@ -158,6 +158,15 @@ pub struct AudioStream {
 }
 
 #[derive(Debug, Default, Clone, Serialize)]
+pub struct SubtitleTrack {
+    pub url: String,
+    pub language_code: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub auto_generated: bool,
+}
+
+#[derive(Debug, Default, Clone, Serialize)]
 pub struct StreamInfo {
     pub id: String,
     pub url: String,
@@ -186,6 +195,8 @@ pub struct StreamInfo {
     pub video_streams: Vec<VideoStream>,
     pub audio_streams: Vec<AudioStream>,
     pub video_only_streams: Vec<VideoStream>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub subtitles: Vec<SubtitleTrack>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dash_manifest_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

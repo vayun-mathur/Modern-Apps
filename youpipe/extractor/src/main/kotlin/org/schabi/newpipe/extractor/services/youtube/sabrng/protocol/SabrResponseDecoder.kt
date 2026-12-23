@@ -123,6 +123,7 @@ object SabrResponseDecoder {
                     }
                     RELOAD_PLAYER_RESPONSE -> {
                         decoded.setReloadRequested(true)
+                        decoded.setReloadToken(decodeReloadToken(partData))
                         decoded.addGenericPartDescription(part.getType(), describeGenericMessage(partData))
                     }
                     STREAM_PROTECTION_STATUS -> {
@@ -204,6 +205,28 @@ object SabrResponseDecoder {
             }
         }
         return value
+    }
+
+    /**
+     * Extracts `ReloadPlaybackContext.reload_playback_params.token` carried by a
+     * `RELOAD_PLAYER_RESPONSE` part (field 1 -> nested field 1 string), matching PipePipeExtractor.
+     */
+    @Throws(SabrProtocolException::class)
+    private fun decodeReloadToken(data: ByteArray): String? {
+        for (field in SabrProto.readFields(data)) {
+            if (field.getNumber() == 1 &&
+                field.getWireType() == SabrProto.WIRE_LENGTH_DELIMITED
+            ) {
+                for (inner in SabrProto.readFields(field.getBytes())) {
+                    if (inner.getNumber() == 1 &&
+                        inner.getWireType() == SabrProto.WIRE_LENGTH_DELIMITED
+                    ) {
+                        return inner.getString()
+                    }
+                }
+            }
+        }
+        return null
     }
 
     @Throws(SabrProtocolException::class)

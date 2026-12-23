@@ -206,8 +206,14 @@ object YoutubeParsingHelper {
     const val CONTENT_CHECK_OK = "contentCheckOk"
     const val RACY_CHECK_OK = "racyCheckOk"
 
+    private const val CLIENT_VERSION_TTL_MS = 6L * 60L * 60L * 1000L
+
+    @Volatile
     private var clientVersion: String? = null
+    @Volatile
+    private var clientVersionFetchedAtMs: Long = 0L
     private var youtubeMusicClientVersion: String? = null
+    @Volatile
     private var clientVersionExtracted = false
     private var hardcodedClientVersionValid: Boolean? = null
 
@@ -535,7 +541,15 @@ object YoutubeParsingHelper {
     @JvmStatic
     @Throws(IOException::class, ExtractionException::class)
     fun getClientVersion(): String {
-        clientVersion?.takeIf { it.isNotEmpty() }?.let { return it }
+        val now = System.currentTimeMillis()
+        val cached = clientVersion
+        if (!cached.isNullOrEmpty() && now - clientVersionFetchedAtMs < CLIENT_VERSION_TTL_MS) {
+            return cached
+        }
+        if (clientVersionExtracted && now - clientVersionFetchedAtMs >= CLIENT_VERSION_TTL_MS) {
+            clientVersion = null
+            clientVersionExtracted = false
+        }
 
         try {
             extractClientVersionFromSwJs()
@@ -544,11 +558,15 @@ object YoutubeParsingHelper {
         }
 
         if (clientVersionExtracted) {
-            clientVersion?.takeIf { it.isNotEmpty() }?.let { return it }
+            clientVersion?.takeIf { it.isNotEmpty() }?.let {
+                clientVersionFetchedAtMs = now
+                return it
+            }
         }
 
         if (isHardcodedClientVersionValid()) {
             clientVersion = WEB_HARDCODED_CLIENT_VERSION
+            clientVersionFetchedAtMs = now
             return WEB_HARDCODED_CLIENT_VERSION
         }
 
@@ -558,6 +576,7 @@ object YoutubeParsingHelper {
     @JvmStatic
     fun resetClientVersion() {
         clientVersion = null
+        clientVersionFetchedAtMs = 0L
         clientVersionExtracted = false
     }
 

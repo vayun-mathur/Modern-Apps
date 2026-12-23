@@ -16,7 +16,6 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import androidx.media3.exoplayer.source.SingleSampleMediaSource
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
@@ -30,6 +29,7 @@ import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isAndroidStreamingUrl
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isIosStreamingUrl
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isVisionOsStreamingUrl
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isWebStreamingUrl
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.getAndroidUserAgent
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.getIosUserAgent
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.getVisionOsUserAgent
@@ -78,6 +78,10 @@ class PlaybackService : MediaSessionService() {
             }
             val headers = buildMap {
                 put("User-Agent", userAgent)
+                if (isWebStreamingUrl(url) || url.contains("/api/timedtext")) {
+                    put("Origin", YOUTUBE_ORIGIN)
+                    put("Referer", YOUTUBE_ORIGIN)
+                }
                 dataSpec.httpRequestHeaders.forEach { (k, v) ->
                     if (!k.equals("User-Agent", ignoreCase = true)) put(k, v)
                 }
@@ -92,39 +96,41 @@ class PlaybackService : MediaSessionService() {
         defaultMediaSourceFactory: DefaultMediaSourceFactory,
         dataSourceFactory: DefaultDataSource.Factory,
         sabrPlayheadMsProvider: () -> Long?,
+        sabrPlaybackSpeedProvider: () -> Float,
     ): MediaSource.Factory = object : MediaSource.Factory {
-        @Suppress("DEPRECATION")
         override fun createMediaSource(mediaItem: MediaItem): MediaSource {
-            val subtitleSources = mediaItem.localConfiguration?.subtitleConfigurations
-                ?.map { cfg ->
-                    SingleSampleMediaSource.Factory(dataSourceFactory)
-                        .setTreatLoadErrorsAsEndOfStream(true)
-                        .createMediaSource(cfg, C.TIME_UNSET)
-                } ?: emptyList()
+            val subtitleSources = SubtitleMediaSources.buildSubtitleSources(mediaItem, dataSourceFactory)
+            val baseMediaItem = SubtitleMediaSources.stripSubtitleConfigurations(mediaItem)
 
             // SABR: the sabr:// video URI carries both audio and video via one MediaSource.
-            val vUri = mediaItem.localConfiguration?.uri
+            val vUri = baseMediaItem.localConfiguration?.uri
             if (vUri != null && vUri.scheme == "sabr") {
-                return createSabrSource(mediaItem, vUri.toString(), subtitleSources, sabrPlayheadMsProvider)
+                return createSabrSource(
+                    baseMediaItem,
+                    vUri.toString(),
+                    subtitleSources,
+                    sabrPlayheadMsProvider,
+                    sabrPlaybackSpeedProvider,
+                )
             }
 
-            val audioUriString = mediaItem.localConfiguration?.tag as? String
-                ?: mediaItem.mediaMetadata.extras?.getString(EXTRA_AUDIO_URI)
+            val audioUriString = baseMediaItem.localConfiguration?.tag as? String
+                ?: baseMediaItem.mediaMetadata.extras?.getString(EXTRA_AUDIO_URI)
 
             return if (audioUriString != null) {
                 val videoSource = ProgressiveMediaSource.Factory(dataSourceFactory)
-                    .createMediaSource(mediaItem)
+                    .createMediaSource(baseMediaItem)
                 val audioSource = ProgressiveMediaSource.Factory(dataSourceFactory)
                     .createMediaSource(MediaItem.fromUri(audioUriString))
-
-                MergingMediaSource(videoSource, audioSource, *subtitleSources.toTypedArray())
+                MergingMediaSource(
+                    /* adjustPeriodTimeOffsets= */ true,
+                    videoSource,
+                    audioSource,
+                    *subtitleSources.toTypedArray(),
+                )
             } else {
-                val videoSource = defaultMediaSourceFactory.createMediaSource(mediaItem)
-                if (subtitleSources.isNotEmpty()) {
-                    MergingMediaSource(videoSource, *subtitleSources.toTypedArray())
-                } else {
-                    videoSource
-                }
+                val videoSource = defaultMediaSourceFactory.createMediaSource(baseMediaItem)
+                SubtitleMediaSources.mergeWithSubtitles(videoSource, subtitleSources)
             }
         }
 
@@ -144,6 +150,7 @@ class PlaybackService : MediaSessionService() {
         videoUri: String,
         subtitleSources: List<MediaSource>,
         sabrPlayheadMsProvider: () -> Long?,
+        sabrPlaybackSpeedProvider: () -> Float,
     ): MediaSource {
         val vUri = videoUri.toUri()
         val videoId = vUri.host
@@ -164,21 +171,18 @@ class PlaybackService : MediaSessionService() {
                 Log.dev("YouPipeSabr", "Failed to parse audio itag from $rawAudioUri", e)
             }
         }
-        val info = SabrNgSessionStore.getExtractorInfo(videoId)
-            ?: throw IllegalStateException("No SABR info available for $videoId")
         val provider = LocalDomPoTokenProvider.shared(applicationContext)
         val localization = Localization("en", "US")
-        // Defer PO-token minting + init-segment fetch to the SABR source's background
-        // open path. Doing this on the main thread (via createSourceSpec here) blocked
-        // setMediaItems for several seconds and triggered an ANR. The token is still
-        // minted lazily at play time (first source open), preserving the known-working
-        // ordering that avoids the SABR bootstrap 403 regression.
+        // Defer SABR info lookup/refresh, PO-token minting, and init-segment fetch to the SABR
+        // source's background open path. If cached SABR info expired while paused, this transparently
+        // fetches fresh info instead of failing on the main thread.
         val vAudioItag = audioItag
         val vAudioTrackId = audioTrackIdOverride
         val tokenMinter: (Boolean) -> ByteArray? = { force ->
             provider.getPoTokenBytes(videoId, force)
         }
         val specSupplier: () -> com.vayunmathur.youpipe.network.sabr.SabrNgSourceSpec = {
+            val info = SabrNgSessionStore.getOrFetchExtractorInfo(videoId, localization)
             val poToken = tokenMinter(false)
             SabrNgSessionStore.createSourceSpec(
                 videoId, vitag, vAudioItag, vAudioTrackId, info, poToken,
@@ -187,13 +191,9 @@ class PlaybackService : MediaSessionService() {
         }
         val sabrSource = SabrNgDashMediaSource(
             this, mediaItem, videoId, specSupplier,
-            tokenMinter, sabrPlayheadMsProvider
+            tokenMinter, sabrPlayheadMsProvider, sabrPlaybackSpeedProvider
         )
-        return if (subtitleSources.isNotEmpty()) {
-            MergingMediaSource(sabrSource, *subtitleSources.toTypedArray())
-        } else {
-            sabrSource
-        }
+        return SubtitleMediaSources.mergeWithSubtitles(sabrSource, subtitleSources)
     }
 
     private fun buildRenderersFactory(): androidx.media3.exoplayer.DefaultRenderersFactory =
@@ -261,6 +261,7 @@ class PlaybackService : MediaSessionService() {
         const val EXTRA_AUDIO_TRACK_ID = "extra_audio_track_id"
         const val EXTRA_AUDIO_ITAG = "extra_audio_itag"
         private const val HTTP_TIMEOUT_MS = 30_000
+        private const val YOUTUBE_ORIGIN = "https://www.youtube.com"
 
         @Volatile
         private var activePlayer: ExoPlayer? = null
@@ -308,12 +309,20 @@ class PlaybackService : MediaSessionService() {
             }
         }
 
+        val sabrPlaybackSpeedProvider: () -> Float = {
+            playheadAnchor?.speed ?: 1f
+        }
+
         // 1. Use delegation instead of inheritance
         val defaultMediaSourceFactory = DefaultMediaSourceFactory(this)
             .setDataSourceFactory(dataSourceFactory)
 
-        val customMediaSourceFactory =
-            buildCustomMediaSourceFactory(defaultMediaSourceFactory, dataSourceFactory, sabrPlayheadMsProvider)
+        val customMediaSourceFactory = buildCustomMediaSourceFactory(
+            defaultMediaSourceFactory,
+            dataSourceFactory,
+            sabrPlayheadMsProvider,
+            sabrPlaybackSpeedProvider,
+        )
 
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)

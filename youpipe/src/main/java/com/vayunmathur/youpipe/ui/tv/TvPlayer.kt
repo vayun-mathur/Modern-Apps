@@ -111,17 +111,32 @@ internal fun TvPlayer(
     val videoStreamState = rememberTvPlayerVideoStream(videoStreams, context)
     val audioState = rememberTvPlayerAudioState(audioStreams)
     var selectedSubtitle by remember { mutableStateOf<SubtitleTrack?>(null) }
+    val videoState by ypvm.videoState.collectAsState()
     val transport by CastPlayback.transport.collectAsState()
     val playbackErrorMessage = stringResource(R.string.playback_error)
     val startedState = remember(videoInfo.videoID) { mutableStateOf(false) }
     TvPlayerControllerEffect(controllerState, context, playbackErrorMessage)
     val mediaArgs = TvPlayerMediaArgs(
-        controller, videoStreamState.current, audioState.current, videoInfo, subtitles, startPositionMs,
+        controller,
+        videoStreamState.current,
+        audioState.current,
+        videoInfo,
+        subtitles,
+        startPositionMs,
+        streamReloadKey = videoState.loadedAtMs,
     )
     TvPlayerMediaItemEffect(mediaArgs, startedState)
-    TvPlayerTransportObserverEffect(controller, playbackErrorMessage) { cues = it }
+    TvPlayerTransportObserverEffect(
+        ypvm,
+        videoInfo.videoID,
+        controller,
+        selectedSubtitle,
+        playbackErrorMessage,
+    ) { cues = it }
     TvPlayerPositionLoop(ypvm, videoInfo, controller)
-    TvPlayerTrackAndSpeedEffects(controller, selectedSubtitle, transport.speed)
+    TvPlayerTrackAndSpeedEffects(controller, selectedSubtitle, transport.speed) {
+        cues = emptyList()
+    }
     val sheets = TvPlayerSheetState(
         showChapters, { showChapters = it }, showQuality, { showQuality = it }, showLanguage,
         { showLanguage = it }, showCaptions, { showCaptions = it }, showSpeed, { showSpeed = it },
@@ -211,6 +226,7 @@ internal data class TvPlayerMediaArgs(
     val videoInfo: VideoInfo,
     val subtitles: List<SubtitleTrack>,
     val startPositionMs: Long,
+    val streamReloadKey: Long = 0L,
 )
 
 

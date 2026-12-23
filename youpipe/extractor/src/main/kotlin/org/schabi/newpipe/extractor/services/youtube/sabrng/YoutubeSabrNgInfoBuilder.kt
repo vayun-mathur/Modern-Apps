@@ -42,21 +42,41 @@ object YoutubeSabrNgInfoBuilder {
      * legacy `sabr` package (uses only youpipe's shared innertube/deobfuscation infrastructure).
      */
     @JvmStatic
+    @JvmOverloads
     @Throws(IOException::class, ExtractionException::class)
     fun fetchSabrInfo(
         videoId: String,
         localization: Localization,
-        contentCountry: ContentCountry
+        contentCountry: ContentCountry,
+        reloadToken: String? = null
     ): YoutubeSabrInfo {
         val sessionToken =
             YoutubeParsingHelper.getSessionPoToken(WEB_CLIENT_NAME, localization, contentCountry)
         val playerPoToken = sessionToken?.getPoToken()
         val visitorData = sessionToken?.visitorData
+        val clientVersion = sessionToken?.clientVersion?.takeIf { it.isNotEmpty() }
+            ?: resolveClientVersion()
         val cpn = YoutubeParsingHelper.generateContentPlaybackNonce()
-        val response =
-            fetchPlayerResponse(videoId, localization, contentCountry, cpn, playerPoToken, visitorData)
-        return buildFromPlayerResponse(videoId, cpn, response, visitorData, null)
+        val response = fetchPlayerResponse(
+            videoId, localization, contentCountry, cpn, playerPoToken, visitorData,
+            clientVersion, reloadToken
+        )
+        return buildFromPlayerResponse(videoId, cpn, response, visitorData, null, clientVersion)
     }
+
+    /**
+     * Re-runs the player request carrying [reloadToken] from a server-requested SABR reload
+     * (UMP `RELOAD_PLAYER_RESPONSE`) or an expired streaming URL (empty token), matching
+     * PipePipeExtractor's `fetchSabrInfoForReload`.
+     */
+    @JvmStatic
+    @Throws(IOException::class, ExtractionException::class)
+    fun fetchSabrInfoForReload(
+        videoId: String,
+        reloadToken: String,
+        localization: Localization = Localization.DEFAULT,
+        contentCountry: ContentCountry = ContentCountry.DEFAULT
+    ): YoutubeSabrInfo = fetchSabrInfo(videoId, localization, contentCountry, reloadToken)
 
     @Throws(IOException::class, ExtractionException::class)
     private fun fetchPlayerResponse(
@@ -65,15 +85,18 @@ object YoutubeSabrNgInfoBuilder {
         contentCountry: ContentCountry,
         cpn: String,
         playerPoToken: String?,
-        visitorData: String?
+        visitorData: String?,
+        clientVersion: String,
+        reloadToken: String?
     ): JsonObject {
         val body = createPlayerBody(
-            videoId, localization, contentCountry, cpn, playerPoToken, visitorData
+            videoId, localization, contentCountry, cpn, playerPoToken, visitorData,
+            clientVersion, reloadToken
         )
         val url = YoutubeParsingHelper.YOUTUBEI_V1_URL + "player?" +
             YoutubeParsingHelper.DISABLE_PRETTY_PRINT_PARAMETER
         val response = NewPipe.getDownloader().post(
-            url, buildPlayerHeaders(visitorData), body, localization
+            url, buildPlayerHeaders(visitorData, clientVersion), body, localization
         )
         return JsonUtils.toJsonObject(YoutubeParsingHelper.getValidJsonResponseBody(response))
     }
@@ -85,13 +108,15 @@ object YoutubeSabrNgInfoBuilder {
         contentCountry: ContentCountry,
         cpn: String,
         playerPoToken: String?,
-        visitorData: String?
+        visitorData: String?,
+        clientVersion: String,
+        reloadToken: String?
     ): ByteArray {
         val builder = YoutubeJsonBuilder()
             .`object`("context")
             .`object`("client")
             .value("clientName", WEB_CLIENT_NAME)
-            .value("clientVersion", resolveClientVersion())
+            .value("clientVersion", clientVersion)
             .value("hl", localization.getLocalizationCode())
             .value("gl", contentCountry.countryCode)
             .value("utcOffsetMinutes", 0)
@@ -121,7 +146,14 @@ object YoutubeSabrNgInfoBuilder {
             )
             .value("html5Preference", "HTML5_PREF_WANTS")
             .end()
-            .end()
+        if (!reloadToken.isNullOrEmpty()) {
+            builder.`object`("reloadPlaybackContext")
+                .`object`("reloadPlaybackParams")
+                .value("token", reloadToken)
+                .end()
+                .end()
+        }
+        builder.end()
             .value(YoutubeParsingHelper.CPN, cpn)
             .value(YoutubeParsingHelper.VIDEO_ID, videoId)
             .value(YoutubeParsingHelper.CONTENT_CHECK_OK, true)
@@ -135,7 +167,10 @@ object YoutubeSabrNgInfoBuilder {
     }
 
     @Throws(IOException::class, ExtractionException::class)
-    private fun buildPlayerHeaders(visitorData: String?): Map<String, List<String>> {
+    private fun buildPlayerHeaders(
+        visitorData: String?,
+        clientVersion: String
+    ): Map<String, List<String>> {
         val headers = HashMap<String, List<String>>()
         headers["Content-Type"] = listOf("application/json")
         if (!visitorData.isNullOrEmpty()) {
@@ -144,7 +179,7 @@ object YoutubeSabrNgInfoBuilder {
         headers["Origin"] = listOf("https://www.youtube.com")
         headers["Referer"] = listOf("https://www.youtube.com")
         headers["X-YouTube-Client-Name"] = listOf(WEB_CLIENT_ID)
-        headers["X-YouTube-Client-Version"] = listOf(resolveClientVersion())
+        headers["X-YouTube-Client-Version"] = listOf(clientVersion)
         YoutubeParsingHelper.addLoggedInHeaders(headers)
         if (!headers.containsKey("Cookie")) {
             YoutubeParsingHelper.addCookieHeader(headers)
@@ -160,7 +195,8 @@ object YoutubeSabrNgInfoBuilder {
         cpn: String,
         playerResponse: JsonObject,
         requestVisitorData: String?,
-        poToken: ByteArray? = null
+        poToken: ByteArray? = null,
+        requestClientVersion: String? = null
     ): YoutubeSabrInfo {
         val streamingData = playerResponse.getObject("streamingData")
             ?: throw SabrProtocolException("Player response has no streamingData")
@@ -187,8 +223,10 @@ object YoutubeSabrNgInfoBuilder {
         }
 
         val formats = parseFormats(adaptiveFormats, decoded)
+        val resolvedVersion = requestClientVersion?.takeIf { it.isNotEmpty() }
+            ?: resolveClientVersion()
         return YoutubeSabrInfo(
-            videoId, cpn, resolveClientVersion(), visitorData, serverAbrStreamingUrl,
+            videoId, cpn, resolvedVersion, visitorData, serverAbrStreamingUrl,
             ustreamerConfig, formats, poToken
         )
     }

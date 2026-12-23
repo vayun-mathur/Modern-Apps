@@ -27,6 +27,9 @@ internal class SabrAttestationRetryHandler(
         }
         val retryNumber = MAX_RETRIES - retriesRemaining + 1
         retriesRemaining--
+        // Drop burned playbackCookie, SABR contexts, and redirected host before injecting the
+        // fresh token so the retry starts a clean protocol state (matching PipePipeClient).
+        session.resetProtocolState()
         val token = mintFreshToken(retryNumber)
         if (token == null || token.isEmpty()) {
             throw emptyTokenAttestationException(retryNumber, rejectedTokenError)
