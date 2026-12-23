@@ -155,4 +155,9 @@
     <string name="widget_preview_1">Pass erneuen</string>
     <string name="widget_quick_add_description">Ein Tippen, um eine Aufgabe hinzufügen</string>
     <string name="settings_everysync_never">Synchronisierung in EverySync konfigurieren</string>
+    <string name="subtask_progress"><xliff:g id="done" example="2">%1$d</xliff:g>/<xliff:g id="total" example="5">%2$d</xliff:g></string>
+    <plurals name="due_days_ago">
+        <item quantity="one">vor <xliff:g id="count" example="1">%d</xliff:g> Tag</item>
+        <item quantity="other">vor <xliff:g id="count" example="3">%d</xliff:g> Tagen</item>
+    </plurals>
 </resources>
