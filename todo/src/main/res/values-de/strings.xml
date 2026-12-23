@@ -53,4 +53,16 @@
     <string name="empty_search">Keine passenden Aufgaben</string>
     <string name="select_all">Alle auswählen</string>
     <string name="empty_body">Aufgabe oben hinzufügen</string>
+    <string name="repeat_how_often">Wie oft?</string>
+    <string name="weekdays">Jeden Wochentag</string>
+    <string name="change_time">Zeit ändern</string>
+    <string name="section_details">Details</string>
+    <string name="kind_once">Einmalig</string>
+    <string name="add_time">Zeit hinzufügen</string>
+    <string name="every">Alle</string>
+    <string name="custom">Benutzerdefiniert...</string>
+    <string name="section_organize">Organisieren</string>
+    <string name="add_due_date">Fälligkeitsdatum</string>
+    <string name="unit_days">Tage</string>
+    <string name="all_day">Ganztägig</string>
 </resources>
