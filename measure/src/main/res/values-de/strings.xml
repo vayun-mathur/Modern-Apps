@@ -57,4 +57,16 @@
     <string name="settings_level_uncalibrated_summary">Nicht kalibriert</string>
     <string name="saved_empty_body">Etwas in AR messen und \"Speichern\" drücken</string>
     <string name="ar_anchor_point">Punkt <xliff:g id="index" example="1">%1$d</xliff:g></string>
+    <string name="ar_unavailable_sensors">Für AR werden Bewegungssensoren benötigt.</string>
+    <string name="ruler_hint">Ziehen Sie die Linie; lesen Sie von einem der Ränder ab</string>
+    <string name="ar_tracking_ready_no_surface">Bereit — bislang keine Oberfläche gefunden</string>
+    <string name="ar_searching">Auf Oberfläche richten</string>
+    <string name="ar_perimeter">Perimeter <xliff:g id="length" example="6.20 m">%1$s</xliff:g></string>
+    <string name="ar_unavailable_native">AR-Tracking ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="ar_unavailable_timestamps">Kamera und Bewegungssensoren können sich für AR nicht synchronisieren.</string>
+    <string name="ar_close_shape">Form abschließen</string>
+    <string name="ar_place_point">Punkt setzen</string>
+    <string name="ar_scanning">Zum Scannen langsam seitwärts bewegen</string>
+    <string name="ar_ready_place">Tippen, um einen Punkt zu setzen</string>
+    <string name="ar_tracking_ready">Bereit — tippen, um Punkte zu setzen</string>
 </resources>
