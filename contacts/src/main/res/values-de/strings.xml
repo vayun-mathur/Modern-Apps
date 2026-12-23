@@ -266,4 +266,14 @@
     <string name="sim_index">SIM-Index</string>
     <string name="account_unavailable_cloud_default">Nicht verfügbar (Standard: <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>)</string>
     <string name="cloud_default_rejected_generic">Speicherung ist hier mit einem Cloud-Konto als Standard nicht möglich.</string>
+    <string name="move_dropped_organization">Organisation</string>
+    <string name="move_to_sim_warning_title">Einige Informationen werden nicht auf die SIM passen</string>
+    <string name="move_dropped_photo">Foto</string>
+    <string name="move_dropped_extra_phones">Weitere Telefonnummern</string>
+    <string name="move_dropped_dates">Daten</string>
+    <string name="move_dropped_note">Notiz</string>
+    <string name="move">Verschieben</string>
+    <string name="move_to_account">In Konto verschieben</string>
+    <string name="move_dropped_addresses">Adressen</string>
+    <string name="move_dropped_extra_emails">Weitere E-Mail-Adressen</string>
 </resources>
