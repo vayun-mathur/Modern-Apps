@@ -4,4 +4,15 @@
     <string name="cancel">Abbrechen</string>
     <string name="clear">Leeren</string>
     <string name="delete">Löschen</string>
+    <string name="become_default_sms">Als Standard-SMS-App einstellen</string>
+    <string name="default_app_title">Einstellung als Standard-App erforderlich</string>
+    <string name="conversation_title">Unterhaltung</string>
+    <string name="voicemail_title">Voicemail</string>
+    <string name="permission_title">Berechtigung erforderlich</string>
+    <string name="messages_title">Nachrichten</string>
+    <string name="call_logs_title">Anrufliste</string>
+    <string name="default_role_unavailable">Auf diesem Gerät nicht verfügbar.</string>
+    <string name="dialer_title">Telefon</string>
+    <string name="become_default_dialer">Als Standard-Telefon-App einstellen</string>
+    <string name="app_name">Communicate</string>
 </resources>
