@@ -29,4 +29,9 @@
     <string name="pass_delete_body"><xliff:g id="pass_name" example="Boarding Pass">%1$s</xliff:g> wird entfernt, einschließlich der gespeicherten .pkpass-Datei.</string>
     <string name="pass_added">Pass hinzugefügt: <xliff:g id="pass_name" example="Boarding Pass">%1$s</xliff:g></string>
     <string name="pass_expires">Ablauf: <xliff:g id="date_time" example="Dec 31, 2026">%1$s</xliff:g></string>
+    <string name="pass_barcode_qr">QR-Code: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
+    <string name="pass_delete">Pass löschen</string>
+    <string name="pass_barcode_code128">Code 128-Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
+    <string name="pass_barcode_pdf417">PDF417-Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
+    <string name="pass_barcode_aztec">Aztec-Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
 </resources>
