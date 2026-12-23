@@ -35,4 +35,6 @@
     <string name="medium">Mittel</string>
     <string name="confirm_new_field_title">Ein neues Feld starten?</string>
     <string name="back">Zurück</string>
+    <string name="cd_empty">Leer</string>
+    <string name="cd_exploded_mine">Explodierte Mine</string>
 </resources>
