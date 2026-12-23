@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="clear">Leeren</string>
@@ -95,4 +95,16 @@
     <string name="block_unsaved_numbers_hint">Anrufe von nicht als Kontakt gespeicherten Nummern ablehnen</string>
     <string name="call_failed">Anruf konnte nicht gestartet werden</string>
     <string name="account_sim">SIM</string>
+    <string name="attach_contact">Kontakt</string>
+    <string name="poll_option">Option <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <string name="contact_create_new">Neuen Kontakt erstellen</string>
+    <string name="contact_share_failed">Kontakt konnte nicht geteilt werden</string>
+    <string name="call_screen_share">Bildschirm teilen</string>
+    <string name="attach_media">Foto oder Video</string>
+    <string name="contact_add_to_existing">Zu bestehendem Kontakt hinzufügen</string>
+    <string name="attach_poll">Umfrage</string>
+    <string name="call_flip_camera">Wechseln</string>
+    <string name="attach_file">Datei</string>
+    <string name="poll_new">Neue Umfrage</string>
+    <string name="poll_question">Frage</string>
 </resources>
