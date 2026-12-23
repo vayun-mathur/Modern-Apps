@@ -30,6 +30,7 @@ internal const val FALLBACK_PAGE_RATIO = 612f / 792f
 internal class SafePdfScrollState {
     var viewportSize by mutableStateOf(IntSize.Zero)
     var scrollPx by mutableFloatStateOf(0f)
+    var topPaddingPx by mutableFloatStateOf(0f)
     var isScrolling by mutableStateOf(false)
     var pageCount by mutableIntStateOf(0)
     var ratioAt: (Int) -> Float? = { null }
@@ -64,7 +65,8 @@ internal class SafePdfScrollState {
     fun range(zoom: Float): Float {
         val h = viewportSize.height.toFloat()
         if (h <= 0f) return 0f
-        return (contentHeightPx() - h / zoom.coerceAtLeast(0.01f)).coerceAtLeast(0f)
+        val effectiveH = (h - topPaddingPx).coerceAtLeast(0f)
+        return (contentHeightPx() - effectiveH / zoom.coerceAtLeast(0.01f)).coerceAtLeast(0f)
     }
 
     fun scrollTo(v: Float, zoom: Float) {
@@ -82,8 +84,9 @@ internal class SafePdfScrollState {
 
     /** Keep the document point under [centroidY] fixed across a zoom change. */
     fun zoomAround(centroidY: Float, oldZoom: Float, newZoom: Float) {
-        val docY = scrollPx + centroidY / oldZoom.coerceAtLeast(0.01f)
-        scrollTo(docY - centroidY / newZoom.coerceAtLeast(0.01f), newZoom)
+        val y = centroidY - topPaddingPx
+        val docY = scrollPx + y / oldZoom.coerceAtLeast(0.01f)
+        scrollTo(docY - y / newZoom.coerceAtLeast(0.01f), newZoom)
     }
 
     /** Fraction of the scrollable distance covered, 0 (top) to 1 (true bottom). */
@@ -99,14 +102,16 @@ internal class SafePdfScrollState {
         return t[index.coerceIn(0, t.size - 1)]
     }
 
-    /** Page containing the viewport top (matches old firstVisibleItem semantics). */
-    fun currentPage(): Int {
+    private fun pageAt(docY: Float): Int {
         val t = tops
         if (t.size < 2) return 0
         val count = t.size - 1
-        val idx = t.binarySearch(scrollPx)
+        val idx = t.binarySearch(docY.coerceAtLeast(0f))
         return if (idx >= 0) idx.coerceAtMost(count - 1) else (-idx - 2).coerceIn(0, count - 1)
     }
+
+    /** Page containing the viewport top (matches old firstVisibleItem semantics). */
+    fun currentPage(): Int = pageAt(scrollPx)
 
     /**
      * Visible page range with half-screen overscan. Page-granular so readers
@@ -116,9 +121,10 @@ internal class SafePdfScrollState {
         val t = tops
         if (t.size < 2) return 0..2
         val count = t.size - 1
-        val winH = viewportSize.height.toFloat() / zoom.coerceAtLeast(0.01f)
+        val z = zoom.coerceAtLeast(0.01f)
+        val winH = viewportSize.height.toFloat() / z
         if (winH <= 0f) return 0..minOf(2, count - 1)
-        val first = currentPage()
+        val first = pageAt(scrollPx - topPaddingPx / z)
         var last = first
         while (last + 1 < count && t[last + 1] < scrollPx + winH * 1.5f) last++
         return (first - 1).coerceAtLeast(0)..last

@@ -20,6 +20,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -235,8 +236,9 @@ class TranslatePreviews {
                     )
                 }
             PreviewViewerShell(state = state, bundle = bundle, scroll = scroll, zoom = zoom) { mod ->
+                val topPad = with(LocalDensity.current) { scroll.topPaddingPx.toDp() }
                 Box(mod.background(MaterialTheme.colorScheme.surface)) {
-                    SafePdfPageCanvas(page = SamplePage) { _, ch, scale ->
+                    SafePdfPageCanvas(page = SamplePage, modifier = Modifier.padding(top = topPad)) { _, ch, scale ->
                         NonEditOverlay(
                             page = SamplePage,
                             links =
@@ -368,11 +370,13 @@ class TranslatePreviews {
                         polyDraft = PolyDraft(0, listOf(Offset(80f, 520f), Offset(220f, 560f)), false)
                     }
                 }
+            val scroll = rememberSafePdfScrollState()
             val bundle = remember { SafePdfDocumentBundle(LoadState.Loading, null, TranslateOutline, false, null) }
-            PreviewViewerShell(state = state, bundle = bundle) { mod ->
+            PreviewViewerShell(state = state, bundle = bundle, scroll = scroll) { mod ->
+                val topPad = with(LocalDensity.current) { scroll.topPaddingPx.toDp() }
                 Box(mod.background(MaterialTheme.colorScheme.surface)) {
-                    SafePdfPageCanvas(page = SamplePage.copy(truncated = true))
-                    PreviewMenuCard(modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp)) {
+                    SafePdfPageCanvas(page = SamplePage.copy(truncated = true), modifier = Modifier.padding(top = topPad))
+                    PreviewMenuCard(modifier = Modifier.align(Alignment.TopEnd).padding(top = topPad + 48.dp, end = 8.dp)) {
                         DropdownMenuItem(
                             text = {
                                 Text(

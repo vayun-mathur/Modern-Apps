@@ -17,13 +17,17 @@ import androidx.compose.ui.semantics.semantics
  * An action shown as a trailing icon button in [TopAppBarOverlay].
  *
  * @param icon the icon content for the button (e.g. `{ IconShare() }`).
- * @param contentDescription accessibility description for the button.
+ * @param contentDescription accessibility description for the button. When empty,
+ *   the icon's own content description is left untouched.
  * @param onClick invoked when the button is tapped.
+ * @param enabled whether the button is interactive. Disabled buttons still keep
+ *   an opaque circular container so they remain legible over arbitrary content.
  */
 data class OverlayAction(
     val icon: @Composable () -> Unit,
     val contentDescription: String,
     val onClick: () -> Unit,
+    val enabled: Boolean = true,
 )
 
 /**
@@ -108,10 +112,21 @@ fun TopAppBarOverlay(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val disabledColors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+            )
             for (action in actions) {
-                FilledTonalIconButton(
+                androidx.compose.material3.FilledTonalIconButton(
                     onClick = action.onClick,
-                    modifier = Modifier.semantics { contentDescription = action.contentDescription },
+                    enabled = action.enabled,
+                    colors = disabledColors,
+                    modifier =
+                        if (action.contentDescription.isNotEmpty()) {
+                            Modifier.semantics { contentDescription = action.contentDescription }
+                        } else {
+                            Modifier
+                        },
                 ) {
                     action.icon()
                 }

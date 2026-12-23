@@ -136,16 +136,17 @@ internal fun SafePdfPageViewer(
                                 val startZoom = latestZoom
                                 val startX = latestPan.x
                                 val startScroll = scroll.scrollPx
-                                val docY = startScroll + tapOffset.y / startZoom.coerceAtLeast(0.01f)
+                                val tapY = tapOffset.y - scroll.topPaddingPx
+                                val docY = startScroll + tapY / startZoom.coerceAtLeast(0.01f)
                                 val anim = Animatable(0f)
                                 anim.animateTo(1f, animationSpec = tween(durationMillis = 250)) {
                                     val t = value
                                     val z = startZoom + (targetZoom - startZoom) * t
                                     zoom.setZoomPan(z, Offset(startX + (targetX - startX) * t, 0f))
-                                    scroll.scrollTo(docY - tapOffset.y / z.coerceAtLeast(0.01f), z)
+                                    scroll.scrollTo(docY - tapY / z.coerceAtLeast(0.01f), z)
                                 }
                                 zoom.setZoomPan(targetZoom, Offset(targetX, 0f))
-                                scroll.scrollTo(docY - tapOffset.y / targetZoom.coerceAtLeast(0.01f), targetZoom)
+                                scroll.scrollTo(docY - tapY / targetZoom.coerceAtLeast(0.01f), targetZoom)
                             }
                         }
                     )
@@ -236,9 +237,11 @@ internal fun SafePdfPageViewer(
                                 scroll.contentHeightPx() * z,
                             )
                             val left = zoom.pan.x - (scaledW - constraints.maxWidth) / 2f
+                            val topPad = scroll.topPaddingPx
+                            val availableH = (constraints.maxHeight - topPad).coerceAtLeast(0f)
                             val slack =
-                                (constraints.maxHeight - contentH).coerceAtLeast(0f) / 2f
-                            val top = (windowTopUnscaled - scroll.scrollPx) * z + slack
+                                (availableH - contentH).coerceAtLeast(0f) / 2f
+                            val top = topPad + (windowTopUnscaled - scroll.scrollPx) * z + slack
                             layout(constraints.maxWidth, constraints.maxHeight) {
                                 placeable.place(left.roundToInt(), top.roundToInt())
                             }

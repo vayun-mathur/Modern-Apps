@@ -2,20 +2,26 @@ package com.vayunmathur.pdf.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DrawerValue
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.rememberDrawerState
 import com.vayunmathur.pdf.data.Quadrilateral
@@ -216,22 +222,51 @@ class MetadataPreviews {
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @PreviewTest
     @Preview(name = "2-viewer", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Viewer() {
         DynamicTheme(darkTheme = true) {
-            PdfOutlineDrawer(
-                outline = SampleOutline,
-                drawerState = rememberDrawerState(DrawerValue.Open),
-                onSelectPage = {},
-            ) {
-                // A LazyColumn of pages, as the reader lays them out: it measures each page
-                // with an unbounded height so the fit-to-width aspect ratio is honoured.
-                LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-                    items(listOf(Page1, Page2)) { SafePdfPageCanvas(it) }
+            val scope = rememberCoroutineScope()
+            val state = remember { SafePdfViewerState(scope).apply { pageCount = 6 } }
+            val scroll = rememberSafePdfScrollState().apply { pageCount = 6 }
+            val zoom = remember { SafePdfZoomState() }
+            val bundle =
+                remember {
+                    SafePdfDocumentBundle(
+                        loadState = LoadState.Loading,
+                        document = null,
+                        outline = SampleOutline,
+                        hasRedactions = false,
+                        ocrEngine = null,
+                    )
                 }
-            }
+            SafePdfViewerChrome(
+                state = state,
+                bundle = bundle,
+                scroll = scroll,
+                zoom = zoom,
+                drawerState = rememberDrawerState(DrawerValue.Closed),
+                outlineState = rememberPdfOutlineState(),
+                pageViewer = { mod ->
+                    val topPad = with(LocalDensity.current) { scroll.topPaddingPx.toDp() }
+                    // A LazyColumn of pages, as the reader lays them out: it measures each page
+                    // with an unbounded height so the fit-to-width aspect ratio is honoured,
+                    // with initial top content padding so page 1 clears the transparent overlay bar.
+                    LazyColumn(
+                        modifier = mod.background(MaterialTheme.colorScheme.surface),
+                        contentPadding = PaddingValues(top = topPad),
+                    ) {
+                        items(listOf(Page1, Page2)) { SafePdfPageCanvas(it) }
+                    }
+                },
+                searchFocus = remember { FocusRequester() },
+                onBack = {},
+                onShare = {},
+                onSaveInPlace = {},
+                onSaveCopyName = {},
+            )
         }
     }
 
@@ -305,24 +340,47 @@ class MetadataPreviews {
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @PreviewTest
     @Preview(name = "7-viewer-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview7ViewerExpanded() {
         DynamicTheme(darkTheme = true) {
-            PdfViewerWideLayout(
-                viewer = {
-                    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+            val scope = rememberCoroutineScope()
+            val state = remember { SafePdfViewerState(scope).apply { pageCount = 6 } }
+            val scroll = rememberSafePdfScrollState().apply { pageCount = 6 }
+            val zoom = remember { SafePdfZoomState() }
+            val bundle =
+                remember {
+                    SafePdfDocumentBundle(
+                        loadState = LoadState.Loading,
+                        document = null,
+                        outline = SampleOutline,
+                        hasRedactions = false,
+                        ocrEngine = null,
+                    )
+                }
+            SafePdfViewerChrome(
+                state = state,
+                bundle = bundle,
+                scroll = scroll,
+                zoom = zoom,
+                drawerState = rememberDrawerState(DrawerValue.Closed),
+                outlineState = rememberPdfOutlineState(),
+                pageViewer = { mod ->
+                    val topPad = with(LocalDensity.current) { scroll.topPaddingPx.toDp() }
+                    LazyColumn(
+                        modifier = mod.background(MaterialTheme.colorScheme.surface),
+                        contentPadding = PaddingValues(top = topPad),
+                    ) {
                         items(listOf(Page1, Page2)) { SafePdfPageCanvas(it) }
                     }
                 },
-                tools = {
-                    PdfOutlineDrawer(
-                        outline = SampleOutline,
-                        drawerState = rememberDrawerState(DrawerValue.Open),
-                        onSelectPage = {},
-                    ) {}
-                },
+                searchFocus = remember { FocusRequester() },
+                onBack = {},
+                onShare = {},
+                onSaveInPlace = {},
+                onSaveCopyName = {},
             )
         }
     }

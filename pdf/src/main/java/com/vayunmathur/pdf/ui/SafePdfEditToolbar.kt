@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.BottomAppBar
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -55,6 +56,7 @@ internal fun SafePdfEditToolbarPane(
     state: SafePdfViewerState,
     document: SafePdfDocument?,
     vertical: Boolean = false,
+    topPadding: Dp = 0.dp,
 ) {
     EditToolbar(
         tool = state.tool,
@@ -84,6 +86,7 @@ internal fun SafePdfEditToolbarPane(
         onDelete = { state.deleteSelected(document) },
         onDuplicate = { state.duplicateSelected(document) },
         vertical = vertical,
+        topPadding = topPadding,
     )
 }
 
@@ -104,6 +107,7 @@ internal fun EditToolbar(
     onDelete: () -> Unit,
     onDuplicate: () -> Unit,
     vertical: Boolean = false,
+    topPadding: Dp = 0.dp,
 ) {
     val quickColors =
         listOf(
@@ -180,6 +184,7 @@ internal fun EditToolbar(
                         Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
+                            .padding(top = topPadding)
                             .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {

@@ -55,15 +55,24 @@ class Slice3Round4Test {
 
     @Test fun topAppBarOverlayWithoutBackStillShowsActions() {
         var acted = 0
+        var disabledActed = 0
         rule.setContent {
             TopAppBarOverlay(
                 actions = listOf(
                     OverlayAction(icon = { IconSettings() }, contentDescription = "Settings", onClick = { acted++ }),
+                    OverlayAction(
+                        icon = { IconShare() },
+                        contentDescription = "DisabledShare",
+                        onClick = { disabledActed++ },
+                        enabled = false,
+                    ),
                 ),
             )
         }
         rule.onNodeWithContentDescription("Settings").performClick()
         assertEquals(1, acted)
+        rule.onNodeWithContentDescription("DisabledShare").performClick()
+        assertEquals(0, disabledActed)
         assertTrue(rule.onAllNodesWithText("overlay-title").fetchSemanticsNodes().isEmpty())
     }
 

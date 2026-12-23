@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -29,6 +31,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.FadeVisibility
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Spacing
+import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.pdf.R
 import kotlinx.coroutines.delay
@@ -98,12 +102,19 @@ internal fun currentScrollPageIndex(
     }
 }
 
-/** Compact top-bar page-label badge shown when the PDF defines custom `/PageLabels`. */
+/**
+ * Compact tonal pill showing the active `/PageLabels` entry inside the
+ * transparent [com.vayunmathur.library.ui.TopAppBarOverlay]. Uses the same
+ * opaque `secondaryContainer` / `onSecondaryContainer` pair as the overlay
+ * icon buttons so it stays legible over white PDF pages in both light and dark
+ * themes.
+ */
 @Composable
 internal fun PdfTopBarPageLabel(
     scroll: SafePdfScrollState,
     pageCount: Int,
     pageLabels: List<String>,
+    modifier: Modifier = Modifier,
 ) {
     if (pageCount <= 0 || pageLabels.isEmpty()) return
     val pageIndex = currentScrollPageIndex(scroll, pageCount)
@@ -111,13 +122,23 @@ internal fun PdfTopBarPageLabel(
     val custom = customPageLabel(pageIndex, pageLabels)
     val baseDesc = stringResource(R.string.page_indicator, pageIndex + 1, pageCount)
     val desc = if (custom != null) "$custom, $baseDesc" else baseDesc
-    Text(
-        text = badge,
-        style = MaterialTheme.typography.titleSmall,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.semantics { contentDescription = desc },
-    )
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Text(
+            text = badge,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier =
+                Modifier
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                    .semantics { contentDescription = desc },
+        )
+    }
 }
 
 /**
@@ -162,9 +183,11 @@ internal fun PdfPageScroller(
     val basePageDesc = stringResource(R.string.page_indicator, currentPage, pageCount)
     val pageDesc = if (customLabel != null) "$customLabel, $basePageDesc" else basePageDesc
 
+    val topInset = with(LocalDensity.current) { scroll.topPaddingPx.toDp() }
     Box(
         Modifier
             .fillMaxSize()
+            .padding(top = topInset)
             .onSizeChanged { trackHeightPx = it.height },
     ) {
         FadeVisibility(

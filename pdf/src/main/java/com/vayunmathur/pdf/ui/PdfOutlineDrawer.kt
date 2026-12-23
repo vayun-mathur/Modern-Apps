@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DrawerState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -42,6 +43,7 @@ internal fun PdfOutlinePane(
     onSelectPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
     showStartDivider: Boolean = false,
+    topPadding: Dp = 0.dp,
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -51,7 +53,7 @@ internal fun PdfOutlinePane(
             if (showStartDivider) {
                 VerticalDivider(Modifier.fillMaxHeight())
             }
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().padding(top = topPadding)) {
                 Text(
                     text = stringResource(R.string.outline),
                     style = MaterialTheme.typography.titleMedium,
