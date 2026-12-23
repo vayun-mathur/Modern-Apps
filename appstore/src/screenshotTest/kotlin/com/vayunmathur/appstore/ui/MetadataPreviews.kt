@@ -9,8 +9,10 @@ import com.vayunmathur.appstore.platform.LibraryUiState
 import com.vayunmathur.appstore.platform.SearchActions
 import com.vayunmathur.appstore.platform.SearchUiState
 import com.vayunmathur.appstore.platform.SectionLayout
+import com.vayunmathur.appstore.platform.SourceFilter
 import com.vayunmathur.appstore.platform.BrowseUiState
 import com.vayunmathur.appstore.platform.UpdateCheckStatus
+import com.vayunmathur.appstore.platform.computeLibraryFilterState
 import com.vayunmathur.appstore.ui.dialogs.UninstallDialog
 
 import android.graphics.drawable.Drawable
@@ -284,12 +286,21 @@ private fun SearchContent() {
 
 @Composable
 private fun LibraryContent() {
+    val updates = listOf(
+        AEGIS.copy(versionName = "3.4.1", versionCode = 341),
+    )
+    val upToDateApps = MODERN + FDROID.filterNot { it.packageName == AEGIS.packageName }
+    val (counts, filteredUpToDate) = computeLibraryFilterState(
+        updates = updates,
+        foreignUpdates = emptyList(),
+        upToDateApps = upToDateApps,
+        filter = SourceFilter.ALL,
+    )
     LibraryScreen(
         state = LibraryUiState(
-            updates = listOf(
-                AEGIS.copy(versionName = "3.4.1", versionCode = 341),
-            ),
-            upToDateApps = MODERN + FDROID.filterNot { it.packageName == AEGIS.packageName },
+            updates = updates,
+            upToDateApps = filteredUpToDate,
+            counts = counts,
             installedIcons = ICONS,
             installedInfos = mapOf(
                 "com.beemdevelopment.aegis" to InstalledInfo(

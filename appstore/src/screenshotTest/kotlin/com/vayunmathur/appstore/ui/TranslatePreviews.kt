@@ -40,6 +40,7 @@ import com.vayunmathur.appstore.platform.SourceFilter
 import com.vayunmathur.appstore.platform.TvLibraryUiState
 import com.vayunmathur.appstore.platform.TvUpdatesUiState
 import com.vayunmathur.appstore.platform.UpdateCheckStatus
+import com.vayunmathur.appstore.platform.computeLibraryFilterState
 
 import com.vayunmathur.appstore.ui.tv.TvStoreDetailScreen
 import com.vayunmathur.appstore.ui.tv.TvStoreSearchScreen
@@ -337,11 +338,21 @@ class TranslatePreviews {
     fun Preview102UpdatesForeign() {
         DynamicTheme(darkTheme = true) {
             val noNameApp = SAMPLE_CALC.copy(versionName = null, versionCode = 181)
+            val updates = listOf(noNameApp)
+            val foreignUpdates = listOf(SAMPLE_AEGIS.copy(versionName = "3.4.1", versionCode = 341))
+            val (counts, filteredUpToDate) = computeLibraryFilterState(
+                updates = updates,
+                foreignUpdates = foreignUpdates,
+                upToDateApps = emptyList(),
+                filter = SourceFilter.ALL,
+            )
             LibraryScreen(
                 state = LibraryUiState(
                     statusMessage = stringResource(R.string.updates_progress, "Calculator", 1, 3),
-                    updates = listOf(noNameApp),
-                    foreignUpdates = listOf(SAMPLE_AEGIS.copy(versionName = "3.4.1", versionCode = 341)),
+                    updates = updates,
+                    foreignUpdates = foreignUpdates,
+                    upToDateApps = filteredUpToDate,
+                    counts = counts,
                     installedIcons = SAMPLE_ICONS,
                     installedInfos = mapOf(
                         noNameApp.packageName to InstalledInfo(
