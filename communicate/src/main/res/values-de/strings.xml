@@ -130,4 +130,14 @@
     <string name="account_whatsapp">WhatsApp</string>
     <string name="no_voicemail_number">Auf dieser SIM ist keine Voicemail-Nummer eingestellt</string>
     <string name="rcs_status_title">RCS-Status</string>
+    <string name="sms_incoming_channel_name">Text-Nachrichten</string>
+    <string name="gv_ongoing_call">Aktiver Google Voice-Anruf</string>
+    <string name="notification_action_stop">Stop</string>
+    <string name="gv_call_channel_name">Google Voice-Anrufe</string>
+    <string name="rcs_probe">Verfügbarkeitsprüfung durchführen</string>
+    <string name="poll_send_failed">Umfrage konnte nicht erstellt werden</string>
+    <string name="poll_add_option">Option hinzufügen</string>
+    <string name="rcs_available">RCS verbunden</string>
+    <string name="sms_incoming_channel_desc">Eingehende SMS- und MMS-Nachrichten.</string>
+    <string name="rcs_encrypted_group_toggle">Verschlüsselte Gruppe</string>
 </resources>
