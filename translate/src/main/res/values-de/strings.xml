@@ -1,3 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    </resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    
+    <string name="install_voice">Installieren</string>
+    <string name="loading_translator">Übersetzungsmodul wird geladen...</string>
+    <string name="retry_translator_load">Erneut versuchen</string>
+    <string name="translator_load_failed">Übersetzungsmodul konnte nicht geladen werden</string>
+    <string name="all_languages">Alle Sprachen</string>
+    <string name="recent_languages">Kürzliche Sprachen</string>
+    <string name="grant_camera_access">Kamera-Zugriff gewähren, um zu übersetzen, was Sie sehen</string>
+    <string name="translation_model_not_installed_showing">Modell nicht installiert — nur Text erkannt</string>
+    <string name="copy">Kopieren</string>
+    <string name="select_target_language">Zielsprache</string>
+    <string name="enter_text">Text eingeben</string>
+    <string name="no_voice_installed">Keine Stimme für <xliff:g id="language" example="Spanish">%1$s</xliff:g> installiert</string>
+    <string name="app_name">Übersetzer</string>
+    <string name="speak">Sprechen</string>
+    <string name="translation">Übersetzung</string>
+    <string name="select_source_language">Ursprungssprache</string>
+</resources>
