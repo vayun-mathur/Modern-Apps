@@ -135,8 +135,8 @@
     <string name="delete_selected_contacts_title">Ausgewählte Kontake löschen</string>
     <!-- Confirmation for bulk delete. %1$d = number of selected contacts -->
     <plurals name="delete_selected_contacts_confirm">
-        <item quantity="one">Sind Sie sich sicher, dass sie den <xliff:g id="count" example="1">%1$d</xliff:g> ausgewählten Kontakt löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.</item>
-        <item quantity="other">Sind Sie sich sicher, dass sie die <xliff:g id="count" example="5">%1$d</xliff:g> ausgewählten Kontakte löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Kontakt löschen?\n</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> Kontakte löschen?</item>
     </plurals>
     <!-- Top bar title in multi-select mode showing selection count. %1$d = count -->
     <plurals name="selected_count">
