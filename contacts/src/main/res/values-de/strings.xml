@@ -245,4 +245,14 @@
     <string name="group_name">Gruppenname</string>
     <string name="dates">Daten</string>
     <string name="gender_custom_hint">Beschreiben (optional)</string>
+    <string name="call">Anruf</string>
+    <string name="export_failed">Kontakte konnten nicht exportiert werden</string>
+    <string name="note">Notiz</string>
+    <string name="photo_load_failed">Bild konnte nicht geladen werden</string>
+    <string name="email">E-Mail</string>
+    <string name="back">Zurück</string>
+    <string name="search">Suchen</string>
+    <string name="share_failed">Kontakte konnten nicht geteilt werden</string>
+    <string name="none">Keine</string>
+    <string name="contacts">Kontakte</string>
 </resources>
