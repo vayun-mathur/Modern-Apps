@@ -44,4 +44,8 @@
     <string name="speech_error_timeout">Keine Spracheingabe</string>
     <string name="speech_error_server">Server-Fehler</string>
     <string name="speech_error_busy">Erkennungsmodul reagiert nicht</string>
+    <string name="translation_failed">Text konnte nicht übersetzt werden</string>
+    <string name="search">Suchen</string>
+    <string name="no_voice_installer">Keine Stimmen-Installation verfügbar</string>
+    <string name="no_image_picker">Keine Bild-Auswahl-App verfügbar</string>
 </resources>
