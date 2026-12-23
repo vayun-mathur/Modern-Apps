@@ -48,4 +48,6 @@
     <string name="search">Suchen</string>
     <string name="no_voice_installer">Keine Stimmen-Installation verfügbar</string>
     <string name="no_image_picker">Keine Bild-Auswahl-App verfügbar</string>
+    <string name="translating">Wird übersetzt...</string>
+    <string name="not_saved">Nicht gespeichert</string>
 </resources>
