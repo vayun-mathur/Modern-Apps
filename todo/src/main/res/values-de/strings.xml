@@ -65,4 +65,15 @@
     <string name="add_due_date">Fälligkeitsdatum</string>
     <string name="unit_days">Tage</string>
     <string name="all_day">Ganztägig</string>
+    <string name="pick_date_time">Datum und Uhrzeit auswählen...</string>
+    <string name="remind_each_time">Jedes Mal erinnern</string>
+    <string name="last_day_of_month">Am letzten Tag</string>
+    <string name="no_reminder">Keine Erinnerung</string>
+    <string name="reminder_at_due">Bei Fälligkeitszeit</string>
+    <string name="list">Liste</string>
+    <string name="pick_time">Zeit auswählen...</string>
+    <string name="priority">Priorität</string>
+    <string name="add_tag">Tag hinzufügen</string>
+    <string name="tags">Tags</string>
+    <string name="reminder">Erinnerung setzen</string>
 </resources>
