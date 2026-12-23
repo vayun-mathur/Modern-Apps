@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="pass_list_empty">Noch kein Pässe. Importieren Sie eine .pkpass-Datei, um einen Pass hinzufügen.</string>
+    <string name="trust_verified">Manifest verifiziert — Apple-Signatur nicht verifiziert</string>
+    <string name="pass_select_prompt">Wählen Sie einen Pass aus, um Details zu sehen</string>
+    <string name="pass_expired">Abgelaufen</string>
+    <string name="trust_unverified">Nicht verifiziert — Apple-Signatur nicht verifiziert</string>
+    <string name="pass_not_found">Pass nicht gefunden</string>
+    <string name="app_name">Wallet</string>
+    <string name="pass_import">Pass importieren</string>
+</resources>
