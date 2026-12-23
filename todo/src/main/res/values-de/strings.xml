@@ -34,4 +34,14 @@
     <string name="view_habits">Gewohnheiten</string>
     <string name="bucket_tomorrow">Morgen</string>
     <string name="habit_unit_week">Woche</string>
+    <string name="empty_title">Keine Aufgaben</string>
+    <string name="due_yesterday">Gestern</string>
+    <string name="sort_due">Fälligkeitsdatum</string>
+    <string name="sort_priority">Priorität</string>
+    <string name="task_completed">Aufgabe erledigt</string>
+    <string name="clear_completed">Leeren</string>
+    <string name="undo">Rückgängig</string>
+    <string name="sort_title">Name</string>
+    <string name="task_deleted">Aufgabe gelöscht</string>
+    <string name="blocked">Blockiert</string>
 </resources>
