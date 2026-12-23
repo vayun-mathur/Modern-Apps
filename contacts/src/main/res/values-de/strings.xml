@@ -255,4 +255,8 @@
     <string name="share_failed">Kontakte konnten nicht geteilt werden</string>
     <string name="none">Keine</string>
     <string name="contacts">Kontakte</string>
+    <string name="rename_group_failed">Gruppe konnte nicht umbenannt werden</string>
+    <string name="sim_name_or_phone_required">Name oder Telefonnummer eingeben</string>
+    <string name="sim_slot_label">SIM <xliff:g id="slot" example="1">%1$d</xliff:g></string>
+    <string name="enter_custom_label">Benutzerdefiniertes Label eingeben</string>
 </resources>
