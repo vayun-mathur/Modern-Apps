@@ -34,9 +34,10 @@
     {"shot": "translate/34.png", "preview": "123-account-and-voicemail-snackbars", "box": [43, 47, 240, 74], "img_size": [1079, 2339]}
   ],
   "add_blocked_number": [
-    {"shot": "phone/14.png", "preview": "14-settings", "box": [42, 883, 408, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/14.png", "preview": "14-settings", "box": [42, 620, 408, 63], "img_size": [1079, 2339]},
     {"shot": "phone/15.png", "preview": "15-add-blocked-number-dialog", "box": [63, 63, 579, 84], "img_size": [1079, 609]},
-    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 883, 408, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 620, 408, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-settings-block-non-contacts", "box": [42, 620, 408, 63], "img_size": [1079, 2339]}
   ],
   "app_name": [
     {"shot": "wear/1.png", "preview": "1-conversations-round", "box": [32, 12, 390, 33], "img_size": [454, 454]}
@@ -68,12 +69,7 @@
     {"shot": "translate/10.png", "preview": "99-role-gate-sms", "box": [384, 1397, 311, 53], "img_size": [1079, 2339]}
   ],
   "block_hidden_numbers": [
-    {"shot": "phone/14.png", "preview": "14-settings", "box": [42, 305, 440, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 305, 440, 63], "img_size": [1079, 2339]}
-  ],
-  "block_hidden_numbers_hint": [
-    {"shot": "phone/14.png", "preview": "14-settings", "box": [42, 368, 417, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 368, 417, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/14.png", "preview": "14-settings", "box": [42, 252, 327, 42], "img_size": [1079, 2339]}
   ],
   "block_number": [
     {"shot": "phone/15.png", "preview": "15-add-blocked-number-dialog", "box": [687, 457, 297, 53], "img_size": [1079, 609]}
@@ -81,20 +77,13 @@
   "block_number_added": [
     {"shot": "translate/34.png", "preview": "123-account-and-voicemail-snackbars", "box": [74, 1640, 388, 53], "img_size": [1079, 2339]}
   ],
-  "block_unsaved_numbers": [
-    {"shot": "phone/14.png", "preview": "14-settings", "box": [42, 452, 472, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 452, 472, 63], "img_size": [1079, 2339]}
-  ],
-  "block_unsaved_numbers_hint": [
-    {"shot": "phone/14.png", "preview": "14-settings", "box": [42, 515, 691, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 515, 691, 42], "img_size": [1079, 2339]}
-  ],
   "blocked_call": [
     {"shot": "translate/7.png", "preview": "96-call-logs-all-types", "box": [147, 1183, 111, 42], "img_size": [1079, 2339]}
   ],
   "blocked_numbers_title": [
-    {"shot": "phone/14.png", "preview": "14-settings", "box": [42, 620, 285, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 620, 285, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/14.png", "preview": "14-settings", "box": [42, 357, 285, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 357, 285, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-settings-block-non-contacts", "box": [42, 357, 285, 53], "img_size": [1079, 2339]}
   ],
   "call_action": [
     {"shot": "phone/1.png", "preview": "1-messages", "box": [372, 2197, 63, 63], "img_size": [1079, 2339]},
@@ -130,11 +119,18 @@
     {"shot": "phone/4.png", "preview": "4-car-threads", "box": [104, 208, 206, 20], "img_size": [1024, 600]},
     {"shot": "translate/7.png", "preview": "96-call-logs-all-types", "box": [796, 245, 105, 105], "img_size": [1079, 2339]}
   ],
+  "call_blocking_non_contacts": [
+    {"shot": "translate/36.png", "preview": "125-settings-block-non-contacts", "box": [42, 252, 285, 42], "img_size": [1079, 2339]}
+  ],
+  "call_blocking_off": [
+    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 252, 47, 42], "img_size": [1079, 2339]}
+  ],
   "call_blocking_title": [
-    {"shot": "phone/14.png", "preview": "14-settings", "box": [42, 210, 211, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 210, 211, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/14.png", "preview": "14-settings", "box": [42, 189, 255, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 189, 255, 63], "img_size": [1079, 2339]},
     {"shot": "translate/19.png", "preview": "108-accounts-signed-out", "box": [84, 1971, 214, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "109-accounts-signed-in", "box": [84, 1971, 214, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/20.png", "preview": "109-accounts-signed-in", "box": [84, 1971, 214, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-settings-block-non-contacts", "box": [42, 189, 255, 63], "img_size": [1079, 2339]}
   ],
   "call_decline": [
     {"shot": "wear/7.png", "preview": "7-incoming-call-round", "box": [206, 330, 107, 35], "img_size": [454, 454]},
@@ -456,7 +452,8 @@
     {"shot": "phone/13.png", "preview": "13-loading", "box": [890, 1982, 147, 147], "img_size": [1079, 2339]}
   ],
   "no_blocked_numbers": [
-    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 736, 409, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [42, 473, 409, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-settings-block-non-contacts", "box": [42, 473, 409, 63], "img_size": [1079, 2339]}
   ],
   "no_voicemail_number": [
     {"shot": "translate/32.png", "preview": "121-call-permission-snackbars", "box": [74, 2081, 611, 53], "img_size": [1079, 2339]}
@@ -644,7 +641,8 @@
     {"shot": "phone/14.png", "preview": "14-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
     {"shot": "translate/17.png", "preview": "106-settings-empty-blocked", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
     {"shot": "translate/19.png", "preview": "108-accounts-signed-out", "box": [84, 1908, 165, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "109-accounts-signed-in", "box": [84, 1908, 165, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/20.png", "preview": "109-accounts-signed-in", "box": [84, 1908, 165, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-settings-block-non-contacts", "box": [148, 47, 208, 74], "img_size": [1079, 2339]}
   ],
   "signal_safety_number_accept": [
     {"shot": "translate/22.png", "preview": "111-conversation-rich-and-banners", "box": [74, 762, 360, 53], "img_size": [1079, 2339]}

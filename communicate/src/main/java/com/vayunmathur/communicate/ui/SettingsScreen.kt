@@ -9,14 +9,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicatePrefs
-import com.vayunmathur.communicate.domain.CallBlockingSettings
+import com.vayunmathur.communicate.domain.CallBlockingMode
 import com.vayunmathur.library.ui.SettingsPage
 import kotlinx.coroutines.launch
 
 /**
- * The Communicate settings page: call blocking (issue #955). Stateful shell
- * over [SettingsContent]: reads the [CommunicatePrefs] flows and performs
- * the writes, so the content renders identically from literal fixtures in
+ * The Communicate settings page: call blocking. Stateful shell over
+ * [SettingsContent]: reads the [CommunicatePrefs] flows and performs the
+ * writes, so the content renders identically from literal fixtures in
  * `src/screenshotTest`.
  */
 @Composable
@@ -27,14 +27,13 @@ fun SettingsScreen(
     val context = LocalContext.current
     val prefs = remember { CommunicatePrefs.get(context) }
     val scope = rememberCoroutineScope()
-    val blocking by prefs.callBlockingFlow().collectAsState(initial = CallBlockingSettings())
+    val blockingMode by prefs.callBlockingModeFlow().collectAsState(initial = prefs.callBlockingMode())
     val blocked by prefs.blockedNumbersFlow().collectAsState(initial = prefs.blockedNumbers())
 
     SettingsContent(
-        blocking = blocking,
+        blockingMode = blockingMode,
         blockedNumbers = blocked.sorted(),
-        onToggleHidden = { scope.launch { prefs.setBlockHiddenNumbers(it) } },
-        onToggleUnsaved = { scope.launch { prefs.setBlockUnsavedNumbers(it) } },
+        onSelectBlockingMode = { scope.launch { prefs.setCallBlockingMode(it) } },
         onAddBlockedNumber = onAddBlockedNumber,
         onRemoveNumber = { scope.launch { prefs.removeBlockedNumber(it) } },
         onBack = onBack,
@@ -48,30 +47,34 @@ fun SettingsScreen(
  */
 @Composable
 internal fun SettingsContent(
-    blocking: CallBlockingSettings,
+    blockingMode: CallBlockingMode,
     blockedNumbers: List<String>,
-    onToggleHidden: (Boolean) -> Unit,
-    onToggleUnsaved: (Boolean) -> Unit,
+    onSelectBlockingMode: (CallBlockingMode) -> Unit,
     onAddBlockedNumber: () -> Unit,
     onRemoveNumber: (String) -> Unit,
     onBack: () -> Unit,
 ) {
+    val offLabel = stringResource(R.string.call_blocking_off)
+    val hiddenLabel = stringResource(R.string.block_hidden_numbers)
+    val nonContactsLabel = stringResource(R.string.call_blocking_non_contacts)
+
     SettingsPage(
         title = stringResource(R.string.settings_title),
         onNavigateBack = onBack,
     ) {
-        Section(title = stringResource(R.string.call_blocking_title)) {
-            Toggle(
-                title = stringResource(R.string.block_hidden_numbers),
-                description = stringResource(R.string.block_hidden_numbers_hint),
-                checked = blocking.blockHiddenNumbers,
-                onCheckedChange = onToggleHidden,
-            )
-            Toggle(
-                title = stringResource(R.string.block_unsaved_numbers),
-                description = stringResource(R.string.block_unsaved_numbers_hint),
-                checked = blocking.blockUnsavedNumbers,
-                onCheckedChange = onToggleUnsaved,
+        Section {
+            Choice(
+                title = stringResource(R.string.call_blocking_title),
+                selected = blockingMode,
+                options = CallBlockingMode.entries,
+                label = { mode ->
+                    when (mode) {
+                        CallBlockingMode.OFF -> offLabel
+                        CallBlockingMode.BLOCK_HIDDEN -> hiddenLabel
+                        CallBlockingMode.BLOCK_NON_CONTACTS -> nonContactsLabel
+                    }
+                },
+                onSelect = onSelectBlockingMode,
             )
         }
         Section(title = stringResource(R.string.blocked_numbers_title)) {

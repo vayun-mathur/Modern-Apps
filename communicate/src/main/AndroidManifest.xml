@@ -319,6 +319,20 @@
             android:exported="false"
             android:foregroundServiceType="phoneCall" />
 
+        <service
+            android:name=".service.CallBlockingTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_call_blocking"
+            android:label="@string/call_blocking_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVITY"
+                android:value=".MainActivity" />
+        </service>
+
         <!-- Exported for the Android Automotive / Android Auto host, which
              binds and validates the session itself; no binder permission can
              be required here or the host could not connect. -->

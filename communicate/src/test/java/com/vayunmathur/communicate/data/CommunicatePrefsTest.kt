@@ -2,7 +2,7 @@ package com.vayunmathur.communicate.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.communicate.domain.CallBlockingSettings
+import com.vayunmathur.communicate.domain.CallBlockingMode
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -12,46 +12,114 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
-/** Call-blocking preferences (#955): default off, persist and stream. */
+/** Call-blocking preferences: mode persistence, legacy migration, tile toggle, and blocklist. */
 @RunWith(RobolectricTestRunner::class)
 class CommunicatePrefsTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
-    private suspend fun reset(prefs: CommunicatePrefs) {
-        prefs.setBlockHiddenNumbers(false)
-        prefs.setBlockUnsavedNumbers(false)
+    private suspend fun clearBlockingKeys(prefs: CommunicatePrefs) {
+        prefs.dataStore.removeKeys(
+            listOf(
+                CommunicatePrefs.KEY_CALL_BLOCKING_MODE,
+                CommunicatePrefs.KEY_LAST_ACTIVE_CALL_BLOCKING_MODE,
+                CommunicatePrefs.KEY_BLOCK_HIDDEN_NUMBERS,
+                CommunicatePrefs.KEY_BLOCK_UNSAVED_NUMBERS,
+            ),
+        )
     }
 
     @Test
-    fun `call blocking defaults to off`() =
+    fun `call blocking defaults to off and last active defaults to block non contacts`() =
         runTest {
             val prefs = CommunicatePrefs.from(DataStoreUtils.getInstance(context))
-            reset(prefs)
-            assertEquals(CallBlockingSettings(), prefs.callBlockingAwait())
-            assertFalse(prefs.callBlocking().anyEnabled)
+            clearBlockingKeys(prefs)
+            assertEquals(CallBlockingMode.OFF, prefs.callBlockingModeAwait())
+            assertFalse(prefs.callBlockingMode().isActive)
+            assertEquals(CallBlockingMode.BLOCK_NON_CONTACTS, prefs.lastActiveCallBlockingModeAwait())
         }
 
     @Test
-    fun `call blocking choices persist and stream`() =
+    fun `call blocking mode persists, mirrors synchronously, and streams`() =
         runTest {
             val prefs = CommunicatePrefs.from(DataStoreUtils.getInstance(context))
-            reset(prefs)
-            prefs.setBlockHiddenNumbers(true)
+            clearBlockingKeys(prefs)
+
+            prefs.setCallBlockingMode(CallBlockingMode.BLOCK_HIDDEN)
+            assertEquals(CallBlockingMode.BLOCK_HIDDEN, prefs.callBlockingModeAwait())
+            assertEquals(CallBlockingMode.BLOCK_HIDDEN, prefs.callBlockingMode())
+            assertEquals(CallBlockingMode.BLOCK_HIDDEN, prefs.lastActiveCallBlockingModeAwait())
+
+            prefs.setCallBlockingMode(CallBlockingMode.BLOCK_NON_CONTACTS)
             assertEquals(
-                CallBlockingSettings(blockHiddenNumbers = true),
-                prefs.callBlockingAwait(),
+                CallBlockingMode.BLOCK_NON_CONTACTS,
+                prefs.callBlockingModeFlow().first { it == CallBlockingMode.BLOCK_NON_CONTACTS },
             )
-            // Read-your-writes through the synchronous mirror.
-            assertEquals(
-                CallBlockingSettings(blockHiddenNumbers = true),
-                prefs.callBlocking(),
-            )
-            prefs.setBlockUnsavedNumbers(true)
-            assertEquals(
-                CallBlockingSettings(blockHiddenNumbers = true, blockUnsavedNumbers = true),
-                prefs.callBlockingFlow().first { it.blockUnsavedNumbers },
-            )
-            reset(prefs)
+            assertEquals(CallBlockingMode.BLOCK_NON_CONTACTS, prefs.lastActiveCallBlockingMode())
+
+            clearBlockingKeys(prefs)
+        }
+
+    @Test
+    fun `legacy boolean keys migrate seamlessly when call_blocking_mode is unset`() =
+        runTest {
+            val prefs = CommunicatePrefs.from(DataStoreUtils.getInstance(context))
+
+            // legacy (false, false) -> OFF
+            clearBlockingKeys(prefs)
+            assertEquals(CallBlockingMode.OFF, prefs.callBlockingModeAwait())
+            assertEquals(CallBlockingMode.OFF, prefs.callBlockingModeFlow().first())
+
+            // legacy (blockUnknown = false, blockHidden = true) -> BLOCK_HIDDEN
+            clearBlockingKeys(prefs)
+            prefs.dataStore.setBoolean(CommunicatePrefs.KEY_BLOCK_HIDDEN_NUMBERS, true)
+            assertEquals(CallBlockingMode.BLOCK_HIDDEN, prefs.callBlockingModeAwait())
+            assertEquals(CallBlockingMode.BLOCK_HIDDEN, prefs.callBlockingMode())
+            assertEquals(CallBlockingMode.BLOCK_HIDDEN, prefs.callBlockingModeFlow().first())
+
+            // legacy (blockUnknown = true, blockHidden = false) -> BLOCK_NON_CONTACTS
+            clearBlockingKeys(prefs)
+            prefs.dataStore.setBoolean(CommunicatePrefs.KEY_BLOCK_UNSAVED_NUMBERS, true)
+            assertEquals(CallBlockingMode.BLOCK_NON_CONTACTS, prefs.callBlockingModeAwait())
+            assertEquals(CallBlockingMode.BLOCK_NON_CONTACTS, prefs.callBlockingMode())
+            assertEquals(CallBlockingMode.BLOCK_NON_CONTACTS, prefs.callBlockingModeFlow().first())
+
+            // legacy (blockUnknown = true, blockHidden = true) -> BLOCK_NON_CONTACTS
+            clearBlockingKeys(prefs)
+            prefs.dataStore.setBoolean(CommunicatePrefs.KEY_BLOCK_HIDDEN_NUMBERS, true)
+            prefs.dataStore.setBoolean(CommunicatePrefs.KEY_BLOCK_UNSAVED_NUMBERS, true)
+            assertEquals(CallBlockingMode.BLOCK_NON_CONTACTS, prefs.callBlockingModeAwait())
+            assertEquals(CallBlockingMode.BLOCK_NON_CONTACTS, prefs.callBlockingMode())
+
+            // Explicit new key overrides legacy keys.
+            prefs.setCallBlockingMode(CallBlockingMode.OFF)
+            assertEquals(CallBlockingMode.OFF, prefs.callBlockingModeAwait())
+            assertEquals(CallBlockingMode.OFF, prefs.callBlockingMode())
+            // Switching active -> OFF preserved the previous active mode for tile restore.
+            assertEquals(CallBlockingMode.BLOCK_NON_CONTACTS, prefs.lastActiveCallBlockingModeAwait())
+
+            clearBlockingKeys(prefs)
+        }
+
+    @Test
+    fun `toggleCallBlockingMode cycles cleanly and remembers last active mode`() =
+        runTest {
+            val prefs = CommunicatePrefs.from(DataStoreUtils.getInstance(context))
+            clearBlockingKeys(prefs)
+
+            // Initial OFF -> BLOCK_NON_CONTACTS -> OFF -> BLOCK_NON_CONTACTS
+            assertEquals(CallBlockingMode.BLOCK_NON_CONTACTS, prefs.toggleCallBlockingMode())
+            assertEquals(CallBlockingMode.BLOCK_NON_CONTACTS, prefs.callBlockingModeAwait())
+            assertEquals(CallBlockingMode.OFF, prefs.toggleCallBlockingMode())
+            assertEquals(CallBlockingMode.BLOCK_NON_CONTACTS, prefs.lastActiveCallBlockingModeAwait())
+            assertEquals(CallBlockingMode.BLOCK_NON_CONTACTS, prefs.toggleCallBlockingMode())
+
+            // Switch to BLOCK_HIDDEN, then toggle OFF -> BLOCK_HIDDEN
+            prefs.setCallBlockingMode(CallBlockingMode.BLOCK_HIDDEN)
+            assertEquals(CallBlockingMode.OFF, prefs.toggleCallBlockingMode())
+            assertEquals(CallBlockingMode.BLOCK_HIDDEN, prefs.lastActiveCallBlockingModeAwait())
+            assertEquals(CallBlockingMode.BLOCK_HIDDEN, prefs.toggleCallBlockingMode())
+
+            clearBlockingKeys(prefs)
         }
 
     @Test

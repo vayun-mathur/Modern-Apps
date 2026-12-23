@@ -10,12 +10,13 @@ import com.vayunmathur.communicate.domain.isCallBlocked
 import com.vayunmathur.library.log.Log
 
 /**
- * Resolves the user's call-blocking choices (issue #955) against one
+ * Resolves the user's call-blocking mode and explicit blocklist against one
  * incoming caller, for the telephony surfaces that can reject a call.
  *
- * Without READ_CONTACTS the saved-contact lookup finds nothing, so an
- * unsaved-number block would reject every dialable caller; in that case
- * only the hidden-number choice applies, which needs no contact access.
+ * Without READ_CONTACTS the saved-contact lookup finds nothing, so
+ * non-contact blocking would reject every dialable caller; in that case
+ * dialable callers are treated as saved while explicit blocklist entries
+ * and hidden-number blocking still apply.
  */
 object CallBlocker {
     private const val TAG = "CallBlocker"
@@ -34,7 +35,7 @@ object CallBlocker {
         val blocked = isCallBlocked(
             number,
             isSavedContact(context, number),
-            prefs.callBlocking(),
+            prefs.callBlockingMode(),
             prefs.blockedNumbers(),
         )
         if (blocked) Log.status(TAG, "blocking incoming call (hidden=${number.isNullOrBlank()})")
@@ -50,15 +51,16 @@ object CallBlocker {
         return isCallBlocked(
             number,
             isSavedContact(context, number),
-            prefs.callBlockingAwait(),
+            prefs.callBlockingModeAwait(),
             prefs.blockedNumbersAwait(),
         )
     }
 
     /**
      * Whether [number] is in the user's contacts. When contacts cannot be
-     * read the caller is treated as saved, so the unsaved-number block
-     * (which would otherwise reject every dialable caller) stays inert.
+     * read the caller is treated as saved, so non-contact blocking (which
+     * would otherwise reject every dialable caller) stays inert while
+     * hidden-number blocking and the explicit blocklist continue to apply.
      */
     private fun isSavedContact(
         context: Context,

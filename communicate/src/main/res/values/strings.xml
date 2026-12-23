@@ -128,16 +128,14 @@
     <string name="gv_signed_out">Signed out of Google Voice</string>
     <!-- AccountsScreen title. -->
     <string name="accounts_title">Accounts</string>
-    <!-- SettingsScreen section. "block" here means bar calls, not a solid block. -->
+    <!-- SettingsScreen dropdown and CallBlockingTileService Quick Settings tile label. "block" here means bar calls, not a solid block. -->
     <string name="call_blocking_title">Call blocking</string>
-    <!-- SettingsScreen toggle. "block" here means bar calls; "hidden" here means no caller ID shown. -->
+    <!-- SettingsScreen call-blocking option and Quick Settings tile subtitle when call blocking is off. -->
+    <string name="call_blocking_off">Off</string>
+    <!-- SettingsScreen call-blocking option and Quick Settings tile subtitle. "block" here means bar calls; "hidden" here means no caller ID shown. -->
     <string name="block_hidden_numbers">Block hidden numbers</string>
-    <!-- SettingsScreen toggle hint. "reject" here means refuse the call, not a defective item. -->
-    <string name="block_hidden_numbers_hint">Reject calls with no caller ID</string>
-    <!-- SettingsScreen toggle. "block" here means bar calls; "unsaved" here means not in contacts. -->
-    <string name="block_unsaved_numbers">Block unsaved numbers</string>
-    <!-- SettingsScreen toggle hint. "reject" here means refuse the call, not a defective item. -->
-    <string name="block_unsaved_numbers_hint">Reject calls from numbers not in your contacts</string>
+    <!-- SettingsScreen call-blocking option and Quick Settings tile subtitle. "block" here means bar calls; "non-contacts" here means callers not saved in Contacts. -->
+    <string name="call_blocking_non_contacts">Block non-contacts</string>
     <!-- SettingsScreen title. -->
     <string name="settings_title">Settings</string>
     <!-- SettingsScreen section. "blocked" here means barred numbers, not obstructed. -->

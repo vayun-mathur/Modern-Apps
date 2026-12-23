@@ -33,7 +33,7 @@ import com.vayunmathur.communicate.data.call.CallCapabilities
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallState
 import com.vayunmathur.communicate.data.rcs.RcsRegistrationState
-import com.vayunmathur.communicate.domain.CallBlockingSettings
+import com.vayunmathur.communicate.domain.CallBlockingMode
 import com.vayunmathur.communicate.ui.call.CallHeader
 import com.vayunmathur.communicate.ui.call.IncomingControls
 import com.vayunmathur.communicate.ui.call.OngoingControls
@@ -374,10 +374,9 @@ class TranslatePreviews {
     fun Preview106SettingsEmptyBlocked() {
         DynamicTheme(darkTheme = true) {
             SettingsContent(
-                blocking = CallBlockingSettings(),
+                blockingMode = CallBlockingMode.OFF,
                 blockedNumbers = emptyList(),
-                onToggleHidden = {},
-                onToggleUnsaved = {},
+                onSelectBlockingMode = {},
                 onAddBlockedNumber = {},
                 onRemoveNumber = {},
                 onBack = {},
@@ -937,6 +936,22 @@ class TranslatePreviews {
                     IncomingControls(onAnswer = {})
                 }
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "125-settings-block-non-contacts", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview125SettingsBlockNonContacts() {
+        DynamicTheme(darkTheme = true) {
+            SettingsContent(
+                blockingMode = CallBlockingMode.BLOCK_NON_CONTACTS,
+                blockedNumbers = emptyList(),
+                onSelectBlockingMode = {},
+                onAddBlockedNumber = {},
+                onRemoveNumber = {},
+                onBack = {},
+            )
         }
     }
 }

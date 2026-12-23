@@ -294,13 +294,9 @@ class MetadataPreviews {
     fun Preview14Settings() {
         DynamicTheme(darkTheme = true) {
             SettingsContent(
-                blocking = com.vayunmathur.communicate.domain.CallBlockingSettings(
-                    blockHiddenNumbers = true,
-                    blockUnsavedNumbers = false,
-                ),
+                blockingMode = com.vayunmathur.communicate.domain.CallBlockingMode.BLOCK_HIDDEN,
                 blockedNumbers = listOf("+14155550102"),
-                onToggleHidden = {},
-                onToggleUnsaved = {},
+                onSelectBlockingMode = {},
                 onAddBlockedNumber = {},
                 onRemoveNumber = {},
                 onBack = {},

@@ -9,6 +9,7 @@ import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
+import android.telecom.TelecomManager
 import android.telecom.VideoProfile
 import com.vayunmathur.communicate.MainActivity
 import com.vayunmathur.communicate.R
@@ -69,11 +70,11 @@ class CommunicateInCallService : InCallService() {
         currentCall = call
         call.registerCallback(callback)
         showOrClearNotification(call)
-        val number = call.details.handle?.schemeSpecificPart.orEmpty()
-        // User call blocking (#955): reject hidden / unsaved callers the user
-        // opted to block, instead of ringing or surfacing the call. The ring
-        // itself is already silenced for such callers via RingPolicy, so a
-        // rejection that lands a beat later never produces an audible blip.
+        val number = call.callerNumberOrNull().orEmpty()
+        // User call blocking: reject hidden / non-contact / individually blocked
+        // callers instead of ringing or surfacing the call. The ring itself is
+        // already silenced for such callers via RingPolicy, so a rejection that
+        // lands a beat later never produces an audible blip.
         val stateAtAdd = call.details.state
         if (stateAtAdd == Call.STATE_RINGING || stateAtAdd == Call.STATE_SIMULATED_RINGING) {
             val appContext = applicationContext
@@ -146,6 +147,16 @@ class CommunicateInCallService : InCallService() {
         ringController.onCallsChanged(legs)
     }
 
+    private fun Call.callerNumberOrNull(): String? {
+        val presentation = details.handlePresentation
+        if (presentation == TelecomManager.PRESENTATION_RESTRICTED ||
+            presentation == TelecomManager.PRESENTATION_UNKNOWN
+        ) {
+            return null
+        }
+        return details.handle?.schemeSpecificPart?.takeIf { it.isNotBlank() }
+    }
+
     private fun Call.toSimLeg(): SimLeg {
         val callDetails = details
         // Telecom puts a call-screening service's silence request in the intent extras.
@@ -154,7 +165,7 @@ class CommunicateInCallService : InCallService() {
         return SimLeg(
             key = this,
             state = simLegState(callDetails.state),
-            number = callDetails.handle?.schemeSpecificPart?.takeIf { it.isNotBlank() },
+            number = callerNumberOrNull(),
             silentRingingRequested = silentRingingRequested,
         )
     }

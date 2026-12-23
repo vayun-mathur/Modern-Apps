@@ -1,29 +1,15 @@
 package com.vayunmathur.communicate.domain
 
-/**
- * The user's call-blocking choices (issue #955). Both default to off, so
- * incoming calls ring exactly as before until the user opts in.
- *
- * @property blockHiddenNumbers reject calls whose caller id is withheld
- *   (no dialable number reaches the app).
- * @property blockUnsavedNumbers reject calls from a dialable number that is
- *   not saved in the user's contacts.
- */
-data class CallBlockingSettings(
-    val blockHiddenNumbers: Boolean = false,
-    val blockUnsavedNumbers: Boolean = false,
-) {
-    /** Whether either blocking option is on. */
-    val anyEnabled: Boolean get() = blockHiddenNumbers || blockUnsavedNumbers
-}
-
 /** Whether [number] carries no caller id at all (a hidden/private caller). */
 fun isHiddenNumber(number: String?): Boolean = number.isNullOrBlank()
 
 /**
- * Whether an incoming call should be blocked under [settings].
+ * Whether an incoming call should be blocked under [mode] and [blockedNumbers].
  *
- * @param number the caller's dialable number, or null/blank for a hidden caller.
+ * Explicitly blocked numbers in [blockedNumbers] are always blocked first,
+ * regardless of [mode] or whether the caller is saved in Contacts.
+ *
+ * @param number the caller's dialable number, or null/blank for a hidden/private caller.
  * @param isSavedContact whether [number] was found in the user's contacts.
  *   Callers pass false when contacts cannot be read, but a non-dialable peer
  *   (a Signal ACI, a WhatsApp `@lid`) is never treated as an unsaved number:
@@ -33,16 +19,19 @@ fun isHiddenNumber(number: String?): Boolean = number.isNullOrBlank()
 fun isCallBlocked(
     number: String?,
     isSavedContact: Boolean,
-    settings: CallBlockingSettings,
+    mode: CallBlockingMode,
     blockedNumbers: Set<String> = emptySet(),
 ): Boolean {
     if (isNumberBlocked(number, blockedNumbers)) return true
-    if (!settings.anyEnabled) return false
-    if (isHiddenNumber(number)) return settings.blockHiddenNumbers
-    if (settings.blockUnsavedNumbers && !isSavedContact) {
-        return dialableNumberOrNull(number.orEmpty()) != null
+    return when (mode) {
+        CallBlockingMode.OFF -> false
+        CallBlockingMode.BLOCK_HIDDEN -> isHiddenNumber(number)
+        CallBlockingMode.BLOCK_NON_CONTACTS -> when {
+            isHiddenNumber(number) -> true
+            !isSavedContact -> dialableNumberOrNull(number.orEmpty()) != null
+            else -> false
+        }
     }
-    return false
 }
 
 /**
