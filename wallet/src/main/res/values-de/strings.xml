@@ -23,4 +23,7 @@
     <string name="pass_kind_event">Event-Tickets</string>
     <string name="pass_kind_boarding">Boarding-Pass</string>
     <string name="pass_delete_failed">Pass konnte nicht gelöscht werden</string>
+    <string name="pass_kind_coupon">Coupons</string>
+    <string name="pass_kind_store">Kundenkarten</string>
+    <string name="pass_kind_generic">Pässe</string>
 </resources>
