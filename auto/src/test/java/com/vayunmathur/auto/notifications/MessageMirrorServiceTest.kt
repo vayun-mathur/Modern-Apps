@@ -158,15 +158,130 @@ class MessageMirrorServiceTest {
     }
 
     @Test
-    fun `a non-message category never posts to the bus`() {
+    fun `a non-message notification without MessagingStyle or CarExtender never posts to the bus`() {
         val posted = mutableListOf<String>()
         val registration = MessageMirrorBus.register { thread, _, _ -> posted += thread.threadId }
         try {
-            val notification = messageBuilder("hi").build().apply { category = "email" }
+            val notification =
+                NotificationCompat
+                    .Builder(context, "messages")
+                    .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                    .setContentTitle("Newsletter")
+                    .setContentText("Weekly digest")
+                    .setCategory(Notification.CATEGORY_EMAIL)
+                    .build()
+            assertTrue(!MessageMirrorService.isMessagingNotification(notification))
             service().onNotificationPosted(posted("tag8", 14, notification))
             assertEquals(emptyList(), posted)
         } finally {
             registration.close()
         }
+    }
+
+    @Test
+    fun `MessagingStyle notification without CATEGORY_MESSAGE is accepted and extracts`() {
+        val sender = Person.Builder().setName("Maya").build()
+        val style = NotificationCompat.MessagingStyle(sender).addMessage("At the gate", 1_700_000_005_000L, sender)
+        val notification =
+            NotificationCompat
+                .Builder(context, "messages")
+                .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                .setStyle(style)
+                .build()
+        assertTrue(MessageMirrorService.isMessagingNotification(notification))
+        val (thread, msg) = assertNotNull(service().extract(posted("tag9", 15, notification)))
+        assertEquals("Maya", thread.sender)
+        assertEquals("At the gate", msg.body)
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun `CarExtender unread conversation extracts messages and reply plus mark-read routes`() {
+        val replyPi =
+            android.app.PendingIntent.getBroadcast(
+                context,
+                1,
+                android.content.Intent("com.example.REPLY"),
+                android.app.PendingIntent.FLAG_IMMUTABLE,
+            )
+        val readPi =
+            android.app.PendingIntent.getBroadcast(
+                context,
+                2,
+                android.content.Intent("com.example.READ"),
+                android.app.PendingIntent.FLAG_IMMUTABLE,
+            )
+        val remoteInput =
+            androidx.core.app.RemoteInput
+                .Builder("reply_key")
+                .setLabel("Reply")
+                .build()
+        val unread =
+            NotificationCompat.CarExtender.UnreadConversation
+                .Builder("WhatsApp Group")
+                .addMessage("First ping")
+                .addMessage("Ready to go?")
+                .setLatestTimestamp(1_700_000_010_000L)
+                .setReplyAction(replyPi, remoteInput)
+                .setReadPendingIntent(readPi)
+                .build()
+        val notification =
+            NotificationCompat
+                .Builder(context, "messages")
+                .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                .extend(NotificationCompat.CarExtender().setUnreadConversation(unread))
+                .build()
+        assertTrue(MessageMirrorService.isMessagingNotification(notification))
+        val sbn = posted("tag10", 16, notification)
+        val (thread, msg) = assertNotNull(service().extract(sbn))
+        assertEquals("WhatsApp Group", thread.title)
+        assertEquals("Ready to go?", msg.body)
+        val route = service().replyRoute(sbn)
+        assertNotNull(route.replyIntent)
+        assertNotNull(route.remoteInput)
+        assertNotNull(route.readIntent)
+    }
+
+    @Test
+    fun `semantic mark-as-read action is extracted alongside direct reply action`() {
+        val replyPi =
+            android.app.PendingIntent.getBroadcast(
+                context,
+                3,
+                android.content.Intent("com.example.DIRECT_REPLY"),
+                android.app.PendingIntent.FLAG_IMMUTABLE,
+            )
+        val markReadPi =
+            android.app.PendingIntent.getBroadcast(
+                context,
+                4,
+                android.content.Intent("com.example.MARK_READ"),
+                android.app.PendingIntent.FLAG_IMMUTABLE,
+            )
+        val replyAction =
+            NotificationCompat.Action
+                .Builder(android.R.drawable.sym_action_chat, "Reply", replyPi)
+                .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+                .addRemoteInput(
+                    androidx.core.app.RemoteInput
+                        .Builder("msg_reply")
+                        .build(),
+                ).build()
+        val markReadAction =
+            NotificationCompat.Action
+                .Builder(android.R.drawable.ic_menu_view, "Mark as read", markReadPi)
+                .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
+                .build()
+        val notification =
+            messageBuilder("Ping", "Sam")
+                .addAction(replyAction)
+                .addAction(markReadAction)
+                .build()
+        val sbn = posted("tag11", 17, notification)
+        val route = service().replyRoute(sbn)
+        assertNotNull(route.replyIntent)
+        assertNotNull(route.remoteInput)
+        assertNotNull(route.readIntent)
+        assertEquals(context.packageName, route.packageName)
     }
 }

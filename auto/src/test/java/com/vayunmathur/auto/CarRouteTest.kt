@@ -89,12 +89,45 @@ class CarRouteTest {
                 Route.LauncherHome,
                 Route.AppLauncher,
                 Route.Notifications,
+                Route.Phone,
                 Route.InCall,
                 Route.App("com.example.maps/.Main"),
+                Route.MediaApp("com.spotify.music/.Browser"),
             )
         for (route in carRoutes) {
             val text = json.encodeToString(Route.serializer(), route)
             assertEquals(route, json.decodeFromString(Route.serializer(), text))
         }
+    }
+
+    @Test
+    fun `carRouteFor and syncCarRoute route Phone and MediaBrowser apps cleanly`() {
+        val spotify =
+            com.vayunmathur.auto.platform.DiscoveredApp(
+                component = android.content.ComponentName("com.spotify.music", "com.spotify.music.Browser"),
+                label = "Spotify",
+                icon = null,
+                categories = setOf("androidx.car.app.category.MEDIA"),
+                kind = com.vayunmathur.auto.platform.CarAppKind.MEDIA_BROWSER,
+            )
+        val phone =
+            com.vayunmathur.auto.platform.DiscoveredApp(
+                component = android.content.ComponentName("com.vayunmathur.auto", "com.vayunmathur.auto.BuiltInPhone"),
+                label = "Phone",
+                icon = null,
+                categories = setOf("androidx.car.app.category.CALLING"),
+                kind = com.vayunmathur.auto.platform.CarAppKind.BUILT_IN_PHONE,
+            )
+        val discovered = listOf(spotify, phone)
+        assertEquals(Route.Phone, carRouteFor(phone.id, discovered))
+        assertEquals(Route.MediaApp(spotify.id), carRouteFor(spotify.id, discovered))
+
+        val stack = stackOf(Route.LauncherHome)
+        syncCarRoute(stack, spotify.id, discovered)
+        assertEquals(listOf(Route.LauncherHome, Route.MediaApp(spotify.id)), stack.backStack)
+        syncCarRoute(stack, phone.id, discovered)
+        assertEquals(listOf(Route.LauncherHome, Route.Phone), stack.backStack)
+        syncCarRoute(stack, null, discovered)
+        assertEquals(listOf(Route.LauncherHome), stack.backStack)
     }
 }

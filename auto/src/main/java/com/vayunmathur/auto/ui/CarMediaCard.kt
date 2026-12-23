@@ -1,11 +1,11 @@
 package com.vayunmathur.auto.ui
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,7 +37,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.vayunmathur.auto.R
 import com.vayunmathur.auto.platform.NowPlayingInfo
@@ -46,7 +48,6 @@ import com.vayunmathur.library.ui.IconPause
 import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.IconSkipNext
 import com.vayunmathur.library.ui.IconSkipPrevious
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import kotlinx.coroutines.CancellationException
@@ -71,10 +72,10 @@ data class CarMediaCardCallbacks(
 )
 
 /**
- * Coolwalk dashboard media card (`frag_dash_media.xml` + `frag_dash_media_button_row.xml`):
- * full-bleed album art with dark scrim gradient (or tonal surface when absent),
- * `24dp` circular app source badge, track title & artist, `4dp` rounded progress
- * bar, and centered Previous / filled circular Play-Pause / Next buttons.
+ * Coolwalk dashboard media card matching `01_dashboard_night.png`, `02_dashboard_day.png`,
+ * and `frag_dash_media.xml`: full-bleed album art with dark gradient scrim (or always-dark
+ * tonal surface when absent), top-left `24dp` circular app source icon badge, bottom-anchored
+ * title/subtitle, `4dp` rounded progress bar, and wide pill Play-Pause + Prev/Next controls.
  */
 @Composable
 fun CarMediaCard(
@@ -82,21 +83,15 @@ fun CarMediaCard(
     callbacks: CarMediaCardCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    val palette = CoolwalkDarkPalette
     val info = state.nowPlaying?.takeIf { it.shouldShowCard() }
-    val artwork = rememberDecodedArtwork(info?.artworkData)
+    val artwork = rememberDecodedCarArtwork(info?.artworkData)
     val overArtwork = artwork != null
-    val titleColor = if (overArtwork) Color.White else palette.primaryText
-    val subtitleColor = if (overArtwork) Color(0xFFDADCE0) else palette.secondaryText
-    val trackColor = if (overArtwork) Color(0x4DFFFFFF) else palette.progressTrack
-    val fillColor = if (overArtwork) Color.White else palette.progressIndicator
+    val subtitleColor = Color(0xFFDADCE0)
+    val trackColor = if (overArtwork) Color(0x52FFFFFF) else Color(0xFF6B6E6D)
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = CarCardShape,
-        color = palette.cardSurface,
-    ) {
-        Box(Modifier.fillMaxSize()) {
+    Surface(modifier = modifier.fillMaxWidth(), shape = CarCardShape, color = MEDIA_CARD_IDLE_BG) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val compact = maxHeight < COMPACT_MEDIA_CARD_HEIGHT
             if (artwork != null) {
                 Image(
                     bitmap = artwork,
@@ -107,26 +102,40 @@ fun CarMediaCard(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0xEB000000)))),
+                        .background(Brush.verticalGradient(listOf(Color(0x59000000), Color(0xE8000000)))),
+                )
+            } else {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(listOf(MEDIA_CARD_IDLE_TOP, MEDIA_CARD_IDLE_BOTTOM))),
                 )
             }
             Column(
-                modifier = Modifier.fillMaxSize().padding(14.dp),
+                modifier = Modifier.fillMaxSize().padding(if (compact) 12.dp else 16.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                MediaCardHeader(
-                    info = info,
-                    hasMediaApp = state.hasMediaApp,
-                    titleColor = titleColor,
-                    subtitleColor = subtitleColor,
-                    onClick = if (state.hasMediaApp) callbacks.onOpenMedia else callbacks.onPlayPause,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    mediaProgressFraction(info)?.let { fraction ->
-                        MediaProgressBar(fraction = fraction, trackColor = trackColor, fillColor = fillColor)
-                    }
+                MediaSourceBadge(info = info, tint = subtitleColor)
+                Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
+                    MediaCardTitleBlock(
+                        info = info,
+                        hasMediaApp = state.hasMediaApp,
+                        compact = compact,
+                        subtitleColor = subtitleColor,
+                        onClick = if (state.hasMediaApp) callbacks.onOpenMedia else callbacks.onPlayPause,
+                    )
+                    MediaProgressBar(
+                        fraction = mediaProgressFraction(info) ?: 0f,
+                        trackColor = trackColor,
+                        fillColor = Color(0xFFE8EAED),
+                    )
                     if (!state.drivingRestricted) {
-                        MediaTransportRow(info = info, overArtwork = overArtwork, callbacks = callbacks)
+                        MediaTransportRow(
+                            info = info,
+                            overArtwork = overArtwork,
+                            compact = compact,
+                            callbacks = callbacks,
+                        )
                     }
                 }
             }
@@ -135,57 +144,40 @@ fun CarMediaCard(
 }
 
 @Composable
-private fun rememberDecodedArtwork(bytes: ByteArray?): ImageBitmap? {
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, bytes) {
-        if (bytes == null || bytes.isEmpty()) {
-            value = null
-            return@produceState
-        }
-        value =
-            withContext(Dispatchers.IO) {
-                runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
-                    .onFailure { if (it is CancellationException) throw it }
-                    .getOrNull()
-            }
-    }
-    return bitmap
-}
-
-@Composable
-private fun MediaCardHeader(
+private fun MediaCardTitleBlock(
     info: NowPlayingInfo?,
     hasMediaApp: Boolean,
-    titleColor: Color,
+    compact: Boolean,
     subtitleColor: Color,
     onClick: () -> Unit,
 ) {
+    val title = info?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.car_media_nothing_playing)
+    val subtitle =
+        info?.artist?.takeIf { it.isNotBlank() }
+            ?: if (info == null && hasMediaApp) stringResource(R.string.car_media_open) else null
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClick = onClick),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            MediaSourceBadge(info = info, tint = subtitleColor)
-        }
-        val title = info?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.car_media_nothing_playing)
-        val subtitle =
-            info?.artist?.takeIf { it.isNotBlank() }
-                ?: if (info == null && hasMediaApp) stringResource(R.string.car_media_open) else null
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = titleColor,
+            fontSize = if (compact) 18.sp else 25.sp,
+            lineHeight = if (compact) 22.sp else 30.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (subtitle != null) {
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
+                fontSize = if (compact) 14.sp else 19.sp,
+                lineHeight = if (compact) 18.sp else 24.sp,
                 color = subtitleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -199,7 +191,6 @@ private fun MediaSourceBadge(
     info: NowPlayingInfo?,
     tint: Color,
 ) {
-    val palette = CoolwalkDarkPalette
     val sizePx = with(LocalDensity.current) { SOURCE_BADGE_SIZE.roundToPx().coerceAtLeast(1) }
     val badgeBitmap by produceState<ImageBitmap?>(initialValue = null, info?.displayIcon, sizePx) {
         val drawable = info?.displayIcon ?: return@produceState
@@ -219,11 +210,7 @@ private fun MediaSourceBadge(
             modifier = Modifier.size(SOURCE_BADGE_SIZE).clip(CircleShape),
         )
     } else {
-        Surface(
-            shape = CircleShape,
-            color = palette.cardSurfaceElevated.copy(alpha = 0.72f),
-            modifier = Modifier.size(SOURCE_BADGE_SIZE),
-        ) {
+        Surface(shape = CircleShape, color = Color(0xFF1A1B1C), modifier = Modifier.size(SOURCE_BADGE_SIZE)) {
             Box(contentAlignment = Alignment.Center) {
                 IconMusicNote(modifier = Modifier.size(14.dp), tint = tint)
             }
@@ -239,21 +226,19 @@ private fun MediaProgressBar(
 ) {
     val shape = RoundedCornerShape(percent = 50)
     Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(MEDIA_PROGRESS_HEIGHT)
-                .clip(shape)
-                .background(trackColor),
+        Modifier
+            .fillMaxWidth()
+            .height(MEDIA_PROGRESS_HEIGHT)
+            .clip(shape)
+            .background(trackColor),
     ) {
         if (fraction > 0f) {
             Spacer(
-                modifier =
-                    Modifier
-                        .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                        .height(MEDIA_PROGRESS_HEIGHT)
-                        .clip(shape)
-                        .background(fillColor),
+                Modifier
+                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                    .height(MEDIA_PROGRESS_HEIGHT)
+                    .clip(shape)
+                    .background(fillColor),
             )
         }
     }
@@ -263,48 +248,60 @@ private fun MediaProgressBar(
 private fun MediaTransportRow(
     info: NowPlayingInfo?,
     overArtwork: Boolean,
+    compact: Boolean,
     callbacks: CarMediaCardCallbacks,
 ) {
     val palette = CoolwalkDarkPalette
-    val iconColor = if (overArtwork) Color.White else palette.primaryText
-    val disabledColor = iconColor.copy(alpha = 0.36f)
-    val playBg = if (overArtwork) Color.White else palette.accent
-    val playFg = if (overArtwork) Color(0xFF1E1F20) else palette.onAccent
+    val disabledColor = Color.White.copy(alpha = 0.42f)
+    val playBg =
+        when {
+            overArtwork -> Color.White
+            info != null -> palette.accent
+            else -> Color(0xFF616463)
+        }
+    val playFg =
+        when {
+            overArtwork -> Color(0xFF1E1F20)
+            info != null -> palette.onAccent
+            else -> Color(0xFF2B2D2C)
+        }
     val prevEnabled = info?.hasPrevious == true
     val nextEnabled = info?.hasNext == true
     val isPlaying = info?.playing == true
+    val sideSize = if (compact) 44.dp else 52.dp
+    val iconSize = if (compact) 24.dp else 28.dp
+    val playDesc = stringResource(if (isPlaying) R.string.car_media_pause else R.string.car_media_play)
+
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MediaTransportButton(
-            description = stringResource(R.string.car_media_previous),
-            enabled = prevEnabled,
-            containerColor = Color.Transparent,
-            onClick = callbacks.onPrevious,
-        ) {
-            IconSkipPrevious(modifier = Modifier.size(26.dp), tint = if (prevEnabled) iconColor else disabledColor)
-        }
-        MediaTransportButton(
-            description = stringResource(if (isPlaying) R.string.car_media_pause else R.string.car_media_play),
-            enabled = true,
-            containerColor = playBg,
+        Surface(
             onClick = callbacks.onPlayPause,
+            shape = RoundedCornerShape(percent = 50),
+            color = playBg,
+            modifier =
+                Modifier
+                    .size(width = if (compact) 84.dp else 112.dp, height = if (compact) 44.dp else 56.dp)
+                    .semantics {
+                        contentDescription = playDesc
+                        role = Role.Button
+                    },
         ) {
-            if (isPlaying) {
-                IconPause(modifier = Modifier.size(26.dp), tint = playFg)
-            } else {
-                IconPlay(modifier = Modifier.size(26.dp), tint = playFg)
+            Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+                if (isPlaying) {
+                    IconPause(modifier = Modifier.size(iconSize), tint = playFg)
+                } else {
+                    IconPlay(modifier = Modifier.size(iconSize), tint = playFg)
+                }
             }
         }
-        MediaTransportButton(
-            description = stringResource(R.string.car_media_next),
-            enabled = nextEnabled,
-            containerColor = Color.Transparent,
-            onClick = callbacks.onNext,
-        ) {
-            IconSkipNext(modifier = Modifier.size(26.dp), tint = if (nextEnabled) iconColor else disabledColor)
+        MediaTransportButton(stringResource(R.string.car_media_previous), prevEnabled, sideSize, callbacks.onPrevious) {
+            IconSkipPrevious(modifier = Modifier.size(iconSize), tint = if (prevEnabled) Color.White else disabledColor)
+        }
+        MediaTransportButton(stringResource(R.string.car_media_next), nextEnabled, sideSize, callbacks.onNext) {
+            IconSkipNext(modifier = Modifier.size(iconSize), tint = if (nextEnabled) Color.White else disabledColor)
         }
     }
 }
@@ -313,7 +310,7 @@ private fun MediaTransportRow(
 private fun MediaTransportButton(
     description: String,
     enabled: Boolean,
-    containerColor: Color,
+    size: Dp,
     onClick: () -> Unit,
     icon: @Composable () -> Unit,
 ) {
@@ -321,24 +318,25 @@ private fun MediaTransportButton(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
-        color = containerColor,
+        color = Color.Transparent,
         modifier =
-            Modifier
-                .size(48.dp)
-                .semantics {
-                    contentDescription = description
-                    role = Role.Button
-                },
+            Modifier.size(size).semantics {
+                contentDescription = description
+                role = Role.Button
+            },
     ) {
-        Box(modifier = Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) { icon() }
+        Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) { icon() }
     }
 }
 
 private fun mediaProgressFraction(info: NowPlayingInfo?): Float? {
     val duration = info?.durationMs ?: return null
-    if (duration <= 0L) return null
-    return (info.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+    return if (duration <= 0L) null else (info.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
 }
 
+private val COMPACT_MEDIA_CARD_HEIGHT = 240.dp
 private val SOURCE_BADGE_SIZE = 24.dp
 private val MEDIA_PROGRESS_HEIGHT = 4.dp
+private val MEDIA_CARD_IDLE_BG = Color(0xFF474948)
+private val MEDIA_CARD_IDLE_TOP = Color(0xFF4C4E4D)
+private val MEDIA_CARD_IDLE_BOTTOM = Color(0xFF424443)

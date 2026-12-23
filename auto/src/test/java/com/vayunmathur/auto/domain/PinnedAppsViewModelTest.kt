@@ -55,12 +55,15 @@ class PinnedAppsViewModelTest {
         )[PinnedAppsViewModel::class.java]
     }
 
-    @Test fun `defaults are empty with no discovered apps`() =
+    @Test fun `defaults include built-in phone when no third-party apps are installed`() =
         runBlocking {
             PinnedAppsPrefs.setPinned(ctx, emptyList())
             val vm = vm()
             assertTrue(vm.hasLoaded.first { it })
-            assertEquals(emptyList(), vm.allApps.value)
+            assertEquals(
+                listOf(com.vayunmathur.auto.platform.CarAppDiscovery.BUILT_IN_PHONE_ID),
+                vm.allApps.value.map { it.id },
+            )
             assertNull(vm.rejected.value)
         }
 

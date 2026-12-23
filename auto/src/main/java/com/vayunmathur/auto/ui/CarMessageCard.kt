@@ -25,14 +25,15 @@ import com.vayunmathur.auto.R
 import com.vayunmathur.auto.platform.CarMirroredMessage
 import com.vayunmathur.library.ui.IconChat
 import com.vayunmathur.library.ui.IconClear
+import com.vayunmathur.library.ui.IconSpeak
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 
 /**
  * Coolwalk dashboard secondary message card: surfaces the newest mirrored phone
- * message when no call is active, with quick dismiss and tap-to-open
- * Notification Center.
+ * message when no call is active, with quick Read Aloud (TTS), dismiss, and
+ * tap-to-open Notification Center.
  */
 @Composable
 fun CarMessageCard(
@@ -41,9 +42,11 @@ fun CarMessageCard(
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onReadAloud: (() -> Unit)? = null,
 ) {
     val palette = LocalCarPalette.current
     val dismissLabel = stringResource(R.string.car_notifications_dismiss)
+    val readAloudLabel = stringResource(R.string.car_notifications_read_aloud)
     Surface(
         onClick = onOpen,
         modifier = modifier.fillMaxWidth(),
@@ -56,7 +59,7 @@ fun CarMessageCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
@@ -71,15 +74,25 @@ fun CarMessageCard(
                         )
                     }
                 }
-                Text(
-                    text = message.sender.ifBlank { message.conversationTitle },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.primaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = message.sender.ifBlank { message.conversationTitle },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.primaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (message.appLabel.isNotBlank()) {
+                        Text(
+                            text = message.appLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.accent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 if (unreadCount > 1) {
                     Surface(
                         shape = CircleShape,
@@ -92,6 +105,27 @@ fun CarMessageCard(
                             color = palette.onBadge,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                         )
+                    }
+                }
+                if (onReadAloud != null) {
+                    Surface(
+                        onClick = onReadAloud,
+                        shape = CircleShape,
+                        color = palette.cardSurfaceElevated,
+                        modifier =
+                            Modifier
+                                .size(34.dp)
+                                .semantics {
+                                    contentDescription = readAloudLabel
+                                    role = Role.Button
+                                },
+                    ) {
+                        Box(modifier = Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+                            IconSpeak(
+                                modifier = Modifier.size(18.dp),
+                                tint = palette.accent,
+                            )
+                        }
                     }
                 }
                 Surface(

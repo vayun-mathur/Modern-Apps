@@ -388,7 +388,7 @@ class CoolwalkLauncherCardsTest {
         )
         assertEquals(
             androidx.compose.ui.graphics
-                .Color(0xFF171717),
+                .Color(0xFF222222),
             CoolwalkLightPalette.launcherSurface,
         )
         assertEquals(
@@ -398,7 +398,7 @@ class CoolwalkLauncherCardsTest {
         )
         assertEquals(
             androidx.compose.ui.graphics
-                .Color(0xFF1E1F20),
+                .Color(0xFF242627),
             CoolwalkDarkPalette.cardSurface,
         )
     }

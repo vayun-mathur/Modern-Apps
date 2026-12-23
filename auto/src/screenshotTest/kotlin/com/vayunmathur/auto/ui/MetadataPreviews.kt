@@ -21,9 +21,17 @@ import com.vayunmathur.auto.domain.PinnedAppRow
 import com.vayunmathur.auto.platform.AudioSinkState
 import com.vayunmathur.auto.platform.AudioSinkStatus
 import com.vayunmathur.auto.platform.AutoConnectionState
+import com.vayunmathur.auto.platform.CallDirection
+import com.vayunmathur.auto.platform.CarAppDiscovery
+import com.vayunmathur.auto.platform.CarAppKind
+import com.vayunmathur.auto.platform.CarMediaBrowserState
+import com.vayunmathur.auto.platform.CarMediaItem
 import com.vayunmathur.auto.platform.CarMirroredMessage
 import com.vayunmathur.auto.platform.DiscoveredApp
 import com.vayunmathur.auto.platform.NowPlayingInfo
+import com.vayunmathur.auto.platform.PhoneContactItem
+import com.vayunmathur.auto.platform.PhoneDirectorySnapshot
+import com.vayunmathur.auto.platform.RecentCallItem
 import com.vayunmathur.auto.platform.VideoInfo
 import com.vayunmathur.auto.protocol.AudioGain
 import com.vayunmathur.auto.protocol.AudioSinkRole
@@ -178,6 +186,9 @@ class MetadataPreviews {
                 body = "See you at the coffee shop in 10 minutes!",
                 timestampMs = FIXED_MESSAGE_TIME_MS,
                 canReply = true,
+                canMarkRead = true,
+                packageName = "com.whatsapp",
+                appLabel = "WhatsApp",
             ),
             CarMirroredMessage(
                 id = "m-2",
@@ -186,7 +197,28 @@ class MetadataPreviews {
                 body = "Grabbed a parking spot near the entrance.",
                 timestampMs = FIXED_MESSAGE_TIME_MS - 300_000L,
                 canReply = false,
+                canMarkRead = true,
+                packageName = "org.thoughtcrime.securesms",
+                appLabel = "Signal",
             ),
+        )
+
+    private val phoneApp =
+        DiscoveredApp(
+            component = ComponentName("com.vayunmathur.auto", "com.vayunmathur.auto.BuiltInPhone"),
+            label = "Phone",
+            icon = null,
+            categories = setOf(CarAppService.CATEGORY_CALLING_APP),
+            kind = CarAppKind.BUILT_IN_PHONE,
+        )
+
+    private val mediaBrowserApp =
+        DiscoveredApp(
+            component = ComponentName("com.spotify.music", "com.spotify.music.MediaBrowserService"),
+            label = "Spotify",
+            icon = null,
+            categories = setOf("androidx.car.app.category.MEDIA"),
+            kind = CarAppKind.MEDIA_BROWSER,
         )
 
     @PreviewTest
@@ -300,43 +332,68 @@ class MetadataPreviews {
         CarTheme(darkTheme = true) {
             val palette = LocalCarPalette.current
             Column(Modifier.fillMaxSize().background(palette.backdrop)) {
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(start = CarGutterPadding, top = CarGutterPadding, end = CarGutterPadding),
-                ) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = CarCardShape,
-                        color = palette.cardSurface,
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        LocalCarCardShape provides androidx.compose.ui.graphics.RectangleShape,
                     ) {
-                        CarTemplateView(
-                            HostTemplate.TemplateList(
-                                title = "Maps",
-                                sections =
-                                    listOf(
-                                        HostUiSection(
-                                            rows =
-                                                listOf(
-                                                    HostUiRow("Home", listOf("123 Demo Street")),
-                                                    HostUiRow("Work", listOf("456 Demo Avenue")),
-                                                    HostUiRow("Recent places", listOf("Ferry Building")),
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            shape = LocalCarCardShape.current,
+                            color = palette.cardSurface,
+                        ) {
+                            CarTemplateView(
+                                HostTemplate.TemplateList(
+                                    title = "Music",
+                                    header =
+                                        com.vayunmathur.library.carhost.HostUiHeader(
+                                            title = "Music",
+                                            startAction =
+                                                com.vayunmathur.library.carhost.HostUiAction(
+                                                    title = "Back",
+                                                    isBack = true,
+                                                    onClick = {},
                                                 ),
                                         ),
-                                    ),
-                            ),
-                        )
+                                    sections =
+                                        listOf(
+                                            HostUiSection(
+                                                rows = listOf(HostUiRow("Shuffle all", onClick = {})),
+                                                chips = true,
+                                            ),
+                                            HostUiSection(
+                                                header = "Music",
+                                                rows =
+                                                    listOf(
+                                                        HostUiRow("Playlists", browse = true, onClick = {}),
+                                                        HostUiRow(
+                                                            "Albums",
+                                                            listOf("20 items"),
+                                                            browse = true,
+                                                            onClick = {},
+                                                        ),
+                                                        HostUiRow(
+                                                            "Artists",
+                                                            listOf("30 items"),
+                                                            browse = true,
+                                                            onClick = {},
+                                                        ),
+                                                    ),
+                                            ),
+                                        ),
+                                ),
+                            )
+                        }
                     }
                 }
                 LauncherBottomBar(
                     state =
                         CarRailState(
-                            pinned = listOf(mapsApp, musicApp, communicateApp),
-                            selectedId = mapsApp.id,
+                            pinned = listOf(mapsApp, musicApp, phoneApp, weatherApp),
+                            selectedId = musicApp.id,
                             inAppLauncher = false,
+                            showDashboardToggle = true,
+                            hasAssistant = true,
                             vertical = false,
-                            ongoingWidget = session.nowPlaying?.let { CarRailWidgetModel.Media(it) },
                         ),
                     callbacks = CarRailCallbacks(),
                     modifier = Modifier.fillMaxWidth().height(CarHorizontalRailHeight),
@@ -361,23 +418,24 @@ class MetadataPreviews {
         CarTheme(darkTheme = true) {
             val palette = LocalCarPalette.current
             Column(Modifier.fillMaxSize().background(palette.backdrop)) {
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(start = CarGutterPadding, top = CarGutterPadding, end = CarGutterPadding),
-                ) {
-                    LauncherHomeGrid(
-                        apps = listOf(mapsApp, musicApp, communicateApp, weatherApp),
-                        onOpen = {},
-                    )
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        LocalCarCardShape provides androidx.compose.ui.graphics.RectangleShape,
+                    ) {
+                        LauncherHomeGrid(
+                            apps = listOf(mapsApp, musicApp, communicateApp, weatherApp, phoneApp, mediaBrowserApp),
+                            onOpen = {},
+                        )
+                    }
                 }
                 LauncherBottomBar(
                     state =
                         CarRailState(
-                            pinned = listOf(mapsApp, musicApp, communicateApp, weatherApp),
+                            pinned = listOf(mapsApp, musicApp, phoneApp, weatherApp),
                             selectedId = null,
                             inAppLauncher = true,
+                            showDashboardToggle = true,
+                            hasAssistant = true,
                             vertical = false,
                         ),
                     callbacks = CarRailCallbacks(),
@@ -422,6 +480,129 @@ class MetadataPreviews {
                                 onReply = {},
                                 onDismiss = {},
                             ),
+                    )
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-phone", device = CAR_WIDE, group = "phone", showSystemUi = false)
+    @Composable
+    fun Preview9Phone() {
+        CarTheme(darkTheme = true) {
+            val palette = LocalCarPalette.current
+            Row(Modifier.fillMaxSize().background(palette.backdrop)) {
+                LauncherBottomBar(
+                    state =
+                        CarRailState(
+                            pinned = listOf(mapsApp, mediaBrowserApp, phoneApp, communicateApp),
+                            selectedId = CarAppDiscovery.BUILT_IN_PHONE_ID,
+                            inAppLauncher = false,
+                            vertical = true,
+                        ),
+                    callbacks = CarRailCallbacks(),
+                    modifier = Modifier.width(CarVerticalRailWidth).fillMaxHeight(),
+                )
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(top = CarGutterPadding, end = CarGutterPadding, bottom = CarGutterPadding),
+                ) {
+                    CarPhoneScreen(
+                        directory =
+                            PhoneDirectorySnapshot(
+                                recents =
+                                    listOf(
+                                        RecentCallItem(
+                                            id = "r1",
+                                            name = "Alex Morgan",
+                                            number = "+1 555-0101",
+                                            timestampMs = FIXED_MESSAGE_TIME_MS,
+                                            direction = CallDirection.INCOMING,
+                                        ),
+                                        RecentCallItem(
+                                            id = "r2",
+                                            name = "Sam Rivera",
+                                            number = "+1 555-0102",
+                                            timestampMs = FIXED_MESSAGE_TIME_MS - 900_000L,
+                                            direction = CallDirection.OUTGOING,
+                                        ),
+                                        RecentCallItem(
+                                            id = "r3",
+                                            name = null,
+                                            number = "+1 555-0199",
+                                            timestampMs = FIXED_MESSAGE_TIME_MS - 3_600_000L,
+                                            direction = CallDirection.MISSED,
+                                        ),
+                                    ),
+                                contacts =
+                                    listOf(
+                                        PhoneContactItem("c1", "Alex Morgan", "+1 555-0101", starred = true),
+                                        PhoneContactItem("c2", "Sam Rivera", "+1 555-0102", starred = true),
+                                        PhoneContactItem("c3", "Jordan Lee", "+1 555-0104", starred = true),
+                                        PhoneContactItem("c4", "Taylor Chen", "+1 555-0108", starred = true),
+                                    ),
+                                hasCallLogPermission = true,
+                                hasContactsPermission = true,
+                                hasCallPermission = true,
+                            ),
+                        onPlaceCall = {},
+                        initialTab = CarPhoneTab.FAVORITES,
+                    )
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-media-app", device = CAR_WIDE, group = "phone", showSystemUi = false)
+    @Composable
+    fun Preview10MediaApp() {
+        CarTheme(darkTheme = true) {
+            val palette = LocalCarPalette.current
+            Row(Modifier.fillMaxSize().background(palette.backdrop)) {
+                LauncherBottomBar(
+                    state =
+                        CarRailState(
+                            pinned = listOf(mapsApp, mediaBrowserApp, phoneApp, communicateApp),
+                            selectedId = mediaBrowserApp.id,
+                            inAppLauncher = false,
+                            vertical = true,
+                        ),
+                    callbacks = CarRailCallbacks(),
+                    modifier = Modifier.width(CarVerticalRailWidth).fillMaxHeight(),
+                )
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(top = CarGutterPadding, end = CarGutterPadding, bottom = CarGutterPadding),
+                ) {
+                    CarMediaAppScreen(
+                        browserState =
+                            CarMediaBrowserState(
+                                appId = mediaBrowserApp.id,
+                                packageName = mediaBrowserApp.component.packageName,
+                                appLabel = "Spotify",
+                                connected = true,
+                                tabs =
+                                    listOf(
+                                        CarMediaItem("tab-home", "Home", browsable = true),
+                                        CarMediaItem("tab-library", "Your Library", browsable = true),
+                                        CarMediaItem("tab-playlists", "Playlists", browsable = true),
+                                    ),
+                                activeTabId = "tab-home",
+                                items =
+                                    listOf(
+                                        CarMediaItem("f1", "Road Trip Mix", "Playlist", browsable = true),
+                                        CarMediaItem("t1", "Midnight Drive", "Night Signals", playable = true),
+                                        CarMediaItem("t2", "Coastal Highway", "Sunset Echo", playable = true),
+                                    ),
+                            ),
+                        nowPlaying = session.nowPlaying,
+                        callbacks = CarMediaAppCallbacks(),
                     )
                 }
             }

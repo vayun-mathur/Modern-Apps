@@ -58,9 +58,11 @@ class Y3AutoBitsTest {
             val scope = CoroutineScope(Dispatchers.Unconfined)
             val job = scope.launch { vm.rows.collect() }
             Thread.sleep(500)
-            // Discovery is empty in this sandbox: rows is the pinned-first
-            // combination of an empty discovered set, computed by the combine.
-            assertEquals(emptyList(), vm.rows.value)
+            // Discovery includes the built-in Phone entry; stale pins are filtered out.
+            assertEquals(
+                listOf(com.vayunmathur.auto.platform.CarAppDiscovery.BUILT_IN_PHONE_ID),
+                vm.rows.value.map { it.app.id },
+            )
             job.cancel()
             Unit
         }

@@ -6,13 +6,12 @@ import kotlinx.serialization.Serializable
 /**
  * Auto's destinations, phone-side and car-side.
  *
- * The phone side ([Home]/[Pairing]/[PinnedApps]) is only somewhere to see
- * whether a car is attached and how it is attached. The car display runs a
- * Coolwalk launcher stack rooted at [LauncherHome] (the split-screen
- * dashboard) with sibling car destinations [AppLauncher], [Notifications],
- * [InCall], and hosted [App]. Hosted apps keep their own template stacks
- * inside [App]; `CarLauncherState.selectedApp` stays the hosted-app selection
- * engine synced onto the stack by `syncCarRoute`.
+ * The phone side ([Home]/[Pairing]/[PinnedApps]) shows whether a car is attached
+ * and lets the user pin dock apps. The car display runs a Coolwalk launcher stack
+ * rooted at [LauncherHome] (the split-screen dashboard) with sibling car
+ * destinations [AppLauncher], [Notifications], [Phone], [InCall], hosted
+ * [App] (`CarAppService`), and generic [MediaApp] (`MediaBrowserService` /
+ * `MediaLibraryService`).
  */
 @Serializable
 sealed interface Route : NavKey {
@@ -44,13 +43,23 @@ sealed interface Route : NavKey {
     @Serializable
     data object Notifications : Route
 
+    /** The car launcher's built-in Coolwalk Phone / Dialer (Recents, Contacts, Dialpad). */
+    @Serializable
+    data object Phone : Route
+
     /** The car launcher's full-screen in-call view for an active or incoming call. */
     @Serializable
     data object InCall : Route
 
-    /** One hosted car app, by `DiscoveredApp.id`. */
+    /** One hosted `CarAppService` app, by `DiscoveredApp.id`. */
     @Serializable
     data class App(
+        val appId: String,
+    ) : Route
+
+    /** One generic media-browser app (`MediaBrowserService` / `MediaLibraryService`), by `DiscoveredApp.id`. */
+    @Serializable
+    data class MediaApp(
         val appId: String,
     ) : Route
 }

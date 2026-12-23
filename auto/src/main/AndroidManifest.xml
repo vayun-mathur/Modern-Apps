@@ -152,43 +152,26 @@
          GEARHEAD_SERVICE, START_PROJECTED_ACTIVITY) are not declarable by
          third parties and stay absent on purpose. -->
 
-    <!-- The car launcher resolves Maps / Music / dialer through PackageManager. Android 11+
-         hides other apps by default, so these queries keep those lookups visible. The media
-         monitor also resolves the music browser service through getServiceInfo, which needs
-         no query entry, but the explicit package row keeps the intent clear. -->
+    <!-- The car launcher discovers every Android Auto CarAppService (any category),
+         every MediaBrowserService / Media3 MediaLibraryService media app, and the
+         dialer through PackageManager. Android 11+ hides other apps by default, so
+         these queries keep universal third-party discovery visible. -->
     <queries>
         <package android:name="com.vayunmathur.maps" />
         <package android:name="com.vayunmathur.music" />
         <package android:name="com.vayunmathur.communicate" />
         <intent>
+            <action android:name="androidx.car.app.CarAppService" />
+        </intent>
+        <intent>
             <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
+        <intent>
+            <action android:name="androidx.media3.session.MediaLibraryService" />
         </intent>
         <intent>
             <action android:name="android.intent.action.DIAL" />
             <data android:scheme="tel" />
-        </intent>
-        <!-- Third-party car apps: the launcher discovers CarAppService
-             implementations per category (navigation, POI, IoT, weather) and
-             hosts their templates generically. -->
-        <intent>
-            <action android:name="androidx.car.app.CarAppService" />
-            <category android:name="androidx.car.app.category.NAVIGATION" />
-        </intent>
-        <intent>
-            <action android:name="androidx.car.app.CarAppService" />
-            <category android:name="androidx.car.app.category.POI" />
-        </intent>
-        <intent>
-            <action android:name="androidx.car.app.CarAppService" />
-            <category android:name="androidx.car.app.category.IOT" />
-        </intent>
-        <intent>
-            <action android:name="androidx.car.app.CarAppService" />
-            <category android:name="androidx.car.app.category.WEATHER" />
-        </intent>
-        <intent>
-            <action android:name="androidx.car.app.CarAppService" />
-            <category android:name="androidx.car.app.category.MESSAGING" />
         </intent>
     </queries>
 

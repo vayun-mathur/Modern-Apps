@@ -78,7 +78,7 @@ fun CarInCallScreen(
 
     Surface(
         modifier = modifier.fillMaxSize(),
-        shape = CarCardShape,
+        shape = LocalCarCardShape.current,
         color = palette.cardSurface,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {

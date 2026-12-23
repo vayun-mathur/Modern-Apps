@@ -11,8 +11,10 @@ import android.os.Looper
 import android.os.RemoteException
 import android.view.MotionEvent
 import android.view.Surface
+import androidx.car.app.AppInfo
 import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
+import androidx.car.app.FailureResponse
 import androidx.car.app.HandshakeInfo
 import androidx.car.app.IAppHost
 import androidx.car.app.ICarApp
@@ -25,6 +27,7 @@ import androidx.car.app.SurfaceContainer
 import androidx.car.app.constraints.IConstraintHost
 import androidx.car.app.navigation.INavigationHost
 import androidx.car.app.serialization.Bundleable
+import androidx.car.app.versioning.CarAppApiLevels
 import com.vayunmathur.library.carhost.HostTemplate
 import com.vayunmathur.library.carhost.HostTemplateParsers
 import com.vayunmathur.library.log.Log
@@ -318,44 +321,112 @@ class HostSession(
     private fun runHandshake(app: ICarApp) {
         carApp = app
         Log.status(TAG, "starting car-app handshake for $component")
-        val handshake =
-            bundleOf(HandshakeInfo(appContext.packageName, HOST_API_LEVEL)) ?: run {
-                postError("$label couldn't start.")
-                return
-            }
-        when (roundTrip("onHandshakeCompleted") { cb -> app.onHandshakeCompleted(handshake, cb) }) {
-            CallResult.OK -> Unit
-            // An explicit handshake rejection is the app's HostValidator: it only
-            // accepts allowlisted hosts (Google Messages: Google's Android Auto).
-            CallResult.REJECTED -> {
+        val apiLevel = resolveNegotiatedApiLevel(app) ?: return
+        if (!completeHandshake(app, apiLevel)) return
+        if (!startCarAppLifecycle(app)) return
+        handshakeDone = true
+        mainHandler.post { onTemplate(HostTemplate.Pane(loading = true)) }
+        fetchTemplate()
+        pushSurface()
+    }
+
+    private fun completeHandshake(
+        app: ICarApp,
+        apiLevel: Int,
+    ): Boolean {
+        val handshake = bundleOf(HandshakeInfo(appContext.packageName, apiLevel))
+        if (handshake == null) {
+            postError("$label couldn't start.")
+            return false
+        }
+        val result = roundTrip("onHandshakeCompleted") { cb -> app.onHandshakeCompleted(handshake, cb) }
+        return when (result) {
+            CallResult.OK -> true
+            CallResult.REFUSED -> {
                 Log.status(TAG, "$component refused this host")
                 onRefused()
                 postError("$label only works with car systems its developer has approved, like Android Auto.")
-                return
+                false
+            }
+            CallResult.REJECTED -> {
+                Log.status(TAG, "$component handshake rejected without host refusal (api=$apiLevel)")
+                postError("$label couldn't start.")
+                false
             }
             CallResult.FAILED -> {
                 postError("$label didn't respond.")
-                return
+                false
             }
         }
+    }
+
+    private fun startCarAppLifecycle(app: ICarApp): Boolean {
         val config = Configuration(appContext.resources.configuration)
         val intent = Intent(Intent.ACTION_MAIN)
-        if (carApp !== app) return
+        if (carApp !== app) return false
         val started =
             roundTrip("onAppCreate") { cb -> app.onAppCreate(carHostBinder, intent, config, cb) } == CallResult.OK &&
                 carApp === app &&
                 roundTrip("onAppStart") { cb -> app.onAppStart(cb) } == CallResult.OK &&
                 carApp === app &&
                 roundTrip("onAppResume") { cb -> app.onAppResume(cb) } == CallResult.OK
-        if (carApp !== app) return
+        if (carApp !== app) return false
         if (!started) {
             postError("$label couldn't start.")
-            return
+            return false
         }
-        handshakeDone = true
-        mainHandler.post { onTemplate(HostTemplate.Pane(loading = true)) }
-        fetchTemplate()
-        pushSurface()
+        return true
+    }
+
+    /**
+     * Queries the app's [AppInfo] and negotiates the highest mutually supported
+     * Car App API level. Returns null (after posting a clear error) only when
+     * the app's `minCarAppApiLevel` exceeds our host maximum.
+     */
+    private fun resolveNegotiatedApiLevel(app: ICarApp): Int? {
+        val hostMax = CarAppApiLevels.getLatest()
+        val infoRef = AtomicReference<AppInfo?>(null)
+        val latch = CountDownLatch(1)
+        val cb =
+            object : IOnDoneCallback.Stub() {
+                override fun onSuccess(response: Bundleable?) {
+                    infoRef.set(runCatching { response?.get() as? AppInfo }.getOrNull())
+                    latch.countDown()
+                }
+
+                override fun onFailure(response: Bundleable?) {
+                    Log.status(TAG, "getAppInfo failed for $component: $response")
+                    latch.countDown()
+                }
+
+                override fun getInterfaceVersion(): Int = IOnDoneCallback.VERSION
+            }
+        runCatching { app.getAppInfo(cb) }.onFailure {
+            Log.status(TAG, "getAppInfo threw for $component; falling back to API $hostMax", it)
+            return hostMax
+        }
+        runCatching { latch.await(APP_INFO_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
+        val appInfo = infoRef.get() ?: return hostMax
+        val negotiated =
+            negotiateApiLevel(
+                appMinApiLevel = appInfo.minCarAppApiLevel,
+                appMaxApiLevel = appInfo.latestCarAppApiLevel,
+                hostMaxApiLevel = hostMax,
+            )
+        if (negotiated == null) {
+            Log.status(
+                TAG,
+                "$component requires minCarApiLevel=${appInfo.minCarAppApiLevel} > hostMax=$hostMax",
+            )
+            postError("$label requires a newer car host version.")
+            return null
+        }
+        Log.status(
+            TAG,
+            "negotiated API level $negotiated for $component " +
+                "(app=[${appInfo.minCarAppApiLevel}..${appInfo.latestCarAppApiLevel}], hostMax=$hostMax)",
+        )
+        return negotiated
     }
 
     /** Serializes one host object; null when the Bundler refuses it. */
@@ -364,9 +435,12 @@ class HostSession(
             Bundleable.create(value)
         }.getOrNull()
 
-    private enum class CallResult { OK, REJECTED, FAILED }
+    private enum class CallResult { OK, REFUSED, REJECTED, FAILED }
 
-    /** One blocking binder call with a 5s cap: REJECTED is the app saying no, FAILED is no answer. */
+    /**
+     * One blocking binder call with a 5s cap: REFUSED is an explicit host-validator
+     * SecurityException, REJECTED is another app-reported failure, FAILED is timeout/binder throw.
+     */
     private fun roundTrip(
         name: String,
         call: (IOnDoneCallback) -> Unit,
@@ -374,6 +448,7 @@ class HostSession(
         Log.status(TAG, "$name: calling for $component")
         val latch = CountDownLatch(1)
         val failure = AtomicReference<Throwable?>(null)
+        val refused = AtomicReference(false)
         val cb =
             object : IOnDoneCallback.Stub() {
                 override fun onSuccess(response: Bundleable?) {
@@ -383,6 +458,7 @@ class HostSession(
 
                 override fun onFailure(response: Bundleable?) {
                     Log.status(TAG, "$name: failure $response")
+                    refused.set(isHostValidatorRefusal(response))
                     failure.set(RuntimeException("$name failed: $response"))
                     latch.countDown()
                 }
@@ -397,6 +473,7 @@ class HostSession(
         if (!done) Log.status(TAG, "$name timed out")
         failure.get()?.let { Log.status(TAG, "$name rejected", it) }
         return when {
+            refused.get() -> CallResult.REFUSED
             failure.get() != null -> CallResult.REJECTED
             done -> CallResult.OK
             else -> CallResult.FAILED
@@ -464,7 +541,16 @@ class HostSession(
                 postError("$label didn't respond.")
                 return
             }
-        val parsed = HostTemplateParsers.parse(wrapper)
+        val parsed =
+            HostTemplateParsers.parse(
+                wrapper = wrapper,
+                onBackPressed = {
+                    thread(name = "ma-auto-carhost-back", isDaemon = true) {
+                        runCatching { manager.onBackPressed(doneCallback()) }
+                            .onFailure { Log.status(TAG, "onBackPressed failed for $component", it) }
+                    }
+                },
+            )
         taskStack.record(parsed)
         if (!taskStack.isAllowed(parsed)) {
             Log.status(TAG, "task quota exceeded for $component; showing error pane")
@@ -655,68 +741,42 @@ class HostSession(
             override fun getInterfaceVersion(): Int = androidx.car.app.suggestion.ISuggestionHost.VERSION
         }
 
-    private companion object {
-        const val TAG = "MaAuto.HostSession"
-        const val SESSION_ID = "main"
-        const val DEFAULT_DPI = 160
+    internal companion object {
+        private const val TAG = "MaAuto.HostSession"
+        private const val SESSION_ID = "main"
+        private const val DEFAULT_DPI = 160
+        private const val APP_INFO_TIMEOUT_MS = 2_000L
+        private const val CALL_TIMEOUT_MS = 5_000L
+        private const val CONTENT_LIMIT_DEFAULT = 6
+        private const val TOUCH_SLOP_PX_SQ = 64f
 
         /**
-         * Host API level 9 (car-app 1.9.0-alpha02): negotiate full surface.
-         * Apps declaring an older `minCarApiLevel` still bind — the range gate
-         * in `CarAppBinder` passes when our level is within the app's
-         * [min, max] — and gate their own API 6/7/8/9 calls on the negotiated
-         * level, so old apps keep working unchanged.
+         * Negotiates the Car App API level for one app: returns
+         * `min(hostMaxApiLevel, appMaxApiLevel)` clamped to `[appMinApiLevel, hostMaxApiLevel]`,
+         * or null when the app requires a higher API level than our host supports.
          */
-        const val HOST_API_LEVEL = 9
-
-        const val CALL_TIMEOUT_MS = 5_000L
-        const val CONTENT_LIMIT_DEFAULT = 6
-        const val TOUCH_SLOP_PX_SQ = 64f
-    }
-}
-
-/**
- * Host-side mirror of the car-app 5-template task quota (SPEC §2.2).
- *
- * The host cannot see pushes/pops directly — only successive `getTemplate`
- * results. Heuristic: a Navigation template resets the count (quota-reset
- * view); an identical-kind repeat is a refresh (not counted); anything else
- * pushes. Over-counting only risks a false error pane, never a crash — the
- * app's own stack stays authoritative. `resetApp` (rebind) clears the mirror.
- */
-internal class HostTaskStack {
-    private var depth = 0
-    private var lastKind: String? = null
-
-    @Synchronized
-    fun record(template: HostTemplate) {
-        val kind = template.javaClass.simpleName
-        if (template is HostTemplate.Navigation) {
-            depth = 1
-            lastKind = kind
-            return
+        internal fun negotiateApiLevel(
+            appMinApiLevel: Int,
+            appMaxApiLevel: Int,
+            hostMaxApiLevel: Int = CarAppApiLevels.getLatest(),
+        ): Int? {
+            val effectiveHostMax = hostMaxApiLevel.coerceAtLeast(CarAppApiLevels.LEVEL_1)
+            val safeMin = appMinApiLevel.coerceAtLeast(CarAppApiLevels.LEVEL_1)
+            if (safeMin > effectiveHostMax) return null
+            val safeMax = maxOf(safeMin, appMaxApiLevel)
+            return minOf(effectiveHostMax, safeMax).coerceIn(safeMin, effectiveHostMax)
         }
-        if (kind == lastKind) return // refresh: same type + same content shape
-        lastKind = kind
-        depth += 1
-    }
 
-    @Synchronized
-    fun isAllowed(template: HostTemplate): Boolean {
-        if (depth <= MAX_TASK_TEMPLATES) return true
-        // Task enders are always allowed — the stack unwinds from here.
-        return template is HostTemplate.Navigation ||
-            template is HostTemplate.Pane ||
-            template is HostTemplate.Message
-    }
-
-    @Synchronized
-    fun reset() {
-        depth = 0
-        lastKind = null
-    }
-
-    private companion object {
-        const val MAX_TASK_TEMPLATES = 5
+        /**
+         * Returns true only when [response] carries an explicit `SecurityException` /
+         * `HostValidator` rejection from the app (never on timeouts, null bundles, or
+         * transient binder/state failures).
+         */
+        internal fun isHostValidatorRefusal(response: Bundleable?): Boolean {
+            val failure = runCatching { response?.get() as? FailureResponse }.getOrNull() ?: return false
+            if (failure.errorType == FailureResponse.SECURITY_EXCEPTION) return true
+            val trace = runCatching { failure.stackTrace }.getOrNull().orEmpty()
+            return trace.contains("SecurityException") || trace.contains("HostValidator")
+        }
     }
 }

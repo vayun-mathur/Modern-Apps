@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vayunmathur.auto.R
 import com.vayunmathur.auto.platform.PhoneStatus
 import com.vayunmathur.library.ui.IconBatteryCharging
@@ -42,12 +43,9 @@ import android.text.format.DateFormat as AndroidDateFormat
 
 /**
  * Clickable Coolwalk rail status bar pill (`rail_statusbar.xml` /
- * `hero_vertical_rail_statusbar.xml`): compact dark pill (`#000000` resting on
- * the always-dark rail) showing signal and battery icons, DND or unread
- * notification badge/bell, and bold clock.
- *
- * Absent phone-status sources stay hidden — nothing is faked. Tapping opens
- * or closes the Notification Center.
+ * `hero_vertical_rail_statusbar.xml`): compact pill on the `#000000` rail
+ * (highlighted `#282A2C` when Notification Center is open, matching `10_notifications.png`)
+ * showing notification bell/DND/unread badge, signal & battery icons, and crisp clock.
  */
 @Composable
 fun CarRailStatusCluster(
@@ -56,6 +54,7 @@ fun CarRailStatusCluster(
     vertical: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
 ) {
     val palette = CoolwalkDarkPalette
     val statusDescription = stringResource(R.string.car_dock_status)
@@ -64,14 +63,14 @@ fun CarRailStatusCluster(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(CarStatusBarCornerRadius),
-        color = palette.backdrop,
+        color = if (selected) palette.dockHighlight else palette.backdrop,
         modifier =
             modifier
-                .defaultMinSize(minWidth = 56.dp, minHeight = 52.dp)
+                .defaultMinSize(minWidth = 56.dp, minHeight = 56.dp)
                 .semantics(mergeDescendants = true) {
                     contentDescription = statusDescription
                     role = Role.Button
-                    selected = false
+                    this.selected = selected
                 },
     ) {
         if (vertical) {
@@ -98,8 +97,8 @@ private fun HorizontalStatusBody(
 ) {
     val palette = CoolwalkDarkPalette
     Row(
-        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NotificationOrDndIndicator(
@@ -108,7 +107,7 @@ private fun HorizontalStatusBody(
         )
         Column(
             horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
             val hasTopIcons = status?.signalBars != null || status?.batteryPercent != null
             if (hasTopIcons) {
@@ -116,8 +115,9 @@ private fun HorizontalStatusBody(
             }
             Text(
                 text = clockText,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.Medium,
                 color = palette.primaryText,
                 maxLines = 1,
                 softWrap = false,
@@ -149,7 +149,7 @@ private fun VerticalStatusBody(
         Text(
             text = clockText,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = palette.primaryText,
             maxLines = 1,
             softWrap = false,
@@ -168,7 +168,7 @@ private fun NotificationOrDndIndicator(
             Surface(
                 shape = CircleShape,
                 color = palette.badgeBackground,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(24.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
@@ -183,14 +183,14 @@ private fun NotificationOrDndIndicator(
         }
         doNotDisturb -> {
             IconDoNotDisturb(
-                modifier = Modifier.size(STATUS_ICON_SIZE),
+                modifier = Modifier.size(20.dp),
                 tint = palette.primaryText,
             )
         }
         else -> {
             IconNotifications(
-                modifier = Modifier.size(STATUS_ICON_SIZE),
-                tint = palette.secondaryText,
+                modifier = Modifier.size(20.dp),
+                tint = palette.primaryText,
                 contentDescription = null,
             )
         }

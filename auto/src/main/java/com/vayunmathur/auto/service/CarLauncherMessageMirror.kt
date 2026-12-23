@@ -5,9 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import com.vayunmathur.auto.notifications.MessageMirrorBus
+import com.vayunmathur.auto.notifications.MessageMirrorService
 import com.vayunmathur.auto.notifications.MessageReplyRoute
 import com.vayunmathur.auto.platform.CarLauncherState
 import com.vayunmathur.auto.platform.CarMirroredMessage
+import com.vayunmathur.auto.platform.CarTts
 import com.vayunmathur.library.log.Log
 
 /**
@@ -15,17 +17,19 @@ import com.vayunmathur.library.log.Log
  *
  * Keeps a bounded newest-first list of mirrored phone messages in
  * [CarLauncherState] for the Coolwalk dashboard card and Notification Center,
- * and caches per-thread [MessageReplyRoute]s so quick replies from the car
- * launcher fire the messaging app's own `RemoteInput` `PendingIntent`.
+ * resolves the posting app's label, seeds existing unread notifications on
+ * session bring-up, and wires **Read Aloud** ([CarTts]), **Mark as Read**
+ * (`readIntent`), and **Quick Reply** (`RemoteInput`) into `CarLauncherState.actions`.
  */
 internal class CarLauncherMessageMirror(
     private val context: Context,
+    private val tts: () -> CarTts? = { null },
 ) {
     private val lock = Any()
     private val routes = LinkedHashMap<String, MessageReplyRoute>()
     private var registration: AutoCloseable? = null
 
-    /** Registers on [MessageMirrorBus] and wires `CarLauncherActions.onQuickReply`. */
+    /** Registers on [MessageMirrorBus], wires message actions, and seeds active unread messages. */
     fun start() {
         val old =
             synchronized(lock) {
@@ -51,6 +55,13 @@ internal class CarLauncherMessageMirror(
                                     }
                                 }
                             }
+                            val pkg =
+                                route?.packageName?.takeIf(String::isNotBlank)
+                                    ?: thread.threadId
+                                        .substringBefore(':')
+                                        .takeIf { it.contains('.') }
+                                        .orEmpty()
+                            val appLabel = resolveAppLabel(pkg)
                             CarLauncherState.addMirroredMessage(
                                 CarMirroredMessage(
                                     id = id,
@@ -60,13 +71,48 @@ internal class CarLauncherMessageMirror(
                                     timestampMs = message.timestampMs,
                                     conversationTitle = title,
                                     canReply = route?.replyIntent != null && route.remoteInput != null,
+                                    canMarkRead = route?.readIntent != null,
+                                    packageName = pkg,
+                                    appLabel = appLabel,
                                 ),
                             )
                         }
                 }
             }
         runCatching { old?.close() }
-        CarLauncherState.updateActions { it.copy(onQuickReply = ::sendQuickReply) }
+        CarLauncherState.updateActions {
+            it.copy(
+                onQuickReply = ::sendQuickReply,
+                onReadAloud = ::readAloud,
+                onMarkRead = ::markAsRead,
+            )
+        }
+        MessageMirrorService.seedActive()
+    }
+
+    /** Speaks [message] aloud through the session's [CarTts], when active. */
+    fun readAloud(message: CarMirroredMessage) {
+        val sender = message.sender.ifBlank { message.conversationTitle }
+        val spoken =
+            if (sender.isNotBlank()) {
+                "$sender: ${message.body}"
+            } else {
+                message.body
+            }
+        tts()?.speak(spoken)
+    }
+
+    /** Fires the messaging app's mark-as-read `PendingIntent` (if any) and dismisses the message. */
+    fun markAsRead(
+        threadId: String,
+        messageId: String,
+    ) {
+        val readIntent = synchronized(lock) { routes[threadId]?.readIntent }
+        if (readIntent != null) {
+            runCatching { readIntent.send() }
+                .onFailure { err -> Log.status(TAG, "mark-as-read for $threadId failed", err) }
+        }
+        CarLauncherState.dismissMirroredMessage(messageId)
     }
 
     /** Sends [text] to [threadId] using the cached `RemoteInput` route, if present. */
@@ -101,8 +147,23 @@ internal class CarLauncherMessageMirror(
                 registration.also { registration = null }
             }
         runCatching { old?.close() }
-        CarLauncherState.updateActions { it.copy(onQuickReply = { _, _ -> }) }
+        CarLauncherState.updateActions {
+            it.copy(
+                onQuickReply = { _, _ -> },
+                onReadAloud = {},
+                onMarkRead = { _, _ -> },
+            )
+        }
         CarLauncherState.clearMirroredMessages()
+    }
+
+    private fun resolveAppLabel(packageName: String): String {
+        if (packageName.isBlank()) return ""
+        return runCatching {
+            val pm = context.packageManager
+            val info = pm.getApplicationInfo(packageName, 0)
+            pm.getApplicationLabel(info).toString()
+        }.getOrDefault("")
     }
 
     private companion object {

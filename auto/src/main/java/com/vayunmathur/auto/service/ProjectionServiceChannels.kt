@@ -71,13 +71,12 @@ private fun ProjectionService.maybeCreateVideoSink(
             .also { sink ->
                 sink.wiring.setNowPlayingSource(
                     get = { AutoSessionState.nowPlaying.value },
-                    onTap = { mediaMonitor?.toggle() },
+                    onTap = { dispatchMediaPlayPause() },
                 )
-                // Prev/next ride the same monitor as the card tap; unset
-                // (null monitor) means the buttons show but stay disabled.
+                // Prev/next ride the active media session (browser host or platform/Media3 monitor).
                 sink.wiring.setTransportCallbacks(
-                    onPrevious = { mediaMonitor?.seekToPrevious() },
-                    onNext = { mediaMonitor?.seekToNext() },
+                    onPrevious = { dispatchMediaPrevious() },
+                    onNext = { dispatchMediaNext() },
                 )
                 // Night, map surface and map touches ride the session's
                 // car-app host (owned by CarAppHostSession, split for
@@ -298,4 +297,94 @@ private fun ProjectionService.maybeCreateMic(
             onEvent = AutoSessionState::onAudioEvent,
             channelId = next.id,
         )
+}
+
+/** Starts session-scoped universal messaging, media browser, and phone dialer wiring. */
+internal fun ProjectionService.startLauncherUniversalHosts() {
+    launcherMessageMirror = CarLauncherMessageMirror(this, tts = { tts }).also { it.start() }
+    val browser =
+        com.vayunmathur.auto.platform
+            .CarMediaBrowserHost(
+                context = this,
+                onNowPlaying = { info ->
+                    AutoSessionState.onMediaEvent(
+                        com.vayunmathur.auto.platform.MediaEvent
+                            .NowPlayingChanged(info),
+                    )
+                    video?.wiring?.setNowPlaying(info)
+                },
+                onStateChanged = { state -> CarLauncherState.setMediaBrowserState(state) },
+            )
+    mediaBrowserHost = browser
+    CarLauncherState.updateActions {
+        it.copy(
+            onMediaAppOpen = { app ->
+                browser.open(app)
+                mediaMonitor?.bindToApp(app.component)
+            },
+            onMediaTabSelect = { mediaId -> browser.openTab(mediaId) },
+            onMediaBrowseInto = { item -> browser.browseInto(item) },
+            onMediaNavigateUp = { browser.navigateUp() },
+            onMediaPlayItem = { item -> browser.playItem(item) },
+            onMediaSeekTo = { pos -> dispatchMediaSeekTo(pos) },
+            onPlaceCall = { number ->
+                com.vayunmathur.auto.platform.CarPhoneDirectory
+                    .placeCall(this, number)
+            },
+        )
+    }
+}
+
+/** Stops session-scoped universal messaging, media browser, and phone dialer wiring. */
+internal fun ProjectionService.stopLauncherUniversalHosts() {
+    launcherMessageMirror?.stop()
+    launcherMessageMirror = null
+    mediaBrowserHost?.release()
+    mediaBrowserHost = null
+    CarLauncherState.setMediaBrowserState(
+        com.vayunmathur.auto.platform
+            .CarMediaBrowserState(),
+    )
+    CarLauncherState.updateActions {
+        it.copy(
+            onMediaAppOpen = {},
+            onMediaTabSelect = {},
+            onMediaBrowseInto = {},
+            onMediaNavigateUp = {},
+            onMediaPlayItem = {},
+            onMediaSeekTo = {},
+            onPlaceCall = {},
+        )
+    }
+}
+
+internal fun ProjectionService.dispatchMediaPlayPause() {
+    if (!useBrowserHostForTransport() || mediaBrowserHost?.playPause() != true) {
+        mediaMonitor?.toggle()
+    }
+}
+
+internal fun ProjectionService.dispatchMediaPrevious() {
+    if (!useBrowserHostForTransport() || mediaBrowserHost?.previous() != true) {
+        mediaMonitor?.seekToPrevious()
+    }
+}
+
+internal fun ProjectionService.dispatchMediaNext() {
+    if (!useBrowserHostForTransport() || mediaBrowserHost?.next() != true) {
+        mediaMonitor?.seekToNext()
+    }
+}
+
+internal fun ProjectionService.dispatchMediaSeekTo(positionMs: Long) {
+    if (!useBrowserHostForTransport() || mediaBrowserHost?.seekTo(positionMs) != true) {
+        mediaMonitor?.seekTo(positionMs)
+    }
+}
+
+private fun ProjectionService.useBrowserHostForTransport(): Boolean {
+    val browserState = mediaBrowserHost?.state?.value ?: return false
+    if (!browserState.connected) return false
+    val activePkg = CarLauncherState.nowPlaying.value?.packageName
+    return activePkg == null || activePkg == browserState.packageName
 }

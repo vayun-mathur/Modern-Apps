@@ -38,6 +38,8 @@ data class NowPlayingInfo(
     val hasPrevious: Boolean = false,
     /** True when the queue has a next item (next button enabled). */
     val hasNext: Boolean = false,
+    /** Package name of the media app producing this snapshot, or null when unknown. */
+    val packageName: String? = null,
 ) {
     /**
      * Whether the car card shows for this snapshot: playing always shows, and
@@ -59,7 +61,8 @@ data class NowPlayingInfo(
             positionMs == other.positionMs &&
             durationMs == other.durationMs &&
             hasPrevious == other.hasPrevious &&
-            hasNext == other.hasNext
+            hasNext == other.hasNext &&
+            packageName == other.packageName
 
     private fun matchesIcon(other: NowPlayingInfo): Boolean = displayIcon === other.displayIcon
 
@@ -79,6 +82,7 @@ data class NowPlayingInfo(
         result = 31 * result + System.identityHashCode(displayIcon)
         result = 31 * result + hasPrevious.hashCode()
         result = 31 * result + hasNext.hashCode()
+        result = 31 * result + (packageName?.hashCode() ?: 0)
         return result
     }
 }

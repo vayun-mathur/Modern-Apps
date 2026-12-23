@@ -54,9 +54,19 @@ class CarAppHostSession(
         // previous session; otherwise Maps when present, else the first
         // discovered app, so the map surface attaches without waiting for
         // a launcher tap.
-        val selected = apps.firstOrNull { it.id == CarLauncherState.selectedApp.value }
-        val maps = apps.firstOrNull { it.component.packageName == MAPS_PACKAGE }
-        host.setFocused(selected?.component ?: maps?.component ?: apps.firstOrNull()?.component)
+        val selected =
+            apps.firstOrNull {
+                it.id == CarLauncherState.selectedApp.value &&
+                    it.kind == com.vayunmathur.auto.platform.CarAppKind.CAR_APP_SERVICE
+            }
+        val maps =
+            apps.firstOrNull {
+                it.kind == com.vayunmathur.auto.platform.CarAppKind.CAR_APP_SERVICE &&
+                    it.component.packageName == MAPS_PACKAGE
+            }
+        val firstCarApp =
+            apps.firstOrNull { it.kind == com.vayunmathur.auto.platform.CarAppKind.CAR_APP_SERVICE }
+        host.setFocused(selected?.component ?: maps?.component ?: firstCarApp?.component)
     }
 
     /**
@@ -123,17 +133,17 @@ class CarAppHostSession(
     @androidx.car.app.annotations.ExperimentalCarApi
     private fun discover(): List<DiscoveredApp> {
         val merged = runCatching { CarAppDiscovery.queryAll(context) }.getOrDefault(emptyList())
-        if (merged.isNotEmpty()) return merged
+        if (merged.any { it.kind == com.vayunmathur.auto.platform.CarAppKind.CAR_APP_SERVICE }) return merged
         // Fallback: the bundled Maps service directly, so the loopback path
-        // hosts Maps even when discovery reports nothing.
-        return listOf(
+        // hosts Maps even when no CarAppService is installed in a test sandbox.
+        val mapsFallback =
             DiscoveredApp(
                 component = ComponentName(MAPS_PACKAGE, MAPS_CAR_SERVICE_CLASS),
                 label = MAPS_LABEL,
                 icon = null,
                 categories = setOf(CarAppService.CATEGORY_NAVIGATION_APP),
-            ),
-        )
+            )
+        return (listOf(mapsFallback) + merged).distinctBy { it.id }
     }
 
     private companion object {

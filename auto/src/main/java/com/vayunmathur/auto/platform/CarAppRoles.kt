@@ -5,7 +5,7 @@ import java.util.Locale
 
 /**
  * Pure car-app role resolution and formatting helpers shared across the
- * Coolwalk dashboard, rail widget, and in-call surfaces.
+ * Coolwalk dashboard, rail widget, media browser, and in-call surfaces.
  */
 object CarAppRoles {
     private const val CATEGORY_MEDIA = "androidx.car.app.category.MEDIA"
@@ -17,22 +17,41 @@ object CarAppRoles {
 
     /** Resolves the primary navigation car app, if one is installed. */
     fun findNavApp(discovered: List<DiscoveredApp>): DiscoveredApp? =
-        discovered.firstOrNull { CarAppService.CATEGORY_NAVIGATION_APP in it.categories }
-            ?: discovered.firstOrNull { it.component.packageName.contains("maps", ignoreCase = true) }
+        discovered.firstOrNull {
+            it.kind == CarAppKind.CAR_APP_SERVICE && CarAppService.CATEGORY_NAVIGATION_APP in it.categories
+        } ?: discovered.firstOrNull {
+            it.kind == CarAppKind.CAR_APP_SERVICE && it.component.packageName.contains("maps", ignoreCase = true)
+        }
 
-    /** Resolves the primary media car app, if one is installed. */
-    fun findMediaApp(discovered: List<DiscoveredApp>): DiscoveredApp? =
-        discovered.firstOrNull { CATEGORY_MEDIA in it.categories }
+    /**
+     * Resolves the media app to open from the dashboard or rail widget: prefers
+     * the app currently playing ([activePackageName]), then any discovered
+     * media-browser or `MEDIA` car app.
+     */
+    fun findMediaApp(
+        discovered: List<DiscoveredApp>,
+        activePackageName: String? = null,
+    ): DiscoveredApp? {
+        if (!activePackageName.isNullOrBlank()) {
+            discovered
+                .firstOrNull {
+                    it.component.packageName == activePackageName &&
+                        (it.kind == CarAppKind.MEDIA_BROWSER || CATEGORY_MEDIA in it.categories)
+                }?.let { return it }
+        }
+        return discovered.firstOrNull { it.kind == CarAppKind.MEDIA_BROWSER || CATEGORY_MEDIA in it.categories }
             ?: discovered.firstOrNull { it.component.packageName.contains("music", ignoreCase = true) }
+    }
 
     /** Resolves the primary messaging car app, if one is installed. */
     fun findMessagingApp(discovered: List<DiscoveredApp>): DiscoveredApp? =
         discovered.firstOrNull { CATEGORY_MESSAGING in it.categories }
             ?: discovered.firstOrNull { it.component.packageName.contains("communicate", ignoreCase = true) }
 
-    /** Resolves the primary calling car app, if one is installed. */
+    /** Resolves the primary calling/phone car app (preferring built-in Phone or a CALLING car app). */
     fun findCallingApp(discovered: List<DiscoveredApp>): DiscoveredApp? =
-        discovered.firstOrNull { CATEGORY_CALLING in it.categories }
+        discovered.firstOrNull { it.kind == CarAppKind.BUILT_IN_PHONE }
+            ?: discovered.firstOrNull { CATEGORY_CALLING in it.categories }
 
     /** Formats an active call's elapsed duration as `m:ss` or `h:mm:ss`. */
     fun formatCallDuration(
@@ -49,4 +68,7 @@ object CarAppRoles {
             String.format(Locale.US, "%d:%02d", minutes, seconds)
         }
     }
+
+    /** Formats a media timestamp in millis as `m:ss` or `h:mm:ss`. */
+    fun formatMediaTime(millis: Long): String = formatCallDuration(acceptedMs = 0L, nowMs = millis.coerceAtLeast(0L))
 }

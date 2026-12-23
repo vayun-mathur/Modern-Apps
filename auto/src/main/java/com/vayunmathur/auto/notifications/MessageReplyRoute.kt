@@ -30,4 +30,6 @@ data class MessageReplyRoute(
     val remoteInput: RemoteInput?,
     /** Marks the thread read on the phone; null when the app offers none. */
     val readIntent: PendingIntent?,
+    /** Posting messaging app package name, when known. */
+    val packageName: String = "",
 )

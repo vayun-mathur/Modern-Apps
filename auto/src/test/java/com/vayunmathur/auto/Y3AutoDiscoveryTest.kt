@@ -34,10 +34,13 @@ class Y3AutoDiscoveryTest {
         // Assistant slot: no assist activity in this sandbox.
         val assistant = CarApps.assistant(ctx)
         assertTrue(assistant == null || assistant.label.isNotEmpty())
-        // Discovery itself is empty-but-safe and stable across calls.
+        // Discovery itself is stable across calls; queryAll always includes built-in Phone.
         val discovered = CarAppDiscovery.query(ctx)
         assertEquals(discovered.map { it.id }, CarAppDiscovery.query(ctx).map { it.id })
-        assertEquals(discovered.map { it.id }, CarAppDiscovery.queryAll(ctx).map { it.id })
+        assertEquals(
+            (discovered.map { it.id } + CarAppDiscovery.BUILT_IN_PHONE_ID).sorted(),
+            CarAppDiscovery.queryAll(ctx).map { it.id }.sorted(),
+        )
     }
 
     @Test fun mediaMonitorListenerPublishesEmptyInfoWithoutController() {

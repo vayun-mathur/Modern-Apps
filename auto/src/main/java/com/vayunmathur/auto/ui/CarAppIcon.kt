@@ -1,5 +1,6 @@
 package com.vayunmathur.auto.ui
 
+import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -20,8 +21,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import com.vayunmathur.auto.platform.CarAppKind
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.IconApps
+import com.vayunmathur.library.ui.IconCall
+import com.vayunmathur.library.ui.IconMusicNote
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,12 +36,9 @@ val CarLauncherIconSize = 48.dp
 /**
  * One car app's circular-cropped icon (`app_launcher_item` / `RailHotseatItemView`).
  *
- * Drawn with `Image(bitmap = ...)` rather than through the shared `Icon…()`
- * helpers, because an icon from `PackageManager` is an arbitrary `Drawable` —
- * adaptive, sometimes badged — and neither `ImageVector` nor `Painter` can
- * represent one. Rasterisation happens off the main thread the first time.
- * Until it resolves, and for an app whose icon fails to load, a circular
- * tonal placeholder draws so the grid and dock never reflow.
+ * Rasterizes arbitrary `PackageManager` `Drawable`s off the main thread; renders
+ * a green Phone circle for [CarAppKind.BUILT_IN_PHONE], a music badge for
+ * [CarAppKind.MEDIA_BROWSER], or a tonal placeholder while loading / absent.
  */
 @Composable
 fun CarAppIcon(
@@ -46,6 +47,7 @@ fun CarAppIcon(
     modifier: Modifier = Modifier,
     contentDescription: String? = label,
     size: Dp = CarLauncherIconSize,
+    fallbackKind: CarAppKind = CarAppKind.CAR_APP_SERVICE,
 ) {
     val palette = LocalCarPalette.current
     val density = LocalDensity.current
@@ -75,20 +77,51 @@ fun CarAppIcon(
             modifier = circleModifier,
         )
     } else {
+        val bg =
+            when (fallbackKind) {
+                CarAppKind.BUILT_IN_PHONE -> palette.callAnswer
+                CarAppKind.MEDIA_BROWSER -> palette.accent
+                CarAppKind.CAR_APP_SERVICE -> palette.cardSurfaceElevated
+            }
+        val fg =
+            when (fallbackKind) {
+                CarAppKind.BUILT_IN_PHONE -> palette.onCallAction
+                CarAppKind.MEDIA_BROWSER -> palette.onAccent
+                CarAppKind.CAR_APP_SERVICE -> palette.primaryText
+            }
         Box(
-            modifier = circleModifier.background(palette.cardSurfaceElevated),
+            modifier = circleModifier.background(bg),
             contentAlignment = Alignment.Center,
         ) {
             val glyphModifier =
                 Modifier.size(size * 0.5f).let { base ->
                     if (contentDescription == null) base.clearAndSetSemantics {} else base
                 }
-            IconApps(
-                modifier = glyphModifier,
-                tint = palette.primaryText,
-            )
+            when (fallbackKind) {
+                CarAppKind.BUILT_IN_PHONE -> IconCall(modifier = glyphModifier, tint = fg)
+                CarAppKind.MEDIA_BROWSER -> IconMusicNote(modifier = glyphModifier, tint = fg)
+                CarAppKind.CAR_APP_SERVICE -> IconApps(modifier = glyphModifier, tint = fg)
+            }
         }
     }
+}
+
+/** Decodes compressed album/media artwork bytes off the main thread. */
+@Composable
+internal fun rememberDecodedCarArtwork(bytes: ByteArray?): ImageBitmap? {
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, bytes) {
+        if (bytes == null || bytes.isEmpty()) {
+            value = null
+            return@produceState
+        }
+        value =
+            withContext(Dispatchers.IO) {
+                runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrNull()
+            }
+    }
+    return bitmap
 }
 
 private const val TAG = "MaAuto.CarAppIcon"

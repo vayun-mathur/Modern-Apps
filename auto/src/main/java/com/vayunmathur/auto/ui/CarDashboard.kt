@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
@@ -46,6 +47,7 @@ data class CarDashboardCallbacks(
     val onEndCall: () -> Unit,
     val onMuteToggle: () -> Unit,
     val onHoldToggle: () -> Unit,
+    val onReadAloudMessage: (CarMirroredMessage) -> Unit = {},
 )
 
 /**
@@ -63,16 +65,9 @@ fun CarDashboard(
     mapContent: @Composable (Modifier) -> Unit = { CarMapSurfaceIsland(it, forwardTouches = false) },
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val primaryWeight =
-            if (maxWidth >= WIDESCREEN_DASHBOARD_THRESHOLD) {
-                CAR_DASHBOARD_WIDESCREEN_PRIMARY_WEIGHT
-            } else {
-                CAR_DASHBOARD_COMPACT_PRIMARY_WEIGHT
-            }
-        val secondaryWeight = 1f - primaryWeight
+        val widescreen = maxWidth >= WIDESCREEN_DASHBOARD_THRESHOLD
         val activeCall = state.activeCall
         val latestMessage = if (activeCall == null) state.messages.firstOrNull() else null
-
         Row(
             modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(CarGutterPadding),
@@ -85,11 +80,21 @@ fun CarDashboard(
                         snapshot = state.navSnapshot,
                     ),
                 onOpenNav = callbacks.onOpenNav,
-                modifier = Modifier.weight(primaryWeight).fillMaxHeight(),
+                modifier =
+                    if (widescreen) {
+                        Modifier.weight(CAR_DASHBOARD_WIDESCREEN_PRIMARY_WEIGHT).fillMaxHeight()
+                    } else {
+                        Modifier.weight(1f).fillMaxHeight()
+                    },
                 mapContent = mapContent,
             )
             Column(
-                modifier = Modifier.weight(secondaryWeight).fillMaxHeight(),
+                modifier =
+                    if (widescreen) {
+                        Modifier.weight(1f - CAR_DASHBOARD_WIDESCREEN_PRIMARY_WEIGHT).fillMaxHeight()
+                    } else {
+                        Modifier.width(CarDashboardSecondaryCompactWidth).fillMaxHeight()
+                    },
                 verticalArrangement = Arrangement.spacedBy(CarGutterPadding),
             ) {
                 if (activeCall != null) {
@@ -112,6 +117,7 @@ fun CarDashboard(
                         unreadCount = state.messages.size,
                         onOpen = callbacks.onOpenNotifications,
                         onDismiss = { callbacks.onDismissMessage(latestMessage.id) },
+                        onReadAloud = { callbacks.onReadAloudMessage(latestMessage) },
                         modifier = Modifier.weight(MESSAGE_CARD_WEIGHT),
                     )
                 }

@@ -29,9 +29,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.auto.R
 import com.vayunmathur.auto.platform.CarLauncherState
 import com.vayunmathur.auto.platform.DiscoveredApp
+import com.vayunmathur.auto.platform.PhoneStatus
 import com.vayunmathur.library.ui.IconApps
 import com.vayunmathur.library.ui.IconCall
 import com.vayunmathur.library.ui.IconDashboard
+import com.vayunmathur.library.ui.IconMic
 import com.vayunmathur.library.ui.IconMusicNote
 import com.vayunmathur.library.ui.Surface
 
@@ -41,6 +43,9 @@ data class CarRailState(
     val pinned: List<DiscoveredApp> = emptyList(),
     val selectedId: String? = null,
     val inAppLauncher: Boolean = false,
+    val showDashboardToggle: Boolean = inAppLauncher,
+    val inNotifications: Boolean = false,
+    val hasAssistant: Boolean = false,
     val vertical: Boolean = false,
     val unreadMessageCount: Int = 0,
     val ongoingWidget: CarRailWidgetModel? = null,
@@ -50,19 +55,18 @@ data class CarRailState(
 @Immutable
 data class CarRailCallbacks(
     val onToggleHome: () -> Unit = {},
+    val onAssistant: () -> Unit = {},
     val onPin: (String) -> Unit = {},
     val onStatusClick: () -> Unit = {},
     val widgetCallbacks: CarRailWidgetCallbacks = CarRailWidgetCallbacks(),
 )
 
 /**
- * Adaptive Coolwalk navigation rail:
- * - Compact displays (`800x480`): horizontal bottom rail (`gh_coolwalk_facet_bar.xml`)
- *   with Launcher/Dashboard toggle | 4 circular hotseat icons (+ optional ongoing
- *   [CarRailWidget] pill) | clickable status bar cluster.
- * - Widescreen displays (`widthDp >= 880dp`, aspect `>= 1.67`): vertical left
- *   driver-side rail (`gh_coolwalk_vertical_facet_bar.xml`) with status bar at
- *   top, hotseat icons centered, and Launcher/Dashboard toggle at bottom-left.
+ * Adaptive Coolwalk navigation rail matching stock Android Auto 18.3:
+ * - Compact (`800x480`): `80dp` pitch-black bottom rail with Launcher/Dashboard toggle
+ *   + Assistant Mic on left, 4 circular `52dp` hotseat icons (+ optional ongoing
+ *   [CarRailWidget] pill) centered, and status bar cluster on right.
+ * - Widescreen (`widthDp >= 880dp`, aspect `>= 1.67`): `80dp` vertical driver-side rail.
  */
 @Composable
 fun LauncherBottomBar(
@@ -73,27 +77,12 @@ fun LauncherBottomBar(
     val status by CarLauncherState.phoneStatus.collectAsStateWithLifecycle()
     val visibleDock = computeVisibleDock(state.pinned, state.selectedId)
 
-    // The Coolwalk navigation rail is always dark (`#000000`) in both day and
-    // night modes, matching stock Android Auto 18.3.
     CompositionLocalProvider(LocalCarPalette provides CoolwalkDarkPalette) {
-        Surface(
-            modifier = modifier,
-            color = CoolwalkDarkPalette.backdrop,
-        ) {
+        Surface(modifier = modifier, color = CoolwalkDarkPalette.backdrop) {
             if (state.vertical) {
-                VerticalRailLayout(
-                    state = state,
-                    callbacks = callbacks,
-                    visibleDock = visibleDock,
-                    status = status,
-                )
+                VerticalRailLayout(state, callbacks, visibleDock, status)
             } else {
-                HorizontalRailLayout(
-                    state = state,
-                    callbacks = callbacks,
-                    visibleDock = visibleDock,
-                    status = status,
-                )
+                HorizontalRailLayout(state, callbacks, visibleDock, status)
             }
         }
     }
@@ -120,41 +109,35 @@ private fun HorizontalRailLayout(
     state: CarRailState,
     callbacks: CarRailCallbacks,
     visibleDock: List<DiscoveredApp>,
-    status: com.vayunmathur.auto.platform.PhoneStatus?,
+    status: PhoneStatus?,
 ) {
+    val showDashboard = state.showDashboardToggle || state.inAppLauncher
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = CarGutterPadding, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LauncherToggleButton(
-            inAppLauncher = state.inAppLauncher,
-            onClick = callbacks.onToggleHome,
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            LauncherToggleButton(showDashboard = showDashboard, onClick = callbacks.onToggleHome)
+            if (state.hasAssistant) {
+                AssistantMicButton(onClick = callbacks.onAssistant)
+            }
+        }
         Row(
             modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             for (app in visibleDock) {
-                DockCell(
-                    app = app,
-                    selected = app.id == state.selectedId,
-                    onClick = { callbacks.onPin(app.id) },
-                )
+                DockCell(app = app, selected = app.id == state.selectedId, onClick = { callbacks.onPin(app.id) })
             }
-            val widget = state.ongoingWidget
-            if (widget != null) {
-                CarRailWidget(
-                    model = widget,
-                    callbacks = callbacks.widgetCallbacks,
-                )
-            }
+            state.ongoingWidget?.let { CarRailWidget(model = it, callbacks = callbacks.widgetCallbacks) }
         }
         CarRailStatusCluster(
             status = status,
             unreadCount = state.unreadMessageCount,
             vertical = false,
+            selected = state.inNotifications,
             onClick = callbacks.onStatusClick,
         )
     }
@@ -165,8 +148,9 @@ private fun VerticalRailLayout(
     state: CarRailState,
     callbacks: CarRailCallbacks,
     visibleDock: List<DiscoveredApp>,
-    status: com.vayunmathur.auto.platform.PhoneStatus?,
+    status: PhoneStatus?,
 ) {
+    val showDashboard = state.showDashboardToggle || state.inAppLauncher
     Column(
         modifier = Modifier.fillMaxHeight().padding(horizontal = 6.dp, vertical = CarGutterPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -176,6 +160,7 @@ private fun VerticalRailLayout(
             status = status,
             unreadCount = state.unreadMessageCount,
             vertical = true,
+            selected = state.inNotifications,
             onClick = callbacks.onStatusClick,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -185,86 +170,89 @@ private fun VerticalRailLayout(
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             for (app in visibleDock) {
-                DockCell(
-                    app = app,
-                    selected = app.id == state.selectedId,
-                    onClick = { callbacks.onPin(app.id) },
-                )
+                DockCell(app = app, selected = app.id == state.selectedId, onClick = { callbacks.onPin(app.id) })
             }
-            val widget = state.ongoingWidget
-            if (widget != null) {
-                VerticalOngoingShortcut(
-                    model = widget,
-                    callbacks = callbacks.widgetCallbacks,
-                )
-            }
+            state.ongoingWidget?.let { VerticalOngoingShortcut(model = it, callbacks = callbacks.widgetCallbacks) }
         }
-        LauncherToggleButton(
-            inAppLauncher = state.inAppLauncher,
-            onClick = callbacks.onToggleHome,
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (state.hasAssistant) {
+                AssistantMicButton(onClick = callbacks.onAssistant)
+            }
+            LauncherToggleButton(showDashboard = showDashboard, onClick = callbacks.onToggleHome)
+        }
     }
 }
 
 @Composable
 private fun LauncherToggleButton(
-    inAppLauncher: Boolean,
+    showDashboard: Boolean,
     onClick: () -> Unit,
 ) {
-    val palette = CoolwalkDarkPalette
-    val description =
-        stringResource(if (inAppLauncher) R.string.car_dock_home else R.string.car_dock_apps)
+    val description = stringResource(if (showDashboard) R.string.car_dock_home else R.string.car_dock_apps)
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = Color.Transparent,
         modifier =
-            Modifier
-                .size(RAIL_TOUCH_TARGET)
-                .semantics {
-                    contentDescription = description
-                    role = Role.Button
-                    selected = inAppLauncher
-                },
+            Modifier.size(RAIL_LEFT_TOUCH_TARGET).semantics {
+                contentDescription = description
+                role = Role.Button
+                selected = showDashboard
+            },
     ) {
         Box(contentAlignment = Alignment.Center) {
-            if (inAppLauncher) {
-                IconDashboard(
-                    modifier = Modifier.size(30.dp).clearAndSetSemantics {},
-                    tint = palette.primaryText,
-                )
+            if (showDashboard) {
+                IconDashboard(Modifier.size(32.dp).clearAndSetSemantics {}, tint = CoolwalkDarkPalette.primaryText)
             } else {
-                IconApps(
-                    modifier = Modifier.size(30.dp).clearAndSetSemantics {},
-                    tint = palette.primaryText,
-                )
+                IconApps(Modifier.size(32.dp).clearAndSetSemantics {}, tint = CoolwalkDarkPalette.primaryText)
             }
         }
     }
 }
 
-/** One hotseat dock cell: circular app artwork on the dark rail with a crisp ring only when selected. */
+@Composable
+private fun AssistantMicButton(onClick: () -> Unit) {
+    val description = stringResource(R.string.car_dock_assistant)
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = Color.Transparent,
+        modifier =
+            Modifier.size(RAIL_LEFT_TOUCH_TARGET).semantics {
+                contentDescription = description
+                role = Role.Button
+            },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            IconMic(Modifier.size(28.dp).clearAndSetSemantics {}, tint = CoolwalkDarkPalette.primaryText)
+        }
+    }
+}
+
+/** One hotseat dock cell: `52dp` circular app icon with subtle rim matching stock AA 18.3. */
 @Composable
 private fun DockCell(
     app: DiscoveredApp,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val palette = CoolwalkDarkPalette
     val appLabel = app.label.toString()
     Surface(
         onClick = onClick,
         modifier =
-            Modifier
-                .size(RAIL_TOUCH_TARGET)
-                .semantics {
-                    contentDescription = appLabel
-                    role = Role.Tab
-                    this.selected = selected
-                },
-        color = if (selected) palette.dockHighlight else Color.Transparent,
+            Modifier.size(RAIL_TOUCH_TARGET).semantics {
+                contentDescription = appLabel
+                role = Role.Tab
+                this.selected = selected
+            },
+        color = Color.Transparent,
         shape = CircleShape,
-        border = if (selected) BorderStroke(2.dp, palette.dockActiveRing) else null,
+        border =
+            if (selected) {
+                BorderStroke(2.5.dp, CoolwalkDarkPalette.dockActiveRing)
+            } else {
+                BorderStroke(1.5.dp, DOCK_IDLE_RIM)
+            },
     ) {
         Box(contentAlignment = Alignment.Center) {
             CarAppIcon(
@@ -272,6 +260,7 @@ private fun DockCell(
                 label = appLabel,
                 contentDescription = null,
                 size = DOCK_ICON_SIZE,
+                fallbackKind = app.kind,
             )
         }
     }
@@ -296,12 +285,10 @@ private fun VerticalOngoingShortcut(
         shape = CircleShape,
         color = if (isCall) palette.callAnswer else palette.cardSurfaceElevated,
         modifier =
-            Modifier
-                .size(52.dp)
-                .semantics {
-                    contentDescription = description
-                    role = Role.Button
-                },
+            Modifier.size(52.dp).semantics {
+                contentDescription = description
+                role = Role.Button
+            },
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (isCall) {
@@ -327,5 +314,7 @@ private fun computeVisibleDock(
 }
 
 private const val MAX_DOCK_APPS = 4
+private val RAIL_LEFT_TOUCH_TARGET = 54.dp
 private val RAIL_TOUCH_TARGET = 58.dp
-private val DOCK_ICON_SIZE = 48.dp
+private val DOCK_ICON_SIZE = 52.dp
+private val DOCK_IDLE_RIM = Color(0xFF3A3C3E)

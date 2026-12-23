@@ -321,6 +321,9 @@
     <!-- LauncherBottomBar: accessibility label for opening the full-screen car app launcher grid. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="car_dock_apps">App launcher</string>
+    <!-- LauncherBottomBar: accessibility label for invoking the voice assistant from the car navigation rail. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_dock_assistant">Voice assistant</string>
     <!-- LauncherBottomBar: accessibility label for the status bar pill that opens Notification Center. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="car_dock_status">Notifications and status</string>
@@ -374,7 +377,9 @@
     <!-- CarNotificationsScreen: button clearing all mirrored message notifications. -->
     <string name="car_notifications_clear_all">Clear all</string>
     <!-- CarNotificationsScreen: empty-state message when there are no mirrored messages. -->
-    <string name="car_notifications_empty">No new messages</string>
+    <string name="car_notifications_empty">No notifications</string>
+    <!-- CarNotificationsScreen: pill button label closing the empty Notification Center screen. -->
+    <string name="car_notifications_close_button">Close</string>
     <!-- CarNotificationsScreen: button sending a quick reply or opening messaging for a mirrored message. -->
     <string name="car_notifications_reply">Reply</string>
     <!-- CarNotificationsScreen: quick-reply preset text sent from the car launcher when replying to a message. -->
@@ -386,4 +391,55 @@
     <!-- CarNotificationsScreen: accessibility label for closing the Notification Center card. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="car_notifications_close">Close notifications</string>
+    <!-- CarNotificationsScreen/CarMessageCard: button to read a mirrored message aloud over car TTS. -->
+    <string name="car_notifications_read_aloud">Read aloud</string>
+    <!-- CarNotificationsScreen: button to mark a mirrored conversation as read on the phone. -->
+    <string name="car_notifications_mark_read">Mark read</string>
+
+    <!-- CarMediaAppScreen: toggle chip label switching from Now Playing back to the media library browser. -->
+    <string name="car_media_browse">Browse</string>
+    <!-- CarMediaAppScreen: toggle chip label switching from the media library browser to the full Now Playing view. -->
+    <string name="car_media_now_playing">Now playing</string>
+    <!-- CarMediaAppScreen: status text shown while loading a media app's browse hierarchy. -->
+    <string name="car_media_loading">Loading library…</string>
+    <!-- CarMediaAppScreen: empty-state text when a media folder or root has no browsable items. -->
+    <string name="car_media_empty">Nothing to browse</string>
+    <!-- CarMediaAppScreen: accessibility label for navigating up one folder in the media browser. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_media_back">Go back</string>
+
+    <!-- CarAppDiscovery/CarPhoneScreen: label for the built-in Coolwalk Phone and Dialer app. -->
+    <string name="car_phone_title">Phone</string>
+    <!-- CarPhoneScreen: tab showing starred/favorite contacts as circular quick-call avatars. -->
+    <string name="car_phone_tab_favorites">Favorites</string>
+    <!-- CarPhoneScreen: tab showing recent incoming, outgoing, and missed phone calls. -->
+    <string name="car_phone_tab_recents">Recents</string>
+    <!-- CarPhoneScreen: tab showing favorite and phonebook contacts. -->
+    <string name="car_phone_tab_contacts">Contacts</string>
+    <!-- CarPhoneScreen: tab showing the numeric keypad for dialing a phone number. -->
+    <string name="car_phone_tab_dialpad">Dialpad</string>
+    <!-- CarPhoneScreen: empty state when no favorite contacts are available. -->
+    <string name="car_phone_empty_favorites">No favorites</string>
+    <!-- CarPhoneScreen: empty state when the user's call log has no entries. -->
+    <string name="car_phone_empty_recents">No recent calls</string>
+    <!-- CarPhoneScreen: empty state when no phone contacts are found. -->
+    <string name="car_phone_empty_contacts">No contacts</string>
+    <!-- CarPhoneScreen: notice shown in Recents when READ_CALL_LOG permission is not granted. -->
+    <string name="car_phone_permission_call_log">Allow call log permission on phone to view recents</string>
+    <!-- CarPhoneScreen: notice shown in Contacts when READ_CONTACTS permission is not granted. -->
+    <string name="car_phone_permission_contacts">Allow contacts permission on phone to view contacts</string>
+    <!-- CarPhoneScreen: direction label for an incoming call in the recents list. -->
+    <string name="car_phone_call_incoming">Incoming</string>
+    <!-- CarPhoneScreen: direction label for an outgoing call in the recents list. -->
+    <string name="car_phone_call_outgoing">Outgoing</string>
+    <!-- CarPhoneScreen: direction label for a missed call in the recents list. -->
+    <string name="car_phone_call_missed">Missed</string>
+    <!-- CarPhoneScreen: placeholder shown above the dialpad before any digits are entered. -->
+    <string name="car_phone_dial_placeholder">Enter number</string>
+    <!-- CarPhoneScreen: accessibility label for deleting the last dialed digit. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_phone_backspace">Delete digit</string>
+    <!-- CarPhoneScreen: accessibility label for placing a call to the dialed number. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_phone_place_call">Place call</string>
 </resources>

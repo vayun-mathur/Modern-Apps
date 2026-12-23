@@ -22,19 +22,16 @@ import android.media.MediaMetadata as PlatformMediaMetadata
 import android.media.session.MediaController as PlatformMediaController
 
 /**
- * Watches the on-device media session and publishes snapshots.
+ * Universally watches active on-device media sessions across ALL installed
+ * media apps and publishes [NowPlayingInfo] snapshots + transport controls.
  *
- * Binds a Media3 [MediaController] to MA Music's `PlaybackService` (or, if that
- * is not installed, the first declared `MediaBrowserService`) and forwards every
- * metadata / playback-state change as a [NowPlayingInfo] snapshot, falling back
- * to `currentMediaItem?.mediaMetadata` whenever `mediaMetadata` is empty. When
- * the Media3 controller is absent or idle and notification-listener access is
- * active, reads active/paused sessions via [MediaSessionManager.getActiveSessions]
- * as a read-only fallback so tracks show reliably on the dashboard media card.
- *
- * All session work hops to the main thread; [onUpdate] may be invoked from any
- * thread, so sinks must be thread-safe (a `StateFlow` set, a main-posted view
- * update) rather than doing work inline.
+ * Uses [MediaSessionManager.getActiveSessions] (when notification access is
+ * granted) to follow whichever app is playing — Spotify, TIDAL, YouTube,
+ * YouTube Music, Pocket Casts, Audible, MA Music, etc. — and also maintains a
+ * Media3 [MediaController] bound to the currently selected or first available
+ * `MediaLibraryService` / `MediaBrowserService` so transport controls work even
+ * without notification access. Switching apps via [bindToApp] seamlessly hands
+ * the dashboard media card and transport buttons to that app.
  */
 class MediaPlaybackMonitor(
     private val context: Context,
@@ -44,6 +41,8 @@ class MediaPlaybackMonitor(
     private val listenerComponent = ComponentName(context, MessageMirrorService::class.java)
     private var controller: MediaController? = null
     private var controllerFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
+    private var boundComponent: ComponentName? = null
+    private var preferredPackage: String? = null
     private var sessionManager: MediaSessionManager? = null
     private var activeSessionsRegistered = false
     private var platformController: PlatformMediaController? = null
@@ -77,6 +76,7 @@ class MediaPlaybackMonitor(
                 if (controller === disconnected) {
                     disconnected.removeListener(listener)
                     controller = null
+                    boundComponent = null
                     publish()
                 }
             }
@@ -103,92 +103,157 @@ class MediaPlaybackMonitor(
         }
 
     /**
-     * Binds to the media session and starts the read-only active-session
-     * fallback. Safe from any thread; binding hops to the main thread because
-     * session binding is a lifecycle operation.
+     * Starts observing all active platform media sessions and binds a Media3
+     * [MediaController] to the first available media service as a companion path.
      */
     fun start() {
         stopped = false
         mainHandler.post {
             if (stopped) return@post
-            startActiveSessionFallback()
+            startActiveSessionMonitor()
             if (controller != null || controllerFuture != null) return@post
             val component =
                 resolveMediaSession() ?: run {
-                    Log.status(TAG, "no media browser service; now-playing uses active-session fallback only")
+                    Log.status(TAG, "no media browser service; now-playing uses active-session monitor only")
                     return@post
                 }
-            val future =
-                MediaController
-                    .Builder(context, SessionToken(context, component))
-                    .setListener(controllerListener)
-                    .buildAsync()
-            controllerFuture = future
-            future.addListener(
-                {
-                    val connected = runCatching { future.get() }.getOrNull()
-                    mainHandler.post { onConnected(future, connected) }
-                },
-                { it.run() },
-            )
+            connectMedia3(component)
         }
     }
 
-    /** Toggles phone playback from the car card's tap target. Safe from any thread. */
-    fun toggle() {
+    /**
+     * Focuses monitoring and fallback Media3 binding on [component] (e.g. when
+     * the user selects TIDAL, Spotify, YouTube, or MA Music in the car launcher).
+     */
+    fun bindToApp(component: ComponentName) {
         mainHandler.post {
-            val active = controller ?: return@post
-            if (active.isPlaying) {
-                active.pause()
+            if (stopped) return@post
+            preferredPackage = component.packageName
+            refreshPlatformSessions()
+            if (boundComponent != component) {
+                releaseMedia3Controller()
+                connectMedia3(component)
             } else {
-                if (active.playbackState == Player.STATE_IDLE && active.mediaItemCount > 0) {
-                    active.prepare()
-                }
-                active.play()
+                publish()
             }
         }
     }
 
-    /**
-     * Skips to the previous queue item from the car card's prev button.
-     * Mirrors [toggle]: posted to main, no-op with no controller. Safe from
-     * any thread.
-     */
+    /** Toggles playback on whichever session (platform or Media3) is currently active. */
+    fun toggle() {
+        mainHandler.post {
+            val target = resolveActiveTransportTarget()
+            if (target == TransportTarget.PLATFORM) {
+                val pc = platformController ?: return@post
+                val playing = pc.playbackState?.state == PlaybackState.STATE_PLAYING
+                runCatching {
+                    if (playing) pc.transportControls.pause() else pc.transportControls.play()
+                }
+            } else {
+                val active = controller ?: return@post
+                if (active.isPlaying) {
+                    active.pause()
+                } else {
+                    if (active.playbackState == Player.STATE_IDLE && active.mediaItemCount > 0) {
+                        active.prepare()
+                    }
+                    active.play()
+                }
+            }
+        }
+    }
+
+    /** Skips to the previous track on whichever session is currently active. */
     fun seekToPrevious() {
         mainHandler.post {
-            val active = controller ?: return@post
-            if (active.hasPreviousMediaItem()) active.seekToPrevious()
+            if (resolveActiveTransportTarget() == TransportTarget.PLATFORM) {
+                runCatching { platformController?.transportControls?.skipToPrevious() }
+            } else {
+                val active = controller ?: return@post
+                if (active.hasPreviousMediaItem()) active.seekToPrevious()
+            }
         }
     }
 
-    /**
-     * Skips to the next queue item from the car card's next button.
-     * Mirrors [toggle]: posted to main, no-op with no controller. Safe from
-     * any thread.
-     */
+    /** Skips to the next track on whichever session is currently active. */
     fun seekToNext() {
         mainHandler.post {
-            val active = controller ?: return@post
-            if (active.hasNextMediaItem()) active.seekToNext()
+            if (resolveActiveTransportTarget() == TransportTarget.PLATFORM) {
+                runCatching { platformController?.transportControls?.skipToNext() }
+            } else {
+                val active = controller ?: return@post
+                if (active.hasNextMediaItem()) active.seekToNext()
+            }
         }
     }
 
-    /** Drops the controller and active-session fallback. Safe from any thread. */
+    /** Seeks to [positionMs] on whichever session is currently active. */
+    fun seekTo(positionMs: Long) {
+        mainHandler.post {
+            val clamped = positionMs.coerceAtLeast(0L)
+            if (resolveActiveTransportTarget() == TransportTarget.PLATFORM) {
+                runCatching { platformController?.transportControls?.seekTo(clamped) }
+            } else {
+                controller?.seekTo(clamped)
+            }
+        }
+    }
+
+    /** Drops both the Media3 controller and platform active-session listener. */
     fun stop() {
         stopped = true
         mainHandler.post {
-            controllerFuture?.let { future ->
-                runCatching { MediaController.releaseFuture(future) }
-            }
-            controllerFuture = null
-            controller?.removeListener(listener)
-            runCatching { controller?.release() }
-            controller = null
-            stopActiveSessionFallback()
+            releaseMedia3Controller()
+            stopActiveSessionMonitor()
+            preferredPackage = null
         }
     }
 
-    private fun startActiveSessionFallback() {
+    private enum class TransportTarget { MEDIA3, PLATFORM }
+
+    private fun resolveActiveTransportTarget(): TransportTarget {
+        val m3 = controller
+        val pc = platformController
+        if (pc == null) return TransportTarget.MEDIA3
+        if (m3 == null) return TransportTarget.PLATFORM
+        val pcPlaying = pc.playbackState?.state == PlaybackState.STATE_PLAYING
+        return when {
+            pcPlaying && !m3.isPlaying -> TransportTarget.PLATFORM
+            m3.isPlaying -> TransportTarget.MEDIA3
+            hasShowablePlatformMetadata(pc.metadata) && !snapshotFromMedia3(m3).shouldShowCard() ->
+                TransportTarget.PLATFORM
+            preferredPackage != null && pc.packageName == preferredPackage -> TransportTarget.PLATFORM
+            else -> TransportTarget.MEDIA3
+        }
+    }
+
+    private fun connectMedia3(component: ComponentName) {
+        boundComponent = component
+        val future =
+            MediaController
+                .Builder(context, SessionToken(context, component))
+                .setListener(controllerListener)
+                .buildAsync()
+        controllerFuture = future
+        future.addListener(
+            {
+                val connected = runCatching { future.get() }.getOrNull()
+                mainHandler.post { onConnected(future, component, connected) }
+            },
+            { it.run() },
+        )
+    }
+
+    private fun releaseMedia3Controller() {
+        controllerFuture?.let { future -> runCatching { MediaController.releaseFuture(future) } }
+        controllerFuture = null
+        controller?.removeListener(listener)
+        runCatching { controller?.release() }
+        controller = null
+        boundComponent = null
+    }
+
+    private fun startActiveSessionMonitor() {
         if (activeSessionsRegistered) return
         val manager = context.getSystemService(MediaSessionManager::class.java) ?: return
         sessionManager = manager
@@ -198,11 +263,11 @@ class MediaPlaybackMonitor(
             updatePlatformSessions(manager.getActiveSessions(listenerComponent))
             if (platformController != null) publish()
         }.onFailure { err ->
-            Log.dev(TAG, "active-session fallback unavailable: ${err.message}")
+            Log.dev(TAG, "active-session monitor unavailable: ${err.message}")
         }
     }
 
-    private fun stopActiveSessionFallback() {
+    private fun stopActiveSessionMonitor() {
         if (activeSessionsRegistered) {
             runCatching { sessionManager?.removeOnActiveSessionsChangedListener(activeSessionsListener) }
             activeSessionsRegistered = false
@@ -226,7 +291,7 @@ class MediaPlaybackMonitor(
     }
 
     private fun updatePlatformSessions(controllers: List<PlatformMediaController>) {
-        val best = selectBestPlatformController(controllers)
+        val best = selectBestPlatformController(controllers, preferredPackage)
         if (best?.sessionToken == platformController?.sessionToken) return
         detachPlatformController()
         if (best != null) {
@@ -242,31 +307,20 @@ class MediaPlaybackMonitor(
         platformController = null
     }
 
-    private fun selectBestPlatformController(controllers: List<PlatformMediaController>): PlatformMediaController? {
-        if (controllers.isEmpty()) return null
-        val playing = controllers.filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }
-        if (playing.isNotEmpty()) {
-            return playing.firstOrNull { it.packageName == MUSIC_PACKAGE } ?: playing.first()
-        }
-        val showable = controllers.filter { hasShowablePlatformMetadata(it.metadata) }
-        if (showable.isNotEmpty()) {
-            return showable.firstOrNull { it.packageName == MUSIC_PACKAGE } ?: showable.first()
-        }
-        return null
-    }
-
     private fun onConnected(
         future: com.google.common.util.concurrent.ListenableFuture<MediaController>,
+        component: ComponentName,
         connected: MediaController?,
     ) {
         if (controllerFuture === future) controllerFuture = null
         if (connected == null) {
-            Log.status(TAG, "media controller connect failed; falling back to active sessions")
+            Log.status(TAG, "media controller connect failed for $component; using active sessions")
+            if (boundComponent == component) boundComponent = null
             refreshPlatformSessions()
             publish()
             return
         }
-        if (stopped || controller != null) {
+        if (stopped || boundComponent != component || controller != null) {
             runCatching { connected.release() }
             return
         }
@@ -281,16 +335,16 @@ class MediaPlaybackMonitor(
             refreshPlatformSessions()
         }
         val platformInfo = platformController?.let { snapshotFromPlatform(it) }
-        val chosen = selectPreferredNowPlaying(media3Info, platformInfo) ?: return
+        val chosen = selectPreferredNowPlaying(media3Info, platformInfo, preferredPackage) ?: return
         onUpdate(chosen)
     }
 
     private fun snapshotFromMedia3(active: MediaController): NowPlayingInfo {
+        val pkg = active.connectedToken?.packageName ?: boundComponent?.packageName
         val sourceIcon =
-            runCatching {
-                val token = active.connectedToken ?: return@runCatching null
-                context.packageManager.getApplicationIcon(token.packageName)
-            }.getOrNull()
+            pkg?.let { packageName ->
+                runCatching { context.packageManager.getApplicationIcon(packageName) }.getOrNull()
+            }
         return extractMedia3NowPlaying(
             playerMetadata = active.mediaMetadata,
             itemMetadata = active.currentMediaItem?.mediaMetadata,
@@ -300,6 +354,7 @@ class MediaPlaybackMonitor(
             hasPrevious = active.hasPreviousMediaItem(),
             hasNext = active.hasNextMediaItem(),
             sourceIcon = sourceIcon,
+            packageName = pkg,
         )
     }
 
@@ -335,6 +390,7 @@ class MediaPlaybackMonitor(
             state = active.playbackState,
             artworkData = artworkBytes,
             sourceIcon = sourceIcon,
+            packageName = active.packageName,
         )
     }
 
@@ -351,29 +407,49 @@ class MediaPlaybackMonitor(
         }.getOrNull()
     }
 
-    /**
-     * Resolves the session to watch, preferring MA Music.
-     *
-     * The class name is a string on purpose: the auto module must not take a
-     * compile dependency on the music app module, and the manifest already
-     * queries this exact package plus the generic browse action, so both
-     * lookups below stay visible to PackageManager.
-     */
+    /** Resolves any installed Media3 `MediaLibraryService` or legacy `MediaBrowserService`. */
     private fun resolveMediaSession(): ComponentName? {
         val pm = context.packageManager
-        val direct = ComponentName(MUSIC_PACKAGE, MUSIC_SERVICE_CLASS)
-        if (runCatching { pm.getServiceInfo(direct, 0) }.isSuccess) return direct
-        // Fallback: anything declaring a browsable media surface.
-        val browse = Intent("android.media.browse.MediaBrowserService")
-        val info = pm.queryIntentServices(browse, 0).firstOrNull()?.serviceInfo ?: return null
-        return ComponentName(info.packageName, info.name)
+        val discovered = CarAppDiscovery.queryMediaApps(context)
+        discovered.firstOrNull()?.let { return it.component }
+        for (action in listOf(MEDIA3_LIBRARY_ACTION, MEDIA_BROWSER_ACTION)) {
+            val info =
+                runCatching { pm.queryIntentServices(Intent(action), 0) }
+                    .getOrDefault(emptyList())
+                    .firstOrNull { it.serviceInfo?.packageName != context.packageName }
+                    ?.serviceInfo
+            if (info != null) return ComponentName(info.packageName, info.name)
+        }
+        return null
     }
 
     internal companion object {
         const val TAG = "MaAuto.Media"
-        const val MUSIC_PACKAGE = "com.vayunmathur.music"
-        const val MUSIC_SERVICE_CLASS = "com.vayunmathur.music.service.PlaybackService"
+        private const val MEDIA_BROWSER_ACTION = "android.media.browse.MediaBrowserService"
+        private const val MEDIA3_LIBRARY_ACTION = "androidx.media3.session.MediaLibraryService"
         private const val ARTWORK_JPEG_QUALITY = 85
+
+        internal fun selectBestPlatformController(
+            controllers: List<PlatformMediaController>,
+            preferredPackage: String? = null,
+        ): PlatformMediaController? {
+            if (controllers.isEmpty()) return null
+            val playing =
+                controllers.filter {
+                    val s = it.playbackState?.state
+                    s == PlaybackState.STATE_PLAYING || s == PlaybackState.STATE_BUFFERING
+                }
+            if (playing.isNotEmpty()) {
+                return preferredPackage?.let { pkg -> playing.firstOrNull { it.packageName == pkg } }
+                    ?: playing.first()
+            }
+            val showable = controllers.filter { hasShowablePlatformMetadata(it.metadata) }
+            if (showable.isNotEmpty()) {
+                return preferredPackage?.let { pkg -> showable.firstOrNull { it.packageName == pkg } }
+                    ?: showable.first()
+            }
+            return null
+        }
 
         internal fun extractMedia3NowPlaying(
             playerMetadata: MediaMetadata,
@@ -384,6 +460,7 @@ class MediaPlaybackMonitor(
             hasPrevious: Boolean,
             hasNext: Boolean,
             sourceIcon: Drawable? = null,
+            packageName: String? = null,
         ): NowPlayingInfo =
             NowPlayingInfo(
                 title =
@@ -409,6 +486,7 @@ class MediaPlaybackMonitor(
                 displayIcon = sourceIcon,
                 hasPrevious = hasPrevious,
                 hasNext = hasNext,
+                packageName = packageName,
             )
 
         internal fun extractPlatformNowPlaying(
@@ -416,6 +494,7 @@ class MediaPlaybackMonitor(
             state: PlaybackState?,
             artworkData: ByteArray? = null,
             sourceIcon: Drawable? = null,
+            packageName: String? = null,
         ): NowPlayingInfo {
             val actions = state?.actions ?: 0L
             return NowPlayingInfo(
@@ -437,20 +516,47 @@ class MediaPlaybackMonitor(
                 displayIcon = sourceIcon,
                 hasPrevious = (actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0L,
                 hasNext = (actions and PlaybackState.ACTION_SKIP_TO_NEXT) != 0L,
+                packageName = packageName,
             )
         }
 
         internal fun selectPreferredNowPlaying(
             media3: NowPlayingInfo?,
             platform: NowPlayingInfo?,
+            preferredPackage: String? = null,
+        ): NowPlayingInfo? =
+            pickPlayingNowPlaying(media3, platform)
+                ?: pickShowableNowPlaying(media3, platform, preferredPackage)
+                ?: media3
+                ?: platform
+
+        private fun pickPlayingNowPlaying(
+            media3: NowPlayingInfo?,
+            platform: NowPlayingInfo?,
         ): NowPlayingInfo? =
             when {
-                media3 != null && media3.playing -> media3
-                platform != null && platform.playing -> platform
-                media3 != null && media3.shouldShowCard() -> media3
-                platform != null && platform.shouldShowCard() -> platform
-                else -> media3 ?: platform
+                platform?.playing == true && media3?.playing != true -> platform
+                media3?.playing == true -> media3
+                platform?.playing == true -> platform
+                else -> null
             }
+
+        private fun pickShowableNowPlaying(
+            media3: NowPlayingInfo?,
+            platform: NowPlayingInfo?,
+            preferredPackage: String?,
+        ): NowPlayingInfo? {
+            val prefersPlatform =
+                preferredPackage != null &&
+                    platform?.packageName == preferredPackage &&
+                    platform.shouldShowCard()
+            return when {
+                prefersPlatform -> platform
+                media3?.shouldShowCard() == true -> media3
+                platform?.shouldShowCard() == true -> platform
+                else -> null
+            }
+        }
 
         private fun hasShowablePlatformMetadata(metadata: PlatformMediaMetadata?): Boolean =
             firstNonBlank(

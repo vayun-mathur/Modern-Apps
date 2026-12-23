@@ -102,6 +102,11 @@ object CarLauncherState {
     /** Legacy Maps-only template state retained for pre-host callers. */
     val hostNav: StateFlow<HostNavState?> = _hostNav.asStateFlow()
 
+    private val _mediaBrowser = MutableStateFlow(CarMediaBrowserState())
+
+    /** Current state of the generic Coolwalk media browser (`Route.MediaApp`). */
+    val mediaBrowser: StateFlow<CarMediaBrowserState> = _mediaBrowser.asStateFlow()
+
     /**
      * Receives the nav renderer's map surface: (surface, w, h), or (null, 0, 0)
      * on destroy. Written by [CarDisplay.setMapSurfaceListener], read by the
@@ -208,6 +213,11 @@ object CarLauncherState {
     fun setHostNav(state: HostNavState) {
         _hostNav.value = state
     }
+
+    /** Publishes the latest generic media-browser snapshot. Thread-safe. */
+    fun setMediaBrowserState(state: CarMediaBrowserState) {
+        _mediaBrowser.value = state
+    }
 }
 
 /**
@@ -221,15 +231,32 @@ data class CarLauncherActions(
     val onMediaTap: () -> Unit = {},
     val onPreviousTap: () -> Unit = {},
     val onNextTap: () -> Unit = {},
+    val onMediaSeekTo: (Long) -> Unit = {},
     val onAnswerCall: () -> Unit = {},
     val onEndCall: () -> Unit = {},
     val onHoldToggle: () -> Unit = {},
     val onMuteToggle: () -> Unit = {},
+    /** Places an outgoing call from the built-in Coolwalk Phone app. */
+    val onPlaceCall: (String) -> Unit = {},
     /**
      * Quick reply to a mirrored message thread via its cached `RemoteInput`
      * route. Late-wired by `ProjectionService`; no-op until a session starts.
      */
     val onQuickReply: (threadId: String, text: String) -> Unit = { _, _ -> },
+    /** Reads a mirrored message aloud via the session's `CarTts`. */
+    val onReadAloud: (CarMirroredMessage) -> Unit = {},
+    /** Fires a mirrored thread's mark-as-read intent (if any) and dismisses the message. */
+    val onMarkRead: (threadId: String, messageId: String) -> Unit = { _, _ -> },
+    /** Opens a `MEDIA_BROWSER` app in `CarMediaBrowserHost` and focuses playback monitoring on it. */
+    val onMediaAppOpen: (DiscoveredApp) -> Unit = {},
+    /** Switches to a root tab inside the open generic media browser. */
+    val onMediaTabSelect: (String) -> Unit = {},
+    /** Drills into a browsable folder inside the open generic media browser. */
+    val onMediaBrowseInto: (CarMediaItem) -> Unit = {},
+    /** Navigates up one folder inside the open generic media browser. */
+    val onMediaNavigateUp: () -> Unit = {},
+    /** Starts playback of a playable item inside the open generic media browser. */
+    val onMediaPlayItem: (CarMediaItem) -> Unit = {},
     /**
      * Re-tap on the open app's dock icon: resets that app to its home
      * screen. Late-wired by `CarAppHostSession`; no-op until the session

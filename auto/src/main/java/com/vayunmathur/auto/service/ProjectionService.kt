@@ -425,9 +425,8 @@ class ProjectionService : Service() {
         // card pushes come from the InCall owners below.
         phoneStatusMonitor = PhoneStatusMonitor(this).also { it.start() }
 
-        // Launcher-side message mirror: populates CarLauncherState.messages for
-        // the Coolwalk dashboard message card and Notification Center.
-        launcherMessageMirror = CarLauncherMessageMirror(this).also { it.start() }
+        // Launcher-side message mirror, generic media browser host, and phone dialer actions.
+        startLauncherUniversalHosts()
     }
 
     /** Folds one guidance fix into the car pixels and the ch7/ch10 live values. */
@@ -498,8 +497,7 @@ class ProjectionService : Service() {
         navStatus = null
         phoneStatusMonitor?.stop()
         phoneStatusMonitor = null
-        launcherMessageMirror?.stop()
-        launcherMessageMirror = null
+        stopLauncherUniversalHosts()
         CallCardPush.push = null
     }
 
@@ -756,6 +754,8 @@ class ProjectionService : Service() {
     @Volatile internal var phoneStatusMonitor: PhoneStatusMonitor? = null
 
     @Volatile internal var launcherMessageMirror: CarLauncherMessageMirror? = null
+
+    @Volatile internal var mediaBrowserHost: com.vayunmathur.auto.platform.CarMediaBrowserHost? = null
 
     /**
      * Session-scoped guidance, like TTS: started with the session (position

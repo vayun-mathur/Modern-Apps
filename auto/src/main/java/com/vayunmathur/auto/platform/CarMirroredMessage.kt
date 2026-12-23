@@ -12,4 +12,7 @@ data class CarMirroredMessage(
     val timestampMs: Long,
     val conversationTitle: String = sender,
     val canReply: Boolean = false,
+    val canMarkRead: Boolean = false,
+    val packageName: String = "",
+    val appLabel: String = "",
 )

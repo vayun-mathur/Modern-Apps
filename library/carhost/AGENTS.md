@@ -10,14 +10,17 @@
 - Rust: no / screenshotTest: no
 
 ## Overview
-**Purpose:** Car-template host views for `:auto` — `CarTemplateView` renders head-unit templates with `HostTemplateState`. Companion to `:auto:protocol` (wire) and the `auto/` app (session).
-**How to use:** Host `CarTemplateView`, drive it from `HostTemplateState`; scope car UI work here, session work in `auto/`, wire work in `:auto:protocol`.
-**Entry points:** `CarTemplateView.kt` → `HostTemplateState.kt`.
+**Purpose:** Car-template host views for `:auto` — `CarTemplateView` renders standard `androidx.car.app` templates (Navigation, PlaceList, PlaceListNavigation, RoutePreviewNavigation, MapWithContent, List/SectionedItem with ConversationItem rows, Grid, Pane, Search, Message/LongMessage, TabTemplate with tab icons, SignInTemplate with PIN/QR/Provider/Input methods, MediaPlaybackTemplate, InCall, Keypad) with `HostTemplateState` and `HostTemplateParsers`. Companion to `:auto:protocol` (wire) and the `auto/` app (session).
+**How to use:** Host `CarTemplateView`, drive it from `HostTemplateState` / `HostTemplateParsers.parse(...)`; scope car UI work here, session work in `auto/`, wire work in `:auto:protocol`.
+**Entry points:** `CarTemplateView.kt` → `HostTemplateState.kt` → `HostTemplateParsers.kt`.
 **Gotchas:** Driver-distraction templating rules apply to anything rendered here.
 
 ## Key files
 - com/vayunmathur/library/carhost/CarTemplateView.kt
+- com/vayunmathur/library/carhost/CarTemplateChrome.kt
+- com/vayunmathur/library/carhost/CarTemplateTokens.kt
 - com/vayunmathur/library/carhost/HostTemplateState.kt
+- com/vayunmathur/library/carhost/HostTemplateParsers.kt
 
 ## Verify (this module only)
 ```

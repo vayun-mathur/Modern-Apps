@@ -25,8 +25,13 @@ import com.vayunmathur.auto.platform.ActiveCallInfo
 import com.vayunmathur.auto.platform.AudioSinkState
 import com.vayunmathur.auto.platform.AudioSinkStatus
 import com.vayunmathur.auto.platform.AutoConnectionState
+import com.vayunmathur.auto.platform.CallDirection
+import com.vayunmathur.auto.platform.CarMediaBrowserState
 import com.vayunmathur.auto.platform.DiscoveredApp
 import com.vayunmathur.auto.platform.NowPlayingInfo
+import com.vayunmathur.auto.platform.PhoneContactItem
+import com.vayunmathur.auto.platform.PhoneDirectorySnapshot
+import com.vayunmathur.auto.platform.RecentCallItem
 import com.vayunmathur.auto.platform.VideoInfo
 import com.vayunmathur.auto.protocol.AudioGain
 import com.vayunmathur.auto.protocol.AudioSinkRole
@@ -842,6 +847,228 @@ class TranslatePreviews {
                             onReply = {},
                             onDismiss = {},
                         ),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "86-phone-contacts", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview86PhoneContacts() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarPhoneScreen(
+                    directory =
+                        PhoneDirectorySnapshot(
+                            recents =
+                                listOf(
+                                    RecentCallItem("r1", "Alex", "+1 555-0101", FIXED_NOW_MS, CallDirection.INCOMING),
+                                ),
+                            contacts =
+                                listOf(
+                                    PhoneContactItem("c1", "Alex Morgan", "+1 555-0101", starred = true),
+                                    PhoneContactItem("c2", "Jordan Lee", "+1 555-0104", starred = false),
+                                ),
+                            hasCallLogPermission = true,
+                            hasContactsPermission = true,
+                            hasCallPermission = true,
+                        ),
+                    onPlaceCall = {},
+                    initialTab = CarPhoneTab.CONTACTS,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "87-phone-dialpad", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview87PhoneDialpad() {
+        CarTheme(darkTheme = false) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarPhoneScreen(
+                    directory = PhoneDirectorySnapshot(),
+                    onPlaceCall = {},
+                    initialTab = CarPhoneTab.DIALPAD,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "88-phone-empty-recents", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview88PhoneEmptyRecents() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarPhoneScreen(
+                    directory = PhoneDirectorySnapshot(hasCallLogPermission = true, hasContactsPermission = true),
+                    onPlaceCall = {},
+                    initialTab = CarPhoneTab.RECENTS,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "88a-phone-empty-contacts", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview88aPhoneEmptyContacts() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarPhoneScreen(
+                    directory = PhoneDirectorySnapshot(hasCallLogPermission = true, hasContactsPermission = true),
+                    onPlaceCall = {},
+                    initialTab = CarPhoneTab.CONTACTS,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "88b-phone-perm-call-log", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview88bPhonePermCallLog() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarPhoneScreen(
+                    directory = PhoneDirectorySnapshot(hasCallLogPermission = false, hasContactsPermission = false),
+                    onPlaceCall = {},
+                    initialTab = CarPhoneTab.RECENTS,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "88c-phone-perm-contacts", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview88cPhonePermContacts() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarPhoneScreen(
+                    directory = PhoneDirectorySnapshot(hasCallLogPermission = false, hasContactsPermission = false),
+                    onPlaceCall = {},
+                    initialTab = CarPhoneTab.CONTACTS,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "88d-phone-recents-populated", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview88dPhoneRecentsPopulated() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop)) {
+                CarPhoneScreen(
+                    directory =
+                        PhoneDirectorySnapshot(
+                            recents =
+                                listOf(
+                                    RecentCallItem(
+                                        "r1",
+                                        "Alex Morgan",
+                                        "+1 555-0101",
+                                        FIXED_NOW_MS,
+                                        CallDirection.INCOMING,
+                                    ),
+                                    RecentCallItem(
+                                        "r2",
+                                        "Sam Rivera",
+                                        "+1 555-0102",
+                                        FIXED_NOW_MS - 600_000L,
+                                        CallDirection.OUTGOING,
+                                    ),
+                                    RecentCallItem(
+                                        "r3",
+                                        null,
+                                        "+1 555-0199",
+                                        FIXED_NOW_MS - 1_200_000L,
+                                        CallDirection.MISSED,
+                                    ),
+                                ),
+                            hasCallLogPermission = true,
+                            hasContactsPermission = true,
+                            hasCallPermission = true,
+                        ),
+                    onPlaceCall = {},
+                    initialTab = CarPhoneTab.RECENTS,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "88e-phone-empty-favorites", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview88ePhoneEmptyFavorites() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop)) {
+                CarPhoneScreen(
+                    directory = PhoneDirectorySnapshot(hasCallLogPermission = true, hasContactsPermission = true),
+                    onPlaceCall = {},
+                    initialTab = CarPhoneTab.FAVORITES,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "89-media-now-playing", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview89MediaNowPlaying() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarMediaAppScreen(
+                    browserState = CarMediaBrowserState(appId = "tidal", appLabel = "TIDAL", connected = true),
+                    nowPlaying = baseSession.nowPlaying,
+                    callbacks = CarMediaAppCallbacks(),
+                    initialMode = CarMediaAppMode.NOW_PLAYING,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "89a-media-loading", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview89aMediaLoading() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarMediaAppScreen(
+                    browserState = CarMediaBrowserState(appId = "tidal", appLabel = "TIDAL", loading = true),
+                    nowPlaying = null,
+                    callbacks = CarMediaAppCallbacks(),
+                    initialMode = CarMediaAppMode.BROWSE,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "89b-media-empty", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview89bMediaEmpty() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarMediaAppScreen(
+                    browserState =
+                        CarMediaBrowserState(
+                            appId = "tidal",
+                            appLabel = "TIDAL",
+                            connected = true,
+                            breadcrumbs =
+                                listOf(
+                                    com.vayunmathur.auto.platform
+                                        .CarMediaFolder("pl-1", "Road Trip"),
+                                ),
+                            items = emptyList(),
+                        ),
+                    nowPlaying = null,
+                    callbacks = CarMediaAppCallbacks(),
+                    initialMode = CarMediaAppMode.BROWSE,
                 )
             }
         }

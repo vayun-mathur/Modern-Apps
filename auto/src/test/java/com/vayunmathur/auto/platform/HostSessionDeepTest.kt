@@ -162,21 +162,28 @@ class HostSessionDeepTest {
         var manager: IAppManager? = null,
         var managerMode: Mode = Mode.OK,
         var throwOnGetManager: Boolean = false,
+        var appInfo: androidx.car.app.AppInfo? = androidx.car.app.AppInfo(1, 9, "1.9.0"),
+        var handshakeFailure: Throwable? = null,
     ) : ICarApp.Stub() {
         enum class Mode { OK, FAIL, THROW }
 
         val configLatch = CountDownLatch(1)
         val lastConfig = AtomicReference<Configuration?>()
+        val lastHandshakeApiLevel = AtomicReference<Int?>(null)
         var pauseCalls = 0
         var stopCalls = 0
 
         private fun answer(
             mode: Mode,
             cb: IOnDoneCallback?,
+            failure: Throwable? = null,
         ) {
             when (mode) {
                 Mode.OK -> cb?.onSuccess(null)
-                Mode.FAIL -> cb?.onFailure(null)
+                Mode.FAIL -> {
+                    val bundle = failure?.let { Bundleable.create(androidx.car.app.FailureResponse(it)) }
+                    cb?.onFailure(bundle)
+                }
                 Mode.THROW -> throw IllegalStateException("binder dead")
             }
         }
@@ -184,7 +191,11 @@ class HostSessionDeepTest {
         override fun onHandshakeCompleted(
             info: Bundleable?,
             cb: IOnDoneCallback?,
-        ) = answer(handshake, cb)
+        ) {
+            val hs = runCatching { info?.get() as? androidx.car.app.HandshakeInfo }.getOrNull()
+            lastHandshakeApiLevel.set(hs?.hostCarAppApiLevel)
+            answer(handshake, cb, handshakeFailure)
+        }
 
         override fun onAppCreate(
             host: ICarHost?,
@@ -233,7 +244,14 @@ class HostSessionDeepTest {
             }
         }
 
-        override fun getAppInfo(cb: IOnDoneCallback?) = Unit
+        override fun getAppInfo(cb: IOnDoneCallback?) {
+            val info = appInfo
+            if (info != null) {
+                cb?.onSuccess(Bundleable.create(info))
+            } else {
+                cb?.onFailure(null)
+            }
+        }
 
         override fun getAppTheme(cb: IOnDoneCallback?) = Unit
 
@@ -320,15 +338,66 @@ class HostSessionDeepTest {
         assertEquals(1, app.stopCalls)
     }
 
-    @Test fun `refused handshake notifies and posts the approval message`() {
+    @Test fun `refused handshake notifies only on SecurityException and posts the approval message`() {
         val templates = mutableListOf<HostTemplate>()
         var refusedCalls = 0
         val s = session(templates, refused = { refusedCalls++ })
-        s.runHandshake(FakeCarApp(handshake = FakeCarApp.Mode.FAIL))
+        s.runHandshake(
+            FakeCarApp(
+                handshake = FakeCarApp.Mode.FAIL,
+                handshakeFailure = SecurityException("Host not allowed by HostValidator"),
+            ),
+        )
         idleMain()
         assertEquals(1, refusedCalls)
         val msg = templates.filterIsInstance<HostTemplate.Message>().single()
         assertTrue(msg.message!!.contains("only works with car systems"))
+    }
+
+    @Test fun `non-security handshake failure does not blacklist app in RefusedCarApps`() {
+        val templates = mutableListOf<HostTemplate>()
+        var refusedCalls = 0
+        val s = session(templates, refused = { refusedCalls++ })
+        s.runHandshake(
+            FakeCarApp(
+                handshake = FakeCarApp.Mode.FAIL,
+                handshakeFailure = IllegalStateException("transient error"),
+            ),
+        )
+        idleMain()
+        assertEquals(0, refusedCalls)
+        assertTrue(templates.filterIsInstance<HostTemplate.Message>().any { it.message!!.contains("couldn't start") })
+    }
+
+    @Test fun `handshake negotiates API level clamped to app max and rejects apps above host max`() {
+        assertEquals(5, HostSession.negotiateApiLevel(appMinApiLevel = 1, appMaxApiLevel = 5, hostMaxApiLevel = 9))
+        assertEquals(9, HostSession.negotiateApiLevel(appMinApiLevel = 3, appMaxApiLevel = 9, hostMaxApiLevel = 9))
+        assertEquals(7, HostSession.negotiateApiLevel(appMinApiLevel = 2, appMaxApiLevel = 7, hostMaxApiLevel = 9))
+        assertNull(HostSession.negotiateApiLevel(appMinApiLevel = 12, appMaxApiLevel = 14, hostMaxApiLevel = 9))
+
+        val templates = mutableListOf<HostTemplate>()
+        val s = session(templates)
+        val app =
+            FakeCarApp(
+                manager = FakeManager(paneWrapper("LegacyApp")),
+                appInfo = androidx.car.app.AppInfo(2, 6, "1.3.0"),
+            )
+        s.runHandshake(app)
+        idleMain()
+        assertEquals(6, app.lastHandshakeApiLevel.get())
+
+        val futureTemplates = mutableListOf<HostTemplate>()
+        var futureRefused = 0
+        val futureSession = session(futureTemplates, refused = { futureRefused++ })
+        val futureApp = FakeCarApp(appInfo = androidx.car.app.AppInfo(99, 100, "9.0.0"))
+        futureSession.runHandshake(futureApp)
+        idleMain()
+        assertEquals(0, futureRefused)
+        assertTrue(
+            futureTemplates
+                .filterIsInstance<HostTemplate.Message>()
+                .any { it.message?.contains("newer car host") == true },
+        )
     }
 
     @Test fun `handshake binder throw and create failure both post did-not-respond`() {

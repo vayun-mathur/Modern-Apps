@@ -40,14 +40,16 @@ class HostManager(
     /** The selected app; its surface attaches, all others detach. */
     val focused: StateFlow<ComponentName?> = _focused.asStateFlow()
 
-    /** Binds every discovered app that is not already bound. */
+    /** Binds every discovered `CarAppService` app that is not already bound. */
     fun bindAll(apps: List<DiscoveredApp>) {
-        for (app in apps) bindMissing(app)
-        dropGone(apps)
+        val carApps = apps.filter { it.kind == CarAppKind.CAR_APP_SERVICE }
+        for (app in carApps) bindMissing(app)
+        dropGone(carApps)
     }
 
-    /** Binds one app unless it is already bound or has no category. */
+    /** Binds one `CarAppService` app unless it is already bound or has no category. */
     private fun bindMissing(app: DiscoveredApp) {
+        if (app.kind != CarAppKind.CAR_APP_SERVICE) return
         val key = app.component
         val category = app.categories.firstOrNull() ?: return
         val session =

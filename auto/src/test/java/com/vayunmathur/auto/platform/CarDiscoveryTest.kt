@@ -28,10 +28,12 @@ class CarDiscoveryTest {
         get() = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun `no installed car services means an empty grid`() {
+    fun `no installed car services leaves query empty and queryAll with built-in phone only`() {
         assertEquals(emptyList(), CarAppDiscovery.query(context))
-        assertEquals(emptyList(), CarAppDiscovery.queryAll(context))
-        assertEquals(emptyList(), CarAppDiscovery.firstParty(context))
+        assertEquals(emptyList(), CarAppDiscovery.queryMediaApps(context))
+        val all = CarAppDiscovery.queryAll(context)
+        assertEquals(listOf(CarAppDiscovery.BUILT_IN_PHONE_ID), all.map { it.id })
+        assertEquals(CarAppKind.BUILT_IN_PHONE, all.single().kind)
         assertEquals(emptyList(), CarApps.query(context))
     }
 
@@ -123,5 +125,155 @@ class CarDiscoveryTest {
 
         val discovered = CarAppDiscovery.query(context)
         assertEquals(listOf(realNav), discovered.map { it.component })
+    }
+
+    private fun registerLaunchablePackage(
+        pkg: String,
+        label: String,
+        carMeta: Boolean = false,
+    ) {
+        val shadow = Shadows.shadowOf(context.packageManager)
+        val appInfo =
+            ApplicationInfo().apply {
+                packageName = pkg
+                nonLocalizedLabel = label
+                if (carMeta) {
+                    metaData = android.os.Bundle().apply { putInt("com.google.android.gms.car.application", 1) }
+                }
+            }
+        val pkgInfo =
+            android.content.pm.PackageInfo().apply {
+                packageName = pkg
+                applicationInfo = appInfo
+            }
+        shadow.installPackage(pkgInfo)
+        val act = ComponentName(pkg, "$pkg.MainActivity")
+        val actInfo =
+            android.content.pm.ActivityInfo().apply {
+                packageName = pkg
+                name = act.className
+                applicationInfo = appInfo
+            }
+        shadow.addOrUpdateActivity(actInfo)
+        shadow.addIntentFilterForActivity(
+            act,
+            IntentFilter(android.content.Intent.ACTION_MAIN).apply {
+                addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+            },
+        )
+    }
+
+    private fun registerService(
+        pkg: String,
+        cls: String,
+        label: String,
+        action: String,
+        category: String? = null,
+    ) {
+        val shadow = Shadows.shadowOf(context.packageManager)
+        val component = ComponentName(pkg, cls)
+        val info =
+            ServiceInfo().apply {
+                packageName = pkg
+                name = cls
+                nonLocalizedLabel = label
+                applicationInfo =
+                    ApplicationInfo().apply {
+                        packageName = pkg
+                        nonLocalizedLabel = label
+                    }
+            }
+        shadow.addOrUpdateService(info)
+        shadow.addIntentFilterForService(
+            component,
+            IntentFilter(action).apply { if (category != null) addCategory(category) },
+        )
+    }
+
+    @Test
+    fun `queryAll discovers arbitrary CarAppService categories, deduplicates media services, and includes phone`() {
+        registerLaunchablePackage("com.example.parking", "ParkHero")
+        registerService(
+            "com.example.parking",
+            "com.example.parking.ParkCarService",
+            "ParkHero",
+            CarAppService.SERVICE_INTERFACE,
+            CarAppService.CATEGORY_PARKING_APP,
+        )
+        registerLaunchablePackage("com.example.spotify", "Spotify", carMeta = true)
+        registerService(
+            "com.example.spotify",
+            "com.example.spotify.LibrarySvc",
+            "Spotify",
+            "androidx.media3.session.MediaLibraryService",
+        )
+        registerService(
+            "com.example.spotify",
+            "com.example.spotify.LegacyBrowserSvc",
+            "Spotify",
+            "android.media.browse.MediaBrowserService",
+        )
+
+        val all = CarAppDiscovery.queryAll(context)
+        val ids = all.map { it.id }
+        assertTrue(CarAppDiscovery.BUILT_IN_PHONE_ID in ids)
+        assertTrue("com.example.parking/com.example.parking.ParkCarService" in ids)
+        assertEquals(1, all.count { it.component.packageName == "com.example.spotify" })
+        val spotify = all.single { it.component.packageName == "com.example.spotify" }
+        assertEquals(CarAppKind.MEDIA_BROWSER, spotify.kind)
+        assertEquals("com.example.spotify.LibrarySvc", spotify.component.className)
+    }
+
+    @Test
+    fun `queryAll excludes bluetooth and hidden services and deduplicates dual media apps`() {
+        registerLaunchablePackage("com.android.bluetooth", "Bluetooth")
+        registerService(
+            "com.android.bluetooth",
+            "com.android.bluetooth.A2dpBrowserSvc",
+            "Bluetooth",
+            "android.media.browse.MediaBrowserService",
+        )
+        registerService(
+            "com.example.hidden",
+            "com.example.hidden.SilentBrowserSvc",
+            "Hidden",
+            "android.media.browse.MediaBrowserService",
+        )
+        registerLaunchablePackage("com.example.dualmedia", "DualMedia")
+        registerService(
+            "com.example.dualmedia",
+            "com.example.dualmedia.MediaCarSvc",
+            "DualMedia",
+            CarAppService.SERVICE_INTERFACE,
+            CarAppService.CATEGORY_MEDIA_APP,
+        )
+        registerService(
+            "com.example.dualmedia",
+            "com.example.dualmedia.PlaybackSvc",
+            "DualMedia",
+            "android.media.browse.MediaBrowserService",
+        )
+        registerLaunchablePackage("com.example.combo", "ComboApp")
+        registerService(
+            "com.example.combo",
+            "com.example.combo.NavCarSvc",
+            "ComboApp Nav",
+            CarAppService.SERVICE_INTERFACE,
+            CarAppService.CATEGORY_NAVIGATION_APP,
+        )
+        registerService(
+            "com.example.combo",
+            "com.example.combo.MediaSvc",
+            "ComboApp",
+            "android.media.browse.MediaBrowserService",
+        )
+
+        val all = CarAppDiscovery.queryAll(context)
+        assertFalse(all.any { it.component.packageName == "com.android.bluetooth" })
+        assertFalse(all.any { it.component.packageName == "com.example.hidden" })
+        assertEquals(1, all.count { it.component.packageName == "com.example.dualmedia" })
+        val dual = all.single { it.component.packageName == "com.example.dualmedia" }
+        assertEquals(CarAppKind.CAR_APP_SERVICE, dual.kind)
+        assertEquals(2, all.count { it.component.packageName == "com.example.combo" })
     }
 }

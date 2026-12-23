@@ -126,9 +126,11 @@ class DiscoveryDeepTest {
         assertEquals(found.map { it.component to it.categories }, all.map { it.component to it.categories })
     }
 
-    @Test fun `discovery categories are the seven hosted kinds`() {
-        assertEquals(7, CarAppDiscovery.HOSTED_CATEGORIES.size)
+    @Test fun `discovery categories include all standard car app categories`() {
+        assertEquals(9, CarAppDiscovery.HOSTED_CATEGORIES.size)
         assertTrue(CarAppDiscovery.HOSTED_CATEGORIES.contains(androidx.car.app.CarAppService.CATEGORY_NAVIGATION_APP))
+        assertTrue(CarAppDiscovery.HOSTED_CATEGORIES.contains(androidx.car.app.CarAppService.CATEGORY_PARKING_APP))
+        assertTrue(CarAppDiscovery.HOSTED_CATEGORIES.contains(androidx.car.app.CarAppService.CATEGORY_CHARGING_APP))
         assertTrue(CarAppDiscovery.HOSTED_CATEGORIES.contains(androidx.car.app.CarAppService.CATEGORY_MEDIA_APP))
     }
 }
