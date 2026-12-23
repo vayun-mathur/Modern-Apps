@@ -284,4 +284,8 @@
     <string name="move_dropped_groups">Gruppen</string>
     <string name="move_dropped_nickname">Spitzname</string>
     <string name="move_failed">Verschieben fehlgeschlagen</string>
+    <plurals name="move_to_account_subtitle">
+        <item quantity="one">Verschiebe <xliff:g id="count" example="1">%1$d</xliff:g> Kontakt nach:</item>
+        <item quantity="other">Verschiebe <xliff:g id="count" example="3">%1$d</xliff:g> Kontakte nach:</item>
+    </plurals>
 </resources>
