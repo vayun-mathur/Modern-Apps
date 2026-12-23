@@ -47,4 +47,8 @@
         <item quantity="one">Bis zu <xliff:g id="max_tags" example="1">%1$d</xliff:g> Tag</item>
         <item quantity="other">Bis zu <xliff:g id="max_tags" example="10">%1$d</xliff:g> Tags</item>
     </plurals>
+    <plurals name="delete_tag_message">
+        <item quantity="one">Entfernt Tag von <xliff:g id="note_count" example="1">%1$d</xliff:g> Notiz; Notiz wird behalten.</item>
+        <item quantity="other">Entfernt Tag von <xliff:g id="note_count" example="5">%1$d</xliff:g> Notizen. Notizen werden behalten.</item>
+    </plurals>
 </resources>
