@@ -259,4 +259,9 @@
     <string name="sim_name_or_phone_required">Name oder Telefonnummer eingeben</string>
     <string name="sim_slot_label">SIM <xliff:g id="slot" example="1">%1$d</xliff:g></string>
     <string name="enter_custom_label">Benutzerdefiniertes Label eingeben</string>
+    <string name="esim_label">eSIM</string>
+    <string name="cloud_default_rejected">Speicherung hier nicht möglich; Standard ist <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>.</string>
+    <string name="my_numbers">Meine Nummern</string>
+    <string name="number_copied">Nummer kopiert</string>
+    <string name="sim_index">SIM-Index</string>
 </resources>
