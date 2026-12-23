@@ -70,7 +70,10 @@ enum class StillOutputTag {
  * on the JPEG output that Phase 4a already requires.
  */
 object StillOutputRouter {
-    fun select(ultraHdrRequested: Boolean, hasUltraHdrOutput: Boolean): StillOutputTag =
+    fun select(
+        ultraHdrRequested: Boolean,
+        hasUltraHdrOutput: Boolean,
+    ): StillOutputTag =
         if (ultraHdrRequested && hasUltraHdrOutput) {
             StillOutputTag.ULTRA_HDR_JPEG_R
         } else {
@@ -88,8 +91,10 @@ data class CapturedStill(
     val tag: StillOutputTag = StillOutputTag.JPEG,
 ) {
     override fun equals(other: Any?): Boolean =
-        other is CapturedStill && jpegWidth == other.jpegWidth &&
-            jpegHeight == other.jpegHeight && metadata == other.metadata &&
+        other is CapturedStill &&
+            jpegWidth == other.jpegWidth &&
+            jpegHeight == other.jpegHeight &&
+            metadata == other.metadata &&
             tag == other.tag &&
             jpegBytes.contentEquals(other.jpegBytes)
 
@@ -139,10 +144,61 @@ data class ResolvedStillParams(
     val tonemapMode: Int? = null,
     /** `JPEG_QUALITY` (1..100): 95 for JPEG saves, 100 when transcoding to AVIF. */
     val jpegQuality: Int = com.vayunmathur.camera.domain.StillFormatRouting.JPEG_QUALITY,
+    /**
+     * True when the HAL requires a `CONTROL_AE_PRECAPTURE_TRIGGER_START`
+     * metering sequence before `TEMPLATE_STILL_CAPTURE` so the hardware LED
+     * flash pre-flashes, meters, and fires in sync with exposure.
+     */
+    val requiresAePrecapture: Boolean = false,
 )
 
-object StillCapturePlanner {
+/**
+ * Pure state machine driving Camera2's pre-capture AE flash metering sequence.
+ *
+ * After issuing `CONTROL_AE_PRECAPTURE_TRIGGER_START`, each incoming preview
+ * `CONTROL_AE_STATE` is fed to [onAeState]. Returns true once AE has completed
+ * precapture (or immediately settled without needing a pre-flash in bright
+ * AUTO-flash scenes) so the driver can fire `TEMPLATE_STILL_CAPTURE`.
+ */
+internal class AePrecaptureStateMachine(
+    private val alwaysFlash: Boolean,
+) {
+    private var sawPrecapture = false
+    private var framesObserved = 0
 
+    fun onAeState(aeState: Int?): Boolean {
+        framesObserved += 1
+        if (aeState == CameraMetadata.CONTROL_AE_STATE_PRECAPTURE) {
+            sawPrecapture = true
+            return false
+        }
+        val settled =
+            aeState == CameraMetadata.CONTROL_AE_STATE_CONVERGED ||
+                aeState == CameraMetadata.CONTROL_AE_STATE_FLASH_REQUIRED ||
+                aeState == CameraMetadata.CONTROL_AE_STATE_LOCKED
+        if (sawPrecapture) {
+            return settled || aeState == null
+        }
+        // In bright AUTO-flash scenes the HAL never enters PRECAPTURE and stays
+        // CONVERGED; allow 2 frames for the trigger to take effect, then shoot.
+        if (!alwaysFlash &&
+            framesObserved >= AUTO_CONVERGED_MIN_FRAMES &&
+            aeState == CameraMetadata.CONTROL_AE_STATE_CONVERGED
+        ) {
+            return true
+        }
+        // If a HAL settles directly into FLASH_REQUIRED/CONVERGED/LOCKED without
+        // reporting PRECAPTURE after several frames, don't wait for the timeout.
+        return framesObserved >= DIRECT_SETTLE_MIN_FRAMES && (settled || aeState == null)
+    }
+
+    private companion object {
+        const val AUTO_CONVERGED_MIN_FRAMES = 2
+        const val DIRECT_SETTLE_MIN_FRAMES = 6
+    }
+}
+
+object StillCapturePlanner {
     /**
      * Rotation (clockwise, EXIF sense) for a JPEG from a back lens at
      * [displayRotationDegrees]; kept for the back-lens callers/tests.
@@ -152,9 +208,12 @@ object StillCapturePlanner {
     fun jpegRotationDegrees(
         sensorOrientationDegrees: Int,
         displayRotationDegrees: Int,
-    ): Int = jpegRotationDegrees(
-        sensorOrientationDegrees, displayRotationDegrees, LensFacing.BACK,
-    )
+    ): Int =
+        jpegRotationDegrees(
+            sensorOrientationDegrees,
+            displayRotationDegrees,
+            LensFacing.BACK,
+        )
 
     /**
      * The one still rotation decision: [CaptureRotation] over the
@@ -167,9 +226,12 @@ object StillCapturePlanner {
         sensorOrientationDegrees: Int,
         displayRotationDegrees: Int,
         facing: LensFacing?,
-    ): Int = com.vayunmathur.camera.domain.CaptureRotation.rotationDegrees(
-        sensorOrientationDegrees, displayRotationDegrees, facing,
-    )
+    ): Int =
+        com.vayunmathur.camera.domain.CaptureRotation.rotationDegrees(
+            sensorOrientationDegrees,
+            displayRotationDegrees,
+            facing,
+        )
 
     /**
      * Resolves the still request for the session's current [state].
@@ -196,19 +258,32 @@ object StillCapturePlanner {
         val resolution = FlashModePolicy.resolve(facing, snapshot.hasFlashUnit, state.flashSetting)
         val torchLit = preview.flashMode == CameraMetadata.FLASH_MODE_TORCH
         val manual = preview.manualExposureTimeNs != null || preview.manualSensitivityIso != null
-        val (aeMode, flashMode) = when {
-            manual -> CameraMetadata.CONTROL_AE_MODE_OFF to
-                if (torchLit) CameraMetadata.FLASH_MODE_TORCH else CameraMetadata.FLASH_MODE_OFF
-            torchLit -> CameraMetadata.CONTROL_AE_MODE_ON to CameraMetadata.FLASH_MODE_TORCH
-            resolution == FlashResolution.HARDWARE && state.flashSetting == FlashSetting.AUTO ->
-                CameraMetadata.CONTROL_AE_MODE_ON_AUTO_FLASH to CameraMetadata.FLASH_MODE_SINGLE
-            resolution == FlashResolution.HARDWARE && state.flashSetting == FlashSetting.ON ->
-                CameraMetadata.CONTROL_AE_MODE_ON_ALWAYS_FLASH to CameraMetadata.FLASH_MODE_SINGLE
-            else -> CameraMetadata.CONTROL_AE_MODE_ON to CameraMetadata.FLASH_MODE_OFF
-        }
-        val rotationDegrees = jpegRotationDegrees(
-            snapshot.sensorOrientationDegrees, displayRotationDegrees, facing,
-        )
+        val (aeMode, flashMode) =
+            when {
+                manual ->
+                    CameraMetadata.CONTROL_AE_MODE_OFF to
+                        if (torchLit) CameraMetadata.FLASH_MODE_TORCH else CameraMetadata.FLASH_MODE_OFF
+                torchLit -> CameraMetadata.CONTROL_AE_MODE_ON to CameraMetadata.FLASH_MODE_TORCH
+                resolution == FlashResolution.HARDWARE && state.flashSetting == FlashSetting.AUTO ->
+                    CameraMetadata.CONTROL_AE_MODE_ON_AUTO_FLASH to CameraMetadata.FLASH_MODE_OFF
+                resolution == FlashResolution.HARDWARE && state.flashSetting == FlashSetting.ON ->
+                    CameraMetadata.CONTROL_AE_MODE_ON_ALWAYS_FLASH to CameraMetadata.FLASH_MODE_OFF
+                else -> CameraMetadata.CONTROL_AE_MODE_ON to CameraMetadata.FLASH_MODE_OFF
+            }
+        val requiresAePrecapture =
+            !manual &&
+                !torchLit &&
+                snapshot.hasFlashUnit &&
+                (
+                    aeMode == CameraMetadata.CONTROL_AE_MODE_ON_ALWAYS_FLASH ||
+                        aeMode == CameraMetadata.CONTROL_AE_MODE_ON_AUTO_FLASH
+                )
+        val rotationDegrees =
+            jpegRotationDegrees(
+                snapshot.sensorOrientationDegrees,
+                displayRotationDegrees,
+                facing,
+            )
         // One line per shot: the orientation inputs this capture was
         // planned with (no image data, no paths), so a mis-rotated
         // still can be matched to the exact quadrant that produced it.
@@ -218,7 +293,9 @@ object StillCapturePlanner {
                 "display=${com.vayunmathur.camera.domain.CaptureRotation.normalize(displayRotationDegrees)} " +
                 "facing=$facing mirrored=$mirrored rotation=$rotationDegrees " +
                 "exif=${com.vayunmathur.camera.domain.CaptureRotation.exifOrientation(
-                    rotationDegrees, mirrored, pixelsAlreadyMirrored = false,
+                    rotationDegrees,
+                    mirrored,
+                    pixelsAlreadyMirrored = false,
                 )}",
         )
         return ResolvedStillParams(
@@ -240,24 +317,25 @@ object StillCapturePlanner {
             edgeMode = preview.edgeMode,
             tonemapMode = preview.tonemapMode,
             jpegQuality = jpegQuality.coerceIn(1, 100),
+            requiresAePrecapture = requiresAePrecapture,
         )
     }
 }
 
 /** Maps driver-raw result values into the save-pipeline metadata shape. */
 object StillMetadataMapper {
-
     fun map(
         raw: RawStillMetadata,
         rotationDegrees: Int,
         mirrored: Boolean,
-    ): StillCaptureMetadata = StillCaptureMetadata(
-        rotationDegrees = ((rotationDegrees % 360) + 360) % 360,
-        mirrored = mirrored,
-        sensorTimestampNs = raw.sensorTimestampNs,
-        exposureTimeNs = raw.exposureTimeNs,
-        iso = raw.iso,
-        focalLengthMm = raw.focalLengthMm,
-        frameNumber = raw.frameNumber,
-    )
+    ): StillCaptureMetadata =
+        StillCaptureMetadata(
+            rotationDegrees = ((rotationDegrees % 360) + 360) % 360,
+            mirrored = mirrored,
+            sensorTimestampNs = raw.sensorTimestampNs,
+            exposureTimeNs = raw.exposureTimeNs,
+            iso = raw.iso,
+            focalLengthMm = raw.focalLengthMm,
+            frameNumber = raw.frameNumber,
+        )
 }

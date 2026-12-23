@@ -101,6 +101,7 @@ for a direct open-on-phone broadcast.
 - com/vayunmathur/camera/ui/CameraPreviewBox.kt
 - com/vayunmathur/camera/ui/CameraPreviewOverlays.kt
 - com/vayunmathur/camera/ui/CaptureFlashOverlay.kt
+- com/vayunmathur/camera/ui/ScreenFlashOverlay.kt — full-screen white + max-brightness overlay for front-camera screen flash
 - com/vayunmathur/camera/ui/CameraOverlays.kt
 - com/vayunmathur/camera/ui/QrActionCards.kt
 - com/vayunmathur/camera/ui/CameraPanoramaOverlay.kt
@@ -150,6 +151,7 @@ for a direct open-on-phone broadcast.
 - com/vayunmathur/camera/platform/still/StillPipeline.kt — single cohesive `StillPipeline` owning still decoding, single-pass `PixelOrientation.Sensor -> Upright` orientation baking, aspect crop, portrait bokeh, colour adjustments, `StillEncoder` encoding (OS JPEG or OS `MediaCodec` AV1 + tiled AVIF container), unified EXIF/offset/fresh-GPS stamping, optional Motion Photo muxing, and `saveStill` (SAF with single 150ms retry on Android 14+ frozen `ExternalStorageProvider` errors + MediaScanner scan, or MediaStore with `DATE_TAKEN` and `WIDTH`/`HEIGHT`)
 ### platform/camera2/ — Camera2 driver
 - com/vayunmathur/camera/platform/camera2/Camera2Driver.kt
+- com/vayunmathur/camera/platform/camera2/Camera2SessionHandles.kt — real `CameraCaptureSession` and `CameraExtensionSession` handles including Camera2 AE precapture flash metering
 - com/vayunmathur/camera/platform/camera2/Camera2DeviceCoordinator.kt — unified device lifecycle, close→`onClosed`→reopen serialization, error-to-CLOSED recovery, and `StillDeliveryCoordinator` metadata/JPEG pairing shared across all Camera2 sessions
 - com/vayunmathur/camera/platform/camera2/Camera2Session.kt
 - com/vayunmathur/camera/platform/camera2/Camera2SessionRingCapture.kt

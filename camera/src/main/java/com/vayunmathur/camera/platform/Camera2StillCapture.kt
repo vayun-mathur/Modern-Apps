@@ -76,6 +76,7 @@ internal fun CameraViewModel.tryCaptureCamera2Still(): Boolean {
             ringEnabled = ReprocessRingGate.ENABLED,
             reprocessSupported = session.reprocessSupported,
             hasRingOutput = session.hasRingOutput,
+            flashActive = flashModeMutable.value != FlashMode.OFF,
         )
     if (!StillEnginePolicy.usesCamera2(ringInput)) return false
 
@@ -85,6 +86,7 @@ internal fun CameraViewModel.tryCaptureCamera2Still(): Boolean {
     val stillCallback =
         object : Camera2Session.StillCallback {
             override fun onStillCaptured(still: CapturedStill) {
+                screenFlashActiveMutable.value = false
                 onCamera2StillCaptured(still) { uri ->
                     isCapturingMutable.value = false
                     if (uri != null) setLastCaptureUri(uri)
@@ -93,6 +95,7 @@ internal fun CameraViewModel.tryCaptureCamera2Still(): Boolean {
 
             override fun onStillFailed(message: String) {
                 Log.status("Camera2Still", "capture failed: $message")
+                screenFlashActiveMutable.value = false
                 isCapturingMutable.value = false
                 AppMessages.show(app.getString(R.string.camera_capture_failed))
             }

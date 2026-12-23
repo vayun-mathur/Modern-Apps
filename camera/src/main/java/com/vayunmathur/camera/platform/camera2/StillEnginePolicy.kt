@@ -42,6 +42,8 @@ data class StillEngineInput(
     val reprocessSupported: Boolean = false,
     /** A YUV ring output is configured and holding frames on the session. */
     val hasRingOutput: Boolean = false,
+    /** Flash is ON or AUTO: pre-shutter ZSL ring frames were never illuminated by flash. */
+    val flashActive: Boolean = false,
 )
 
 /**
@@ -70,6 +72,7 @@ object StillEnginePolicy {
             !input.ringEnabled -> "reprocess ring not enabled for this bind"
             !input.reprocessSupported -> "YUV reprocessing not supported for this lens"
             !input.hasRingOutput -> "no YUV ring output on the Camera2 session"
+            input.flashActive -> "flash capture requires live AE precapture and strobe"
             exclusionReason(input) != null -> exclusionReason(input)
             else -> null
         }

@@ -34,6 +34,9 @@ private const val AE_CONVERGENCE_POLL_MS = 50L
  */
 private const val AE_CONVERGENCE_TIMEOUT_MS = 1200L
 
+/** Warm-up delay while the front-camera white screen flash illuminates the subject and AE settles. */
+private const val SCREEN_FLASH_WARMUP_MS = 350L
+
 /**
  * Whether [state] (a CameraMetadata.CONTROL_AE_STATE_*) means the newest ZSL-buffered
  * frame is exposed for the current scene. CONVERGED is the steady state; LOCKED is the
@@ -108,6 +111,52 @@ internal fun CameraViewModel.capturePhoto() {
     // Claim in-flight synchronously so a second shutter tap (or a stacked
     // timer firing) can't start a concurrent capture.
     isCapturingMutable.value = true
+    applyImageCaptureFlashMode()
+    if (shouldUseScreenFlashNow()) {
+        screenFlashActiveMutable.value = true
+        viewModelScope.launch {
+            delay(SCREEN_FLASH_WARMUP_MS)
+            if (!isCapturingMutable.value || activeCamera2Session !== session) {
+                screenFlashActiveMutable.value = false
+                return@launch
+            }
+            dispatchClaimedCapture(session)
+        }
+        return
+    }
+    dispatchClaimedCapture(session)
+}
+
+/** True when this front-camera capture should illuminate the display before exposing. */
+internal fun CameraViewModel.shouldUseScreenFlashNow(): Boolean {
+    val setting =
+        when (flashModeMutable.value) {
+            FlashMode.ON -> com.vayunmathur.camera.domain.FlashSetting.ON
+            FlashMode.AUTO -> com.vayunmathur.camera.domain.FlashSetting.AUTO
+            FlashMode.OFF -> com.vayunmathur.camera.domain.FlashSetting.OFF
+        }
+    val resolution =
+        com.vayunmathur.camera.domain.FlashModePolicy.resolve(
+            facing =
+                if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT) {
+                    com.vayunmathur.camera.domain.LensFacing.FRONT
+                } else {
+                    com.vayunmathur.camera.domain.LensFacing.BACK
+                },
+            hasFlashUnit = hasFlashUnitMutable.value,
+            setting = setting,
+        )
+    if (resolution != com.vayunmathur.camera.domain.FlashResolution.SCREEN) return false
+    return when (flashModeMutable.value) {
+        FlashMode.ON -> true
+        FlashMode.AUTO ->
+            lowLightDetectedMutable.value ||
+                lastAeState == android.hardware.camera2.CameraMetadata.CONTROL_AE_STATE_FLASH_REQUIRED
+        FlashMode.OFF -> false
+    }
+}
+
+private fun CameraViewModel.dispatchClaimedCapture(session: com.vayunmathur.camera.platform.camera2.Camera2Session) {
     // Plain stills take the direct Camera2 route; everything
     // StillEnginePolicy excludes (night/processed/Motion/burst/result/manual)
     // routes to its dedicated Camera2 path below.
@@ -116,7 +165,7 @@ internal fun CameraViewModel.capturePhoto() {
     // is still searching after a lighting change that frame is exposed
     // for the previous scene, so hold the shutter until AE converges —
     // zero added latency in steady light, where it already has.
-    if (stillCaptureIsZsl() && !isAeConvergedForCapture()) {
+    if (stillCaptureIsZsl() && flashModeMutable.value == FlashMode.OFF && !isAeConvergedForCapture()) {
         viewModelScope.launch {
             awaitAeConvergence()
             // Teardown claims the flag while we wait; a dead session must not capture.
@@ -395,6 +444,7 @@ internal fun CameraViewModel.captureMotionPhoto() {
         callback =
             object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
                 override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {
+                    screenFlashActiveMutable.value = false
                     emitShutterFeedback()
                     onMotionStillCaptured(
                         MotionSaveRequest(
@@ -409,6 +459,7 @@ internal fun CameraViewModel.captureMotionPhoto() {
 
                 override fun onStillFailed(message: String) {
                     Log.error("CameraViewModel", "Motion Photo capture failed; falling back to still: $message")
+                    screenFlashActiveMutable.value = false
                     motionSaveQueue.release()
                     isCapturingMutable.value = false
                     captureSinglePhoto()

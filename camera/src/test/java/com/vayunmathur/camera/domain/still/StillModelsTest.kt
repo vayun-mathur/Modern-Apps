@@ -87,7 +87,11 @@ class StillModelsTest {
         assertTrue(CameraAspectRatio.RATIO_3_2.requiresCrop(sensor4x3, portrait90))
         assertTrue(CameraAspectRatio.RATIO_1_1.requiresCrop(sensor4x3, portrait90))
 
-        assertTrue(CameraAspectRatio.RATIO_4_3.requiresCrop(sensor4x3, PixelOrientation.Sensor(0, false)))
+        // Landscape 4:3 (0° or 180° rotation) already matches 4:3 horizontally -> no crop!
+        assertFalse(CameraAspectRatio.RATIO_4_3.requiresCrop(sensor4x3, PixelOrientation.Sensor(0, false)))
+        assertFalse(CameraAspectRatio.RATIO_4_3.requiresCrop(sensor4x3, PixelOrientation.Sensor(180, false)))
+        assertTrue(CameraAspectRatio.RATIO_16_9.requiresCrop(sensor4x3, PixelOrientation.Sensor(0, false)))
+        assertTrue(CameraAspectRatio.RATIO_1_1.requiresCrop(sensor4x3, PixelOrientation.Sensor(0, false)))
 
         // 16px macroblock-aligned 4:3 sensor (e.g. Pixel 4080x3072) stays pass-through (<1% delta).
         assertFalse(CameraAspectRatio.RATIO_4_3.requiresCrop(StillDimensions(4080, 3072), portrait90))

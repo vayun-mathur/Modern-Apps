@@ -23,6 +23,8 @@ fun Camera2Session.captureFromRing(
                 callback.onStillFailed("no YUV ring output on this session")
             stillDelivery.isInFlight ->
                 callback.onStillFailed("a still capture is already in flight")
+            controls.flashSetting != com.vayunmathur.camera.domain.FlashSetting.OFF ->
+                startStillCapture(callback, displayRotationDegrees, mirrored, jpegQuality = jpegQuality)
             else -> {
                 val shutter =
                     shutterTimestampNs

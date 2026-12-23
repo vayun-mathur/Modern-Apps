@@ -15,14 +15,20 @@ package com.vayunmathur.camera.domain
  * the saved still wider than the viewfinder box the user framed.
  */
 object AspectCrop {
-
     /** A pixel rectangle inside a frame. */
-    data class Rect(val left: Int, val top: Int, val width: Int, val height: Int) {
+    data class Rect(
+        val left: Int,
+        val top: Int,
+        val width: Int,
+        val height: Int,
+    ) {
         val right: Int get() = left + width
         val bottom: Int get() = top + height
 
-        fun isFullFrame(frameWidth: Int, frameHeight: Int): Boolean =
-            left == 0 && top == 0 && width == frameWidth && height == frameHeight
+        fun isFullFrame(
+            frameWidth: Int,
+            frameHeight: Int,
+        ): Boolean = left == 0 && top == 0 && width == frameWidth && height == frameHeight
     }
 
     /**
@@ -41,12 +47,22 @@ object AspectCrop {
     ): Rect? {
         if (frameWidth <= 0 || frameHeight <= 0) return null
         if (displayRatioWidth <= 0 || displayRatioHeight <= 0) return null
-        val swapped = ((rotationDegrees % 360) + 360) % 360 == 90 ||
-            ((rotationDegrees % 360) + 360) % 360 == 270
+        val swapped =
+            ((rotationDegrees % 360) + 360) % 360 == 90 ||
+                ((rotationDegrees % 360) + 360) % 360 == 270
         val displayWidth = if (swapped) frameHeight else frameWidth
         val displayHeight = if (swapped) frameWidth else frameHeight
-        // Largest display-space crop at the target ratio.
-        val target = displayRatioWidth.toFloat() / displayRatioHeight.toFloat()
+        // Orient the requested ratio to match the upright capture's orientation
+        // (portrait-locked viewfinder 3:4 / 9:16 physically becomes 4:3 / 16:9
+        // when the phone is held horizontally, and vice versa).
+        val shortSide = minOf(displayRatioWidth, displayRatioHeight).toFloat()
+        val longSide = maxOf(displayRatioWidth, displayRatioHeight).toFloat()
+        val target =
+            if (displayWidth >= displayHeight) {
+                longSide / shortSide
+            } else {
+                shortSide / longSide
+            }
         val displayAspect = displayWidth.toFloat() / displayHeight.toFloat()
         val cropDisplayWidth: Int
         val cropDisplayHeight: Int

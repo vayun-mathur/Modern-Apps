@@ -12,9 +12,12 @@ import kotlin.test.assertTrue
  * both phone sensor orientations, in sensor-pixel coordinates.
  */
 class AspectCropTest {
-
     private fun crop(
-        w: Int, h: Int, rotation: Int, ratioW: Int, ratioH: Int,
+        w: Int,
+        h: Int,
+        rotation: Int,
+        ratioW: Int,
+        ratioH: Int,
     ) = AspectCrop.centerCropRect(w, h, rotation, ratioW, ratioH)
 
     @Test fun nativeFourThreeIsFullFrame() {
@@ -62,6 +65,39 @@ class AspectCropTest {
         // Displayed 3060x4080 at 2:3 -> 2720x4080 -> sensor 4080x2720.
         assertEquals(4080, rect.width)
         assertEquals(2720, rect.height)
+    }
+
+    @Test fun landscapeFourThreeStaysFullFrameHorizontal() {
+        // Holding phone horizontally: 4080x3060 sensor with 0° or 180° rotation
+        // displays 4080x3060 (4:3 landscape) and must NEVER crop to vertical 3:4.
+        for (rot in listOf(0, 180)) {
+            val rect = assertNotNull(crop(4080, 3060, rot, 3, 4))
+            assertTrue(rect.isFullFrame(4080, 3060), "rot=$rot should stay full landscape 4:3")
+        }
+    }
+
+    @Test fun landscapeSixteenNineCropsToHorizontalSixteenNine() {
+        for (rot in listOf(0, 180)) {
+            val rect = assertNotNull(crop(4080, 3060, rot, 9, 16))
+            // Landscape 16:9 inside 4080x3060 -> 4080x2295 (wider than tall!).
+            assertEquals(4080, rect.width)
+            assertEquals(2295, rect.height)
+            assertEquals(0, rect.left)
+            assertEquals((3060 - 2295) / 2, rect.top)
+        }
+    }
+
+    @Test fun landscapeThreeTwoCropsToHorizontalThreeTwo() {
+        val rect = assertNotNull(crop(4080, 3060, 0, 2, 3))
+        assertEquals(4080, rect.width)
+        assertEquals(2720, rect.height)
+    }
+
+    @Test fun portraitFrameWithLandscapeRatioArgsStillStaysPortrait() {
+        // Even if ratio is passed as (16, 9), a portrait upright frame crops to 9:16 portrait.
+        val rect = assertNotNull(crop(4080, 3060, 90, 16, 9))
+        assertEquals(4080, rect.width)
+        assertEquals(2295, rect.height)
     }
 
     @Test fun degenerateInputHasNoCrop() {

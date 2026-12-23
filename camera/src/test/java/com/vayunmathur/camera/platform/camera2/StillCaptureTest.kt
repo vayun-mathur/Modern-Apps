@@ -8,59 +8,64 @@ import android.view.Surface
 import com.vayunmathur.camera.domain.FlashResolution
 import com.vayunmathur.camera.domain.FlashSetting
 import com.vayunmathur.camera.platform.CameraMode
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
+import org.robolectric.RobolectricTestRunner
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.mockito.Mockito.mock
-import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class StillCaptureTest {
-
     private fun snapshot(
         hasFlashUnit: Boolean = true,
         lensFacingRaw: Int? = CameraMetadata.LENS_FACING_BACK,
         sensorOrientationDegrees: Int = 90,
         jpegSizes: List<Size> = listOf(Size(4000, 3000), Size(1920, 1080)),
         jpegRSizes: List<Size> = emptyList(),
-    ): LensCharacteristicsSnapshot = CharacteristicsFacade.fromFakeMap(
-        cameraId = "0",
-        // JPEG_R combos are only guaranteed on LEVEL_3 lenses.
-        hardwareLevel = CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_3,
-        lensFacingRaw = lensFacingRaw,
-        zoomRatioRange = Range(1f, 10f),
-        hasFlashUnit = hasFlashUnit,
-        exposureCompensationEvRange = Range(-4f, 4f),
-        sizesByFormat = buildMap {
-            put(ImageFormat.PRIVATE, listOf(Size(1280, 720)))
-            put(ImageFormat.JPEG, jpegSizes)
-            if (jpegRSizes.isNotEmpty()) put(ImageFormat.JPEG_R, jpegRSizes)
-        },
-        activeArrayWidth = 4000,
-        activeArrayHeight = 3000,
-        sensorOrientationDegrees = sensorOrientationDegrees,
-        exposureCompensationStepEv = 1f / 6f,
-        maxAfRegions = 1,
-        maxAeRegions = 1,
-    ).snapshot
+    ): LensCharacteristicsSnapshot =
+        CharacteristicsFacade
+            .fromFakeMap(
+                cameraId = "0",
+                // JPEG_R combos are only guaranteed on LEVEL_3 lenses.
+                hardwareLevel = CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_3,
+                lensFacingRaw = lensFacingRaw,
+                zoomRatioRange = Range(1f, 10f),
+                hasFlashUnit = hasFlashUnit,
+                exposureCompensationEvRange = Range(-4f, 4f),
+                sizesByFormat =
+                    buildMap {
+                        put(ImageFormat.PRIVATE, listOf(Size(1280, 720)))
+                        put(ImageFormat.JPEG, jpegSizes)
+                        if (jpegRSizes.isNotEmpty()) put(ImageFormat.JPEG_R, jpegRSizes)
+                    },
+                activeArrayWidth = 4000,
+                activeArrayHeight = 3000,
+                sensorOrientationDegrees = sensorOrientationDegrees,
+                exposureCompensationStepEv = 1f / 6f,
+                maxAfRegions = 1,
+                maxAeRegions = 1,
+            ).snapshot
 
     // -- request construction -------------------------------------------------
 
     @Test fun stillRequestCarriesCurrentControlState() {
         val region = MeteringRegion(SensorRect(100, 100, 300, 300))
-        val params = StillCapturePlanner.resolve(
-            Camera2ControlState(
-                zoomRatio = 2f, exposureCompEv = 1f,
-                afRegion = region, aeRegion = region,
-                flashSetting = FlashSetting.OFF,
-            ),
-            snapshot(),
-        )
+        val params =
+            StillCapturePlanner.resolve(
+                Camera2ControlState(
+                    zoomRatio = 2f,
+                    exposureCompEv = 1f,
+                    afRegion = region,
+                    aeRegion = region,
+                    flashSetting = FlashSetting.OFF,
+                ),
+                snapshot(),
+            )
         assertEquals(2f, params.zoomRatio)
         assertNull(params.cropRegion)
         assertEquals(6, params.aeExposureCompensationSteps)
@@ -72,29 +77,76 @@ class StillCaptureTest {
     }
 
     @Test fun hardwareFlashMapsToAeFlashModes() {
-        val auto = StillCapturePlanner.resolve(
-            Camera2ControlState(flashSetting = FlashSetting.AUTO), snapshot(),
-        )
+        val auto =
+            StillCapturePlanner.resolve(
+                Camera2ControlState(flashSetting = FlashSetting.AUTO),
+                snapshot(),
+            )
         assertEquals(FlashResolution.HARDWARE, auto.flashResolution)
         assertEquals(CameraMetadata.CONTROL_AE_MODE_ON_AUTO_FLASH, auto.aeMode)
-        assertEquals(CameraMetadata.FLASH_MODE_SINGLE, auto.flashMode)
+        assertEquals(CameraMetadata.FLASH_MODE_OFF, auto.flashMode)
+        assertTrue(auto.requiresAePrecapture)
         assertFalse(auto.requiresScreenFlash)
 
-        val on = StillCapturePlanner.resolve(
-            Camera2ControlState(flashSetting = FlashSetting.ON), snapshot(),
-        )
+        val on =
+            StillCapturePlanner.resolve(
+                Camera2ControlState(flashSetting = FlashSetting.ON),
+                snapshot(),
+            )
         assertEquals(CameraMetadata.CONTROL_AE_MODE_ON_ALWAYS_FLASH, on.aeMode)
-        assertEquals(CameraMetadata.FLASH_MODE_SINGLE, on.flashMode)
+        assertEquals(CameraMetadata.FLASH_MODE_OFF, on.flashMode)
+        assertTrue(on.requiresAePrecapture)
+
+        val off =
+            StillCapturePlanner.resolve(
+                Camera2ControlState(flashSetting = FlashSetting.OFF),
+                snapshot(),
+            )
+        assertFalse(off.requiresAePrecapture)
+    }
+
+    @Test fun aePrecaptureStateMachineWaitsForPreFlashAndConvergesFastInBrightAuto() {
+        // Flash ON: waits through PRECAPTURE frames, fires once CONVERGED/FLASH_REQUIRED.
+        val onSm = AePrecaptureStateMachine(alwaysFlash = true)
+        assertFalse(onSm.onAeState(CameraMetadata.CONTROL_AE_STATE_PRECAPTURE))
+        assertFalse(onSm.onAeState(CameraMetadata.CONTROL_AE_STATE_PRECAPTURE))
+        assertTrue(onSm.onAeState(CameraMetadata.CONTROL_AE_STATE_CONVERGED))
+
+        // Flash AUTO in dark room: waits through PRECAPTURE, fires on FLASH_REQUIRED.
+        val autoDark = AePrecaptureStateMachine(alwaysFlash = false)
+        assertFalse(autoDark.onAeState(CameraMetadata.CONTROL_AE_STATE_PRECAPTURE))
+        assertTrue(autoDark.onAeState(CameraMetadata.CONTROL_AE_STATE_FLASH_REQUIRED))
+
+        // Flash AUTO in bright daylight: settles after 2 CONVERGED frames without pre-flash.
+        val autoBright = AePrecaptureStateMachine(alwaysFlash = false)
+        assertFalse(autoBright.onAeState(CameraMetadata.CONTROL_AE_STATE_CONVERGED))
+        assertTrue(autoBright.onAeState(CameraMetadata.CONTROL_AE_STATE_CONVERGED))
+    }
+
+    @Test fun flashActiveExcludesZslRingSoStrobeCanFire() {
+        val ringReady =
+            StillEngineInput(
+                mode = CameraMode.PHOTO,
+                hasJpegOutput = true,
+                ringEnabled = true,
+                reprocessSupported = true,
+                hasRingOutput = true,
+                flashActive = false,
+            )
+        assertTrue(StillEnginePolicy.usesRing(ringReady))
+        assertFalse(StillEnginePolicy.usesRing(ringReady.copy(flashActive = true)))
+        assertEquals(StillEngine.CAMERA2, StillEnginePolicy.select(ringReady.copy(flashActive = true)))
     }
 
     @Test fun screenFlashHasNoHalKeyAndIsFlaggedForTheUi() {
-        val params = StillCapturePlanner.resolve(
-            Camera2ControlState(flashSetting = FlashSetting.ON),
-            snapshot(
-                hasFlashUnit = false,
-                lensFacingRaw = CameraMetadata.LENS_FACING_FRONT,
-            ),
-        )
+        val params =
+            StillCapturePlanner.resolve(
+                Camera2ControlState(flashSetting = FlashSetting.ON),
+                snapshot(
+                    hasFlashUnit = false,
+                    lensFacingRaw = CameraMetadata.LENS_FACING_FRONT,
+                ),
+            )
         assertEquals(FlashResolution.SCREEN, params.flashResolution)
         assertTrue(params.requiresScreenFlash)
         assertEquals(CameraMetadata.CONTROL_AE_MODE_ON, params.aeMode)
@@ -102,19 +154,21 @@ class StillCaptureTest {
     }
 
     @Test fun torchAlreadyLitWinsOverOneShotFlash() {
-        val params = StillCapturePlanner.resolve(
-            Camera2ControlState(torchOn = true, flashSetting = FlashSetting.ON),
-            snapshot(),
-        )
+        val params =
+            StillCapturePlanner.resolve(
+                Camera2ControlState(torchOn = true, flashSetting = FlashSetting.ON),
+                snapshot(),
+            )
         assertEquals(CameraMetadata.FLASH_MODE_TORCH, params.flashMode)
         assertEquals(CameraMetadata.CONTROL_AE_MODE_ON, params.aeMode)
     }
 
     @Test fun noFlashUnitBackLensNeverInventsHardwareFlash() {
-        val params = StillCapturePlanner.resolve(
-            Camera2ControlState(flashSetting = FlashSetting.ON),
-            snapshot(hasFlashUnit = false),
-        )
+        val params =
+            StillCapturePlanner.resolve(
+                Camera2ControlState(flashSetting = FlashSetting.ON),
+                snapshot(hasFlashUnit = false),
+            )
         // FlashModePolicy: no unit + not front -> HARDWARE resolution, but
         // the AE flash modes would fire nothing; resolution stays hardware
         // per policy, so this asserts the planner's documented mapping.
@@ -129,21 +183,30 @@ class StillCaptureTest {
         assertEquals(180, StillCapturePlanner.jpegRotationDegrees(90, 270))
         assertEquals(270, StillCapturePlanner.jpegRotationDegrees(270, 0))
         assertEquals(0, StillCapturePlanner.jpegRotationDegrees(0, 0))
-        val params = StillCapturePlanner.resolve(
-            Camera2ControlState(), snapshot(), displayRotationDegrees = 0, mirrored = true,
-        )
+        val params =
+            StillCapturePlanner.resolve(
+                Camera2ControlState(),
+                snapshot(),
+                displayRotationDegrees = 0,
+                mirrored = true,
+            )
         assertEquals(90, params.jpegOrientationDegrees)
         assertTrue(params.mirrored)
     }
 
     @Test fun metadataMappingCarriesCaptureResultFields() {
-        val mapped = StillMetadataMapper.map(
-            RawStillMetadata(
-                sensorTimestampNs = 123_456L, exposureTimeNs = 10_000_000L,
-                iso = 400, focalLengthMm = 4.5f, frameNumber = 7L,
-            ),
-            rotationDegrees = 450, mirrored = true,
-        )
+        val mapped =
+            StillMetadataMapper.map(
+                RawStillMetadata(
+                    sensorTimestampNs = 123_456L,
+                    exposureTimeNs = 10_000_000L,
+                    iso = 400,
+                    focalLengthMm = 4.5f,
+                    frameNumber = 7L,
+                ),
+                rotationDegrees = 450,
+                mirrored = true,
+            )
         assertEquals(90, mapped.rotationDegrees)
         assertTrue(mapped.mirrored)
         assertEquals(123_456L, mapped.sensorTimestampNs)
@@ -186,8 +249,10 @@ class StillCaptureTest {
         assertFalse(StillEnginePolicy.usesCamera2(plain.copy(captureForResult = true)))
         assertFalse(StillEnginePolicy.usesCamera2(plain.copy(burst = true)))
         for (routed in listOf(
-            plain.copy(processedRoute = true), plain.copy(motionPhotoRoute = true),
-            plain.copy(captureForResult = true), plain.copy(burst = true),
+            plain.copy(processedRoute = true),
+            plain.copy(motionPhotoRoute = true),
+            plain.copy(captureForResult = true),
+            plain.copy(burst = true),
         )) {
             assertEquals(StillEngine.CAMERA2_ROUTED, StillEnginePolicy.select(routed))
         }
@@ -199,8 +264,15 @@ class StillCaptureTest {
         override val surface: Surface = mock(Surface::class.java)
         var jpegListener: JpegImageListener? = null
         var closed = false
-        override fun setListener(listener: JpegImageListener?) { jpegListener = listener }
-        override fun close() { closed = true }
+
+        override fun setListener(listener: JpegImageListener?) {
+            jpegListener = listener
+        }
+
+        override fun close() {
+            closed = true
+        }
+
         fun emit(bytes: ByteArray) = jpegListener?.onJpeg(bytes, 4000, 3000, 99L)
     }
 
@@ -209,7 +281,12 @@ class StillCaptureTest {
         val stillTargets = mutableListOf<Surface>()
         var stillCallback: StillResultCallback? = null
         var closed = false
-        override fun setRepeatingPreview(params: ResolvedRequestParams, target: Surface) {}
+
+        override fun setRepeatingPreview(
+            params: ResolvedRequestParams,
+            target: Surface,
+        ) {}
+
         override fun captureStill(
             params: ResolvedStillParams,
             stillTarget: Surface,
@@ -219,7 +296,10 @@ class StillCaptureTest {
             stillTargets += stillTarget
             stillCallback = callback
         }
-        override fun close() { closed = true }
+
+        override fun close() {
+            closed = true
+        }
     }
 
     private class FakeDevice(
@@ -227,6 +307,7 @@ class StillCaptureTest {
     ) : DeviceHandle {
         override val cameraId: String = "0"
         var surfaces: List<Surface>? = null
+
         override fun createCaptureSession(
             surfaces: List<Surface>,
             callback: CaptureSessionCallback,
@@ -234,6 +315,7 @@ class StillCaptureTest {
             this.surfaces = surfaces
             callback.onConfigured(handle)
         }
+
         override fun close() {}
     }
 
@@ -244,13 +326,19 @@ class StillCaptureTest {
     ) : Camera2Driver {
         val stillSizes = mutableListOf<FrameSize>()
         val ultraSizes = mutableListOf<FrameSize>()
-        override fun openCamera(cameraId: String, callback: DeviceCallback) {
+
+        override fun openCamera(
+            cameraId: String,
+            callback: DeviceCallback,
+        ) {
             callback.onOpened(device)
         }
+
         override fun createStillOutput(size: FrameSize): StillOutput? {
             stillSizes += size
             return output
         }
+
         override fun createUltraHdrStillOutput(size: FrameSize): StillOutput? {
             ultraSizes += size
             return ultraOutput
@@ -260,8 +348,14 @@ class StillCaptureTest {
     private class RecordingStillCallback : Camera2Session.StillCallback {
         val captured = mutableListOf<CapturedStill>()
         val failures = mutableListOf<String>()
-        override fun onStillCaptured(still: CapturedStill) { captured += still }
-        override fun onStillFailed(message: String) { failures += message }
+
+        override fun onStillCaptured(still: CapturedStill) {
+            captured += still
+        }
+
+        override fun onStillFailed(message: String) {
+            failures += message
+        }
     }
 
     private fun Camera2Executor.drain() {
@@ -431,7 +525,10 @@ class StillCaptureTest {
             StillOutputTag.JPEG,
             StillOutputRouter.select(ultraHdrRequested = false, hasUltraHdrOutput = true),
         )
-        assertEquals(FrameSize(4000, 3000), StreamSelection.selectJpegRSize(snapshot(jpegRSizes = listOf(Size(1920, 1080), Size(4000, 3000)))))
+        assertEquals(
+            FrameSize(4000, 3000),
+            StreamSelection.selectJpegRSize(snapshot(jpegRSizes = listOf(Size(1920, 1080), Size(4000, 3000)))),
+        )
         assertNull(StreamSelection.selectJpegRSize(snapshot()))
     }
 
@@ -441,9 +538,14 @@ class StillCaptureTest {
             val handle = FakeSessionHandle()
             val jpeg = FakeStillOutput()
             val ultra = FakeStillOutput()
-            val session = streamingUltraSession(
-                executor, handle, jpeg, ultra, listOf(Size(4000, 3000)),
-            )
+            val session =
+                streamingUltraSession(
+                    executor,
+                    handle,
+                    jpeg,
+                    ultra,
+                    listOf(Size(4000, 3000)),
+                )
             assertTrue(session.ultraHdrSupportedJpegR)
             assertTrue(session.hasUltraHdrOutput)
             assertEquals(FrameSize(4000, 3000), session.currentUltraHdrSize())
@@ -456,7 +558,12 @@ class StillCaptureTest {
             completeStill(executor, handle, ultra, byteArrayOf(7, 8))
             assertEquals(1, callback.captured.size)
             assertEquals(StillOutputTag.ULTRA_HDR_JPEG_R, callback.captured.single().tag)
-            assertTrue(callback.captured.single().jpegBytes.contentEquals(byteArrayOf(7, 8)))
+            assertTrue(
+                callback.captured
+                    .single()
+                    .jpegBytes
+                    .contentEquals(byteArrayOf(7, 8)),
+            )
             assertTrue(callback.failures.isEmpty())
             session.close()
             executor.drain()
@@ -494,9 +601,14 @@ class StillCaptureTest {
         try {
             val handle = FakeSessionHandle()
             val jpeg = FakeStillOutput()
-            val session = streamingUltraSession(
-                executor, handle, jpeg, FakeStillOutput(), listOf(Size(4000, 3000)),
-            )
+            val session =
+                streamingUltraSession(
+                    executor,
+                    handle,
+                    jpeg,
+                    FakeStillOutput(),
+                    listOf(Size(4000, 3000)),
+                )
             assertTrue(session.hasUltraHdrOutput)
             val callback = RecordingStillCallback()
             session.capture(callback, ultraHdrRequested = false)

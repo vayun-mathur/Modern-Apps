@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -18,26 +19,26 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.camera.R
 import com.vayunmathur.camera.Route
+import com.vayunmathur.camera.data.cycleAspectRatio
+import com.vayunmathur.camera.data.setFlashMode
+import com.vayunmathur.camera.data.setTimerDuration
+import com.vayunmathur.camera.data.toggleGrid
+import com.vayunmathur.camera.data.toggleLevel
+import com.vayunmathur.camera.data.toggleTorch
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.CameraViewModel
 import com.vayunmathur.camera.platform.FlashMode
 import com.vayunmathur.camera.platform.TimerDuration
 import com.vayunmathur.camera.platform.capturePhotoForResult
-import com.vayunmathur.camera.data.cycleAspectRatio
-import com.vayunmathur.camera.data.setFlashMode
 import com.vayunmathur.camera.platform.setQrResult
-import com.vayunmathur.camera.data.setTimerDuration
 import com.vayunmathur.camera.platform.startPanorama
 import com.vayunmathur.camera.platform.startPhotosphere
 import com.vayunmathur.camera.platform.stopPanorama
 import com.vayunmathur.camera.platform.stopPhotosphere
 import com.vayunmathur.camera.platform.takePhoto
-import com.vayunmathur.camera.data.toggleGrid
 import com.vayunmathur.camera.platform.toggleHighSpeedRecording
-import com.vayunmathur.camera.data.toggleLevel
 import com.vayunmathur.camera.platform.toggleMicMuted
 import com.vayunmathur.camera.platform.toggleRecording
-import com.vayunmathur.camera.data.toggleTorch
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Motion
 import com.vayunmathur.library.ui.animatedFloat
@@ -68,27 +69,30 @@ fun CameraScreen(
         view.post {
             view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
         }
-        if (state.longExposureProgress <= 0f) when {
-            state.cameraMode == CameraMode.PHOTOSPHERE -> {
-                if (state.panoSweeping) viewModel.stopPhotosphere() else viewModel.startPhotosphere()
-            }
-            state.cameraMode == CameraMode.PANORAMA -> {
-                if (state.panoSweeping) viewModel.stopPanorama() else viewModel.startPanorama()
-            }
-            state.isSloMo -> viewModel.toggleHighSpeedRecording()
-            state.isPhotoType -> {
-                if (onCaptureResult != null) {
-                    viewModel.capturePhotoForResult(
-                        onSaved = { thumbnail -> onCaptureResult(thumbnail) },
-                        onError = {
-                            com.vayunmathur.library.util.AppMessages.show(captureFailedMessage)
-                        },
-                    )
-                } else {
-                    viewModel.takePhoto()
+        if (state.longExposureProgress <= 0f) {
+            when {
+                state.cameraMode == CameraMode.PHOTOSPHERE -> {
+                    if (state.panoSweeping) viewModel.stopPhotosphere() else viewModel.startPhotosphere()
                 }
+                state.cameraMode == CameraMode.PANORAMA -> {
+                    if (state.panoSweeping) viewModel.stopPanorama() else viewModel.startPanorama()
+                }
+                state.isSloMo -> viewModel.toggleHighSpeedRecording()
+                state.isPhotoType -> {
+                    if (onCaptureResult != null) {
+                        viewModel.capturePhotoForResult(
+                            onSaved = { thumbnail -> onCaptureResult(thumbnail) },
+                            onError = {
+                                com.vayunmathur.library.util.AppMessages
+                                    .show(captureFailedMessage)
+                            },
+                        )
+                    } else {
+                        viewModel.takePhoto()
+                    }
+                }
+                else -> viewModel.toggleRecording()
             }
-            else -> viewModel.toggleRecording()
         }
     }
     val currentCapture by rememberUpdatedState(performCapture)
@@ -96,14 +100,15 @@ fun CameraScreen(
     CameraScreenEffects(state = state, viewModel = viewModel, onCapture = { currentCapture() })
 
     // Tracks physical orientation purely to rotate the on-screen control icons.
-    val animatedRotation = animatedFloat(
-        target = state.deviceRotation.toFloat(),
-        spec = Motion.over(300)
-    )
+    val animatedRotation =
+        animatedFloat(
+            target = state.deviceRotation.toFloat(),
+            spec = Motion.over(300),
+        )
 
     AppScaffold(
         topBar = {},
-        containerColor = Color.Black
+        containerColor = Color.Black,
     ) { padding ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(padding)) {
             // Fractional overlay offsets so pills scale with window height on
@@ -129,11 +134,12 @@ fun CameraScreen(
                         if (state.torchEnabled) {
                             viewModel.toggleTorch()
                         } else {
-                            val next = when (state.flashMode) {
-                                FlashMode.OFF -> FlashMode.ON
-                                FlashMode.ON -> FlashMode.AUTO
-                                FlashMode.AUTO -> FlashMode.OFF
-                            }
+                            val next =
+                                when (state.flashMode) {
+                                    FlashMode.OFF -> FlashMode.ON
+                                    FlashMode.ON -> FlashMode.AUTO
+                                    FlashMode.AUTO -> FlashMode.OFF
+                                }
                             viewModel.setFlashMode(next)
                         }
                     },
@@ -143,24 +149,26 @@ fun CameraScreen(
                     onAspectCycle = { viewModel.cycleAspectRatio() },
                     onMicToggle = { viewModel.toggleMicMuted() },
                     onTimerCycle = {
-                        val next = when (state.timerDuration) {
-                            TimerDuration.NONE -> TimerDuration.ONE
-                            TimerDuration.ONE -> TimerDuration.THREE
-                            TimerDuration.THREE -> TimerDuration.FIVE
-                            TimerDuration.FIVE -> TimerDuration.TEN
-                            TimerDuration.TEN -> TimerDuration.NONE
-                        }
+                        val next =
+                            when (state.timerDuration) {
+                                TimerDuration.NONE -> TimerDuration.ONE
+                                TimerDuration.ONE -> TimerDuration.THREE
+                                TimerDuration.THREE -> TimerDuration.FIVE
+                                TimerDuration.FIVE -> TimerDuration.TEN
+                                TimerDuration.TEN -> TimerDuration.NONE
+                            }
                         viewModel.setTimerDuration(next)
                     },
-                    iconRotation = animatedRotation
+                    iconRotation = animatedRotation,
                 )
 
                 BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .clipToBounds(),
-                    contentAlignment = Alignment.Center
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .clipToBounds(),
+                    contentAlignment = Alignment.Center,
                 ) {
                     CameraPreviewBox(
                         state = state,
@@ -195,6 +203,9 @@ fun CameraScreen(
                 focusLocked = state.focusLocked,
                 focusTopPadding = focusTopPadding,
             )
+
+            val screenFlashActive by viewModel.screenFlashActive.collectAsState()
+            ScreenFlashOverlay(active = screenFlashActive)
         }
     }
 }

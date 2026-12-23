@@ -51,6 +51,8 @@ data class ResolvedRequestParams(
     val cropRegion: SensorRect?,
     /** `FLASH_MODE` (`CameraMetadata.FLASH_MODE_*`). */
     val flashMode: Int,
+    /** `CONTROL_AE_MODE` (`CameraMetadata.CONTROL_AE_MODE_*`) for preview AE/flash metering. */
+    val aeMode: Int = CameraMetadata.CONTROL_AE_MODE_ON,
     /** `CONTROL_AE_EXPOSURE_COMPENSATION`, in HAL steps (not EV). */
     val aeExposureCompensationSteps: Int,
     /** `CONTROL_AF_REGIONS`; empty when the lens takes no AF regions. */
@@ -69,7 +71,6 @@ data class ResolvedRequestParams(
 )
 
 object Camera2Controls {
-
     /**
      * Resolves [state] against [snapshot]. Never throws: every value is
      * clamped to what the lens advertises, and unsupported features degrade
@@ -83,67 +84,89 @@ object Camera2Controls {
         val zoom = state.zoomRatio.coerceIn(snapshot.minZoomRatio, snapshot.maxZoomRatio)
         val supportsZoomRatio = snapshot.supportsZoomRatioKey
         val activeArray = SensorRect.ofSize(snapshot.activeArrayWidth, snapshot.activeArrayHeight)
-        val crop = if (supportsZoomRatio) {
-            null
-        } else {
-            MeteringTransform.cropRegionForZoom(activeArray, zoom)
-        }
-        val flashMode = if (state.torchOn && snapshot.hasFlashUnit) {
-            CameraMetadata.FLASH_MODE_TORCH
-        } else {
-            CameraMetadata.FLASH_MODE_OFF
-        }
+        val crop =
+            if (supportsZoomRatio) {
+                null
+            } else {
+                MeteringTransform.cropRegionForZoom(activeArray, zoom)
+            }
+        val manualAe = state.exposureTimeNs != null || state.sensitivityIso != null
+        val torchLit = state.torchOn && snapshot.hasFlashUnit
+        val flashMode =
+            if (torchLit) {
+                CameraMetadata.FLASH_MODE_TORCH
+            } else {
+                CameraMetadata.FLASH_MODE_OFF
+            }
+        val aeMode =
+            when {
+                manualAe -> CameraMetadata.CONTROL_AE_MODE_OFF
+                torchLit -> CameraMetadata.CONTROL_AE_MODE_ON
+                snapshot.hasFlashUnit && state.flashSetting == FlashSetting.ON ->
+                    CameraMetadata.CONTROL_AE_MODE_ON_ALWAYS_FLASH
+                snapshot.hasFlashUnit && state.flashSetting == FlashSetting.AUTO ->
+                    CameraMetadata.CONTROL_AE_MODE_ON_AUTO_FLASH
+                else -> CameraMetadata.CONTROL_AE_MODE_ON
+            }
         return ResolvedRequestParams(
             zoomRatio = if (supportsZoomRatio) zoom else null,
             cropRegion = crop,
             flashMode = flashMode,
+            aeMode = aeMode,
             aeExposureCompensationSteps = evToSteps(state.exposureCompEv, snapshot),
-            afRegions = if (snapshot.maxAfRegions > 0) {
-                listOfNotNull(state.afRegion)
-            } else {
-                emptyList()
-            },
-            aeRegions = if (snapshot.maxAeRegions > 0) {
-                listOfNotNull(state.aeRegion)
-            } else {
-                emptyList()
-            },
+            afRegions =
+                if (snapshot.maxAfRegions > 0) {
+                    listOfNotNull(state.afRegion)
+                } else {
+                    emptyList()
+                },
+            aeRegions =
+                if (snapshot.maxAeRegions > 0) {
+                    listOfNotNull(state.aeRegion)
+                } else {
+                    emptyList()
+                },
             meteringActive = state.afRegion != null || state.aeRegion != null,
-            manualExposureTimeNs = if (state.exposureTimeNs != null || state.sensitivityIso != null) {
-                val range = snapshot.exposureTimeRangeNs
-                if (range != null && state.exposureTimeNs != null) {
-                    state.exposureTimeNs.coerceIn(range.lower, range.upper)
+            manualExposureTimeNs =
+                if (state.exposureTimeNs != null || state.sensitivityIso != null) {
+                    val range = snapshot.exposureTimeRangeNs
+                    if (range != null && state.exposureTimeNs != null) {
+                        state.exposureTimeNs.coerceIn(range.lower, range.upper)
+                    } else {
+                        state.exposureTimeNs
+                    }
                 } else {
-                    state.exposureTimeNs
-                }
-            } else {
-                null
-            },
-            noiseReductionMode = if (state.noiseReductionHighQuality) {
-                android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY
-            } else {
-                android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_OFF
-            },
-            edgeMode = if (state.edgeHighQuality) {
-                android.hardware.camera2.CameraMetadata.EDGE_MODE_HIGH_QUALITY
-            } else {
-                android.hardware.camera2.CameraMetadata.EDGE_MODE_OFF
-            },
-            tonemapMode = if (state.noiseReductionHighQuality || state.edgeHighQuality) {
-                android.hardware.camera2.CameraMetadata.TONEMAP_MODE_HIGH_QUALITY
-            } else {
-                null
-            },
-            manualSensitivityIso = if (state.exposureTimeNs != null || state.sensitivityIso != null) {
-                val range = snapshot.sensitivityRange
-                if (range != null && state.sensitivityIso != null) {
-                    state.sensitivityIso.coerceIn(range.lower, range.upper)
+                    null
+                },
+            noiseReductionMode =
+                if (state.noiseReductionHighQuality) {
+                    android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY
                 } else {
-                    state.sensitivityIso
-                }
-            } else {
-                null
-            },
+                    android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_OFF
+                },
+            edgeMode =
+                if (state.edgeHighQuality) {
+                    android.hardware.camera2.CameraMetadata.EDGE_MODE_HIGH_QUALITY
+                } else {
+                    android.hardware.camera2.CameraMetadata.EDGE_MODE_OFF
+                },
+            tonemapMode =
+                if (state.noiseReductionHighQuality || state.edgeHighQuality) {
+                    android.hardware.camera2.CameraMetadata.TONEMAP_MODE_HIGH_QUALITY
+                } else {
+                    null
+                },
+            manualSensitivityIso =
+                if (state.exposureTimeNs != null || state.sensitivityIso != null) {
+                    val range = snapshot.sensitivityRange
+                    if (range != null && state.sensitivityIso != null) {
+                        state.sensitivityIso.coerceIn(range.lower, range.upper)
+                    } else {
+                        state.sensitivityIso
+                    }
+                } else {
+                    null
+                },
         )
     }
 
@@ -152,7 +175,10 @@ object Camera2Controls {
      * the lens's step size, clamped to the advertised EV range. A lens with
      * no readable step/range takes 0 (HAL default).
      */
-    fun evToSteps(ev: Float, snapshot: LensCharacteristicsSnapshot): Int {
+    fun evToSteps(
+        ev: Float,
+        snapshot: LensCharacteristicsSnapshot,
+    ): Int {
         val step = snapshot.exposureCompensationStepEv ?: return 0
         val range = snapshot.exposureCompensationEvRange ?: return 0
         if (step <= 0f) return 0

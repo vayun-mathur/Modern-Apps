@@ -7,12 +7,12 @@ import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraConstrainedHighSpeedCaptureSession
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraExtensionSession
-import android.hardware.camera2.params.ExtensionSessionConfiguration
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
+import android.hardware.camera2.params.ExtensionSessionConfiguration
 import android.hardware.camera2.params.MeteringRectangle
 import android.hardware.camera2.params.OutputConfiguration
 import android.hardware.camera2.params.SessionConfiguration
@@ -40,8 +40,11 @@ fun interface SessionErrorListener {
 /** Callbacks for one [Camera2Driver.openCamera] call. */
 interface DeviceCallback {
     fun onOpened(device: DeviceHandle)
+
     fun onClosed()
+
     fun onDisconnected()
+
     fun onError(errorCode: Int)
 }
 
@@ -51,19 +54,29 @@ fun interface PreviewResultCallback {
 }
 
 /** Input stream config for a reprocessable session (the ring format). */
-data class ReprocessInputConfig(val width: Int, val height: Int, val format: Int)
+data class ReprocessInputConfig(
+    val width: Int,
+    val height: Int,
+    val format: Int,
+)
 
 /** Callbacks for one [DeviceHandle.createCaptureSession] call. */
 interface CaptureSessionCallback {
     fun onConfigured(session: CaptureSessionHandle)
+
     fun onConfigureFailed()
+
     fun onClosed()
 }
 
 /** Testable handle over a `CameraDevice`. */
 interface DeviceHandle {
     val cameraId: String
-    fun createCaptureSession(surfaces: List<Surface>, callback: CaptureSessionCallback)
+
+    fun createCaptureSession(
+        surfaces: List<Surface>,
+        callback: CaptureSessionCallback,
+    )
 
     /**
      * Creates a constrained high-speed session (Phase 5) over [surfaces],
@@ -112,13 +125,17 @@ interface DeviceHandle {
 /** Callbacks for one [CaptureSessionHandle.captureStill] call. */
 interface StillResultCallback {
     fun onCompleted(metadata: RawStillMetadata)
+
     fun onFailed(message: String)
 }
 
 /** Testable handle over a `CameraCaptureSession`. */
 interface CaptureSessionHandle {
     /** Issues [params] as the TEMPLATE_PREVIEW repeating request on [target]. */
-    fun setRepeatingPreview(params: ResolvedRequestParams, target: Surface)
+    fun setRepeatingPreview(
+        params: ResolvedRequestParams,
+        target: Surface,
+    )
 
     /**
      * Issues [params] as one TEMPLATE_STILL_CAPTURE request on [stillTarget]
@@ -126,7 +143,11 @@ interface CaptureSessionHandle {
      * bytes arrive separately via the [StillOutput] listener; [callback]
      * carries the `CaptureResult` metadata for the same frame.
      */
-    fun captureStill(params: ResolvedStillParams, stillTarget: Surface, callback: StillResultCallback)
+    fun captureStill(
+        params: ResolvedStillParams,
+        stillTarget: Surface,
+        callback: StillResultCallback,
+    )
 
     /**
      * Streaming request over [targets] (preview first, ring second when
@@ -164,9 +185,10 @@ interface CaptureSessionHandle {
      * [DeviceHandle.createConstrainedHighSpeedCaptureSession]; the default
      * throws rather than issuing a regular repeating request at HFR.
      */
-    fun setRepeatingHighSpeed(params: ResolvedHighSpeedParams, targets: List<Surface>) {
-        throw IllegalStateException("not a constrained high-speed session")
-    }
+    fun setRepeatingHighSpeed(
+        params: ResolvedHighSpeedParams,
+        targets: List<Surface>,
+    ): Unit = throw IllegalStateException("not a constrained high-speed session")
 
     /**
      * Stops the repeating/burst request without closing the session, so a
@@ -180,7 +202,10 @@ interface CaptureSessionHandle {
 
 /** Opens cameras; the session owns the returned handles' lifecycle. */
 interface Camera2Driver {
-    fun openCamera(cameraId: String, callback: DeviceCallback)
+    fun openCamera(
+        cameraId: String,
+        callback: DeviceCallback,
+    )
 
     /** Creates the JPEG still output for [size], or null when unavailable. */
     fun createStillOutput(size: FrameSize): StillOutput?
@@ -197,14 +222,23 @@ interface Camera2Driver {
     fun createRingOutput(size: FrameSize): RingOutput? = null
 
     /** Creates the YUV ring output sized for [maxImages] acquired images. */
-    fun createRingOutput(size: FrameSize, maxImages: Int): RingOutput? = createRingOutput(size)
+    fun createRingOutput(
+        size: FrameSize,
+        maxImages: Int,
+    ): RingOutput? = createRingOutput(size)
 
     /** Creates the RAW ring output for [size]/[format]; null when unavailable. */
-    fun createRawRingOutput(size: FrameSize, format: RingFormat): RawRingOutput? = null
+    fun createRawRingOutput(
+        size: FrameSize,
+        format: RingFormat,
+    ): RawRingOutput? = null
 
     /** Creates the RAW ring output sized for [maxImages] acquired images. */
-    fun createRawRingOutput(size: FrameSize, format: RingFormat, maxImages: Int): RawRingOutput? =
-        createRawRingOutput(size, format)
+    fun createRawRingOutput(
+        size: FrameSize,
+        format: RingFormat,
+        maxImages: Int,
+    ): RawRingOutput? = createRawRingOutput(size, format)
 
     /**
      * Creates the YUV analysis output for [size] feeding [consumer]; null
@@ -221,8 +255,7 @@ interface Camera2Driver {
 /** Converts a pure [SensorRect] into the HAL's `Rect`. */
 internal fun SensorRect.toRect(): Rect = Rect(left, top, right, bottom)
 
-internal fun MeteringRegion.toMeteringRectangle(): MeteringRectangle =
-    MeteringRectangle(rect.toRect(), weight)
+internal fun MeteringRegion.toMeteringRectangle(): MeteringRectangle = MeteringRectangle(rect.toRect(), weight)
 
 /** Applies resolved preview controls onto a TEMPLATE_PREVIEW builder. */
 internal fun CaptureRequest.Builder.applyPreviewParams(
@@ -238,7 +271,7 @@ internal fun CaptureRequest.Builder.applyPreviewParams(
         params.manualExposureTimeNs?.let { set(CaptureRequest.SENSOR_EXPOSURE_TIME, it) }
         params.manualSensitivityIso?.let { set(CaptureRequest.SENSOR_SENSITIVITY, it) }
     } else {
-        set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
+        set(CaptureRequest.CONTROL_AE_MODE, params.aeMode)
     }
     if (params.zoomRatio != null) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -257,16 +290,16 @@ internal fun CaptureRequest.Builder.applyPreviewParams(
     set(CaptureRequest.NOISE_REDUCTION_MODE, params.noiseReductionMode)
     set(CaptureRequest.EDGE_MODE, params.edgeMode)
     params.tonemapMode?.let { set(CaptureRequest.TONEMAP_MODE, it) }
-        if (params.afRegions.isNotEmpty()) {
-            set(CaptureRequest.CONTROL_AF_REGIONS, params.afRegions.map { it.toMeteringRectangle() }.toTypedArray())
-            if (includeTriggers) set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_START)
+    if (params.afRegions.isNotEmpty()) {
+        set(CaptureRequest.CONTROL_AF_REGIONS, params.afRegions.map { it.toMeteringRectangle() }.toTypedArray())
+        if (includeTriggers) set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_START)
+    }
+    if (params.aeRegions.isNotEmpty()) {
+        set(CaptureRequest.CONTROL_AE_REGIONS, params.aeRegions.map { it.toMeteringRectangle() }.toTypedArray())
+        if (includeTriggers) {
+            set(CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER, CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER_START)
         }
-        if (params.aeRegions.isNotEmpty()) {
-            set(CaptureRequest.CONTROL_AE_REGIONS, params.aeRegions.map { it.toMeteringRectangle() }.toTypedArray())
-            if (includeTriggers) {
-                set(CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER, CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER_START)
-            }
-        }
+    }
 }
 
 /** Applies resolved still controls onto a TEMPLATE_STILL_CAPTURE builder. */
@@ -328,21 +361,23 @@ internal fun CaptureRequest.Builder.applyHighSpeedParams(
 }
 
 /** Extracts the pure metadata shape from a completed capture result. */
-internal fun TotalCaptureResult.toRawStillMetadata(): RawStillMetadata = RawStillMetadata(
-    sensorTimestampNs = get(CaptureResult.SENSOR_TIMESTAMP),
-    exposureTimeNs = get(CaptureResult.SENSOR_EXPOSURE_TIME),
-    iso = get(CaptureResult.SENSOR_SENSITIVITY),
-    focalLengthMm = get(CaptureResult.LENS_FOCAL_LENGTH),
-    frameNumber = frameNumber,
-    aeState = get(CaptureResult.CONTROL_AE_STATE),
-    afState = get(CaptureResult.CONTROL_AF_STATE),
-    flashState = get(CaptureResult.FLASH_STATE),
-    colorCorrectionGains = runCatching {
-        get(CaptureResult.COLOR_CORRECTION_GAINS)?.let { gains ->
-            listOf(gains.red, gains.greenEven, gains.greenOdd, gains.blue)
-        }
-    }.getOrNull(),
-)
+internal fun TotalCaptureResult.toRawStillMetadata(): RawStillMetadata =
+    RawStillMetadata(
+        sensorTimestampNs = get(CaptureResult.SENSOR_TIMESTAMP),
+        exposureTimeNs = get(CaptureResult.SENSOR_EXPOSURE_TIME),
+        iso = get(CaptureResult.SENSOR_SENSITIVITY),
+        focalLengthMm = get(CaptureResult.LENS_FOCAL_LENGTH),
+        frameNumber = frameNumber,
+        aeState = get(CaptureResult.CONTROL_AE_STATE),
+        afState = get(CaptureResult.CONTROL_AF_STATE),
+        flashState = get(CaptureResult.FLASH_STATE),
+        colorCorrectionGains =
+            runCatching {
+                get(CaptureResult.COLOR_CORRECTION_GAINS)?.let { gains ->
+                    listOf(gains.red, gains.greenEven, gains.greenOdd, gains.blue)
+                }
+            }.getOrNull(),
+    )
 
 /**
  * Real driver over [CameraManager]. Constructed with the session executor's
@@ -352,7 +387,6 @@ class AndroidCamera2Driver(
     private val manager: CameraManager,
     private val handler: Handler,
 ) : Camera2Driver {
-
     constructor(context: Context, handler: Handler) : this(
         context.getSystemService(CameraManager::class.java),
         handler,
@@ -366,7 +400,9 @@ class AndroidCamera2Driver(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
         return runCatching {
             JpegStillOutput(
-                size.width, size.height, handler = handler,
+                size.width,
+                size.height,
+                handler = handler,
                 format = android.graphics.ImageFormat.JPEG_R,
             )
         }.getOrNull()
@@ -375,13 +411,23 @@ class AndroidCamera2Driver(
     override fun createRingOutput(size: FrameSize): RingOutput? =
         createRingOutput(size, ReprocessRingConfig.DEFAULT_CAPACITY + YuvRingOutput.ACQUIRE_HEADROOM)
 
-    override fun createRingOutput(size: FrameSize, maxImages: Int): RingOutput? =
+    override fun createRingOutput(
+        size: FrameSize,
+        maxImages: Int,
+    ): RingOutput? =
         runCatching { YuvRingOutput(size.width, size.height, maxImages = maxImages, handler = handler) }.getOrNull()
 
-    override fun createRawRingOutput(size: FrameSize, format: RingFormat): RawRingOutput? =
+    override fun createRawRingOutput(
+        size: FrameSize,
+        format: RingFormat,
+    ): RawRingOutput? =
         createRawRingOutput(size, format, RawRingConfig.DEFAULT_CAPACITY + YuvRingOutput.ACQUIRE_HEADROOM)
 
-    override fun createRawRingOutput(size: FrameSize, format: RingFormat, maxImages: Int): RawRingOutput? =
+    override fun createRawRingOutput(
+        size: FrameSize,
+        format: RingFormat,
+        maxImages: Int,
+    ): RawRingOutput? =
         runCatching {
             RawImageReaderOutput(size.width, size.height, format, maxImages = maxImages, handler = handler)
         }.getOrNull()
@@ -391,12 +437,15 @@ class AndroidCamera2Driver(
         consumer: AnalysisConsumer,
         metadata: AnalysisFrameMetadata,
     ): AnalysisOutput? {
-        val analysisExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-            Thread(r, "Camera2Analysis").apply { isDaemon = true }
-        }
+        val analysisExecutor =
+            java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+                Thread(r, "Camera2Analysis").apply { isDaemon = true }
+            }
         return runCatching {
             AnalysisImageSource(
-                size.width, size.height, handler = handler,
+                size.width,
+                size.height,
+                handler = handler,
                 executor = analysisExecutor,
                 consumer = consumer,
                 metadata = metadata,
@@ -406,12 +455,14 @@ class AndroidCamera2Driver(
     }
 
     @SuppressLint("MissingPermission")
-    override fun openCamera(cameraId: String, callback: DeviceCallback) {
+    override fun openCamera(
+        cameraId: String,
+        callback: DeviceCallback,
+    ) {
         manager.openCamera(
             cameraId,
             object : CameraDevice.StateCallback() {
-                override fun onOpened(camera: CameraDevice) =
-                    callback.onOpened(AndroidDeviceHandle(camera, handler))
+                override fun onOpened(camera: CameraDevice) = callback.onOpened(AndroidDeviceHandle(camera, handler))
 
                 override fun onClosed(camera: CameraDevice) = callback.onClosed()
 
@@ -420,7 +471,10 @@ class AndroidCamera2Driver(
                     callback.onDisconnected()
                 }
 
-                override fun onError(camera: CameraDevice, error: Int) {
+                override fun onError(
+                    camera: CameraDevice,
+                    error: Int,
+                ) {
                     camera.close()
                     callback.onError(error)
                 }
@@ -434,30 +488,30 @@ private class AndroidDeviceHandle(
     private val device: CameraDevice,
     private val handler: Handler,
 ) : DeviceHandle {
-
     override val cameraId: String get() = device.id
 
     override fun createCaptureSession(
         surfaces: List<Surface>,
         callback: CaptureSessionCallback,
     ) {
-        val stateCallback = object : CameraCaptureSession.StateCallback() {
-            override fun onConfigured(session: CameraCaptureSession) =
-                callback.onConfigured(AndroidCaptureSessionHandle(device, session, handler))
+        val stateCallback =
+            object : CameraCaptureSession.StateCallback() {
+                override fun onConfigured(session: CameraCaptureSession) =
+                    callback.onConfigured(AndroidCaptureSessionHandle(device, session, handler))
 
-            override fun onConfigureFailed(session: CameraCaptureSession) =
-                callback.onConfigureFailed()
+                override fun onConfigureFailed(session: CameraCaptureSession) = callback.onConfigureFailed()
 
-            override fun onClosed(session: CameraCaptureSession) = callback.onClosed()
-        }
+                override fun onClosed(session: CameraCaptureSession) = callback.onClosed()
+            }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val outputs = surfaces.map { OutputConfiguration(it) }
-            val config = SessionConfiguration(
-                SessionConfiguration.SESSION_REGULAR,
-                outputs,
-                { command -> handler.post(command) },
-                stateCallback,
-            )
+            val config =
+                SessionConfiguration(
+                    SessionConfiguration.SESSION_REGULAR,
+                    outputs,
+                    { command -> handler.post(command) },
+                    stateCallback,
+                )
             device.createCaptureSession(config)
         } else {
             @Suppress("DEPRECATION")
@@ -470,31 +524,36 @@ private class AndroidDeviceHandle(
         surfaces: List<Surface>,
         callback: CaptureSessionCallback,
     ) {
-        val stateCallback = object : CameraCaptureSession.StateCallback() {
-            override fun onConfigured(session: CameraCaptureSession) =
-                callback.onConfigured(
-                    AndroidCaptureSessionHandle(
-                        device, session, handler,
-                        inputSurface = runCatching { session.inputSurface }.getOrNull(),
-                    ),
-                )
+        val stateCallback =
+            object : CameraCaptureSession.StateCallback() {
+                override fun onConfigured(session: CameraCaptureSession) =
+                    callback.onConfigured(
+                        AndroidCaptureSessionHandle(
+                            device,
+                            session,
+                            handler,
+                            inputSurface = runCatching { session.inputSurface }.getOrNull(),
+                        ),
+                    )
 
-            override fun onConfigureFailed(session: CameraCaptureSession) =
-                callback.onConfigureFailed()
+                override fun onConfigureFailed(session: CameraCaptureSession) = callback.onConfigureFailed()
 
-            override fun onClosed(session: CameraCaptureSession) = callback.onClosed()
-        }
+                override fun onClosed(session: CameraCaptureSession) = callback.onClosed()
+            }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val outputs = surfaces.map { OutputConfiguration(it) }
-            val config = SessionConfiguration(
-                SessionConfiguration.SESSION_REGULAR,
-                outputs,
-                { command -> handler.post(command) },
-                stateCallback,
-            )
+            val config =
+                SessionConfiguration(
+                    SessionConfiguration.SESSION_REGULAR,
+                    outputs,
+                    { command -> handler.post(command) },
+                    stateCallback,
+                )
             config.inputConfiguration =
                 android.hardware.camera2.params.InputConfiguration(
-                    input.width, input.height, input.format,
+                    input.width,
+                    input.height,
+                    input.format,
                 )
             runCatching { device.createCaptureSession(config) }
                 .onFailure { callback.onConfigureFailed() }
@@ -503,9 +562,13 @@ private class AndroidDeviceHandle(
             runCatching {
                 device.createReprocessableCaptureSession(
                     android.hardware.camera2.params.InputConfiguration(
-                        input.width, input.height, input.format,
+                        input.width,
+                        input.height,
+                        input.format,
                     ),
-                    surfaces, stateCallback, handler,
+                    surfaces,
+                    stateCallback,
+                    handler,
                 )
             }.onFailure { callback.onConfigureFailed() }
         }
@@ -515,23 +578,24 @@ private class AndroidDeviceHandle(
         surfaces: List<Surface>,
         callback: CaptureSessionCallback,
     ) {
-        val stateCallback = object : CameraCaptureSession.StateCallback() {
-            override fun onConfigured(session: CameraCaptureSession) =
-                callback.onConfigured(AndroidCaptureSessionHandle(device, session, handler))
+        val stateCallback =
+            object : CameraCaptureSession.StateCallback() {
+                override fun onConfigured(session: CameraCaptureSession) =
+                    callback.onConfigured(AndroidCaptureSessionHandle(device, session, handler))
 
-            override fun onConfigureFailed(session: CameraCaptureSession) =
-                callback.onConfigureFailed()
+                override fun onConfigureFailed(session: CameraCaptureSession) = callback.onConfigureFailed()
 
-            override fun onClosed(session: CameraCaptureSession) = callback.onClosed()
-        }
+                override fun onClosed(session: CameraCaptureSession) = callback.onClosed()
+            }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val outputs = surfaces.map { OutputConfiguration(it) }
-            val config = SessionConfiguration(
-                SessionConfiguration.SESSION_HIGH_SPEED,
-                outputs,
-                { command -> handler.post(command) },
-                stateCallback,
-            )
+            val config =
+                SessionConfiguration(
+                    SessionConfiguration.SESSION_HIGH_SPEED,
+                    outputs,
+                    { command -> handler.post(command) },
+                    stateCallback,
+                )
             device.createCaptureSession(config)
         } else {
             @Suppress("DEPRECATION")
@@ -548,244 +612,26 @@ private class AndroidDeviceHandle(
             callback.onConfigureFailed()
             return
         }
-        val stateCallback = object : CameraExtensionSession.StateCallback() {
-            override fun onConfigured(session: CameraExtensionSession) =
-                callback.onConfigured(AndroidExtensionSessionHandle(device, session, handler))
+        val stateCallback =
+            object : CameraExtensionSession.StateCallback() {
+                override fun onConfigured(session: CameraExtensionSession) =
+                    callback.onConfigured(AndroidExtensionSessionHandle(device, session, handler))
 
-            override fun onConfigureFailed(session: CameraExtensionSession) =
-                callback.onConfigureFailed()
+                override fun onConfigureFailed(session: CameraExtensionSession) = callback.onConfigureFailed()
 
-            override fun onClosed(session: CameraExtensionSession) = callback.onClosed()
-        }
+                override fun onClosed(session: CameraExtensionSession) = callback.onClosed()
+            }
         val outputs = surfaces.map { OutputConfiguration(it) }
-        val config = ExtensionSessionConfiguration(
-            extensionMode,
-            outputs,
-            { command -> handler.post(command) },
-            stateCallback,
-        )
+        val config =
+            ExtensionSessionConfiguration(
+                extensionMode,
+                outputs,
+                { command -> handler.post(command) },
+                stateCallback,
+            )
         runCatching { device.createExtensionSession(config) }
             .onFailure { callback.onConfigureFailed() }
     }
 
     override fun close() = device.close()
-}
-
-/** Real extension-session handle over a `CameraExtensionSession` (API 31+). */
-private class AndroidExtensionSessionHandle(
-    private val device: CameraDevice,
-    private val session: CameraExtensionSession,
-    private val handler: Handler,
-) : CaptureSessionHandle {
-
-    private val executor = java.util.concurrent.Executor { command -> handler.post(command) }
-
-    override fun setRepeatingPreview(params: ResolvedRequestParams, target: Surface) {
-        val builder = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
-        builder.applyPreviewParams(params, target)
-        session.setRepeatingRequest(builder.build(), executor, NoOpExtensionCallback)
-    }
-
-    override fun captureStill(
-        params: ResolvedStillParams,
-        stillTarget: Surface,
-        callback: StillResultCallback,
-    ) {
-        val builder = device.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
-        builder.applyStillParams(params, stillTarget)
-        val completed = java.util.concurrent.atomic.AtomicBoolean(false)
-        session.capture(
-            builder.build(),
-            executor,
-            object : CameraExtensionSession.ExtensionCaptureCallback() {
-                override fun onCaptureResultAvailable(
-                    session: CameraExtensionSession,
-                    request: CaptureRequest,
-                    result: TotalCaptureResult,
-                ) {
-                    if (completed.compareAndSet(false, true)) callback.onCompleted(result.toRawStillMetadata())
-                }
-
-                override fun onCaptureSequenceCompleted(session: CameraExtensionSession, sequenceId: Int) {
-                    // API 31/32 and OEMs without extension results never call onCaptureResultAvailable.
-                    if (completed.compareAndSet(false, true)) callback.onCompleted(RawStillMetadata())
-                }
-
-                override fun onCaptureSequenceAborted(session: CameraExtensionSession, sequenceId: Int) {
-                    if (completed.compareAndSet(false, true)) callback.onFailed("extension capture aborted")
-                }
-
-                override fun onCaptureFailed(session: CameraExtensionSession, request: CaptureRequest) {
-                    if (completed.compareAndSet(false, true)) callback.onFailed("extension capture failed")
-                }
-            },
-        )
-    }
-
-    override fun close() {
-        runCatching { session.close() }
-    }
-
-    private object NoOpExtensionCallback : CameraExtensionSession.ExtensionCaptureCallback()
-}
-
-private class AndroidCaptureSessionHandle(
-    private val device: CameraDevice,
-    private val session: CameraCaptureSession,
-    private val handler: Handler,
-    private val inputSurface: Surface? = null,
-) : CaptureSessionHandle {
-
-    private var imageWriter: android.media.ImageWriter? = null
-
-    // Reprocess requests are built from a frame's TotalCaptureResult
-    // (createReprocessCaptureRequest), so preview results are retained
-    // by sensor timestamp until their ring image is consumed/evicted.
-    private val previewResults = LinkedHashMap<Long, TotalCaptureResult>()
-
-    override val isReprocessable: Boolean get() = inputSurface != null
-
-    override fun setRepeatingPreview(params: ResolvedRequestParams, target: Surface) {
-        setRepeatingStreaming(params, listOf(target), null)
-    }
-
-    private var lastAfRegions: List<MeteringRegion> = emptyList()
-    private var lastAeRegions: List<MeteringRegion> = emptyList()
-
-    override fun setRepeatingStreaming(
-        params: ResolvedRequestParams,
-        targets: List<Surface>,
-        callback: PreviewResultCallback?,
-    ) {
-        val builder = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
-        builder.applyPreviewParams(params, targets.first(), includeTriggers = false)
-        targets.drop(1).forEach { builder.addTarget(it) }
-        val captureCallback = if (callback == null) {
-            null
-        } else {
-            object : CameraCaptureSession.CaptureCallback() {
-                override fun onCaptureCompleted(
-                    session: CameraCaptureSession,
-                    request: CaptureRequest,
-                    result: TotalCaptureResult,
-                ) {
-                    result.get(CaptureResult.SENSOR_TIMESTAMP)?.let { ts ->
-                        previewResults[ts] = result
-                        while (previewResults.size > 16) {
-                            previewResults.remove(previewResults.keys.first())
-                        }
-                    }
-                    callback.onPreviewResult(result.toRawStillMetadata())
-                }
-            }
-        }
-        session.setRepeatingRequest(builder.build(), captureCallback, handler)
-        // Fire AF/AE triggers as a one-shot capture only when metering regions are newly set/changed
-        // (putting START triggers in a repeating request restarts AF/AE on every frame).
-        val triggerNeeded =
-            (params.afRegions.isNotEmpty() && params.afRegions != lastAfRegions) ||
-                (params.aeRegions.isNotEmpty() && params.aeRegions != lastAeRegions)
-        lastAfRegions = params.afRegions
-        lastAeRegions = params.aeRegions
-        if (triggerNeeded) {
-            runCatching {
-                val triggerBuilder = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
-                triggerBuilder.applyPreviewParams(params, targets.first(), includeTriggers = true)
-                session.capture(triggerBuilder.build(), null, handler)
-            }
-        }
-    }
-
-    override fun captureReprocess(
-        params: ResolvedStillParams,
-        stillTarget: Surface,
-        frame: RingHeldFrame,
-        callback: StillResultCallback,
-    ): Boolean {
-        val input = inputSurface ?: return false
-        val image = frame.nativeImageForReprocess as? android.media.Image ?: return false
-        val inputResult = previewResults.remove(frame.meta.sensorTimestampNs) ?: return false
-        return runCatching {
-            val writer = imageWriter ?: android.media.ImageWriter.newInstance(input, 2).also {
-                imageWriter = it
-            }
-            val builder = device.createReprocessCaptureRequest(inputResult)
-            builder.applyStillParams(params, stillTarget)
-            val request = builder.build()
-            writer.queueInputImage(image)
-            session.capture(
-                request,
-                object : CameraCaptureSession.CaptureCallback() {
-                    override fun onCaptureCompleted(
-                        session: CameraCaptureSession,
-                        request: CaptureRequest,
-                        result: TotalCaptureResult,
-                    ) {
-                        callback.onCompleted(result.toRawStillMetadata())
-                    }
-
-                    override fun onCaptureFailed(
-                        session: CameraCaptureSession,
-                        request: CaptureRequest,
-                        failure: android.hardware.camera2.CaptureFailure,
-                    ) {
-                        callback.onFailed("reprocess capture failed (reason ${failure.reason})")
-                    }
-                },
-                handler,
-            )
-            true
-        }.getOrDefault(false)
-    }
-
-    override fun setRepeatingHighSpeed(params: ResolvedHighSpeedParams, targets: List<Surface>) {
-        val highSpeed = session as? CameraConstrainedHighSpeedCaptureSession
-            ?: throw IllegalStateException("not a constrained high-speed session")
-        val builder = device.createCaptureRequest(CameraDevice.TEMPLATE_RECORD)
-        builder.applyHighSpeedParams(params, targets)
-        // High-speed sessions only accept requests batched via the
-        // high-speed request list, issued as a repeating burst.
-        val requests = highSpeed.createHighSpeedRequestList(builder.build())
-        highSpeed.setRepeatingBurst(requests, null, handler)
-    }
-
-    override fun captureStill(
-        params: ResolvedStillParams,
-        stillTarget: Surface,
-        callback: StillResultCallback,
-    ) {
-        val builder = device.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
-        builder.applyStillParams(params, stillTarget)
-        session.capture(
-            builder.build(),
-            object : CameraCaptureSession.CaptureCallback() {
-                override fun onCaptureCompleted(
-                    session: CameraCaptureSession,
-                    request: CaptureRequest,
-                    result: TotalCaptureResult,
-                ) {
-                    callback.onCompleted(result.toRawStillMetadata())
-                }
-
-                override fun onCaptureFailed(
-                    session: CameraCaptureSession,
-                    request: CaptureRequest,
-                    failure: android.hardware.camera2.CaptureFailure,
-                ) {
-                    callback.onFailed("capture failed (reason ${failure.reason})")
-                }
-            },
-            handler,
-        )
-    }
-
-    override fun stopRepeating() {
-        runCatching { session.stopRepeating() }
-    }
-
-    override fun close() {
-        runCatching { imageWriter?.close() }
-        imageWriter = null
-        session.close()
-    }
 }

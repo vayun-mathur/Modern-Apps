@@ -86,6 +86,7 @@ private fun CameraViewModel.runSingleCapture(
     }
 
     fun finishCapture(uri: Uri?) {
+        screenFlashActiveMutable.value = false
         isCapturingMutable.value = false
         stopLongExposureCountdown()
         if (plan.nightExposure != null) applyManualControls()
@@ -99,6 +100,7 @@ private fun CameraViewModel.runSingleCapture(
         callback =
             object : Camera2Session.StillCallback {
                 override fun onStillCaptured(still: CapturedStill) {
+                    screenFlashActiveMutable.value = false
                     emitShutterFeedback()
                     if (plan.requiresEffects) {
                         launchProcessedSingleSave(plan, still, ::finishCapture)

@@ -208,6 +208,9 @@ class CameraViewModel(
     internal val flashModeMutable = MutableStateFlow(FlashMode.OFF)
     val flashMode = flashModeMutable.asStateFlow()
 
+    internal val screenFlashActiveMutable = MutableStateFlow(false)
+    val screenFlashActive = screenFlashActiveMutable.asStateFlow()
+
     internal val torchEnabledMutable = MutableStateFlow(false)
     val torchEnabled = torchEnabledMutable.asStateFlow()
 

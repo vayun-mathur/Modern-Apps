@@ -52,11 +52,12 @@ sealed interface PixelOrientation {
             get() = normalizedRotationDegrees != 0 || mirrored
 
         override val exifTag: Int
-            get() = CaptureRotation.exifOrientation(
-                rotationDegrees = rotationDegrees,
-                mirrored = mirrored,
-                pixelsAlreadyMirrored = false,
-            )
+            get() =
+                CaptureRotation.exifOrientation(
+                    rotationDegrees = rotationDegrees,
+                    mirrored = mirrored,
+                    pixelsAlreadyMirrored = false,
+                )
 
         override val isQuarterTurn: Boolean
             get() {
@@ -76,7 +77,10 @@ sealed interface PixelOrientation {
  * Pure still aspect-ratio targets expressed as portrait-UI `widthRatio:heightRatio`
  * so the saved still matches the viewfinder framing box.
  */
-enum class CameraAspectRatio(val widthRatio: Int, val heightRatio: Int) {
+enum class CameraAspectRatio(
+    val widthRatio: Int,
+    val heightRatio: Int,
+) {
     RATIO_1_1(1, 1),
     RATIO_4_3(3, 4),
     RATIO_3_2(2, 3),
@@ -90,19 +94,30 @@ enum class CameraAspectRatio(val widthRatio: Int, val heightRatio: Int) {
      * <1% aspect delta) is treated as already matching so HAL pass-through and
      * Ultra HDR gain maps are preserved.
      */
-    fun requiresCrop(frameDimensions: StillDimensions, orientation: PixelOrientation): Boolean {
-        val rect = AspectCrop.centerCropRect(
-            frameWidth = frameDimensions.width,
-            frameHeight = frameDimensions.height,
-            rotationDegrees = orientation.normalizedRotationDegrees,
-            displayRatioWidth = widthRatio,
-            displayRatioHeight = heightRatio,
-        ) ?: return false
+    fun requiresCrop(
+        frameDimensions: StillDimensions,
+        orientation: PixelOrientation,
+    ): Boolean {
+        val rect =
+            AspectCrop.centerCropRect(
+                frameWidth = frameDimensions.width,
+                frameHeight = frameDimensions.height,
+                rotationDegrees = orientation.normalizedRotationDegrees,
+                displayRatioWidth = widthRatio,
+                displayRatioHeight = heightRatio,
+            ) ?: return false
         if (rect.isFullFrame(frameDimensions.width, frameDimensions.height)) return false
         val displayW = if (orientation.isQuarterTurn) frameDimensions.height else frameDimensions.width
         val displayH = if (orientation.isQuarterTurn) frameDimensions.width else frameDimensions.height
         val actualAspect = displayW.toFloat() / displayH.toFloat()
-        val targetAspect = widthRatio.toFloat() / heightRatio.toFloat()
+        val shortSide = minOf(widthRatio, heightRatio).toFloat()
+        val longSide = maxOf(widthRatio, heightRatio).toFloat()
+        val targetAspect =
+            if (displayW >= displayH) {
+                longSide / shortSide
+            } else {
+                shortSide / longSide
+            }
         return kotlin.math.abs(actualAspect - targetAspect) > ASPECT_MATCH_TOLERANCE
     }
 
@@ -206,13 +221,14 @@ fun planStillPipeline(
     frameDimensions: StillDimensions? = null,
     avifAvailable: Boolean = true,
 ): StillSaveStage {
-    val needsCrop = spec.cropAspect?.let { aspect ->
-        if (frameDimensions?.isValid == true) {
-            aspect.requiresCrop(frameDimensions, orientation)
-        } else {
-            true
-        }
-    } ?: false
+    val needsCrop =
+        spec.cropAspect?.let { aspect ->
+            if (frameDimensions?.isValid == true) {
+                aspect.requiresCrop(frameDimensions, orientation)
+            } else {
+                true
+            }
+        } ?: false
 
     if (spec.requiresPixelEdit || needsCrop) {
         return StillSaveStage.DECODED_PIPELINE
