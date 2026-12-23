@@ -32,4 +32,16 @@
     <string name="could_not_read_image">Bild konnte nicht gelesen werden</string>
     <string name="save">Speichern</string>
     <string name="loading">Wird geladen...</string>
+    <string name="speech_error_permission">Mikrofon-Berechtigung verweigert</string>
+    <string name="speech_error_generic">Spracherkennungsfehler</string>
+    <string name="speech_error_network">Netzwerk-Fehler</string>
+    <string name="speech_start_failed">Spracherkennung konnte nicht gestartet werden</string>
+    <string name="speech_error_no_match">Keine Sprache erkannt</string>
+    <string name="speech_error_client">Client-Fehler</string>
+    <string name="speech_error_audio">Fehler bei Audio-Aufnahme</string>
+    <string name="speech_error_network_timeout">Netzwerk-Timeout</string>
+    <string name="speech_unavailable">Spracherkennung nicht verfügbar</string>
+    <string name="speech_error_timeout">Keine Spracheingabe</string>
+    <string name="speech_error_server">Server-Fehler</string>
+    <string name="speech_error_busy">Erkennungsmodul reagiert nicht</string>
 </resources>
