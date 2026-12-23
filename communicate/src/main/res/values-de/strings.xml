@@ -46,4 +46,12 @@
     <string name="no_blocked_numbers">Keine Nummern blockiert</string>
     <string name="delete_voicemail_title">Voicemail löschen?</string>
     <string name="blocked_numbers_title">Blockierte Nummern</string>
+    <string name="gv_sign_in">Anmelden</string>
+    <string name="call_mute">Stumm</string>
+    <string name="gv_number_unknown">Google Voice</string>
+    <string name="gv_sign_out">Abmelden</string>
+    <string name="choose_line">Gesendet von</string>
+    <string name="gv_not_signed_in">Nicht angemeldet</string>
+    <string name="gv_send_failed">Senden via Google Voice fehlgeschlagen</string>
+    <string name="line_gv">Voice</string>
 </resources>
