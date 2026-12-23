@@ -186,4 +186,12 @@
     <string name="starts_on">Verborgen bis <xliff:g id="date" example="Mar 9">%s</xliff:g></string>
     <string name="delete_list_title">\"<xliff:g id="name" example="Work">%s</xliff:g>\" löschen?</string>
     <string name="completed_at">Erledigt <xliff:g id="when" example="Mar 9, 2026">%s</xliff:g></string>
+    <plurals name="import_confirm">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Aufgabe importieren?</item>
+        <item quantity="other"><xliff:g id="count" example="12">%d</xliff:g> Aufgaben importieren?</item>
+    </plurals>
+    <plurals name="imported">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Aufgabe importiert</item>
+        <item quantity="other"><xliff:g id="count" example="12">%d</xliff:g> Aufgaben importiert</item>
+    </plurals>
 </resources>
