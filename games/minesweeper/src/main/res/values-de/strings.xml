@@ -37,4 +37,5 @@
     <string name="back">Zurück</string>
     <string name="cd_empty">Leer</string>
     <string name="cd_exploded_mine">Explodierte Mine</string>
+    <string name="cd_wrong_flag">Falsche Flagge, keine Mine</string>
 </resources>
