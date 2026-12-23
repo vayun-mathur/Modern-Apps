@@ -31,4 +31,8 @@
     <string name="status_loading">Wird geladen...</string>
     <string name="status_voices_unavailable">Stimmen nicht verfügbar.</string>
     <string name="status_engine_failed">TTS-Modul-Start fehlgeschlagen.</string>
+    <string name="tts_language_selector">Stimmensprache</string>
+    <string name="step_status_done">Abgeschlossen</string>
+    <string name="step_status_pending">Nicht abgeschlossen</string>
+    <string name="tts_language_selector_expanded">Stimmensprache, ausgeklappt</string>
 </resources>
