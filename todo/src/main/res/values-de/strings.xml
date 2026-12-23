@@ -120,4 +120,13 @@
     <string name="settings_digest_summary">Morgendliche Zusammenfassung der fälligen und überfälligen Aufgaben</string>
     <string name="add">Hinzufügen</string>
     <string name="settings_digest">Tägliche Zusammenfassung</string>
+    <string name="snooze_tomorrow">Morgen</string>
+    <string name="snooze_hour">In 1 Stunde</string>
+    <string name="shortcut_new_task">Neue Aufgabe</string>
+    <string name="widget_quick_add_label">Aufgabe hinzufügen</string>
+    <string name="tile_label">Aufgabe hinzufügen</string>
+    <string name="widget_today_description">Heute fällige Aufgaben</string>
+    <string name="widget_today_label">Heute</string>
+    <string name="share_label">Aufgabe hinzufügen</string>
+    <string name="complete_action">Erledigt</string>
 </resources>
