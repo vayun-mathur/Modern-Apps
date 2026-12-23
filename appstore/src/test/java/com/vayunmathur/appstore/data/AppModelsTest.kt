@@ -39,9 +39,10 @@ class AppModelsTest {
     }
 
     @Test
-    fun `toggleable lists every source exactly once`() {
+    fun `toggleable lists every source exactly once in priority order`() {
         assertEquals(AppSource.entries.toSet(), AppSource.TOGGLEABLE.toSet())
         assertEquals(AppSource.entries.size, AppSource.TOGGLEABLE.size)
+        assertEquals(AppSource.PRIORITY, AppSource.TOGGLEABLE)
     }
 
     // --- UnifiedApp.heroImage ---

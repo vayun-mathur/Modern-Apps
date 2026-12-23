@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -35,14 +37,17 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconDownload
+import com.vayunmathur.library.ui.IconProvider
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.isMediumWidth
 
 private val UPDATE_ALL_MAX_WIDTH = 420.dp
+internal val LIBRARY_FAB_CLEARANCE = 88.dp
 
 /**
  * Pending updates at the top (with Update All and foreign-installed updates),
@@ -56,17 +61,27 @@ fun LibraryScreen(
     state: LibraryUiState,
     actions: LibraryActions,
     onAppClick: (UnifiedApp) -> Unit = {},
+    onOpenSources: () -> Unit = {},
 ) {
     val anyInstalling = state.stages.values.any { it !is InstallStage.Failed }
     val totalUpdates = state.updates.size + state.foreignUpdates.size
     val hasAnyRows = totalUpdates > 0 || state.upToDateApps.isNotEmpty() || state.filter != SourceFilter.ALL
     val useGrid = isMediumWidth()
     val expanded = isExpandedWidth()
+    val sourcesLabel = stringResource(R.string.nav_sources)
 
     AppScaffold(
         topBar = {},
         isRefreshing = state.isChecking || (!state.hasLoaded && !hasAnyRows),
         onRefresh = { actions.checkForUpdates() },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = onOpenSources,
+                modifier = Modifier.semantics { contentDescription = sourcesLabel },
+            ) {
+                IconProvider(modifier = Modifier.clearAndSetSemantics {})
+            }
+        },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (state.updates.isNotEmpty()) {
@@ -176,7 +191,7 @@ private fun LibraryList(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        contentPadding = PaddingValues(bottom = LIBRARY_FAB_CLEARANCE),
     ) {
         if (totalUpdates > 0) {
             item("count") {

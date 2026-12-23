@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -186,5 +187,20 @@ class LibraryScreenTest {
         rule.onNodeWithText("UpdFdroid").assertIsDisplayed()
         rule.onNodeWithText("All (4)").assertIsDisplayed().performClick()
         assertEquals(SourceFilter.ALL, picked)
+    }
+
+    @Test
+    fun `sources fab opens sources`() {
+        var openedSources = 0
+        rule.setContent {
+            LibraryScreen(
+                state = LibraryUiState(),
+                actions = LibraryActions.Noop,
+                onOpenSources = { openedSources++ },
+            )
+        }
+
+        rule.onNodeWithContentDescription("Sources").assertIsDisplayed().performClick()
+        assertEquals(1, openedSources)
     }
 }

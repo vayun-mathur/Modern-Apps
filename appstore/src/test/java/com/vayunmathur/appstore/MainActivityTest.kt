@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.room3.Room
@@ -57,7 +58,8 @@ private class AppStoreSeedRule : TestRule {
 
 /**
  * The phone entry point under Robolectric: MainActivity wires its
- * ViewModel, renders the five route-backed tabs, and each tab can be selected.
+ * ViewModel, renders the three route-backed tabs, opens Sources from the
+ * Library page FAB, and navigates back cleanly.
  */
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
@@ -71,19 +73,24 @@ class MainActivityTest {
         composeRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun `four tabs render and can be selected`() {
+    fun `three tabs render and library fab opens sources with back navigation`() {
         composeRule.waitForIdle()
-        for (label in listOf("Home", "Search", "Library", "Sources")) {
+        for (label in listOf("Home", "Search", "Library")) {
             composeRule.onNodeWithText(label).assertIsDisplayed()
         }
+        composeRule.onNodeWithText("Sources").assertDoesNotExist()
         composeRule.onNodeWithText("Search").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Library").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Sources").performClick()
+        composeRule.onNodeWithContentDescription("Sources").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
-        assertTrue(exists("Sources") || exists("Modern Apps"), "sources tab did not render")
-        composeRule.onNodeWithText("Home").performClick()
+        composeRule.onNodeWithText("Sources").assertIsDisplayed()
+        assertTrue(exists("Modern Apps"), "sources screen did not render")
+        composeRule.onNodeWithContentDescription("Back").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Sources").assertIsDisplayed()
+        composeRule.onNodeWithText("Home").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
     }
 

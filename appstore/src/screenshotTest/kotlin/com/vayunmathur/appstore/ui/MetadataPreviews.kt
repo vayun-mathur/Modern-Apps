@@ -26,7 +26,6 @@ import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.IconHome
 import com.vayunmathur.library.ui.IconPackage
-import com.vayunmathur.library.ui.IconProvider
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.PagerTab
 import com.vayunmathur.library.ui.TabStyle
@@ -74,10 +73,10 @@ private fun tile(top: Long, bottom: Long): Drawable =
  *    JUnit tests and needs a real class to attach them to — top-level functions land in a
  *    synthetic `…Kt` facade and are silently skipped.
  *
- * Home, Search, Updates and Library render inside [ChromePreview] — the real
+ * Home, Search and Library render inside [ChromePreview] — the real
  * [TabbedPagerScaffold] with the app's real tabs — so the bottom bar users see is
- * in the shot. Detail is a pushed route with no tab bar on device, so
- * it renders bare, exactly as shipped. Only the selected tab is literal.
+ * in the shot. Sources, Detail and Browse are pushed routes with no tab bar on device,
+ * so they render bare, exactly as shipped. Only the selected tab is literal.
  */
 class MetadataPreviews {
 
@@ -222,7 +221,6 @@ class MetadataPreviews {
                 PagerTab("Home", { IconHome() }) { AppStoreLoadingScreen() },
                 PagerTab("Search", { IconSearch() }) { },
                 PagerTab("Library", { IconPackage() }) { },
-                PagerTab("Sources", { IconProvider() }) { },
             )
             TabbedPagerScaffold(
                 tabs = tabs,
@@ -309,11 +307,9 @@ private fun LibraryContent() {
 
 /**
  * The app's real tab chrome around preview screen content: the same
- * [TabbedPagerScaffold] in [TabStyle.BottomNav] with the same four tabs that
+ * [TabbedPagerScaffold] in [TabStyle.BottomNav] with the same three tabs that
  * `AppTabs` declares — the pager starts on [selectedTab], so the bar highlights
- * the shown screen. The Sources tab needs the ViewModel, so it shows an empty
- * page (never visible — only the selected tab renders); everything else is the
- * real screen with literal state.
+ * the shown screen.
  */
 @Composable
 private fun ChromePreview(selectedTab: Int) {
@@ -322,7 +318,6 @@ private fun ChromePreview(selectedTab: Int) {
             PagerTab("Home", { IconHome() }) { HomeContent() },
             PagerTab("Search", { IconSearch() }) { SearchContent() },
             PagerTab("Library", { IconPackage() }) { LibraryContent() },
-            PagerTab("Sources", { IconProvider() }) { },
         )
         TabbedPagerScaffold(
             tabs = tabs,

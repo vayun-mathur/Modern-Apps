@@ -14,7 +14,7 @@ sealed interface Route : NavKey {
     @Serializable data object Search : Route
     /** Tab destination showing pending updates above up-to-date installed apps. */
     @Serializable data object Library : Route
-    /** Tab destination showing store sources. */
+    /** Destination showing store sources, pushed from the Library page. */
     @Serializable data object Sources : Route
     /** Destination showing one app's detail page, named by its package. */
     @Serializable data class Detail(val packageName: String) : Route

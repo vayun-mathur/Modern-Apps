@@ -16,12 +16,21 @@ import com.vayunmathur.library.ui.Text
 
 /** Binds [AppStoreViewModel] to the stateless [LibraryScreen]. */
 @Composable
-fun LibraryPage(viewModel: AppStoreViewModel, onAppClick: (UnifiedApp) -> Unit) {
+fun LibraryPage(
+    viewModel: AppStoreViewModel,
+    onAppClick: (UnifiedApp) -> Unit,
+    onOpenSources: () -> Unit = {},
+) {
     val state by viewModel.library.collectAsState()
     LaunchedEffect(Unit) {
         if (state.lastCheckedAt == 0L) viewModel.checkForUpdates()
     }
-    LibraryScreen(state = state, actions = viewModel, onAppClick = onAppClick)
+    LibraryScreen(
+        state = state,
+        actions = viewModel,
+        onAppClick = onAppClick,
+        onOpenSources = onOpenSources,
+    )
 }
 
 @Composable

@@ -70,10 +70,10 @@ enum class AppSource {
             listOf(MODERN_APPS, PROPRIETARY, WATCH_FACES, ACCRESCENT, FDROID, IZZY, PLAYSTORE)
 
         /**
-         * Sources the user may switch off, in the order the sources screen lists them.
+         * Sources the user may switch off, in [PRIORITY] order (the order the sources screen
+         * lists them).
          */
-        val TOGGLEABLE: List<AppSource> =
-            listOf(MODERN_APPS, PROPRIETARY, WATCH_FACES, FDROID, IZZY, PLAYSTORE, ACCRESCENT)
+        val TOGGLEABLE: List<AppSource> = PRIORITY
     }
 }
 

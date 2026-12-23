@@ -34,7 +34,7 @@ internal fun LibraryGrid(
     LazyVerticalGrid(
         columns = adaptiveGridCells(LIBRARY_GRID_MIN_CELL),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        contentPadding = PaddingValues(bottom = LIBRARY_FAB_CLEARANCE),
     ) {
         if (totalUpdates > 0) {
             item(key = "count", span = { GridItemSpan(maxLineSpan) }) {

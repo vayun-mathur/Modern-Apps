@@ -87,26 +87,47 @@ internal fun TvStoreSourcesScreen(
     }
 }
 
-/** The phone's Sources page order, with the same titles and subtitles. */
+/** TV sources in [AppSource.PRIORITY] order (excluding watch faces), matching phone titles and subtitles. */
 private data class TvSourceRow(
     val source: AppSource,
     val titleRes: Int,
     val subtitle: String,
 )
 
-private val SOURCES_IN_ORDER = listOf(
-    TvSourceRow(AppSource.MODERN_APPS, R.string.source_modern_apps, ModernAppsRepo.PROJECT_URL),
-    TvSourceRow(AppSource.FDROID, R.string.source_chip_fdroid, DefaultRepos.FDROID.url),
-    TvSourceRow(AppSource.IZZY, R.string.source_chip_izzy, DefaultRepos.IZZY.url),
-    TvSourceRow(
-        AppSource.PROPRIETARY,
-        R.string.source_chip_proprietary,
-        DefaultRepos.PROPRIETARY.url,
-    ),
-    TvSourceRow(AppSource.PLAYSTORE, R.string.source_play, "play.google.com"),
-    TvSourceRow(
-        AppSource.ACCRESCENT,
-        R.string.source_chip_accrescent,
-        AccrescentRepo.REPOSITORY_URL,
-    ),
-)
+private val SOURCES_IN_ORDER: List<TvSourceRow> = AppSource.PRIORITY
+    .filter { it != AppSource.WATCH_FACES }
+    .map { source ->
+        when (source) {
+            AppSource.MODERN_APPS -> TvSourceRow(
+                source,
+                R.string.source_modern_apps,
+                ModernAppsRepo.PROJECT_URL,
+            )
+            AppSource.PROPRIETARY -> TvSourceRow(
+                source,
+                R.string.source_chip_proprietary,
+                DefaultRepos.PROPRIETARY.url,
+            )
+            AppSource.ACCRESCENT -> TvSourceRow(
+                source,
+                R.string.source_chip_accrescent,
+                AccrescentRepo.REPOSITORY_URL,
+            )
+            AppSource.FDROID -> TvSourceRow(
+                source,
+                R.string.source_chip_fdroid,
+                DefaultRepos.FDROID.url,
+            )
+            AppSource.IZZY -> TvSourceRow(
+                source,
+                R.string.source_chip_izzy,
+                DefaultRepos.IZZY.url,
+            )
+            AppSource.PLAYSTORE -> TvSourceRow(
+                source,
+                R.string.source_play,
+                "play.google.com",
+            )
+            AppSource.WATCH_FACES -> error("WATCH_FACES is excluded on TV")
+        }
+    }

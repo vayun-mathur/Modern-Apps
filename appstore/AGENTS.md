@@ -6,7 +6,7 @@ _Install: ./install appstore (dev by default)._
 - TV banner: `android:banner="@drawable/tv_banner"` on the application and on `ui.tv.TvMainActivity` (Modern-Apps banner family PNGs in `drawable-xhdpi`/`drawable-xxhdpi`: shared #17191F background, indigo accent chip with the `store` launcher-icon symbol, white "App Store" wordmark); TV rows load that art, phone/watch icons are unchanged.
 - Gradle: :appstore / dir: appstore/
 - Package roots present: ui, data, domain, platform, intents, sync
-- Entry files: MainActivity.kt (sole phone/TV launcher; routes watches to WearMainActivity), Route.kt (Loading startup route + home/search/library/sources tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes), ui/WearMainActivity.kt
+- Entry files: MainActivity.kt (sole phone/TV launcher; routes watches to WearMainActivity), Route.kt (Loading startup route + home/search/library tabs + Sources/Detail/Browse/Screenshots/UninstallDialog pushed routes), ui/WearMainActivity.kt
 - Deps: :library:room, :library:network, :library:work, :library:image, :library:tv, :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/appstore.md (present)
 - Rust: yes / screenshotTest: yes
@@ -156,9 +156,9 @@ stays outside it, so the watch and TV experiences are untouched.
 - com/vayunmathur/appstore/ui/AppTile.kt
 - com/vayunmathur/appstore/ui/AppComponents.kt
 - com/vayunmathur/appstore/ui/AppMeta.kt
-- com/vayunmathur/appstore/ui/LibraryPage.kt — merged Updates + installed-apps Library page (pending updates above a source-repo filter chip carousel with total per-repo counts that filters only the installed-apps list below)
-- com/vayunmathur/appstore/ui/SourcesPage.kt
-- com/vayunmathur/appstore/ui/SourcesScreen.kt — stateless sources screen (previews/tests)
+- com/vayunmathur/appstore/ui/LibraryPage.kt — merged Updates + installed-apps Library page (pending updates above a source-repo filter chip carousel with total per-repo counts that filters only the installed-apps list below, plus a Sources FAB pushing `Route.Sources`)
+- com/vayunmathur/appstore/ui/SourcesPage.kt — pushed `Route.Sources` page opened from the Library FAB
+- com/vayunmathur/appstore/ui/SourcesScreen.kt — stateless sources screen listing repos in `AppSource.PRIORITY` order with a back-enabled top bar (previews/tests)
 - com/vayunmathur/appstore/ui/dialogs/UninstallDialog.kt — `Route.UninstallDialog` content
 - com/vayunmathur/appstore/ui/dialogs/TvUninstallDialog.kt — TV `UninstallDialog` content
 ### Watch experience (ui/ + platform/ + data/)

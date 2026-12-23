@@ -10,6 +10,7 @@ import com.vayunmathur.appstore.platform.AppStoreViewModel
 @Composable
 fun SourcesPage(
     viewModel: AppStoreViewModel,
+    onBack: () -> Unit = {},
 ) {
     val home by viewModel.home.collectAsState()
     val autoInstallUpdates by viewModel.autoInstallUpdates.collectAsState()
@@ -29,5 +30,6 @@ fun SourcesPage(
         onAutoInstallUpdatesChange = { viewModel.setAutoInstallUpdates(it) },
         onSourceEnabledChange = { source, enabled -> viewModel.setSourceEnabled(source, enabled) },
         watchConnected = watchConnected,
+        onBack = onBack,
     )
 }

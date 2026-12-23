@@ -21,6 +21,7 @@ import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.ModernAppsRepo
 import com.vayunmathur.appstore.data.accrescent.AccrescentRepo
 import com.vayunmathur.appstore.platform.UpdateCheckStatus
+import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
@@ -29,8 +30,9 @@ import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Text
 
 /**
- * Stateless sources screen: which sources the store talks to at all.
- * The source list is fixed — see [DefaultRepos] for why nothing can be added to it.
+ * Stateless sources screen: which sources the store talks to at all, listed in
+ * [AppSource.PRIORITY] order. The source list is fixed — see [DefaultRepos] for
+ * why nothing can be added to it.
  */
 @Composable
 fun SourcesScreen(
@@ -42,9 +44,14 @@ fun SourcesScreen(
     onSourceEnabledChange: (AppSource, Boolean) -> Unit = { _, _ -> },
     /** Watch Faces appears as a source only while a watch is connected. */
     watchConnected: Boolean = false,
+    onBack: () -> Unit = {},
 ) {
     val noneEnabled = AppSource.TOGGLEABLE.none { it in enabledSources }
-    AppScaffold(topBar = {}) { padding ->
+    AppScaffold(
+        title = stringResource(R.string.nav_sources),
+        onNavigateBack = onBack,
+        alignment = AppBarAlignment.Start,
+    ) { padding ->
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
             Column(
                 Modifier
@@ -83,57 +90,44 @@ fun SourcesScreen(
                     )
                 }
                 UpdateCheckStatusCard(status = updateCheckStatus)
-                SourceCard(
-                    title = stringResource(R.string.source_modern_apps),
-                    subtitle = ModernAppsRepo.PROJECT_URL,
-                    enabled = AppSource.MODERN_APPS in enabledSources,
-                    onEnabledChange = { onSourceEnabledChange(AppSource.MODERN_APPS, it) },
-                )
-                SourceCard(
-                    title = stringResource(R.string.source_chip_fdroid),
-                    subtitle = DefaultRepos.FDROID.url,
-                    enabled = AppSource.FDROID in enabledSources,
-                    onEnabledChange = { onSourceEnabledChange(AppSource.FDROID, it) },
-                )
-                SourceCard(
-                    title = stringResource(R.string.source_chip_izzy),
-                    subtitle = DefaultRepos.IZZY.url,
-                    enabled = AppSource.IZZY in enabledSources,
-                    onEnabledChange = { onSourceEnabledChange(AppSource.IZZY, it) },
-                )
-                SourceCard(
-                    title = stringResource(R.string.source_chip_proprietary),
-                    subtitle = DefaultRepos.PROPRIETARY.url,
-                    enabled = AppSource.PROPRIETARY in enabledSources,
-                    onEnabledChange = { onSourceEnabledChange(AppSource.PROPRIETARY, it) },
-                )
-                // Watch Faces is a first-party source like Modern Apps,
-                // but it exists only while a watch is connected: with no
-                // watch there is nothing it could install to, so the
-                // option itself is hidden.
-                if (watchConnected) {
+                for (source in AppSource.PRIORITY) {
+                    // Watch Faces is a first-party source like Modern Apps,
+                    // but it exists only while a watch is connected: with no
+                    // watch there is nothing it could install to, so the
+                    // option itself is hidden.
+                    if (source == AppSource.WATCH_FACES && !watchConnected) continue
                     SourceCard(
-                        title = stringResource(R.string.source_chip_watch_faces),
-                        subtitle = stringResource(R.string.source_watch_faces_summary),
-                        enabled = AppSource.WATCH_FACES in enabledSources,
-                        onEnabledChange = { onSourceEnabledChange(AppSource.WATCH_FACES, it) },
+                        title = sourceTitle(source),
+                        subtitle = sourceSubtitle(source),
+                        enabled = source in enabledSources,
+                        onEnabledChange = { onSourceEnabledChange(source, it) },
                     )
                 }
-                SourceCard(
-                    title = stringResource(R.string.source_play),
-                    subtitle = "play.google.com",
-                    enabled = AppSource.PLAYSTORE in enabledSources,
-                    onEnabledChange = { onSourceEnabledChange(AppSource.PLAYSTORE, it) },
-                )
-                SourceCard(
-                    title = stringResource(R.string.source_chip_accrescent),
-                    subtitle = AccrescentRepo.REPOSITORY_URL,
-                    enabled = AppSource.ACCRESCENT in enabledSources,
-                    onEnabledChange = { onSourceEnabledChange(AppSource.ACCRESCENT, it) },
-                )
             }
         }
     }
+}
+
+@Composable
+private fun sourceTitle(source: AppSource): String = when (source) {
+    AppSource.MODERN_APPS -> stringResource(R.string.source_modern_apps)
+    AppSource.PROPRIETARY -> stringResource(R.string.source_chip_proprietary)
+    AppSource.WATCH_FACES -> stringResource(R.string.source_chip_watch_faces)
+    AppSource.ACCRESCENT -> stringResource(R.string.source_chip_accrescent)
+    AppSource.FDROID -> stringResource(R.string.source_chip_fdroid)
+    AppSource.IZZY -> stringResource(R.string.source_chip_izzy)
+    AppSource.PLAYSTORE -> stringResource(R.string.source_play)
+}
+
+@Composable
+private fun sourceSubtitle(source: AppSource): String = when (source) {
+    AppSource.MODERN_APPS -> ModernAppsRepo.PROJECT_URL
+    AppSource.PROPRIETARY -> DefaultRepos.PROPRIETARY.url
+    AppSource.WATCH_FACES -> stringResource(R.string.source_watch_faces_summary)
+    AppSource.ACCRESCENT -> AccrescentRepo.REPOSITORY_URL
+    AppSource.FDROID -> DefaultRepos.FDROID.url
+    AppSource.IZZY -> DefaultRepos.IZZY.url
+    AppSource.PLAYSTORE -> "play.google.com"
 }
 
 @Composable

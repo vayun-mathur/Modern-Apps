@@ -14,10 +14,10 @@ import com.vayunmathur.appstore.platform.AppStoreViewModel
 import com.vayunmathur.appstore.ui.dialogs.UninstallDialog
 import com.vayunmathur.library.ui.IconHome
 import com.vayunmathur.library.ui.IconPackage
-import com.vayunmathur.library.ui.IconProvider
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.TabbedPagerScaffold
+import com.vayunmathur.library.util.DetailPage
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
@@ -74,11 +74,11 @@ fun AppRoot(
 }
 
 /**
- * The four bottom-nav tabs as sibling routes (see [TabbedPagerScaffold]'s
+ * The three bottom-nav tabs as sibling routes (see [TabbedPagerScaffold]'s
  * route-backed overload). Selecting a tab resets the stack to that tab, so
  * tab state is the back stack itself — visible to back, deep links and
  * process restore — and each tab entry below is registered [SiblingPage]
- * so switches crossfade instead of sliding like a push. Browse,
+ * so switches crossfade instead of sliding like a push. Sources, Browse,
  * Detail and Screenshots are pushed over the tab host as ordinary routes;
  * while one is on top no tab is selected. Per-tab screen state stays in
  * the shared ViewModel (and each entry's saveable state), as with the pager.
@@ -94,7 +94,6 @@ private fun AppTabs(
         RouteTab(Route.Home, stringResource(R.string.nav_home), { IconHome() }),
         RouteTab(Route.Search, stringResource(R.string.nav_search), { IconSearch() }),
         RouteTab(Route.Library, stringResource(R.string.nav_library), { IconPackage() }),
-        RouteTab(Route.Sources, stringResource(R.string.nav_sources), { IconProvider() }),
     )
     TabbedPagerScaffold(
         backStack = backStack,
@@ -125,11 +124,18 @@ private fun AppTabs(
                 )
             }
             entry<Route.Library>(metadata = SiblingPage()) {
-                LibraryPage(viewModel = viewModel, onAppClick = onAppClick)
+                LibraryPage(
+                    viewModel = viewModel,
+                    onAppClick = onAppClick,
+                    onOpenSources = {
+                        if (backStack.last() != Route.Sources) backStack.add(Route.Sources)
+                    },
+                )
             }
-            entry<Route.Sources>(metadata = SiblingPage()) {
+            entry<Route.Sources>(metadata = DetailPage()) {
                 SourcesPage(
                     viewModel = viewModel,
+                    onBack = { backStack.pop() },
                 )
             }
             entry<Route.Browse> { route ->

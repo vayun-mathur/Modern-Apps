@@ -26,7 +26,7 @@
     <string name="nav_updates">Updates</string>
     <!-- Bottom navigation / TV rail tab. "Library" here means installed apps from sources, not a book library. -->
     <string name="nav_library">Library</string>
-    <!-- Bottom navigation / TV rail tab. "Sources" here means catalogue sources/repos, not source code. -->
+    <!-- Sources screen title, Library FAB label, and TV rail tab. "Sources" here means catalogue sources/repos, not source code. -->
     <string name="nav_sources">Sources</string>
 
     <!-- Source chips. Factual labels; the sources are not ranked. -->

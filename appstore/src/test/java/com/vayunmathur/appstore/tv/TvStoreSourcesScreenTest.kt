@@ -4,10 +4,14 @@ import com.vayunmathur.appstore.ui.tv.TvStoreSources
 import com.vayunmathur.appstore.ui.tv.TvStoreSourcesScreen
 
 import android.app.Application
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
@@ -92,5 +96,38 @@ class TvStoreSourcesScreenTest {
         rule.setContent { TvStoreSources(viewModel = vm) }
         rule.onNodeWithText("Sources").assertIsDisplayed()
         assertTrue(exists("Modern Apps"))
+    }
+
+    @Test
+    fun `tv sources render in AppSource PRIORITY order`() {
+        rule.setContent {
+            Box(Modifier.requiredSize(1200.dp, 2400.dp)) {
+                TvStoreSourcesScreen(
+                    enabledSources = AppSource.DEFAULT_ENABLED,
+                    autoInstallUpdates = false,
+                )
+            }
+        }
+        val expected = AppSource.PRIORITY.filter { it != AppSource.WATCH_FACES }
+        val tops = expected.map { source ->
+            val title = when (source) {
+                AppSource.MODERN_APPS -> "Modern Apps"
+                AppSource.PROPRIETARY -> "Proprietary"
+                AppSource.ACCRESCENT -> "Accrescent"
+                AppSource.FDROID -> "F-Droid"
+                AppSource.IZZY -> "IzzyOnDroid"
+                AppSource.PLAYSTORE -> "Play Store (anonymous)"
+                AppSource.WATCH_FACES -> error("WATCH_FACES excluded on TV")
+            }
+            source to rule.onNodeWithText(title).fetchSemanticsNode().boundsInRoot.top
+        }
+        for (i in 0 until tops.lastIndex) {
+            val (first, firstTop) = tops[i]
+            val (second, secondTop) = tops[i + 1]
+            assertTrue(
+                firstTop < secondTop,
+                "Expected TV source $first ($firstTop) above $second ($secondTop) per AppSource.PRIORITY",
+            )
+        }
     }
 }
