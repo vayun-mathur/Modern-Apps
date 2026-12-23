@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Notizen</string>
     <string name="title">Titel</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
@@ -40,4 +40,11 @@
     <string name="note">Notiz</string>
     <string name="external_read_failed">Datei konnte nicht geöffnet werden</string>
     <string name="external_save_failed">Speichern fehlgeschlagen (Datei könnte schreibgeschützt sein)</string>
+    <string name="delete_tag_title">Tag \"<xliff:g id="tag_name" example="work">%1$s</xliff:g>\" löschen?</string>
+    <string name="no_results_for">Keine Ergebnisse für \"<xliff:g id="query" example="groceries">%1$s</xliff:g>\"</string>
+    <string name="rename_tag_merges">Wird mit \"<xliff:g id="tag_name" example="work">%1$s</xliff:g>\" zusammengeführt</string>
+    <plurals name="tag_limit_reached">
+        <item quantity="one">Bis zu <xliff:g id="max_tags" example="1">%1$d</xliff:g> Tag</item>
+        <item quantity="other">Bis zu <xliff:g id="max_tags" example="10">%1$d</xliff:g> Tags</item>
+    </plurals>
 </resources>
