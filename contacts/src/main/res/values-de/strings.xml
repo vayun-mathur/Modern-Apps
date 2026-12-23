@@ -99,14 +99,14 @@
     <!-- Overflow action / dialog title to delete a local account -->
     <string name="delete_account">Konto löschen</string>
     <!-- Confirmation message when deleting a local account and its contacts -->
-    <string name="delete_local_account_confirm">Dieses Konto und alle seine Kontakte löschen? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="delete_local_account_confirm">Dieses Konto und seine Kontakte löschen?</string>
     <!-- Error toast when the new account name is already used -->
     <string name="account_name_exists">Ein Konto mit diesen Namen existiert bereits</string>
     <!-- Delete contact flow -->
     <!-- Dialog title for delete single contact confirmation -->
     <string name="delete_contact_title">Kontakt löschen</string>
     <!-- Confirmation message for deleting contact without showing name -->
-    <string name="delete_contact_confirm">Sind Sie sicher, dass Sie diesen Kontakt löschen möchten? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="delete_contact_confirm">Diesen Kontakt löschen?</string>
     <!-- Confirmation message with contact name quoted. %1$s = contact display name -->
     <string name="delete_contact_name_confirm">\"<xliff:g id="contact_name" example="John Doe">%1$s</xliff:g>\" löschen?</string>
     <!-- MainActivity permissions and hints -->
