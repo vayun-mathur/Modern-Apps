@@ -54,4 +54,16 @@
     <string name="gv_not_signed_in">Nicht angemeldet</string>
     <string name="gv_send_failed">Senden via Google Voice fehlgeschlagen</string>
     <string name="line_gv">Voice</string>
+    <string name="rcs_verify_title">Kontakt verifizieren</string>
+    <string name="account_rcs">RCS</string>
+    <string name="rcs_verify_mark">Verifizierungen markieren</string>
+    <string name="rcs_verify_done">Kontakt verizifiert</string>
+    <string name="rcs_retry">Erneut versuchen</string>
+    <string name="rcs_start_encrypted">Verschlüsselten Chat starten</string>
+    <string name="rcs_verify_no_key">Bislang kein Schlüssel</string>
+    <string name="rcs_member_add">Hinzufügen</string>
+    <string name="rcs_verify_clear">Verifizierung entfernen</string>
+    <string name="rcs_group_members_title">Gruppenmitglieder</string>
+    <string name="rcs_member_removed">Mitglied entfernt</string>
+    <string name="rcs_member_added">Einladung gesendet</string>
 </resources>
