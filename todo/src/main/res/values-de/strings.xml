@@ -2,4 +2,9 @@
 <resources>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
+    <string name="app_name">ToDo</string>
+    <string name="todo_title">Titel</string>
+    <string name="todo_notes">Notizen</string>
+    <string name="delete_todo">Aufgabe löschen?</string>
+    <string name="todo_details">Aufgabe</string>
 </resources>
