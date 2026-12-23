@@ -136,4 +136,10 @@
     <string name="calendar_name">Aufgaben</string>
     <string name="settings_calendar_mirror">Aufgaben im Kalender anzeigen</string>
     <string name="settings_sync">Synchronisierung</string>
+    <string name="import_summary">todo.txt, CSV oder iCalendar</string>
+    <string name="export_ics">Als iCalendar exportieren</string>
+    <string name="export_todo_txt">Als todo.txt exportieren</string>
+    <string name="settings_everysync">EverySync</string>
+    <string name="export_csv">Als CSV-Datei exportieren</string>
+    <string name="export_done">Aufgaben exportiert</string>
 </resources>
