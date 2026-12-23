@@ -212,7 +212,7 @@
     <string name="custom_label">Benutzerdefiniertes Label</string>
     <!-- Placeholder / description for entering custom label -->
     <!-- SIM contacts (now virtual accounts) -->
-    <string name="sim_limited_fields_hint">SIM-Kontakte speichern nur Name, Telefon und E-Mail.</string>
+    <string name="sim_limited_fields_hint">SIM-Karte speichert nur Name, Telefon und E-Mail.</string>
     <string name="save_failed">Speichern fehlgeschlagen</string>
     <!-- Empty states -->
     <!-- Contacts tab, shown on a first run or when every account is hidden -->
