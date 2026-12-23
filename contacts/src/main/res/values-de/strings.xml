@@ -288,4 +288,5 @@
         <item quantity="one">Verschiebe <xliff:g id="count" example="1">%1$d</xliff:g> Kontakt nach:</item>
         <item quantity="other">Verschiebe <xliff:g id="count" example="3">%1$d</xliff:g> Kontakte nach:</item>
     </plurals>
+    <string name="move_to_sim_warning_body"><xliff:g id="sim_label" example="SIM 1">%1$s</xliff:g> wird nicht speichern: <xliff:g id="dropped" example="photo, addresses">%2$s</xliff:g>.</string>
 </resources>
