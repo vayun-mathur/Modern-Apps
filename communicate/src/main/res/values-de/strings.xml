@@ -84,4 +84,15 @@
     <string name="account_signal">Signal</string>
     <string name="call_hold">Halten</string>
     <string name="call_keypad">Wähltastenfeld</string>
+    <string name="delete_failed">Löschen fehlgeschlagen</string>
+    <string name="call_video">Video</string>
+    <string name="gv_action_failed">Google Voice-Aktion fehlgeschlagen</string>
+    <string name="call_state_incoming_generic">Eingehender Anruf</string>
+    <string name="account_google_voice">Google Voice</string>
+    <string name="block_hidden_numbers_hint">Anrufer ohne Anrufer-ID ablehnen</string>
+    <string name="call_state_connecting">Wird verbunden...</string>
+    <string name="block_unsaved_numbers">Nicht gespeicherte Nummern blockieren</string>
+    <string name="block_unsaved_numbers_hint">Anrufe von nicht als Kontakt gespeicherten Nummern ablehnen</string>
+    <string name="call_failed">Anruf konnte nicht gestartet werden</string>
+    <string name="account_sim">SIM</string>
 </resources>
