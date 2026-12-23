@@ -91,4 +91,13 @@
     <string name="unit_years">Jahre</string>
     <string name="done_action">Erledigt</string>
     <string name="start_date">Verbergen bis</string>
+    <string name="section_schedule">Terminplan</string>
+    <string name="kind_repeating">Wiederholend</string>
+    <string name="repeat_month_last_day">Monatlich am letzten Tag</string>
+    <string name="sort_manual">Manuell</string>
+    <string name="next_occurrence">Nächstes Auftreten</string>
+    <string name="add_as_one">Als eine Aufgabe hinzufügen</string>
+    <string name="sort_created">Neueste zuerst</string>
+    <string name="unit_weeks">Wochen</string>
+    <string name="from_completion">Ab Erledigung zählen</string>
 </resources>
