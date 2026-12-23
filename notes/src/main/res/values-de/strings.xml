@@ -51,4 +51,16 @@
         <item quantity="one">Entfernt Tag von <xliff:g id="note_count" example="1">%1$d</xliff:g> Notiz; Notiz wird behalten.</item>
         <item quantity="other">Entfernt Tag von <xliff:g id="note_count" example="5">%1$d</xliff:g> Notizen. Notizen werden behalten.</item>
     </plurals>
+    <string name="tag_options">Tag-Optionen öffnen</string>
+    <string name="remove_tag">Tag entfernen <xliff:g id="tag_name" example="work">%1$s</xliff:g></string>
+    <string name="select_note">Notiz auswählen</string>
+    <string name="ink_stroke_width">Zeichenbreite</string>
+    <string name="note_image">Notiz-Anlage</string>
+    <string name="ink_color_slate">Grau</string>
+    <string name="edit_drawing">Zeichnung bearbeiten</string>
+    <string name="edit_note_body">Notiz-Text bearbeiten</string>
+    <plurals name="selected_notes_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Notiz ausgewählt</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Notizen ausgewählt</item>
+    </plurals>
 </resources>
