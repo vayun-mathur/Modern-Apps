@@ -109,4 +109,15 @@
     <string name="settings_general">Allgemein</string>
     <string name="settings_data">Daten</string>
     <string name="settings">Einstellungen</string>
+    <string name="add_section">Neuer Abschnitt</string>
+    <string name="settings_exact_alarms_summary">Erinnerungen könnten ohne dies verspätet erfolgen</string>
+    <string name="sections">Abschnitte</string>
+    <string name="settings_digest_time">Zeit der Zusammenfassung</string>
+    <string name="digest_channel">Tägliche Zusammenfassung</string>
+    <string name="settings_exact_alarms">Exakte Erinnerungen erlauben</string>
+    <string name="digest_title">Heutige Aufgaben</string>
+    <string name="settings_reminders">Erinnerungen</string>
+    <string name="settings_digest_summary">Morgendliche Zusammenfassung der fälligen und überfälligen Aufgaben</string>
+    <string name="add">Hinzufügen</string>
+    <string name="settings_digest">Tägliche Zusammenfassung</string>
 </resources>
