@@ -69,4 +69,7 @@
     <string name="ar_scanning">Zum Scannen langsam seitwärts bewegen</string>
     <string name="ar_ready_place">Tippen, um einen Punkt zu setzen</string>
     <string name="ar_tracking_ready">Bereit — tippen, um Punkte zu setzen</string>
+    <string name="ar_tracking_initialising">Seitwärts bewegen, um Tracking zu starten</string>
+    <string name="ar_area_unreliable">Nicht flach — Fläche nicht verfügbar</string>
+    <string name="settings_keep_screen_on_summary">Während des Messens</string>
 </resources>
