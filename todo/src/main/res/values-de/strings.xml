@@ -165,4 +165,13 @@
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Aufgabe gelöscht</item>
         <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> Aufgaben gelöscht</item>
     </plurals>
+    <string name="priority_n">Priorität <xliff:g id="level" example="1">%d</xliff:g></string>
+    <plurals name="repeat_days">
+        <item quantity="one">Jeden Tag</item>
+        <item quantity="other">Alle <xliff:g id="count" example="3">%d</xliff:g> Tage</item>
+    </plurals>
+    <plurals name="repeat_weeks">
+        <item quantity="one">Jede Woche</item>
+        <item quantity="other">Alle <xliff:g id="count" example="2">%d</xliff:g> Wochen</item>
+    </plurals>
 </resources>
