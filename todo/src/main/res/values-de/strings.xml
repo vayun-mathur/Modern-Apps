@@ -76,4 +76,19 @@
     <string name="add_tag">Tag hinzufügen</string>
     <string name="tags">Tags</string>
     <string name="reminder">Erinnerung setzen</string>
+    <string name="unit_months">Monate</string>
+    <string name="list_name">Name</string>
+    <string name="new_list">Neue Liste</string>
+    <string name="no_estimate">Keine Schätzung</string>
+    <string name="duplicate">Duplizieren</string>
+    <string name="estimate">Zeit-Schätzung</string>
+    <string name="no_start_date">Jetzt zeigen</string>
+    <string name="subtasks">Unteraufgaben</string>
+    <string name="blocked_by">Warten bis...</string>
+    <string name="lists">Listen</string>
+    <string name="edit_list">Liste bearbeiten</string>
+    <string name="add_subtask">Unteraufgabe hinzufügen</string>
+    <string name="unit_years">Jahre</string>
+    <string name="done_action">Erledigt</string>
+    <string name="start_date">Verbergen bis</string>
 </resources>
