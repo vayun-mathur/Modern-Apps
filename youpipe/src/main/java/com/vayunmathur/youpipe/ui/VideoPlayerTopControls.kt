@@ -7,45 +7,44 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.HorizontalDivider
+import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconArrowDropDown
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCast
 import com.vayunmathur.library.ui.IconCastConnected
 import com.vayunmathur.library.ui.IconList
+import com.vayunmathur.library.ui.IconRemove
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.youpipe.R
+import com.vayunmathur.youpipe.domain.PlaybackSpeedPolicy
 private fun Modifier.chipPillBackground(): Modifier =
     size(32.dp).background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
 
 /**
  * The row of picker chips drawn top-right over the video: quality, audio language,
- * captions, cast, chapters and the tempo/pitch menu.
+ * captions, cast, chapters and the playback speed menu.
  */
 @Composable
 internal fun VideoPlayerTopControls(
@@ -72,10 +71,6 @@ internal fun VideoPlayerTopControls(
     onChapterMenuVisibleChange: (Boolean) -> Unit,
     playbackSpeed: Float,
     onSpeedChange: (Float) -> Unit,
-    playbackPitch: Float,
-    onPitchChange: (Float) -> Unit,
-    unhookPitch: Boolean,
-    onUnhookPitchChange: (Boolean) -> Unit,
     isCasting: Boolean,
     onCastClick: () -> Unit,
 ) {
@@ -217,68 +212,60 @@ internal fun VideoPlayerTopControls(
                 }
             }
             DropdownMenu(expanded = isSpeedMenuExpanded, onDismissRequest = { onSpeedMenuExpandedChange(false) }) {
-                Column(modifier = Modifier.fillMaxWidth(0.85f).widthIn(max = 320.dp).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                val snappedSpeed = PlaybackSpeedPolicy.snap(playbackSpeed)
+                val decreaseSpeedLabel = stringResource(R.string.cd_decrease_speed)
+                val increaseSpeedLabel = stringResource(R.string.cd_increase_speed)
+                // Fixed width prevents the popup from resizing and jumping vertically as the
+                // formatted speed text switches between 1 and 2 decimal places (#1025).
+                Column(modifier = Modifier.width(280.dp).padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(text = stringResource(R.string.playback_tempo), style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            text = stringResource(R.string.playback_tempo_value, formatTempo(playbackSpeed)),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                    Slider(
-                        value = playbackSpeed,
-                        onValueChange = onSpeedChange,
-                        valueRange = 0.25f..2f,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(text = stringResource(R.string.playback_pitch), style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            text = stringResource(R.string.playback_pitch_value, (playbackPitch * 100).toInt()),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                    Slider(
-                        value = playbackPitch,
-                        onValueChange = onPitchChange,
-                        valueRange = 0.5f..2f,
-                        enabled = unhookPitch,
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .toggleable(
-                                value = unhookPitch,
-                                role = Role.Checkbox,
-                                onValueChange = { checked ->
-                                    onUnhookPitchChange(checked)
-                                    if (!checked) onPitchChange(playbackSpeed)
-                                },
-                            ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(
-                            checked = unhookPitch,
-                            onCheckedChange = null,
-                            modifier = Modifier.padding(end = 8.dp),
+                        Text(
+                            text = stringResource(R.string.playback_tempo),
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            softWrap = false,
                         )
-                        Text(text = stringResource(R.string.playback_unhook_pitch), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = stringResource(R.string.playback_tempo_value, formatTempo(snappedSpeed)),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(
+                            onClick = { onSpeedChange(PlaybackSpeedPolicy.step(snappedSpeed, -1)) },
+                            enabled = snappedSpeed > PlaybackSpeedPolicy.MIN_SPEED,
+                            modifier = Modifier.semantics { contentDescription = decreaseSpeedLabel },
+                        ) {
+                            IconRemove(modifier = Modifier.clearAndSetSemantics {})
+                        }
+                        Slider(
+                            value = snappedSpeed,
+                            onValueChange = { onSpeedChange(PlaybackSpeedPolicy.snap(it)) },
+                            valueRange = PlaybackSpeedPolicy.MIN_SPEED..PlaybackSpeedPolicy.MAX_SPEED,
+                            steps = PlaybackSpeedPolicy.SLIDER_STEPS,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(
+                            onClick = { onSpeedChange(PlaybackSpeedPolicy.step(snappedSpeed, +1)) },
+                            enabled = snappedSpeed < PlaybackSpeedPolicy.MAX_SPEED,
+                            modifier = Modifier.semantics { contentDescription = increaseSpeedLabel },
+                        ) {
+                            IconAdd(modifier = Modifier.clearAndSetSemantics {})
+                        }
                     }
                     HorizontalDivider()
                     TextButton(
-                        onClick = {
-                            onSpeedChange(1f)
-                            onUnhookPitchChange(false)
-                        },
-                        modifier = Modifier.align(Alignment.End)
+                        onClick = { onSpeedChange(PlaybackSpeedPolicy.DEFAULT_SPEED) },
+                        modifier = Modifier.align(Alignment.End),
                     ) { Text(stringResource(R.string.reset)) }
                 }
             }

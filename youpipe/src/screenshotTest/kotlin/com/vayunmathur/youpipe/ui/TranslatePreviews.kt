@@ -57,7 +57,9 @@ import com.vayunmathur.library.ui.IconArrowDropDown
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconLock
+import com.vayunmathur.library.ui.IconRemove
 import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.LinearProgressIndicator
@@ -381,10 +383,6 @@ class TranslatePreviews {
                     onChapterMenuVisibleChange = {},
                     playbackSpeed = 1.5f,
                     onSpeedChange = {},
-                    playbackPitch = 1f,
-                    onPitchChange = {},
-                    unhookPitch = true,
-                    onUnhookPitchChange = {},
                     isCasting = false,
                     onCastClick = {},
                 )
@@ -414,33 +412,47 @@ class TranslatePreviews {
                                 style = MaterialTheme.typography.labelLarge,
                             )
                         }
-                        Slider(value = 1.5f, onValueChange = {}, valueRange = 0.25f..2f)
+                        val decSpeedDesc = stringResource(R.string.cd_decrease_speed)
+                        val incSpeedDesc = stringResource(R.string.cd_increase_speed)
                         Row(
                             Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                stringResource(R.string.playback_pitch),
-                                style = MaterialTheme.typography.titleSmall,
+                            IconButton(
+                                onClick = {},
+                                modifier = Modifier.semantics { contentDescription = decSpeedDesc },
+                            ) { IconRemove(modifier = Modifier.clearAndSetSemantics {}) }
+                            Slider(
+                                value = 1.5f,
+                                onValueChange = {},
+                                valueRange = 0.25f..2f,
+                                steps = 34,
+                                modifier = Modifier.weight(1f),
                             )
-                            Text(
-                                stringResource(R.string.playback_pitch_value, 100),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
+                            IconButton(
+                                onClick = {},
+                                modifier = Modifier.semantics { contentDescription = incSpeedDesc },
+                            ) { IconAdd(modifier = Modifier.clearAndSetSemantics {}) }
                         }
-                        Slider(value = 1f, onValueChange = {}, valueRange = 0.5f..2f)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = true,
-                                onCheckedChange = null,
-                                modifier = Modifier.padding(end = 8.dp),
-                            )
-                            Text(
-                                stringResource(R.string.playback_unhook_pitch),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
+                        HorizontalDivider()
+                        YouPipeNowPlayingBar(
+                            title = "Alpine ridge traverse",
+                            author = "Mountain Trails",
+                            thumbnailUrl = "",
+                            isPlaying = true,
+                            onOpen = {},
+                            onTogglePlayPause = {},
+                            onClose = {},
+                        )
+                        YouPipeNowPlayingBar(
+                            title = "Alpine ridge traverse",
+                            author = "Mountain Trails",
+                            thumbnailUrl = "",
+                            isPlaying = false,
+                            onOpen = {},
+                            onTogglePlayPause = {},
+                            onClose = {},
+                        )
                         HorizontalDivider()
                         TextButton(onClick = {}, modifier = Modifier.align(Alignment.End)) {
                             Text(stringResource(R.string.reset))

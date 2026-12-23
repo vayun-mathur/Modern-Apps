@@ -23,7 +23,7 @@ _Install: ./install <device> youpipe (release by default)._
 **Entry points + reading order:** `Route` (`Loading` / `Home` / `Subscriptions` / `History` / `Saved` / `Settings` / `VideoPage` / `ChannelPage` / `SubscriptionVideosPage` / `PlaylistDetail` / `Downloads` + dialogs) → `MainActivity.kt` (`resolveInitialBackStack`) → `ui/YouPipeLoadingScreen.kt` → `ui/VideoPage.kt` → `platform/YouPipeViewModel.kt` → `network/Extractor.kt` → `data/SubscriptionRepository.kt`.
 **Gotchas:**
 - `resolveInitialBackStack` runs synchronously in `onCreate` (before `setContent`) — keep it side-effect free
-- PiP close and activity destroy deliberately do NOT stop `PlaybackService`; audio keeps playing and switches to audio-only
+- Leaving `VideoPage` (system Back, swipe-down on the video, or PiP close) deliberately does NOT stop `PlaybackService`; audio keeps playing in audio-only mode while `ui/YouPipePlayingBottomBar` (`YouPipeNowPlayingBar`, docked via `TabbedPagerScaffold(leadingBottomBar = ...)`) lets the user play/pause, stop, or tap back into `VideoPage` (which re-enables video without restarting the stream). Playback speed always steps in fixed 0.05x increments (`domain/PlaybackSpeedPolicy`) with pitch fixed at 1.0x on phone and TV
 - SABR attestation goes through the `network/sabr/` WebView/token stack — changes there break playback long before the player UI does
 
 ## Android XR (same APK on headsets)
@@ -67,6 +67,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - DeArrow thumbnails (only) still come from `network/Extractor.kt` `getDeArrowBranding`/`trustedThumbnailUrl` (static shards, then the self-hosted mirror); DeArrow titles are not used — titles are generated on device
 ### domain/ — recommendations + on-device AI (pure, no Android)
 - com/vayunmathur/youpipe/domain/Recommender.kt
+- com/vayunmathur/youpipe/domain/PlaybackSpeedPolicy.kt — fixed 0.05x speed snapping/stepping (`0.25x..2.0x`) with pitch locked to 1.0x
 - com/vayunmathur/youpipe/domain/AiModels.kt — `TranscriptCue`, `AiSegment`, `ClickbaitResult`, `RepresentativeFrame`, `AiCategories`, `SegmentAction`
 - com/vayunmathur/youpipe/domain/VttParser.kt — WebVTT timed-caption parsing (rolling-caption dedupe)
 - com/vayunmathur/youpipe/domain/TrainedModels.kt — trained hashed n-gram logistic models loaded from `assets/youpipe_ai.bin` (508 KB, format v3): per-category segment weights (16384 buckets, word uni/bi/tri-grams + character 4-grams + window-context tokens, log-count/L2 scaling, for categories with enough training data; rare categories keep 4096-bucket v2 weights) + clickbait, title ranker and keyphrase log-odds (v2 weights carried over verbatim, so clickbait/title behaviour is unchanged); trained offline by `youpipe/tools/ai-train/train_models.py` on SponsorBlock-labeled caption windows; feature hashing/tokenization matches the trainer exactly
@@ -77,12 +78,15 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### ui/ — tabs, feed, search, library
 - com/vayunmathur/youpipe/ui/YouPipeLoadingScreen.kt — startup `Route.Loading` screen keeping home search bar chrome visible inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` while `hasLoaded` is false
 - com/vayunmathur/youpipe/ui/VideoPage.kt
+- com/vayunmathur/youpipe/ui/VideoPageModels.kt
 - com/vayunmathur/youpipe/ui/VideoPlayer.kt
 - com/vayunmathur/youpipe/ui/VideoPlayerViewState.kt
 - com/vayunmathur/youpipe/ui/VideoPlayerPlaybackState.kt
 - com/vayunmathur/youpipe/ui/VideoPlayerPlaybackEffects.kt
 - com/vayunmathur/youpipe/ui/VideoPlayerSeekRow.kt
 - com/vayunmathur/youpipe/ui/VideoPlayerTopControls.kt
+- com/vayunmathur/youpipe/ui/YouPipeNowPlayingBar.kt — stateless docked mini-player bar (mirrors Music's `NowPlayingBar`)
+- com/vayunmathur/youpipe/ui/YouPipePlayingBottomBar.kt — binds `YouPipeNowPlayingBar` to `PlaybackService` outside `Route.VideoPage`
 - com/vayunmathur/youpipe/ui/VideoPlayerChapterSheet.kt
 - com/vayunmathur/youpipe/ui/VideoPlayerCasting.kt
 - com/vayunmathur/youpipe/ui/VideoPlayerNotificationProgressBar.kt

@@ -137,10 +137,7 @@
     </plurals>
     <string name="preset_custom">Personnalisé</string>
     <string name="playback_tempo">Vitesse</string>
-    <string name="playback_pitch">Hauteur</string>
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>×</string>
-    <string name="playback_pitch_value"><xliff:g id="value" example="100">%1$d</xliff:g> %%</string>
-    <string name="playback_unhook_pitch">Dissocier la hauteur (peut entraîner des distorsions)</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Annuler</string>
     <string name="clear">Effacer</string>

@@ -16,8 +16,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.media3.common.text.Cue
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
+import com.vayunmathur.youpipe.platform.ActiveBackgroundPlayback
 import com.vayunmathur.youpipe.platform.CastPlayback
-import com.vayunmathur.youpipe.ui.rememberIsInPipMode
 import com.vayunmathur.youpipe.domain.AiSegment
 import com.vayunmathur.youpipe.domain.SegmentAction
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
@@ -62,8 +62,6 @@ internal class VideoPlayerPlaybackState(
     currentAudioStreamState: androidx.compose.runtime.MutableState<AudioStream?>,
     historyPositionState: androidx.compose.runtime.MutableLongState,
     historyDurationState: androidx.compose.runtime.MutableLongState,
-    playbackPitchState: androidx.compose.runtime.MutableFloatState,
-    unhookPitchState: androidx.compose.runtime.MutableState<Boolean>,
     selectedSubtitleState: androidx.compose.runtime.MutableState<SubtitleTrack?>,
     cuesState: androidx.compose.runtime.MutableState<List<Cue>>,
     aspectRatioState: androidx.compose.runtime.MutableFloatState,
@@ -86,8 +84,6 @@ internal class VideoPlayerPlaybackState(
     var currentAudioStream: AudioStream? by currentAudioStreamState
     var historyPosition: Long by historyPositionState
     var historyDuration: Long by historyDurationState
-    var playbackPitch: Float by playbackPitchState
-    var unhookPitch: Boolean by unhookPitchState
     var selectedSubtitle: SubtitleTrack? by selectedSubtitleState
     var cues: List<Cue> by cuesState
     var aspectRatio: Float by aspectRatioState
@@ -180,20 +176,7 @@ internal fun rememberVideoPlayerPlaybackState(
     val historyPositionState = remember(videoInfo.videoID) { mutableLongStateOf(0L) }
     val historyDurationState = remember(videoInfo.videoID) { mutableLongStateOf(0L) }
 
-    // Tempo (playback speed) and pitch, applied via PlaybackParameters. When pitch is "hooked"
-    // to tempo it tracks it 1:1 (natural resample); unhooking lets the user set it independently.
-    // The tempo itself is in `transport` above, because the TV shows it and can change it.
-    val playbackPitchState = rememberSaveable { mutableFloatStateOf(1f) }
-    var playbackPitch by playbackPitchState
-    val unhookPitchState = rememberSaveable { mutableStateOf(false) }
-    var unhookPitch by unhookPitchState
-
-    // Hooked pitch follows tempo from *any* source, which is why it is an effect rather than a line in
-    // the slider's callback: the television can change the tempo too, and a pitch left behind would
-    // silently unhook itself without the checkbox moving.
-    LaunchedEffect(playbackSpeed, unhookPitch) {
-        if (!unhookPitch) playbackPitch = playbackSpeed
-    }
+    // Playback speed lives in `transport` above (shared with TV); pitch is always fixed at 1.0x.
 
     // **Seeded once, then written back one way only.** Guarding with `lastSyncedSpeed` ensures the
     // initial 1x placeholder never overwrites a persisted speed in DataStore before hydration lands,
@@ -224,16 +207,19 @@ internal fun rememberVideoPlayerPlaybackState(
     }
     val cuesState = remember { mutableStateOf<List<Cue>>(emptyList()) }
 
-    // Track if we are in PiP to avoid stopping playback on dispose when PiP is active or
-    // when PiP is closed and we want to keep audio-only.
-    val isPipModeForLifecycle = rememberIsInPipMode()
-    val wasInPipModeState = rememberSaveable { mutableStateOf(false) }
-    var wasInPipMode by wasInPipModeState
-    LaunchedEffect(isPipModeForLifecycle) {
-        if (isPipModeForLifecycle) wasInPipMode = true
+    // Publish active video metadata so the docked mini-player bar can show and reopen it (#1024).
+    LaunchedEffect(videoInfo.videoID, videoInfo.name, videoInfo.author, videoInfo.thumbnailURL) {
+        ypvm.setActivePlayback(
+            ActiveBackgroundPlayback(
+                videoId = videoInfo.videoID,
+                title = videoInfo.name,
+                author = videoInfo.author,
+                thumbnailUrl = videoInfo.thumbnailURL,
+            ),
+        )
     }
 
-    VideoPlayerControllerLifecycle(controllerState, wasInPipModeState)
+    VideoPlayerControllerLifecycle(controllerState, videoInfo.videoID.toString())
 
     val aspectRatioState = remember { mutableFloatStateOf(16f / 9f) }
 
@@ -258,7 +244,7 @@ internal fun rememberVideoPlayerPlaybackState(
         mediaItemStartedState,
     )
     VideoPlayerSubtitleEffect(controller, selectedSubtitle)
-    VideoPlayerTempoEffect(controller, playbackSpeed, playbackPitch)
+    VideoPlayerTempoEffect(controller, playbackSpeed)
 
     return VideoPlayerPlaybackState(
         languageState = languageState,
@@ -267,8 +253,6 @@ internal fun rememberVideoPlayerPlaybackState(
         currentAudioStreamState = currentAudioStreamState,
         historyPositionState = historyPositionState,
         historyDurationState = historyDurationState,
-        playbackPitchState = playbackPitchState,
-        unhookPitchState = unhookPitchState,
         selectedSubtitleState = selectedSubtitleState,
         cuesState = cuesState,
         aspectRatioState = aspectRatioState,

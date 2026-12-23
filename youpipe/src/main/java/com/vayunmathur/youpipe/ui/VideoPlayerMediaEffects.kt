@@ -8,7 +8,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.youpipe.platform.CastPlayback
@@ -41,6 +41,32 @@ internal fun VideoPlayerMediaItemEffect(
     LaunchedEffect(controller, videoInfo.videoID, currentVideoStream, currentAudioStream, subtitles) {
         val player = controller ?: return@LaunchedEffect
 
+        // Re-enable video whenever the full VideoPage attaches (background audio disables it).
+        try {
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+                .build()
+        } catch (e: IllegalStateException) {
+            Log.dev("YouPipePlayer", "Failed to re-enable video track on attach", e)
+        }
+
+        // Seamless re-attach when reopening the video already playing in background (#1024):
+        // keep the live PlaybackService stream running without re-preparing or audio stutter.
+        if (!startedState.value &&
+            player.currentMediaItem?.mediaId == videoInfo.videoID.toString() &&
+            player.playbackState != Player.STATE_IDLE
+        ) {
+            startedState.value = true
+            CastPlayback.update {
+                it.copy(
+                    positionMs = player.currentPosition.coerceAtLeast(0L),
+                    durationMs = player.duration.coerceAtLeast(0L),
+                    playing = player.isPlaying,
+                )
+            }
+            return@LaunchedEffect
+        }
+
         val metadataBuilder = MediaMetadata.Builder()
             .setTitle(videoInfo.name)
             .setArtist(videoInfo.author)
@@ -71,6 +97,7 @@ internal fun VideoPlayerMediaItemEffect(
         }
 
         val mediaItem = MediaItem.Builder()
+            .setMediaId(videoInfo.videoID.toString())
             .setUri(currentVideoStream.url)
             .setSubtitleConfigurations(subtitleConfigs)
             .setMediaMetadata(metadataBuilder.build())

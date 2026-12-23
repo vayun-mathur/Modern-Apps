@@ -102,14 +102,32 @@
   "cc": [
     {"shot": "translate/7.png", "preview": "96-player-controls", "box": [492, 64, 43, 42], "img_size": [1079, 2339]}
   ],
+  "cd_close_mini_player": [
+    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [848, 704, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_decrease_speed": [
+    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [95, 512, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_increase_speed": [
+    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [880, 512, 105, 105], "img_size": [1079, 2339]}
+  ],
   "cd_lock_controls": [
     {"shot": "translate/7.png", "preview": "96-player-controls", "box": [796, 2182, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_mini_player_pause": [
+    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [722, 704, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_mini_player_play": [
+    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [722, 893, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "cd_open_video_player": [
+    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [84, 672, 911, 168], "img_size": [1079, 2339]}
   ],
   "cd_seek_bar": [
     {"shot": "translate/7.png", "preview": "96-player-controls", "box": [16, 2176, 773, 116], "img_size": [1079, 2339]}
   ],
   "cd_unlock_controls": [
-    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [466, 1553, 147, 147], "img_size": [1079, 2339]}
+    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [466, 1602, 147, 147], "img_size": [1079, 2339]}
   ],
   "chapter": [
     {"shot": "translate/8.png", "preview": "97-player-chapters", "box": [42, 64, 194, 63], "img_size": [1079, 2339]}
@@ -407,19 +425,14 @@
     {"shot": "phone/13.png", "preview": "18-add-to-playlist", "box": [915, 898, 50, 53], "img_size": [1079, 1050]}
   ],
   "play": [
+    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [722, 893, 105, 105], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "99j-tv-video-detail", "box": [433, 264, 56, 33], "img_size": [1920, 1080]}
   ],
   "playback_error": [
     {"shot": "translate/17.png", "preview": "99g-snackbars-playback-cast", "box": [74, 660, 477, 53], "img_size": [1079, 2339]}
   ],
-  "playback_pitch": [
-    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [84, 648, 86, 53], "img_size": [1079, 2339]}
-  ],
   "playback_tempo": [
     {"shot": "translate/7.png", "preview": "96-player-controls", "box": [84, 427, 113, 53], "img_size": [1079, 2339]}
-  ],
-  "playback_unhook_pitch": [
-    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [168, 874, 444, 53], "img_size": [1079, 2339]}
   ],
   "playlist_empty": [
     {"shot": "translate/12.png", "preview": "99b-playlist-empty-selection", "box": [262, 1222, 556, 63], "img_size": [1079, 2339]}
@@ -459,7 +472,7 @@
     {"shot": "translate/15.png", "preview": "99e-manage-interests-full", "box": [873, 337, 132, 53], "img_size": [1079, 2339]}
   ],
   "reset": [
-    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [868, 1014, 95, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/7.png", "preview": "96-player-controls", "box": [868, 1111, 95, 53], "img_size": [1079, 2339]}
   ],
   "resolution": [
     {"shot": "translate/11.png", "preview": "99a-dialogs-playlist-download", "box": [84, 937, 207, 63], "img_size": [1079, 2339]}

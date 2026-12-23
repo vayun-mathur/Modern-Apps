@@ -20,6 +20,17 @@ import com.vayunmathur.youpipe.ui.VideoStream
  * computed at render time would churn the listing images every morning.
  */
 
+/**
+ * Metadata for the video currently loaded in [PlaybackService], powering the
+ * docked mini-player bar while browsing the main UI (#1024).
+ */
+data class ActiveBackgroundPlayback(
+    val videoId: Long,
+    val title: String,
+    val author: String,
+    val thumbnailUrl: String,
+)
+
 /** One row of any of the video lists. */
 data class VideoRowState(
     val videoID: Long,

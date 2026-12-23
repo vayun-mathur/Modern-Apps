@@ -185,7 +185,6 @@ class DialogsPass3Test {
         var language = ""
         var subtitle: SubtitleTrack? = SubtitleTrack("u", "en", "English", false, "text/vtt")
         var speed = 0f
-        var unhook: Boolean? = null
         rule.setContent {
             VideoPlayerTopControls(
                 hasAudio = true,
@@ -214,10 +213,6 @@ class DialogsPass3Test {
                 onChapterMenuVisibleChange = {},
                 playbackSpeed = 1.5f,
                 onSpeedChange = { speed = it },
-                playbackPitch = 1.5f,
-                onPitchChange = {},
-                unhookPitch = false,
-                onUnhookPitchChange = { unhook = it },
                 isCasting = true,
                 onCastClick = {},
             )
@@ -225,11 +220,15 @@ class DialogsPass3Test {
         // "Spanish" exists in both the language and the caption menus.
         rule.onAllNodesWithText("Spanish")[0].performClick()
         assertEquals("es", language)
-        // Speed menu is composed: its reset affordance resets tempo to 1x.
+        // Speed menu step buttons adjust by fixed 0.05x increments (#1023).
+        rule.onNodeWithContentDescription(app.getString(R.string.cd_increase_speed)).performClick()
+        assertEquals(1.55f, speed)
+        rule.onNodeWithContentDescription(app.getString(R.string.cd_decrease_speed)).performClick()
+        assertEquals(1.45f, speed)
+        // Speed menu reset affordance resets speed to 1x (#1022).
         rule.onNodeWithText(
             app.getString(R.string.reset),
         ).performClick()
         assertEquals(1f, speed)
-        assertEquals(false, unhook)
     }
 }

@@ -4,7 +4,11 @@ import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -288,3 +292,25 @@ internal fun rememberVideoPlayerViewState(
         keepControlsVisible = keepControlsVisible,
     )
 }
+
+/** Triggers [onSwipeDown] when the user drags vertically downward >= 72dp on the video surface. */
+internal fun Modifier.videoSwipeDownGesture(
+    enabled: Boolean,
+    onSwipeDown: () -> Unit,
+): Modifier =
+    pointerInput(enabled, onSwipeDown) {
+        if (!enabled) return@pointerInput
+        var totalDownDragPx = 0f
+        val thresholdPx = 72.dp.toPx()
+        detectVerticalDragGestures(
+            onDragStart = { totalDownDragPx = 0f },
+            onDragCancel = { totalDownDragPx = 0f },
+            onDragEnd = {
+                if (totalDownDragPx >= thresholdPx) onSwipeDown()
+                totalDownDragPx = 0f
+            },
+            onVerticalDrag = { _, dragAmount ->
+                totalDownDragPx = (totalDownDragPx + dragAmount).coerceAtLeast(0f)
+            },
+        )
+    }

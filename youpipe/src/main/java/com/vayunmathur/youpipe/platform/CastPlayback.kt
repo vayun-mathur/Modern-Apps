@@ -412,8 +412,7 @@ object CastPlayback {
 
     private fun applySpeed(speed: Float) {
         // Written into [transport] rather than onto the player: `VideoPlayer` already has an
-        // effect that applies the speed together with the pitch, and setting
-        // `playbackParameters` here would drop whatever pitch the user had chosen.
+        // effect that applies PlaybackParameters(speed, 1f) to the MediaController.
         update { it.copy(speed = speed.coerceIn(MIN_SPEED, MAX_SPEED)) }
     }
 

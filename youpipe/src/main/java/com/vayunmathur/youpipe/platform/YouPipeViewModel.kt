@@ -601,14 +601,23 @@ class YouPipeViewModel internal constructor(
     private val _playbackSpeed: StateFlow<Float> = DataStoreUtils
         .getInstance(application)
         .doubleFlow("playback_speed")
-        .map { it.toFloat() }
+        .map { com.vayunmathur.youpipe.domain.PlaybackSpeedPolicy.snap(it.toFloat()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 1f)
     val playbackSpeed: StateFlow<Float> = _playbackSpeed
 
     fun setPlaybackSpeed(speed: Float) {
+        val snapped = com.vayunmathur.youpipe.domain.PlaybackSpeedPolicy.snap(speed)
         viewModelScope.launch {
-            DataStoreUtils.getInstance(getApplication()).setDouble("playback_speed", speed.toDouble())
+            DataStoreUtils.getInstance(getApplication()).setDouble("playback_speed", snapped.toDouble())
         }
+    }
+
+    /** Metadata for the video currently playing in `PlaybackService`, powering the mini-player bar. */
+    private val _activePlayback = MutableStateFlow<ActiveBackgroundPlayback?>(null)
+    val activePlayback: StateFlow<ActiveBackgroundPlayback?> = _activePlayback.asStateFlow()
+
+    fun setActivePlayback(info: ActiveBackgroundPlayback?) {
+        _activePlayback.value = info
     }
 
     fun setKeepPlayerControlsVisible(keepVisible: Boolean) {

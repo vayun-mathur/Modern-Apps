@@ -51,11 +51,11 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun VideoPlayerControllerLifecycle(
     controllerState: MutableState<MediaController?>,
-    wasInPipModeState: MutableState<Boolean>,
+    videoId: String,
 ) {
     val context = LocalContext.current
     var controller by controllerState
-    val wasInPipMode by wasInPipModeState
+    val latestVideoId by rememberUpdatedState(videoId)
     DisposableEffect(Unit) {
         val sessionToken = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
@@ -79,28 +79,23 @@ internal fun VideoPlayerControllerLifecycle(
         }, MoreExecutors.directExecutor())
 
         onDispose {
-            // If we were ever in PiP (including PiP closed -> background audio), don't stop the
-            // ExoPlayer inside the service. Just release the controller connection. The service
-            // will itself switch to audio-only when PiP is dismissed to save bandwidth.
-            val activity = runCatching { context.findActivity() }.getOrNull()
-            val keepPlaying = wasInPipMode || activity?.isInPictureInPictureMode == true
-            if (keepPlaying) {
-                controller?.let {
-                    // Disable video track to stop streaming video (audio-only background)
+            // Leaving VideoPage (system Back, swipe-down, or PiP) hands playback off to
+            // PlaybackService in audio-only background mode so the user can keep listening
+            // while browsing and reopen the video from the docked mini-player (#1024).
+            // Only disable the video track when PlaybackService is still on this video so
+            // a related-video transition (VideoPage A -> VideoPage B) never disables B's video.
+            controller?.let { player ->
+                val sameVideo = player.currentMediaItem?.mediaId == latestVideoId
+                if (sameVideo) {
                     try {
-                        it.trackSelectionParameters = it.trackSelectionParameters.buildUpon()
+                        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
                             .build()
                     } catch (e: IllegalStateException) {
                         Log.dev("YouPipePlayer", "Failed to disable video track on dispose", e)
                     }
-                    it.release()
                 }
-            } else {
-                controller?.let {
-                    it.stop()
-                    it.release()
-                }
+                player.release()
             }
             MediaController.releaseFuture(controllerFuture)
         }
@@ -283,14 +278,13 @@ internal fun VideoPlayerSubtitleEffect(
     }
 }
 
-/** Applies tempo/pitch whenever they change (or the controller connects). */
+/** Applies playback speed with pitch always locked to normal (1.0x). */
 @Composable
 internal fun VideoPlayerTempoEffect(
     controller: MediaController?,
     playbackSpeed: Float,
-    playbackPitch: Float,
 ) {
-    LaunchedEffect(controller, playbackSpeed, playbackPitch) {
-        controller?.playbackParameters = PlaybackParameters(playbackSpeed, playbackPitch)
+    LaunchedEffect(controller, playbackSpeed) {
+        controller?.playbackParameters = PlaybackParameters(playbackSpeed, 1f)
     }
 }

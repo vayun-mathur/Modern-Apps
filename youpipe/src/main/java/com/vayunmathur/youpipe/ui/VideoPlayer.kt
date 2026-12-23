@@ -67,6 +67,7 @@ fun VideoPlayer(
     segments: List<VideoChapter>,
     isFullscreen: Boolean,
     onFullscreenChange: (Boolean) -> Unit,
+    onMinimize: () -> Unit = {},
 ) {
     if (videoStreams.isEmpty()) return
 
@@ -88,6 +89,12 @@ fun VideoPlayer(
         modifier = modifier
             .fillMaxWidth()
             .hoverable(hover)
+            .videoSwipeDownGesture(
+                enabled = !isLocked && !isPipMode,
+                onSwipeDown = {
+                    if (isFullscreen) onFullscreenChange(false) else onMinimize()
+                },
+            )
             .pointerInput(isLocked, keepControlsVisible) {
                 detectTapGestures(
                     onTap = {
@@ -133,16 +140,16 @@ fun VideoPlayer(
                         val job = scope.launch {
                             delay(viewConfiguration.longPressTimeoutMillis)
                             boosted = true
-                            controller?.setPlaybackSpeed(2f)
+                            controller?.playbackParameters = PlaybackParameters(2f, 1f)
                         }
                         try {
                             awaitRelease()
                         } finally {
                             job.cancel()
                             if (boosted) {
-                                // Restore the user's live chosen tempo/pitch, not a stale snapshot or 1x.
+                                // Restore the user's live chosen speed with pitch fixed at 1.0x.
                                 val liveSpeed = CastPlayback.transport.value.speed
-                                controller?.playbackParameters = PlaybackParameters(liveSpeed, playbackPitch)
+                                controller?.playbackParameters = PlaybackParameters(liveSpeed, 1f)
                             }
                         }
                     }
@@ -222,13 +229,6 @@ fun VideoPlayer(
                     onChapterMenuVisibleChange = { isChapterMenuVisible = it },
                     playbackSpeed = playbackSpeed,
                     onSpeedChange = { CastPlayback.update { state -> state.copy(speed = it) } },
-                    playbackPitch = playbackPitch,
-                    onPitchChange = { playbackPitch = it },
-                    unhookPitch = unhookPitch,
-                    onUnhookPitchChange = {
-                        unhookPitch = it
-                        if (!it) playbackPitch = playbackSpeed
-                    },
                     isCasting = isCasting,
                     onCastClick = {
                         controlsInteractionTick++

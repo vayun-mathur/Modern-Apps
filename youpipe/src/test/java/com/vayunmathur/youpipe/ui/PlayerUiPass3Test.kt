@@ -189,10 +189,6 @@ class PlayerUiPass3Test {
                 onChapterMenuVisibleChange = {},
                 playbackSpeed = 1.5f,
                 onSpeedChange = {},
-                playbackPitch = 1.0f,
-                onPitchChange = {},
-                unhookPitch = false,
-                onUnhookPitchChange = {},
                 isCasting = false,
                 onCastClick = { castClicked = true },
             )

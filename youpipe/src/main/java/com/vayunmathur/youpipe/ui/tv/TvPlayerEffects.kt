@@ -237,8 +237,7 @@ internal fun TvPlayerTrackAndSpeedEffects(
         }.build()
     }
     LaunchedEffect(controller, speed) {
-        val pitch = speed
-        controller?.playbackParameters = PlaybackParameters(speed, pitch)
+        controller?.playbackParameters = PlaybackParameters(speed, 1f)
     }
 }
 

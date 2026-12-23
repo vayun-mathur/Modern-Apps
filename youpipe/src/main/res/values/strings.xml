@@ -319,17 +319,27 @@
 
     <!-- Player controls: title of the playback tempo (speed) slider. Noun -->
     <string name="playback_tempo">Tempo</string>
-    <!-- Player controls: title of the playback pitch slider. Noun -->
-    <string name="playback_pitch">Pitch</string>
     <!-- Player controls: tempo value as a multiplier. {value} = value e.g. 1.5. Keep the x suffix -->
     <!-- STRING SCREENSHOT EXCEPTION: Single-char suffix format (<2 literal chars) not matchable by manifest regex -->
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>x</string>
-    <!-- Player controls: pitch value as a percentage. {value} = value e.g. 100. Keep the percent sign -->
-    <!-- STRING SCREENSHOT EXCEPTION: Single-char suffix format (<2 literal chars) not matchable by manifest regex -->
-    <string name="playback_pitch_value"><xliff:g id="value" example="100">%1$d</xliff:g>%%</string>
-    <!-- Player controls: checkbox to control pitch independently of tempo (may distort audio). Phrase -->
-    <string name="playback_unhook_pitch">Unhook pitch (may distort)</string>
-    <!-- Player controls: button that resets tempo and pitch to default. Verb -->
+    <!-- Player controls: content description for decreasing playback speed by 0.05x. Verb phrase -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="cd_decrease_speed">Decrease playback speed</string>
+    <!-- Player controls: content description for increasing playback speed by 0.05x. Verb phrase -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="cd_increase_speed">Increase playback speed</string>
+    <!-- Mini-player: accessibility label for tapping the bar to reopen the video player. Verb phrase -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="cd_open_video_player">Open video player</string>
+    <!-- Mini-player: accessibility label for resuming playback from the mini-player. Verb -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="cd_mini_player_play">Play</string>
+    <!-- Mini-player: accessibility label for pausing playback from the mini-player. Verb -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="cd_mini_player_pause">Pause</string>
+    <!-- Mini-player: accessibility label for stopping and closing the mini-player. Verb phrase -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="cd_close_mini_player">Close player</string>
     <!-- Player controls: content description for the lock-controls button shown in fullscreen. Verb phrase -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="cd_lock_controls">Lock player controls</string>

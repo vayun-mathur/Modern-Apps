@@ -123,10 +123,7 @@
     </plurals>
     <string name="preset_custom">自定义</string>
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>x</string>
-    <string name="playback_pitch_value"><xliff:g id="value" example="100">%1$d</xliff:g>%%</string>
     <string name="playback_tempo">速度</string>
-    <string name="playback_pitch">音高</string>
-    <string name="playback_unhook_pitch">解除音高锁定（可能导致失真）</string>
     <string name="video_stat_paid_format">付费 | <xliff:g id="time" example="3 days ago">%1$s</xliff:g></string>
     <string name="video_info_paid_format"><xliff:g id="channel" example="Linus Tech Tips">%1$s</xliff:g> | 付费 | <xliff:g id="time" example="2 days ago">%2$s</xliff:g></string>
     <string name="label_hide_paid">隐藏付费视频</string>

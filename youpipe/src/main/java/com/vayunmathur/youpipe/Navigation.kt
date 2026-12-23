@@ -10,6 +10,7 @@ import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.ui.detailEntries
 import com.vayunmathur.youpipe.ui.dialogEntries
 import com.vayunmathur.youpipe.ui.navigationTabs
+import com.vayunmathur.youpipe.ui.YouPipePlayingBottomBar
 import com.vayunmathur.youpipe.ui.settingsEntries
 import com.vayunmathur.youpipe.ui.siblingEntries
 
@@ -33,6 +34,7 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
     TabbedPagerScaffold(
         backStack = backStack,
         tabs = tabs,
+        leadingBottomBar = { YouPipePlayingBottomBar(ypvm, backStack) },
         loadingRoute = Route.Loading,
         loadingTabRoute = loadingTabRoute,
     ) {
