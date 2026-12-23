@@ -26,4 +26,5 @@
     <string name="pass_kind_coupon">Coupons</string>
     <string name="pass_kind_store">Kundenkarten</string>
     <string name="pass_kind_generic">Pässe</string>
+    <string name="pass_delete_body"><xliff:g id="pass_name" example="Boarding Pass">%1$s</xliff:g> wird entfernt, einschließlich der gespeicherten .pkpass-Datei.</string>
 </resources>
