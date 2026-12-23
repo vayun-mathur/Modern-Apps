@@ -108,7 +108,7 @@
     <!-- Confirmation message for deleting contact without showing name -->
     <string name="delete_contact_confirm">Sind Sie sicher, dass Sie diesen Kontakt löschen möchten? Dies kann nicht rückgängig gemacht werden.</string>
     <!-- Confirmation message with contact name quoted. %1$s = contact display name -->
-    <string name="delete_contact_name_confirm">Sind Sie sicher, dass Sie \"<xliff:g id="contact_name" example="John Doe">%1$s</xliff:g>\" löschen möchten? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="delete_contact_name_confirm">\"<xliff:g id="contact_name" example="John Doe">%1$s</xliff:g>\" löschen?</string>
     <!-- MainActivity permissions and hints -->
     <!-- Permission screen message when contacts permission not granted -->
     <string name="grant_contacts_permission">Kontaktberechtigung gewähren</string>
