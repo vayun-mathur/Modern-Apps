@@ -66,4 +66,22 @@
     <string name="rcs_group_members_title">Gruppenmitglieder</string>
     <string name="rcs_member_removed">Mitglied entfernt</string>
     <string name="rcs_member_added">Einladung gesendet</string>
+    <string name="call_speaker">Lautsprecher</string>
+    <string name="call_state_ringing">Klingeln...</string>
+    <string name="regular_call_channel_name">Telefonanrufe</string>
+    <string name="delete_conversation_title">Konversation löschen?</string>
+    <string name="call_decline">Ablehnen</string>
+    <string name="regular_call_channel_desc">Kontrolle für aktive Anrufe</string>
+    <string name="you">Sie</string>
+    <string name="call_answer">Annehmen</string>
+    <string name="call_state_ended">Anruf beendet</string>
+    <string name="call_end">Anruf beenden</string>
+    <string name="call_state_dialing">Wähle...</string>
+    <string name="gv_incoming_call_channel_desc">Eingehende Google Voice-Anrufe.</string>
+    <string name="call_state_on_hold">Wird gehalten</string>
+    <string name="delete_call_log_title">Anruf löschen?</string>
+    <string name="gv_incoming_call_channel_name">Eingehende Google Voice-Anrufe</string>
+    <string name="account_signal">Signal</string>
+    <string name="call_hold">Halten</string>
+    <string name="call_keypad">Wähltastenfeld</string>
 </resources>
