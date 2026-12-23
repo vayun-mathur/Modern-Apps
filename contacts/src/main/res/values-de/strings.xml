@@ -289,4 +289,12 @@
         <item quantity="other">Verschiebe <xliff:g id="count" example="3">%1$d</xliff:g> Kontakte nach:</item>
     </plurals>
     <string name="move_to_sim_warning_body"><xliff:g id="sim_label" example="SIM 1">%1$s</xliff:g> wird nicht speichern: <xliff:g id="dropped" example="photo, addresses">%2$s</xliff:g>.</string>
+    <plurals name="move_partial_failure">
+        <item quantity="one"><xliff:g id="moved" example="2">%1$d</xliff:g> verschoben, <xliff:g id="failed" example="1">%2$d</xliff:g> fehlgeschlagen</item>
+        <item quantity="other"><xliff:g id="moved" example="2">%1$d</xliff:g> verschoben, <xliff:g id="failed" example="1">%2$d</xliff:g> fehlgeschlagen</item>
+    </plurals>
+    <plurals name="move_success">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Kontakt verschoben</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Kontakte verschoben</item>
+    </plurals>
 </resources>
