@@ -119,4 +119,15 @@
     <string name="inapp_incoming_call_channel_name">Eingehende Anrufe</string>
     <string name="inapp_ongoing_call">Aktiver Anruf</string>
     <string name="message_status_sent">Gesendet</string>
+    <string name="grant_permission">Berechtigung gewähren</string>
+    <string name="screen_share_failed">Bildschirm-Teilen konnte nicht gestartet werden</string>
+    <string name="poll_create">Erstellen</string>
+    <string name="play_voicemail">Voicemail abspielen</string>
+    <string name="rcs_not_available">RCS nicht verfügbar</string>
+    <string name="permission_call_video_message">Für Video-Anrufe Kamera- und Mikrofon-Berechtigungen gewähren</string>
+    <string name="pause_voicemail">Voicemail pausieren</string>
+    <string name="empty_messages">Noch keine Konversationen</string>
+    <string name="account_whatsapp">WhatsApp</string>
+    <string name="no_voicemail_number">Auf dieser SIM ist keine Voicemail-Nummer eingestellt</string>
+    <string name="rcs_status_title">RCS-Status</string>
 </resources>
