@@ -25,11 +25,13 @@ import com.vayunmathur.communicate.data.CommunicateAttachment
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.data.CommunicateRepository
 import com.vayunmathur.communicate.data.LineChoice
+import com.vayunmathur.communicate.data.ResolvedContact
 import com.vayunmathur.communicate.data.SmsThread
 import com.vayunmathur.communicate.data.canSendPoll
 import com.vayunmathur.communicate.data.canShareContact
 import com.vayunmathur.communicate.data.findContactName
-import com.vayunmathur.communicate.data.isUnknownContact
+import com.vayunmathur.communicate.data.isDialablePhoneAddress
+import com.vayunmathur.communicate.data.resolveContact
 import com.vayunmathur.communicate.data.sendMessage
 import com.vayunmathur.communicate.data.shareContact
 import com.vayunmathur.library.log.Log
@@ -173,18 +175,12 @@ fun ConversationScreen(
             groupTitle = groupTitle,
         )
     }
-    val title = produceState(
-        initialValue = address.ifBlank { conversationTitleLabel },
-        address) {
-        value = withContext(Dispatchers.IO) {
-            CommunicateRepository.findContactName(context, address)
-                ?: address.ifBlank { conversationTitleLabel }
-        }
+    val contact by produceState(ResolvedContact.EMPTY, address, rememberResumeRevision()) {
+        value = withContext(Dispatchers.IO) { CommunicateRepository.resolveContact(context, address) }
     }
-    // Offer "save this number" only for an address that is genuinely an unsaved phone number.
-    val isUnknownContact by produceState(initialValue = false, address) {
-        value = withContext(Dispatchers.IO) { CommunicateRepository.isUnknownContact(context, address) }
-    }
+    val title = contact.displayName ?: address.ifBlank { conversationTitleLabel }
+    val canOpenContact = !isGroup && participants.size <= 1 &&
+        (contact.lookupUri != null || isDialablePhoneAddress(address))
     // For groups, resolve a "Alice, Bob +N" subtitle from the participant addresses (contact names
     // where available). Cheap: runs once off the main thread.
     val groupSubtitle = produceState<String?>(initialValue = null, isGroup, participants) {
@@ -222,11 +218,16 @@ fun ConversationScreen(
                 threadId = threadId,
                 isGroup = isGroup,
                 groupTitle = groupTitle,
-                title = title.value,
+                title = title,
                 groupSubtitle = groupSubtitle.value,
                 address = address,
                 line = line,
                 isPeerTyping = isPeerTyping,
+                onOpenContact = if (canOpenContact) {
+                    { ContactIntents.openContact(context, scope, contact.lookupUri, address) }
+                } else {
+                    null
+                },
             )
         },
         onNavigateBack = onBack,
@@ -239,7 +240,7 @@ fun ConversationScreen(
                 isGroup = isGroup,
                 participants = participants,
                 groupTitle = groupTitle,
-                isUnknownContact = isUnknownContact,
+                isUnknownContact = contact.isUnknownContact,
                 onBack = onBack,
                 onOpenRcsVerify = onOpenRcsVerify,
                 onOpenRcsGroupMembers = onOpenRcsGroupMembers,

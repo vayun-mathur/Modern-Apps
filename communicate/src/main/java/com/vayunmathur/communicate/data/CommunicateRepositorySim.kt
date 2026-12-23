@@ -532,13 +532,9 @@ internal fun CommunicateRepository.smsStatus(msgType: Int, outgoing: Boolean, st
 }
 
 private const val MS_PER_SECOND = 1000L
-private const val MAX_DASHES = 4
 
 fun CommunicateRepository.isUnknownContact(context: Context, number: String): Boolean {
-    if (number.isBlank()) return false
-    // Service ids (ACI/PNI UUIDs, JIDs) are not dialable and cannot be saved as a phone number.
-    if (!number.any { it.isDigit() }) return false
-    if (number.contains('@') || number.count { it == '-' } >= MAX_DASHES) return false
+    if (!isDialablePhoneAddress(number)) return false
     if (!context.hasPermission(Manifest.permission.READ_CONTACTS)) return false
     return findContactName(context, number) == null
 }

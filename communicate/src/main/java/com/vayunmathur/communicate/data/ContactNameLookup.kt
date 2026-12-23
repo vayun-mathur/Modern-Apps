@@ -2,10 +2,12 @@ package com.vayunmathur.communicate.data
 
 import android.Manifest
 import android.content.Context
+import android.net.Uri
 import android.provider.ContactsContract
 import android.telephony.PhoneNumberUtils
 
 private const val MIN_MATCH_DIGITS = 7
+private const val MAX_PHONE_DASHES = 4
 
 private data class ContactPhoneEntry(
     val rawNumber: String,
@@ -142,3 +144,85 @@ private fun matchesNumber(
 
 internal fun CommunicateRepository.loadContactNameLookup(context: Context): ContactNameLookup =
     ContactNameLookup.load(context)
+
+/**
+ * Whether [address] looks like a dialable phone number rather than a blank string
+ * or a non-dialable messaging service id (Signal ACI/PNI UUID, WhatsApp JID).
+ */
+fun isDialablePhoneAddress(address: String): Boolean {
+    if (address.isBlank()) return false
+    if (!address.any { it.isDigit() }) return false
+    if (address.contains('@') || address.count { it == '-' } >= MAX_PHONE_DASHES) return false
+    return true
+}
+
+/**
+ * Result of looking up a conversation address in `ContactsContract.PhoneLookup`.
+ *
+ * [displayName] is the saved contact's primary display name (or null if unknown/unpermitted).
+ * [lookupUri] is the stable `ContactsContract.Contacts` lookup URI (`Contacts.getLookupUri`)
+ * when `(CONTACT_ID, LOOKUP_KEY)` resolved cleanly.
+ * [isUnknownContact] is true only when `READ_CONTACTS` is granted, the address is a dialable
+ * phone number, and no matching contact row was found.
+ */
+data class ResolvedContact(
+    val displayName: String?,
+    val lookupUri: Uri?,
+    val isUnknownContact: Boolean,
+) {
+    companion object {
+        val EMPTY = ResolvedContact(displayName = null, lookupUri = null, isUnknownContact = false)
+    }
+}
+
+/**
+ * Resolve [number] via `ContactsContract.PhoneLookup` in a single query, returning its
+ * display name, stable `ContactsContract.Contacts` lookup URI, and unknown-contact status.
+ */
+fun CommunicateRepository.resolveContact(context: Context, number: String): ResolvedContact {
+    if (!context.hasPermission(Manifest.permission.READ_CONTACTS) || !isDialablePhoneAddress(number)) {
+        return ResolvedContact.EMPTY
+    }
+    return runCatching {
+        val uri = Uri.withAppendedPath(
+            ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+            Uri.encode(number),
+        )
+        context.contentResolver.query(
+            uri,
+            arrayOf(
+                ContactsContract.PhoneLookup.DISPLAY_NAME_PRIMARY,
+                ContactsContract.PhoneLookup.CONTACT_ID,
+                ContactsContract.PhoneLookup.LOOKUP_KEY,
+            ),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (!cursor.moveToFirst()) {
+                return@use ResolvedContact(displayName = null, lookupUri = null, isUnknownContact = true)
+            }
+            val name = cursor.getString(0)?.takeIf { it.isNotBlank() }
+            val contactId = if (!cursor.isNull(1)) cursor.getLong(1) else 0L
+            val lookupKey = cursor.getString(2)?.takeIf { it.isNotBlank() }
+            val lookupUri = if (contactId > 0L && lookupKey != null) {
+                ContactsContract.Contacts.getLookupUri(contactId, lookupKey)
+            } else {
+                null
+            }
+            ResolvedContact(
+                displayName = name,
+                lookupUri = lookupUri,
+                isUnknownContact = name == null && lookupUri == null,
+            )
+        }
+    }.getOrNull() ?: ResolvedContact(displayName = null, lookupUri = null, isUnknownContact = true)
+}
+
+/**
+ * Resolve [number] to its stable `ContactsContract.Contacts` lookup URI
+ * (`Contacts.getLookupUri(contactId, lookupKey)`), or `null` when permission is missing,
+ * [number] is not a dialable phone number, or no contact matches.
+ */
+fun CommunicateRepository.findContactLookupUri(context: Context, number: String): Uri? =
+    resolveContact(context, number).lookupUri

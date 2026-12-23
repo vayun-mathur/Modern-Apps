@@ -68,7 +68,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### data/ — unified repository (per-line splits)
 - com/vayunmathur/communicate/data/CommunicateModels.kt
 - com/vayunmathur/communicate/data/CommunicateViewModel.kt — startup and inbox state (`hasLoaded` + parallel local/cached-GV preload for `Route.Loading` → `Route.Messages`, background live GV refresh + merge, async Direct Share publishing)
-- com/vayunmathur/communicate/data/ContactNameLookup.kt — single-query batched `ContactsContract.CommonDataKinds.Phone` index shared across thread loaders (falls back to `findContactName` only on query failure)
+- com/vayunmathur/communicate/data/ContactNameLookup.kt — single-query batched `ContactsContract.CommonDataKinds.Phone` index shared across thread loaders (falls back to `findContactName` only on query failure), plus `resolveContact` / `findContactLookupUri` (`PhoneLookup` lookup URI resolution) and `isDialablePhoneAddress`
 - com/vayunmathur/communicate/data/CommunicateRepository.kt
 - com/vayunmathur/communicate/data/CommunicatePrefs.kt — preferences owner for the call-blocking choices (block hidden / unsaved numbers plus the individually blocked-number list, #955) over `DataStoreUtils`
 - com/vayunmathur/communicate/ui/SettingsScreen.kt — `Route.Settings` settings page (stateful `SettingsScreen` over stateless `SettingsContent`), built only from the shared `SettingsPage` DSL: call-blocking toggles, the blocked-number list with unblock, and an add-blocked-number action opening `Route.AddBlockedNumberDialog`; reached from Accounts and from App Info (`OpenSettingsIfRequested` in `CommunicateNavGraph`); numbers can also be blocked from the call-log overflow menu
@@ -102,7 +102,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/communicate/intents/GetMessagesIntent.kt
 - com/vayunmathur/communicate/ui/CommunicateLoadingScreen.kt — startup `Route.Loading` chrome inside `TabbedPagerScaffold` (`loadingRoute = Route.Loading`, Messages top bar + Accounts action + compose FAB, `isRefreshing = true`, no empty state)
 - com/vayunmathur/communicate/ui/MessagesScreen.kt
-- com/vayunmathur/communicate/ui/ConversationScreen.kt
+- com/vayunmathur/communicate/ui/ConversationScreen.kt — thread view; tapping a 1:1 contact's name in `ui/ConversationTopBar.kt` opens the contact via `ui/ContactIntents.kt` using generic Android contacts intents (`Intent.ACTION_VIEW` with the `ContactsContract.Contacts` lookup URI, falling back to `SHOW_OR_CREATE_CONTACT` for unsaved dialable numbers, no package pinned)
 - com/vayunmathur/communicate/ui/DialerScreen.kt
 ### Watch experience (ui/ + data/ + sync/)
 - com/vayunmathur/communicate/ui/WearMainActivity.kt — watch entry (WearShellActivity, exported=false; reached only via MainActivity's watch routing)

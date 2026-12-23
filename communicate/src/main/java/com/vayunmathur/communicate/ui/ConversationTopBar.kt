@@ -1,12 +1,16 @@
 package com.vayunmathur.communicate.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,9 +30,17 @@ internal fun ConversationTitle(
     address: String,
     line: CommunicateLine,
     isPeerTyping: Boolean = false,
+    onOpenContact: (() -> Unit)? = null,
 ) {
     val displayTitle = if (isGroup) (groupTitle ?: title) else title
-    Column {
+    val titleModifier = if (!isGroup && onOpenContact != null) {
+        Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onOpenContact)
+    } else {
+        Modifier
+    }
+    Column(modifier = titleModifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 displayTitle,
