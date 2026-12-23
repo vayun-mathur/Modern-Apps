@@ -107,4 +107,16 @@
     <string name="attach_file">Datei</string>
     <string name="poll_new">Neue Umfrage</string>
     <string name="poll_question">Frage</string>
+    <string name="inapp_call_channel_name">Anrufe</string>
+    <string name="rcs_member_remove_failed">Mitglied konnte nicht entfernt werden</string>
+    <string name="select_conversation_placeholder">Konversation auswählen</string>
+    <string name="contacts">Kontakte</string>
+    <string name="rcs_typing">Schreibt...</string>
+    <string name="message_status_delivered">Zugestellt</string>
+    <string name="send_message">Nachricht senden</string>
+    <string name="send_failed">Nachricht konnte nicht gesendet werden</string>
+    <string name="message_status_read">Gelesen</string>
+    <string name="inapp_incoming_call_channel_name">Eingehende Anrufe</string>
+    <string name="inapp_ongoing_call">Aktiver Anruf</string>
+    <string name="message_status_sent">Gesendet</string>
 </resources>
