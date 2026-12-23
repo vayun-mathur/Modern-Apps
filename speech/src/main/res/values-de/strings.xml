@@ -25,4 +25,10 @@
     <string name="status_audio_error">Audio-Fehler.</string>
     <string name="status_transcribing">Transkribiere...</string>
     <string name="status_no_speech">Keine Sprache erkannt.</string>
+    <string name="status_settings_unavailable">System-Einstellungen konnten nicht geöffnet werden.</string>
+    <string name="status_recognizer_failed">Start der Spracherkennung fehlgeschlagen.</string>
+    <string name="status_tts_speak_failed">Sprachprobe nicht möglich.</string>
+    <string name="status_loading">Wird geladen...</string>
+    <string name="status_voices_unavailable">Stimmen nicht verfügbar.</string>
+    <string name="status_engine_failed">TTS-Modul-Start fehlgeschlagen.</string>
 </resources>
