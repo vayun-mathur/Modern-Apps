@@ -177,4 +177,8 @@
     <string name="reminder_day_before_at">Am Tag vorher um <xliff:g id="time" example="9:00 AM">%s</xliff:g></string>
     <string name="remind_at">Erinnerung um <xliff:g id="time" example="8:00 AM">%s</xliff:g></string>
     <string name="reminder_on_the_day">An betreffendem Tag um <xliff:g id="time" example="9:00 AM">%s</xliff:g></string>
+    <plurals name="completed_count">
+        <item quantity="one">Erledigt (<xliff:g id="count" example="1">%d</xliff:g>)</item>
+        <item quantity="other">Erledigt (<xliff:g id="count" example="4">%d</xliff:g>)</item>
+    </plurals>
 </resources>
