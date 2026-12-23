@@ -17,4 +17,9 @@
     <string name="speak">Sprechen</string>
     <string name="translation">Übersetzung</string>
     <string name="select_source_language">Ursprungssprache</string>
+    <string name="clear_history">Leeren</string>
+    <string name="history_language_pair"><xliff:g id="source_language" example="English">%1$s</xliff:g> → <xliff:g id="target_language" example="Spanish">%2$s</xliff:g></string>
+    <string name="history_empty">Noch keine Übersetzungen</string>
+    <string name="no_languages_match">Keine Sprachen passen zu \"<xliff:g id="query" example="xyz">%1$s</xliff:g>\"</string>
+    <string name="history">Verlauf</string>
 </resources>
