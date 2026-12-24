@@ -32,9 +32,11 @@ import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isExpandedWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,8 +45,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.Route
+import com.vayunmathur.youpipe.network.decodeHtml
 import com.vayunmathur.youpipe.platform.DownloadManager
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.platform.scoreClickbaitForVideosAsync
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.image.ImageRequest
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +61,16 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
     val downloadedVideos by youPipeViewModel.downloadedVideos.collectAsState()
     val activeDownloads by DownloadManager.activeDownloads.collectAsState()
     val downloads by youPipeViewModel.downloadedVideosByRecency.collectAsState()
+    val clickbaitEnabled by youPipeViewModel.clickbaitEnabled.collectAsState()
+    val clickbaitCache by youPipeViewModel.clickbaitCache.collectAsState()
+    val videosToScore = remember(downloads, activeDownloads) {
+        activeDownloads.values.map { it.videoInfo } + downloads.map { it.videoItem }
+    }
+    LaunchedEffect(videosToScore, clickbaitEnabled) {
+        if (clickbaitEnabled && videosToScore.isNotEmpty()) {
+            youPipeViewModel.scoreClickbaitForVideosAsync(videosToScore)
+        }
+    }
 
     var selectedIds by rememberSaveable(stateSaver = LongSetSaver) { mutableStateOf(setOf<Long>()) }
     var selectedActiveIds by rememberSaveable(stateSaver = LongSetSaver) { mutableStateOf(setOf<Long>()) }
@@ -156,7 +170,12 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
                                 modifier = Modifier.size(80.dp, 45.dp).clip(RoundedCornerShape(8.dp)),
                             )
                         },
-                        content = { Text(status.videoInfo.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        content = {
+                            val activeTitle = (if (clickbaitEnabled) clickbaitCache[videoID]?.honestTitle else null)
+                                ?.takeIf { it.isNotBlank() }
+                                ?: status.videoInfo.name.decodeHtml()
+                            Text(activeTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
                         supportingContent = { Text("${(status.progress * 100).toInt()}%") },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {

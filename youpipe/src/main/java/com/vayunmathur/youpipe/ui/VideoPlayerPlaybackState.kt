@@ -98,6 +98,7 @@ internal fun rememberVideoPlayerPlaybackState(
     videoStreams: List<VideoStream>,
     audioStreams: List<AudioStream>,
     subtitles: List<SubtitleTrack>,
+    showOriginalTitle: Boolean = false,
 ): VideoPlayerPlaybackState {
     val sponsorBlockEnabled by ypvm.sponsorBlockEnabled.collectAsState()
     val segmentActions by ypvm.segmentActions.collectAsState()
@@ -226,14 +227,16 @@ internal fun rememberVideoPlayerPlaybackState(
     }
     val cuesState = remember { mutableStateOf<List<Cue>>(emptyList()) }
 
+    val rawTitle = videoState.data?.takeIf { videoState.videoId == videoInfo.videoID }?.title ?: videoInfo.name
     // Publish active video metadata so the docked mini-player bar can show and reopen it (#1024).
-    LaunchedEffect(videoInfo.videoID, videoInfo.name, videoInfo.author, videoInfo.thumbnailURL) {
+    LaunchedEffect(videoInfo.videoID, rawTitle, videoInfo.author, videoInfo.thumbnailURL, showOriginalTitle) {
         ypvm.setActivePlayback(
             ActiveBackgroundPlayback(
                 videoId = videoInfo.videoID,
-                title = videoInfo.name,
+                title = rawTitle,
                 author = videoInfo.author,
                 thumbnailUrl = videoInfo.thumbnailURL,
+                showOriginalTitle = showOriginalTitle,
             ),
         )
     }

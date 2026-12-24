@@ -128,7 +128,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/youpipe/platform/YouPipeViewModel.kt
 - com/vayunmathur/youpipe/platform/YouPipeUiContract.kt
 - com/vayunmathur/youpipe/platform/YouPipeVideoLoading.kt
-- com/vayunmathur/youpipe/platform/YouPipeAiAnalysis.kt — per-video analysis orchestration (cache → transcript → native Rust SponsorBlock v5 tagger + native Rust T5 v5 clickbait gate/title rewriter with pure-Kotlin fallback → representative frame) and feed-row T5 clickbait gate + honest title rewriting; chapter-title fallback when a video has no captions
+- com/vayunmathur/youpipe/platform/YouPipeAiAnalysis.kt — per-video analysis orchestration (`AiLabelCache` → transcript → native Rust SponsorBlock v5 tagger + native Rust T5 v5 clickbait gate/title rewriter with pure-Kotlin fallback → representative frame), publishing watch-page `+CTX` clickbait results back into `clickbaitCache`, and off-main deduplicated feed-row T5 scoring (`scoreClickbaitForVideos` / `scoreClickbaitForVideosAsync`, preferring on-disk `AiLabelCache` entries over feed-only re-inference) across all phone and TV browse/library surfaces plus the docked mini-player; chapter-title fallback when a video has no captions, and offline downloaded playback loads cached `AiLabelCache` SponsorBlock segments + honest titles when present
 - com/vayunmathur/youpipe/platform/PlaybackService.kt
 - com/vayunmathur/youpipe/platform/SubtitleMediaSources.kt — lazy, error-isolated subtitle `MediaSource` builder with on-the-fly TTML `<p>` deduplication and single-pass `MergingMediaSource` attachment
 - com/vayunmathur/youpipe/platform/DownloadManager.kt

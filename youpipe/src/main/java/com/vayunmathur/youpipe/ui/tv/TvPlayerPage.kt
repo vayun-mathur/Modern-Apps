@@ -134,10 +134,23 @@ private data class TvPlayerPageContentArgs(
 
 @Composable
 private fun TvPlayerPageContent(args: TvPlayerPageContentArgs) {
+    val clickbaitEnabled by args.ypvm.clickbaitEnabled.collectAsState()
+    val clickbaitCache by args.ypvm.clickbaitCache.collectAsState()
+    val effectiveClickbait = args.videoState.clickbait ?: clickbaitCache[args.videoID]
+    val honestTitle = effectiveClickbait?.honestTitle?.takeIf { it.isNotBlank() }
+    val displayTitle = if (
+        clickbaitEnabled &&
+        args.ypvm.isClickbaitScoreLikely(effectiveClickbait?.score ?: 0f) &&
+        honestTitle != null
+    ) {
+        honestTitle
+    } else {
+        args.data.title
+    }
     TvPlayer(
         ypvm = args.ypvm,
         videoInfo = VideoInfo(
-            args.data.title, args.videoID, args.data.duration, args.data.views,
+            displayTitle, args.videoID, args.data.duration, args.data.views,
             args.data.uploadDate, args.data.thumbnailURL, args.data.author,
         ),
         videoStreams = args.videoState.videoStreams,

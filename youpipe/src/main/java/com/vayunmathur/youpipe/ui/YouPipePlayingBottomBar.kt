@@ -20,10 +20,30 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.Route
+import com.vayunmathur.youpipe.domain.ClickbaitResult
+import com.vayunmathur.youpipe.platform.ActiveBackgroundPlayback
 import com.vayunmathur.youpipe.platform.CastPlayback
 import com.vayunmathur.youpipe.platform.PlaybackService
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.platform.clearActivePlayback
+
+/**
+ * Resolves the docked mini-player title so it matches [VideoPage] and feeds: prefers the
+ * on-device honest title when clickbait rewriting is enabled and the user has not toggled
+ * "Show original title", falling back to [ActiveBackgroundPlayback.title] otherwise.
+ */
+internal fun resolveMiniPlayerTitle(
+    playback: ActiveBackgroundPlayback,
+    clickbaitEnabled: Boolean,
+    clickbaitResult: ClickbaitResult?,
+): String {
+    val honestTitle = clickbaitResult?.honestTitle?.takeIf { it.isNotBlank() }
+    return if (clickbaitEnabled && honestTitle != null && !playback.showOriginalTitle) {
+        honestTitle
+    } else {
+        playback.title
+    }
+}
 
 /**
  * Binds [YouPipeNowPlayingBar] to [PlaybackService] whenever a video is loaded in
@@ -39,6 +59,16 @@ fun YouPipePlayingBottomBar(
     val active by ypvm.activePlayback.collectAsState()
     val visible = shouldShowYouPipeMiniPlayer(backStack, active != null)
     val info = active?.takeIf { visible } ?: return
+
+    val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
+    val clickbaitCache by ypvm.clickbaitCache.collectAsState()
+    val videoState by ypvm.videoState.collectAsState()
+    val displayTitle = resolveMiniPlayerTitle(
+        playback = info,
+        clickbaitEnabled = clickbaitEnabled,
+        clickbaitResult = videoState.takeIf { it.videoId == info.videoId }?.clickbait
+            ?: clickbaitCache[info.videoId],
+    )
 
     val context = LocalContext.current
     var controller by remember { mutableStateOf<MediaController?>(null) }
@@ -117,7 +147,7 @@ fun YouPipePlayingBottomBar(
     }
 
     YouPipeNowPlayingBar(
-        title = info.title,
+        title = displayTitle,
         author = info.author,
         thumbnailUrl = info.thumbnailUrl,
         isPlaying = isPlaying,

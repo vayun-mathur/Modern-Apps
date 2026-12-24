@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.Playlist
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.platform.scoreClickbaitForVideosAsync
 
 /**
  * TV saved library: Downloads + Watch later as full-information cards, then user
@@ -45,6 +47,16 @@ fun TvSavedPage(
     val hasLoaded by ypvm.hasLoadedPlaylists.collectAsStateWithLifecycle()
     val downloadedVideos by ypvm.downloadedVideos.collectAsStateWithLifecycle()
     val allPlaylistItems by ypvm.allPlaylistItems.collectAsStateWithLifecycle()
+    val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsStateWithLifecycle()
+    val savedVideos = remember(allPlaylistItems, downloadedVideos) {
+        (allPlaylistItems.map { it.videoItem } + downloadedVideos.map { it.videoItem })
+            .distinctBy { it.videoID }
+    }
+    LaunchedEffect(savedVideos, clickbaitEnabled) {
+        if (clickbaitEnabled && savedVideos.isNotEmpty()) {
+            ypvm.scoreClickbaitForVideosAsync(savedVideos)
+        }
+    }
     val counts = remember(allPlaylistItems) { allPlaylistItems.groupingBy { it.playlistId }.eachCount() }
     val watchLater = playlists.firstOrNull { it.mandatory }
     val userPlaylists = playlists.filter { !it.mandatory }

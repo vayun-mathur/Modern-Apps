@@ -69,10 +69,11 @@ fun VideoPlayer(
     onFullscreenChange: (Boolean) -> Unit,
     onMinimize: () -> Unit = {},
     sheetDragState: VideoSheetDragState? = null,
+    showOriginalTitle: Boolean = false,
 ) {
     if (videoStreams.isEmpty()) return
 
-    val pb = rememberVideoPlayerPlaybackState(ypvm, videoInfo, videoStreams, audioStreams, subtitles)
+    val pb = rememberVideoPlayerPlaybackState(ypvm, videoInfo, videoStreams, audioStreams, subtitles, showOriginalTitle)
     val vs = rememberVideoPlayerViewState(
         ypvm, videoInfo, pb.currentVideoStream, pb.aspectRatio, pb.controller, pb.isPlaying,
         pb.isDragging,

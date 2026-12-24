@@ -18,9 +18,11 @@ import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isExpandedWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,11 +31,19 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.platform.scoreClickbaitForVideosAsync
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel) {
     val history by youPipeViewModel.historyVideosByRecency.collectAsState()
+    val clickbaitEnabled by youPipeViewModel.clickbaitEnabled.collectAsState()
+    val historyVideos = remember(history) { history.map { it.videoItem } }
+    LaunchedEffect(historyVideos, clickbaitEnabled) {
+        if (clickbaitEnabled && historyVideos.isNotEmpty()) {
+            youPipeViewModel.scoreClickbaitForVideosAsync(historyVideos)
+        }
+    }
 
     var selectedIds by rememberSaveable(stateSaver = LongSetSaver) { mutableStateOf(emptySet<Long>()) }
     val inSelectionMode = selectedIds.isNotEmpty()

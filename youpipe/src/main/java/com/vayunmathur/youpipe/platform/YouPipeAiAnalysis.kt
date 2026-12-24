@@ -49,6 +49,7 @@ import kotlinx.serialization.json.Json
 
 internal val aiLabelCacheByVm = java.util.WeakHashMap<YouPipeViewModel, AiLabelCache>()
 internal val aiModelsByVm = java.util.WeakHashMap<YouPipeViewModel, TrainedModels?>()
+internal val clickbaitInFlightByVm = java.util.WeakHashMap<YouPipeViewModel, MutableSet<Long>>()
 private val aiCacheLock = Any()
 private const val SB_V5_ASSET = "youpipe_sb_v5.bin"
 private const val TITLE_T5_ASSET = "youpipe_title_t5_v5.bin"
@@ -330,15 +331,15 @@ fun YouPipeViewModel.launchAiAnalysis(
 ) {
     sponsorJob?.cancel()
     sponsorJob = viewModelScope.launch(Dispatchers.Default) {
-        val hasSbV5 = ensureSponsorBlockV5Model()
-        val hasTitleV5 = ensureTitleT5Model()
-        val models = if (!hasSbV5 || !hasTitleV5) aiModels() else null
         val cached = aiLabelCache().read(videoID)
         ensureActive()
         if (cached != null) {
-            publishAiLabels(cached)
+            publishAiLabels(videoID, cached)
             return@launch
         }
+        val hasSbV5 = ensureSponsorBlockV5Model()
+        val hasTitleV5 = ensureTitleT5Model()
+        val models = if (!hasSbV5 || !hasTitleV5) aiModels() else null
         if (models == null && !hasSbV5 && !hasTitleV5) {
             videoStateMutable.update { it.copy(aiAnalyzed = true) }
             return@launch
@@ -358,19 +359,29 @@ fun YouPipeViewModel.launchAiAnalysis(
         )
         aiLabelCache().write(videoID, labels)
         ensureActive()
-        publishAiLabels(labels)
+        publishAiLabels(videoID, labels)
     }
 }
 
-private fun YouPipeViewModel.publishAiLabels(labels: AiLabelCache.AiLabels) {
-    videoStateMutable.update {
-        it.copy(
-            sponsorSegments = labels.segments,
-            clickbait = labels.clickbait,
-            representativeFrame = labels.frame,
-            hasTranscript = labels.hasTranscript,
-            aiAnalyzed = true,
-        )
+internal fun YouPipeViewModel.publishAiLabels(
+    videoID: Long,
+    labels: AiLabelCache.AiLabels,
+) {
+    videoStateMutable.update { state ->
+        if (state.videoId != null && state.videoId != videoID) {
+            state
+        } else {
+            state.copy(
+                sponsorSegments = labels.segments,
+                clickbait = labels.clickbait,
+                representativeFrame = labels.frame,
+                hasTranscript = labels.hasTranscript,
+                aiAnalyzed = true,
+            )
+        }
+    }
+    labels.clickbait?.let { clickbait ->
+        clickbaitCacheMutable.update { cache -> cache + (videoID to clickbait) }
     }
 }
 
@@ -455,27 +466,94 @@ private fun computeAiLabels(
 private suspend fun YouPipeViewModel.aiSponsorEnabledNow(): Boolean =
     DataStoreUtils.getInstance(getApplication()).getBooleanAwait("ai_sponsor_enabled", true)
 
+/**
+ * Launches off-main clickbait scoring for [videos] on [Dispatchers.Default], deduplicated
+ * against both [YouPipeViewModel.clickbaitCache] and the per-ViewModel in-flight set so
+ * recompositions and concurrent screen updates never double-score.
+ */
+fun YouPipeViewModel.scoreClickbaitForVideosAsync(videos: List<com.vayunmathur.youpipe.ui.VideoInfo>) {
+    if (videos.isEmpty()) return
+    val needsWork = synchronized(aiCacheLock) {
+        val cached = clickbaitCacheMutable.value
+        val inFlight = clickbaitInFlightByVm[this]
+        videos.any { it.videoID !in cached && (inFlight == null || it.videoID !in inFlight) }
+    }
+    if (!needsWork) return
+    viewModelScope.launch(Dispatchers.Default) {
+        scoreClickbaitForVideos(videos)
+    }
+}
+
 /** Scores and rewrites feed titles locally with the T5 v5 gate + rewriter (no network, no transcript). */
 fun YouPipeViewModel.scoreClickbaitForVideos(videos: List<com.vayunmathur.youpipe.ui.VideoInfo>) {
-    if (!clickbaitEnabledNow()) return
-    val fresh = videos.filter { it.videoID !in clickbaitCacheMutable.value }
-    if (fresh.isEmpty()) return
-    if (ensureTitleT5Model()) {
-        for (video in fresh) {
-            val result = rewriteTitleV5(
-                origTitle = video.name.decodeHtml(),
-                channel = video.author.decodeHtml(),
-                chapters = emptyList(),
-                opening = "",
-            ) ?: continue
-            clickbaitCacheMutable.update { cache -> cache + (video.videoID to result) }
-        }
-        return
+    scoreClickbaitForVideosInternal(videos)
+}
+
+internal fun YouPipeViewModel.scoreClickbaitForVideosInternal(
+    videos: List<com.vayunmathur.youpipe.ui.VideoInfo>,
+    isEnabled: () -> Boolean = { clickbaitEnabledNow() },
+    labelCache: AiLabelCache = aiLabelCache(),
+    hasNativeT5: () -> Boolean = { ensureTitleT5Model() },
+    rewriteFeedTitle: (origTitle: String, channel: String) -> ClickbaitResult? = { title, channel ->
+        rewriteTitleV5(origTitle = title, channel = channel, chapters = emptyList(), opening = "")
+    },
+    fallbackModels: () -> TrainedModels? = { aiModels() },
+) {
+    if (videos.isEmpty() || !isEnabled()) return
+    val inFlight = synchronized(aiCacheLock) {
+        clickbaitInFlightByVm.getOrPut(this) { HashSet() }
     }
-    val models = aiModels() ?: return
-    clickbaitCacheMutable.update { cache ->
-        cache + fresh.associate { video ->
-            video.videoID to ClickbaitResult(score = ClickbaitAnalyzer.scoreTitle(models, video.name))
+    val claimed = synchronized(aiCacheLock) {
+        val cached = clickbaitCacheMutable.value
+        val toScore = mutableListOf<com.vayunmathur.youpipe.ui.VideoInfo>()
+        for (video in videos) {
+            val id = video.videoID
+            if (id !in cached && inFlight.add(id)) {
+                toScore.add(video)
+            }
+        }
+        toScore
+    }
+    if (claimed.isEmpty()) return
+    try {
+        val remaining = mutableListOf<com.vayunmathur.youpipe.ui.VideoInfo>()
+        val fromDisk = mutableMapOf<Long, ClickbaitResult>()
+        for (video in claimed) {
+            val cachedClickbait = labelCache.read(video.videoID)?.clickbait
+            if (cachedClickbait != null) {
+                fromDisk[video.videoID] = cachedClickbait
+            } else {
+                remaining.add(video)
+            }
+        }
+        if (fromDisk.isNotEmpty()) {
+            clickbaitCacheMutable.update { cache -> cache + fromDisk }
+        }
+        if (remaining.isEmpty()) return
+        if (hasNativeT5()) {
+            for (video in remaining) {
+                val result = rewriteFeedTitle(
+                    video.name.decodeHtml(),
+                    video.author.decodeHtml(),
+                ) ?: continue
+                clickbaitCacheMutable.update { cache ->
+                    if (video.videoID in cache) cache else cache + (video.videoID to result)
+                }
+            }
+            return
+        }
+        val models = fallbackModels() ?: return
+        clickbaitCacheMutable.update { cache ->
+            val updates = remaining
+                .filter { it.videoID !in cache }
+                .associate { video ->
+                    video.videoID to ClickbaitResult(score = ClickbaitAnalyzer.scoreTitle(models, video.name))
+                }
+            if (updates.isEmpty()) cache else cache + updates
+        }
+    } finally {
+        synchronized(aiCacheLock) {
+            claimed.forEach { inFlight.remove(it.videoID) }
         }
     }
 }

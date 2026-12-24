@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import com.vayunmathur.youpipe.platform.blockChannel
 import com.vayunmathur.youpipe.platform.boostChannel
 import com.vayunmathur.youpipe.platform.pinChannel
 import com.vayunmathur.youpipe.platform.removeInterest
+import com.vayunmathur.youpipe.platform.scoreClickbaitForVideosAsync
 
 /**
  * Shared TV presentation helpers for YouPipe: the one video-card mapping and the 4-column
@@ -64,6 +66,11 @@ internal fun rememberTvVideoRows(
     val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
     val clickbaitCache by ypvm.clickbaitCache.collectAsState()
     val deArrowThumbs by ypvm.deArrowThumbnailCache.collectAsState()
+    LaunchedEffect(videos, clickbaitEnabled) {
+        if (clickbaitEnabled && videos.isNotEmpty()) {
+            ypvm.scoreClickbaitForVideosAsync(videos)
+        }
+    }
     return remember(videos, clickbaitEnabled, clickbaitCache, deArrowThumbs, historyProgressMsById, showAuthor, reasonsById) {
         videos.map { video ->
             val watchedMs = historyProgressMsById[video.videoID] ?: 0L

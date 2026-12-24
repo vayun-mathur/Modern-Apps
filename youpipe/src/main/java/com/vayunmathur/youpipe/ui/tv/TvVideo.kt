@@ -70,14 +70,15 @@ fun TvVideoPage(
     TvVideoProbeAndLoadEffect(videoID, ypvm, downloadedFlow, videoState.error) { webViewStatus = it }
     TvVideoDownloadedEffect(downloadedVideo, ypvm)
     val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
-    val aiState by ypvm.videoState.collectAsState()
-    val likelyClickbait = clickbaitEnabled && ypvm.isClickbaitScoreLikely(aiState.clickbait?.score ?: 0f)
+    val clickbaitCache by ypvm.clickbaitCache.collectAsState()
+    val effectiveClickbait = videoState.clickbait ?: clickbaitCache[videoID]
+    val likelyClickbait = clickbaitEnabled && ypvm.isClickbaitScoreLikely(effectiveClickbait?.score ?: 0f)
     val deArrowThumbs by ypvm.deArrowThumbnailCache.collectAsState()
     val deArrowThumb = if (clickbaitEnabled) deArrowThumbs[videoID] else null
     val videoData = videoState.data?.let { data ->
         data.copy(
-            title = if (likelyClickbait) aiState.clickbait?.honestTitle ?: data.title else data.title,
-            thumbnailURL = if (likelyClickbait) deArrowThumb ?: aiState.representativeFrame?.previewUrl ?: data.thumbnailURL else data.thumbnailURL,
+            title = if (likelyClickbait) effectiveClickbait?.honestTitle?.takeIf { it.isNotBlank() } ?: data.title else data.title,
+            thumbnailURL = if (likelyClickbait) deArrowThumb ?: videoState.representativeFrame?.previewUrl ?: data.thumbnailURL else data.thumbnailURL,
         )
     }
     val videoStreams = videoState.videoStreams
@@ -103,7 +104,7 @@ fun TvVideoPage(
     )?.let { return }
     val loadedVideoData = videoData ?: return
     val loadedArgs = TvVideoLoadedArgs(
-        backStack, ypvm, videoID, loadedVideoData, likelyClickbait && aiState.representativeFrame?.previewUrl != null, videoStreams, audioStreams,
+        backStack, ypvm, videoID, loadedVideoData, likelyClickbait && videoState.representativeFrame?.previewUrl != null, videoStreams, audioStreams,
         comments, relatedVideos, chapters, historyById, subscriptions, playlists, messenger,
         addedToWatchLater, chaptersTitle, relatedTitle, downloadedVideo, playFocus,
         showDownloadSheet, showDescription, showOptions, { showDownloadSheet = true },

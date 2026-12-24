@@ -30,6 +30,7 @@ import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.data.Subscription
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.platform.scoreClickbaitForVideosAsync
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
@@ -58,9 +59,15 @@ fun ChannelPage(
     val channelInfo = channelState.info
 
     val subscriptions by youPipeViewModel.subscriptions.collectAsState()
+    val clickbaitEnabled by youPipeViewModel.clickbaitEnabled.collectAsState()
 
     LaunchedEffect(channelID) {
         youPipeViewModel.loadChannel(channelID)
+    }
+    LaunchedEffect(videos, clickbaitEnabled) {
+        if (clickbaitEnabled && videos.isNotEmpty()) {
+            youPipeViewModel.scoreClickbaitForVideosAsync(videos)
+        }
     }
 
     AppScaffold(topBar = {}) { paddingValues ->

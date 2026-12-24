@@ -54,6 +54,7 @@ import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.YouPipePlaylistOps
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.platform.scoreClickbaitForVideosAsync
 
 /**
  * The videos inside one playlist. Items can be reordered by drag handle (persisted via
@@ -71,6 +72,13 @@ fun PlaylistDetailPage(
         .collectAsStateWithLifecycle(initialValue = null)
     val itemsFlow = remember(playlistId) { youPipeViewModel.playlistItemsFor(playlistId) }
     val playlistItems by itemsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val clickbaitEnabled by youPipeViewModel.clickbaitEnabled.collectAsStateWithLifecycle()
+    val playlistVideos = remember(playlistItems) { playlistItems.map { it.videoItem } }
+    LaunchedEffect(playlistVideos, clickbaitEnabled) {
+        if (clickbaitEnabled && playlistVideos.isNotEmpty()) {
+            youPipeViewModel.scoreClickbaitForVideosAsync(playlistVideos)
+        }
+    }
 
     val mandatory = playlist?.mandatory == true
     val title = when {

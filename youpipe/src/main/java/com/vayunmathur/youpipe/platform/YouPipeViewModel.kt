@@ -382,7 +382,7 @@ class YouPipeViewModel internal constructor(
                     }
                 }
                 _searchResults.value = results
-                scoreClickbaitForVideos(results.filterIsInstance<VideoInfo>())
+                scoreClickbaitForVideosAsync(results.filterIsInstance<VideoInfo>())
                 fetchDeArrowThumbnailsForVideos(results.filterIsInstance<VideoInfo>().map { it.videoID })
                 _suggestions.value = emptyList()
             } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
@@ -423,7 +423,7 @@ class YouPipeViewModel internal constructor(
                     channelVideos.add(video)
                     _channelState.update { it.copy(videos = it.videos + video) }
                 }
-                scoreClickbaitForVideos(channelVideos)
+                scoreClickbaitForVideosAsync(channelVideos)
                 fetchDeArrowThumbnailsForVideos(channelVideos.map { it.videoID })
             } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
                 Log.error(TAG, "Channel load error", e)

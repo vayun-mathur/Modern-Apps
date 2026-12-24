@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,9 +33,12 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.DownloadedVideo
+import com.vayunmathur.youpipe.domain.ClickbaitResult
+import com.vayunmathur.youpipe.network.decodeHtml
 import com.vayunmathur.youpipe.platform.DownloadManager
 import com.vayunmathur.youpipe.platform.DownloadStatus
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.platform.scoreClickbaitForVideosAsync
 
 /**
  * TV downloads: active downloads as full-width [TvInfoCard]s with progress, completed
@@ -51,6 +55,14 @@ fun TvDownloadsPage(
     val hasLoaded by ypvm.hasLoadedDownloads.collectAsState()
     val activeDownloads by DownloadManager.activeDownloads.collectAsState()
     val downloads by ypvm.downloadedVideosByRecency.collectAsState()
+    val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
+    val clickbaitCache by ypvm.clickbaitCache.collectAsState()
+    val activeVideos = remember(activeDownloads) { activeDownloads.values.map { it.videoInfo } }
+    LaunchedEffect(activeVideos, clickbaitEnabled) {
+        if (clickbaitEnabled && activeVideos.isNotEmpty()) {
+            ypvm.scoreClickbaitForVideosAsync(activeVideos)
+        }
+    }
     val historyById = remember(downloadedVideos) { emptyMap<Long, Long>() }
     val context = LocalContext.current
     val firstFocus = remember { FocusRequester() }
@@ -77,6 +89,7 @@ fun TvDownloadsPage(
             hasLoaded = hasLoaded,
             modifier = Modifier.weight(1f),
             activeDownloads = activeDownloads, rows = rows,
+            clickbaitEnabled = clickbaitEnabled, clickbaitCache = clickbaitCache,
             activeTitle = activeTitle, doneTitle = doneTitle,
             selectedIds = selectedIds, selectedActiveIds = selectedActiveIds,
             isSelectionMode = isSelectionMode,
@@ -116,6 +129,8 @@ private fun TvDownloadsContent(
     modifier: Modifier = Modifier,
     activeDownloads: Map<Long, DownloadStatus>,
     rows: List<TvVideoRow>,
+    clickbaitEnabled: Boolean,
+    clickbaitCache: Map<Long, ClickbaitResult>,
     activeTitle: String,
     doneTitle: String,
     selectedIds: Set<Long>,
@@ -144,6 +159,7 @@ private fun TvDownloadsContent(
     }
     TvDownloadsGrid(
         modifier = modifier, activeList = activeList, rows = rows,
+        clickbaitEnabled = clickbaitEnabled, clickbaitCache = clickbaitCache,
         activeTitle = activeTitle, doneTitle = doneTitle,
         selectedIds = selectedIds, selectedActiveIds = selectedActiveIds,
         isSelectionMode = isSelectionMode, onToggleActive = onToggleActive,
@@ -186,6 +202,8 @@ private fun TvDownloadsGrid(
     modifier: Modifier = Modifier,
     activeList: List<Pair<Long, DownloadStatus>>,
     rows: List<TvVideoRow>,
+    clickbaitEnabled: Boolean,
+    clickbaitCache: Map<Long, ClickbaitResult>,
     activeTitle: String,
     doneTitle: String,
     selectedIds: Set<Long>,
@@ -205,8 +223,12 @@ private fun TvDownloadsGrid(
             items(activeList.size, key = { index -> "active-${activeList[index].first}" }) { index ->
                 val (videoID, status) = activeList[index]
                 val isSelected = videoID in selectedActiveIds
+                val activeTitleText = (if (clickbaitEnabled) clickbaitCache[videoID]?.honestTitle else null)
+                    ?.takeIf { it.isNotBlank() }
+                    ?: status.videoInfo.name.decodeHtml()
                 TvActiveDownloadCard(
                     videoID = videoID,
+                    title = activeTitleText,
                     status = status,
                     isSelected = isSelected,
                     isSelectionMode = isSelectionMode,
@@ -238,6 +260,7 @@ private fun TvDownloadsGrid(
 @Composable
 private fun TvActiveDownloadCard(
     videoID: Long,
+    title: String,
     status: DownloadStatus,
     isSelected: Boolean,
     isSelectionMode: Boolean,
@@ -245,7 +268,7 @@ private fun TvActiveDownloadCard(
 ) {
     val context = LocalContext.current
     TvInfoCard(
-        title = status.videoInfo.name,
+        title = title,
         onClick = { if (isSelectionMode) onToggle() },
         subtitle = "${(status.progress * 100).toInt()}%" +
             if (isSelected) "  •  ✓" else "",

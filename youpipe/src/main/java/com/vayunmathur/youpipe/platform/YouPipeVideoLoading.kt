@@ -174,7 +174,7 @@ private suspend fun YouPipeViewModel.loadVideoContent(
             data.author,
         )
         fetchDeArrowThumbnailsForVideos(listOf(videoID) + related.map { it.videoID })
-        scoreClickbaitForVideos(related)
+        scoreClickbaitForVideosAsync(related)
         cacheRelatedVideos(videoID, related)
     }
 }
@@ -260,7 +260,7 @@ private fun mapExtractorComment(
     )
 }
 
-private fun YouPipeViewModel.handleVideoLoadFailure(
+private suspend fun YouPipeViewModel.handleVideoLoadFailure(
     videoID: Long,
     downloadedVideo: DownloadedVideo?,
     error: Throwable,
@@ -279,8 +279,23 @@ private fun YouPipeViewModel.handleVideoLoadFailure(
             ""
         )
         val (videoList, audioList) = downloadedStreams(video)
+        val cachedLabels = withContext(Dispatchers.IO) { aiLabelCache().read(videoID) }
+        val fallbackClickbait = cachedLabels?.clickbait ?: clickbaitCacheMutable.value[videoID]
         videoStateMutable.update {
-            it.copy(videoId = videoID, data = data, videoStreams = videoList, audioStreams = audioList)
+            it.copy(
+                videoId = videoID,
+                data = data,
+                videoStreams = videoList,
+                audioStreams = audioList,
+                sponsorSegments = cachedLabels?.segments ?: it.sponsorSegments,
+                clickbait = fallbackClickbait ?: it.clickbait,
+                representativeFrame = cachedLabels?.frame ?: it.representativeFrame,
+                hasTranscript = cachedLabels?.hasTranscript ?: it.hasTranscript,
+                aiAnalyzed = cachedLabels != null || it.aiAnalyzed,
+            )
+        }
+        cachedLabels?.clickbait?.let { clickbait ->
+            clickbaitCacheMutable.update { cache -> cache + (videoID to clickbait) }
         }
     } else {
         videoStateMutable.update { it.copy(videoId = videoID, error = true) }

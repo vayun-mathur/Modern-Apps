@@ -43,6 +43,7 @@ import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.platform.scoreClickbaitForVideosAsync
 
 /**
  * The Saved library: a list of playlists. The first two rows are always pinned —
@@ -55,6 +56,17 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
     val playlists by youPipeViewModel.playlists.collectAsStateWithLifecycle()
     val downloadedVideos by youPipeViewModel.downloadedVideos.collectAsStateWithLifecycle()
     val allPlaylistItems by youPipeViewModel.allPlaylistItems.collectAsStateWithLifecycle()
+    val clickbaitEnabled by youPipeViewModel.clickbaitEnabled.collectAsStateWithLifecycle()
+
+    val savedVideos = remember(allPlaylistItems, downloadedVideos) {
+        (allPlaylistItems.map { it.videoItem } + downloadedVideos.map { it.videoItem })
+            .distinctBy { it.videoID }
+    }
+    LaunchedEffect(savedVideos, clickbaitEnabled) {
+        if (clickbaitEnabled && savedVideos.isNotEmpty()) {
+            youPipeViewModel.scoreClickbaitForVideosAsync(savedVideos)
+        }
+    }
 
     val watchLater = playlists.firstOrNull { it.mandatory }
     val userPlaylists = playlists.filter { !it.mandatory }

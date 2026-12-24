@@ -20,6 +20,7 @@ import com.vayunmathur.library.ui.Scaffold
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isExpandedWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,6 +35,7 @@ import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.SubscriptionFeedActions
 import com.vayunmathur.youpipe.platform.SubscriptionFeedUiState
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.platform.scoreClickbaitForVideosAsync
 
 /**
  * Binder for the subscription feed: newest uploads across every channel the user follows,
@@ -56,6 +58,12 @@ fun SubscriptionVideosPage(
     val deArrowThumbs by youPipeViewModel.deArrowThumbnailCache.collectAsState()
     val progressById = remember(history) { history.associate { it.id to it.progress } }
     val context = LocalContext.current
+
+    LaunchedEffect(videos, clickbaitEnabled) {
+        if (clickbaitEnabled && videos.isNotEmpty()) {
+            youPipeViewModel.scoreClickbaitForVideosAsync(videos)
+        }
+    }
 
     // Map the raw feed to render-ready rows only when an input actually changes,
     // rather than on every recomposition.

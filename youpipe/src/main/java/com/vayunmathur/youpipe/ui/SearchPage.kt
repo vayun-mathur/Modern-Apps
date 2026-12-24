@@ -57,6 +57,7 @@ import com.vayunmathur.youpipe.platform.boostChannel
 import com.vayunmathur.youpipe.platform.loadRecommendations
 import com.vayunmathur.youpipe.platform.pinChannel
 import com.vayunmathur.youpipe.platform.removeInterest
+import com.vayunmathur.youpipe.platform.scoreClickbaitForVideosAsync
 import kotlinx.coroutines.launch
 
 /**
@@ -89,6 +90,14 @@ fun SearchPage(
 
     LaunchedEffect(Unit) {
         youPipeViewModel.loadRecommendations()
+    }
+    val visibleVideos = remember(recommendations, searchResults) {
+        recommendations.map { it.video } + searchResults.filterIsInstance<VideoInfo>()
+    }
+    LaunchedEffect(visibleVideos, clickbaitEnabled) {
+        if (clickbaitEnabled && visibleVideos.isNotEmpty()) {
+            youPipeViewModel.scoreClickbaitForVideosAsync(visibleVideos)
+        }
     }
 
     fun rowFor(video: VideoInfo, reason: String? = null): VideoRowState {

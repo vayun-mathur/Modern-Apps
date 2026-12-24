@@ -29,6 +29,7 @@ data class ActiveBackgroundPlayback(
     val title: String,
     val author: String,
     val thumbnailUrl: String,
+    val showOriginalTitle: Boolean = false,
 )
 
 /**

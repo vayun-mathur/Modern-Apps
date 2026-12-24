@@ -78,8 +78,9 @@ fun VideoPage(
     val clickbaitCache by ypvm.clickbaitCache.collectAsState()
     val deArrowThumbs by ypvm.deArrowThumbnailCache.collectAsState()
     var showOriginalTitle by rememberSaveable(videoID) { mutableStateOf(false) }
-    val honestTitle = videoState.clickbait?.honestTitle
-    val likelyClickbait = ypvm.isClickbaitScoreLikely(videoState.clickbait?.score ?: 0f)
+    val effectiveClickbait = videoState.clickbait ?: clickbaitCache[videoID]
+    val honestTitle = effectiveClickbait?.honestTitle?.takeIf { it.isNotBlank() }
+    val likelyClickbait = ypvm.isClickbaitScoreLikely(effectiveClickbait?.score ?: 0f)
     val useHonestTitle = clickbaitEnabled && likelyClickbait && honestTitle != null && !showOriginalTitle
 
     val videoData = videoState.data?.let { data ->
@@ -334,6 +335,7 @@ fun VideoPage(
                     },
                     onMinimize = { minimizeVideoPage(backStack) },
                     sheetDragState = sheetDragState,
+                    showOriginalTitle = showOriginalTitle,
                 )
             }
         }
