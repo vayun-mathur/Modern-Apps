@@ -151,4 +151,12 @@
         <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> sek</item>
         <item quantity="other"><xliff:g id="seconds" example="42">%1$d</xliff:g> sek</item>
     </plurals>
+    <string name="voicemail_mark_read_failed">Voicemail konnte nicht aktualisiert werden</string>
+    <string name="call_not_started_no_audio_permission">Mikrofon-Zugriff gewähren, um Anrufe zu tätigen.</string>
+    <string name="permission_voicemail_message">Anruflisten-Zugriff gewähren, um Voicemails anzuzeigen</string>
+    <string name="permission_write_call_log_message">Anruflisten-Zugriff gewähren, um Voicemails zu verwalten.</string>
+    <string name="permission_call_audio_message">Für Anrufe Mikrofon-Zugriff gewähren.</string>
+    <string name="call_not_started_no_video_permission">Kamera- und Mikrofonzugriff für Video-Anrufe.</string>
+    <string name="delete_voicemail_message">Diese Voicemail wird aus Ihrem Posteingang gelöscht.</string>
+    <string name="call_blocking_off">Aus</string>
 </resources>
