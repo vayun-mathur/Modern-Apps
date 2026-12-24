@@ -2,4 +2,5 @@
 <resources>
     <item type="id" name="webusb_bridge_tag" />
     <item type="id" name="web_hardware_host_tag" />
+    <item type="id" name="web_platform_host_tag" />
 </resources>

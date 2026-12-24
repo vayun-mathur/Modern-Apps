@@ -143,6 +143,36 @@ class WebApiTranslatePreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "99j-webnotif-consent", device = API_PREVIEW_PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99jWebNotificationsConsent() {
+        ApiSheetPreviewFrame("https://chat.example.com") {
+            WebApiConsentSheetContent(
+                kind = WebApiConsentKind.NOTIFICATIONS,
+                origin = "https://chat.example.com",
+                host = "chat.example.com",
+                onAllow = {},
+                onDeny = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99k-webclip-consent", device = API_PREVIEW_PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99kWebClipboardConsent() {
+        ApiSheetPreviewFrame("https://docs.example.com") {
+            WebApiConsentSheetContent(
+                kind = WebApiConsentKind.CLIPBOARD_READ,
+                origin = "https://docs.example.com",
+                host = "docs.example.com",
+                onAllow = {},
+                onDeny = {},
+            )
+        }
+    }
 }
 
 @Composable

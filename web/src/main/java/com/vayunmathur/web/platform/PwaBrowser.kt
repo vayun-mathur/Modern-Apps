@@ -121,7 +121,7 @@ internal fun PwaBrowser(
     var pendingWebUsbPrompt by remember { mutableStateOf<WebUsbPickerPrompt?>(null) }
     var pendingHardwarePickerPrompt by remember { mutableStateOf<WebHardwarePickerPrompt?>(null) }
     var pendingApiConsentPrompt by remember { mutableStateOf<WebApiConsentPrompt?>(null) }
-    val requestBluetoothPermissions = rememberBluetoothPermissionRequester()
+    val platformLaunchers = rememberWebPlatformLaunchers()
     deps.onTitle = { currentTitle = it }
     deps.webViewRef = webViewRef
 
@@ -166,7 +166,7 @@ internal fun PwaBrowser(
                     onWebUsbPrompt = { pendingWebUsbPrompt = it },
                     onHardwarePickerPrompt = { pendingHardwarePickerPrompt = it },
                     onApiConsentPrompt = { pendingApiConsentPrompt = it },
-                    requestBluetoothPermissions = requestBluetoothPermissions,
+                    launchers = platformLaunchers,
                 ) { url -> linkMenuUrl = url }
                     .also { webViewRef = it }
             },
@@ -354,7 +354,7 @@ private fun createPwaWebView(
     onWebUsbPrompt: (WebUsbPickerPrompt?) -> Unit,
     onHardwarePickerPrompt: (WebHardwarePickerPrompt?) -> Unit,
     onApiConsentPrompt: (WebApiConsentPrompt?) -> Unit,
-    requestBluetoothPermissions: suspend () -> Boolean,
+    launchers: WebPlatformLaunchers,
     onLongPressLink: (String) -> Unit,
 ): WebView = WebView(ctx).apply {
     layoutParams = ViewGroup.LayoutParams(
@@ -394,12 +394,13 @@ private fun createPwaWebView(
         webView = this,
         context = ctx,
         isPrivate = false,
+        isPwa = true,
         usbPermissionStore = WebUsbPermissionStore.shared(ctx),
         hardwarePermissionStore = WebHardwarePermissionStore.shared(ctx),
         onWebUsbPrompt = onWebUsbPrompt,
         onHardwarePickerPrompt = onHardwarePickerPrompt,
         onApiConsentPrompt = onApiConsentPrompt,
-        requestBluetoothPermissions = requestBluetoothPermissions,
+        launchers = launchers,
     )
     loadUrl(initialUrl)
 }

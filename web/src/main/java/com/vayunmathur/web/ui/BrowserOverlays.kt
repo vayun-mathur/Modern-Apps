@@ -21,6 +21,7 @@ import com.vayunmathur.web.R
 import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.BrowserTab
 import com.vayunmathur.web.platform.FilePickerRequest
+import com.vayunmathur.web.platform.WebPlatformLaunchers
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.blockedCount
 import com.vayunmathur.web.platform.clearLocalNetworkPrompt
@@ -240,7 +241,7 @@ internal fun BrowserContent(
     onLinkLongPress: (String) -> Unit,
     modifier: Modifier = Modifier,
     onLaunchFilePicker: (FilePickerRequest) -> Unit = {},
-    requestBluetoothPermissions: suspend () -> Boolean = { false },
+    platformLaunchers: WebPlatformLaunchers = WebPlatformLaunchers(),
 ) {
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
@@ -293,7 +294,7 @@ internal fun BrowserContent(
                             onRequestNewTab = { url -> onRequestNewTab(activeTab, url) },
                             onLinkLongPress = onLinkLongPress,
                             onLaunchFilePicker = onLaunchFilePicker,
-                            requestBluetoothPermissions = requestBluetoothPermissions,
+                            platformLaunchers = platformLaunchers,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }

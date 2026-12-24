@@ -35,6 +35,7 @@ import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 import com.vayunmathur.web.platform.BrowserUtils
 import com.vayunmathur.web.platform.FilePickerRequest
 import com.vayunmathur.web.platform.WebPermissions
+import com.vayunmathur.web.platform.WebPlatformLaunchers
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.attachWebViewApis
 import com.vayunmathur.web.platform.denyGeolocation
@@ -64,7 +65,7 @@ fun WebViewBrowser(
     fullscreenHost: WebFullscreenHost? = null,
     onLinkLongPress: (String) -> Unit = {},
     onLaunchFilePicker: (FilePickerRequest) -> Unit = {},
-    requestBluetoothPermissions: suspend () -> Boolean = { false },
+    platformLaunchers: WebPlatformLaunchers = WebPlatformLaunchers(),
 ) {
     val context = LocalContext.current
     val holder = remember(tabId) { WebViewHolder() }
@@ -264,7 +265,7 @@ fun WebViewBrowser(
                     onWebUsbPrompt = { viewModel.pendingWebUsbPrompt = it },
                     onHardwarePickerPrompt = { viewModel.pendingHardwarePickerPrompt = it },
                     onApiConsentPrompt = { viewModel.pendingApiConsentPrompt = it },
-                    requestBluetoothPermissions = requestBluetoothPermissions,
+                    launchers = platformLaunchers,
                 )
                 // Fail closed: a non-web initial URL (e.g. a javascript: string mirrored from a
                 // server-supplied result or a stale tab row) must never execute in this pooled

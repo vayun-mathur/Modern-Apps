@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconMusicNote
+import com.vayunmathur.library.ui.IconNotifications
+import com.vayunmathur.library.ui.IconPaste
 import com.vayunmathur.library.ui.IconRemote
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ModalBottomSheet
@@ -66,11 +68,15 @@ internal fun WebApiConsentSheetContent(
         WebApiConsentKind.NFC -> R.string.webnfc_allow_title
         WebApiConsentKind.MIDI -> R.string.webmidi_allow_title
         WebApiConsentKind.MIDI_SYSEX -> R.string.webmidi_sysex_allow_title
+        WebApiConsentKind.NOTIFICATIONS -> R.string.webnotif_allow_title
+        WebApiConsentKind.CLIPBOARD_READ -> R.string.webclip_allow_title
     }
     val bodyRes = when (kind) {
         WebApiConsentKind.NFC -> R.string.webnfc_allow_body
         WebApiConsentKind.MIDI -> R.string.webmidi_allow_body
         WebApiConsentKind.MIDI_SYSEX -> R.string.webmidi_sysex_allow_body
+        WebApiConsentKind.NOTIFICATIONS -> R.string.webnotif_allow_body
+        WebApiConsentKind.CLIPBOARD_READ -> R.string.webclip_allow_body
     }
 
     Column(
@@ -85,6 +91,8 @@ internal fun WebApiConsentSheetContent(
                 when (kind) {
                     WebApiConsentKind.NFC -> IconRemote()
                     WebApiConsentKind.MIDI, WebApiConsentKind.MIDI_SYSEX -> IconMusicNote()
+                    WebApiConsentKind.NOTIFICATIONS -> IconNotifications()
+                    WebApiConsentKind.CLIPBOARD_READ -> IconPaste()
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(

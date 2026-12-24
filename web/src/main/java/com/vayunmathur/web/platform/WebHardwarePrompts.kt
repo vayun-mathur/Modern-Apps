@@ -30,6 +30,8 @@ enum class WebApiConsentKind {
     NFC,
     MIDI,
     MIDI_SYSEX,
+    NOTIFICATIONS,
+    CLIPBOARD_READ,
 }
 
 /** Immutable UI state describing an in-flight per-origin Web API consent sheet. */

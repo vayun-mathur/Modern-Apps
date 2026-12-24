@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Exposes only temporary blobs written by navigator.share({ files }) in cacheDir/web_share/. -->
+    <cache-path name="web_share" path="web_share/" />
+</paths>

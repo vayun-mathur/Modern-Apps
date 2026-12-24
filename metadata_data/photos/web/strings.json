@@ -39,7 +39,9 @@
     {"shot": "translate/37.png", "preview": "99f-webbt-picker-results", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
     {"shot": "translate/38.png", "preview": "99g-webnfc-consent", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
     {"shot": "translate/39.png", "preview": "99h-webmidi-consent", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [43, 21, 751, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/41.png", "preview": "99j-webnotif-consent", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "99k-webclip-consent", "box": [43, 21, 751, 126], "img_size": [1079, 2339]}
   ],
   "all": [
     {"shot": "phone/3.png", "preview": "3-bookmarks", "box": [74, 226, 44, 53], "img_size": [1079, 2339]},
@@ -53,7 +55,9 @@
     {"shot": "translate/31.png", "preview": "98-local-network-prompt", "box": [745, 342, 92, 53], "img_size": [932, 494]},
     {"shot": "translate/38.png", "preview": "99g-webnfc-consent", "box": [913, 2208, 92, 53], "img_size": [1079, 2339]},
     {"shot": "translate/39.png", "preview": "99h-webmidi-consent", "box": [913, 2208, 92, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [913, 2208, 92, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [913, 2208, 92, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/41.png", "preview": "99j-webnotif-consent", "box": [913, 2208, 92, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "99k-webclip-consent", "box": [913, 2208, 92, 53], "img_size": [1079, 2339]}
   ],
   "allow_location": [
     {"shot": "translate/30.png", "preview": "97-geolocation-prompt", "box": [63, 63, 425, 84], "img_size": [802, 557]}
@@ -71,7 +75,9 @@
     {"shot": "translate/31.png", "preview": "98-local-network-prompt", "box": [567, 342, 93, 53], "img_size": [932, 494]},
     {"shot": "translate/38.png", "preview": "99g-webnfc-consent", "box": [735, 2208, 93, 53], "img_size": [1079, 2339]},
     {"shot": "translate/39.png", "preview": "99h-webmidi-consent", "box": [735, 2208, 93, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [735, 2208, 93, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [735, 2208, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/41.png", "preview": "99j-webnotif-consent", "box": [735, 2208, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "99k-webclip-consent", "box": [735, 2208, 93, 53], "img_size": [1079, 2339]}
   ],
   "block_third_party_cookies": [
     {"shot": "phone/5.png", "preview": "6-settings", "box": [42, 894, 494, 63], "img_size": [1079, 2339]}
@@ -355,7 +361,8 @@
     {"shot": "translate/29.png", "preview": "96-permission-prompt", "box": [158, 542, 795, 53], "img_size": [1079, 1273]}
   ],
   "permission_name_notifications": [
-    {"shot": "translate/29.png", "preview": "96-permission-prompt", "box": [158, 858, 795, 53], "img_size": [1079, 1273]}
+    {"shot": "translate/29.png", "preview": "96-permission-prompt", "box": [158, 858, 795, 53], "img_size": [1079, 1273]},
+    {"shot": "translate/41.png", "preview": "99j-webnotif-consent", "box": [63, 1919, 63, 63], "img_size": [1079, 2339]}
   ],
   "permission_status_allowed": [
     {"shot": "translate/14.png", "preview": "90m-site-data-permissions", "box": [69, 458, 789, 42], "img_size": [1079, 2339]}
@@ -603,7 +610,9 @@
     {"shot": "translate/37.png", "preview": "99f-webbt-picker-results", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/38.png", "preview": "99g-webnfc-consent", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/39.png", "preview": "99h-webmidi-consent", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [805, 21, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/41.png", "preview": "99j-webnotif-consent", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/42.png", "preview": "99k-webclip-consent", "box": [805, 21, 126, 126], "img_size": [1079, 2339]}
   ],
   "tab_switcher_open": [
     {"shot": "phone/19.png", "preview": "20-loading", "box": [805, 2192, 126, 126], "img_size": [1079, 2339]}
@@ -635,6 +644,12 @@
   "webbt_scanning_more": [
     {"shot": "translate/37.png", "preview": "99f-webbt-picker-results", "box": [63, 1889, 415, 42], "img_size": [1079, 2339]}
   ],
+  "webclip_allow_body": [
+    {"shot": "translate/42.png", "preview": "99k-webclip-consent", "box": [63, 1955, 953, 106], "img_size": [1079, 2339]}
+  ],
+  "webclip_allow_title": [
+    {"shot": "translate/42.png", "preview": "99k-webclip-consent", "box": [158, 1866, 470, 63], "img_size": [1079, 2339]}
+  ],
   "webhid_choose_device": [
     {"shot": "translate/35.png", "preview": "99d-webhid-picker-empty", "box": [63, 1703, 375, 63], "img_size": [1079, 2339]}
   ],
@@ -662,6 +677,12 @@
   "webnfc_allow_title": [
     {"shot": "translate/38.png", "preview": "99g-webnfc-consent", "box": [158, 1866, 369, 63], "img_size": [1079, 2339]}
   ],
+  "webnotif_allow_body": [
+    {"shot": "translate/41.png", "preview": "99j-webnotif-consent", "box": [63, 2008, 789, 53], "img_size": [1079, 2339]}
+  ],
+  "webnotif_allow_title": [
+    {"shot": "translate/41.png", "preview": "99j-webnotif-consent", "box": [158, 1919, 382, 63], "img_size": [1079, 2339]}
+  ],
   "webserial_choose_port": [
     {"shot": "translate/34.png", "preview": "99c-webserial-picker-empty", "box": [63, 1703, 366, 63], "img_size": [1079, 2339]}
   ],
@@ -670,6 +691,11 @@
   ],
   "webserial_origin_wants_connect": [
     {"shot": "translate/34.png", "preview": "99c-webserial-picker-empty", "box": [63, 1777, 858, 53], "img_size": [1079, 2339]}
+  ],
+  "webshare_chooser_title": [
+    {"shot": "translate/2.png", "preview": "90a-link-context-menu", "box": [42, 1898, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "92-browser-menu-install", "box": [911, 221, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "93-browser-menu-shortcut", "box": [911, 221, 63, 63], "img_size": [1079, 2339]}
   ],
   "webusb_choose_device": [
     {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [63, 1599, 385, 63], "img_size": [1079, 2339]},

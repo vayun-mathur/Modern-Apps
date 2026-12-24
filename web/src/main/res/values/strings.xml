@@ -270,6 +270,19 @@
     <string name="webmidi_sysex_allow_title">Allow full MIDI device control?</string>
     <!-- Web MIDI SysEx consent sheet body: {site_host} wants to send System Exclusive messages that can reprogram MIDI hardware. -->
     <string name="webmidi_sysex_allow_body"><xliff:g id="site_host" example="synth.example.com">%1$s</xliff:g> wants to send System Exclusive (SysEx) messages, which can reprogram connected MIDI hardware.</string>
+    <!-- Web Notifications consent sheet title: allow site to show notifications? -->
+    <string name="webnotif_allow_title">Allow notifications?</string>
+    <!-- Web Notifications consent sheet body: {site_host} wants to send you notifications. -->
+    <string name="webnotif_allow_body"><xliff:g id="site_host" example="chat.example.com">%1$s</xliff:g> wants to show notifications.</string>
+    <!-- Clipboard read consent sheet title: allow site to read clipboard? -->
+    <string name="webclip_allow_title">Allow clipboard access?</string>
+    <!-- Clipboard read consent sheet body: {site_host} wants to read text and content from your clipboard. -->
+    <string name="webclip_allow_body"><xliff:g id="site_host" example="docs.example.com">%1$s</xliff:g> wants to read text copied to your clipboard.</string>
+    <!-- Notification channel name for notifications posted by websites via the Web Notifications API. -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android NotificationChannel name only, never rendered in Compose UI -->
+    <string name="web_notifications_channel">Web notifications</string>
+    <!-- System share sheet chooser title when a website invokes navigator.share(). -->
+    <string name="webshare_chooser_title">Share</string>
     <!-- Search results tab: Web (text results); here tab = results category, not a browser tab. -->
     <string name="search_tab_text">Web</string>
     <!-- Search results tab: Images results; here tab = results category, not a browser tab. -->

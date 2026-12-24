@@ -34,6 +34,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.brotli.dec) // shields filter lists ship brotli-compressed
+    implementation(libs.zxing.core) // offline W3C BarcodeDetector (QR/Aztec/DataMatrix/PDF417/1D)
     implementation(project(":library:image"))
     // Browser must allow all certs (any host + corp proxies via user CAs) — SYSTEM permissive, documents intent.
     implementation(project(":library:network"))

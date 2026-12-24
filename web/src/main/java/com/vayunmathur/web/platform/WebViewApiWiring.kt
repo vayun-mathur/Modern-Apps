@@ -54,17 +54,18 @@ internal fun rememberBluetoothPermissionRequester(): suspend () -> Boolean {
     }
 }
 
-/** Attaches WebUSB and all Hardware Web API bridges to [webView]. */
+/** Attaches WebUSB, Hardware, and Platform Capability Web API bridges to [webView]. */
 internal fun attachWebViewApis(
     webView: WebView,
     context: Context,
     isPrivate: Boolean,
+    isPwa: Boolean = false,
     usbPermissionStore: WebUsbPermissionStore,
     hardwarePermissionStore: WebHardwarePermissionStore,
     onWebUsbPrompt: (WebUsbPickerPrompt?) -> Unit,
     onHardwarePickerPrompt: (WebHardwarePickerPrompt?) -> Unit,
     onApiConsentPrompt: (WebApiConsentPrompt?) -> Unit,
-    requestBluetoothPermissions: suspend () -> Boolean,
+    launchers: WebPlatformLaunchers = WebPlatformLaunchers(),
 ) {
     val usbBridge = WebUsbBridge(
         context = context,
@@ -81,21 +82,36 @@ internal fun attachWebViewApis(
         permissionStore = hardwarePermissionStore,
         onPickerPrompt = onHardwarePickerPrompt,
         onConsentPrompt = onApiConsentPrompt,
-        requestBluetoothPermissions = requestBluetoothPermissions,
+        requestBluetoothPermissions = launchers.requestBluetoothPermissions,
     )
     webView.setTag(R.id.web_hardware_host_tag, hardwareHost)
     hardwareHost.attach(webView)
+
+    val platformBridge = WebPlatformBridge(
+        context = context,
+        isPrivate = isPrivate,
+        isPwa = isPwa,
+        permissionStore = hardwarePermissionStore,
+        safLauncher = launchers.safLauncher,
+        launchContactPicker = launchers.launchContactPicker,
+        onConsentPrompt = onApiConsentPrompt,
+        requestOsNotificationPermission = launchers.requestNotificationPermission,
+    )
+    webView.setTag(R.id.web_platform_host_tag, platformBridge)
+    platformBridge.attach(webView)
 }
 
 /** Notifies every attached Web API bridge on [webView] that a main-frame navigation started. */
 internal fun onWebViewNavigationStarted(webView: WebView, url: String?) {
     (webView.getTag(R.id.webusb_bridge_tag) as? WebUsbBridge)?.onNavigationStarted(webView, url)
     (webView.getTag(R.id.web_hardware_host_tag) as? WebHardwareApiHost)?.onNavigationStarted(webView, url)
+    (webView.getTag(R.id.web_platform_host_tag) as? WebPlatformBridge)?.onNavigationStarted(webView, url)
 }
 
-/** Pauses foreground hardware sessions (e.g. NFC reader mode, active BLE scan) for [webView]. */
+/** Pauses foreground sessions (NFC reader mode, active BLE scan, Screen Wake Locks) for [webView]. */
 internal fun onWebViewApisPaused(webView: WebView?) {
     (webView?.getTag(R.id.web_hardware_host_tag) as? WebHardwareApiHost)?.onPause()
+    (webView?.getTag(R.id.web_platform_host_tag) as? WebPlatformBridge)?.onPause()
 }
 
 /** Resumes foreground hardware sessions for [webView]. */
@@ -109,4 +125,6 @@ internal fun disposeWebViewApis(webView: WebView) {
     webView.setTag(R.id.webusb_bridge_tag, null)
     (webView.getTag(R.id.web_hardware_host_tag) as? WebHardwareApiHost)?.dispose()
     webView.setTag(R.id.web_hardware_host_tag, null)
+    (webView.getTag(R.id.web_platform_host_tag) as? WebPlatformBridge)?.dispose()
+    webView.setTag(R.id.web_platform_host_tag, null)
 }

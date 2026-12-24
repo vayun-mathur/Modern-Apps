@@ -49,7 +49,7 @@ import com.vayunmathur.web.platform.newTab
 import com.vayunmathur.web.platform.onTabUrlChange
 import com.vayunmathur.web.platform.onWebViewApisPaused
 import com.vayunmathur.web.platform.onWebViewApisResumed
-import com.vayunmathur.web.platform.rememberBluetoothPermissionRequester
+import com.vayunmathur.web.platform.rememberWebPlatformLaunchers
 
 @Composable
 fun BrowserPage(
@@ -126,7 +126,7 @@ fun BrowserPage(
     val launchFilePicker: (FilePickerRequest) -> Unit = remember(filePickerLauncher) {
         { request -> filePickerLauncher.launch(request) }
     }
-    val requestBluetoothPermissions = rememberBluetoothPermissionRequester()
+    val platformLaunchers = rememberWebPlatformLaunchers()
 
     // A conditional remember, but the condition is the SDK level: constant for the process.
     // Below API 36 there is no permission to ask for and the prompt never appears.
@@ -247,7 +247,7 @@ fun BrowserPage(
                     onRequestNewTab = { tab, url -> viewModel.newTab(url = url, isPrivate = tab.isPrivate) },
                     onLinkLongPress = { url -> linkContextMenuUrl = url },
                     onLaunchFilePicker = launchFilePicker,
-                    requestBluetoothPermissions = requestBluetoothPermissions,
+                    platformLaunchers = platformLaunchers,
                     modifier = Modifier.padding(paddingValues),
                 )
             }
