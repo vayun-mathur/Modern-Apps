@@ -241,4 +241,13 @@
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Minute vorher</item>
         <item quantity="other"><xliff:g id="count" example="10">%d</xliff:g> Minuten vorher</item>
     </plurals>
+    <string name="synced_ago">Synchronisiert <xliff:g id="when" example="5 minutes ago">%s</xliff:g></string>
+    <plurals name="digest_today">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> heute fällig</item>
+        <item quantity="other"><xliff:g id="count" example="5">%d</xliff:g> heute fällig</item>
+    </plurals>
+    <plurals name="waiting_on">
+        <item quantity="one">Warte auf <xliff:g id="count" example="1">%d</xliff:g> Aufgabe</item>
+        <item quantity="other">Warte auf <xliff:g id="count" example="2">%d</xliff:g> Aufgaben</item>
+    </plurals>
 </resources>
