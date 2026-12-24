@@ -60,4 +60,11 @@
     <string name="cd_record_lap">Runde aufzeichnen</string>
     <string name="gradually_increase_volume">Lautstärke schrittweise erhöhen</string>
     <string name="channel_alarm_playing_description">Wecker klingelt gerade</string>
+    <string name="cannot_open_exact_alarm_settings">Exakte Wecker-Einstellungen konnten nicht geöffnet werden</string>
+    <string name="no_ringtone_picker_found">Auf diesem Gerät ist keine Klingelton-Auswahl verfügbar</string>
+    <string name="error_save_failed">Änderungen konnten nicht gespeichert werden</string>
+    <string name="stop">Stop</string>
+    <string name="reset">Zurücksetzen</string>
+    <string name="search">Suchen</string>
+    <string name="off">Aus</string>
 </resources>
