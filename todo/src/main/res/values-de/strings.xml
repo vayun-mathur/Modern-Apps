@@ -216,4 +216,13 @@
         <item quantity="one">Jedes Jahr</item>
         <item quantity="other">Alle <xliff:g id="count" example="2">%d</xliff:g> Jahre</item>
     </plurals>
+    <string name="next_due">Als Nächstes: <xliff:g id="when" example="Tomorrow">%s</xliff:g></string>
+    <plurals name="remind_days_before_at">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Tag vorher erinnern, <xliff:g id="time" example="8:00 AM">%2$s</xliff:g></item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Tage vorher erinnern, <xliff:g id="time" example="8:00 AM">%2$s</xliff:g></item>
+    </plurals>
+    <plurals name="repeat_after_completion">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Tag nach Erledigung</item>
+        <item quantity="other"><xliff:g id="count" example="7">%d</xliff:g> Tage nach Erledigung</item>
+    </plurals>
 </resources>
