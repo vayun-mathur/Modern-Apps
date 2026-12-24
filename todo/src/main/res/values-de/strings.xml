@@ -250,4 +250,12 @@
         <item quantity="one">Warte auf <xliff:g id="count" example="1">%d</xliff:g> Aufgabe</item>
         <item quantity="other">Warte auf <xliff:g id="count" example="2">%d</xliff:g> Aufgaben</item>
     </plurals>
+    <plurals name="digest_overdue">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> überfällig</item>
+        <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> überfällig</item>
+    </plurals>
+    <plurals name="pending_changes">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> wartende Änderung</item>
+        <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> wartende Änderungen</item>
+    </plurals>
 </resources>
