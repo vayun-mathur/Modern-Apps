@@ -2,6 +2,7 @@ package com.vayunmathur.auto.platform
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.MediaItem
@@ -10,6 +11,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaBrowser
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.vayunmathur.library.log.Log
@@ -121,6 +123,11 @@ class CarMediaBrowserHost(
     private var browserFuture: ListenableFuture<MediaBrowser>? = null
     private var activeApp: DiscoveredApp? = null
     private val mediaItemCache = linkedMapOf<String, MediaItem>()
+
+    /** Optional seam for unit tests to intercept `getLibraryRoot(params)` calls. */
+    internal var libraryRootFetcher: (
+        (MediaLibraryService.LibraryParams?) -> ListenableFuture<LibraryResult<MediaItem>>?
+    )? = null
 
     @Volatile private var generation = 0
 
@@ -338,18 +345,34 @@ class CarMediaBrowserHost(
         loadLibraryRoot(tokenGen)
     }
 
-    private fun loadLibraryRoot(tokenGen: Int) {
-        val active = browser ?: return
+    internal fun loadLibraryRoot(
+        tokenGen: Int = generation,
+        params: MediaLibraryService.LibraryParams? = buildAndroidAutoRootHints(),
+    ) {
+        val fetcher = libraryRootFetcher
+        val active = browser
+        if (fetcher == null && active == null) return
         val future =
-            runCatching { active.getLibraryRoot(null) }.getOrElse { err ->
+            runCatching {
+                if (fetcher != null) fetcher(params) else active?.getLibraryRoot(params)
+            }.getOrElse { err ->
+                if (params != null) {
+                    Log.status(TAG, "getLibraryRoot with hints failed; retrying without hints", err)
+                    loadLibraryRoot(tokenGen, params = null)
+                    return
+                }
                 Log.status(TAG, "getLibraryRoot failed", err)
                 updateState { it.copy(loading = false, errorMessage = err.message ?: "Unable to browse") }
                 return
             }
+        if (future == null) {
+            onLibraryRoot(tokenGen, result = null, usedHints = params != null)
+            return
+        }
         future.addListener(
             {
                 val result = runCatching { future.get() }.getOrNull()
-                mainHandler.post { onLibraryRoot(tokenGen, result) }
+                mainHandler.post { onLibraryRoot(tokenGen, result, usedHints = params != null) }
             },
             { it.run() },
         )
@@ -358,10 +381,16 @@ class CarMediaBrowserHost(
     private fun onLibraryRoot(
         tokenGen: Int,
         result: LibraryResult<MediaItem>?,
+        usedHints: Boolean,
     ) {
         if (tokenGen != generation) return
         val rootId = result?.value?.mediaId?.takeIf { it.isNotBlank() }
         if (result == null || result.resultCode != LibraryResult.RESULT_SUCCESS || rootId == null) {
+            if (usedHints) {
+                Log.status(TAG, "getLibraryRoot with hints returned no root; retrying with null params")
+                loadLibraryRoot(tokenGen, params = null)
+                return
+            }
             updateState {
                 it.copy(loading = false, errorMessage = "Library unavailable")
             }
@@ -481,6 +510,30 @@ class CarMediaBrowserHost(
         private const val TAG = "MaAuto.MediaBrowser"
         private const val PAGE_SIZE = 50
         private const val MAX_ROOT_TABS = 6
+        internal const val EXTRA_CONTENT_STYLE_SUPPORTED = "android.media.browse.CONTENT_STYLE_SUPPORTED"
+        internal const val EXTRA_CONTENT_STYLE_BROWSABLE_HINT = "android.media.browse.CONTENT_STYLE_BROWSABLE_HINT"
+        internal const val EXTRA_CONTENT_STYLE_PLAYABLE_HINT = "android.media.browse.CONTENT_STYLE_PLAYABLE_HINT"
+        internal const val EXTRA_SEARCH_SUPPORTED = "android.media.browse.SEARCH_SUPPORTED"
+        internal const val EXTRA_MEDIA_ART_SIZE_HINT_PIXELS = "android.media.extras.MEDIA_ART_SIZE_HINT_PIXELS"
+        internal const val CONTENT_STYLE_LIST_ITEM_HINT_VALUE = 1
+        internal const val CONTENT_STYLE_GRID_ITEM_HINT_VALUE = 2
+        internal const val MEDIA_ART_SIZE_HINT_PX = 512
+
+        /** Builds standard Android Auto root-hint [MediaLibraryService.LibraryParams]. */
+        internal fun buildAndroidAutoRootHints(): MediaLibraryService.LibraryParams {
+            val extras =
+                Bundle().apply {
+                    putBoolean(EXTRA_CONTENT_STYLE_SUPPORTED, true)
+                    putInt(EXTRA_CONTENT_STYLE_BROWSABLE_HINT, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
+                    putInt(EXTRA_CONTENT_STYLE_PLAYABLE_HINT, CONTENT_STYLE_LIST_ITEM_HINT_VALUE)
+                    putBoolean(EXTRA_SEARCH_SUPPORTED, true)
+                    putInt(EXTRA_MEDIA_ART_SIZE_HINT_PIXELS, MEDIA_ART_SIZE_HINT_PX)
+                }
+            return MediaLibraryService.LibraryParams
+                .Builder()
+                .setExtras(extras)
+                .build()
+        }
 
         /** Maps a Media3 [MediaItem] to a UI-ready [CarMediaItem]. */
         internal fun mapMediaItem(item: MediaItem): CarMediaItem {

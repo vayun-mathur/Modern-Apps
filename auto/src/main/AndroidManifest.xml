@@ -140,13 +140,19 @@
          the interruption filter needs the policy grant; without it the icon
          stays gone (fail-closed), like every other absent source. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Universal active media-session monitoring on MAOS: grants direct
+         MediaSessionManager access without Notification Access; cleanly inert
+         on stock Android where MediaPlaybackMonitor falls back to
+         MessageMirrorService. -->
+    <uses-permission android:name="android.permission.MEDIA_CONTENT_CONTROL" tools:ignore="ProtectedPermissions" />
     <!-- Privapp allowlist half (mirrors the MAOS role half in MaosRole):
          com.vayunmathur.auto must additionally allowlist MANAGE_USB,
          MODIFY_AUDIO_ROUTING, TETHER_PRIVILEGED, CALL_PRIVILEGED,
          POWER_SAVER, READ_PRIVILEGED_PHONE_STATE,
          CHANGE_COMPONENT_ENABLED_STATE, MANAGE_USERS,
          CAPTURE_SECURE_VIDEO_OUTPUT, BLUETOOTH_PRIVILEGED,
-         CONTROL_INCALL_EXPERIENCE and MODIFY_PHONE_STATE. Both halves are
+         CONTROL_INCALL_EXPERIENCE, MODIFY_PHONE_STATE and
+         MEDIA_CONTENT_CONTROL. Both halves are
          boot-fatal if wrong: land one at a time. Gearhead's GMS-signed
          host permissions (NAVIGATION_TEMPLATES, ACCESS_SURFACE,
          GEARHEAD_SERVICE, START_PROJECTED_ACTIVITY) are not declarable by
@@ -160,6 +166,9 @@
         <package android:name="com.vayunmathur.maps" />
         <package android:name="com.vayunmathur.music" />
         <package android:name="com.vayunmathur.communicate" />
+        <intent>
+            <action android:name="com.vayunmathur.maos.CAR_HOST_BRIDGE" />
+        </intent>
         <intent>
             <action android:name="androidx.car.app.CarAppService" />
         </intent>

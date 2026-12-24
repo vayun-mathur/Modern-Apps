@@ -3,6 +3,7 @@ package com.vayunmathur.auto.platform
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.media.session.MediaSessionManager
@@ -25,13 +26,16 @@ import android.media.session.MediaController as PlatformMediaController
  * Universally watches active on-device media sessions across ALL installed
  * media apps and publishes [NowPlayingInfo] snapshots + transport controls.
  *
- * Uses [MediaSessionManager.getActiveSessions] (when notification access is
- * granted) to follow whichever app is playing — Spotify, TIDAL, YouTube,
- * YouTube Music, Pocket Casts, Audible, MA Music, etc. — and also maintains a
- * Media3 [MediaController] bound to the currently selected or first available
- * `MediaLibraryService` / `MediaBrowserService` so transport controls work even
- * without notification access. Switching apps via [bindToApp] seamlessly hands
- * the dashboard media card and transport buttons to that app.
+ * Uses [MediaSessionManager.getActiveSessions] — directly with a `null`
+ * listener component when privileged `MEDIA_CONTENT_CONTROL` is granted on
+ * MAOS (no Notification Access required), or via [MessageMirrorService] on
+ * stock Android when notification access is granted — to follow whichever app
+ * is playing (Spotify, TIDAL, YouTube, YouTube Music, Pocket Casts, Audible,
+ * MA Music, etc.). Also maintains a Media3 [MediaController] bound to the
+ * selected or first available `MediaLibraryService` / `MediaBrowserService` so
+ * transport controls work even without active-session access. Switching apps
+ * via [bindToApp] hands the dashboard media card and transport buttons to that
+ * app.
  */
 class MediaPlaybackMonitor(
     private val context: Context,
@@ -253,14 +257,23 @@ class MediaPlaybackMonitor(
         boundComponent = null
     }
 
+    /**
+     * Returns `null` when privileged `MEDIA_CONTENT_CONTROL` is granted on MAOS
+     * (direct active-session access without Notification Access), or
+     * [MessageMirrorService] otherwise.
+     */
+    internal fun activeSessionListenerComponent(): ComponentName? =
+        resolveActiveSessionListenerComponent(context, listenerComponent)
+
     private fun startActiveSessionMonitor() {
         if (activeSessionsRegistered) return
         val manager = context.getSystemService(MediaSessionManager::class.java) ?: return
         sessionManager = manager
+        val listenerComp = activeSessionListenerComponent()
         runCatching {
-            manager.addOnActiveSessionsChangedListener(activeSessionsListener, listenerComponent, mainHandler)
+            manager.addOnActiveSessionsChangedListener(activeSessionsListener, listenerComp, mainHandler)
             activeSessionsRegistered = true
-            updatePlatformSessions(manager.getActiveSessions(listenerComponent))
+            updatePlatformSessions(manager.getActiveSessions(listenerComp))
             if (platformController != null) publish()
         }.onFailure { err ->
             Log.dev(TAG, "active-session monitor unavailable: ${err.message}")
@@ -281,12 +294,13 @@ class MediaPlaybackMonitor(
     private fun refreshPlatformSessions() {
         val manager = sessionManager ?: context.getSystemService(MediaSessionManager::class.java) ?: return
         sessionManager = manager
+        val listenerComp = activeSessionListenerComponent()
         runCatching {
             if (!activeSessionsRegistered) {
-                manager.addOnActiveSessionsChangedListener(activeSessionsListener, listenerComponent, mainHandler)
+                manager.addOnActiveSessionsChangedListener(activeSessionsListener, listenerComp, mainHandler)
                 activeSessionsRegistered = true
             }
-            updatePlatformSessions(manager.getActiveSessions(listenerComponent))
+            updatePlatformSessions(manager.getActiveSessions(listenerComp))
         }
     }
 
@@ -428,6 +442,23 @@ class MediaPlaybackMonitor(
         private const val MEDIA_BROWSER_ACTION = "android.media.browse.MediaBrowserService"
         private const val MEDIA3_LIBRARY_ACTION = "androidx.media3.session.MediaLibraryService"
         private const val ARTWORK_JPEG_QUALITY = 85
+
+        /**
+         * Resolves the component passed to [MediaSessionManager.getActiveSessions] and
+         * [MediaSessionManager.addOnActiveSessionsChangedListener]: `null` when
+         * `MEDIA_CONTENT_CONTROL` is granted, or [fallbackListener] otherwise.
+         */
+        internal fun resolveActiveSessionListenerComponent(
+            context: Context,
+            fallbackListener: ComponentName,
+        ): ComponentName? {
+            val granted =
+                runCatching {
+                    context.checkSelfPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL) ==
+                        PackageManager.PERMISSION_GRANTED
+                }.getOrDefault(false)
+            return if (granted) null else fallbackListener
+        }
 
         internal fun selectBestPlatformController(
             controllers: List<PlatformMediaController>,

@@ -42,11 +42,13 @@ _Install: ./install auto (dev by default)._
 - com/vayunmathur/auto/network/UsbConnector.kt
 - com/vayunmathur/auto/network/WifiDirectConnector.kt
 ### platform/ — host, cards, channels, pairing, receivers
-- com/vayunmathur/auto/platform/HostSession.kt — one hosted car-app session with `AppInfo` API-level negotiation
+- com/vayunmathur/auto/platform/HostSession.kt — one hosted car-app session with `AppInfo` API-level negotiation and automatic `MaosCarHostBridgeClient` fallback when direct host validation refuses on MAOS
+- com/vayunmathur/auto/platform/HostSessionBinders.kt — car-app host AIDL binder factories (`ICarHost`, `IAppHost`, `INavigationHost`, `IConstraintHost`, `IMediaPlaybackHost`, `ISuggestionHost`) owned by `HostSession`
+- com/vayunmathur/auto/platform/MaosCarHostBridgeClient.kt — system-app-gated client for MAOS's UID-1000 `MaosCarHostBridge` (`com.vayunmathur.maos.CAR_HOST_BRIDGE`), speaking `ICarHostBridge` over `IBinder.transact`
 - com/vayunmathur/auto/platform/HostTaskStack.kt — host-side mirror of the 5-template car-app task quota
 - com/vayunmathur/auto/platform/HostManager.kt — multi-app host fan-in
 - com/vayunmathur/auto/platform/CarAppDiscovery.kt — universal discovery (`CarAppService` any category, `MediaBrowserService` / `MediaLibraryService`, built-in Phone)
-- com/vayunmathur/auto/platform/CarMediaBrowserHost.kt — generic Media3 `MediaBrowser` host for third-party and first-party media apps
+- com/vayunmathur/auto/platform/CarMediaBrowserHost.kt — generic Media3 `MediaBrowser` host for third-party and first-party media apps (sends standard Android Auto `LibraryParams` root hints with `null` fallback)
 - com/vayunmathur/auto/platform/CarPhoneDirectory.kt — permission-gated Recents, Contacts/Favorites, and `TelecomManager.placeCall` directory
 - com/vayunmathur/auto/service/CarAppHostSession.kt — session-scoped host owner
 - com/vayunmathur/auto/platform/AutoViewModel.kt
@@ -75,7 +77,7 @@ _Install: ./install auto (dev by default)._
 - com/vayunmathur/auto/platform/NavGuidanceMonitor.kt
 - com/vayunmathur/auto/platform/NavStatusChannel.kt
 - com/vayunmathur/auto/platform/MediaNowPlaying.kt
-- com/vayunmathur/auto/platform/MediaPlaybackMonitor.kt
+- com/vayunmathur/auto/platform/MediaPlaybackMonitor.kt — universal active media-session monitor (uses `MEDIA_CONTENT_CONTROL` with a `null` component on MAOS without Notification Access, falling back to `MessageMirrorService` on stock Android) plus Media3 companion controller
 - com/vayunmathur/auto/platform/MusicCapture.kt
 - com/vayunmathur/auto/platform/MusicCapturePrefs.kt
 - com/vayunmathur/auto/platform/MusicCaptureSinkHolder.kt
