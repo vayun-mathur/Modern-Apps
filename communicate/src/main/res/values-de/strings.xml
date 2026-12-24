@@ -159,4 +159,7 @@
     <string name="call_not_started_no_video_permission">Kamera- und Mikrofonzugriff für Video-Anrufe.</string>
     <string name="delete_voicemail_message">Diese Voicemail wird aus Ihrem Posteingang gelöscht.</string>
     <string name="call_blocking_off">Aus</string>
+    <string name="block_number_added"><xliff:g id="phone_number" example="+1 555-0199">%1$s</xliff:g> blockiert</string>
+    <string name="gv_sync_channel_name">Google Voice Empfang</string>
+    <string name="call_blocking_non_contacts">Nicht-Kontakte blockieren</string>
 </resources>
