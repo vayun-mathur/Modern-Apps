@@ -209,4 +209,9 @@
         <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> sek</item>
         <item quantity="other"><xliff:g id="seconds" example="12">%1$d</xliff:g> sek</item>
     </plurals>
+    <string name="archive_conversation">Konversation archivieren</string>
+    <string name="call_action">Anrufen</string>
+    <string name="video_call_action">Video-Anruf</string>
+    <string name="remove_attachment">Anlage entfernen</string>
+    <string name="call_voicemail">Voicemail anrufen</string>
 </resources>
