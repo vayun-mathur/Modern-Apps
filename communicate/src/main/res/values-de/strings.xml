@@ -214,4 +214,8 @@
     <string name="video_call_action">Video-Anruf</string>
     <string name="remove_attachment">Anlage entfernen</string>
     <string name="call_voicemail">Voicemail anrufen</string>
+    <string name="call_back"><xliff:g id="contact" example="Alice">%1$s</xliff:g> anrufen</string>
+    <string name="paste_phone_number">Telefonnummer einfügen</string>
+    <string name="message_status_failed">Senden fehlgeschlagen</string>
+    <string name="backspace">Zurück</string>
 </resources>
