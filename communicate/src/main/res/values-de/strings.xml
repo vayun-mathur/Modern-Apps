@@ -196,4 +196,17 @@
     <string name="rcs_encrypted_pending">Warte auf Schlüssel (unverschlüsselt)</string>
     <string name="select_conversation_placeholder_hint">Wählen Sie eine Konversation aus der Liste oder tippen Sie \"+\", um eine neue Nachricht zu beginnen</string>
     <string name="rcs_session_invite">Eingehender Chat — tippen, um beizutreten</string>
+    <string name="duration_two_units"><xliff:g id="coarser_unit" example="5 min">%1$s</xliff:g><xliff:g id="finer_unit" example="12 sec">%2$s</xliff:g></string>
+    <plurals name="duration_hours">
+        <item quantity="one"><xliff:g id="hours" example="1">%1$d</xliff:g> h</item>
+        <item quantity="other"><xliff:g id="hours" example="2">%1$d</xliff:g> h</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="one"><xliff:g id="minutes" example="1">%1$d</xliff:g> min</item>
+        <item quantity="other"><xliff:g id="minutes" example="5">%1$d</xliff:g> min</item>
+    </plurals>
+    <plurals name="duration_seconds">
+        <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> sek</item>
+        <item quantity="other"><xliff:g id="seconds" example="12">%1$d</xliff:g> sek</item>
+    </plurals>
 </resources>
