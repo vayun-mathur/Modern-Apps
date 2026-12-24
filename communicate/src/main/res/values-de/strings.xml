@@ -190,4 +190,8 @@
     <string name="picker_unavailable">Keine App verfügbar, um Auswahl zu öffnen</string>
     <string name="rcs_verify_cleared">Verifizierung aufgehoben</string>
     <string name="caller_type_toll_free">Kostenfrei</string>
+    <string name="gv_incoming_channel_desc">Benachrichtigungen für neue Google Voice-Nachrichten</string>
+    <string name="gv_incoming_channel_name">Google Voice Nachrichten</string>
+    <string name="gv_sync_channel_desc">Google Voice-Synchronisation im Hintergrund</string>
+    <string name="rcs_encrypted_pending">Warte auf Schlüssel (unverschlüsselt)</string>
 </resources>
