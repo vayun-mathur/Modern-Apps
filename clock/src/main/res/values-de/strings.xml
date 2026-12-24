@@ -1,35 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="label_timer">Timer</string>
     <string name="label_alarm">Wecker</string>
     <string name="app_name">Uhr</string>
     <string name="set_an_alarm">Wecker stellen</string>
     <string name="button_stop">STOPP</string>
-    <string name="button_snooze">SCHLUMMERN (%1$d MIN)</string>
+    <string name="button_snooze">SCHLUMMERN (<xliff:g id="snooze_minutes" example="5">%1$d</xliff:g> MIN)</string>
     <string name="alarm_ringing_notification_title">Wecker klingelt</string>
     <string name="channel_ongoing_timers_name">Laufende Timer</string>
-    <string name="channel_ongoing_timers_description">Laufende Countdowns</string>
-    <string name="channel_completed_timers_name">Fertige Timer</string>
+    <string name="channel_ongoing_timers_description">Laufende Timer</string>
+    <string name="channel_completed_timers_name">Abgelaufene Timer</string>
     <string name="channel_alarms_name">Wecker</string>
     <string name="channel_alarms_description">Benachrichtigungen für geplante Wecker</string>
     <string name="header_laps">Runden</string>
-    <string name="lap_number_format">Nr. %1$d</string>
-    <string name="duration_ms_format">%1$d.%2$02d</string>
-    <string name="duration_m_s_ms_format">%1$d:%2$02d.%3$02d</string>
+    <string name="lap_number_format">Nr. <xliff:g id="lap_number" example="1">%1$d</xliff:g></string>
+    <string name="duration_ms_format"><xliff:g id="seconds" example="12">%1$d</xliff:g>.<xliff:g id="centiseconds" example="34">%2$02d</xliff:g></string>
+    <string name="duration_m_s_ms_format"><xliff:g id="minutes" example="1">%1$d</xliff:g>:<xliff:g id="seconds" example="23">%2$02d</xliff:g>.<xliff:g id="centiseconds" example="45">%3$02d</xliff:g></string>
     <string name="header_total">Gesamt</string>
-    <string name="stopwatch_time_format">%1$d:%2$02d</string>
+    <string name="stopwatch_time_format"><xliff:g id="minutes" example="1">%1$d</xliff:g>:<xliff:g id="seconds" example="05">%2$02d</xliff:g></string>
     <string name="button_add_minute">+ 1:00</string>
     <string name="timer_finished_title">Timer beendet</string>
-    <string name="timer_finished_text">%1$s ist geendet!</string>
+    <string name="timer_finished_text"><xliff:g id="timer_name" example="Tea">%1$s</xliff:g> ist abgelaufen!</string>
     <string name="label_new_timer">Neuer Timer</string>
     <string name="field_label">Label</string>
     <string name="select_cities_title">Städte auswählen</string>
     <string name="grant_notifications_permission">Erlaube Benachrichtigungen</string>
-    <string name="channel_completed_timers_description">Alarm wenn Timer abläuft</string>
+    <string name="channel_completed_timers_description">Benachrichtigung, wenn Timer abläuft</string>
     <string name="analog_clock_widget_label">Analoge Uhr</string>
-    <string name="analog_clock_widget_description">Material You Analog Uhr - tippe um Uhr zu öffnen</string>
+    <string name="analog_clock_widget_description">Analoge Uhr - tippe, um Uhr zu öffnen</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="done">Fertig</string>
     <string name="save">Speichern</string>
+    <string name="timer_name_optional">Timer-Titel (optional)</string>
+    <string name="time_pm">PM</string>
+    <string name="header_split">Rundenzeit</string>
+    <string name="channel_stopwatch_description">Stoppuhr-Kontrollen</string>
+    <string name="defaults_for_new_alarms">Standards für neue Wecker</string>
+    <string name="action_open_settings">Einstellungen öffnen</string>
+    <string name="snooze_minutes_format"><xliff:g id="minutes" example="5">%1$d</xliff:g> min</string>
+    <string name="time_am">AM</string>
+    <string name="action_pause">Pause</string>
+    <string name="alarm_settings">Alarm-Einstellungen</string>
+    <string name="sound">Ton</string>
+    <string name="action_lap">Runde</string>
+    <string name="snooze_length">Schlummern-Länge</string>
+    <string name="channel_stopwatch_name">Stoppuhr</string>
+    <string name="action_resume">Fortsetzen</string>
+    <string name="alarm_label_hint">Wecker-Titel (optional)</string>
+    <string name="no_matching_cities">Keine passenden Städte</string>
+    <string name="vibrate">Vibration</string>
+    <string name="timer_state_completed">Abgelaufen</string>
+    <string name="cd_edit_alarm_time">Wecker-Zeit bearbeiten</string>
+    <string name="alarm_fullscreen_revoked">Vollbild-Wecker sind deaktiviert</string>
+    <string name="timer_state_running">Läuft</string>
+    <string name="channel_alarm_playing_name">Wecker ist im Gange</string>
+    <string name="timer_state_paused">Pausiert</string>
+    <string name="cd_reset_stopwatch">Stoppuhr zurücksetzen</string>
+    <string name="cd_record_lap">Runde aufzeichnen</string>
+    <string name="gradually_increase_volume">Lautstärke schrittweise erhöhen</string>
+    <string name="channel_alarm_playing_description">Wecker klingelt gerade</string>
+    <string name="cannot_open_exact_alarm_settings">Exakte Wecker-Einstellungen konnten nicht geöffnet werden</string>
+    <string name="no_ringtone_picker_found">Auf diesem Gerät ist keine Klingelton-Auswahl verfügbar</string>
+    <string name="error_save_failed">Änderungen konnten nicht gespeichert werden</string>
+    <string name="stop">Stop</string>
+    <string name="reset">Zurücksetzen</string>
+    <string name="search">Suchen</string>
+    <string name="off">Aus</string>
+    <string name="duration_h_m_s_ms_format"><xliff:g id="hours" example="2">%1$d</xliff:g>:<xliff:g id="minutes" example="05">%2$02d</xliff:g>:<xliff:g id="seconds" example="09">%3$02d</xliff:g>.<xliff:g id="centiseconds" example="34">%4$02d</xliff:g></string>
+    <string name="alarm_missing_fullscreen_text">Zum Öffnen Tippen \ Vollbild-Wecker aus</string>
+    <string name="stopwatch_time_format_hms"><xliff:g id="hours" example="2">%1$d</xliff:g>:<xliff:g id="minutes" example="05">%2$02d</xliff:g>:<xliff:g id="seconds" example="09">%3$02d</xliff:g></string>
+    <string name="cd_collapse_alarm">Wecker-Optionen einklappen</string>
+    <string name="cd_cancel_new_timer">Timer-Erstellen abbrechen</string>
+    <string name="cd_clear_search">Suche leeren</string>
+    <string name="cd_reorder_city"><xliff:g id="city_name" example="Tokyo">%1$s</xliff:g> neu anordnen</string>
+    <string name="cd_stopwatch_time">Stoppuhr <xliff:g id="elapsed_time" example="1:05">%1$s</xliff:g></string>
+    <string name="cd_toggle_alarm">Wecker <xliff:g id="alarm_label" example="7:00 AM">%1$s</xliff:g></string>
+    <string name="cd_add_one_minute">1 min hinzufügen</string>
+    <string name="cd_start_timer">Timer starten</string>
+    <string name="cd_backspace">Zurück</string>
+    <string name="cd_expand_alarm">Wecker-Optionen ausklappen</string>
+    <string name="add_city">Stadt hinzufügen</string>
+    <string name="cd_start_stopwatch">Stoppuhr starten</string>
+    <string name="cd_pause_stopwatch">Stoppuhr pausieren</string>
+    <string name="cd_timer_countdown"><xliff:g id="timer_name" example="Tea">%1$s</xliff:g>, <xliff:g id="time_remaining" example="2:30">%2$s</xliff:g> verbleibend, <xliff:g id="timer_state" example="Running">%3$s</xliff:g></string>
+    <string name="cd_lap_row">Runde <xliff:g id="lap_number" example="1">%1$d</xliff:g>, Rundenzeit <xliff:g id="split_time" example="0:32.15">%2$s</xliff:g>, Gesamt <xliff:g id="total_time" example="1:04.30">%3$s</xliff:g></string>
+    <string name="cd_timer_keypad_display"><xliff:g id="hours" example="01">%1$s</xliff:g> Stunden, <xliff:g id="minutes" example="30">%2$s</xliff:g> Minuten, <xliff:g id="seconds" example="00">%3$s</xliff:g> Sekunden</string>
+    <string name="cd_option_value"><xliff:g id="option_label" example="Snooze length">%1$s</xliff:g>: <xliff:g id="option_value" example="5 min">%2$s</xliff:g></string>
+    <string name="cd_wear_lap_row">Runde <xliff:g id="lap_number" example="1">%1$d</xliff:g>, <xliff:g id="lap_time" example="0:32.15">%2$s</xliff:g></string>
 </resources>

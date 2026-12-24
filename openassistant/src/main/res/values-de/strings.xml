@@ -1,7 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="new_conversation">Neuer Chat</string>
-    <string name="recording">Nimmt auf…</string>
+    <string name="recording">Aufzeichnung…</string>
     <string name="voice_message">Sprachnachricht</string>
-    <string name="error_prefix">Error: %1$s</string>
+    <string name="error_prefix">Fehler: <xliff:g id="error" example="Timeout">%1$s</xliff:g></string>
+    <string name="memories">Erinnerungen</string>
+    <string name="message_placeholder">Nachricht...</string>
+    <string name="error_empty_reply">Leere Antwort.</string>
+    <string name="enrollment_finish">Erledigt</string>
+    <string name="wake_word_state_starting">Wird gestartet...</string>
+    <string name="error_ai_engine_failed">Fehler in der AI-Engine</string>
+    <string name="wake_word_state_disabled">Aus</string>
+    <string name="no_memories_yet">Noch keine Erinnerungen</string>
+    <string name="reset_to_default">Auf Standard zurücksetzen</string>
+    <string name="enrollment_record">Aufnahme</string>
+    <string name="wake_word_state_paused">Pausiert</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="wear_speaking">Wird gesprochen...</string>
+    <string name="copied">Kopiert</string>
+    <string name="chat_empty_prompt">Fragen Sie irgendetwas</string>
+    <string name="mic_error">Aufnahme konnte nicht gestartet werden</string>
+    <string name="mic_permission_denied">Mikrofon-Berechtigung erforderlich</string>
+    <string name="error_open_app_failed">App konnte nicht geöffnet wrrden</string>
 </resources>

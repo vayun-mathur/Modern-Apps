@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="pass_list_empty">Noch kein Pässe. Importieren Sie eine .pkpass-Datei, um einen Pass hinzufügen.</string>
+    <string name="trust_verified">Manifest verifiziert — Apple-Signatur nicht verifiziert</string>
+    <string name="pass_select_prompt">Wählen Sie einen Pass aus, um Details zu sehen</string>
+    <string name="pass_expired">Abgelaufen</string>
+    <string name="trust_unverified">Nicht verifiziert — Apple-Signatur nicht verifiziert</string>
+    <string name="pass_not_found">Pass nicht gefunden</string>
+    <string name="app_name">Wallet</string>
+    <string name="pass_import">Pass importieren</string>
+    <string name="pass_back_fields">Felder auf Rückseite</string>
+    <string name="pass_share">Pass teilen</string>
+    <string name="pass_barcode_message">Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
+    <string name="pass_details">Details</string>
+    <string name="pass_delete_title">Pass löschen?</string>
+    <string name="pass_cancel">Abbrechen</string>
+    <string name="pass_delete_confirm">Löschen</string>
+    <string name="pass_relevant">Relevant: <xliff:g id="date_time" example="May 12, 9:00 AM">%1$s</xliff:g></string>
+    <string name="pass_picker_unavailable">Keine Datei-Auswahl-App verfügbar</string>
+    <string name="pass_deleted">Pass gelöscht</string>
+    <string name="pass_import_failed">Pass konnte nicht importiert werden</string>
+    <string name="pass_share_failed">Pass konnte nicht geteilt werden</string>
+    <string name="pass_kind_event">Event-Tickets</string>
+    <string name="pass_kind_boarding">Boarding-Pass</string>
+    <string name="pass_delete_failed">Pass konnte nicht gelöscht werden</string>
+    <string name="pass_kind_coupon">Coupons</string>
+    <string name="pass_kind_store">Kundenkarten</string>
+    <string name="pass_kind_generic">Pässe</string>
+    <string name="pass_delete_body"><xliff:g id="pass_name" example="Boarding Pass">%1$s</xliff:g> wird entfernt, einschließlich der gespeicherten .pkpass-Datei.</string>
+    <string name="pass_added">Pass hinzugefügt: <xliff:g id="pass_name" example="Boarding Pass">%1$s</xliff:g></string>
+    <string name="pass_expires">Ablauf: <xliff:g id="date_time" example="Dec 31, 2026">%1$s</xliff:g></string>
+    <string name="pass_barcode_qr">QR-Code: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
+    <string name="pass_delete">Pass löschen</string>
+    <string name="pass_barcode_code128">Code 128-Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
+    <string name="pass_barcode_pdf417">PDF417-Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
+    <string name="pass_barcode_aztec">Aztec-Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
+</resources>

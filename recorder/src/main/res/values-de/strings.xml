@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="stop_recording">Aufnahme beenden</string>
+    <string name="no_recordings">Noch keine Aufnahmen</string>
+    <string name="no_matching_recordings">Keine passenden Aufnahmen</string>
+    <string name="start_recording">Aufnahme starten</string>
+    <string name="select_recording_prompt">Eine abzuspielende Aufnahme auswählen oder eine neue Aufnahme starten</string>
+    <string name="no_recordings_hint">Tippen Sie auf das Mikro, um zu starten</string>
+    <string name="microphone_permission_needed">Mikrofon-Berechtigung erforderlich</string>
+    <string name="recording">Aufnahme...</string>
+    <string name="app_name">Recorder</string>
+    <string name="recording_interrupted">Vorherige Aufnahme wurde unterbrochen</string>
+    <string name="recording_failed">Aufnahme fehlgeschlagen</string>
+    <string name="rename">Umbenennen</string>
+    <string name="recording_saved">Aufnahme gespeichert</string>
+    <string name="share_recording">Aufnahme teilen</string>
+    <string name="storage_error">Aktualisierung der Aufnahme nicht möglich</string>
+    <string name="delete">Löschen</string>
+    <string name="playback_failed">Abspielen fehlgeschlagen</string>
+    <string name="playback_state_playing">Wird abgespielt</string>
+    <string name="playback_state_paused">Pausiert</string>
+    <string name="share_failed">Teilen der Aufnahme fehlgeschlagen</string>
+    <string name="recording_not_found">Aufnahme nicht gefunden</string>
+    <string name="transcribing">Wird transkribiert...</string>
+    <string name="transcript">Transkript</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="rename_recording">Aufnahme umbenennen</string>
+    <string name="transcribe">Transkribieren</string>
+    <string name="recording_title">Titel</string>
+    <string name="delete_recording">Aufnahme löschen</string>
+    <string name="retranscribe">Re-Transkribieren</string>
+    <string name="save">Speichern</string>
+    <string name="transcript_saved">Transkript gespeichert</string>
+    <string name="speech_recognition_error">Spracherkennung fehlgeschlagen</string>
+    <string name="transcript_empty_hint">Noch kein Transkript</string>
+    <string name="transcript_unavailable">Lokale Spracherkennung nicht verfügbar</string>
+    <string name="transcript_playback_hint">Wird laut abgespielt; Lautstärke hoch halten</string>
+    <string name="transcript_no_speech">Keine Sprache erkannt</string>
+    <string name="search">Suchen</string>
+    <string name="recognizer_busy">Spracherkennung reagiert nicht</string>
+    <string name="playback_position_state"><xliff:g id="position" example="01:15">%1$s</xliff:g> von <xliff:g id="duration" example="03:40">%2$s</xliff:g></string>
+    <string name="delete_recording_message">\"<xliff:g id="recording_title" example="Meeting notes">%1$s</xliff:g>\" und die dazugehörige Audio-Datei löschen?</string>
+    <string name="elapsed_time_description">Vergangen <xliff:g id="elapsed" example="01:15">%1$s</xliff:g></string>
+    <string name="total_duration_description">Gesamtdauer <xliff:g id="duration" example="03:40">%1$s</xliff:g></string>
+    <string name="pause_recording">Abspielen pausieren</string>
+    <string name="playback_position">Abspiel-Position</string>
+    <string name="open_recording">Aufnahme öffnen</string>
+    <string name="play_recording">Aufnahme abspielen</string>
+</resources>

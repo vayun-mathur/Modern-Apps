@@ -1,3 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    </resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    
+    <string name="install_voice">Installieren</string>
+    <string name="loading_translator">Übersetzungsmodul wird geladen...</string>
+    <string name="retry_translator_load">Erneut versuchen</string>
+    <string name="translator_load_failed">Übersetzungsmodul konnte nicht geladen werden</string>
+    <string name="all_languages">Alle Sprachen</string>
+    <string name="recent_languages">Kürzliche Sprachen</string>
+    <string name="grant_camera_access">Kamera-Zugriff gewähren, um zu übersetzen, was Sie sehen</string>
+    <string name="translation_model_not_installed_showing">Modell nicht installiert — nur Text erkannt</string>
+    <string name="copy">Kopieren</string>
+    <string name="select_target_language">Zielsprache</string>
+    <string name="enter_text">Text eingeben</string>
+    <string name="no_voice_installed">Keine Stimme für <xliff:g id="language" example="Spanish">%1$s</xliff:g> installiert</string>
+    <string name="app_name">Übersetzer</string>
+    <string name="speak">Sprechen</string>
+    <string name="translation">Übersetzung</string>
+    <string name="select_source_language">Ursprungssprache</string>
+    <string name="clear_history">Leeren</string>
+    <string name="history_language_pair"><xliff:g id="source_language" example="English">%1$s</xliff:g> → <xliff:g id="target_language" example="Spanish">%2$s</xliff:g></string>
+    <string name="history_empty">Noch keine Übersetzungen</string>
+    <string name="no_languages_match">Keine Sprachen passen zu \"<xliff:g id="query" example="xyz">%1$s</xliff:g>\"</string>
+    <string name="history">Verlauf</string>
+    <string name="shared_image_too_large">Bild ist zu groß</string>
+    <string name="translation_placeholder">Übersetzung wird hier erscheinen</string>
+    <string name="listening">Höre zu...</string>
+    <string name="transcribing">Transkribiere...</string>
+    <string name="pick_another_image">Wählen Sie ein anderes Bild</string>
+    <string name="mic_permission_required">Mikrofon-Berechtigung ist erforderlich</string>
+    <string name="saved">Gespeichert</string>
+    <string name="could_not_read_image">Bild konnte nicht gelesen werden</string>
+    <string name="save">Speichern</string>
+    <string name="loading">Wird geladen...</string>
+    <string name="speech_error_permission">Mikrofon-Berechtigung verweigert</string>
+    <string name="speech_error_generic">Spracherkennungsfehler</string>
+    <string name="speech_error_network">Netzwerk-Fehler</string>
+    <string name="speech_start_failed">Spracherkennung konnte nicht gestartet werden</string>
+    <string name="speech_error_no_match">Keine Sprache erkannt</string>
+    <string name="speech_error_client">Client-Fehler</string>
+    <string name="speech_error_audio">Fehler bei Audio-Aufnahme</string>
+    <string name="speech_error_network_timeout">Netzwerk-Timeout</string>
+    <string name="speech_unavailable">Spracherkennung nicht verfügbar</string>
+    <string name="speech_error_timeout">Keine Spracheingabe</string>
+    <string name="speech_error_server">Server-Fehler</string>
+    <string name="speech_error_busy">Erkennungsmodul reagiert nicht</string>
+    <string name="translation_failed">Text konnte nicht übersetzt werden</string>
+    <string name="search">Suchen</string>
+    <string name="no_voice_installer">Keine Stimmen-Installation verfügbar</string>
+    <string name="no_image_picker">Keine Bild-Auswahl-App verfügbar</string>
+    <string name="translating">Wird übersetzt...</string>
+    <string name="not_saved">Nicht gespeichert</string>
+</resources>

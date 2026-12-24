@@ -6,13 +6,13 @@
     <!-- Error/empty state when contact id not found in provider -->
     <string name="contact_not_found">Kontakt nicht gefunden</string>
     <!-- Display name format combining name and nickname, used in list rows. %1$s = full name, %2$s = nickname -->
-    <string name="name_nickname_format">%1$s (%2$s)</string>
+    <string name="name_nickname_format"><xliff:g id="name" example="John Doe">%1$s</xliff:g> (<xliff:g id="nickname" example="Johnny">%2$s</xliff:g>)</string>
     <!-- Content description for contact avatar image: accessibility. %1$s = contact name -->
-    <string name="contact_photo_description">%1$s Foto</string>
+    <string name="contact_photo_description"><xliff:g id="contact_name" example="John Doe">%1$s</xliff:g> Foto</string>
     <!-- Action to share contact as VCF via chooser. Chooser title. -->
     <string name="share_contact">Kontakt teilen</string>
     <!-- Section header: details about person. %1$s = first name -->
-    <string name="about_name">Über %1$s</string>
+    <string name="about_name">Über <xliff:g id="first_name" example="John">%1$s</xliff:g></string>
     <!-- Field label for birthday date -->
     <string name="birthday">Geburtstag</string>
     <!-- Section header and field label for freeform notes -->
@@ -60,9 +60,9 @@
     <string name="nickname">Spitzname</string>
     <!-- Text field label for company/organization name -->
     <!-- Field label and picker for contacts account (e.g. Google, Local) -->
-    <string name="account">Account</string>
+    <string name="account">Konto</string>
     <!-- Account picker dropdown item format. %1$s = account name or On-Device, %2$s = account type -->
-    <string name="account_display_format">%1$s (%2$s)</string>
+    <string name="account_display_format"><xliff:g id="account_name" example="Personal">%1$s</xliff:g> (<xliff:g id="account_type" example="com.google">%2$s</xliff:g>)</string>
     <!-- Button below phone section to add another phone number. Verb. -->
     <string name="add_phone">Telefonnummer hinzufügen</string>
     <!-- Button/accessibility to remove phone field entry. Verb. -->
@@ -89,29 +89,29 @@
     <!-- Button to remove contact photo -->
     <!-- SettingsPage -->
     <!-- Settings section header: which accounts are visible in list -->
-    <string name="visible_accounts">Angezeigte Accounts</string>
+    <string name="visible_accounts">Angezeigte Konten</string>
     <!-- Settings button to add a new local contacts account -->
-    <string name="add_contacts_account">Account hinzufügen</string>
+    <string name="add_contacts_account">Konto hinzufügen</string>
     <!-- Text field label for account name input -->
-    <string name="account_name">Accountname</string>
+    <string name="account_name">Konto-Name</string>
     <!-- Overflow action / dialog title to rename a local account -->
-    <string name="rename_account">Account umbenennen</string>
+    <string name="rename_account">Konto umbenennen</string>
     <!-- Overflow action / dialog title to delete a local account -->
-    <string name="delete_account">Account löschen</string>
+    <string name="delete_account">Konto löschen</string>
     <!-- Confirmation message when deleting a local account and its contacts -->
-    <string name="delete_local_account_confirm">Diesen Account und alle seine Kontakte löschen? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="delete_local_account_confirm">Dieses Konto und seine Kontakte löschen?</string>
     <!-- Error toast when the new account name is already used -->
-    <string name="account_name_exists">Ein Account mit diesen Namen existiert bereits</string>
+    <string name="account_name_exists">Ein Konto mit diesen Namen existiert bereits</string>
     <!-- Delete contact flow -->
     <!-- Dialog title for delete single contact confirmation -->
     <string name="delete_contact_title">Kontakt löschen</string>
     <!-- Confirmation message for deleting contact without showing name -->
-    <string name="delete_contact_confirm">Sind Sie sicher, dass Sie diesen Kontakt löschen möchten? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="delete_contact_confirm">Diesen Kontakt löschen?</string>
     <!-- Confirmation message with contact name quoted. %1$s = contact display name -->
-    <string name="delete_contact_name_confirm">Sind Sie sicher, dass Sie \"%1$s\" löschen möchten? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="delete_contact_name_confirm">\"<xliff:g id="contact_name" example="John Doe">%1$s</xliff:g>\" löschen?</string>
     <!-- MainActivity permissions and hints -->
     <!-- Permission screen message when contacts permission not granted -->
-    <string name="grant_contacts_permission">Bitte erlaube die Kontaktberechtigung</string>
+    <string name="grant_contacts_permission">Kontaktberechtigung gewähren</string>
     <!-- Two-pane layout hint on tablets: prompt to select contact from list -->
     <!-- Import / Export VCF -->
     <!-- Settings and screen title for importing contacts from VCF -->
@@ -130,23 +130,23 @@
     <!-- Settings section header for backup options -->
     <string name="backup_and_export">Sichern und Exportieren</string>
     <!-- Settings button when calendar permissions needed for birthday sync -->
-    <string name="grant_calendar_permissions">Erlaube die Kalenderberechtigung</string>
+    <string name="grant_calendar_permissions">Kalenderberechtigung gewähren</string>
     <!-- Dialog title for deleting multiple selected contacts -->
     <string name="delete_selected_contacts_title">Ausgewählte Kontake löschen</string>
     <!-- Confirmation for bulk delete. %1$d = number of selected contacts -->
     <plurals name="delete_selected_contacts_confirm">
-        <item quantity="one">Sind Sie sich sicher, dass sie den %1$d ausgewählten Kontakt löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.</item>
-        <item quantity="other">Sind Sie sich sicher, dass sie die %1$d ausgewählten Kontakte löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Kontakt löschen?</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> Kontakte löschen?</item>
     </plurals>
     <!-- Top bar title in multi-select mode showing selection count. %1$d = count -->
     <plurals name="selected_count">
-        <item quantity="one">%1$d ausgewählt</item>
-        <item quantity="other">%1$d ausgewählt</item>
+        <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> ausgewählt</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> ausgewählt</item>
     </plurals>
     <!-- Settings section header for display preferences -->
     <string name="display">Anzeige</string>
     <!-- Settings toggle: show account label chips in contact list -->
-    <string name="show_account_labels">Account anzeigen</string>
+    <string name="show_account_labels">Konto anzeigen</string>
     <!-- EventDatePickerDialog: toggle whether year is included for birthday (yearless birthdays) -->
     <string name="include_year">Jahr hinzufügen</string>
     <!-- Dropdown option: use system default app for calling/messaging -->
@@ -174,31 +174,31 @@
     <!-- Dialog title for deleting a group -->
     <string name="delete_group_title">Gruppe löschen</string>
     <!-- Confirmation message for deleting group, contacts not deleted -->
-    <string name="delete_group_confirm">Sind Sie sich sicher, dass sie diese Gruppe löschen wollen? Die Kontakte werden nicht gelöscht.</string>
+    <string name="delete_group_confirm">Diese Gruppe löschen? Kontakte werden nicht gelöscht.</string>
     <!-- Import VCF screen and common toasts -->
     <!-- Empty state for groups screen when no groups exist -->
-    <string name="no_groups_found">Keine Gruppe gefunden. Erstelle eine Gruppe im Gruppen-Tab.</string>
+    <string name="no_groups_found">Keine Gruppe gefunden. Erstellen Sie eine Gruppe im Gruppen-Tab.</string>
     <!-- Settings row and header: import .vcf file for contacts -->
     <string name="import_vcf_file">vCard-Datei (VCF) importieren</string>
     <!-- Import flow: option to import into existing account -->
-    <string name="import_to_existing_account">In einen existierenden Account importieren</string>
+    <string name="import_to_existing_account">In existierendes Konto importieren</string>
     <!-- Import flow: option to create new account for imported contacts -->
-    <string name="create_new_account_option">Neuen Account erstellen</string>
+    <string name="create_new_account_option">Neues Konto erstellen</string>
     <!-- Empty state when VCF file contains no contacts -->
     <string name="no_contacts_found">Keine Kontakte gefunden</string>
     <!-- Summary showing number of contacts parsed from VCF ready to import. %1$d = contact count -->
     <plurals name="import_summary_contacts">
-        <item quantity="one">%1$d Kontakt zum Importieren verfügbar</item>
-        <item quantity="other">%1$d Kontakte zum Importieren verfügbar</item>
+        <item quantity="one"><xliff:g id="count" example="10">%1$d</xliff:g> Kontakt bereit zum Importieren</item>
+        <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> Kontakte bereit zum Importieren</item>
     </plurals>
     <!-- Dialog title: select account from list -->
-    <string name="select_account">Account auswählen</string>
+    <string name="select_account">Konto auswählen</string>
     <!-- Placeholder when contact has no name -->
     <string name="no_name">(Kein Name)</string>
     <!-- Contacts count label in account section. %1$d = number of contacts -->
     <plurals name="contacts_count">
-        <item quantity="one">%1$d Kontakt</item>
-        <item quantity="other">%1$d Kontakte</item>
+        <item quantity="one"><xliff:g id="count" example="42">%1$d</xliff:g> Kontakt</item>
+        <item quantity="other"><xliff:g id="count" example="42">%1$d</xliff:g> Kontakte</item>
     </plurals>
     <!-- Action when incoming call from unknown number: add number to existing contact -->
     <string name="add_number_to_contact">Telefonnummer zum Kontakt hinzufügen</string>
@@ -212,25 +212,94 @@
     <string name="custom_label">Benutzerdefiniertes Label</string>
     <!-- Placeholder / description for entering custom label -->
     <!-- SIM contacts (now virtual accounts) -->
-    <string name="sim_limited_fields_hint">SIM-Kontakte speichern nur Name, Telefon und E-Mail.</string>
+    <string name="sim_limited_fields_hint">SIM-Karte speichert nur Name, Telefon und E-Mail.</string>
     <string name="save_failed">Speichern fehlgeschlagen</string>
     <!-- Empty states -->
     <!-- Contacts tab, shown on a first run or when every account is hidden -->
     <string name="no_contacts_yet">Noch keine Kontakte</string>
     <!-- Supporting text under no_contacts_yet, pointing at the add button -->
-    <string name="no_contacts_yet_message">Benutze die Hinzufügen-Schaltfläche um den ersten Kontakt zu erstellen.</string>
+    <string name="no_contacts_yet_message">Benutzen Sie die \"+\"-Schaltfläche, um einen Kontakt zu erstellen.</string>
     <!-- Groups tab, shown when the user has not created any group -->
     <string name="no_groups_yet">Noch keine Gruppen</string>
     <!-- Supporting text under no_groups_yet, pointing at the add button -->
-    <string name="no_groups_yet_message">Benutze die Hinzufügen-Schaltfläche um Kontakte zu gruppieren.</string>
+    <string name="no_groups_yet_message">Benutzen Sie die \"+\"-Schaltfläche, um eine Gruppe zu erstellen.</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="add">Hinzufügen</string>
     <string name="cancel">Abbrechen</string>
     <string name="delete">Löschen</string>
     <string name="done">Fertig</string>
-    <string name="ok">Ok</string>
+    <string name="ok">OK</string>
     <string name="remove">Entfernen</string>
     <string name="rename">Umbenennen</string>
     <string name="save">Speichern</string>
     <string name="settings">Einstellungen</string>
+    <string name="gender">Geschlecht</string>
+    <string name="select_ringtone">Klingelton auswählen</string>
+    <string name="name">Name</string>
+    <string name="anniversary">Jahrestag</string>
+    <string name="sort_by">Sortieren nach</string>
+    <string name="rename_group">Gruppe umbenennen</string>
+    <string name="preferred_method">Bevorzugte Methode</string>
+    <string name="preferred_contact_method">Bevorzugte Kontakt-Methode</string>
+    <string name="company">Unternehmen</string>
+    <string name="group_name">Gruppenname</string>
+    <string name="dates">Daten</string>
+    <string name="gender_custom_hint">Beschreiben (optional)</string>
+    <string name="call">Anruf</string>
+    <string name="export_failed">Kontakte konnten nicht exportiert werden</string>
+    <string name="note">Notiz</string>
+    <string name="photo_load_failed">Bild konnte nicht geladen werden</string>
+    <string name="email">E-Mail</string>
+    <string name="back">Zurück</string>
+    <string name="search">Suchen</string>
+    <string name="share_failed">Kontakte konnten nicht geteilt werden</string>
+    <string name="none">Keine</string>
+    <string name="contacts">Kontakte</string>
+    <string name="rename_group_failed">Gruppe konnte nicht umbenannt werden</string>
+    <string name="sim_name_or_phone_required">Name oder Telefonnummer eingeben</string>
+    <string name="sim_slot_label">SIM <xliff:g id="slot" example="1">%1$d</xliff:g></string>
+    <string name="enter_custom_label">Benutzerdefiniertes Label eingeben</string>
+    <string name="esim_label">eSIM</string>
+    <string name="cloud_default_rejected">Speicherung hier nicht möglich; Standard ist <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>.</string>
+    <string name="my_numbers">Meine Nummern</string>
+    <string name="number_copied">Nummer kopiert</string>
+    <string name="sim_index">SIM-Index</string>
+    <string name="account_unavailable_cloud_default">Nicht verfügbar (Standard: <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>)</string>
+    <string name="cloud_default_rejected_generic">Speicherung ist hier mit einem Cloud-Konto als Standard nicht möglich.</string>
+    <string name="move_dropped_organization">Organisation</string>
+    <string name="move_to_sim_warning_title">Einige Informationen werden nicht auf die SIM passen</string>
+    <string name="move_dropped_photo">Foto</string>
+    <string name="move_dropped_extra_phones">Weitere Telefonnummern</string>
+    <string name="move_dropped_dates">Daten</string>
+    <string name="move_dropped_note">Notiz</string>
+    <string name="move">Verschieben</string>
+    <string name="move_to_account">In Konto verschieben</string>
+    <string name="move_dropped_addresses">Adressen</string>
+    <string name="move_dropped_extra_emails">Weitere E-Mail-Adressen</string>
+    <string name="move_dropped_favorite">Favorit</string>
+    <string name="move_dropped_ringtone">Klingelton</string>
+    <string name="move_dropped_gender">Geschlecht</string>
+    <string name="move_anyway">Trotzdem verschieben</string>
+    <string name="move_dropped_comm_pref">Bevorzugte Kontakt-Methode</string>
+    <string name="move_dropped_groups">Gruppen</string>
+    <string name="move_dropped_nickname">Spitzname</string>
+    <string name="move_failed">Verschieben fehlgeschlagen</string>
+    <plurals name="move_to_account_subtitle">
+        <item quantity="one">Verschiebe <xliff:g id="count" example="1">%1$d</xliff:g> Kontakt nach:</item>
+        <item quantity="other">Verschiebe <xliff:g id="count" example="3">%1$d</xliff:g> Kontakte nach:</item>
+    </plurals>
+    <string name="move_to_sim_warning_body"><xliff:g id="sim_label" example="SIM 1">%1$s</xliff:g> wird nicht speichern: <xliff:g id="dropped" example="photo, addresses">%2$s</xliff:g>.</string>
+    <plurals name="move_partial_failure">
+        <item quantity="one"><xliff:g id="moved" example="2">%1$d</xliff:g> verschoben, <xliff:g id="failed" example="1">%2$d</xliff:g> fehlgeschlagen</item>
+        <item quantity="other"><xliff:g id="moved" example="2">%1$d</xliff:g> verschoben, <xliff:g id="failed" example="1">%2$d</xliff:g> fehlgeschlagen</item>
+    </plurals>
+    <plurals name="move_success">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Kontakt verschoben</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Kontakte verschoben</item>
+    </plurals>
+    <string name="clear_date">Datum löschen</string>
+    <string name="remove_from_favorites">Aus Favoriten entfernen</string>
+    <string name="add_to_favorites">Zu Favoriten hinzufügen</string>
+    <string name="group_collapsed">Eingeklappt</string>
+    <string name="group_expanded">Ausgeklappt</string>
 </resources>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
         <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="close">Schließen</string>
@@ -7,4 +7,150 @@
     <string name="rename">Umbenennen</string>
     <string name="save">Speichern</string>
     <string name="share">Teilen</string>
+    <string name="app_name">Dateien</string>
+    <string name="enable">Aktivieren</string>
+    <string name="grant_all_files_access">Berechtigung für alle Dateien gewähren</string>
+    <string name="enable_notifications">Benachrichtigungen aktivieren?</string>
+    <string name="notification_permission_rationale">Bei ZIP-Operationen Fortschritt anzeigen</string>
+    <string name="archive_selection">Archiv-Auswahl</string>
+    <string name="skip">Überspringen</string>
+    <string name="zip_browse_only">ZIP-Datei entpacken, um Dateien zu öffnen</string>
+    <string name="could_not_open_zip">Öffnen ZIP-Datei fehlgeschlagen: <xliff:g id="error" example="Invalid format">%1$s</xliff:g></string>
+    <string name="no_app_found_to_open_file">Keine App kann diese Datei öffnen</string>
+    <string name="zip_file_name_label">Name ZIP-Datei </string>
+    <string name="archiving_started">Komprimierung gestartet...</string>
+    <string name="unzipping_started_to">Wird nach <xliff:g id="dest_name" example="Downloads">%1$s</xliff:g> entpackt</string>
+    <string name="zip_too_large_to_extract">Nicht genug Speicherplatz: benötigt <xliff:g id="needed" example="4.2 GB">%1$s</xliff:g>, <xliff:g id="available" example="1.1 GB">%2$s</xliff:g> frei</string>
+    <string name="archive">Archiv</string>
+    <string name="move_failed">Verschieben fehlgeschlagen: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
+    <string name="extract">Entpacken</string>
+    <string name="files_saved">Dateien gespeichert</string>
+    <string name="install_permission_needed">App-Installationen erlauben, dann die APK erneut antippen</string>
+    <string name="sort_descending">Absteigend</string>
+    <string name="sort_ascending">Aufsteigend</string>
+    <string name="zip_channel_name">ZIP-Operationen</string>
+    <string name="sort_type">Typ</string>
+    <string name="archiving">Wird komprimiert...</string>
+    <string name="sort_size">Größe</string>
+    <string name="unzipping">Wird entpackt...</string>
+    <string name="grid_view">Raster-Ansicht</string>
+    <string name="install_permission_denied">Installations-Berechtigung nicht erteilt</string>
+    <string name="list_view">Listen-Ansicht</string>
+    <string name="unzip_channel_name">Entpacken</string>
+    <string name="new_name_label">Neuer Name</string>
+    <string name="create_failed">Element konnte nicht erstellt werden</string>
+    <string name="bookmark_added">Lesezeichen hinzugefügt</string>
+    <string name="cut">Ausschneiden</string>
+    <string name="select_all">Alle auswählen</string>
+    <string name="paste">Einfügen</string>
+    <plurals name="copied_n">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element kopiert</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente kopiert</item>
+    </plurals>
+    <plurals name="cut_n">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element ausgeschnitten</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente ausgeschnitten</item>
+    </plurals>
+    <plurals name="ready_to_paste">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element bereit zum Einfügen</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente bereit zum Einfügen</item>
+    </plurals>
+    <string name="internal_storage">Interner Speicher</string>
+    <string name="categories">Kategorien</string>
+    <string name="add_bookmark">Lesezeichen hinzufügen</string>
+    <string name="new_folder">Neuer Ordner</string>
+    <string name="cat_audio">Audio</string>
+    <string name="recent_files">Kürzliche Dateien</string>
+    <string name="bookmarks">Lesezeichen</string>
+    <string name="storage_usage"><xliff:g id="used" example="12 GB">%1$s</xliff:g> genutzt von <xliff:g id="total" example="128 GB">%2$s</xliff:g></string>
+    <string name="cat_downloads">Downloads</string>
+    <string name="cat_videos">Videos</string>
+    <string name="file_name_label">Datei-Name</string>
+    <string name="cat_images">Bilder</string>
+    <string name="cat_documents">Dokumente</string>
+    <string name="open_with">Öffnen mit</string>
+    <string name="new_file">Neue Datei</string>
+    <string name="properties">Eigenschaften</string>
+    <string name="folder_name_label">Ordner-Name</string>
+    <string name="trash_empty">Papierkorb ist leer</string>
+    <string name="hide_hidden">Versteckte Dateien verbergen</string>
+    <string name="saf_title_tree">Ordner auswählen</string>
+    <string name="delete_forever">Permanent löschen</string>
+    <string name="saf_use_this_folder">Diesen Ordner benutzen</string>
+    <string name="no_files">Nichts hier</string>
+    <string name="trash">Papierkorb</string>
+    <string name="trash_auto_delete_note">Nach 30 Tagen gelöscht</string>
+    <string name="type_folder">Ordner</string>
+    <string name="no_search_results">Keine Ergebnisse für \"<xliff:g id="query" example="invoice">%1$s</xliff:g>\"</string>
+    <string name="type_file">Datei</string>
+    <string name="searching_files">Suche...</string>
+    <string name="empty_trash">Papierkorb leeren</string>
+    <string name="saf_select_count"><xliff:g id="count" example="3">%1$d</xliff:g> auswählen</string>
+    <string name="saf_title_create">Datei speichern</string>
+    <string name="prop_modified">Geändert</string>
+    <string name="prop_path">Pfad</string>
+    <string name="saf_title_open">Datei auswählen</string>
+    <string name="prop_items">Inhalte</string>
+    <string name="show_hidden">Versteckte Dateien anzeigen</string>
+    <string name="editor_load_failed">Lesen der Datei fehlgeschlagen.</string>
+    <string name="trash_request_failed">Papierkorb-Anfrage konnte nicht geöffnet werden.</string>
+    <string name="unzip_too_large">Archiv ist zu groß zum Entpacken</string>
+    <string name="settings_unavailable">Öffnen der Systemeinstellungen fehlgeschlagen</string>
+    <string name="editor_save_failed">Speichern der Änderungen fehlgeschlagen.</string>
+    <string name="archive_failed">Archiv-Erstellung fehlgeschlagen</string>
+    <string name="delete_permanently_message">Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="unzip_failed">Archiv-Entpacken fehlgeschlagen.</string>
+    <string name="create">Erstellen</string>
+    <string name="name">Name</string>
+    <string name="search">Suchen</string>
+    <string name="optimize_space">Speicherplatz optimieren</string>
+    <string name="optimize">Optimieren</string>
+    <string name="optimize_failed">Datei-Optimierung fehlgeschlagen</string>
+    <string name="permission_purpose_all_files">Alle Gerät-Dateien</string>
+    <string name="optimizing_space">Optimiere Speicherplatz...</string>
+    <string name="unknown">Unbekannt</string>
+    <string name="optimizing_started">Optimiere...</string>
+    <string name="optimize_channel_name">Optimierungs-Operationen</string>
+    <string name="date">Datum</string>
+    <string name="home">Start</string>
+    <string name="copy">Kopieren</string>
+    <plurals name="delete_permanently_title">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element permanent löschen?</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente permanent löschen?</item>
+    </plurals>
+    <plurals name="deleted_forever_n">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element permanent gelöscht</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente permanent gelöscht</item>
+    </plurals>
+    <plurals name="moved_to_trash">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element in den Papierkorb verschoben</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente in den Papierkorb verschoben</item>
+    </plurals>
+    <plurals name="restored_n">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element wiederhergestellt</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Elemente wiederhergestellt</item>
+    </plurals>
+    <plurals name="optimize_images_message">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Bild (<xliff:g id="size" example="4.2 MB">%2$s</xliff:g>) in AVIF konvertieren und Original löschen? Die AVIF-Kopie behält dieselben Metadaten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> Bilder (<xliff:g id="size" example="18.4 MB">%2$s</xliff:g>) in AVIF konvertieren und Originale löschen? Jede AVIF-Kopie behält dieselben Metadaten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
+    </plurals>
+    <string name="optimize_nothing_to_save">Bereits optimiert — nichts zu speichern</string>
+    <plurals name="optimized_saved_n">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Datei optimiert, <xliff:g id="saved_size" example="2.1 MB">%2$s</xliff:g> gespeichert</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> Dateien optimiert, <xliff:g id="saved_size" example="12.4 MB">%2$s</xliff:g> gespeichert</item>
+    </plurals>
+    <plurals name="optimize_audio_message">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Audio-Datei (<xliff:g id="size" example="8.5 MB">%2$s</xliff:g>) nach Opus konvertieren und Original löschen? Die Opus-Kopie behält dieselben Meta-Daten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> Audio-Dateien (<xliff:g id="size" example="32 MB">%2$s</xliff:g>) nach Opus konvertieren und Originale löschen? Jede Opus-Kopie behält dieselben Meta-Daten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
+    </plurals>
+    <plurals name="optimize_videos_message">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Video-Datei (<xliff:g id="size" example="42 MB">%2$s</xliff:g>) nach AV1 mit Opus-Audio konvertieren und Original löschen? Die Kopie behält dieselben Meta-Daten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Video-Dateien (<xliff:g id="size" example="128 MB">%2$s</xliff:g>) nach AV1 mit Opus-Audio konvertieren und Originale löschen? Jede Kopie behält dieselben Meta-Daten und Daten. Dies kann nicht rückgängig gemacht werden.</item>
+    </plurals>
+    <string name="cd_remove_bookmark">Lesezeichen entfernen <xliff:g id="name" example="Documents">%1$s</xliff:g></string>
+    <string name="cd_close_search">Suche schließen</string>
+    <string name="cd_done_editing">Bearbeiten abgeschlossen</string>
+    <string name="cd_clear_selection">Auswahl aufheben</string>
+    <string name="cd_clear_clipboard">Zwischenablage leeren</string>
+    <string name="cd_current_folder">Aktueller Ordner</string>
 </resources>

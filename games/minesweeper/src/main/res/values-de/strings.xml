@@ -1,5 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
+    <string name="difficulty_expert">Experte</string>
+    <string name="size_large">Groß</string>
+    <string name="size_small">Klein</string>
+    <string name="field_size">Feldgröße</string>
+    <string name="new_field">Neues Feld</string>
+    <string name="stats_heading">Statistik</string>
+    <string name="how_to_play_flag">Das erste Tippen öffnet; Antippen für Flagge, langer Druck für Öffnen</string>
+    <string name="how_to_play">Zum Öffnen tippen, langer Druck für Flagge</string>
+    <string name="difficulty">Minen</string>
+    <string name="mode_dig">Aufdecken</string>
+    <string name="mode_flag">Beflaggen</string>
+    <plurals name="mine_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Mine</item>
+        <item quantity="other"><xliff:g id="count" example="21">%1$d</xliff:g> Minen</item>
+    </plurals>
+    <string name="continue_label">Fortfahren</string>
+    <string name="title_game_center">Game Center</string>
+    <string name="cleared">Feld geräumt!</string>
+    <string name="game_time">Zeit</string>
+    <string name="game_play_again">Noch einmal spielen</string>
+    <string name="cleared_count">geräumt</string>
+    <string name="give_up">Aufgeben</string>
+    <string name="game_back">Zurück</string>
+    <string name="confirm_give_up_message">Dies wird als Niederlage gewertet.</string>
+    <string name="confirm_new_field_message">Ihr aktuelles Feld wird verworfen.</string>
+    <string name="hard">Schwer</string>
+    <string name="easy">Einfach</string>
+    <string name="confirm_give_up_title">Dieses Feld aufgeben?</string>
+    <string name="new_game">Neues Spiel</string>
+    <string name="boom">Boom!</string>
+    <string name="medium">Mittel</string>
+    <string name="confirm_new_field_title">Ein neues Feld starten?</string>
+    <string name="back">Zurück</string>
+    <string name="cd_empty">Leer</string>
+    <string name="cd_exploded_mine">Explodierte Mine</string>
+    <string name="cd_wrong_flag">Falsche Flagge, keine Mine</string>
 </resources>

@@ -3,4 +3,105 @@
     <string name="app_name">Schach</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
+    <string name="white_wins">Schachmatt! Weiß gewinnt.</string>
+    <string name="human_vs_ai">Mensch vs. KI</string>
+    <string name="color_white">Weiß</string>
+    <string name="difficulty_master">Meister</string>
+    <string name="color_black">Schwarz</string>
+    <string name="start_new_game">Neues Spiel starten</string>
+    <string name="two_player_local">2-Spieler (Lokal)</string>
+    <string name="promote_pawn">Bauer umwandeln</string>
+    <string name="start_game">Spiel beginnen</string>
+    <string name="ai_thinking">Denkt nach...</string>
+    <string name="play_as">Spielen als</string>
+    <string name="check">Schach!</string>
+    <string name="stalemate">Patt! Es ist ein Unentschieden.</string>
+    <string name="tab_online">Online-Spiel</string>
+    <string name="puzzle_solved">Gelöst!</string>
+    <string name="learn_progress"><xliff:g id="done" example="3">%1$d</xliff:g> / <xliff:g id="total" example="5">%2$d</xliff:g></string>
+    <string name="draw_seventy_five_move">Remis — 75-Züge-Regel.</string>
+    <string name="tab_puzzles">Aufgaben</string>
+    <string name="draw_fivefold_repetition">Remis — fünf Mal dieselbe Stellung.</string>
+    <string name="learn_lets_go">Auf geht\'s!</string>
+    <string name="learn_your_score">Ihre Score: <xliff:g id="score" example="350">%1$d</xliff:g></string>
+    <string name="puzzle_white_to_move">Weiß ist am Zug.</string>
+    <string name="puzzle_failed">Nicht ganz — versuchen Sie es noch einmal.</string>
+    <string name="puzzle_rating">Bewertung <xliff:g id="rating" example="1200">%1$d</xliff:g></string>
+    <string name="draw_insufficient_material">Remis — nicht mehr ausreichend Figuren.</string>
+    <string name="puzzle_black_to_move">Schwarz ist am Zug.</string>
+    <string name="black_wins">Schachmatt! Schwarz gewinnt.</string>
+    <string name="puzzle_your_move">Sie sind dran — finden Sie den besten Zug.</string>
+    <string name="learn_stage_number">Stufe <xliff:g id="stage_id" example="1">%1$d</xliff:g>: <xliff:g id="stage_title" example="Basics">%2$s</xliff:g></string>
+    <string name="learn_completed">Gut gemacht!</string>
+    <string name="tab_offline">Offline-Spiel</string>
+    <string name="learn_next_stage">Als Nächstes: <xliff:g id="next_stage" example="Tactics">%1$s</xliff:g></string>
+    <string name="tab_learn">Lernen</string>
+    <string name="learn_back_to_menu">Zurück zum Menü</string>
+    <plurals name="learn_stage_complete_n">
+        <item quantity="one">Stufe <xliff:g id="stage_id" example="2">%1$d</xliff:g> abgeschlossen</item>
+        <item quantity="other">Stufen <xliff:g id="stage_id" example="2">%1$d</xliff:g> abgeschlossen</item>
+    </plurals>
+    <string name="online_result_loss">Sie haben verloren.</string>
+    <string name="online_challenge_declined">Herausforderung abgelehnt.</string>
+    <string name="online_sign_in">Bei Lichess anmelden</string>
+    <string name="online_tc_3_2">3+2</string>
+    <string name="online_result_draw">Remis.</string>
+    <string name="online_abort_title">Dieses Spiel abbrechen?</string>
+    <string name="online_challenge_sent">Herausforderung an <xliff:g id="username" example="alice">%1$s</xliff:g> gesendet.</string>
+    <string name="online_matchmaking_failed">Spielstart fehlgeschlagen. Versuchen Sie es erneut.</string>
+    <string name="online_resign_confirm">Aufgeben</string>
+    <string name="online_tc_1_0">1+0</string>
+    <string name="easy">Einfach</string>
+    <string name="online_result_opponent_resigned">Ihr Gegner hat aufgegeben. Sie haben gewonnen!</string>
+    <string name="online_seeking">Suche Gegner <xliff:g id="time_control" example="3+2">%1$s</xliff:g>...</string>
+    <string name="online_result_win">Sie haben gewonnen!</string>
+    <string name="online_quick_seek">Schneller Gegner</string>
+    <string name="online_signed_in_as">Angemeldet als <xliff:g id="username" example="alice">%1$s</xliff:g></string>
+    <string name="online_challenge">Herausforderung</string>
+    <string name="online_abort_confirm">Abbrechen</string>
+    <string name="online_resign_title">Dieses Spiel aufgeben?</string>
+    <string name="puzzle_loading">Aufgabe wird geladen...</string>
+    <string name="online_challenge_username">Herausforderung über Benutzername</string>
+    <string name="online_opponent"><xliff:g id="username" example="alice">%1$s</xliff:g></string>
+    <string name="new_game">Neues Spiel</string>
+    <string name="next">Nächster Level</string>
+    <string name="online_signing_in">Warte auf Lichess-Freigabe...</string>
+    <string name="online_reconnecting">Verbindung wird wiederhergestellt...</string>
+    <string name="online_tc_5_3">5+3</string>
+    <string name="online_move_failed">Zug nicht gesendet. Versuchen Sie es erneut.</string>
+    <string name="online_sign_out">Abmelden</string>
+    <string name="online_result_resigned">Sie haben aufgegeben.</string>
+    <string name="puzzle_next">Nächste Aufgabe</string>
+    <string name="hard">Schwer</string>
+    <string name="online_sign_in_failed">Anmeldung fehlgeschlagen. Versuchen Sie es erneut.</string>
+    <string name="retry">Neuer Versuch</string>
+    <string name="puzzle_show_solution">Lösung zeigen</string>
+    <string name="online_back_to_lobby">Zurück zur Lobby</string>
+    <string name="online_tc_10_0">10+0</string>
+    <string name="online_auth_expired">Sitzung abgelaufen. Melden Sie sich erneut an.</string>
+    <string name="medium">Mittel</string>
+    <string name="piece_black_king">Schwarzer König</string>
+    <string name="achievements">Erfolge</string>
+    <string name="piece_white_knight">Weißer Springer</string>
+    <string name="piece_white_rook">Weißer Turm</string>
+    <string name="piece_black_bishop">Schwarzer Läufer</string>
+    <string name="piece_white_queen">Weiße Dame</string>
+    <string name="piece_black_pawn">Schwarzer Bauer</string>
+    <string name="piece_black_rook">Schwarzer Turm</string>
+    <string name="piece_white_pawn">Weißer Bauer</string>
+    <string name="piece_black_queen">Schwarze Dame</string>
+    <string name="piece_white_bishop">Weißer Läufer</string>
+    <string name="piece_white_king">Weißer König</string>
+    <string name="piece_black_knight">Schwarzer Springer</string>
+    <string name="square_state_last_move">letzter Zug</string>
+    <string name="square_state_check">im Schach</string>
+    <string name="square_action_select">Auswählen</string>
+    <string name="square_action_move_here">Hierher ziehen</string>
+    <string name="square_state_legal_move">zulässiger Zug</string>
+    <string name="square_state_capture">kann schlagen</string>
+    <string name="square_empty"><xliff:g id="square" example="e4">%1$s</xliff:g>, leer</string>
+    <string name="square_with_piece"><xliff:g id="square" example="e4">%1$s</xliff:g>, <xliff:g id="piece" example="White Bishop">%2$s</xliff:g></string>
+    <string name="learn_level_description">Stufe <xliff:g id="level" example="2">%1$d</xliff:g></string>
+    <string name="learn_level_completed_description">Stufe <xliff:g id="level" example="2">%1$d</xliff:g>, <xliff:g id="stars" example="3">%2$d</xliff:g> Sterne</string>
+    <string name="learn_stars_description"><xliff:g id="earned" example="3">%1$d</xliff:g> von <xliff:g id="max" example="3">%2$d</xliff:g> Sternen</string>
 </resources>

@@ -1,5 +1,283 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
+    <string name="app_name">ToDo</string>
+    <string name="todo_title">Titel</string>
+    <string name="todo_notes">Notizen</string>
+    <string name="delete_todo">Aufgabe löschen?</string>
+    <string name="todo_details">Aufgabe</string>
+    <string name="delete_todo_confirm">Auf allen synchronisierten Geräten gelöscht.</string>
+    <string name="search_in">Suchen in <xliff:g id="view" example="Inbox">%s</xliff:g></string>
+    <string name="delete">Löschen</string>
+    <string name="ok">OK</string>
+    <string name="untitled">Unbenannt</string>
+    <string name="view_completed">Erledigt</string>
+    <string name="view_upcoming">Anstehend</string>
+    <string name="view_inbox">Eingang</string>
+    <string name="view_priority">Prioritär</string>
+    <string name="view_today">Heute</string>
+    <string name="add_task_hint">Aufgabe hinzufügen</string>
+    <string name="view_all">Alle Aufgaben</string>
+    <string name="habit_unit_year">Jahr</string>
+    <string name="bucket_no_date">Kein Datum</string>
+    <string name="bucket_later">Später</string>
+    <string name="no_section">Kein Abschnitt</string>
+    <string name="bucket_overdue">Überfällig</string>
+    <string name="grocery_no_list">Keine Liste</string>
+    <string name="habit_unit_day">Tag</string>
+    <string name="view_groceries">Lebensmittel</string>
+    <string name="bucket_today">HEute</string>
+    <string name="habit_unit_month">Monat</string>
+    <string name="grocery_share_title">Lebensmittel-Liste</string>
+    <string name="bucket_this_week">Diese Woche</string>
+    <string name="view_habits">Gewohnheiten</string>
+    <string name="bucket_tomorrow">Morgen</string>
+    <string name="habit_unit_week">Woche</string>
+    <string name="empty_title">Keine Aufgaben</string>
+    <string name="due_yesterday">Gestern</string>
+    <string name="sort_due">Fälligkeitsdatum</string>
+    <string name="sort_priority">Priorität</string>
+    <string name="task_completed">Aufgabe erledigt</string>
+    <string name="clear_completed">Leeren</string>
+    <string name="undo">Rückgängig</string>
+    <string name="sort_title">Name</string>
+    <string name="task_deleted">Aufgabe gelöscht</string>
+    <string name="blocked">Blockiert</string>
+    <string name="no_priority">Keine Priorität</string>
+    <string name="move_to">Verschieben nach...</string>
+    <string name="pick_date">Datum auswählen...</string>
+    <string name="all_done">Alles erledigt!</string>
+    <string name="next_week">Nächste Woche</string>
+    <string name="paste_title">Mehrere Aufgaben hinzufügen?</string>
+    <string name="empty_search">Keine passenden Aufgaben</string>
+    <string name="select_all">Alle auswählen</string>
+    <string name="empty_body">Aufgabe oben hinzufügen</string>
+    <string name="repeat_how_often">Wie oft?</string>
+    <string name="weekdays">Jeden Wochentag</string>
+    <string name="change_time">Zeit ändern</string>
+    <string name="section_details">Details</string>
+    <string name="kind_once">Einmalig</string>
+    <string name="add_time">Zeit hinzufügen</string>
+    <string name="every">Alle</string>
+    <string name="custom">Benutzerdefiniert...</string>
+    <string name="section_organize">Organisieren</string>
+    <string name="add_due_date">Fälligkeitsdatum</string>
+    <string name="unit_days">Tage</string>
+    <string name="all_day">Ganztägig</string>
+    <string name="pick_date_time">Datum und Uhrzeit auswählen...</string>
+    <string name="remind_each_time">Jedes Mal erinnern</string>
+    <string name="last_day_of_month">Am letzten Tag</string>
+    <string name="no_reminder">Keine Erinnerung</string>
+    <string name="reminder_at_due">Bei Fälligkeitszeit</string>
+    <string name="list">Liste</string>
+    <string name="pick_time">Zeit auswählen...</string>
+    <string name="priority">Priorität</string>
+    <string name="add_tag">Tag hinzufügen</string>
+    <string name="tags">Tags</string>
+    <string name="reminder">Erinnerung setzen</string>
+    <string name="unit_months">Monate</string>
+    <string name="list_name">Name</string>
+    <string name="new_list">Neue Liste</string>
+    <string name="no_estimate">Keine Schätzung</string>
+    <string name="duplicate">Duplizieren</string>
+    <string name="estimate">Zeit-Schätzung</string>
+    <string name="no_start_date">Jetzt zeigen</string>
+    <string name="subtasks">Unteraufgaben</string>
+    <string name="blocked_by">Warten bis...</string>
+    <string name="lists">Listen</string>
+    <string name="edit_list">Liste bearbeiten</string>
+    <string name="add_subtask">Unteraufgabe hinzufügen</string>
+    <string name="unit_years">Jahre</string>
+    <string name="done_action">Erledigt</string>
+    <string name="start_date">Verbergen bis</string>
+    <string name="section_schedule">Terminplan</string>
+    <string name="kind_repeating">Wiederholend</string>
+    <string name="repeat_month_last_day">Monatlich am letzten Tag</string>
+    <string name="sort_manual">Manuell</string>
+    <string name="next_occurrence">Nächstes Auftreten</string>
+    <string name="add_as_one">Als eine Aufgabe hinzufügen</string>
+    <string name="sort_created">Neueste zuerst</string>
+    <string name="unit_weeks">Wochen</string>
+    <string name="from_completion">Ab Erledigung zählen</string>
+    <string name="settings_start_view">Bei Start öffnen</string>
+    <string name="delete_list_message">Aufgaben in Eingang verschoben.</string>
+    <string name="settings_default_sort">Standard-Sortierung</string>
+    <string name="settings_show_completed">Erledigte Aufgaben anzeigen</string>
+    <string name="save">Speichern</string>
+    <string name="delete_list">Liste löschen</string>
+    <string name="settings_general">Allgemein</string>
+    <string name="settings_data">Daten</string>
+    <string name="settings">Einstellungen</string>
+    <string name="add_section">Neuer Abschnitt</string>
+    <string name="settings_exact_alarms_summary">Erinnerungen könnten ohne dies verspätet erfolgen</string>
+    <string name="sections">Abschnitte</string>
+    <string name="settings_digest_time">Zeit der Zusammenfassung</string>
+    <string name="digest_channel">Tägliche Zusammenfassung</string>
+    <string name="settings_exact_alarms">Exakte Erinnerungen erlauben</string>
+    <string name="digest_title">Heutige Aufgaben</string>
+    <string name="settings_reminders">Erinnerungen</string>
+    <string name="settings_digest_summary">Morgendliche Zusammenfassung der fälligen und überfälligen Aufgaben</string>
+    <string name="add">Hinzufügen</string>
+    <string name="settings_digest">Tägliche Zusammenfassung</string>
+    <string name="snooze_tomorrow">Morgen</string>
+    <string name="snooze_hour">In 1 Stunde</string>
+    <string name="shortcut_new_task">Neue Aufgabe</string>
+    <string name="widget_quick_add_label">Aufgabe hinzufügen</string>
+    <string name="tile_label">Aufgabe hinzufügen</string>
+    <string name="widget_today_description">Heute fällige Aufgaben</string>
+    <string name="widget_today_label">Heute</string>
+    <string name="share_label">Aufgabe hinzufügen</string>
+    <string name="complete_action">Erledigt</string>
+    <string name="widget_preview_2">Hafermilch kaufen</string>
+    <string name="widget_preview_3">Sam wegen Samstag anrufen</string>
+    <string name="voice_input">Eine Aufgaben sprechen</string>
+    <string name="import_tasks">Aufgaben importieren</string>
+    <string name="calendar_name">Aufgaben</string>
+    <string name="settings_calendar_mirror">Aufgaben im Kalender anzeigen</string>
+    <string name="settings_sync">Synchronisierung</string>
+    <string name="import_summary">todo.txt, CSV oder iCalendar</string>
+    <string name="export_ics">Als iCalendar exportieren</string>
+    <string name="export_todo_txt">Als todo.txt exportieren</string>
+    <string name="settings_everysync">EverySync</string>
+    <string name="export_csv">Als CSV-Datei exportieren</string>
+    <string name="export_done">Aufgaben exportiert</string>
+    <string name="import_nothing">Keine Aufgaben gefunden</string>
+    <string name="select_task_prompt">Eine Aufgabe auswählen, um sie zu bearbeiten oder ihre Details zu sehen</string>
+    <string name="import_action">Importieren</string>
+    <string name="export_failed">Export fehlgeschlagen</string>
+    <string name="file_picker_unavailable">Keine Datei-Auswahl-App verfügbar</string>
+    <string name="voice_input_unavailable">Spracheingabe ist nicht verfügbar</string>
+    <string name="import_failed">Import fehlgeschlagn</string>
+    <string name="settings_calendar_mirror_summary">Fällige Aufgaben in einen schreibgeschützten Kalender spiegeln</string>
+    <string name="search">Suchen</string>
+    <string name="new_task">Neue Aufgabe</string>
+    <string name="widget_preview_1">Pass erneuen</string>
+    <string name="widget_quick_add_description">Ein Tippen, um eine Aufgabe hinzufügen</string>
+    <string name="settings_everysync_never">Synchronisierung in EverySync konfigurieren</string>
+    <string name="subtask_progress"><xliff:g id="done" example="2">%1$d</xliff:g>/<xliff:g id="total" example="5">%2$d</xliff:g></string>
+    <plurals name="due_days_ago">
+        <item quantity="one">vor <xliff:g id="count" example="1">%d</xliff:g> Tag</item>
+        <item quantity="other">vor <xliff:g id="count" example="3">%d</xliff:g> Tagen</item>
+    </plurals>
+    <string name="task_rolled">Als Nächstes fällig <xliff:g id="date" example="Tomorrow">%s</xliff:g></string>
+    <plurals name="tasks_deleted">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Aufgabe gelöscht</item>
+        <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> Aufgaben gelöscht</item>
+    </plurals>
+    <string name="priority_n">Priorität <xliff:g id="level" example="1">%d</xliff:g></string>
+    <plurals name="repeat_days">
+        <item quantity="one">Jeden Tag</item>
+        <item quantity="other">Alle <xliff:g id="count" example="3">%d</xliff:g> Tage</item>
+    </plurals>
+    <plurals name="repeat_weeks">
+        <item quantity="one">Jede Woche</item>
+        <item quantity="other">Alle <xliff:g id="count" example="2">%d</xliff:g> Wochen</item>
+    </plurals>
+    <string name="reminder_day_before_at">Am Tag vorher um <xliff:g id="time" example="9:00 AM">%s</xliff:g></string>
+    <string name="remind_at">Erinnerung um <xliff:g id="time" example="8:00 AM">%s</xliff:g></string>
+    <string name="reminder_on_the_day">An betreffendem Tag um <xliff:g id="time" example="9:00 AM">%s</xliff:g></string>
+    <plurals name="completed_count">
+        <item quantity="one">Erledigt (<xliff:g id="count" example="1">%d</xliff:g>)</item>
+        <item quantity="other">Erledigt (<xliff:g id="count" example="4">%d</xliff:g>)</item>
+    </plurals>
+    <string name="edited_at">Bearbeitet <xliff:g id="when" example="Mar 9, 2026">%s</xliff:g></string>
+    <string name="created_at">Erstellt <xliff:g id="when" example="Mar 9, 2026">%s</xliff:g></string>
+    <string name="starts_on">Verborgen bis <xliff:g id="date" example="Mar 9">%s</xliff:g></string>
+    <string name="delete_list_title">\"<xliff:g id="name" example="Work">%s</xliff:g>\" löschen?</string>
+    <string name="completed_at">Erledigt <xliff:g id="when" example="Mar 9, 2026">%s</xliff:g></string>
+    <plurals name="import_confirm">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Aufgabe importieren?</item>
+        <item quantity="other"><xliff:g id="count" example="12">%d</xliff:g> Aufgaben importieren?</item>
+    </plurals>
+    <plurals name="imported">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Aufgabe importiert</item>
+        <item quantity="other"><xliff:g id="count" example="12">%d</xliff:g> Aufgaben importiert</item>
+    </plurals>
+    <string name="habit_streak"><xliff:g id="count" example="7">%1$d</xliff:g><xliff:g id="unit" example="day">%2$s</xliff:g> Serie</string>
+    <plurals name="add_n_tasks">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Aufgabe hinzufügen</item>
+        <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> Aufgaben hinzufügen</item>
+    </plurals>
+    <plurals name="selected_count">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> ausgewählt</item>
+        <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> ausgewählt</item>
+    </plurals>
+    <plurals name="repeat_weeks_on">
+        <item quantity="one">Jede Woche am <xliff:g id="days" example="Mon, Fri">%2$s</xliff:g></item>
+        <item quantity="other">Alle <xliff:g id="count" example="2">%1$d</xliff:g> Wochen am <xliff:g id="days" example="Mon, Fri">%2$s</xliff:g></item>
+    </plurals>
+    <string name="repeat_month_day">Monatlich an Tag <xliff:g id="day" example="15">%d</xliff:g></string>
+    <plurals name="repeat_months">
+        <item quantity="one">Jeden Monat</item>
+        <item quantity="other">Alle <xliff:g id="count" example="3">%d</xliff:g> Monate</item>
+    </plurals>
+    <plurals name="repeat_years">
+        <item quantity="one">Jedes Jahr</item>
+        <item quantity="other">Alle <xliff:g id="count" example="2">%d</xliff:g> Jahre</item>
+    </plurals>
+    <string name="next_due">Als Nächstes: <xliff:g id="when" example="Tomorrow">%s</xliff:g></string>
+    <plurals name="remind_days_before_at">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Tag vorher erinnern, <xliff:g id="time" example="8:00 AM">%2$s</xliff:g></item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Tage vorher erinnern, <xliff:g id="time" example="8:00 AM">%2$s</xliff:g></item>
+    </plurals>
+    <plurals name="repeat_after_completion">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Tag nach Erledigung</item>
+        <item quantity="other"><xliff:g id="count" example="7">%d</xliff:g> Tage nach Erledigung</item>
+    </plurals>
+    <plurals name="estimate_minutes">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> min</item>
+        <item quantity="other"><xliff:g id="count" example="30">%d</xliff:g> min</item>
+    </plurals>
+    <plurals name="reminder_days_before">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Tag vorher</item>
+        <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> Tage vorher</item>
+    </plurals>
+    <plurals name="reminder_hours_before">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Stunde vorher</item>
+        <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> Stunden vorher</item>
+    </plurals>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Minute vorher</item>
+        <item quantity="other"><xliff:g id="count" example="10">%d</xliff:g> Minuten vorher</item>
+    </plurals>
+    <string name="synced_ago">Synchronisiert <xliff:g id="when" example="5 minutes ago">%s</xliff:g></string>
+    <plurals name="digest_today">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> heute fällig</item>
+        <item quantity="other"><xliff:g id="count" example="5">%d</xliff:g> heute fällig</item>
+    </plurals>
+    <plurals name="waiting_on">
+        <item quantity="one">Warte auf <xliff:g id="count" example="1">%d</xliff:g> Aufgabe</item>
+        <item quantity="other">Warte auf <xliff:g id="count" example="2">%d</xliff:g> Aufgaben</item>
+    </plurals>
+    <plurals name="digest_overdue">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> überfällig</item>
+        <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> überfällig</item>
+    </plurals>
+    <plurals name="pending_changes">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> wartende Änderung</item>
+        <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> wartende Änderungen</item>
+    </plurals>
+    <string name="remove_section">Abschnitt entfernen</string>
+    <string name="action_drag_reorder">Aufgabe neu anordnen</string>
+    <string name="state_not_completed">Nicht erledigt</string>
+    <string name="action_mark_done">Als erledigt markieren</string>
+    <string name="action_select">Auswählen</string>
+    <string name="action_mark_not_done">Als nicht erledigt markieren</string>
+    <string name="state_expanded">Ausgeklappt</string>
+    <string name="action_move_down">Nach unten verschieben</string>
+    <string name="add_task">Aufgabe hinzufügen</string>
+    <string name="action_move_up">Nach oben verschieben</string>
+    <string name="state_completed">Erledigt</string>
+    <string name="state_collapsed">Eingeklappt</string>
+    <string name="move_section_up">Abschnitt nach oben verschieben</string>
+    <string name="list_color_brown">Braun</string>
+    <string name="list_color_orange">Orange</string>
+    <string name="list_color_yellow">Gelb</string>
+    <string name="list_color_purple">Violett</string>
+    <string name="list_color_teal">Blaugrün</string>
+    <string name="list_color_blue">Blau</string>
+    <string name="subtask_progress_description"><xliff:g id="done" example="2">%1$d</xliff:g> von <xliff:g id="total" example="5">%2$d</xliff:g> Subaufgaben erledigt</string>
+    <string name="list_color_red">Rot</string>
+    <string name="list_color_green">Grün</string>
 </resources>

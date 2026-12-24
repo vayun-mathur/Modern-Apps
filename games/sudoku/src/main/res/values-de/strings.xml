@@ -1,6 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="undo">Rückgängig</string>
+    <string name="highlight_mistakes">Fehler hervorheben</string>
+    <string name="difficulty">Schwierigkeit</string>
+    <string name="highlight_mistakes_description">Falsche Zahlen in rot anzeigen.</string>
+    <string name="board_size">Brettgröße</string>
+    <string name="answer_mode">Antwort-Modus</string>
+    <string name="answer_mode_description">Falsche Zahlen werden zurückgewiesen; 3 Leben.</string>
+    <string name="erase">Löschen</string>
+    <string name="difficulty_expert">Experte</string>
+    <string name="give_up">Aufgeben</string>
+    <string name="hints_used">Tipps</string>
+    <string name="statistics">Statistik</string>
+    <string name="notes">Notizen</string>
+    <string name="confirm_give_up_title">Dieses Rätsel aufgeben?</string>
+    <string name="confirm_give_up_message">Dies zählt als Niederlage.</string>
+    <string name="try_again">Noch einmal versuchen</string>
+    <string name="won">gewonnen</string>
+    <string name="hint">Tipp</string>
+    <string name="congratulations">Gratulation!</string>
+    <string name="new_game">Neues Spiel</string>
+    <string name="easy">Leicht</string>
+    <string name="out_of_lives">Keine Leben mehr</string>
+    <string name="game_time">Zeit</string>
+    <string name="medium">Mittel</string>
+    <string name="continue_label">Fortfahren</string>
+    <string name="out_of_lives_message">Drei falsche Zahlen haben dieses Rätsel beendet.</string>
+    <string name="hard">Schwer</string>
+    <string name="title_game_center">Spielzentrum</string>
+    <plurals name="game_hearts_left">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Herz übrig</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Herzen übrig</item>
+    </plurals>
+    <string name="cd_empty">leer</string>
+    <string name="cd_entered">Eingegeben</string>
+    <string name="cd_notes">Notizen <xliff:g id="digits" example="1 4 7">%1$s</xliff:g></string>
+    <string name="cd_given">Vorgegeben</string>
+    <string name="cd_conflict">Wiederholt in Zeile, Spalte oder Feld</string>
+    <string name="cd_wrong">Falsch</string>
+    <string name="cd_digit_key">Eingabe <xliff:g id="digit" example="7">%1$s</xliff:g></string>
+    <string name="cd_note_key">Notiz <xliff:g id="digit" example="7">%1$s</xliff:g></string>
+    <plurals name="cd_digit_remaining">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> verbleibend</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> verbleibend</item>
+    </plurals>
+    <string name="cd_cell">Zeile <xliff:g id="row" example="3">%1$d</xliff:g>, Spalte <xliff:g id="column" example="7">%2$d</xliff:g>, <xliff:g id="value" example="5">%3$s</xliff:g></string>
 </resources>

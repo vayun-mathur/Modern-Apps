@@ -1,7 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
         <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="clear">Leeren</string>
     <string name="save">Speichern</string>
     <string name="settings">Einstellungen</string>
+    <string name="tool_compass">Kompass</string>
+    <string name="compass_magnetic_north">Magnetischer Norden</string>
+    <string name="compass_true_north">Wahrer Norden</string>
+    <string name="tool_ruler">Lineal</string>
+    <string name="compass_declination">Deklination <xliff:g id="angle" example="-3.4°">%1$s</xliff:g></string>
+    <string name="app_name">Measure</string>
+    <string name="compass_tilt_warning">Für genaue Ausrichtung flach halten</string>
+    <string name="tool_level">Wasserwaage</string>
+    <string name="compass_hold_bearing">Ausrichtung markieren</string>
+    <string name="compass_release_bearing">Markierung aufheben</string>
+    <string name="compass_show_magnetic">Zeige magnetischen Norden</string>
+    <string name="compass_show_true_north">Zeige wahren Norden</string>
+    <string name="level_surface_level">Oberflächenniveau</string>
+    <string name="compass_no_location">Kein Ort — nur magnetischer Norden</string>
+    <string name="level_clear_calibration">Kalibrierung löschen</string>
+    <string name="level_orientation_portrait">Hochkant</string>
+    <string name="level_orientation_landscape_right">Quer, rechter Rand unten</string>
+    <string name="level_set_zero">Hier Nullwert setzen</string>
+    <string name="level_orientation_landscape_left">Quer, linker Rand unten</string>
+    <string name="level_orientation_flat">Flach</string>
+    <string name="level_orientation_portrait_upside_down">Hochkant, verkehrt herum</string>
+    <string name="level_zeroed">An Referenz-Oberfläche ausgerichtet</string>
+    <string name="diagnostics_reset_tracking">Tracking zurücksetzen</string>
+    <string name="diagnostics_section_sensors">Sensoren</string>
+    <string name="diagnostics_unavailable">nicht verfügbar</string>
+    <string name="settings_saved_measurements">Gespeicherte Messungen</string>
+    <string name="ar_camera_error">Kamera-Start fehlgeschlagen</string>
+    <string name="diagnostics_frame_rate">Bildrate</string>
+    <string name="saved">Gespeichert</string>
+    <string name="ar_unavailable_camera">Kamera-Zugriff für AR erforderlich.</string>
+    <string name="ar_unavailable_title">AR-Messung nicht verfügbar</string>
+    <string name="ar_area">Fläche <xliff:g id="area" example="2.40 m²">%1$s</xliff:g></string>
+    <string name="ar_open_ruler">Lineal öffnen</string>
+    <string name="saved_empty_title">Keine gespeicherten Messungen</string>
+    <string name="ar_try_again">Versuchen Sie es erneut</string>
+    <string name="settings_imperial_units_summary">Fuß und Zoll</string>
+    <string name="settings_imperial_units">Imperiale Maßeinheiten</string>
+    <string name="settings_section_units">Maßeinheiten</string>
+    <string name="ar_fallback_title">Stattdessen das Lineal benutzen</string>
+    <string name="saved_default_label">Messung</string>
+    <string name="settings_section_calibration">Kalibrierung</string>
+    <string name="settings_use_true_north">Den wahren Norden benutzen</string>
+    <string name="settings_section_advanced">Erweitert</string>
+    <string name="ar_total">Gesamt <xliff:g id="length" example="4.50 m">%1$s</xliff:g></string>
+    <string name="settings_use_true_north_summary">Anpassen für lokale magnetische Deklination</string>
+    <string name="settings_keep_screen_on">Bildschirm angeschaltet lassen</string>
+    <string name="diagnostics_title">Diagnostik</string>
+    <string name="settings_section_general">Allgemein</string>
+    <string name="settings_open_diagnostics">Diagnostik öffnen</string>
+    <string name="settings_haptic_feedback">Haptisches Feedback</string>
+    <string name="settings_level_uncalibrated_summary">Nicht kalibriert</string>
+    <string name="saved_empty_body">Etwas in AR messen und \"Speichern\" drücken</string>
+    <string name="ar_anchor_point">Punkt <xliff:g id="index" example="1">%1$d</xliff:g></string>
+    <string name="ar_unavailable_sensors">Für AR werden Bewegungssensoren benötigt.</string>
+    <string name="ruler_hint">Ziehen Sie die Linie; lesen Sie von einem der Ränder ab</string>
+    <string name="ar_tracking_ready_no_surface">Bereit — bislang keine Oberfläche gefunden</string>
+    <string name="ar_searching">Auf Oberfläche richten</string>
+    <string name="ar_perimeter">Perimeter <xliff:g id="length" example="6.20 m">%1$s</xliff:g></string>
+    <string name="ar_unavailable_native">AR-Tracking ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="ar_unavailable_timestamps">Kamera und Bewegungssensoren können sich für AR nicht synchronisieren.</string>
+    <string name="ar_close_shape">Form abschließen</string>
+    <string name="ar_place_point">Punkt setzen</string>
+    <string name="ar_scanning">Zum Scannen langsam seitwärts bewegen</string>
+    <string name="ar_ready_place">Tippen, um einen Punkt zu setzen</string>
+    <string name="ar_tracking_ready">Bereit — tippen, um Punkte zu setzen</string>
+    <string name="ar_tracking_initialising">Seitwärts bewegen, um Tracking zu starten</string>
+    <string name="ar_area_unreliable">Nicht flach — Fläche nicht verfügbar</string>
+    <string name="settings_keep_screen_on_summary">Während des Messens</string>
 </resources>

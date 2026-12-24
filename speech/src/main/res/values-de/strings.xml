@@ -1,3 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    </resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    
+    <string name="grant_microphone">Mikrofon-Berechtigung gewähren</string>
+    <string name="test_microphone">Mikrofon testen</string>
+    <string name="try_it">Ausprobieren</string>
+    <string name="app_name">Speech</string>
+    <string name="open_voice_input_settings">Einstellungen für Spracheingabe öffnen</string>
+    <string name="open_text_to_speech_settings">Einstellungen für Text-zu-Sprache öffnen</string>
+    <string name="recognition_service_label">MA Speech</string>
+    <string name="tts_engine_label">MA Speech</string>
+    <string name="broken_install_title">Installation erscheint beschädigt</string>
+    <string name="heard">Gehört: <xliff:g id="transcript" example="Hello world">%1$s</xliff:g></string>
+    <string name="status_no_recognizer">Wählen Sie ein Erkennungs-Modul in Schritt 2.</string>
+    <string name="step_microphone_access">Mikrofon-Zugriff</string>
+    <string name="step_set_tts">Als Text-zu-Sprache-Modul einstellen</string>
+    <string name="broken_install_body">Installieren Sie die App neu, um die Sprach-Modelle wiederherzustellen.</string>
+    <string name="step_set_recognizer">Als Spracherkennung einstellen</string>
+    <string name="speak_sample">Stimmprobe</string>
+    <string name="try_the_voice">Stimme testen</string>
+    <string name="status_listening">Höre zu...</string>
+    <string name="status_error">Fehler (<xliff:g id="error_code" example="7">%1$d</xliff:g>)</string>
+    <string name="status_recognizer_busy">Erkennungsmodul reagiert nicht.</string>
+    <string name="status_mic_permission_needed">Mikrofon-Berechtigung erforderlich.</string>
+    <string name="status_audio_error">Audio-Fehler.</string>
+    <string name="status_transcribing">Transkribiere...</string>
+    <string name="status_no_speech">Keine Sprache erkannt.</string>
+    <string name="status_settings_unavailable">System-Einstellungen konnten nicht geöffnet werden.</string>
+    <string name="status_recognizer_failed">Start der Spracherkennung fehlgeschlagen.</string>
+    <string name="status_tts_speak_failed">Sprachprobe nicht möglich.</string>
+    <string name="status_loading">Wird geladen...</string>
+    <string name="status_voices_unavailable">Stimmen nicht verfügbar.</string>
+    <string name="status_engine_failed">TTS-Modul-Start fehlgeschlagen.</string>
+    <string name="tts_language_selector">Stimmensprache</string>
+    <string name="step_status_done">Abgeschlossen</string>
+    <string name="step_status_pending">Nicht abgeschlossen</string>
+    <string name="tts_language_selector_expanded">Stimmensprache, ausgeklappt</string>
+</resources>
