@@ -194,4 +194,6 @@
     <string name="gv_incoming_channel_name">Google Voice Nachrichten</string>
     <string name="gv_sync_channel_desc">Google Voice-Synchronisation im Hintergrund</string>
     <string name="rcs_encrypted_pending">Warte auf Schlüssel (unverschlüsselt)</string>
+    <string name="select_conversation_placeholder_hint">Wählen Sie eine Konversation aus der Liste oder tippen Sie \"+\", um eine neue Nachricht zu beginnen</string>
+    <string name="rcs_session_invite">Eingehender Chat — tippen, um beizutreten</string>
 </resources>
