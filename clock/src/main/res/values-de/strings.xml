@@ -50,4 +50,14 @@
     <string name="alarm_label_hint">Wecker-Titel (optional)</string>
     <string name="no_matching_cities">Keine passenden Städte</string>
     <string name="vibrate">Vibration</string>
+    <string name="timer_state_completed">Abgelaufen</string>
+    <string name="cd_edit_alarm_time">Wecker-Zeit bearbeiten</string>
+    <string name="alarm_fullscreen_revoked">Vollbild-Wecker sind deaktiviert</string>
+    <string name="timer_state_running">Läuft</string>
+    <string name="channel_alarm_playing_name">Wecker ist im Gange</string>
+    <string name="timer_state_paused">Pausiert</string>
+    <string name="cd_reset_stopwatch">Stoppuhr zurücksetzen</string>
+    <string name="cd_record_lap">Runde aufzeichnen</string>
+    <string name="gradually_increase_volume">Lautstärke schrittweise erhöhen</string>
+    <string name="channel_alarm_playing_description">Wecker klingelt gerade</string>
 </resources>
