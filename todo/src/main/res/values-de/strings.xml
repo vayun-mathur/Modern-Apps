@@ -194,4 +194,13 @@
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Aufgabe importiert</item>
         <item quantity="other"><xliff:g id="count" example="12">%d</xliff:g> Aufgaben importiert</item>
     </plurals>
+    <string name="habit_streak"><xliff:g id="count" example="7">%1$d</xliff:g><xliff:g id="unit" example="day">%2$s</xliff:g> Serie</string>
+    <plurals name="add_n_tasks">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Aufgabe hinzufügen</item>
+        <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> Aufgaben hinzufügen</item>
+    </plurals>
+    <plurals name="selected_count">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> ausgewählt</item>
+        <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> ausgewählt</item>
+    </plurals>
 </resources>
