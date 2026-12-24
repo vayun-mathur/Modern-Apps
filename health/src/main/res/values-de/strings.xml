@@ -107,4 +107,5 @@
     <string name="hydration_milliliters">Milliliter</string>
     <string name="phr_unavailable">Medizinische Daten verbleiben nur in dieser App.</string>
     <string name="edit_vaccination">Impfung bearbeiten</string>
+    <string name="calories">Kalorien</string>
 </resources>
