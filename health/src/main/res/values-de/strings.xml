@@ -92,4 +92,19 @@
     <string name="laps">Runden</string>
     <string name="health_connect_update_subtitle">Aktualisieren Sie Health Connect um fortzufahren.</string>
     <string name="saved_locally">Lokal gespeichert</string>
+    <string name="vaccinations">Impfungen</string>
+    <string name="nav_medical">Medizinisches</string>
+    <string name="add_vaccination">Impfung hinzufügen</string>
+    <string name="hydration_liters">Liter</string>
+    <string name="conditions">Erkrankungen</string>
+    <string name="nav_medication">Medikamente</string>
+    <string name="select_recipe">Rezept auswählen</string>
+    <string name="hydration_ounces">Unzen</string>
+    <string name="allergies">Allergien</string>
+    <string name="hydration_cups">Becher</string>
+    <string name="phr_permission_action">Zulassen</string>
+    <string name="kcal_2">kcal</string>
+    <string name="hydration_milliliters">Milliliter</string>
+    <string name="phr_unavailable">Medizinische Daten verbleiben nur in dieser App.</string>
+    <string name="edit_vaccination">Impfung bearbeiten</string>
 </resources>
