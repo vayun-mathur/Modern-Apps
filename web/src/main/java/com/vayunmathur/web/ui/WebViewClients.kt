@@ -18,12 +18,14 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebViewClient
 import androidx.activity.result.ActivityResultLauncher
 import androidx.core.content.ContextCompat
+import com.vayunmathur.web.R
 import com.vayunmathur.web.data.FaviconStore
 import com.vayunmathur.web.platform.BrowserUtils
 import com.vayunmathur.web.platform.FilePickerRequest
 import com.vayunmathur.web.platform.PwaHelper
 import com.vayunmathur.web.platform.SitePermissionType
 import com.vayunmathur.web.platform.WebPermissions
+import com.vayunmathur.web.platform.WebUsbBridge
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.allowExternalRedirect
 import com.vayunmathur.web.platform.clearFileChooser
@@ -106,6 +108,7 @@ internal fun createBrowserWebViewClient(
 
     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
+        (view.getTag(R.id.webusb_bridge_tag) as? WebUsbBridge)?.onNavigationStarted(view, url)
         viewModel.resetBlockedCount(tabId)
         url?.let {
             viewModel.onTabUrlChange(tabId, it)

@@ -65,6 +65,7 @@ import com.vayunmathur.web.platform.shields.ShieldsRequestFilter
 import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 import com.vayunmathur.web.ui.LinkContextMenu
 import com.vayunmathur.web.ui.WebFullscreenHost
+import com.vayunmathur.web.ui.WebUsbDevicePickerSheet
 import com.vayunmathur.web.ui.applySystemDarkMode
 import com.vayunmathur.web.ui.linkUrlFromHitTest
 
@@ -80,6 +81,7 @@ private class PwaChromeDeps(
 ) {
     var onTitle: (String) -> Unit = {}
     var webViewRef: WebView? = null
+    var usbBridge: WebUsbBridge? = null
     var pendingSysPermissionRequest: Pair<PermissionRequest, Array<String>>? = null
     var pendingGeoCallback: Pair<String, GeolocationPermissions.Callback>? = null
     var cameraPermissionRequest: () -> Unit = {}
@@ -112,6 +114,7 @@ internal fun PwaBrowser(
     var currentTitle by rememberSaveable(title) { mutableStateOf(title ?: "") }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var linkMenuUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingWebUsbPrompt by remember { mutableStateOf<WebUsbPickerPrompt?>(null) }
     deps.onTitle = { currentTitle = it }
     deps.webViewRef = webViewRef
 
@@ -135,7 +138,13 @@ internal fun PwaBrowser(
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
-                createPwaWebView(ctx, initialUrl, deps, acceptThirdPartyCookies) { url -> linkMenuUrl = url }
+                createPwaWebView(
+                    ctx = ctx,
+                    initialUrl = initialUrl,
+                    deps = deps,
+                    acceptThirdPartyCookies = acceptThirdPartyCookies,
+                    onWebUsbPrompt = { pendingWebUsbPrompt = it },
+                ) { url -> linkMenuUrl = url }
                     .also { webViewRef = it }
             },
             update = { wv ->
@@ -155,6 +164,16 @@ internal fun PwaBrowser(
                 onOpenLink = { if (BrowserUtils.canLoadInWebView(linkUrl)) webViewRef?.loadUrl(linkUrl) },
             )
         }
+
+        pendingWebUsbPrompt?.let { prompt ->
+            WebUsbDevicePickerSheet(
+                origin = prompt.origin,
+                host = prompt.host,
+                devices = prompt.devices,
+                onSelect = prompt.onSelect,
+                onCancel = prompt.onCancel,
+            )
+        }
     }
 
     DisposableEffect(Unit) {
@@ -164,6 +183,8 @@ internal fun PwaBrowser(
             deps.pendingGeoCallback?.let { (origin, cb) -> cb.invoke(origin, false, false) }
             deps.pendingGeoCallback = null
             deliverFileResult(deps, null)
+            deps.usbBridge?.dispose()
+            deps.usbBridge = null
             deps.webViewRef?.apply { stopLoading(); onPause(); destroy() }
             deps.webViewRef = null
         }
@@ -286,6 +307,7 @@ private fun createPwaWebView(
     initialUrl: String,
     deps: PwaChromeDeps,
     acceptThirdPartyCookies: Boolean?,
+    onWebUsbPrompt: (WebUsbPickerPrompt?) -> Unit,
     onLongPressLink: (String) -> Unit,
 ): WebView = WebView(ctx).apply {
     layoutParams = ViewGroup.LayoutParams(
@@ -315,12 +337,21 @@ private fun createPwaWebView(
         enqueuePwaDownload(ctx, url, userAgent, contentDisposition, mimeType)
     })
 
-    webViewClient = createPwaWebViewClient(ctx, deps.onTitle)
+    webViewClient = createPwaWebViewClient(ctx, deps)
     webChromeClient = createPwaWebChromeClient(deps)
 
     // Before the first load: document-start scripts do not apply retroactively.
     (webViewClient as ShieldsWebViewClient)
         .installFarbling(this, FarblingConfig.of(ShieldsSettings.AGGRESSIVE_DEFAULTS, emptyMap()))
+    val usbBridge = WebUsbBridge(
+        context = ctx,
+        isPrivate = false,
+        permissionStore = WebUsbPermissionStore.shared(ctx),
+        onPromptChange = onWebUsbPrompt,
+    )
+    deps.usbBridge = usbBridge
+    setTag(R.id.webusb_bridge_tag, usbBridge)
+    usbBridge.attach(this)
     loadUrl(initialUrl)
 }
 
@@ -410,13 +441,18 @@ private fun enqueuePwaDownload(
 
 private fun createPwaWebViewClient(
     ctx: Context,
-    onTitle: (String) -> Unit,
+    deps: PwaChromeDeps,
 ): ShieldsWebViewClient = object : ShieldsWebViewClient(
     context = ctx,
     // Installed sites have no shields panel, so they always run the
     // aggressive preset the browser ships with.
     shieldsFor = { EffectiveShields.resolve(ShieldsSettings.AGGRESSIVE_DEFAULTS) },
 ) {
+    override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+        super.onPageStarted(view, url, favicon)
+        deps.usbBridge?.onNavigationStarted(view, url)
+    }
+
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val scheme = request.url.scheme?.lowercase() ?: return false
         if (scheme == "file" || scheme == "content") return true
@@ -432,7 +468,7 @@ private fun createPwaWebViewClient(
     override fun onPageFinished(view: WebView, url: String?) {
         CookieManager.getInstance().flush()
         val t = view.title?.takeIf { it.isNotBlank() } ?: url ?: ""
-        if (t.isNotBlank()) onTitle(t)
+        if (t.isNotBlank()) deps.onTitle(t)
     }
 }
 

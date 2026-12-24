@@ -21,6 +21,7 @@ import com.vayunmathur.web.R
 import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.BrowserTab
 import com.vayunmathur.web.platform.FilePickerRequest
+import com.vayunmathur.web.platform.WebUsbBridge
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.blockedCount
 import com.vayunmathur.web.platform.clearLocalNetworkPrompt
@@ -156,6 +157,16 @@ internal fun BrowserOverlays(
         )
     }
 
+    viewModel.pendingWebUsbPrompt?.let { prompt ->
+        WebUsbDevicePickerSheet(
+            origin = prompt.origin,
+            host = prompt.host,
+            devices = prompt.devices,
+            onSelect = prompt.onSelect,
+            onCancel = prompt.onCancel,
+        )
+    }
+
     linkContextMenuUrl?.let { linkUrl ->
         LinkContextMenu(
             url = linkUrl,
@@ -269,6 +280,8 @@ internal fun BrowserContent(
 }
 
 private fun destroyPooledWebView(webView: WebView) {
+    (webView.getTag(R.id.webusb_bridge_tag) as? WebUsbBridge)?.dispose()
+    webView.setTag(R.id.webusb_bridge_tag, null)
     (webView.parent as? android.view.ViewGroup)?.removeView(webView)
     webView.stopLoading()
     webView.onPause()

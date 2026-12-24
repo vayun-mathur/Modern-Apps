@@ -29,12 +29,14 @@ import com.vayunmathur.library.ui.findActivity
 import com.vayunmathur.library.ui.openAppSettings
 import com.vayunmathur.library.ui.rememberMultiplePermissionRequest
 import com.vayunmathur.library.ui.rememberPermissionRequest
+import com.vayunmathur.web.R
 import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.shields.FarblingConfig
 import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 import com.vayunmathur.web.platform.BrowserUtils
 import com.vayunmathur.web.platform.FilePickerRequest
 import com.vayunmathur.web.platform.WebPermissions
+import com.vayunmathur.web.platform.WebUsbBridge
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.denyGeolocation
 import com.vayunmathur.web.platform.getCurrentUrl
@@ -252,6 +254,14 @@ fun WebViewBrowser(
                 val toLoad = if (initialUrl.isBlank()) "about:blank" else initialUrl
                 // Before the first load: document-start scripts do not apply retroactively.
                 (webViewClient as ShieldsWebViewClient).installFarbling(this, farblingConfig)
+                val usbBridge = WebUsbBridge(
+                    context = ctx,
+                    isPrivate = isPrivateTab,
+                    permissionStore = viewModel.webUsbPermissionStore,
+                    onPromptChange = { prompt -> viewModel.pendingWebUsbPrompt = prompt },
+                )
+                setTag(R.id.webusb_bridge_tag, usbBridge)
+                usbBridge.attach(this)
                 // Fail closed: a non-web initial URL (e.g. a javascript: string mirrored from a
                 // server-supplied result or a stale tab row) must never execute in this pooled
                 // WebView's origin. Park on a blank page instead of loading it.

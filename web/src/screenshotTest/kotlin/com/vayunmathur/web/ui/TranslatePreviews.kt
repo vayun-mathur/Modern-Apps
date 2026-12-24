@@ -41,6 +41,7 @@ import com.vayunmathur.web.data.WebSearchTextItem
 import com.vayunmathur.web.domain.EffectiveShields
 import com.vayunmathur.web.domain.ShieldLevel
 import com.vayunmathur.web.domain.ShieldsSettings
+import com.vayunmathur.web.domain.WebUsbDeviceInfo
 import com.vayunmathur.web.platform.BrowserTab
 import com.vayunmathur.web.platform.SearchEngine
 import com.vayunmathur.web.platform.SitePermissionType
@@ -275,6 +276,74 @@ class TranslatePreviews {
                 onAllow = {},
                 onDeny = {},
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99-webusb-picker", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99WebUsbPicker() {
+        DynamicTheme(darkTheme = true) {
+            BottomSheetFrame(
+                background = {
+                    BrowserChrome(omniboxText = "https://flash.android.com", tabCount = 2) { padding ->
+                        Column(Modifier.fillMaxSize().padding(padding)) {
+                            QuickAccess(bookmarks = bookmarks, history = history, onOpenUrl = {}, modifier = Modifier.fillMaxSize())
+                        }
+                    }
+                },
+            ) {
+                WebUsbDevicePickerSheetContent(
+                    origin = "https://flash.android.com",
+                    host = "flash.android.com",
+                    devices = listOf(
+                        WebUsbDeviceInfo(
+                            deviceKey = "6353:20199:s:PIXEL9",
+                            deviceId = 1,
+                            deviceName = "/dev/bus/usb/001/002",
+                            vendorId = 0x18D1,
+                            productId = 0x4EE7,
+                            manufacturerName = "Google",
+                            productName = "Pixel 9",
+                            serialNumber = "PIXEL9",
+                        ),
+                        WebUsbDeviceInfo(
+                            deviceKey = "1234:5678:p:/dev/bus/usb/001/003",
+                            deviceId = 2,
+                            deviceName = "/dev/bus/usb/001/003",
+                            vendorId = 0x04D2,
+                            productId = 0x162E,
+                        ),
+                    ),
+                    onSelect = {},
+                    onCancel = {},
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99b-webusb-picker-empty", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99bWebUsbPickerEmpty() {
+        DynamicTheme(darkTheme = true) {
+            BottomSheetFrame(
+                background = {
+                    BrowserChrome(omniboxText = "https://flash.android.com", tabCount = 2) { padding ->
+                        Column(Modifier.fillMaxSize().padding(padding)) {
+                            QuickAccess(bookmarks = bookmarks, history = history, onOpenUrl = {}, modifier = Modifier.fillMaxSize())
+                        }
+                    }
+                },
+            ) {
+                WebUsbDevicePickerSheetContent(
+                    origin = "https://flash.android.com",
+                    host = "flash.android.com",
+                    devices = emptyList(),
+                    onSelect = {},
+                    onCancel = {},
+                )
+            }
         }
     }
 

@@ -18,6 +18,8 @@ _Install: ./install web (dev by default)._
 - The tab switcher never leaves the browser at zero tabs: closing the last tab (tile X, flick, or "Clear all tabs") replaces it with one fresh new tab; the grid insets its last row clear of the bottom navigation area
 - Search engines are `SearchEngine` entries in `platform/BrowserState.kt`; "MA Search" (`SELF_HOSTED`) is selectable in every build and renders `GET https://api.maproj.org/api/search` results natively
 - LAN safety policy (`domain/LanPolicy`, `LocalNetwork`) + per-site permissions/storage (`WebPermissions`, permission sheets)
+- Direct system document picker (`domain/FilePickerAcceptTypes`, `platform/FileChooser`) for `<input type="file">` in both browser tabs and `PwaActivity`
+- W3C WebUSB (`navigator.usb`) in secure contexts (`https://`, loopback `http://localhost` / `127.0.0.1` / `[::1]`) for both browser tabs and `PwaActivity`, backed by Android `UsbManager` / `UsbDeviceConnection` (`domain/WebUsbPolicy`, `platform/WebUsbBridge`, `platform/WebUsbSession`, `platform/WebUsbJs`, `platform/WebUsbPermissionStore`, `ui/WebUsbDevicePickerSheet`)
 **Architecture / data-flow:** `ui/` chrome (omnibox, menu, tab switcher, panels) → `platform/WebViewModel` (+ split `Permissions`/`SiteData` helpers, `BrowserState`) → `data/WebRepository` over Room (bookmarks/history/tabs/favicons) + `platform/shields/ShieldsEngine` on the network path; `platform/ContentFilters` + `ThumbnailCapture` + `WindowLauncher` support.
 **Entry points + reading order:** `Route` (`Loading`/`Browser` + sub-screens and dialogs) → `MainActivity.kt` (wires lazy `WebRepository` into `WebViewModelFactory` and renders `AppRoot` immediately without blocking on SQLCipher) → `Navigation.kt` (`rememberLoadingNavBackStack` on `WebViewModel.hasLoaded` → `ui/WebLoadingScreen.kt`; `hasLoaded` flips true on persisted tab/pref restore without waiting on sub-screen Room tables) → `ui/BrowserPage.kt` (renders live chrome immediately; non-private `WebViewBrowser` waits on `WebViewModel.hasLoadedShields` so per-site overrides are populated before `installFarbling` and `shouldInterceptRequest`) → `platform/WebViewModel.kt` (opens Room on `Dispatchers.IO`, prioritizes `ShieldSetting` before observing sub-screen tables behind their per-store `hasLoaded*` flows) → `platform/shields/ShieldsEngine.kt` → `domain/shields/UrlCleaner.kt`.
 **Gotchas:**
@@ -54,6 +56,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/web/domain/LanPolicy.kt
 - com/vayunmathur/web/domain/LocalNetwork.kt
 - com/vayunmathur/web/domain/ShieldsSettings.kt
+- com/vayunmathur/web/domain/WebUsbPolicy.kt — pure WebUSB secure-context gating, `USBDeviceFilter` matching, `bmRequestType` packing, and USB descriptor/BCD version helpers
 - com/vayunmathur/web/domain/shields/UrlCleaner.kt
 - com/vayunmathur/web/domain/shields/ResourceTypes.kt
 ### platform/ + platform/shields/ — ViewModel, PWA, permissions, engine
@@ -72,6 +75,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/web/platform/PwaHelper.kt
 - com/vayunmathur/web/platform/WindowLauncher.kt
 - com/vayunmathur/web/platform/ThumbnailCapture.kt
+- com/vayunmathur/web/platform/WebUsbBridge.kt, WebUsbJs.kt, WebUsbSession.kt, WebUsbPermissionStore.kt — per-WebView W3C WebUSB bridge (`WebViewCompat.addWebMessageListener` + document-start polyfill), off-main-thread `UsbDeviceConnection` session, and per-origin grant store (ephemeral in private tabs)
 - com/vayunmathur/web/platform/shields/ShieldsEngine.kt
 - com/vayunmathur/web/platform/shields/ShieldsRequestFilter.kt
 - com/vayunmathur/web/platform/shields/ShieldsWebViewClient.kt
@@ -99,6 +103,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/web/ui/SearchResultsPage.kt — MA Search sibling routes (`Route.SearchText/SearchImages/SearchNews` over one query, nested nav host under the Browser tab; per-kind fetch slots in `SearchKindStates`)
 - com/vayunmathur/web/ui/SettingsPage.kt, SettingsContent.kt, ShieldsPanel.kt, ShieldsContent.kt — settings/shields hosts + stateless slices
 - com/vayunmathur/web/ui/WebDialogEntries.kt — `DialogPage()` entries for the seven dialog routes
+- com/vayunmathur/web/ui/WebUsbDevicePickerSheet.kt — bottom sheet listing matching USB devices for `navigator.usb.requestDevice()`
 - com/vayunmathur/web/ui/components/SiteIcon.kt
 - com/vayunmathur/web/ui/components/TabTile.kt
 

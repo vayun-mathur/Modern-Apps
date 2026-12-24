@@ -67,6 +67,7 @@ object WebPrefs {
     const val KEY_SHIELD_HTTPS = "web_shield_https"
     const val KEY_LOCAL_NETWORK_DENIED = "web_local_network_denied"
     const val KEY_SEARCH_BAR_BOTTOM = "web_search_bar_bottom"
+    const val KEY_WEBUSB_GRANTS = "web_webusb_grants"
 
     private const val SAVED_TABS_PREFIX = "${KEY_SAVED_TABS}_"
     private const val ACTIVE_TAB_PREFIX = "${KEY_ACTIVE_TAB}_"
@@ -188,6 +189,28 @@ object WebPrefs {
         denied: Boolean,
     ) {
         open(context).edit { putBoolean(KEY_LOCAL_NETWORK_DENIED, denied) }
+    }
+
+    /** Reads persisted per-origin WebUSB device grants; recovers cleanly to empty on corrupt JSON. */
+    fun readWebUsbGrants(context: Context): Map<String, Set<String>> {
+        val raw = open(context).safeString(KEY_WEBUSB_GRANTS) ?: return emptyMap()
+        if (raw.isBlank()) return emptyMap()
+        return runCatching {
+            json.decodeFromString<Map<String, List<String>>>(raw)
+                .mapValues { (_, keys) -> keys.toSet() }
+        }.getOrElse { e ->
+            Log.status(TAG, "corrupt WebUSB grants JSON, falling back to empty", e)
+            emptyMap()
+        }
+    }
+
+    /** Persists per-origin WebUSB device grants (`origin -> set of device keys`). */
+    fun writeWebUsbGrants(
+        context: Context,
+        grants: Map<String, Set<String>>,
+    ) {
+        val encoded = json.encodeToString(grants.mapValues { (_, keys) -> keys.sorted() })
+        open(context).edit { putString(KEY_WEBUSB_GRANTS, encoded) }
     }
 
     /**

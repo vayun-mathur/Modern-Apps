@@ -230,6 +230,14 @@
     <string name="local_network_title">Allow local network access?</string>
     <!-- Permission prompt body: allow loading {site_host} on your local network. -->
     <string name="local_network_message">Allow loading <xliff:g id="site_host" example="192.168.1.1">%1$s</xliff:g> on your local network.</string>
+    <!-- WebUSB device picker title: select a connected USB device to share with a site. -->
+    <string name="webusb_choose_device">Select a USB device</string>
+    <!-- WebUSB device picker subtitle: {site_host} requests access to a USB device. -->
+    <string name="webusb_origin_wants_connect"><xliff:g id="site_host" example="flash.android.com">%1$s</xliff:g> wants to connect to a USB device</string>
+    <!-- Fallback display name for a USB device that reports no product name. -->
+    <string name="webusb_unknown_device">USB device</string>
+    <!-- Empty state in WebUSB device picker when no matching USB hardware is connected. -->
+    <string name="webusb_no_devices">No compatible USB devices found. Connect a device via USB cable and try again.</string>
     <!-- Search results tab: Web (text results); here tab = results category, not a browser tab. -->
     <string name="search_tab_text">Web</string>
     <!-- Search results tab: Images results; here tab = results category, not a browser tab. -->

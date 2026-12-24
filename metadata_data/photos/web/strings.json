@@ -30,7 +30,9 @@
     {"shot": "translate/4.png", "preview": "90c-shields-panel-off", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
     {"shot": "translate/18.png", "preview": "90q-browser-snackbars", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
     {"shot": "translate/25.png", "preview": "92-browser-menu-install", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "93-browser-menu-shortcut", "box": [43, 21, 751, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/26.png", "preview": "93-browser-menu-shortcut", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [43, 21, 751, 126], "img_size": [1079, 2339]}
   ],
   "all": [
     {"shot": "phone/3.png", "preview": "3-bookmarks", "box": [74, 226, 44, 53], "img_size": [1079, 2339]},
@@ -80,7 +82,9 @@
     {"shot": "translate/19.png", "preview": "90r-bookmarks-snackbars", "box": [43, 47, 289, 74], "img_size": [1079, 2339]},
     {"shot": "translate/24.png", "preview": "91-omnibox-editor", "box": [42, 387, 187, 53], "img_size": [1079, 2339]},
     {"shot": "translate/25.png", "preview": "92-browser-menu-install", "box": [42, 210, 222, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "93-browser-menu-shortcut", "box": [42, 210, 222, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/26.png", "preview": "93-browser-menu-shortcut", "box": [42, 210, 222, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [42, 210, 222, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [42, 210, 222, 63], "img_size": [1079, 2339]}
   ],
   "bookmarks_inside_will_also_be_deleted": [
     {"shot": "translate/9.png", "preview": "90h-delete-folder-dialog", "box": [63, 189, 803, 53], "img_size": [929, 494]}
@@ -97,7 +101,9 @@
     {"shot": "phone/16.png", "preview": "17-clear-browsing-data-dialog", "box": [698, 395, 113, 53], "img_size": [1079, 547]},
     {"shot": "translate/9.png", "preview": "90h-delete-folder-dialog", "box": [531, 342, 113, 53], "img_size": [929, 494]},
     {"shot": "translate/27.png", "preview": "94-install-app-dialog", "box": [698, 680, 113, 53], "img_size": [1079, 832]},
-    {"shot": "translate/28.png", "preview": "95-add-to-home-dialog", "box": [698, 680, 113, 53], "img_size": [1079, 832]}
+    {"shot": "translate/28.png", "preview": "95-add-to-home-dialog", "box": [698, 680, 113, 53], "img_size": [1079, 832]},
+    {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [892, 2208, 113, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [892, 2208, 113, 53], "img_size": [1079, 2339]}
   ],
   "clear": [
     {"shot": "phone/7.png", "preview": "8-site-data", "box": [891, 848, 87, 53], "img_size": [1079, 2339]},
@@ -369,7 +375,9 @@
     {"shot": "translate/4.png", "preview": "90c-shields-panel-off", "box": [42, 553, 135, 63], "img_size": [1079, 2339]},
     {"shot": "translate/18.png", "preview": "90q-browser-snackbars", "box": [42, 553, 135, 63], "img_size": [1079, 2339]},
     {"shot": "translate/25.png", "preview": "92-browser-menu-install", "box": [42, 553, 135, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "93-browser-menu-shortcut", "box": [42, 553, 135, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/26.png", "preview": "93-browser-menu-shortcut", "box": [42, 553, 135, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [42, 553, 135, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [42, 553, 135, 63], "img_size": [1079, 2339]}
   ],
   "remove_bookmark": [
     {"shot": "translate/26.png", "preview": "93-browser-menu-shortcut", "box": [512, 604, 305, 53], "img_size": [1079, 2339]}
@@ -569,7 +577,9 @@
     {"shot": "translate/4.png", "preview": "90c-shields-panel-off", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/18.png", "preview": "90q-browser-snackbars", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/25.png", "preview": "92-browser-menu-install", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "93-browser-menu-shortcut", "box": [805, 21, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/26.png", "preview": "93-browser-menu-shortcut", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [805, 21, 126, 126], "img_size": [1079, 2339]}
   ],
   "tab_switcher_open": [
     {"shot": "phone/19.png", "preview": "20-loading", "box": [805, 2192, 126, 126], "img_size": [1079, 2339]}
@@ -586,6 +596,20 @@
   ],
   "wants_to_know_your_location": [
     {"shot": "translate/30.png", "preview": "97-geolocation-prompt", "box": [63, 189, 676, 53], "img_size": [802, 557]}
+  ],
+  "webusb_choose_device": [
+    {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [63, 1599, 385, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [63, 1703, 385, 63], "img_size": [1079, 2339]}
+  ],
+  "webusb_no_devices": [
+    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [63, 1987, 953, 106], "img_size": [1079, 2339]}
+  ],
+  "webusb_origin_wants_connect": [
+    {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [63, 1673, 864, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [63, 1777, 864, 53], "img_size": [1079, 2339]}
+  ],
+  "webusb_unknown_device": [
+    {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [147, 2009, 221, 63], "img_size": [1079, 2339]}
   ],
   "your_choice_is_saved_per_site_change_it": [
     {"shot": "translate/29.png", "preview": "96-permission-prompt", "box": [63, 979, 428, 42], "img_size": [1079, 1273]}

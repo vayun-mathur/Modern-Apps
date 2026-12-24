@@ -25,6 +25,8 @@
 
     <!-- Camera is only used for WebRTC/site capture when a page asks; not required hardware. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- USB host is only used when a secure webpage requests WebUSB access; not required hardware. -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
     <application
         android:allowBackup="true"

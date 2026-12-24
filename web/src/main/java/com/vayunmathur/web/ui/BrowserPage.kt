@@ -23,12 +23,14 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.rememberPermissionRequest
+import com.vayunmathur.web.R
 import com.vayunmathur.web.Route
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.web.platform.BrowserUtils
 import com.vayunmathur.web.platform.FilePickerContract
 import com.vayunmathur.web.platform.FilePickerRequest
 import com.vayunmathur.web.platform.WebPermissions
+import com.vayunmathur.web.platform.WebUsbBridge
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.blockedCount
 import com.vayunmathur.web.platform.clearLocalNetworkPrompt
@@ -62,6 +64,8 @@ fun BrowserPage(
         onDispose {
             viewModel.setWebViewLookup(null)
             webViewPool.values.toList().forEach { wv ->
+                (wv.getTag(R.id.webusb_bridge_tag) as? WebUsbBridge)?.dispose()
+                wv.setTag(R.id.webusb_bridge_tag, null)
                 (wv.parent as? android.view.ViewGroup)?.removeView(wv)
                 wv.stopLoading()
                 wv.onPause()

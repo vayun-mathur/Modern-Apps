@@ -245,6 +245,13 @@ class WebViewModel(
     var pendingLocalNetworkHost by mutableStateOf<String?>(null)
         internal set
 
+    /** In-flight WebUSB device picker sheet request from a secure tab. */
+    var pendingWebUsbPrompt by mutableStateOf<WebUsbPickerPrompt?>(null)
+        internal set
+
+    internal val webUsbPermissionStore: WebUsbPermissionStore
+        get() = WebUsbPermissionStore.shared(context)
+
     /** A previous denial, remembered across process death so we stop asking. */
     internal var localNetworkDenied = false
 

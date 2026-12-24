@@ -88,6 +88,7 @@ fun WebViewModel.clearSiteData(origin: String) {
             withContext(Dispatchers.IO) {
                 repository.storage.deleteOrigin(origin)
                 repository.permissions.deleteOrigin(origin)
+                webUsbPermissionStore.clearOrigin(origin)
             }
             // The rows above are only this app's bookkeeping: the cookies and DOM storage
             // themselves live in the WebView profile and survive a DB-only clear, so the next
@@ -143,6 +144,7 @@ fun WebViewModel.clearAllSiteData() {
             withContext(Dispatchers.IO) {
                 repository.storage.clearAll()
                 repository.permissions.clearAll()
+                webUsbPermissionStore.clearAll()
             }
             // Same as clearSiteData(origin): wipe the live WebView cookies and DOM storage
             // too, otherwise every site stays logged in and repopulates on the next visit.
