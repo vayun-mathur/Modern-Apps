@@ -1,171 +1,213 @@
-//! Tests for the pipeline table: every `Kind` maps to the pipeline
-//! field its shader was compiled into, the int4-dot kind falls back
-//! to the fp32 int4 pipeline when the device offered no dot pipeline,
-//! and every SPIR-V blob in the table is a whole number of words.
+//! Tests for the lazy pipeline table: every `Kind` maps to its own shader slot, pipelines compile
+//! lazily on first use, errors name the exact shader, `ConvPointInt4Dot` automatically disables
+//! `int_dot` and falls back to `conv_point_int4` on failure, and every embedded SPIR-V blob is
+//! valid and word-aligned.
 
-use super::{Shaders, SPIRV};
-use crate::nets::Kind;
+use std::sync::atomic::Ordering;
+
 use ash::vk;
 use ash::vk::Handle as _;
+
+use super::super::pipeline_extra::{format_pipeline_error, shader_slot};
+use super::{Shaders, SHADERS, SHADER_COUNT};
+use crate::nets::Kind;
 
 fn handle(raw: u64) -> vk::Pipeline {
     vk::Pipeline::from_raw(raw)
 }
 
-/// A `Shaders` with a distinct fake pipeline in every field, numbered
-/// in declaration order starting at 1. No device is involved: `for_kind`
-/// is a pure table lookup, and the handles are never submitted.
-fn numbered() -> Shaders {
-    let mut shaders: Shaders = unsafe { std::mem::zeroed() };
-    let mut next = 0u64;
-    let mut assign = |slot: &mut vk::Pipeline| {
-        next += 1;
-        *slot = handle(next);
-    };
-    assign(&mut shaders.conv);
-    assign(&mut shaders.conv_transpose);
-    assign(&mut shaders.maxpool);
-    assign(&mut shaders.avgpool);
-    assign(&mut shaders.resize);
-    assign(&mut shaders.resize_nearest);
-    assign(&mut shaders.gap);
-    assign(&mut shaders.add);
-    assign(&mut shaders.mul_bcast);
-    assign(&mut shaders.affine);
-    assign(&mut shaders.layernorm);
-    assign(&mut shaders.instancenorm);
-    assign(&mut shaders.attn_scores);
-    assign(&mut shaders.softmax);
-    assign(&mut shaders.attn_apply);
-    assign(&mut shaders.attn_scores_relative);
-    assign(&mut shaders.attn_apply_relative);
-    assign(&mut shaders.attn_scores_banded);
-    assign(&mut shaders.attn_apply_banded);
-    assign(&mut shaders.embed);
-    assign(&mut shaders.conv_int8);
-    assign(&mut shaders.conv_point);
-    assign(&mut shaders.conv_point_int8);
-    assign(&mut shaders.mul);
-    assign(&mut shaders.constant);
-    assign(&mut shaders.add_bcast);
-    assign(&mut shaders.rotary);
-    assign(&mut shaders.attn_scores_cached);
-    assign(&mut shaders.attn_apply_cached);
-    assign(&mut shaders.conv_vec_int8);
-    assign(&mut shaders.softmax_causal);
-    assign(&mut shaders.softmax_prefix);
-    assign(&mut shaders.cache_write);
-    assign(&mut shaders.softcap);
-    assign(&mut shaders.activate);
-    assign(&mut shaders.gated_activate);
-    assign(&mut shaders.conv_vec_int4);
-    assign(&mut shaders.conv_point_int4);
-    assign(&mut shaders.conv_vec_q2k);
-    assign(&mut shaders.conv_point_q2k);
-    assign(&mut shaders.conv_q2k);
-    assign(&mut shaders.mul_scalar);
-    assign(&mut shaders.clamp);
-    assign(&mut shaders.rmsnorm);
-    assign(&mut shaders.quantize);
-    assign(&mut shaders.argmax);
-    assign(&mut shaders.argmax_fold);
-    assign(&mut shaders.topk);
-    assign(&mut shaders.quantize_blocks);
-    assign(&mut shaders.conv_point_int4_dot);
-    assign(&mut shaders.rel_pos_skew);
-    assign(&mut shaders.causal_cum_avg);
-    assign(&mut shaders.simple_downsample);
-    assign(&mut shaders.simple_upsample);
-    assign(&mut shaders.transpose_hw);
-    assign(&mut shaders.slice_positions);
-    assign(&mut shaders.concat_w);
-    shaders
-}
+const ALL_KINDS: &[Kind] = &[
+    Kind::Conv,
+    Kind::ConvTranspose,
+    Kind::MaxPool,
+    Kind::AvgPool,
+    Kind::Resize,
+    Kind::ResizeNearest,
+    Kind::GlobalAvgPool,
+    Kind::Add,
+    Kind::MulBroadcast,
+    Kind::Affine,
+    Kind::LayerNorm,
+    Kind::InstanceNorm,
+    Kind::AttnScores,
+    Kind::Softmax,
+    Kind::AttnApply,
+    Kind::AttnScoresRelative,
+    Kind::AttnApplyRelative,
+    Kind::AttnScoresBanded,
+    Kind::AttnApplyBanded,
+    Kind::Embed,
+    Kind::ConvInt8,
+    Kind::ConvPoint,
+    Kind::ConvPointInt8,
+    Kind::Mul,
+    Kind::Constant,
+    Kind::AddBroadcast,
+    Kind::Rotary,
+    Kind::AttnScoresCached,
+    Kind::AttnApplyCached,
+    Kind::ConvVecInt8,
+    Kind::SoftmaxCausal,
+    Kind::RmsNorm,
+    Kind::SoftmaxPrefix,
+    Kind::CacheWrite,
+    Kind::Softcap,
+    Kind::Activate,
+    Kind::GatedActivate,
+    Kind::ConvVecInt4,
+    Kind::ConvPointInt4,
+    Kind::MulScalar,
+    Kind::Clamp,
+    Kind::ConvVecQ2K,
+    Kind::ConvPointQ2K,
+    Kind::ConvQ2K,
+    Kind::Quantize,
+    Kind::Argmax,
+    Kind::ArgmaxFold,
+    Kind::TopK,
+    Kind::QuantizeBlocks,
+    Kind::RelPosSkew,
+    Kind::CausalCumAvg,
+    Kind::SimpleDownsample,
+    Kind::SimpleUpsample,
+    Kind::TransposeHW,
+    Kind::SlicePositions,
+    Kind::ConcatW,
+    Kind::ConvPointInt4Dot,
+];
 
 #[test]
-fn every_kind_maps_to_its_own_pipeline() {
-    let shaders = numbered();
-    // Numbered in the order assigned above.
-    let cases: &[(Kind, u64)] = &[
-        (Kind::Conv, 1),
-        (Kind::ConvTranspose, 2),
-        (Kind::MaxPool, 3),
-        (Kind::AvgPool, 4),
-        (Kind::Resize, 5),
-        (Kind::ResizeNearest, 6),
-        (Kind::GlobalAvgPool, 7),
-        (Kind::Add, 8),
-        (Kind::MulBroadcast, 9),
-        (Kind::Affine, 10),
-        (Kind::LayerNorm, 11),
-        (Kind::InstanceNorm, 12),
-        (Kind::AttnScores, 13),
-        (Kind::Softmax, 14),
-        (Kind::AttnApply, 15),
-        (Kind::AttnScoresRelative, 16),
-        (Kind::AttnApplyRelative, 17),
-        (Kind::AttnScoresBanded, 18),
-        (Kind::AttnApplyBanded, 19),
-        (Kind::Embed, 20),
-        (Kind::ConvInt8, 21),
-        (Kind::ConvPoint, 22),
-        (Kind::ConvPointInt8, 23),
-        (Kind::Mul, 24),
-        (Kind::Constant, 25),
-        (Kind::AddBroadcast, 26),
-        (Kind::Rotary, 27),
-        (Kind::AttnScoresCached, 28),
-        (Kind::AttnApplyCached, 29),
-        (Kind::ConvVecInt8, 30),
-        (Kind::SoftmaxCausal, 31),
-        (Kind::SoftmaxPrefix, 32),
-        (Kind::CacheWrite, 33),
-        (Kind::Softcap, 34),
-        (Kind::Activate, 35),
-        (Kind::GatedActivate, 36),
-        (Kind::ConvVecInt4, 37),
-        (Kind::ConvPointInt4, 38),
-        (Kind::ConvVecQ2K, 39),
-        (Kind::ConvPointQ2K, 40),
-        (Kind::ConvQ2K, 41),
-        (Kind::MulScalar, 42),
-        (Kind::Clamp, 43),
-        (Kind::RmsNorm, 44),
-        (Kind::Quantize, 45),
-        (Kind::Argmax, 46),
-        (Kind::ArgmaxFold, 47),
-        (Kind::TopK, 48),
-        (Kind::QuantizeBlocks, 49),
-        (Kind::ConvPointInt4Dot, 50),
-        (Kind::RelPosSkew, 51),
-        (Kind::CausalCumAvg, 52),
-        (Kind::SimpleDownsample, 53),
-        (Kind::SimpleUpsample, 54),
-        (Kind::TransposeHW, 55),
-        (Kind::SlicePositions, 56),
-        (Kind::ConcatW, 57),
-    ];
-    for &(kind, want) in cases {
-        assert!(shaders.for_kind(kind) == handle(want), "{kind:?}");
+fn every_kind_maps_to_a_unique_slot_and_pipeline() {
+    assert_eq!(ALL_KINDS.len(), SHADER_COUNT);
+    let shaders = Shaders::empty_for_test(true);
+    let mut seen_slots = [false; SHADER_COUNT];
+    let mut compiled = Vec::new();
+    for &kind in ALL_KINDS {
+        let slot = shader_slot(kind);
+        assert!(!seen_slots[slot], "duplicate slot {slot} for {kind:?}");
+        seen_slots[slot] = true;
+        let expected = handle((slot + 1) as u64);
+        let pipe = shaders
+            .resolve_with(kind, |name, _| {
+                compiled.push(name);
+                Ok(expected)
+            })
+            .expect("test compiler succeeds");
+        assert_eq!(pipe, expected, "{kind:?}");
     }
+    assert_eq!(compiled.len(), SHADER_COUNT);
+    assert_eq!(shaders.compiled_count(), SHADER_COUNT);
 }
 
 #[test]
-fn the_int4_dot_kind_falls_back_when_no_dot_pipeline_was_built() {
-    let mut shaders = numbered();
-    shaders.conv_point_int4_dot = vk::Pipeline::null();
-    assert!(shaders.for_kind(Kind::ConvPointInt4Dot) == shaders.conv_point_int4);
-    shaders.conv_point_int4_dot = handle(999);
-    assert!(shaders.for_kind(Kind::ConvPointInt4Dot) == handle(999));
+fn pipelines_compile_lazily_and_at_most_once() {
+    let shaders = Shaders::empty_for_test(false);
+    assert_eq!(shaders.compiled_count(), 0);
+    let mut calls = Vec::new();
+    let first = shaders
+        .resolve_with(Kind::RmsNorm, |name, _| {
+            calls.push(name);
+            Ok(handle(42))
+        })
+        .expect("rmsnorm compiles");
+    assert_eq!(first, handle(42));
+    assert_eq!(calls, vec!["rmsnorm"]);
+    assert_eq!(shaders.compiled_count(), 1);
+
+    // Second lookup hits the OnceLock cache without invoking the compiler again.
+    let second = shaders
+        .resolve_with(Kind::RmsNorm, |name, _| {
+            calls.push(name);
+            Ok(handle(999))
+        })
+        .expect("cached rmsnorm");
+    assert_eq!(second, handle(42));
+    assert_eq!(calls, vec!["rmsnorm"]);
+    assert_eq!(shaders.compiled_count(), 1);
+}
+
+#[test]
+fn int_dot_compile_failure_disables_int_dot_and_falls_back_to_conv_point_int4() {
+    let shaders = Shaders::empty_for_test(true);
+    let mut attempted = Vec::new();
+    let pipe = shaders
+        .resolve_with(Kind::ConvPointInt4Dot, |name, _| {
+            attempted.push(name);
+            if name == "conv_point_int4_dot" {
+                Err(format_pipeline_error(
+                    "create_compute_pipelines",
+                    name,
+                    vk::Result::ERROR_UNKNOWN,
+                ))
+            } else {
+                Ok(handle(77))
+            }
+        })
+        .expect("dot failure must fall back cleanly to conv_point_int4");
+    assert_eq!(pipe, handle(77));
+    assert_eq!(attempted, vec!["conv_point_int4_dot", "conv_point_int4"]);
+    assert!(!shaders.int_dot.load(Ordering::Acquire), "int_dot must flip to false");
+    assert_eq!(shaders.compiled_count(), 1, "only conv_point_int4 should be live");
+
+    // Subsequent calls go straight to the cached fallback without retrying the failing dot shader.
+    attempted.clear();
+    let again = shaders
+        .resolve_with(Kind::ConvPointInt4Dot, |name, _| {
+            attempted.push(name);
+            Ok(handle(999))
+        })
+        .expect("cached fallback");
+    assert_eq!(again, handle(77));
+    assert!(attempted.is_empty());
+}
+
+#[test]
+fn conv_point_int4_dot_skips_dot_shader_when_int_dot_is_disabled() {
+    let shaders = Shaders::empty_for_test(false);
+    let mut attempted = Vec::new();
+    let pipe = shaders
+        .resolve_with(Kind::ConvPointInt4Dot, |name, _| {
+            attempted.push(name);
+            Ok(handle(55))
+        })
+        .expect("portable fallback compiles");
+    assert_eq!(pipe, handle(55));
+    assert_eq!(attempted, vec!["conv_point_int4"]);
+    assert_eq!(shaders.compiled_count(), 1);
+}
+
+#[test]
+fn pipeline_error_messages_include_exact_shader_name() {
+    let err = format_pipeline_error(
+        "create_compute_pipelines",
+        "conv_point_int4_dot",
+        vk::Result::ERROR_UNKNOWN,
+    );
+    assert_eq!(err, "create_compute_pipelines(conv_point_int4_dot): ERROR_UNKNOWN");
+
+    let shaders = Shaders::empty_for_test(false);
+    let failure = shaders
+        .resolve_with(Kind::RelPosSkew, |name, _| {
+            Err(format_pipeline_error("create_compute_pipelines", name, vk::Result::ERROR_UNKNOWN))
+        })
+        .expect_err("non-dot shader failure propagates");
+    assert_eq!(failure, "create_compute_pipelines(rel_pos_skew): ERROR_UNKNOWN");
+    assert_eq!(shaders.compiled_count(), 0);
 }
 
 #[test]
 fn every_spirv_blob_is_word_aligned_and_nonempty() {
-    assert_eq!(SPIRV.len(), 56);
-    for (i, blob) in SPIRV.iter().enumerate() {
-        assert!(!blob.is_empty(), "shader {i} is empty");
-        assert_eq!(blob.len() % 4, 0, "shader {i} is not a whole number of words");
+    assert_eq!(SHADERS.len(), SHADER_COUNT);
+    for spec in &SHADERS {
+        assert!(!spec.name.is_empty());
+        assert!(!spec.spirv.is_empty(), "shader {} is empty", spec.name);
+        assert_eq!(spec.spirv.len() % 4, 0, "shader {} is not a whole number of words", spec.name);
         // The SPIR-V magic number, little-endian.
-        assert_eq!(&blob[0..4], &[0x03, 0x02, 0x23, 0x07], "shader {i} has no SPIR-V magic");
+        assert_eq!(
+            &spec.spirv[0..4],
+            &[0x03, 0x02, 0x23, 0x07],
+            "shader {} has no SPIR-V magic",
+            spec.name
+        );
     }
 }

@@ -167,6 +167,7 @@ impl Net {
         let set = self.pipelines.descriptor_sets.first().copied().ok_or("no descriptor set")?;
         // Zero rows: were this ever submitted, every workgroup would return at once.
         let push = crate::nets::Push { kw: 1, ..crate::nets::Push::default() };
+        let layernorm = self.pipelines.for_kind(device, crate::nets::Kind::LayerNorm)?;
         // SAFETY: `transfer` is this net's own idle buffer; it is recorded and ended here and
         // never submitted, and the next transfer re-begins (resets) it.
         unsafe {
@@ -176,7 +177,7 @@ impl Net {
             device.cmd_bind_pipeline(
                 self.transfer,
                 vk::PipelineBindPoint::COMPUTE,
-                self.pipelines.for_kind(crate::nets::Kind::LayerNorm),
+                layernorm,
             );
             device.cmd_bind_descriptor_sets(
                 self.transfer,

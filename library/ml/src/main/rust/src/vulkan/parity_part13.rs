@@ -43,7 +43,7 @@ fn int4_dot_fixture(label: &str, out_channels: u32, in_channels: u32, positions:
     let data = weights.data().to_vec();
     let fp32 = run_multi(&build(true), &data, &[&input]).expect("the fp32 reference runs");
     let got = on_device(plan.clone(), data.clone(), &[&input]);
-    if device().int_dot {
+    if device().int_dot_enabled() {
         compare(&format!("{label} vs the int8 reference"), plan.clone(), data.clone(), &[&input]);
     }
     let (fp32, got) = (&fp32[0], &got[0]);

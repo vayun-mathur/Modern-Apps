@@ -5,6 +5,16 @@ impl Net {
         let device = &self.context.device;
         let buffer = self.command_buffer;
         let emit_staged = std::time::Instant::now();
+        // Compile only the pipelines this plan actually dispatches, before entering the recording
+        // state, so a driver failure on an unused shader never blocks this model and an error
+        // never leaves the command buffer half-recorded.
+        self.pipelines.warm_kinds(
+            device,
+            self.plan.ops.iter().filter_map(|op| match *op {
+                Op::Dispatch { kind, .. } => Some(kind),
+                Op::Copy { .. } => None,
+            }),
+        )?;
         // SAFETY: `buffer` is a primary command buffer from this device's pool, not
         // currently pending, and every handle referenced below outlives it (they are all
         // fields of `self`, dropped after it in `Drop`).
@@ -159,10 +169,11 @@ impl Net {
                             None
                         };
                         lap!(4);
+                        let pipeline = self.pipelines.for_kind(device, kind)?;
                         device.cmd_bind_pipeline(
                             buffer,
                             vk::PipelineBindPoint::COMPUTE,
-                            self.pipelines.for_kind(kind),
+                            pipeline,
                         );
                         lap!(0);
                         // File offsets

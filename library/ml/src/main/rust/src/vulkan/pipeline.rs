@@ -12,6 +12,15 @@
 //! them for U^2-Netp, a pool to allocate them from, and `minStorageBufferOffsetAlignment`
 //! to respect — all to express something a `u32` already says.
 //!
+//! # Lazy per-pipeline compilation
+//!
+//! Pipelines are compiled on first dispatch for each [`Kind`] rather than eagerly at device
+//! start-up. Loading Gemma 4 only compiles the shaders Gemma 4 actually records instead of
+//! compiling all 57 pipelines (Zipformer, Whisper, Supertonic, OCR, CLIP, Maia). Errors name the
+//! exact shader (`create_compute_pipelines(<name>): <vk::Result>`), and a failure compiling the
+//! optional `conv_point_int4_dot` shader automatically disables `int_dot` and falls back to the
+//! portable `conv_point_int4` pipeline.
+//!
 //! # SPIR-V is linked in, not shipped
 //!
 //! `build.rs` compiles `shaders/*.comp` into `OUT_DIR` (the Gradle `compileShaders`
@@ -19,7 +28,8 @@
 //! `include_bytes!` cannot silently become stubs.
 //! An asset can be absent at run time; a `&'static [u8]` cannot.
 
-use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use ash::vk;
 
@@ -27,8 +37,9 @@ use crate::nets::Kind;
 
 use super::context::Context;
 use super::pipeline_extra::{
-    CAUSAL_CUM_AVG, CONCAT_W, CONV_POINT_Q2K, CONV_Q2K, QUANTIZE, QUANTIZE_BLOCKS, REL_POS_SKEW,
-    SIMPLE_DOWNSAMPLE, SIMPLE_UPSAMPLE, SLICE_POSITIONS, TRANSPOSE_HW,
+    shader_slot, CAUSAL_CUM_AVG, CONCAT_W, CONV_POINT_INT4_DOT, CONV_POINT_Q2K, CONV_Q2K, QUANTIZE,
+    QUANTIZE_BLOCKS, REL_POS_SKEW, SIMPLE_DOWNSAMPLE, SIMPLE_UPSAMPLE, SLICE_POSITIONS,
+    TRANSPOSE_HW,
 };
 use super::segment::Segment;
 
@@ -85,66 +96,76 @@ const CONV_VEC_Q2K: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/conv_vec_q
 const ARGMAX: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/argmax.comp.spv"));
 const ARGMAX_FOLD: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/argmax_fold.comp.spv"));
 const TOPK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/topk.comp.spv"));
-/// Every shader, in the order `Shaders::create` destructures them (the Q2_K pair,
-/// `QUANTIZE`, and the `compute_pipeline` / `shader_module` helpers live in
-/// `pipeline_extra.rs` for length).
-pub(crate) const SPIRV: [&[u8]; 56] = [
-    CONV,
-    CONV_TRANSPOSE,
-    MAXPOOL,
-    AVGPOOL,
-    RESIZE,
-    RESIZE_NEAREST,
-    GAP,
-    ADD,
-    MUL_BCAST,
-    AFFINE,
-    LAYERNORM,
-    INSTANCENORM,
-    ATTN_SCORES,
-    SOFTMAX,
-    ATTN_APPLY,
-    ATTN_SCORES_RELATIVE,
-    ATTN_APPLY_RELATIVE,
-    ATTN_SCORES_BANDED,
-    ATTN_APPLY_BANDED,
-    EMBED,
-    CONV_INT8,
-    CONV_POINT,
-    CONV_POINT_INT8,
-    MUL,
-    CONSTANT,
-    ADD_BCAST,
-    ROTARY,
-    ATTN_SCORES_CACHED,
-    ATTN_APPLY_CACHED,
-    CONV_VEC_INT8,
-    SOFTMAX_CAUSAL,
-    RMSNORM,
-    SOFTMAX_PREFIX,
-    CACHE_WRITE,
-    SOFTCAP,
-    ACTIVATE,
-    GATED_ACTIVATE,
-    CONV_VEC_INT4,
-    CONV_POINT_INT4,
-    MUL_SCALAR,
-    CLAMP,
-    CONV_VEC_Q2K,
-    CONV_POINT_Q2K,
-    CONV_Q2K,
-    QUANTIZE,
-    ARGMAX,
-    ARGMAX_FOLD,
-    TOPK,
-    QUANTIZE_BLOCKS,
-    REL_POS_SKEW,
-    CAUSAL_CUM_AVG,
-    SIMPLE_DOWNSAMPLE,
-    SIMPLE_UPSAMPLE,
-    TRANSPOSE_HW,
-    SLICE_POSITIONS,
-    CONCAT_W,
+
+/// One compute shader's diagnostic name and embedded SPIR-V bytes.
+#[derive(Clone, Copy)]
+pub(crate) struct ShaderSpec {
+    pub(crate) name: &'static str,
+    pub(crate) spirv: &'static [u8],
+}
+
+/// Total compute shader slots: 56 portable shaders + 1 optional `conv_point_int4_dot`.
+pub(crate) const SHADER_COUNT: usize = 57;
+
+/// Every shader, indexed by [`shader_slot`].
+pub(crate) const SHADERS: [ShaderSpec; SHADER_COUNT] = [
+    ShaderSpec { name: "conv", spirv: CONV },
+    ShaderSpec { name: "conv_transpose", spirv: CONV_TRANSPOSE },
+    ShaderSpec { name: "maxpool", spirv: MAXPOOL },
+    ShaderSpec { name: "avgpool", spirv: AVGPOOL },
+    ShaderSpec { name: "resize", spirv: RESIZE },
+    ShaderSpec { name: "resize_nearest", spirv: RESIZE_NEAREST },
+    ShaderSpec { name: "gap", spirv: GAP },
+    ShaderSpec { name: "add", spirv: ADD },
+    ShaderSpec { name: "mul_bcast", spirv: MUL_BCAST },
+    ShaderSpec { name: "affine", spirv: AFFINE },
+    ShaderSpec { name: "layernorm", spirv: LAYERNORM },
+    ShaderSpec { name: "instancenorm", spirv: INSTANCENORM },
+    ShaderSpec { name: "attn_scores", spirv: ATTN_SCORES },
+    ShaderSpec { name: "softmax", spirv: SOFTMAX },
+    ShaderSpec { name: "attn_apply", spirv: ATTN_APPLY },
+    ShaderSpec { name: "attn_scores_relative", spirv: ATTN_SCORES_RELATIVE },
+    ShaderSpec { name: "attn_apply_relative", spirv: ATTN_APPLY_RELATIVE },
+    ShaderSpec { name: "attn_scores_banded", spirv: ATTN_SCORES_BANDED },
+    ShaderSpec { name: "attn_apply_banded", spirv: ATTN_APPLY_BANDED },
+    ShaderSpec { name: "embed", spirv: EMBED },
+    ShaderSpec { name: "conv_int8", spirv: CONV_INT8 },
+    ShaderSpec { name: "conv_point", spirv: CONV_POINT },
+    ShaderSpec { name: "conv_point_int8", spirv: CONV_POINT_INT8 },
+    ShaderSpec { name: "mul", spirv: MUL },
+    ShaderSpec { name: "constant", spirv: CONSTANT },
+    ShaderSpec { name: "add_bcast", spirv: ADD_BCAST },
+    ShaderSpec { name: "rotary", spirv: ROTARY },
+    ShaderSpec { name: "attn_scores_cached", spirv: ATTN_SCORES_CACHED },
+    ShaderSpec { name: "attn_apply_cached", spirv: ATTN_APPLY_CACHED },
+    ShaderSpec { name: "conv_vec_int8", spirv: CONV_VEC_INT8 },
+    ShaderSpec { name: "softmax_causal", spirv: SOFTMAX_CAUSAL },
+    ShaderSpec { name: "rmsnorm", spirv: RMSNORM },
+    ShaderSpec { name: "softmax_prefix", spirv: SOFTMAX_PREFIX },
+    ShaderSpec { name: "cache_write", spirv: CACHE_WRITE },
+    ShaderSpec { name: "softcap", spirv: SOFTCAP },
+    ShaderSpec { name: "activate", spirv: ACTIVATE },
+    ShaderSpec { name: "gated_activate", spirv: GATED_ACTIVATE },
+    ShaderSpec { name: "conv_vec_int4", spirv: CONV_VEC_INT4 },
+    ShaderSpec { name: "conv_point_int4", spirv: CONV_POINT_INT4 },
+    ShaderSpec { name: "mul_scalar", spirv: MUL_SCALAR },
+    ShaderSpec { name: "clamp", spirv: CLAMP },
+    ShaderSpec { name: "conv_vec_q2k", spirv: CONV_VEC_Q2K },
+    ShaderSpec { name: "conv_point_q2k", spirv: CONV_POINT_Q2K },
+    ShaderSpec { name: "conv_q2k", spirv: CONV_Q2K },
+    ShaderSpec { name: "quantize", spirv: QUANTIZE },
+    ShaderSpec { name: "argmax", spirv: ARGMAX },
+    ShaderSpec { name: "argmax_fold", spirv: ARGMAX_FOLD },
+    ShaderSpec { name: "topk", spirv: TOPK },
+    ShaderSpec { name: "quantize_blocks", spirv: QUANTIZE_BLOCKS },
+    ShaderSpec { name: "rel_pos_skew", spirv: REL_POS_SKEW },
+    ShaderSpec { name: "causal_cum_avg", spirv: CAUSAL_CUM_AVG },
+    ShaderSpec { name: "simple_downsample", spirv: SIMPLE_DOWNSAMPLE },
+    ShaderSpec { name: "simple_upsample", spirv: SIMPLE_UPSAMPLE },
+    ShaderSpec { name: "transpose_hw", spirv: TRANSPOSE_HW },
+    ShaderSpec { name: "slice_positions", spirv: SLICE_POSITIONS },
+    ShaderSpec { name: "concat_w", spirv: CONCAT_W },
+    ShaderSpec { name: "conv_point_int4_dot", spirv: CONV_POINT_INT4_DOT },
 ];
 
 /// Descriptors in one set: the arena, the weights as fp16, the weights as words, the step params.
@@ -165,13 +186,12 @@ pub const WORKGROUP: u32 = 64;
 /// floor unconditionally rather than querying the device keeps one code path.
 pub const MAX_WORKGROUPS_PER_DIM: u32 = 65_535;
 
-/// Every compute pipeline, and the two layouts they share.
+/// Lazy compute pipeline cache and the two layouts every net shares.
 ///
 /// One per **device**, not one per net. Nothing here depends on a net's buffers: a pipeline is
 /// its SPIR-V and its pipeline layout, and every net declares the same five bindings and the same
-/// [`Push`] block. Compiling them per net cost Supertonic four times over — 40 shaders × 4 nets at
-/// ~450 ms a set, which was most of the time between the TTS service binding and it saying
-/// anything. [`Context::shaders`] builds this once and hands out an [`Arc`].
+/// [`Push`] block. Each shader slot compiles on first use via `OnceLock`, and [`Shaders::destroy`]
+/// tears down only the pipelines that were actually created.
 pub struct Shaders {
     /// Shared by all of them, so a bind never invalidates push constants.
     pub layout: vk::PipelineLayout,
@@ -179,64 +199,12 @@ pub struct Shaders {
     /// compatible with a pipeline built against an identical one, which is what lets this be
     /// shared while the sets that point at each net's arena stay per-net.
     pub(crate) descriptor_layout: vk::DescriptorSetLayout,
-    pub(crate) conv: vk::Pipeline,
-    pub(crate) conv_transpose: vk::Pipeline,
-    pub(crate) maxpool: vk::Pipeline,
-    pub(crate) avgpool: vk::Pipeline,
-    pub(crate) resize: vk::Pipeline,
-    pub(crate) resize_nearest: vk::Pipeline,
-    pub(crate) gap: vk::Pipeline,
-    pub(crate) add: vk::Pipeline,
-    pub(crate) mul_bcast: vk::Pipeline,
-    pub(crate) affine: vk::Pipeline,
-    pub(crate) layernorm: vk::Pipeline,
-    pub(crate) instancenorm: vk::Pipeline,
-    pub(crate) attn_scores: vk::Pipeline,
-    pub(crate) softmax: vk::Pipeline,
-    pub(crate) attn_apply: vk::Pipeline,
-    pub(crate) attn_scores_relative: vk::Pipeline,
-    pub(crate) attn_apply_relative: vk::Pipeline,
-    pub(crate) attn_scores_banded: vk::Pipeline,
-    pub(crate) attn_apply_banded: vk::Pipeline,
-    pub(crate) embed: vk::Pipeline,
-    pub(crate) conv_int8: vk::Pipeline,
-    pub(crate) conv_point: vk::Pipeline,
-    pub(crate) conv_point_int8: vk::Pipeline,
-    pub(crate) mul: vk::Pipeline,
-    pub(crate) constant: vk::Pipeline,
-    pub(crate) add_bcast: vk::Pipeline,
-    pub(crate) rotary: vk::Pipeline,
-    pub(crate) attn_scores_cached: vk::Pipeline,
-    pub(crate) attn_apply_cached: vk::Pipeline,
-    pub(crate) conv_vec_int8: vk::Pipeline,
-    pub(crate) softmax_causal: vk::Pipeline,
-    pub(crate) softmax_prefix: vk::Pipeline,
-    pub(crate) cache_write: vk::Pipeline,
-    pub(crate) softcap: vk::Pipeline,
-    pub(crate) activate: vk::Pipeline,
-    pub(crate) gated_activate: vk::Pipeline,
-    pub(crate) conv_vec_int4: vk::Pipeline,
-    pub(crate) conv_point_int4: vk::Pipeline,
-    pub(crate) conv_vec_q2k: vk::Pipeline,
-    pub(crate) conv_point_q2k: vk::Pipeline,
-    pub(crate) conv_q2k: vk::Pipeline,
-    pub(crate) mul_scalar: vk::Pipeline,
-    pub(crate) clamp: vk::Pipeline,
-    pub(crate) rmsnorm: vk::Pipeline,
-    pub(crate) quantize: vk::Pipeline,
-    pub(crate) argmax: vk::Pipeline,
-    pub(crate) argmax_fold: vk::Pipeline,
-    pub(crate) topk: vk::Pipeline,
-    pub(crate) quantize_blocks: vk::Pipeline,
-    pub(crate) rel_pos_skew: vk::Pipeline,
-    pub(crate) causal_cum_avg: vk::Pipeline,
-    pub(crate) simple_downsample: vk::Pipeline,
-    pub(crate) simple_upsample: vk::Pipeline,
-    pub(crate) transpose_hw: vk::Pipeline,
-    pub(crate) slice_positions: vk::Pipeline,
-    pub(crate) concat_w: vk::Pipeline,
-    /// Null when the device lacks the int8 dot product; see [`Context::int_dot`].
-    pub(crate) conv_point_int4_dot: vk::Pipeline,
+    /// Live `int8_dot` flag shared with [`Context`]; flips to `false` on compile/runtime fallback.
+    pub(crate) int_dot: Arc<AtomicBool>,
+    /// Lazily opened `VkPipelineCache` seeded from disk and persisted in [`Shaders::destroy`].
+    pub(crate) cache: Mutex<Option<(vk::PipelineCache, Vec<u8>)>>,
+    /// Per-shader lazy pipeline cache, indexed by [`shader_slot`].
+    pub(crate) slots: Box<[OnceLock<Result<vk::Pipeline, String>>]>,
 }
 
 /// One net's descriptor sets, over the device-wide [`Shaders`].
@@ -285,7 +253,7 @@ impl Pipelines {
         unsafe { device.update_descriptor_sets(&writes, &[]) };
     }
 
-    /// Build all of them and point one descriptor set per segment at `arena` and the weights
+    /// Build the descriptor sets and point one per segment at `arena` and the weights
     /// buffer of that segment's block.
     pub fn new(
         context: &Context,
@@ -349,8 +317,6 @@ impl Pipelines {
             vk::DescriptorBufferInfo::default().buffer(arena).offset(0).range(arena_size);
         let params_info =
             vk::DescriptorBufferInfo::default().buffer(params).offset(0).range(vk::WHOLE_SIZE);
-        // Held outside the loop so the `buffer_info` borrows stay live until the one
-        // `update_descriptor_sets` below.
         let weight_infos = segments
             .iter()
             .map(|segment| {
@@ -379,8 +345,6 @@ impl Pipelines {
                     .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
                     .buffer_info(std::slice::from_ref(info)),
             );
-            // Binding 2 is the same range as binding 1, viewed as 32-bit words so that int8
-            // tensors can be unpacked. Both are read-only, so aliasing them is safe.
             writes.push(
                 vk::WriteDescriptorSet::default()
                     .dst_set(*set)
@@ -395,8 +359,6 @@ impl Pipelines {
                     .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
                     .buffer_info(std::slice::from_ref(info)),
             );
-            // The same params buffer on every set: which segment an op is dispatched through
-            // says nothing about the step it belongs to.
             writes.push(
                 vk::WriteDescriptorSet::default()
                     .dst_set(*set)
@@ -416,9 +378,26 @@ impl Pipelines {
         self.shaders.layout
     }
 
-    /// The pipeline a plan's [`Kind`] wants.
-    pub fn for_kind(&self, kind: Kind) -> vk::Pipeline {
-        self.shaders.for_kind(kind)
+    /// The pipeline a plan's [`Kind`] wants, compiling it lazily on first use.
+    pub fn for_kind(&self, device: &ash::Device, kind: Kind) -> Result<vk::Pipeline, String> {
+        self.shaders.for_kind(device, kind)
+    }
+
+    /// Pre-compile only the unique [`Kind`]s a plan dispatches before command recording begins.
+    pub fn warm_kinds(
+        &self,
+        device: &ash::Device,
+        kinds: impl IntoIterator<Item = Kind>,
+    ) -> Result<(), String> {
+        let mut seen = [false; SHADER_COUNT];
+        for kind in kinds {
+            let slot = shader_slot(kind);
+            if !seen[slot] {
+                seen[slot] = true;
+                self.shaders.for_kind(device, kind)?;
+            }
+        }
+        Ok(())
     }
 
     /// # Safety
@@ -432,11 +411,6 @@ impl Pipelines {
 }
 
 /// Undoes a partially-built [`Pipelines`] on any early return.
-///
-/// There are five handles created in sequence and each failure point has to destroy a
-/// different subset of them. A guard whose [`Drop`] does it means the fallible calls can
-/// keep using `?` instead of nesting five `match`es, and no future insertion between two
-/// of them can forget a leak.
 pub(crate) struct Cleanup<'a> {
     pub(crate) device: &'a ash::Device,
     pub(crate) armed: bool,

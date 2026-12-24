@@ -35,6 +35,7 @@
 use ash::vk;
 use ash::Entry;
 use std::ffi::{c_char, CStr, CString};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
 use super::pipeline::Shaders;
@@ -60,10 +61,16 @@ pub struct Context {
     pub queue_family_index: u32,
     /// The three device limits the weights buffer has to fit inside.
     pub limits: Limits,
-    /// `VK_KHR_shader_integer_dot_product` is enabled, so the int8-dot int4 GEMM can run.
+    /// `VK_KHR_shader_integer_dot_product` was supported and enabled at device creation.
     ///
     /// Optional: the Vulkan 1.1 floor does not have it. `MODELRUNNER_INT8_DOT=0` turns it off.
+    /// Runtime fallback (e.g. if a driver fails to compile `conv_point_int4_dot`) can disable it
+    /// afterwards; check [`Context::int_dot_enabled`] for the live state.
     pub int_dot: bool,
+    /// Live `int8_dot` flag shared with [`Shaders`]; flips to `false` on compile/runtime fallback.
+    pub(crate) int_dot_enabled: Arc<AtomicBool>,
+    /// Physical device name from `VkPhysicalDeviceProperties::deviceName`, for diagnostics.
+    pub device_name: String,
     /// Guards the queue above.
     ///
     /// `VkQueue` is *externally synchronised* in the Vulkan sense: the application must not
@@ -271,6 +278,7 @@ impl Context {
         };
         let queue = device.get_device_queue(queue_family_index, 0);
         let limits = Limits::query(&instance, physical_device, queue_family_index);
+        let device_name = Self::device_name(&instance, physical_device);
         Ok(Context {
             entry,
             instance,
@@ -280,6 +288,8 @@ impl Context {
             queue_family_index,
             limits,
             int_dot,
+            int_dot_enabled: Arc::new(AtomicBool::new(int_dot)),
+            device_name,
             queue_lock: Mutex::new(()),
             shaders: Mutex::new(None),
         })
@@ -362,6 +372,24 @@ impl Context {
         instance.get_physical_device_properties2(physical_device, &mut properties);
         dot.shader_integer_dot_product == vk::TRUE
             && fast.integer_dot_product4x8_bit_packed_signed_accelerated == vk::TRUE
+            && fast.integer_dot_product_accumulating_saturating4x8_bit_packed_signed_accelerated
+                == vk::TRUE
+    }
+
+    unsafe fn device_name(instance: &ash::Instance, physical_device: vk::PhysicalDevice) -> String {
+        let props = instance.get_physical_device_properties(physical_device);
+        CStr::from_ptr(props.device_name.as_ptr()).to_string_lossy().trim().to_owned()
+    }
+
+    /// Whether the int8-dot int4 GEMM shader is currently active (true at startup when supported,
+    /// false if disabled by knob, pipeline-compile fallback, or runtime fallback).
+    pub fn int_dot_enabled(&self) -> bool {
+        self.int_dot_enabled.load(Ordering::Acquire)
+    }
+
+    /// Permanently disable the int8-dot path on this device, falling back to `conv_point_int4`.
+    pub fn disable_int_dot(&self) {
+        self.int_dot_enabled.store(false, Ordering::Release);
     }
 
     unsafe fn has_layer(entry: &Entry, wanted: &CStr) -> bool {
