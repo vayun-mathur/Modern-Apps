@@ -22,7 +22,7 @@
     <string name="habit_unit_year">Jahr</string>
     <string name="bucket_no_date">Kein Datum</string>
     <string name="bucket_later">Später</string>
-    <string name="no_section">Keine Sektion</string>
+    <string name="no_section">Kein Abschnitt</string>
     <string name="bucket_overdue">Überfällig</string>
     <string name="grocery_no_list">Keine Liste</string>
     <string name="habit_unit_day">Tag</string>
