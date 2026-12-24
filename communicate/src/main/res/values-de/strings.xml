@@ -162,4 +162,14 @@
     <string name="block_number_added"><xliff:g id="phone_number" example="+1 555-0199">%1$s</xliff:g> blockiert</string>
     <string name="gv_sync_channel_name">Google Voice Empfang</string>
     <string name="call_blocking_non_contacts">Nicht-Kontakte blockieren</string>
+    <string name="signal_safety_number_changed_body">Verifizieren Sie die neue Sicherheitsnummer dieses Kontakts, bevor Sie Nachrichten schreiben.</string>
+    <string name="signal_safety_number_verify_prompt">Verifizieren Sie diese Nummer mit der anderen Person, bevor Sie annehmen.</string>
+    <string name="rcs_encrypted_failed">Verschlüsselter Chat konnte nicht gestartet werden.</string>
+    <string name="signal_safety_number_accept_failed">Sicherheitsnummer konnte nicht akzeptiert werden</string>
+    <string name="signal_safety_number_accept">Sicherheitsnummer annehmen</string>
+    <string name="rcs_encrypted_started">Verschlüsselter Chat wird angefragt</string>
+    <string name="rcs_fallback_sms">Per SMS gesendet (RCS nicht verfügbar)</string>
+    <string name="rcs_provisioning">RCS-Verfügbarkeit wird geprüft...</string>
+    <string name="deep_link_group_unsupported">Gruppen-Einladungslinks werden nicht unterstützt</string>
+    <string name="signal_safety_number_changed_title">Sicherheitsnummer hat sich geändert</string>
 </resources>
