@@ -207,4 +207,13 @@
         <item quantity="one">Jede Woche am <xliff:g id="days" example="Mon, Fri">%2$s</xliff:g></item>
         <item quantity="other">Alle <xliff:g id="count" example="2">%1$d</xliff:g> Wochen am <xliff:g id="days" example="Mon, Fri">%2$s</xliff:g></item>
     </plurals>
+    <string name="repeat_month_day">Monatlich an Tag <xliff:g id="day" example="15">%d</xliff:g></string>
+    <plurals name="repeat_months">
+        <item quantity="one">Jeden Monat</item>
+        <item quantity="other">Alle <xliff:g id="count" example="3">%d</xliff:g> Monate</item>
+    </plurals>
+    <plurals name="repeat_years">
+        <item quantity="one">Jedes Jahr</item>
+        <item quantity="other">Alle <xliff:g id="count" example="2">%d</xliff:g> Jahre</item>
+    </plurals>
 </resources>
