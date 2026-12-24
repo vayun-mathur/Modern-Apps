@@ -145,4 +145,10 @@
     <string name="permission_call_logs_message">Anruflisten-Zugang gewähren, um zuletzt getätigte Anrufe anzuzeigen.</string>
     <string name="permission_sms_message">SMS-Zugriff gewähren, um Konversationen zu sehen</string>
     <string name="permission_contacts_message">Kontakt-Berechtigung gewähren, um Kontakte anzuzeigen.</string>
+    <string name="empty_voicemails_setup">Visuelle Voicemails des Netzbetreibers erscheinen hier.</string>
+    <string name="empty_messages_hint">\"+\" tippen, um eine Konversation zu beginnen.\n</string>
+    <plurals name="voicemail_duration">
+        <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> sek</item>
+        <item quantity="other"><xliff:g id="seconds" example="42">%1$d</xliff:g> sek</item>
+    </plurals>
 </resources>
