@@ -70,4 +70,15 @@
     <string name="duration_h_m_s_ms_format"><xliff:g id="hours" example="2">%1$d</xliff:g>:<xliff:g id="minutes" example="05">%2$02d</xliff:g>:<xliff:g id="seconds" example="09">%3$02d</xliff:g>.<xliff:g id="centiseconds" example="34">%4$02d</xliff:g></string>
     <string name="alarm_missing_fullscreen_text">Zum Öffnen Tippen \ Vollbild-Wecker aus</string>
     <string name="stopwatch_time_format_hms"><xliff:g id="hours" example="2">%1$d</xliff:g>:<xliff:g id="minutes" example="05">%2$02d</xliff:g>:<xliff:g id="seconds" example="09">%3$02d</xliff:g></string>
+    <string name="cd_collapse_alarm">Wecker-Optionen einklappen</string>
+    <string name="cd_cancel_new_timer">Timer-Erstellen abbrechen</string>
+    <string name="cd_clear_search">Suche leeren</string>
+    <string name="cd_reorder_city"><xliff:g id="city_name" example="Tokyo">%1$s</xliff:g> neu anordnen</string>
+    <string name="cd_stopwatch_time">Stoppuhr <xliff:g id="elapsed_time" example="1:05">%1$s</xliff:g></string>
+    <string name="cd_toggle_alarm">Wecker <xliff:g id="alarm_label" example="7:00 AM">%1$s</xliff:g></string>
+    <string name="cd_add_one_minute">1 min hinzufügen</string>
+    <string name="cd_start_timer">Timer starten</string>
+    <string name="cd_backspace">Zurück</string>
+    <string name="cd_expand_alarm">Wecker-Optionen ausklappen</string>
+    <string name="add_city">Stadt hinzufügen</string>
 </resources>
