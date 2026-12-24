@@ -179,4 +179,15 @@
     <string name="delete_conversation_message">Löscht diese Konversation und ihre Nachrichten.</string>
     <string name="gv_sync_notification_text">Höre nach Anrufen und Nachrichten </string>
     <string name="delete_call_log_message">Löscht diesen Eintrag aus der Anrufliste.</string>
+    <string name="caller_type_voip">VoIP</string>
+    <string name="role_request_failed">Standard-App-Einstellungen konnten nicht geöffnet werden</string>
+    <string name="caller_type_premium_rate">Kostenpflichtig</string>
+    <string name="caller_type_mobile">Mobil</string>
+    <string name="rcs_member_add_failed">Mitglied konnte nicht eingeladen werden</string>
+    <string name="caller_type_short_code">Kurzwahl</string>
+    <string name="inapp_incoming_call_channel_desc">Eingehende WhatsApp und Signal-Anrufe.</string>
+    <string name="caller_type_landline">Festnetz</string>
+    <string name="picker_unavailable">Keine App verfügbar, um Auswahl zu öffnen</string>
+    <string name="rcs_verify_cleared">Verifizierung aufgehoben</string>
+    <string name="caller_type_toll_free">Kostenfrei</string>
 </resources>
