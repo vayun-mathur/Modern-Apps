@@ -33,6 +33,7 @@ import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.shields.FarblingConfig
 import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 import com.vayunmathur.web.platform.BrowserUtils
+import com.vayunmathur.web.platform.FilePickerRequest
 import com.vayunmathur.web.platform.WebPermissions
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.denyGeolocation
@@ -59,6 +60,7 @@ fun WebViewBrowser(
     webViewPool: MutableMap<String, WebView>,
     fullscreenHost: WebFullscreenHost? = null,
     onLinkLongPress: (String) -> Unit = {},
+    onLaunchFilePicker: (FilePickerRequest) -> Unit = {},
 ) {
     val context = LocalContext.current
     val holder = remember(tabId) { WebViewHolder() }
@@ -143,10 +145,11 @@ fun WebViewBrowser(
         }
     }
 
-    val clientDeps = remember(context, locationPermissionLauncher) {
+    val clientDeps = remember(context, locationPermissionLauncher, onLaunchFilePicker) {
         WebViewClientDeps(
             context = context,
             locationPermissionLauncher = locationPermissionLauncher,
+            launchFilePicker = onLaunchFilePicker,
             requestSystemPermission = { request, needsCamera, needsMic ->
                 pendingSysPermission?.first?.deny()
                 val toGrant = WebPermissions.grantedMediaResources(

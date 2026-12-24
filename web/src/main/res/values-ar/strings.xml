@@ -32,9 +32,6 @@
     <string name="allow">سماح</string>
     <string name="block">حظر</string>
     <string name="allow_location">السماح بالموقع الجغرافي؟</string>
-    <string name="choose_files">اختر ملفات</string>
-    <string name="select_files_to_upload">حدد الملفات لتحميلها.</string>
-    <string name="pick_files">اختر ملفات</string>
     <string name="storage">التخزين</string>
     <string name="permissions">الأذونات</string>
     <string name="no_permissions_set">لم يتم تعيين أذونات</string>
@@ -68,7 +65,6 @@
     </plurals>
     <string name="allow_to_access">السماح لـ %1$s بالوصول؟</string>
     <string name="wants_to_know_your_location">%1$s يريد معرفة موقعك الجغرافي.</string>
-    <string name="accepted">تم القبول: %1$s</string>
     <string name="open_a_site_and_tap_menu_install_app_add">افتح موقعًا واضغط على القائمة ← تثبيت التطبيق / إضافة إلى الشاشة الرئيسية. ينشئ اختصارًا مثبتًا يُشغّل PwaActivity بشكل مستقل (بدون متصفح chrome). يستخدم الرمز أفضل رمز 192x192 أو apple-touch-icon؛ ويعود إلى مربع الحرف.</string>
     <string name="bookmarks_inside_will_also_be_deleted">الإشارات المرجعية داخل \"%1$s\" سيتم أيضًا حذفها.</string>
     <string name="share_link">مشاركة الرابط</string>

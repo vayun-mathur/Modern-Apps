@@ -19,22 +19,21 @@ private const val TAG = "WebViewModelSiteData"
 
 fun WebViewModel.requestFileChooser(
     callback: android.webkit.ValueCallback<Array<Uri>>,
-    params: android.webkit.WebChromeClient.FileChooserParams
 ) {
     // Settle any previous pending callback first: leaving a WebView filePathCallback
     // uninvoked permanently deadlocks <input type="file"> for that WebView.
-    pendingFileChooser?.first?.onReceiveValue(null)
-    pendingFileChooser = callback to params
+    pendingFileChooserCallback?.onReceiveValue(null)
+    pendingFileChooserCallback = callback
 }
 
 fun WebViewModel.clearFileChooser() {
-    pendingFileChooser?.first?.onReceiveValue(null)
-    pendingFileChooser = null
+    pendingFileChooserCallback?.onReceiveValue(null)
+    pendingFileChooserCallback = null
 }
 
 fun WebViewModel.deliverFileChooserResult(uris: Array<Uri>?) {
-    pendingFileChooser?.first?.onReceiveValue(uris)
-    pendingFileChooser = null
+    pendingFileChooserCallback?.onReceiveValue(uris)
+    pendingFileChooserCallback = null
 }
 
 // ---- Site storage footprint ----

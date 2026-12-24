@@ -120,10 +120,45 @@ class ShieldsAndPlatformHelpersTest {
     }
 
     @Test fun fileChooserHelpers() {
-        assertTrue(listOf("image/*").toLaunchArray().contentEquals(arrayOf("image/*")))
-        assertTrue(listOf("a", "b").toLaunchArray().contentEquals(arrayOf("a", "b")))
-        // Blank entries are dropped and an empty list falls back to a wildcard pick.
-        assertTrue(listOf("", " ").toLaunchArray().contentEquals(arrayOf("*/*")))
-        assertTrue(emptyList<String>().toLaunchArray().contentEquals(arrayOf("*/*")))
+        val contract = FilePickerContract()
+        val singleIntent = contract.createIntent(
+            context,
+            FilePickerRequest(primaryMimeType = "image/*", extraMimeTypes = null, allowMultiple = false),
+        )
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, singleIntent.action)
+        assertTrue(singleIntent.hasCategory(Intent.CATEGORY_OPENABLE))
+        assertEquals("image/*", singleIntent.type)
+        assertEquals(null, singleIntent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES))
+        assertFalse(singleIntent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false))
+
+        val multiIntent = contract.createIntent(
+            context,
+            FilePickerRequest(
+                primaryMimeType = "*/*",
+                extraMimeTypes = arrayOf("image/*", "application/pdf"),
+                allowMultiple = true,
+            ),
+        )
+        assertEquals("*/*", multiIntent.type)
+        assertTrue(
+            multiIntent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)
+                ?.contentEquals(arrayOf("image/*", "application/pdf")) == true,
+        )
+        assertTrue(multiIntent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false))
+
+        // Result parsing: cancel -> null, single data URI -> 1-element array, clipData -> all URIs.
+        assertEquals(null, contract.parseResult(android.app.Activity.RESULT_CANCELED, Intent()))
+        val uri1 = android.net.Uri.parse("content://docs/1")
+        val uri2 = android.net.Uri.parse("content://docs/2")
+        val singleResult = contract.parseResult(android.app.Activity.RESULT_OK, Intent().setData(uri1))
+        assertTrue(singleResult?.contentEquals(arrayOf(uri1)) == true)
+        val clip = android.content.ClipData.newRawUri("files", uri1).apply {
+            addItem(android.content.ClipData.Item(uri2))
+        }
+        val multiResult = contract.parseResult(
+            android.app.Activity.RESULT_OK,
+            Intent().apply { clipData = clip },
+        )
+        assertTrue(multiResult?.contentEquals(arrayOf(uri1, uri2)) == true)
     }
 }

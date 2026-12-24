@@ -248,10 +248,7 @@ class WebViewModel(
     /** A previous denial, remembered across process death so we stop asking. */
     internal var localNetworkDenied = false
 
-    var pendingFileChooser by mutableStateOf<
-        Pair<android.webkit.ValueCallback<Array<Uri>>, android.webkit.WebChromeClient.FileChooserParams>?
-        >(null)
-        internal set
+    internal var pendingFileChooserCallback: android.webkit.ValueCallback<Array<Uri>>? = null
 
     var showTabSwitcher by mutableStateOf(false)
 
@@ -543,6 +540,7 @@ class WebViewModel(
     }
 
     override fun onCleared() {
+        clearFileChooser()
         onClearedPersist()
     }
 }

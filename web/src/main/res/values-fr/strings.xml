@@ -7,7 +7,6 @@
     <string name="clears_cookies_cache_storage_history_dow">Efface les cookies, le cache, le stockage, l’historique, les téléchargements et les autorisations. Les onglets restent ouverts.</string>
     <string name="wants_to_know_your_location">%1$s souhaite connaître votre position.</string>
     <string name="required_by_most_sites">Requis par la plupart des sites</string>
-    <string name="accepted">Accepté : %1$s</string>
     <string name="delete_folder">Supprimer le dossier</string>
     <string name="clear_browsing_data">Effacer les données de navigation</string>
     <string name="folder_name">Nom du dossier</string>
@@ -16,8 +15,6 @@
     <string name="installed_apps">Applications installées</string>
     <string name="cookies_cache_history_storage_permission">Cookies, cache, historique, stockage et autorisations</string>
     <string name="permissions">Autorisations</string>
-    <string name="choose_files">Choisir des fichiers</string>
-    <string name="select_files_to_upload">Sélectionnez les fichiers à téléverser.</string>
     <string name="clear_history">Effacer l’historique ?</string>
     <string name="new_folder">Nouveau dossier</string>
     <string name="allow_location">Autoriser l’accès à la position ?</string>
@@ -51,7 +48,6 @@
     <string name="search_with_engine_or_enter_address">Rechercher avec %1$s ou saisir une adresse</string>
     <string name="general">Général</string>
     <string name="recent">Récents</string>
-    <string name="pick_files">Sélectionner des fichiers</string>
     <string name="app_name_2">Nom de l’application</string>
     <string name="no_history_yet">Aucun historique pour le moment</string>
     <string name="no_installed_apps">Aucune application installée</string>

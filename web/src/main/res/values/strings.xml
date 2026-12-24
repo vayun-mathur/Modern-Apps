@@ -69,12 +69,6 @@
     <string name="block">Block</string>
     <!-- Title of location permission prompt: allow a site to use device location? -->
     <string name="allow_location">Allow location?</string>
-    <!-- Title of file-picker prompt: choose files to upload to a site. -->
-    <string name="choose_files">Choose files</string>
-    <!-- Body of file-picker prompt: select files to upload. -->
-    <string name="select_files_to_upload">Select files to upload.</string>
-    <!-- Button in file-picker prompt: pick/choose files; pick = select, not pick up physically. -->
-    <string name="pick_files">Pick files</string>
     <!-- Site data row/heading: storage used by sites (cookies/local storage). -->
     <string name="storage">Storage</string>
     <!-- Site data row/heading: site permissions granted or denied. -->
@@ -158,8 +152,6 @@
     <string name="allow_to_access">Allow <xliff:g id="site_host" example="example.com">%1$s</xliff:g> to access?</string>
     <!-- Body of location prompt: {site_host} (site) wants your device location. -->
     <string name="wants_to_know_your_location"><xliff:g id="site_host" example="example.com">%1$s</xliff:g> wants your location.</string>
-    <!-- File-picker line: Accepted: {file_types} lists accepted MIME/file types; accepted = allowed types, not agreed. -->
-    <string name="accepted">Accepted: <xliff:g id="file_types" example="image/*, .pdf">%1$s</xliff:g></string>
     <!-- Empty state in Site data: no site data stored yet. -->
     <string name="no_site_data_yet_cookies_localstorage_in">No site data</string>
     <!-- Empty state hint: install a site from the browser menu to see it here. -->

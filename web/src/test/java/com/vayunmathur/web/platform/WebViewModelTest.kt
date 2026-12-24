@@ -273,18 +273,10 @@ class WebViewModelTest {
         v.captureThumbnail(id, android.webkit.WebView(context))
         var received: Array<android.net.Uri>? = arrayOf(android.net.Uri.parse("file:///x"))
         val callback = android.webkit.ValueCallback<Array<android.net.Uri>> { received = it }
-        val params = object : android.webkit.WebChromeClient.FileChooserParams() {
-            override fun getMode(): Int = 0
-            override fun getAcceptTypes(): Array<String> = arrayOf("image/*")
-            override fun isCaptureEnabled(): Boolean = false
-            override fun getTitle(): CharSequence? = null
-            override fun getFilenameHint(): String? = null
-            override fun createIntent(): android.content.Intent = android.content.Intent(android.content.Intent.ACTION_GET_CONTENT)
-        }
-        v.requestFileChooser(callback, params)
-        assertNotNull(v.pendingFileChooser)
+        v.requestFileChooser(callback)
+        assertNotNull(v.pendingFileChooserCallback)
         v.deliverFileChooserResult(null)
-        assertNull(v.pendingFileChooser)
+        assertNull(v.pendingFileChooserCallback)
         assertNull(received)
         // Clearing with nothing pending is harmless.
         v.clearFileChooser()

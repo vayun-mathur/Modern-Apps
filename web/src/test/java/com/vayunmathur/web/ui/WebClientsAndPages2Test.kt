@@ -241,12 +241,6 @@ class WebClientsAndPages2Test {
         val v = vm()
         v.newTab(url = "https://overlay.example", makeActive = true)
         v.showTabSwitcher = true
-        val launcher = object : androidx.activity.result.ActivityResultLauncher<Array<String>>() {
-            override fun launch(input: Array<String>, options: androidx.core.app.ActivityOptionsCompat?) {}
-            override fun unregister() {}
-            override val contract: androidx.activity.result.contract.ActivityResultContract<Array<String>, *> =
-                androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
-        }
         rule.setContent {
             BrowserOverlays(
                 viewModel = v,
@@ -257,8 +251,6 @@ class WebClientsAndPages2Test {
                 onLinkMenuDismiss = {},
                 showInstallDialog = false,
                 onInstallDialogDismiss = {},
-                multiDocLauncher = launcher,
-                singleDocLauncher = launcher,
                 localNetworkRequest = null,
             )
         }

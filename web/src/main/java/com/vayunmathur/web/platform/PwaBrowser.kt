@@ -86,8 +86,8 @@ private class PwaChromeDeps(
     var micPermissionRequest: () -> Unit = {}
     var cameraMicPermissionRequest: () -> Unit = {}
     var locationLauncher: ActivityResultLauncher<Array<String>>? = null
-    var multiDocLauncher: ActivityResultLauncher<Array<String>>? = null
-    var singleDocLauncher: ActivityResultLauncher<Array<String>>? = null
+    var filePickerLauncher: ActivityResultLauncher<FilePickerRequest>? = null
+    var pendingFileCallback: ValueCallback<Array<Uri>>? = null
 }
 
 private class SysPermissionLaunchers(
@@ -123,9 +123,7 @@ internal fun PwaBrowser(
     deps.micPermissionRequest = sysLaunchers.mic
     deps.cameraMicPermissionRequest = sysLaunchers.cameraMic
     deps.locationLauncher = rememberPwaLocationLauncher(activity, context, deps)
-    val (multiDocLauncher, singleDocLauncher) = rememberPwaFileLaunchers { webViewRef }
-    deps.multiDocLauncher = multiDocLauncher
-    deps.singleDocLauncher = singleDocLauncher
+    deps.filePickerLauncher = rememberPwaFileLauncher(deps)
 
     PwaBackHandler(activity, deps) { webViewRef }
 
@@ -165,7 +163,7 @@ internal fun PwaBrowser(
             deps.pendingSysPermissionRequest = null
             deps.pendingGeoCallback?.let { (origin, cb) -> cb.invoke(origin, false, false) }
             deps.pendingGeoCallback = null
-            deliverFileResult(deps.webViewRef, null)
+            deliverFileResult(deps, null)
             deps.webViewRef?.apply { stopLoading(); onPause(); destroy() }
             deps.webViewRef = null
         }
@@ -269,26 +267,17 @@ private fun openSettingsIfBothPermanentlyDenied(
 }
 
 @Composable
-private fun rememberPwaFileLaunchers(
-    getWebView: () -> WebView?,
-): Pair<ActivityResultLauncher<Array<String>>, ActivityResultLauncher<Array<String>>> {
-    val multiDocLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenMultipleDocuments(),
-    ) { uris ->
-        deliverFileResult(getWebView(), uris.toTypedArray().takeIf { it.isNotEmpty() })
-    }
-    val singleDocLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        deliverFileResult(getWebView(), uri?.let { arrayOf(it) })
-    }
-    return multiDocLauncher to singleDocLauncher
+private fun rememberPwaFileLauncher(
+    deps: PwaChromeDeps,
+): ActivityResultLauncher<FilePickerRequest> = rememberLauncherForActivityResult(
+    FilePickerContract(),
+) { uris ->
+    deliverFileResult(deps, uris)
 }
 
-private fun deliverFileResult(webView: WebView?, value: Array<Uri>?) {
-    @Suppress("UNCHECKED_CAST")
-    (webView?.tag as? ValueCallback<Array<Uri>>)?.onReceiveValue(value)
-    webView?.tag = null
+private fun deliverFileResult(deps: PwaChromeDeps, value: Array<Uri>?) {
+    deps.pendingFileCallback?.onReceiveValue(value)
+    deps.pendingFileCallback = null
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -476,19 +465,13 @@ private fun createPwaWebChromeClient(deps: PwaChromeDeps): WebChromeClient = obj
         filePathCallback: ValueCallback<Array<Uri>>,
         fileChooserParams: FileChooserParams,
     ): Boolean {
-        deliverFileResult(deps.webViewRef, null)
-        deps.webViewRef?.tag = filePathCallback
-        val mimeTypes = fileChooserParams.safeAcceptTypes()
+        deliverFileResult(deps, null)
+        deps.pendingFileCallback = filePathCallback
         runCatching {
-            if (fileChooserParams.isMultipleSelection()) {
-                checkNotNull(deps.multiDocLauncher).launch(mimeTypes.toLaunchArray())
-            } else {
-                val mt = mimeTypes.firstOrNull { it.isNotBlank() } ?: "*/*"
-                checkNotNull(deps.singleDocLauncher).launch(arrayOf(mt))
-            }
-        }.onFailure {
-            filePathCallback.onReceiveValue(null)
-            deps.webViewRef?.tag = null
+            checkNotNull(deps.filePickerLauncher).launch(fileChooserParams.toFilePickerRequest())
+        }.onFailure { e ->
+            Log.error(TAG, "PWA file picker launch failed", e)
+            deliverFileResult(deps, null)
         }
         return true
     }

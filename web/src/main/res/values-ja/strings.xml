@@ -32,9 +32,6 @@
     <string name="allow">許可</string>
     <string name="block">ブロック</string>
     <string name="allow_location">位置情報の使用を許可しますか?</string>
-    <string name="choose_files">ファイルを選択</string>
-    <string name="select_files_to_upload">アップロードするファイルを選択します。</string>
-    <string name="pick_files">ファイルを選択</string>
     <string name="storage">ストレージ</string>
     <string name="permissions">権限</string>
     <string name="no_permissions_set">権限がありません</string>
@@ -64,7 +61,6 @@
     </plurals>
     <string name="allow_to_access">%1$s のアクセスを許可しますか?</string>
     <string name="wants_to_know_your_location">%1$s は位置情報を必要としています。</string>
-    <string name="accepted">許可: %1$s</string>
     <string name="no_site_data_yet_cookies_localstorage_in">サイトデータがありません。Cookie、localStorage、IndexedDBと権限はWebViewのプロファイルディレクトリ内での再読み込み後も保持されます。プライベートタブは対象外です。</string>
     <string name="open_a_site_and_tap_menu_install_app_add">ウェブサイトを開き、「メニュー」→「アプリをインストール / ホームスクリーンに追加」をタップします。PwaActivityスタンドアローン (ブラウザのインターフェースなし) で起動するピン留めされたショートカットが作成されます。アイコンは最適な192x192のアイコンまたはapple-touch-iconが使用され、失敗した場合は文字タイルが使用されます。</string>
     <string name="bookmarks_inside_will_also_be_deleted">ブックマーク「%1$s」も削除されました。</string>

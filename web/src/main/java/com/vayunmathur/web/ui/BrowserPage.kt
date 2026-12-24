@@ -3,7 +3,6 @@ package com.vayunmathur.web.ui
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,6 +26,8 @@ import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.web.Route
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.web.platform.BrowserUtils
+import com.vayunmathur.web.platform.FilePickerContract
+import com.vayunmathur.web.platform.FilePickerRequest
 import com.vayunmathur.web.platform.WebPermissions
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.blockedCount
@@ -97,11 +98,11 @@ fun BrowserPage(
     // silently start editing a different host's settings.
     LaunchedEffect(shieldHost) { viewModel.showShieldsPanel = false }
 
-    val multiDocLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        viewModel.deliverFileChooserResult(uris.toTypedArray().takeIf { it.isNotEmpty() })
+    val filePickerLauncher = rememberLauncherForActivityResult(FilePickerContract()) { uris ->
+        viewModel.deliverFileChooserResult(uris)
     }
-    val singleDocLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        viewModel.deliverFileChooserResult(uri?.let { arrayOf(it) })
+    val launchFilePicker: (FilePickerRequest) -> Unit = remember(filePickerLauncher) {
+        { request -> filePickerLauncher.launch(request) }
     }
 
     // A conditional remember, but the condition is the SDK level: constant for the process.
@@ -222,6 +223,7 @@ fun BrowserPage(
                     },
                     onRequestNewTab = { tab, url -> viewModel.newTab(url = url, isPrivate = tab.isPrivate) },
                     onLinkLongPress = { url -> linkContextMenuUrl = url },
+                    onLaunchFilePicker = launchFilePicker,
                     modifier = Modifier.padding(paddingValues),
                 )
             }
@@ -236,8 +238,6 @@ fun BrowserPage(
             onLinkMenuDismiss = { linkContextMenuUrl = null },
             showInstallDialog = showInstallDialog,
             onInstallDialogDismiss = { showInstallDialog = false },
-            multiDocLauncher = multiDocLauncher,
-            singleDocLauncher = singleDocLauncher,
             localNetworkRequest = localNetworkRequest,
         )
     }

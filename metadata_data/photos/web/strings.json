@@ -1,7 +1,4 @@
 {
-  "accepted": [
-    {"shot": "translate/32.png", "preview": "99-file-chooser", "box": [63, 263, 516, 42], "img_size": [735, 557]}
-  ],
   "add": [
     {"shot": "phone/2.png", "preview": "2-browser-tabs", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "90a-link-context-menu", "box": [42, 2192, 63, 63], "img_size": [1079, 2339]},
@@ -100,11 +97,7 @@
     {"shot": "phone/16.png", "preview": "17-clear-browsing-data-dialog", "box": [698, 395, 113, 53], "img_size": [1079, 547]},
     {"shot": "translate/9.png", "preview": "90h-delete-folder-dialog", "box": [531, 342, 113, 53], "img_size": [929, 494]},
     {"shot": "translate/27.png", "preview": "94-install-app-dialog", "box": [698, 680, 113, 53], "img_size": [1079, 832]},
-    {"shot": "translate/28.png", "preview": "95-add-to-home-dialog", "box": [698, 680, 113, 53], "img_size": [1079, 832]},
-    {"shot": "translate/32.png", "preview": "99-file-chooser", "box": [291, 405, 113, 53], "img_size": [735, 557]}
-  ],
-  "choose_files": [
-    {"shot": "translate/32.png", "preview": "99-file-chooser", "box": [63, 63, 346, 84], "img_size": [735, 557]}
+    {"shot": "translate/28.png", "preview": "95-add-to-home-dialog", "box": [698, 680, 113, 53], "img_size": [1079, 832]}
   ],
   "clear": [
     {"shot": "phone/7.png", "preview": "8-site-data", "box": [891, 848, 87, 53], "img_size": [1079, 2339]},
@@ -352,9 +345,6 @@
     {"shot": "phone/7.png", "preview": "8-site-data", "box": [32, 616, 243, 63], "img_size": [1079, 2339]},
     {"shot": "translate/14.png", "preview": "90m-site-data-permissions", "box": [32, 221, 243, 63], "img_size": [1079, 2339]}
   ],
-  "pick_files": [
-    {"shot": "translate/32.png", "preview": "99-file-chooser", "box": [489, 405, 151, 53], "img_size": [735, 557]}
-  ],
   "privacy_data": [
     {"shot": "phone/5.png", "preview": "6-settings", "box": [42, 1391, 235, 53], "img_size": [1079, 2339]}
   ],
@@ -432,9 +422,6 @@
     {"shot": "phone/1.png", "preview": "1-browser", "box": [85, 63, 667, 42], "img_size": [1079, 2339]},
     {"shot": "phone/19.png", "preview": "20-loading", "box": [85, 2234, 667, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-browser-expanded", "box": [101, 36, 406, 24], "img_size": [1920, 1200]}
-  ],
-  "select_files_to_upload": [
-    {"shot": "translate/32.png", "preview": "99-file-chooser", "box": [63, 189, 358, 53], "img_size": [735, 557]}
   ],
   "settings": [
     {"shot": "phone/5.png", "preview": "6-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},

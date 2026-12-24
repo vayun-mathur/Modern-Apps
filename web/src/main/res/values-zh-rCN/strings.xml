@@ -8,7 +8,6 @@
     <string name="may_break_logins">可能导致登录失败</string>
     <string name="wants_to_know_your_location">%1$s 想要获取您的位置信息。</string>
     <string name="required_by_most_sites">大多数网站需要</string>
-    <string name="accepted">已接受：%1$s</string>
     <string name="delete_folder">删除文件夹</string>
     <string name="clear_browsing_data">清除浏览数据</string>
     <string name="folder_name">文件夹名称</string>
@@ -17,8 +16,6 @@
     <string name="installed_apps">已安装应用</string>
     <string name="cookies_cache_history_storage_permission">Cookie、缓存、历史记录、存储、权限</string>
     <string name="permissions">权限</string>
-    <string name="choose_files">选择文件</string>
-    <string name="select_files_to_upload">选择要上传的文件。</string>
     <string name="clear_history">清除历史记录？</string>
     <string name="new_folder">新建文件夹</string>
     <string name="allow_location">允许使用位置信息？</string>
@@ -48,7 +45,6 @@
     <string name="search_with_engine_or_enter_address">使用%1$s搜索或输入地址</string>
     <string name="general">常规</string>
     <string name="recent">最近</string>
-    <string name="pick_files">选择文件</string>
     <string name="app_name_2">应用名称</string>
     <string name="no_history_yet">尚无历史记录</string>
     <string name="no_installed_apps">没有已安装的应用</string>

@@ -1,7 +1,6 @@
 package com.vayunmathur.web.ui
 
 import android.webkit.WebView
-import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,9 +20,9 @@ import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.web.R
 import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.BrowserTab
+import com.vayunmathur.web.platform.FilePickerRequest
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.blockedCount
-import com.vayunmathur.web.platform.clearFileChooser
 import com.vayunmathur.web.platform.clearLocalNetworkPrompt
 import com.vayunmathur.web.platform.clearPermissionPrompt
 import com.vayunmathur.web.platform.clearAllTabs
@@ -32,22 +31,19 @@ import com.vayunmathur.web.platform.denyGeolocation
 import com.vayunmathur.web.platform.farblingConfig
 import com.vayunmathur.web.platform.grantGeolocation
 import com.vayunmathur.web.platform.BrowserUtils
-import com.vayunmathur.web.platform.isMultipleSelection
 import com.vayunmathur.web.platform.isNativeSearchUrl
 import com.vayunmathur.web.platform.isNewTab
 import com.vayunmathur.web.platform.markFreshNavigation
 import com.vayunmathur.web.platform.moveTab
 import com.vayunmathur.web.platform.nativeSearchQuery
 import com.vayunmathur.web.platform.newTab
-import com.vayunmathur.web.platform.safeAcceptTypes
 import com.vayunmathur.web.platform.switchToTab
-import com.vayunmathur.web.platform.toLaunchArray
 import com.vayunmathur.web.platform.shields.FarblingConfig
 import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 
 /**
  * Overlays drawn above the browser content: tab switcher, shields panel,
- * permission/geolocation/LAN prompts, file chooser, link menu, install dialog.
+ * permission/geolocation/LAN prompts, link menu, install dialog.
  * Extracted so [BrowserPage] stays a state binder plus content switch.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,8 +57,6 @@ internal fun BrowserOverlays(
     onLinkMenuDismiss: () -> Unit,
     showInstallDialog: Boolean,
     onInstallDialogDismiss: () -> Unit,
-    multiDocLauncher: ActivityResultLauncher<Array<String>>,
-    singleDocLauncher: ActivityResultLauncher<Array<String>>,
     localNetworkRequest: (() -> Unit)?,
 ) {
     val context = LocalContext.current
@@ -162,25 +156,6 @@ internal fun BrowserOverlays(
         )
     }
 
-    viewModel.pendingFileChooser?.let { (_, params) ->
-        val mimeTypes = params.safeAcceptTypes()
-        val allowMultiple = params.isMultipleSelection()
-        FileChooserSheet(
-            mimeTypes = mimeTypes,
-            onCancel = { viewModel.clearFileChooser() },
-            onTriggerPicker = {
-                runCatching {
-                    if (allowMultiple) {
-                        multiDocLauncher.launch(mimeTypes.toLaunchArray())
-                    } else {
-                        val mt = mimeTypes.firstOrNull { it.isNotBlank() } ?: "*/*"
-                        singleDocLauncher.launch(arrayOf(mt))
-                    }
-                }.onFailure { viewModel.clearFileChooser() }
-            }
-        )
-    }
-
     linkContextMenuUrl?.let { linkUrl ->
         LinkContextMenu(
             url = linkUrl,
@@ -231,6 +206,7 @@ internal fun BrowserContent(
     onRequestNewTab: (BrowserTab, String) -> Unit,
     onLinkLongPress: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onLaunchFilePicker: (FilePickerRequest) -> Unit = {},
 ) {
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
@@ -282,6 +258,7 @@ internal fun BrowserContent(
                             fullscreenHost = fullscreenHost,
                             onRequestNewTab = { url -> onRequestNewTab(activeTab, url) },
                             onLinkLongPress = onLinkLongPress,
+                            onLaunchFilePicker = onLaunchFilePicker,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }

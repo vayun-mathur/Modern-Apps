@@ -35,9 +35,6 @@
     <string name="allow">Разрешить</string>
     <string name="block">Блокировать</string>
     <string name="allow_location">Разрешить местоположение?</string>
-    <string name="choose_files">Выберите файлы</string>
-    <string name="select_files_to_upload">Выберите файлы для загрузки.</string>
-    <string name="pick_files">Выберите файлы</string>
     <string name="storage">Хранилище</string>
     <string name="permissions">Разрешения</string>
     <string name="no_permissions_set">Разрешения не заданы</string>
@@ -79,7 +76,6 @@
     </plurals>
     <string name="allow_to_access">Предоставить %1$s доступ?</string>
     <string name="wants_to_know_your_location">%1$s хочет знать ваше местоположение.</string>
-    <string name="accepted">Принято: %1$s</string>
     <string name="no_site_data_yet_cookies_localstorage_in">Пока нет данных сайта. Cookies, localStorage, IndexedDB и разрешения сохраняются во всех профилях WebView. Частные вкладки исключены.</string>
     <string name="open_a_site_and_tap_menu_install_app_add">Откройте сайт и нажмите Меню → Установить приложение / Добавить на домашний экран. Создает встроенный ярлык запуска PwaActivity (без браузера chrome). По возможности использует лучшую икону 192x192.</string>
     <string name="bookmarks_inside_will_also_be_deleted">Закладки внутри «%1$s» также будут удалены.</string>

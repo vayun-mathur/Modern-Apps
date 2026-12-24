@@ -157,37 +157,6 @@ internal fun LocalNetworkPromptSheet(
     )
 }
 
-@Composable
-internal fun FileChooserSheet(
-    mimeTypes: List<String>,
-    onCancel: () -> Unit,
-    onTriggerPicker: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.choose_files)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(stringResource(R.string.select_files_to_upload))
-                if (mimeTypes.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.accepted, mimeTypes.joinToString()),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onTriggerPicker) { Text(stringResource(R.string.pick_files)) } },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } }
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SiteDataPage(

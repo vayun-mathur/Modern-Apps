@@ -18,7 +18,6 @@ import com.vayunmathur.web.platform.TestStores
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.clearLocalNetworkPrompt
 import com.vayunmathur.web.platform.newTab
-import com.vayunmathur.web.platform.requestFileChooser
 import com.vayunmathur.web.platform.shieldsFor
 import com.vayunmathur.web.platform.updateSiteShields
 import kotlin.test.AfterTest
@@ -59,19 +58,9 @@ class OverlaysDeepTest {
         return v
     }
 
-    private fun launcher() = object : androidx.activity.result.ActivityResultLauncher<Array<String>>() {
-        var launched: Array<String>? = null
-        override fun launch(input: Array<String>, options: androidx.core.app.ActivityOptionsCompat?) { launched = input }
-        override fun unregister() {}
-        override val contract: androidx.activity.result.contract.ActivityResultContract<Array<String>, *> =
-            androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()
-    }
-
     private fun showOverlays(
         v: WebViewModel,
         linkUrl: String? = null,
-        multi: androidx.activity.result.ActivityResultLauncher<Array<String>> = launcher(),
-        single: androidx.activity.result.ActivityResultLauncher<Array<String>> = launcher(),
         lanRequest: (() -> Unit)? = null,
     ) {
         rule.setContent {
@@ -84,8 +73,6 @@ class OverlaysDeepTest {
                 onLinkMenuDismiss = {},
                 showInstallDialog = false,
                 onInstallDialogDismiss = {},
-                multiDocLauncher = multi,
-                singleDocLauncher = single,
                 localNetworkRequest = lanRequest,
             )
         }
@@ -135,49 +122,6 @@ class OverlaysDeepTest {
         val started2 = shadowOf(context as android.app.Application).nextStartedActivity
         assertNotNull(started2)
         assertEquals(true, started2.getBooleanExtra(com.vayunmathur.web.MainActivity.EXTRA_INCOGNITO, false))
-    }
-
-    @Test fun fileChooserOverlayPicksSingleFile() {
-        val v = vm()
-        v.newTab(url = "https://upload.example")
-        var received: Array<Uri>? = arrayOf(Uri.parse("file:///seed"))
-        val params = object : android.webkit.WebChromeClient.FileChooserParams() {
-            override fun getMode(): Int = 0
-            override fun getAcceptTypes(): Array<String> = arrayOf("image/png")
-            override fun isCaptureEnabled(): Boolean = false
-            override fun getTitle(): CharSequence? = null
-            override fun getFilenameHint(): String? = null
-            override fun createIntent(): Intent = Intent(Intent.ACTION_GET_CONTENT)
-        }
-        v.requestFileChooser({ received = it }, params)
-        val single = launcher()
-        showOverlays(v, single = single)
-        rule.onNodeWithText("image/png", substring = true).assertIsDisplayed()
-        rule.onNodeWithText("Pick files").performClick()
-        rule.waitForIdle()
-        // The single-document launcher was asked for the accepted type.
-        assertTrue(single.launched?.contentEquals(arrayOf("image/png")) == true, "${single.launched?.toList()}")
-        assertNotNull(v.pendingFileChooser)
-    }
-
-    @Test fun fileChooserOverlayCancelClearsCallback() {
-        val v = vm()
-        v.newTab(url = "https://upload.example")
-        var received: Array<Uri>? = arrayOf(Uri.parse("file:///seed"))
-        val params = object : android.webkit.WebChromeClient.FileChooserParams() {
-            override fun getMode(): Int = 0
-            override fun getAcceptTypes(): Array<String> = arrayOf("*/*")
-            override fun isCaptureEnabled(): Boolean = false
-            override fun getTitle(): CharSequence? = null
-            override fun getFilenameHint(): String? = null
-            override fun createIntent(): Intent = Intent(Intent.ACTION_GET_CONTENT)
-        }
-        v.requestFileChooser({ received = it }, params)
-        showOverlays(v)
-        rule.onNodeWithText("Cancel").performClick()
-        rule.waitForIdle()
-        assertNull(v.pendingFileChooser)
-        assertNull(received)
     }
 
     @Test fun localNetworkOverlayDenyRemembers() {

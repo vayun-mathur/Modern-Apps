@@ -279,19 +279,6 @@ class TranslatePreviews {
     }
 
     @PreviewTest
-    @Preview(name = "99-file-chooser", device = PHONE, group = "translate", showSystemUi = true)
-    @Composable
-    fun Preview99FileChooser() {
-        DynamicTheme(darkTheme = true) {
-            FileChooserSheet(
-                mimeTypes = listOf("image/*", "application/pdf"),
-                onCancel = {},
-                onTriggerPicker = {},
-            )
-        }
-    }
-
-    @PreviewTest
     @Preview(name = "90a-link-context-menu", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview90aLinkContextMenu() {

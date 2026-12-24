@@ -117,21 +117,4 @@ class PermissionSheetsTest {
         rule.waitForIdle()
         assertTrue(allowed)
     }
-
-    @Test
-    fun `the file chooser shows accepted types`() {
-        var triggered = false
-        rule.setContent {
-            FileChooserSheet(
-                mimeTypes = listOf("image/*"),
-                onCancel = {},
-                onTriggerPicker = { triggered = true },
-            )
-        }
-        rule.waitForIdle()
-        rule.onNodeWithText("image/*", substring = true).assertIsDisplayed()
-        rule.onNodeWithText("Pick", substring = true).performClick()
-        rule.waitForIdle()
-        assertTrue(triggered)
-    }
 }

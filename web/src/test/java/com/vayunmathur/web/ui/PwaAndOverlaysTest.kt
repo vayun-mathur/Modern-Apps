@@ -66,13 +66,6 @@ class PwaAndOverlaysTest {
         }
     }
 
-    private fun launcher() = object : androidx.activity.result.ActivityResultLauncher<Array<String>>() {
-        override fun launch(input: Array<String>, options: androidx.core.app.ActivityOptionsCompat?) {}
-        override fun unregister() {}
-        override val contract: androidx.activity.result.contract.ActivityResultContract<Array<String>, *> =
-            androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()
-    }
-
     private fun overlays(v: WebViewModel, linkUrl: String? = null, showInstall: Boolean = false) {
         rule.setContent {
             BrowserOverlays(
@@ -84,8 +77,6 @@ class PwaAndOverlaysTest {
                 onLinkMenuDismiss = {},
                 showInstallDialog = showInstall,
                 onInstallDialogDismiss = {},
-                multiDocLauncher = launcher(),
-                singleDocLauncher = launcher(),
                 localNetworkRequest = null,
             )
         }

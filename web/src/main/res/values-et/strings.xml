@@ -29,9 +29,6 @@
     <string name="allow">Luba</string>
     <string name="block">Blokeeri</string>
     <string name="allow_location">Kas lubad asukohta tuvastada?</string>
-    <string name="choose_files">Vali failid</string>
-    <string name="select_files_to_upload">Vali üleslaaditavad failid.</string>
-    <string name="pick_files">Nopi failid</string>
     <string name="storage">Andmeruum</string>
     <string name="permissions">Õigused</string>
     <string name="no_permissions_set">Ühtegi õigust pole seadistatud</string>
@@ -96,7 +93,6 @@
         <item quantity="other">%1$s PWA-d</item>
     </plurals>
     <string name="allow_to_access">Kas lubad ligipääsu: %1$s?</string>
-    <string name="accepted">Kinnitatud: %1$s</string>
     <string name="bookmarks_inside_will_also_be_deleted">Järjehoidjad kustutatakse ka siit: „%1$s“.</string>
     <string name="open_a_site_and_tap_menu_install_app_add">Ava veebisait ja klõpsa valikut „Menüü“ → „Paigalda rakendus“ / „Lisa avalehele“. Sellega muutub sait avatavaks ilma brauseri nuppudeta.</string>
     <string name="copy_link">Kopeeri link</string>

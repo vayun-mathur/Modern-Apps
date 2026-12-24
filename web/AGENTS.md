@@ -50,6 +50,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### intents/ — validated exported entry contracts
 - com/vayunmathur/web/intents/BrowserLaunchIntent.kt — `parseMainIntent` / `extractMainExternalUrl` / `parsePwaIntent` validating exported `MainActivity` and `PwaActivity` intents (window id charset, `http(s)` URL extraction, sanitized PWA titles)
 ### domain/ + domain/shields/ — pure LAN policy + shields rules (no Android)
+- com/vayunmathur/web/domain/FilePickerAcceptTypes.kt — pure MIME filter resolver for `<input type="file" accept="...">` (maps extensions to MIME types and falls back to `*/*` for unknown/binary types)
 - com/vayunmathur/web/domain/LanPolicy.kt
 - com/vayunmathur/web/domain/LocalNetwork.kt
 - com/vayunmathur/web/domain/ShieldsSettings.kt
@@ -66,6 +67,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/web/platform/WebPermissions.kt
 - com/vayunmathur/web/platform/PermissionPrompt.kt
 - com/vayunmathur/web/platform/ExternalIntents.kt
+- com/vayunmathur/web/platform/FileChooser.kt — direct `ACTION_OPEN_DOCUMENT` picker contract (`FilePickerContract`) shared by `BrowserPage` and `PwaBrowser`
 - com/vayunmathur/web/platform/PwaActivity.kt
 - com/vayunmathur/web/platform/PwaHelper.kt
 - com/vayunmathur/web/platform/WindowLauncher.kt

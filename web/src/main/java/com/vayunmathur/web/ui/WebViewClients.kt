@@ -20,11 +20,13 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.core.content.ContextCompat
 import com.vayunmathur.web.data.FaviconStore
 import com.vayunmathur.web.platform.BrowserUtils
+import com.vayunmathur.web.platform.FilePickerRequest
 import com.vayunmathur.web.platform.PwaHelper
 import com.vayunmathur.web.platform.SitePermissionType
 import com.vayunmathur.web.platform.WebPermissions
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.allowExternalRedirect
+import com.vayunmathur.web.platform.clearFileChooser
 import com.vayunmathur.web.platform.noteNavigation
 import com.vayunmathur.web.platform.onPwaInfoDetected
 import com.vayunmathur.web.platform.onRequestBlocked
@@ -38,6 +40,7 @@ import com.vayunmathur.web.platform.requestFileChooser
 import com.vayunmathur.web.platform.requestGeolocation
 import com.vayunmathur.web.platform.requestWebPermission
 import com.vayunmathur.web.platform.resetBlockedCount
+import com.vayunmathur.web.platform.toFilePickerRequest
 import com.vayunmathur.web.domain.shields.OriginProbeGate
 import com.vayunmathur.web.platform.shields.ShieldsRequestFilter
 import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
@@ -55,6 +58,7 @@ internal class WebViewClientDeps(
         )
         cb.invoke(origin, false, false)
     },
+    val launchFilePicker: (FilePickerRequest) -> Unit = {},
     val requestSystemPermission: (request: PermissionRequest, needsCamera: Boolean, needsMic: Boolean) -> Unit,
 )
 
@@ -267,7 +271,13 @@ internal fun createBrowserWebChromeClient(
         filePathCallback: android.webkit.ValueCallback<Array<Uri>>,
         fileChooserParams: FileChooserParams
     ): Boolean {
-        viewModel.requestFileChooser(filePathCallback, fileChooserParams)
+        viewModel.requestFileChooser(filePathCallback)
+        runCatching {
+            deps.launchFilePicker(fileChooserParams.toFilePickerRequest())
+        }.onFailure { e ->
+            Log.error(WEB_VIEW_BROWSER_TAG, "file picker launch failed", e)
+            viewModel.clearFileChooser()
+        }
         return true
     }
 

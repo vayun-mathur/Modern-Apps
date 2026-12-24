@@ -167,12 +167,6 @@ class FinalGapTest {
         v.newTab(url = "https://pool.example/page")
         v.showShieldsPanel = true
         val pool = mutableMapOf<String, WebView>(v.activeTabId!! to WebView(context))
-        val launcher = object : androidx.activity.result.ActivityResultLauncher<Array<String>>() {
-            override fun launch(input: Array<String>, options: androidx.core.app.ActivityOptionsCompat?) {}
-            override fun unregister() {}
-            override val contract: androidx.activity.result.contract.ActivityResultContract<Array<String>, *> =
-                androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()
-        }
         rule.setContent {
             BrowserOverlays(
                 viewModel = v,
@@ -183,8 +177,6 @@ class FinalGapTest {
                 onLinkMenuDismiss = {},
                 showInstallDialog = false,
                 onInstallDialogDismiss = {},
-                multiDocLauncher = launcher,
-                singleDocLauncher = launcher,
                 localNetworkRequest = null,
             )
         }

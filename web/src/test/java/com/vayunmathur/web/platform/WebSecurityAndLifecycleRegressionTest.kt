@@ -369,14 +369,6 @@ class WebSecurityAndLifecycleRegressionTest {
         createdVms += v
         await("initial tab") { v.tabs.isNotEmpty() }
 
-        val params = object : WebChromeClient.FileChooserParams() {
-            override fun getMode(): Int = 0
-            override fun getAcceptTypes(): Array<String> = arrayOf("*/*")
-            override fun isCaptureEnabled(): Boolean = false
-            override fun getTitle(): CharSequence? = null
-            override fun getFilenameHint(): String? = null
-            override fun createIntent(): Intent = Intent(Intent.ACTION_GET_CONTENT)
-        }
         var firstSettled = false
         var firstValue: Array<Uri>? = arrayOf(Uri.parse("https://sentinel.example"))
         val firstCb = ValueCallback<Array<Uri>> {
@@ -384,8 +376,8 @@ class WebSecurityAndLifecycleRegressionTest {
             firstValue = it
         }
         val secondCb = ValueCallback<Array<Uri>> {}
-        v.requestFileChooser(firstCb, params)
-        v.requestFileChooser(secondCb, params)
+        v.requestFileChooser(firstCb)
+        v.requestFileChooser(secondCb)
         assertTrue(firstSettled, "previous file chooser callback must be settled before replacement")
         assertNull(firstValue)
         v.clearFileChooser()

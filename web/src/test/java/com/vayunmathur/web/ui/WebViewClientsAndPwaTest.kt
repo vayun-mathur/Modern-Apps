@@ -90,7 +90,12 @@ class WebViewClientsAndPwaTest {
         val v = vm()
         v.newTab(url = "https://chrome.example/")
         val tabId = v.activeTabId!!
-        val deps = WebViewClientDeps(context, launcher()) { _, _, _ -> }
+        var launchedRequest: com.vayunmathur.web.platform.FilePickerRequest? = null
+        val deps = WebViewClientDeps(
+            context = context,
+            locationPermissionLauncher = launcher(),
+            launchFilePicker = { launchedRequest = it },
+        ) { _, _, _ -> }
         val chrome = createBrowserWebChromeClient(tabId, v, false, deps, onRequestNewTab = {})
         val webView = WebView(context)
         chrome.onProgressChanged(webView, 42)
@@ -101,19 +106,40 @@ class WebViewClientsAndPwaTest {
         assertEquals("Chrome Title", v.getTabTitle(tabId))
         chrome.onReceivedIcon(webView, null)
         chrome.onHideCustomView()
-        // File chooser delegates into the view model.
+        // File chooser launches the system picker immediately with resolved MIME types.
         val params = object : android.webkit.WebChromeClient.FileChooserParams() {
-            override fun getMode(): Int = 0
-            override fun getAcceptTypes(): Array<String> = arrayOf("*/*")
+            override fun getMode(): Int = android.webkit.WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE
+            override fun getAcceptTypes(): Array<String> = arrayOf(".pdf")
             override fun isCaptureEnabled(): Boolean = false
             override fun getTitle(): CharSequence? = null
             override fun getFilenameHint(): String? = null
             override fun createIntent(): Intent = Intent(Intent.ACTION_GET_CONTENT)
         }
-        var received: Array<Uri>? = null
+        var received: Array<Uri>? = arrayOf(Uri.parse("file:///seed"))
         assertTrue(chrome.onShowFileChooser(webView, { received = it }, params))
-        assertNotNull(v.pendingFileChooser)
+        assertEquals(
+            com.vayunmathur.web.platform.FilePickerRequest(
+                primaryMimeType = "application/pdf",
+                extraMimeTypes = null,
+                allowMultiple = true,
+            ),
+            launchedRequest,
+        )
+        assertNotNull(v.pendingFileChooserCallback)
         v.clearFileChooser()
+        assertEquals(null, received)
+
+        // If launching the picker throws, the ValueCallback must be settled with null immediately.
+        val failingDeps = WebViewClientDeps(
+            context = context,
+            locationPermissionLauncher = launcher(),
+            launchFilePicker = { throw android.content.ActivityNotFoundException("no picker") },
+        ) { _, _, _ -> }
+        val failingChrome = createBrowserWebChromeClient(tabId, v, false, failingDeps, onRequestNewTab = {})
+        var failureReceived: Array<Uri>? = arrayOf(Uri.parse("file:///seed"))
+        assertTrue(failingChrome.onShowFileChooser(webView, { failureReceived = it }, params))
+        assertEquals(null, failureReceived)
+        assertEquals(null, v.pendingFileChooserCallback)
     }
 
     @Test fun chromeClientCreateWindowRoutesToNewTab() {

@@ -35,9 +35,6 @@
     <string name="allow">Tillåt</string>
     <string name="block">Blockera</string>
     <string name="allow_location">Tillåt platsåtkomst?</string>
-    <string name="choose_files">Välj filer</string>
-    <string name="select_files_to_upload">Välj filer att ladda upp.</string>
-    <string name="pick_files">Välj filer</string>
     <string name="storage">Lagring</string>
     <string name="permissions">Behörigheter</string>
     <string name="no_permissions_set">Inga behörigheter angivna</string>
@@ -70,7 +67,6 @@
     </plurals>
     <string name="allow_to_access">Tillåt att %1$s får åtkomst?</string>
     <string name="wants_to_know_your_location">%1$s vill veta var du är.</string>
-    <string name="accepted">Godkänd: %1$s</string>
     <string name="no_site_data_yet_cookies_localstorage_in">Ingen webbplatsdata ännu. Cookies, localStorage, IndexedDB och behörigheter sparas mellan inläsningar i WebView-profilkatalogen. Privata flikar undantas.</string>
     <string name="open_a_site_and_tap_menu_install_app_add">Öppna en webbplats och tryck på Meny → Installera app/Lägg till på startskärmen. Då skapas en fäst genväg som startar PwaActivity fristående, utan webbläsargränssnitt. Ikonen använder den bästa ikonen i 192x192 eller apple-touch-icon; annars används en bokstavsbricka.</string>
     <string name="bookmarks_inside_will_also_be_deleted">Bokmärken i \"%1$s\" tas också bort.</string>
