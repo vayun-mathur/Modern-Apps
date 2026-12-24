@@ -140,4 +140,9 @@
     <string name="rcs_available">RCS verbunden</string>
     <string name="sms_incoming_channel_desc">Eingehende SMS- und MMS-Nachrichten.</string>
     <string name="rcs_encrypted_group_toggle">Verschlüsselte Gruppe</string>
+    <string name="default_sms_message">Als Standard-SMS-App einstellen, um Nachrichten zu verwalten.</string>
+    <string name="default_dialer_message">Als Standard-Telefon-App einstellen, um Anrufe zu tätigen.</string>
+    <string name="permission_call_logs_message">Anruflisten-Zugang gewähren, um zuletzt getätigte Anrufe anzuzeigen.</string>
+    <string name="permission_sms_message">SMS-Zugriff gewähren, um Konversationen zu sehen</string>
+    <string name="permission_contacts_message">Kontakt-Berechtigung gewähren, um Kontakte anzuzeigen.</string>
 </resources>
