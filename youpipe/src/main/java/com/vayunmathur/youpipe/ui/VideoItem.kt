@@ -94,6 +94,7 @@ fun VideoItem(
             reason = reason,
             percentWatched = percentWatched,
             deArrowThumbnailURL = if (clickbaitEnabled) deArrowThumbs[videoInfo.videoID] else null,
+            honestTitle = clickbait?.honestTitle,
         ),
         modifier = itemModifier,
         trailingContent = trailingContent,

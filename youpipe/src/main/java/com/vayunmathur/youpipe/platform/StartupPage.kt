@@ -127,8 +127,8 @@ internal suspend fun YouPipeViewModel.runPostStartupMaintenance(seedWatchLater: 
         val cutoff = Clock.System.now() - PRUNE_RETENTION_DAYS.days
         repository.recommendationStore.deleteCachedRelatedOlderThan(cutoff)
         repository.recommendationStore.deleteRecommendationImpressionsOlderThan(cutoff)
-        aiModels()
         ensureSponsorBlockV5Model()
+        ensureTitleT5Model()
     } catch (e: CancellationException) {
         throw e
     } catch (e: IllegalStateException) {

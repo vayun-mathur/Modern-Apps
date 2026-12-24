@@ -489,7 +489,11 @@ class YouPipeViewModel internal constructor(
 
     /** Whether [score] clears the trained clickbait threshold (non-blocking cache read). */
     fun isClickbaitScoreLikely(score: Float): Boolean =
-        cachedAiModels()?.let { score >= it.clickbaitThreshold() } ?: false
+        if (isTitleT5ModelReady()) {
+            score >= TITLE_T5_GATE_THRESHOLD
+        } else {
+            cachedAiModels()?.let { score >= it.clickbaitThreshold() } ?: (score >= TITLE_T5_GATE_THRESHOLD)
+        }
 
     /** Whether [title] scores as likely clickbait under the trained model (non-blocking cache read). */
     fun isClickbaitTitleLikely(title: String): Boolean =

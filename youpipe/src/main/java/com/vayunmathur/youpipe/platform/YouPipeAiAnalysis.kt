@@ -17,6 +17,7 @@ import com.vayunmathur.youpipe.domain.TrainedModels
 import com.vayunmathur.youpipe.domain.TranscriptCue
 import com.vayunmathur.youpipe.nativeext.YouPipeNative
 import com.vayunmathur.youpipe.network.TranscriptFetcher
+import com.vayunmathur.youpipe.network.decodeHtml
 import com.vayunmathur.youpipe.network.getDeArrowBranding
 import com.vayunmathur.youpipe.network.trustedThumbnailUrl
 import com.vayunmathur.youpipe.ui.SubtitleTrack
@@ -34,14 +35,14 @@ import kotlinx.serialization.json.Json
  * On-device AI analysis for one playing video: transcript → SponsorBlock v5
  * neural sequence tagger (`youpipe_sb_v5.bin` via Rust JNI, with pure-Kotlin
  * [SponsorSegmentDetector] fallback when native code is unavailable), plus
- * clickbait score, honest title ranking (`youpipe_ai.bin`), and representative
- * frame. The only network steps are fetching the caption file the extractor
- * already resolved and (separately) DeArrow thumbnail frames. Results are
- * cached per hashed video id in [AiLabelCache] and published into
+ * pretrained T5 v5 clickbait gate and honest title rewriter
+ * (`youpipe_title_t5_v5.bin` via Rust JNI, falling back to [ClickbaitAnalyzer]
+ * / [TitleGenerator] on non-native JVM hosts), and representative frame.
+ * Results are cached per hashed video id in [AiLabelCache] and published into
  * [YouPipeViewModel.VideoState].
  *
- * Fallback honesty: a video without captions gets chapter-title analysis
- * only (no sponsor reads are claimed) and
+ * Fallback honesty: a video without captions gets chapter-title + title T5
+ * analysis only (no sponsor reads are claimed) and
  * [YouPipeViewModel.VideoState.hasTranscript] stays false so the UI can
  * say why no sponsor skips are available.
  */
@@ -50,12 +51,21 @@ internal val aiLabelCacheByVm = java.util.WeakHashMap<YouPipeViewModel, AiLabelC
 internal val aiModelsByVm = java.util.WeakHashMap<YouPipeViewModel, TrainedModels?>()
 private val aiCacheLock = Any()
 private const val SB_V5_ASSET = "youpipe_sb_v5.bin"
+private const val TITLE_T5_ASSET = "youpipe_title_t5_v5.bin"
+internal const val TITLE_T5_GATE_THRESHOLD = 0.770f
+private const val OPENING_TRANSCRIPT_MAX_CHARS = 950
 
 @Volatile
 private var sbV5Initialized: Boolean = false
 private var sbV5Attempted: Boolean = false
 
-private val sbV5Json = Json {
+@Volatile
+private var titleT5Initialized: Boolean = false
+private var titleT5Attempted: Boolean = false
+
+internal fun isTitleT5ModelReady(): Boolean = titleT5Initialized
+
+private val nativeAiJson = Json {
     ignoreUnknownKeys = true
     encodeDefaults = true
 }
@@ -97,8 +107,30 @@ internal data class SbV5EnvelopePayload(
     val error: String? = null,
 )
 
+@Serializable
+private data class TitleT5RequestPayload(
+    @SerialName("orig_title") val origTitle: String,
+    val channel: String,
+    val chapters: List<String>,
+    val opening: String,
+)
+
+@Serializable
+internal data class TitleT5ResultPayload(
+    val gateProb: Float,
+    val shouldRewrite: Boolean,
+    val honestTitle: String? = null,
+)
+
+@Serializable
+internal data class TitleT5EnvelopePayload(
+    val ok: Boolean,
+    val data: TitleT5ResultPayload? = null,
+    val error: String? = null,
+)
+
 internal fun parseSponsorBlockV5Response(payload: String): List<AiSegment>? = try {
-    val envelope = sbV5Json.decodeFromString<SbV5EnvelopePayload>(payload)
+    val envelope = nativeAiJson.decodeFromString<SbV5EnvelopePayload>(payload)
     if (!envelope.ok || envelope.data == null) {
         Log.dev("YouPipeAi", "SponsorBlock v5 inference returned error: ${envelope.error}")
         null
@@ -120,14 +152,47 @@ internal fun parseSponsorBlockV5Response(payload: String): List<AiSegment>? = tr
     null
 }
 
+internal fun parseTitleT5Response(payload: String): TitleT5ResultPayload? = try {
+    val envelope = nativeAiJson.decodeFromString<TitleT5EnvelopePayload>(payload)
+    if (!envelope.ok || envelope.data == null) {
+        Log.dev("YouPipeAi", "Title T5 v5 inference returned error: ${envelope.error}")
+        null
+    } else {
+        envelope.data
+    }
+} catch (e: SerializationException) {
+    Log.dev("YouPipeAi", "Failed to parse Title T5 v5 response", e)
+    null
+} catch (e: IllegalArgumentException) {
+    Log.dev("YouPipeAi", "Failed to parse Title T5 v5 response", e)
+    null
+}
+
+/** Joins the opening spoken cues up to [maxChars] characters for the T5 title rewriter. */
+internal fun buildOpeningTranscript(
+    cues: List<TranscriptCue>,
+    maxChars: Int = OPENING_TRANSCRIPT_MAX_CHARS,
+): String {
+    if (cues.isEmpty() || maxChars <= 0) return ""
+    val sb = StringBuilder(minOf(maxChars + 64, 1024))
+    for (cue in cues) {
+        val text = cue.text.trim()
+        if (text.isEmpty()) continue
+        if (sb.isNotEmpty()) sb.append(' ')
+        sb.append(text)
+        if (sb.length >= maxChars) break
+    }
+    return if (sb.length > maxChars) sb.substring(0, maxChars) else sb.toString()
+}
+
 internal fun YouPipeViewModel.aiLabelCache(): AiLabelCache =
     synchronized(aiCacheLock) { aiLabelCacheByVm.getOrPut(this) { AiLabelCache(getApplication()) } }
 
-/** Non-blocking read of already-loaded AI models (never opens assets on the main thread). */
+/** Non-blocking read of already-loaded legacy fallback AI models (never opens assets on the main thread). */
 internal fun YouPipeViewModel.cachedAiModels(): TrainedModels? =
     synchronized(aiCacheLock) { aiModelsByVm[this] }
 
-/** The bundled trained models, loaded once per ViewModel; null when the asset is unusable. */
+/** Optional legacy fallback models (`youpipe_ai.bin`), loaded once per ViewModel when present. */
 fun YouPipeViewModel.aiModels(): TrainedModels? {
     synchronized(aiCacheLock) {
         if (aiModelsByVm.containsKey(this)) return aiModelsByVm[this]
@@ -137,7 +202,7 @@ fun YouPipeViewModel.aiModels(): TrainedModels? {
             TrainedModels.parse(stream.readBytes())
         }
     } catch (e: java.io.IOException) {
-        Log.error("YouPipeAi", "Failed to load youpipe_ai.bin", e)
+        Log.dev("YouPipeAi", "Legacy youpipe_ai.bin not bundled (using native v5 models)", e)
         null
     }
     synchronized(aiCacheLock) {
@@ -176,6 +241,34 @@ internal fun YouPipeViewModel.ensureSponsorBlockV5Model(): Boolean {
     return loaded
 }
 
+/**
+ * Loads `youpipe_title_t5_v5.bin` into the native Rust engine once per process.
+ * Returns false cleanly on JVM test hosts where the native library is absent.
+ */
+internal fun YouPipeViewModel.ensureTitleT5Model(): Boolean {
+    synchronized(aiCacheLock) {
+        if (titleT5Attempted) return titleT5Initialized
+        titleT5Attempted = true
+    }
+    if (!YouPipeNative.available) {
+        return false
+    }
+    val loaded = try {
+        val bytes = getApplication<Application>().assets.open(TITLE_T5_ASSET).use { it.readBytes() }
+        YouPipeNative.initTitleModel(bytes)
+    } catch (e: java.io.IOException) {
+        Log.error("YouPipeAi", "Failed to load $TITLE_T5_ASSET", e)
+        false
+    } catch (e: UnsatisfiedLinkError) {
+        Log.dev("YouPipeAi", "Native Title T5 v5 bridge unavailable", e)
+        false
+    }
+    synchronized(aiCacheLock) {
+        titleT5Initialized = loaded
+    }
+    return loaded
+}
+
 private fun detectSponsorSegmentsV5(
     cues: List<TranscriptCue>,
     chapters: List<VideoChapter>,
@@ -192,10 +285,36 @@ private fun detectSponsorSegmentsV5(
         cues = cues.map { SbV5CuePayload(it.startMs / 1000.0, it.endMs / 1000.0, it.text) },
     )
     return try {
-        val responseJson = YouPipeNative.detectSponsorSegmentsJson(sbV5Json.encodeToString(request))
+        val responseJson = YouPipeNative.detectSponsorSegmentsJson(nativeAiJson.encodeToString(request))
         parseSponsorBlockV5Response(responseJson)
     } catch (e: UnsatisfiedLinkError) {
         Log.dev("YouPipeAi", "Native SponsorBlock v5 call unavailable", e)
+        null
+    }
+}
+
+private fun rewriteTitleV5(
+    origTitle: String,
+    channel: String,
+    chapters: List<String>,
+    opening: String,
+): ClickbaitResult? {
+    if (!titleT5Initialized || origTitle.isBlank()) return null
+    val request = TitleT5RequestPayload(
+        origTitle = origTitle,
+        channel = channel,
+        chapters = chapters,
+        opening = opening,
+    )
+    return try {
+        val responseJson = YouPipeNative.rewriteTitleJson(nativeAiJson.encodeToString(request))
+        val parsed = parseTitleT5Response(responseJson) ?: return null
+        ClickbaitResult(
+            score = parsed.gateProb,
+            honestTitle = if (parsed.shouldRewrite) parsed.honestTitle else null,
+        )
+    } catch (e: UnsatisfiedLinkError) {
+        Log.dev("YouPipeAi", "Native Title T5 v5 call unavailable", e)
         null
     }
 }
@@ -212,22 +331,25 @@ fun YouPipeViewModel.launchAiAnalysis(
     sponsorJob?.cancel()
     sponsorJob = viewModelScope.launch(Dispatchers.Default) {
         val hasSbV5 = ensureSponsorBlockV5Model()
-        val models = aiModels()
+        val hasTitleV5 = ensureTitleT5Model()
+        val models = if (!hasSbV5 || !hasTitleV5) aiModels() else null
         val cached = aiLabelCache().read(videoID)
         ensureActive()
         if (cached != null) {
             publishAiLabels(cached)
             return@launch
         }
-        if (models == null && !hasSbV5) {
+        if (models == null && !hasSbV5 && !hasTitleV5) {
             videoStateMutable.update { it.copy(aiAnalyzed = true) }
             return@launch
         }
-        val cues = if (aiSponsorEnabledNow()) TranscriptFetcher.fetchTranscript(subtitles) else null
+        val needTranscript = aiSponsorEnabledNow() || clickbaitEnabledNow()
+        val cues = if (needTranscript) TranscriptFetcher.fetchTranscript(subtitles) else null
         ensureActive()
         val labels = computeAiLabels(
             models = models,
             hasSbV5 = hasSbV5,
+            hasTitleV5 = hasTitleV5,
             cues = cues,
             chapters = chapters,
             durationMs = durationSeconds * 1000,
@@ -255,6 +377,7 @@ private fun YouPipeViewModel.publishAiLabels(labels: AiLabelCache.AiLabels) {
 private fun computeAiLabels(
     models: TrainedModels?,
     hasSbV5: Boolean,
+    hasTitleV5: Boolean,
     cues: List<TranscriptCue>?,
     chapters: List<VideoChapter>,
     durationMs: Long,
@@ -262,6 +385,7 @@ private fun computeAiLabels(
     channel: String,
 ): AiLabelCache.AiLabels {
     val chapterPairs = chapters.map { it.time to it.title }
+    val chapterTitles = chapters.map { it.title }
     val chapterPreviews = chapters.map { it.time to it.previewURL }
     if (cues != null) {
         val nativeSegments = if (hasSbV5) {
@@ -271,7 +395,13 @@ private fun computeAiLabels(
         }
         val segments = nativeSegments
             ?: models?.let { SponsorSegmentDetector.detect(it, cues, durationMs) }.orEmpty()
-        val clickbait = models?.let { trained ->
+        val clickbait = (
+            if (hasTitleV5) {
+                rewriteTitleV5(title, channel, chapterTitles, buildOpeningTranscript(cues))
+            } else {
+                null
+            }
+            ) ?: models?.let { trained ->
             val generated = TitleGenerator.generate(trained, title, chapterPairs, cues, segments, durationMs)
             ClickbaitResult(
                 score = ClickbaitAnalyzer.scoreTitle(trained, title),
@@ -287,7 +417,7 @@ private fun computeAiLabels(
         )
     }
     // No captions: chapters are the only timed text available. Their titles still yield
-    // a generated/honest title and a real frame, but no sponsor reads are claimed.
+    // a T5/honest title and a real frame, but no sponsor reads are claimed.
     val pseudoCues = chapters.map {
         TranscriptCue(it.time.toLong(), it.time.toLong() + 5_000, it.title)
     }
@@ -295,7 +425,13 @@ private fun computeAiLabels(
         SponsorSegmentDetector.detect(trained, pseudoCues, durationMs)
             .filter { it.category != AiCategories.SPONSOR }
     }.orEmpty()
-    val clickbait = models?.let { trained ->
+    val clickbait = (
+        if (hasTitleV5) {
+            rewriteTitleV5(title, channel, chapterTitles, "")
+        } else {
+            null
+        }
+        ) ?: models?.let { trained ->
         val honestTitle = ClickbaitAnalyzer.honestTitle(
             trained,
             chapterPairs,
@@ -319,12 +455,24 @@ private fun computeAiLabels(
 private suspend fun YouPipeViewModel.aiSponsorEnabledNow(): Boolean =
     DataStoreUtils.getInstance(getApplication()).getBooleanAwait("ai_sponsor_enabled", true)
 
-/** Scores feed titles locally with the trained clickbait model (no network, no transcript). */
+/** Scores and rewrites feed titles locally with the T5 v5 gate + rewriter (no network, no transcript). */
 fun YouPipeViewModel.scoreClickbaitForVideos(videos: List<com.vayunmathur.youpipe.ui.VideoInfo>) {
     if (!clickbaitEnabledNow()) return
-    val models = aiModels() ?: return
     val fresh = videos.filter { it.videoID !in clickbaitCacheMutable.value }
     if (fresh.isEmpty()) return
+    if (ensureTitleT5Model()) {
+        for (video in fresh) {
+            val result = rewriteTitleV5(
+                origTitle = video.name.decodeHtml(),
+                channel = video.author.decodeHtml(),
+                chapters = emptyList(),
+                opening = "",
+            ) ?: continue
+            clickbaitCacheMutable.update { cache -> cache + (video.videoID to result) }
+        }
+        return
+    }
+    val models = aiModels() ?: return
     clickbaitCacheMutable.update { cache ->
         cache + fresh.associate { video ->
             video.videoID to ClickbaitResult(score = ClickbaitAnalyzer.scoreTitle(models, video.name))

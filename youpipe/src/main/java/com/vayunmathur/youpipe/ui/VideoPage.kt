@@ -253,6 +253,7 @@ fun VideoPage(
                     showAuthor = true,
                     percentWatched = watchedPercent(watched, related.duration),
                     deArrowThumbnailURL = if (clickbaitEnabled) deArrowThumbs[related.videoID] else null,
+                    honestTitle = if (clickbaitEnabled) clickbaitCache[related.videoID]?.honestTitle else null,
                 )
             },
             videoStreams = videoStreams,

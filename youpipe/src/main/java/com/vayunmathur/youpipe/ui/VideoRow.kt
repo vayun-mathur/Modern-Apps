@@ -75,9 +75,10 @@ fun videoRowState(
     reason: String? = null,
     percentWatched: Float = 0f,
     deArrowThumbnailURL: String? = null,
+    honestTitle: String? = null,
 ): VideoRowState = VideoRowState(
     videoID = videoInfo.videoID,
-    title = videoInfo.name.decodeHtml(),
+    title = honestTitle?.takeIf { it.isNotBlank() } ?: videoInfo.name.decodeHtml(),
     thumbnailURL = deArrowThumbnailURL ?: videoInfo.thumbnailURL,
     author = videoInfo.author.decodeHtml().takeIf { showAuthor },
     stats = if (videoInfo.isPaid || videoInfo.views < 0) {

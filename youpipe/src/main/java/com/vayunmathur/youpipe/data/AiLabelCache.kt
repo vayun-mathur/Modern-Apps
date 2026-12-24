@@ -78,6 +78,6 @@ class AiLabelCache(private val directory: File) {
     }
 
     companion object {
-        const val MODEL_VERSION: String = "v5"
+        const val MODEL_VERSION: String = "v5.1"
     }
 }

@@ -434,7 +434,9 @@ class AiDetectionTest {
             val videoId = 42L
             val legacyFile = java.io.File(dir, "${cache.cacheKey(videoId)}.json")
             legacyFile.writeText("""{"segments":[],"hasTranscript":true}""")
-            assertNull("legacy v4 entry without modelVersion must invalidate", cache.read(videoId))
+            assertNull("legacy unversioned entry must invalidate", cache.read(videoId))
+            legacyFile.writeText("""{"segments":[],"hasTranscript":true,"modelVersion":"v5"}""")
+            assertNull("previous v5 entry must invalidate on v5.1", cache.read(videoId))
 
             val labels =
                 com.vayunmathur.youpipe.data.AiLabelCache.AiLabels(
@@ -471,5 +473,47 @@ class AiDetectionTest {
                 .parseSponsorBlockV5Response("""{"ok":false,"error":"not initialized"}"""),
         )
         assertNull(com.vayunmathur.youpipe.platform.parseSponsorBlockV5Response("not json"))
+    }
+
+    @Test
+    fun `native title t5 v5 json envelope parses rewrites and rejects errors`() {
+        val rewriteJson =
+            """{"ok":true,"data":{"gateProb":0.9212,"shouldRewrite":true,"honestTitle":"Honor Robot Phone review"}}"""
+        val rewritten = com.vayunmathur.youpipe.platform.parseTitleT5Response(rewriteJson)
+        assertNotNull(rewritten)
+        assertTrue(rewritten!!.shouldRewrite)
+        assertEquals("Honor Robot Phone review", rewritten.honestTitle)
+        assertTrue(rewritten.gateProb > 0.9f)
+
+        val keepJson =
+            """{"ok":true,"data":{"gateProb":0.4355,"shouldRewrite":false,"honestTitle":null}}"""
+        val kept = com.vayunmathur.youpipe.platform.parseTitleT5Response(keepJson)
+        assertNotNull(kept)
+        assertFalse(kept!!.shouldRewrite)
+        assertNull(kept.honestTitle)
+
+        assertNull(
+            com.vayunmathur.youpipe.platform
+                .parseTitleT5Response("""{"ok":false,"error":"not initialized"}"""),
+        )
+        assertNull(com.vayunmathur.youpipe.platform.parseTitleT5Response("not json"))
+    }
+
+    @Test
+    fun `opening transcript builder joins cues cleanly and caps length`() {
+        val cues = listOf(
+            cue(0, "  First sentence here. "),
+            cue(4_000, "   "),
+            cue(8_000, "Second sentence continues the explanation."),
+        )
+        assertEquals(
+            "First sentence here. Second sentence continues the explanation.",
+            com.vayunmathur.youpipe.platform.buildOpeningTranscript(cues, maxChars = 950),
+        )
+        assertEquals(
+            "First sentence here.",
+            com.vayunmathur.youpipe.platform.buildOpeningTranscript(cues, maxChars = 20),
+        )
+        assertEquals("", com.vayunmathur.youpipe.platform.buildOpeningTranscript(emptyList()))
     }
 }

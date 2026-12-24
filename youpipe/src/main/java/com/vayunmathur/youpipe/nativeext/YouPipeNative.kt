@@ -60,4 +60,10 @@ internal object YouPipeNative {
 
     /** Runs on-device SponsorBlock v5 inference on a JSON request and returns a JSON envelope. */
     external fun detectSponsorSegmentsJson(inputJson: String): String
+
+    /** Loads and caches the on-device T5 v5 clickbait gate + title rewriter from `youpipe_title_t5_v5.bin` bytes. */
+    external fun initTitleModel(bytes: ByteArray): Boolean
+
+    /** Runs on-device T5 v5 clickbait gate + honest title rewrite on a JSON request and returns a JSON envelope. */
+    external fun rewriteTitleJson(inputJson: String): String
 }

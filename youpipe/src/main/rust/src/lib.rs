@@ -35,6 +35,11 @@ pub mod sb_v5_ops;
 pub mod search;
 pub mod stream;
 pub mod suggestions;
+pub mod title_t5_decode;
+pub mod title_t5_load;
+pub mod title_t5_model;
+pub mod title_t5_ops;
+pub mod title_t5_tok;
 
 /// JNI exports. Android-only: the crate builds and tests on the host without them.
 ///
@@ -338,6 +343,37 @@ mod android {
         with_attached_env(env, |env| {
             let input = text(env, &input_json);
             crate::sb_v5_model::detect_json(&input)
+        })
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_initTitleModel<
+        'l,
+    >(
+        env: &mut EnvUnowned<'l>,
+        _class: JClass<'l>,
+        bytes: JByteArray<'l>,
+    ) -> jboolean {
+        env.with_env(|env| {
+            let Ok(raw) = env.convert_byte_array(&bytes) else {
+                return Ok::<jboolean, jni::errors::Error>(false);
+            };
+            Ok(crate::title_t5_model::init_global_model(&raw).is_ok())
+        })
+        .resolve::<jni::errors::LogErrorAndDefault>()
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_rewriteTitleJson<
+        'l,
+    >(
+        env: &mut EnvUnowned<'l>,
+        _class: JClass<'l>,
+        input_json: JString<'l>,
+    ) -> jstring {
+        with_attached_env(env, |env| {
+            let input = text(env, &input_json);
+            crate::title_t5_model::rewrite_json(&input)
         })
     }
 }

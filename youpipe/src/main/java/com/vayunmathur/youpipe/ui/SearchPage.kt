@@ -100,6 +100,7 @@ fun SearchPage(
             reason = reason,
             percentWatched = watchedPercent(watched, video.duration),
             deArrowThumbnailURL = if (clickbaitEnabled) deArrowThumbs[video.videoID] else null,
+            honestTitle = if (clickbaitEnabled) clickbaitCache[video.videoID]?.honestTitle else null,
         )
     }
 
