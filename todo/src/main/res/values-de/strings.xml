@@ -271,4 +271,13 @@
     <string name="state_completed">Erledigt</string>
     <string name="state_collapsed">Eingeklappt</string>
     <string name="move_section_up">Abschnitt nach oben verschieben</string>
+    <string name="list_color_brown">Braun</string>
+    <string name="list_color_orange">Orange</string>
+    <string name="list_color_yellow">Gelb</string>
+    <string name="list_color_purple">Violett</string>
+    <string name="list_color_teal">Blaugrün</string>
+    <string name="list_color_blue">Blau</string>
+    <string name="subtask_progress_description"><xliff:g id="done" example="2">%1$d</xliff:g> von <xliff:g id="total" example="5">%2$d</xliff:g> Subaufgaben erledigt</string>
+    <string name="list_color_red">Rot</string>
+    <string name="list_color_green">Grün</string>
 </resources>
