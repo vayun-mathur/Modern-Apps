@@ -172,4 +172,11 @@
     <string name="rcs_provisioning">RCS-Verfügbarkeit wird geprüft...</string>
     <string name="deep_link_group_unsupported">Gruppen-Einladungslinks werden nicht unterstützt</string>
     <string name="signal_safety_number_changed_title">Sicherheitsnummer hat sich geändert</string>
+    <string name="media_message">Medien-Nachricht</string>
+    <string name="rcs_encrypted_group_hint">Ende-zu-Ende-Verschlüsselung, sobald Schlüssel vorliegen</string>
+    <string name="gv_sync_notification_title">Google Voice ist aktiv</string>
+    <string name="rcs_encrypted_banner">Ende-zu-Ende-verschlüsselt</string>
+    <string name="delete_conversation_message">Löscht diese Konversation und ihre Nachrichten.</string>
+    <string name="gv_sync_notification_text">Höre nach Anrufen und Nachrichten </string>
+    <string name="delete_call_log_message">Löscht diesen Eintrag aus der Anrufliste.</string>
 </resources>
