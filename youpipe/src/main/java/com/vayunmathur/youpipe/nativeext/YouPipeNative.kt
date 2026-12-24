@@ -54,4 +54,10 @@ internal object YouPipeNative {
     external fun comments(videoId: String, hl: String, gl: String): String
 
     external fun commentsPage(token: String, hl: String, gl: String): String
+
+    /** Loads and caches the on-device SponsorBlock v5 neural model from `youpipe_sb_v5.bin` bytes. */
+    external fun initSponsorBlockModel(bytes: ByteArray): Boolean
+
+    /** Runs on-device SponsorBlock v5 inference on a JSON request and returns a JSON envelope. */
+    external fun detectSponsorSegmentsJson(inputJson: String): String
 }

@@ -128,6 +128,7 @@ internal suspend fun YouPipeViewModel.runPostStartupMaintenance(seedWatchLater: 
         repository.recommendationStore.deleteCachedRelatedOlderThan(cutoff)
         repository.recommendationStore.deleteRecommendationImpressionsOlderThan(cutoff)
         aiModels()
+        ensureSponsorBlockV5Model()
     } catch (e: CancellationException) {
         throw e
     } catch (e: IllegalStateException) {

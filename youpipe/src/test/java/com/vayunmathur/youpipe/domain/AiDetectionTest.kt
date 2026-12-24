@@ -425,4 +425,51 @@ class AiDetectionTest {
                 .preferredTrack(listOf(auto, manual))
         assertEquals("u2", picked?.url)
     }
+
+    @Test
+    fun `ai label cache invalidates unversioned v4 entries and round trips v5`() {
+        val dir = java.nio.file.Files.createTempDirectory("youpipe-ai-cache-test").toFile()
+        try {
+            val cache = com.vayunmathur.youpipe.data.AiLabelCache(dir)
+            val videoId = 42L
+            val legacyFile = java.io.File(dir, "${cache.cacheKey(videoId)}.json")
+            legacyFile.writeText("""{"segments":[],"hasTranscript":true}""")
+            assertNull("legacy v4 entry without modelVersion must invalidate", cache.read(videoId))
+
+            val labels =
+                com.vayunmathur.youpipe.data.AiLabelCache.AiLabels(
+                    segments = listOf(AiSegment(AiCategories.SPONSOR, 123_000L, 178_319L, 0.92f)),
+                    hasTranscript = true,
+                )
+            cache.write(videoId, labels)
+            val loaded = cache.read(videoId)
+            assertNotNull(loaded)
+            assertEquals(com.vayunmathur.youpipe.data.AiLabelCache.MODEL_VERSION, loaded!!.modelVersion)
+            assertEquals(1, loaded.segments.size)
+            assertEquals(AiCategories.SPONSOR, loaded.segments[0].category)
+            assertEquals(123_000L, loaded.segments[0].startMs)
+            assertEquals(178_319L, loaded.segments[0].endMs)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `native sponsorblock v5 json envelope parses segments and rejects errors`() {
+        val okJson =
+            """{"ok":true,"data":[{"category":"sponsor","start_ms":123000,"end_ms":178319,"confidence":0.91},{"category":"outro","start_ms":943560,"end_ms":971000,"confidence":0.84}]}"""
+        val parsed = com.vayunmathur.youpipe.platform.parseSponsorBlockV5Response(okJson)
+        assertNotNull(parsed)
+        assertEquals(2, parsed!!.size)
+        assertEquals(AiCategories.SPONSOR, parsed[0].category)
+        assertEquals(123_000L, parsed[0].startMs)
+        assertEquals(178_319L, parsed[0].endMs)
+        assertEquals(AiCategories.OUTRO, parsed[1].category)
+
+        assertNull(
+            com.vayunmathur.youpipe.platform
+                .parseSponsorBlockV5Response("""{"ok":false,"error":"not initialized"}"""),
+        )
+        assertNull(com.vayunmathur.youpipe.platform.parseSponsorBlockV5Response("not json"))
+    }
 }

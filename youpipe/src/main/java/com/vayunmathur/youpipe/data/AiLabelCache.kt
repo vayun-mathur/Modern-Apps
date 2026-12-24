@@ -15,23 +15,28 @@ import java.security.MessageDigest
 /**
  * On-device cache of AI labels per video: detected segments, clickbait
  * result and representative frame, keyed by the SHA-256 of the video id so
- * the cache directory never lists watch history in plain form. Labels are
- * computed once from the transcript and reused on every later play; the
- * transcript itself is not stored.
+ * the cache directory never lists watch history in plain form. Entries carry
+ * [MODEL_VERSION] so upgrading the on-device model automatically invalidates
+ * older cached labels in place; transcripts are not stored.
  */
-class AiLabelCache(context: Context) {
+class AiLabelCache(private val directory: File) {
 
-    /** Immutable value describing ai labels; carries segments, clickbait, frame, hasTranscript. */
+    constructor(context: Context) : this(File(context.filesDir, "ai_labels").apply { mkdirs() })
+
+    /** Immutable value describing ai labels; carries segments, clickbait, frame, hasTranscript, modelVersion. */
     @Serializable
     data class AiLabels(
         val segments: List<AiSegment> = emptyList(),
         val clickbait: ClickbaitResult? = null,
         val frame: RepresentativeFrame? = null,
         val hasTranscript: Boolean = false,
+        val modelVersion: String = "",
     )
 
-    private val directory = File(context.filesDir, "ai_labels").apply { mkdirs() }
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
     internal fun cacheKey(videoId: Long): String =
         MessageDigest.getInstance("SHA-256")
@@ -42,7 +47,12 @@ class AiLabelCache(context: Context) {
 
     fun read(videoId: Long): AiLabels? = try {
         val file = fileFor(videoId)
-        if (!file.exists()) null else json.decodeFromString<AiLabels>(file.readText())
+        if (!file.exists()) {
+            null
+        } else {
+            json.decodeFromString<AiLabels>(file.readText())
+                .takeIf { it.modelVersion == MODEL_VERSION }
+        }
     } catch (e: IOException) {
         Log.dev("AiLabelCache", "Failed to read cached AI labels", e)
         null
@@ -56,12 +66,18 @@ class AiLabelCache(context: Context) {
 
     fun write(videoId: Long, labels: AiLabels) {
         try {
-            fileFor(videoId).writeText(json.encodeToString(labels))
+            directory.mkdirs()
+            val stamped = labels.copy(modelVersion = MODEL_VERSION)
+            fileFor(videoId).writeText(json.encodeToString(stamped))
         } catch (e: IOException) {
             // Caching is best-effort: analysis simply reruns next play.
             Log.dev("AiLabelCache", "Failed to write cached AI labels", e)
         } catch (e: SerializationException) {
             Log.dev("AiLabelCache", "Failed to encode cached AI labels", e)
         }
+    }
+
+    companion object {
+        const val MODEL_VERSION: String = "v5"
     }
 }

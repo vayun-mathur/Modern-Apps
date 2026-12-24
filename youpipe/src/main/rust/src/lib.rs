@@ -27,6 +27,11 @@ pub mod model;
 pub mod native_http;
 pub mod parsing;
 pub mod response;
+pub mod sb_v5_bpe;
+pub mod sb_v5_decode;
+pub mod sb_v5_features;
+pub mod sb_v5_model;
+pub mod sb_v5_ops;
 pub mod search;
 pub mod stream;
 pub mod suggestions;
@@ -38,8 +43,8 @@ pub mod suggestions;
 /// boundary — failures come back as `{"ok":false,"error":"..."}`.
 #[cfg(target_os = "android")]
 mod android {
-    use jni::objects::{JClass, JString};
-    use jni::sys::jstring;
+    use jni::objects::{JByteArray, JClass, JString};
+    use jni::sys::{jboolean, jstring};
     use jni::{Env, EnvUnowned};
 
     use crate::native_http::BridgeHttpClient;
@@ -302,6 +307,37 @@ mod android {
                     info
                 });
             envelope(result)
+        })
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_initSponsorBlockModel<
+        'l,
+    >(
+        env: &mut EnvUnowned<'l>,
+        _class: JClass<'l>,
+        bytes: JByteArray<'l>,
+    ) -> jboolean {
+        env.with_env(|env| {
+            let Ok(raw) = env.convert_byte_array(&bytes) else {
+                return Ok::<jboolean, jni::errors::Error>(false);
+            };
+            Ok(crate::sb_v5_model::init_global_model(&raw).is_ok())
+        })
+        .resolve::<jni::errors::LogErrorAndDefault>()
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_detectSponsorSegmentsJson<
+        'l,
+    >(
+        env: &mut EnvUnowned<'l>,
+        _class: JClass<'l>,
+        input_json: JString<'l>,
+    ) -> jstring {
+        with_attached_env(env, |env| {
+            let input = text(env, &input_json);
+            crate::sb_v5_model::detect_json(&input)
         })
     }
 }

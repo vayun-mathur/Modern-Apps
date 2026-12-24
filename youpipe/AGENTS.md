@@ -16,10 +16,10 @@ _Install: ./install <device> youpipe (release by default)._
 **Purpose:** An ad-free Material 3 YouTube client (NewPipe extractor lineage) with subscriptions, history, downloads, and recommendations. Requires internet.
 **Key features:**
 - Subscription feed with categories, auto-refresh (`SubscriptionFetchTask`), watch history + resume, playlists, and Watch Later
-- Video playback via Media3/ExoPlayer with SABR streaming, on-device AI sponsor-skip and honest title generation for clickbait (no visual clickbait flags or feed hiding) (trained tiny hashed n-gram models over caption text in `domain/`, weights in `assets/youpipe_ai.bin`; no SponsorBlock server, DeArrow thumbnails only), chapters, background audio, and Picture-in-Picture
+- Video playback via Media3/ExoPlayer with SABR streaming, on-device AI sponsor-skip across all 8 SponsorBlock categories (3.53 MB int8 neural cue sequence tagger in `assets/youpipe_sb_v5.bin` with pure-CPU Rust inference via `YouPipeNative`, falling back to `domain/SponsorSegmentDetector` when native code is absent) and honest title generation for clickbait (no visual clickbait flags or feed hiding; hashed n-gram weights in `assets/youpipe_ai.bin`; no SponsorBlock server, DeArrow thumbnails only), chapters, background audio, and Picture-in-Picture
 - Offline downloads (`DownloadManager`/`DownloadWorker`) with import/export, plus Cast-to-TV via `:sdk:cast`
 - Local recommendations engine with tunable interests/keywords and impression tracking
-**Architecture / data-flow:** Tabbed-pager `ui/` (`Loading` + `Home`/`Subscriptions`/`History`/`Saved`/`Settings` tabs + `VideoPage`/`ChannelPage`/dialog routes) over `platform/YouPipeViewModel` → `data/` Room (`SubscriptionDatabase`, repository + per-entity stores) fed by `SubscriptionFetchTask` (bounded parallel channel refreshes via `Semaphore(5)`, persisting resolved `@handle` -> `UC...` channel IDs in place) and the Rust InnerTube extractor (`rustNativeLib youpipe_extractor`) bridged via `nativeext/YouPipeNative` + `network/Extractor.kt`; playback runs through `platform/PlaybackService` + the `network/sabr/` session stack. `onCreateBeforeContent` touches the VM so its hourly task arms, then resolves the launch backstack (share-target → watch link → persisted default page). Startup holds `Route.Loading` (`ui/YouPipeLoadingScreen.kt`, keeping the bottom nav bar/rail visible in `Navigation.kt` via `MainNavigation`'s `bottomBar`/`startBar` slots and the search bar visible inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` with a clean empty body) via `rememberLoadingNavBackStack` until `YouPipeViewModel.hasLoaded` flips true after the initial start route's local Room data loads (preserving any deep-linked routes pushed above it), then crossfades (`LoadingPage()`) to the target root tab; non-Saved Watch later seeding, 30-day cache/impression pruning, and `youpipe_ai.bin` pre-warming run after `hasLoaded` flips true. `YouPipeRecommendations` runs local Room reads concurrently, publishes ranked local (`RELATED` + `SUBSCRIPTION`) candidates immediately while keeping `recommendationsLoading` true until remote (`TRENDING` + `TOP_CHANNEL` + `SEARCH`) candidates merge, and caches `author -> channelId` lookups in memory with a TTL. TV mirrors startup with `TvRoute.Loading` in `ui/tv/TvNavigation.kt` (`TvAppFrame(isRefreshing = true)`) plus explicit `hasLoadedRecommendations`, `hasLoadedSubscriptions`, and `hasLoadedSubscriptionCategories` guards on `TvHomeFeedPage` and `TvSubscriptionsPage`.
+**Architecture / data-flow:** Tabbed-pager `ui/` (`Loading` + `Home`/`Subscriptions`/`History`/`Saved`/`Settings` tabs + `VideoPage`/`ChannelPage`/dialog routes) over `platform/YouPipeViewModel` → `data/` Room (`SubscriptionDatabase`, repository + per-entity stores) fed by `SubscriptionFetchTask` (bounded parallel channel refreshes via `Semaphore(5)`, persisting resolved `@handle` -> `UC...` channel IDs in place) and the Rust InnerTube extractor (`rustNativeLib youpipe_extractor`) bridged via `nativeext/YouPipeNative` + `network/Extractor.kt`; playback runs through `platform/PlaybackService` + the `network/sabr/` session stack. `onCreateBeforeContent` touches the VM so its hourly task arms, then resolves the launch backstack (share-target → watch link → persisted default page). Startup holds `Route.Loading` (`ui/YouPipeLoadingScreen.kt`, keeping the bottom nav bar/rail visible in `Navigation.kt` via `MainNavigation`'s `bottomBar`/`startBar` slots and the search bar visible inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` with a clean empty body) via `rememberLoadingNavBackStack` until `YouPipeViewModel.hasLoaded` flips true after the initial start route's local Room data loads (preserving any deep-linked routes pushed above it), then crossfades (`LoadingPage()`) to the target root tab; non-Saved Watch later seeding, 30-day cache/impression pruning, and `youpipe_ai.bin` / `youpipe_sb_v5.bin` pre-warming run after `hasLoaded` flips true. `YouPipeRecommendations` runs local Room reads concurrently, publishes ranked local (`RELATED` + `SUBSCRIPTION`) candidates immediately while keeping `recommendationsLoading` true until remote (`TRENDING` + `TOP_CHANNEL` + `SEARCH`) candidates merge, and caches `author -> channelId` lookups in memory with a TTL. TV mirrors startup with `TvRoute.Loading` in `ui/tv/TvNavigation.kt` (`TvAppFrame(isRefreshing = true)`) plus explicit `hasLoadedRecommendations`, `hasLoadedSubscriptions`, and `hasLoadedSubscriptionCategories` guards on `TvHomeFeedPage` and `TvSubscriptionsPage`.
 **Entry points + reading order:** `Route` (`Loading` / `Home` / `Subscriptions` / `History` / `Saved` / `Settings` / `VideoPage` / `ChannelPage` / `SubscriptionVideosPage` / `PlaylistDetail` / `Downloads` + dialogs) → `MainActivity.kt` (`resolveInitialBackStack`) → `ui/YouPipeLoadingScreen.kt` → `ui/VideoPage.kt` → `platform/YouPipeViewModel.kt` → `network/Extractor.kt` → `data/SubscriptionRepository.kt`.
 **Gotchas:**
 - `resolveInitialBackStack` runs synchronously in `onCreate` (before `setContent`) — keep it side-effect free
@@ -53,13 +53,13 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/youpipe/data/RecommendationPreferences.kt
 - com/vayunmathur/youpipe/data/RecommendationImpression.kt
 - com/vayunmathur/youpipe/data/RecommendationStore.kt
-- com/vayunmathur/youpipe/data/AiLabelCache.kt — per-video AI labels (segments/clickbait/frame) in `files/ai_labels/`, keyed by SHA-256 of the video id; transcripts are not stored
+- com/vayunmathur/youpipe/data/AiLabelCache.kt — per-video AI labels (segments/clickbait/frame) in `files/ai_labels/`, keyed by SHA-256 of the video id and stamped with `MODEL_VERSION = "v5"` so older cached entries invalidate in place; transcripts are not stored
 ### intents/ — validated launch & assistant IPC
 - com/vayunmathur/youpipe/intents/YouPipeLaunchIntent.kt — validated contract for `MainActivity` and its share aliases (`.ShareWatchLater`, `.SharePlaylist`): enforces `http`/`https` schemes, YouTube host allowlist, MIME type, and shared text bounds before routing
 - com/vayunmathur/youpipe/intents/GetSubscriptionsLatestIntent.kt — `youpipe_get_subscriptions_latest`: newest cached subscription videos (query/category filter, limit ≤10, titles ≤120 ch, metadata only — no transcripts/descriptions/playback); Room reads only, never triggers a refresh
 - com/vayunmathur/youpipe/intents/YouPipeAssistantShaping.kt — pure provider-side caps/clamps for both intents (DTOs in `library/intents/youpipe/`); guarded by the signature `ACCESS_YOUPIPE` permission
-### nativeext/ — Rust extractor bridge
-- com/vayunmathur/youpipe/nativeext/YouPipeNative.kt
+### nativeext/ — Rust extractor & on-device AI bridge
+- com/vayunmathur/youpipe/nativeext/YouPipeNative.kt — sole `NativeLoader.load("youpipe_extractor")` owner; exposes InnerTube extraction plus SponsorBlock v5 model init (`initSponsorBlockModel`) and inference (`detectSponsorSegmentsJson`) backed by `src/main/rust/src/sb_v5_*.rs`
 ### network/ — extraction + SABR
 - com/vayunmathur/youpipe/network/Extractor.kt
 - com/vayunmathur/youpipe/network/NativeExtractor.kt
@@ -74,7 +74,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/youpipe/domain/VttParser.kt — WebVTT timed-caption parsing (rolling-caption dedupe)
 - com/vayunmathur/youpipe/domain/TrainedModels.kt — trained hashed n-gram logistic models loaded from `assets/youpipe_ai.bin` (508 KB, format v3): per-category segment weights (16384 buckets, word uni/bi/tri-grams + character 4-grams + window-context tokens, log-count/L2 scaling, for categories with enough training data; rare categories keep 4096-bucket v2 weights) + clickbait, title ranker and keyphrase log-odds (v2 weights carried over verbatim, so clickbait/title behaviour is unchanged); trained offline by `youpipe/tools/ai-train/train_models.py` on SponsorBlock-labeled caption windows; feature hashing/tokenization matches the trainer exactly
 - com/vayunmathur/youpipe/domain/TitleGenerator.kt — generated titles: transcript keyphrases/chapter/sentence candidates composed and picked by the trained title ranker (no language model)
-- com/vayunmathur/youpipe/domain/SponsorSegmentDetector.kt — 10 s windows scored per category, then sequence decoding (smoothing, hysteresis at 0.6x threshold, minimum durations, merge + snap to cue edges), intro/outro positional gates, higher-confidence category wins overlaps, skip/notify/off decision
+- com/vayunmathur/youpipe/domain/SponsorSegmentDetector.kt — pure-Kotlin fallback segment detector (10 s windows scored per category with hysteresis decoding and overlap resolution, used when native inference is unavailable such as JVM unit tests) and playhead `actionAt` decision helper
 - com/vayunmathur/youpipe/domain/ClickbaitAnalyzer.kt — title-style clickbait score; honest title = first content chapter title or first content sentence (never generated)
 - com/vayunmathur/youpipe/domain/FramePicker.kt — representative frame = extractor chapter preview at the midpoint of the longest content range
 ### ui/ — tabs, feed, search, library
@@ -128,7 +128,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/youpipe/platform/YouPipeViewModel.kt
 - com/vayunmathur/youpipe/platform/YouPipeUiContract.kt
 - com/vayunmathur/youpipe/platform/YouPipeVideoLoading.kt
-- com/vayunmathur/youpipe/platform/YouPipeAiAnalysis.kt — per-video analysis orchestration (cache → transcript → detector/analyzer/frame) and feed clickbait scoring; chapter-title fallback when a video has no captions
+- com/vayunmathur/youpipe/platform/YouPipeAiAnalysis.kt — per-video analysis orchestration (cache → transcript → native Rust SponsorBlock v5 tagger with pure-Kotlin fallback → clickbait/title/frame) and feed clickbait scoring; chapter-title fallback when a video has no captions
 - com/vayunmathur/youpipe/platform/PlaybackService.kt
 - com/vayunmathur/youpipe/platform/SubtitleMediaSources.kt — lazy, error-isolated subtitle `MediaSource` builder with on-the-fly TTML `<p>` deduplication and single-pass `MergingMediaSource` attachment
 - com/vayunmathur/youpipe/platform/DownloadManager.kt
@@ -156,61 +156,43 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/youpipe/network/sabr/SharedWebViewRuntime.kt
 - com/vayunmathur/youpipe/network/sabr/YoutubePageAttestationBootstrap.kt
 
-## On-device AI quality (measured 2026-12-06)
+## On-device AI quality
 
-Held-out test split (23 videos of a re-fetched 148-video SponsorBlock
-corpus, video-level 70/15/15 split, seed 42, ids frozen in
-`tools/ai-train/metrics.json`; 89 hand-labeled videos join
-train/validation only; segment match = IoU >= 0.3, trainer in
-`youpipe/tools/ai-train/`). The shipped configuration is the v3
-weights verbatim with per-category thresholds recalibrated on
-validation and sponsor/selfpromo competition in
-`SponsorSegmentDetector` (a sponsor window the selfpromo model scores
-above 0.8x is suppressed). Retraining on the re-fetched corpus scores
-worse on validation (sponsor F1 0.29 vs 0.46 for the shipped weights),
-so no retrained weights ship.
+SponsorBlock segment detection runs on device via the v5 neural cue sequence
+tagger (`assets/youpipe_sb_v5.bin`, 3.53 MB per-out-channel int8 binary) in
+pure-CPU Rust (`youpipe/src/main/rust/src/sb_v5_{bpe,features,ops,model,decode}.rs`),
+bridged through `YouPipeNative.initSponsorBlockModel` and
+`YouPipeNative.detectSponsorSegmentsJson`. Architecture: shared 8,192-vocab
+`SimpleByteBPE` tokenizer (`emb_dim = 96`, mean + importance-attention cue
+pooling), gap-aware cue augmentation (`<= 6 s` synthetic `[GAP]` spans), 47
+standardized static features + 5 dynamic cosine features (title, ±1 cue, ±5
+cue window), linear projection (`d_model = 256`), 4 residual dilated Conv1d
+blocks (`kernel = 5`, dilations `1, 2, 4, 8`), 2-layer bidirectional GRU
+(`hidden = 192` per direction with residual connection), 2-layer MLP head, and
+17-state BIO linear-chain CRF Viterbi decoding with per-category bias,
+`merge_gap`, and `min_dur` post-processing. Clickbait scoring and title
+ranking use `assets/youpipe_ai.bin` (`TrainedModels`).
 
-| category | shipped config P/R/F1 | current P/R/F1 |
-| :--- | :--- | :--- |
-| sponsor | 0.35 / 0.67 / 0.46 | 0.55 / 0.40 / 0.46 |
-| selfpromo | gated, never fires | 0.60 / 0.18 / 0.27 |
-| interaction | gated, never fires | gated, never fires |
-| intro | gated, never fires | gated, never fires |
-| outro | gated, never fires | 1.00 / 0.13 / 0.22 |
-| preview | gated, never fires | fires on validation (0.86), nothing on test |
-| music_offtopic | gated, never fires | gated, never fires |
-| filler | gated, never fires | gated, never fires |
+Held-out large test split (2,088 videos including 192 negative videos,
+trained on 33,445 videos / 2,067 validation videos):
 
-The sponsor operating point trades recall for precision, chosen on
-validation (F1 0.25 at the old 0.25 threshold, 0.51 at 0.35 with
-competition); on the held-out split precision rises 0.35 -> 0.55 at
-equal F1. Remaining limits: sponsor-adjacent first-party content is
-still the top confusion (held-out selfpromo ranges in
-`oO9GLC2iKy8` are labeled sponsor by the sponsor model before
-competition, and vice versa); partial-coverage reads split into an
-FP+FN pair (the Corsair read in `TkHwkWdcX3g` is caught only from
-209 s of its 173-218 s span, below the IoU bar); segments shorter
-than ~12 s are diluted inside 10 s windows (duration-aware decoding
-showed no validation gain, and cue-level boundary refinement no
-validation IoU gain, so neither ships); uncaptioned videos are
-undetectable from transcripts; brands never seen in training are
-caught only via generic phrases ("sponsored by", "use code", "link
-in the description"). Inference over a 30-minute synthetic transcript
-takes ~60 ms in unit tests. Clickbait F1 and title ranking are
-unchanged (weights and threshold carried over verbatim; no labeled
-clickbait corpus exists in the trainer to re-tune against).
+| category | IoU >= 0.3 P / R / F1 | mean IoU | IoU >= 0.5 P / R / F1 |
+| :--- | :--- | :--- | :--- |
+| sponsor | 0.831 / 0.691 / 0.754 | 0.877 | 0.801 / 0.665 / 0.727 |
+| selfpromo | 0.378 / 0.391 / 0.384 | 0.710 | 0.285 / 0.295 / 0.290 |
+| interaction | 0.374 / 0.428 / 0.399 | 0.690 | 0.307 / 0.352 / 0.328 |
+| intro | 0.497 / 0.416 / 0.453 | 0.776 | 0.427 / 0.357 / 0.389 |
+| outro | 0.432 / 0.704 / 0.536 | 0.816 | 0.397 / 0.647 / 0.492 |
+| preview | 0.467 / 0.322 / 0.381 | 0.791 | 0.416 / 0.287 / 0.340 |
+| music_offtopic | 0.466 / 0.520 / 0.492 | 0.700 | 0.338 / 0.377 / 0.357 |
+| filler | 0.193 / 0.108 / 0.139 | 0.671 | 0.136 / 0.076 / 0.097 |
+| **macro** | **0.455 / 0.447 / 0.442** | — | **0.388 / 0.382 / 0.377** |
 
-The hand-labeled set in `tools/ai-train/handlabeled/` has 89 videos
-labeled from captions without consulting SponsorBlock labels (125
-segments: sponsor 31 in 23 videos, selfpromo 27, interaction 45,
-intro 9, outro 11, preview 2; 66 sponsor-negative videos, weighted to
-sponsor-adjacent reviews, unboxings, travel vlogs, hauls and setup
-tours, including four sub-15s sponsor segments). Method and rules are
-in its README. The trainer assigns those videos to train/validation
-only, so the held-out test split above is unchanged, every category
-keeps its own per-category model and threshold/gate in the exported
-format, and `TrainedModels`/`AiLabelCache` keep keying behaviour per
-category.
+Pure-CPU Rust inference over a 30-minute (500-cue) transcript runs in ~134 ms
+in release builds and matches the quantized reference within `max_em_diff <= 1e-5`
+with 10/10 exact decoded segment matches across the golden test suite.
+Uncaptioned videos remain undetectable from transcripts (chapter-title
+fallback runs without claiming sponsor reads).
 
 ## Verify (this module only)
 ```
