@@ -20,21 +20,23 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.rememberPermissionRequest
-import com.vayunmathur.web.R
 import com.vayunmathur.web.Route
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.web.platform.BrowserUtils
 import com.vayunmathur.web.platform.FilePickerContract
 import com.vayunmathur.web.platform.FilePickerRequest
 import com.vayunmathur.web.platform.WebPermissions
-import com.vayunmathur.web.platform.WebUsbBridge
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.blockedCount
 import com.vayunmathur.web.platform.clearLocalNetworkPrompt
 import com.vayunmathur.web.platform.deliverFileChooserResult
+import com.vayunmathur.web.platform.disposeWebViewApis
 import com.vayunmathur.web.platform.getCanGoBack
 import com.vayunmathur.web.platform.getCanGoForward
 import com.vayunmathur.web.platform.getProgress
@@ -45,6 +47,9 @@ import com.vayunmathur.web.platform.navigateActiveTab
 import com.vayunmathur.web.platform.nativeSearchQuery
 import com.vayunmathur.web.platform.newTab
 import com.vayunmathur.web.platform.onTabUrlChange
+import com.vayunmathur.web.platform.onWebViewApisPaused
+import com.vayunmathur.web.platform.onWebViewApisResumed
+import com.vayunmathur.web.platform.rememberBluetoothPermissionRequester
 
 @Composable
 fun BrowserPage(
@@ -64,8 +69,7 @@ fun BrowserPage(
         onDispose {
             viewModel.setWebViewLookup(null)
             webViewPool.values.toList().forEach { wv ->
-                (wv.getTag(R.id.webusb_bridge_tag) as? WebUsbBridge)?.dispose()
-                wv.setTag(R.id.webusb_bridge_tag, null)
+                disposeWebViewApis(wv)
                 (wv.parent as? android.view.ViewGroup)?.removeView(wv)
                 wv.stopLoading()
                 wv.onPause()
@@ -73,6 +77,20 @@ fun BrowserPage(
             }
             webViewPool.clear()
         }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            val currentWv = viewModel.activeTabId?.let { webViewPool[it] }
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> webViewPool.values.forEach(::onWebViewApisPaused)
+                Lifecycle.Event.ON_RESUME -> onWebViewApisResumed(currentWv)
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(viewModel.restoreCompleted, viewModel.tabs.size) {
@@ -108,6 +126,7 @@ fun BrowserPage(
     val launchFilePicker: (FilePickerRequest) -> Unit = remember(filePickerLauncher) {
         { request -> filePickerLauncher.launch(request) }
     }
+    val requestBluetoothPermissions = rememberBluetoothPermissionRequester()
 
     // A conditional remember, but the condition is the SDK level: constant for the process.
     // Below API 36 there is no permission to ask for and the prompt never appears.
@@ -228,6 +247,7 @@ fun BrowserPage(
                     onRequestNewTab = { tab, url -> viewModel.newTab(url = url, isPrivate = tab.isPrivate) },
                     onLinkLongPress = { url -> linkContextMenuUrl = url },
                     onLaunchFilePicker = launchFilePicker,
+                    requestBluetoothPermissions = requestBluetoothPermissions,
                     modifier = Modifier.padding(paddingValues),
                 )
             }

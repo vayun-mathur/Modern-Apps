@@ -32,7 +32,14 @@
     {"shot": "translate/25.png", "preview": "92-browser-menu-install", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
     {"shot": "translate/26.png", "preview": "93-browser-menu-shortcut", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
     {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [43, 21, 751, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/34.png", "preview": "99c-webserial-picker-empty", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/35.png", "preview": "99d-webhid-picker-empty", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "99e-webbt-picker-scanning", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "99f-webbt-picker-results", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "99g-webnfc-consent", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "99h-webmidi-consent", "box": [43, 21, 751, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [43, 21, 751, 126], "img_size": [1079, 2339]}
   ],
   "all": [
     {"shot": "phone/3.png", "preview": "3-bookmarks", "box": [74, 226, 44, 53], "img_size": [1079, 2339]},
@@ -43,7 +50,10 @@
   "allow": [
     {"shot": "translate/29.png", "preview": "96-permission-prompt", "box": [892, 1121, 92, 53], "img_size": [1079, 1273]},
     {"shot": "translate/30.png", "preview": "97-geolocation-prompt", "box": [615, 405, 92, 53], "img_size": [802, 557]},
-    {"shot": "translate/31.png", "preview": "98-local-network-prompt", "box": [745, 342, 92, 53], "img_size": [932, 494]}
+    {"shot": "translate/31.png", "preview": "98-local-network-prompt", "box": [745, 342, 92, 53], "img_size": [932, 494]},
+    {"shot": "translate/38.png", "preview": "99g-webnfc-consent", "box": [913, 2208, 92, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "99h-webmidi-consent", "box": [913, 2208, 92, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [913, 2208, 92, 53], "img_size": [1079, 2339]}
   ],
   "allow_location": [
     {"shot": "translate/30.png", "preview": "97-geolocation-prompt", "box": [63, 63, 425, 84], "img_size": [802, 557]}
@@ -58,7 +68,10 @@
   "block": [
     {"shot": "translate/29.png", "preview": "96-permission-prompt", "box": [714, 1121, 93, 53], "img_size": [1079, 1273]},
     {"shot": "translate/30.png", "preview": "97-geolocation-prompt", "box": [437, 405, 93, 53], "img_size": [802, 557]},
-    {"shot": "translate/31.png", "preview": "98-local-network-prompt", "box": [567, 342, 93, 53], "img_size": [932, 494]}
+    {"shot": "translate/31.png", "preview": "98-local-network-prompt", "box": [567, 342, 93, 53], "img_size": [932, 494]},
+    {"shot": "translate/38.png", "preview": "99g-webnfc-consent", "box": [735, 2208, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "99h-webmidi-consent", "box": [735, 2208, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [735, 2208, 93, 53], "img_size": [1079, 2339]}
   ],
   "block_third_party_cookies": [
     {"shot": "phone/5.png", "preview": "6-settings", "box": [42, 894, 494, 63], "img_size": [1079, 2339]}
@@ -103,7 +116,11 @@
     {"shot": "translate/27.png", "preview": "94-install-app-dialog", "box": [698, 680, 113, 53], "img_size": [1079, 832]},
     {"shot": "translate/28.png", "preview": "95-add-to-home-dialog", "box": [698, 680, 113, 53], "img_size": [1079, 832]},
     {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [892, 2208, 113, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [892, 2208, 113, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [892, 2208, 113, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/34.png", "preview": "99c-webserial-picker-empty", "box": [892, 2208, 113, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/35.png", "preview": "99d-webhid-picker-empty", "box": [892, 2208, 113, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "99e-webbt-picker-scanning", "box": [892, 2208, 113, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "99f-webbt-picker-results", "box": [892, 2208, 113, 53], "img_size": [1079, 2339]}
   ],
   "clear": [
     {"shot": "phone/7.png", "preview": "8-site-data", "box": [891, 848, 87, 53], "img_size": [1079, 2339]},
@@ -579,7 +596,14 @@
     {"shot": "translate/25.png", "preview": "92-browser-menu-install", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/26.png", "preview": "93-browser-menu-shortcut", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [805, 21, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/33.png", "preview": "99b-webusb-picker-empty", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/34.png", "preview": "99c-webserial-picker-empty", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/35.png", "preview": "99d-webhid-picker-empty", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "99e-webbt-picker-scanning", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "99f-webbt-picker-results", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/38.png", "preview": "99g-webnfc-consent", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/39.png", "preview": "99h-webmidi-consent", "box": [805, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [805, 21, 126, 126], "img_size": [1079, 2339]}
   ],
   "tab_switcher_open": [
     {"shot": "phone/19.png", "preview": "20-loading", "box": [805, 2192, 126, 126], "img_size": [1079, 2339]}
@@ -596,6 +620,56 @@
   ],
   "wants_to_know_your_location": [
     {"shot": "translate/30.png", "preview": "97-geolocation-prompt", "box": [63, 189, 676, 53], "img_size": [802, 557]}
+  ],
+  "webbt_choose_device": [
+    {"shot": "translate/36.png", "preview": "99e-webbt-picker-scanning", "box": [63, 1756, 491, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "99f-webbt-picker-results", "box": [63, 1704, 491, 63], "img_size": [1079, 2339]}
+  ],
+  "webbt_origin_wants_connect": [
+    {"shot": "translate/36.png", "preview": "99e-webbt-picker-scanning", "box": [63, 1830, 906, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/37.png", "preview": "99f-webbt-picker-results", "box": [63, 1778, 906, 53], "img_size": [1079, 2339]}
+  ],
+  "webbt_scanning": [
+    {"shot": "translate/36.png", "preview": "99e-webbt-picker-scanning", "box": [63, 2040, 661, 53], "img_size": [1079, 2339]}
+  ],
+  "webbt_scanning_more": [
+    {"shot": "translate/37.png", "preview": "99f-webbt-picker-results", "box": [63, 1889, 415, 42], "img_size": [1079, 2339]}
+  ],
+  "webhid_choose_device": [
+    {"shot": "translate/35.png", "preview": "99d-webhid-picker-empty", "box": [63, 1703, 375, 63], "img_size": [1079, 2339]}
+  ],
+  "webhid_no_devices": [
+    {"shot": "translate/35.png", "preview": "99d-webhid-picker-empty", "box": [63, 1987, 953, 106], "img_size": [1079, 2339]}
+  ],
+  "webhid_origin_wants_connect": [
+    {"shot": "translate/35.png", "preview": "99d-webhid-picker-empty", "box": [63, 1777, 736, 53], "img_size": [1079, 2339]}
+  ],
+  "webmidi_allow_body": [
+    {"shot": "translate/39.png", "preview": "99h-webmidi-consent", "box": [63, 1955, 953, 106], "img_size": [1079, 2339]}
+  ],
+  "webmidi_allow_title": [
+    {"shot": "translate/39.png", "preview": "99h-webmidi-consent", "box": [158, 1866, 377, 63], "img_size": [1079, 2339]}
+  ],
+  "webmidi_sysex_allow_body": [
+    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [63, 1902, 953, 159], "img_size": [1079, 2339]}
+  ],
+  "webmidi_sysex_allow_title": [
+    {"shot": "translate/40.png", "preview": "99i-webmidi-sysex-consent", "box": [158, 1813, 586, 63], "img_size": [1079, 2339]}
+  ],
+  "webnfc_allow_body": [
+    {"shot": "translate/38.png", "preview": "99g-webnfc-consent", "box": [63, 1955, 953, 106], "img_size": [1079, 2339]}
+  ],
+  "webnfc_allow_title": [
+    {"shot": "translate/38.png", "preview": "99g-webnfc-consent", "box": [158, 1866, 369, 63], "img_size": [1079, 2339]}
+  ],
+  "webserial_choose_port": [
+    {"shot": "translate/34.png", "preview": "99c-webserial-picker-empty", "box": [63, 1703, 366, 63], "img_size": [1079, 2339]}
+  ],
+  "webserial_no_ports": [
+    {"shot": "translate/34.png", "preview": "99c-webserial-picker-empty", "box": [63, 1987, 953, 106], "img_size": [1079, 2339]}
+  ],
+  "webserial_origin_wants_connect": [
+    {"shot": "translate/34.png", "preview": "99c-webserial-picker-empty", "box": [63, 1777, 858, 53], "img_size": [1079, 2339]}
   ],
   "webusb_choose_device": [
     {"shot": "translate/32.png", "preview": "99-webusb-picker", "box": [63, 1599, 385, 63], "img_size": [1079, 2339]},

@@ -29,18 +29,19 @@ import com.vayunmathur.library.ui.findActivity
 import com.vayunmathur.library.ui.openAppSettings
 import com.vayunmathur.library.ui.rememberMultiplePermissionRequest
 import com.vayunmathur.library.ui.rememberPermissionRequest
-import com.vayunmathur.web.R
 import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.shields.FarblingConfig
 import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 import com.vayunmathur.web.platform.BrowserUtils
 import com.vayunmathur.web.platform.FilePickerRequest
 import com.vayunmathur.web.platform.WebPermissions
-import com.vayunmathur.web.platform.WebUsbBridge
 import com.vayunmathur.web.platform.WebViewModel
+import com.vayunmathur.web.platform.attachWebViewApis
 import com.vayunmathur.web.platform.denyGeolocation
 import com.vayunmathur.web.platform.getCurrentUrl
 import com.vayunmathur.web.platform.grantGeolocation
+import com.vayunmathur.web.platform.onWebViewApisPaused
+import com.vayunmathur.web.platform.onWebViewApisResumed
 
 /**
  * Core WebView with:
@@ -63,6 +64,7 @@ fun WebViewBrowser(
     fullscreenHost: WebFullscreenHost? = null,
     onLinkLongPress: (String) -> Unit = {},
     onLaunchFilePicker: (FilePickerRequest) -> Unit = {},
+    requestBluetoothPermissions: suspend () -> Boolean = { false },
 ) {
     val context = LocalContext.current
     val holder = remember(tabId) { WebViewHolder() }
@@ -188,6 +190,7 @@ fun WebViewBrowser(
             webViewPool[tabId]?.let { existing ->
                 (existing.parent as? ViewGroup)?.removeView(existing)
                 existing.onResume()
+                onWebViewApisResumed(existing)
                 val spec = webViewSettingsSpec(viewModel, isPrivateTab)
                 if (holder.lastSettingsSpec != spec) {
                     applyWebViewSettings(existing, viewModel, isPrivateTab)
@@ -254,14 +257,15 @@ fun WebViewBrowser(
                 val toLoad = if (initialUrl.isBlank()) "about:blank" else initialUrl
                 // Before the first load: document-start scripts do not apply retroactively.
                 (webViewClient as ShieldsWebViewClient).installFarbling(this, farblingConfig)
-                val usbBridge = WebUsbBridge(
-                    context = ctx,
-                    isPrivate = isPrivateTab,
-                    permissionStore = viewModel.webUsbPermissionStore,
-                    onPromptChange = { prompt -> viewModel.pendingWebUsbPrompt = prompt },
+                attachWebViewApis(
+                    webView = this, context = ctx, isPrivate = isPrivateTab,
+                    usbPermissionStore = viewModel.webUsbPermissionStore,
+                    hardwarePermissionStore = viewModel.webHardwarePermissionStore,
+                    onWebUsbPrompt = { viewModel.pendingWebUsbPrompt = it },
+                    onHardwarePickerPrompt = { viewModel.pendingHardwarePickerPrompt = it },
+                    onApiConsentPrompt = { viewModel.pendingApiConsentPrompt = it },
+                    requestBluetoothPermissions = requestBluetoothPermissions,
                 )
-                setTag(R.id.webusb_bridge_tag, usbBridge)
-                usbBridge.attach(this)
                 // Fail closed: a non-web initial URL (e.g. a javascript: string mirrored from a
                 // server-supplied result or a stale tab row) must never execute in this pooled
                 // WebView's origin. Park on a blank page instead of loading it.
@@ -329,6 +333,7 @@ fun WebViewBrowser(
             // detached page must not keep running timers/rendering: that
             // CPU competes directly with the foreground page's load.
             // The factory branch resumes it on reuse.
+            onWebViewApisPaused(holder.webView)
             holder.webView?.onPause()
         }
     }

@@ -21,7 +21,6 @@ import com.vayunmathur.web.R
 import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.BrowserTab
 import com.vayunmathur.web.platform.FilePickerRequest
-import com.vayunmathur.web.platform.WebUsbBridge
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.blockedCount
 import com.vayunmathur.web.platform.clearLocalNetworkPrompt
@@ -29,6 +28,7 @@ import com.vayunmathur.web.platform.clearPermissionPrompt
 import com.vayunmathur.web.platform.clearAllTabs
 import com.vayunmathur.web.platform.closeTab
 import com.vayunmathur.web.platform.denyGeolocation
+import com.vayunmathur.web.platform.disposeWebViewApis
 import com.vayunmathur.web.platform.farblingConfig
 import com.vayunmathur.web.platform.grantGeolocation
 import com.vayunmathur.web.platform.BrowserUtils
@@ -167,6 +167,28 @@ internal fun BrowserOverlays(
         )
     }
 
+    viewModel.pendingHardwarePickerPrompt?.let { prompt ->
+        WebHardwarePickerSheet(
+            kind = prompt.kind,
+            origin = prompt.origin,
+            host = prompt.host,
+            items = prompt.items,
+            isScanning = prompt.isScanning,
+            onSelect = prompt.onSelect,
+            onCancel = prompt.onCancel,
+        )
+    }
+
+    viewModel.pendingApiConsentPrompt?.let { prompt ->
+        WebApiConsentSheet(
+            kind = prompt.kind,
+            origin = prompt.origin,
+            host = prompt.host,
+            onAllow = prompt.onAllow,
+            onDeny = prompt.onDeny,
+        )
+    }
+
     linkContextMenuUrl?.let { linkUrl ->
         LinkContextMenu(
             url = linkUrl,
@@ -218,6 +240,7 @@ internal fun BrowserContent(
     onLinkLongPress: (String) -> Unit,
     modifier: Modifier = Modifier,
     onLaunchFilePicker: (FilePickerRequest) -> Unit = {},
+    requestBluetoothPermissions: suspend () -> Boolean = { false },
 ) {
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
@@ -270,6 +293,7 @@ internal fun BrowserContent(
                             onRequestNewTab = { url -> onRequestNewTab(activeTab, url) },
                             onLinkLongPress = onLinkLongPress,
                             onLaunchFilePicker = onLaunchFilePicker,
+                            requestBluetoothPermissions = requestBluetoothPermissions,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -280,8 +304,7 @@ internal fun BrowserContent(
 }
 
 private fun destroyPooledWebView(webView: WebView) {
-    (webView.getTag(R.id.webusb_bridge_tag) as? WebUsbBridge)?.dispose()
-    webView.setTag(R.id.webusb_bridge_tag, null)
+    disposeWebViewApis(webView)
     (webView.parent as? android.view.ViewGroup)?.removeView(webView)
     webView.stopLoading()
     webView.onPause()

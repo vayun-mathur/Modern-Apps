@@ -22,11 +22,22 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.NFC" />
 
     <!-- Camera is only used for WebRTC/site capture when a page asks; not required hardware. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <!-- USB host is only used when a secure webpage requests WebUSB access; not required hardware. -->
+    <!-- USB host is only used when a secure webpage requests WebUSB/WebSerial/WebHID access; not required hardware. -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <!-- Bluetooth LE is only used when a secure webpage requests Web Bluetooth access; not required hardware. -->
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <!-- NFC is only used when a secure webpage requests Web NFC access; not required hardware. -->
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <!-- MIDI is only used when a secure webpage requests Web MIDI access; not required hardware. -->
+    <uses-feature android:name="android.software.midi" android:required="false" />
 
     <application
         android:allowBackup="true"

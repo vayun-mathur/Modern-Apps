@@ -249,8 +249,19 @@ class WebViewModel(
     var pendingWebUsbPrompt by mutableStateOf<WebUsbPickerPrompt?>(null)
         internal set
 
+    /** In-flight WebSerial / WebHID / Web Bluetooth picker sheet request from a secure tab. */
+    var pendingHardwarePickerPrompt by mutableStateOf<WebHardwarePickerPrompt?>(null)
+        internal set
+
+    /** In-flight per-origin Web API consent sheet request (NFC, MIDI, etc.). */
+    var pendingApiConsentPrompt by mutableStateOf<WebApiConsentPrompt?>(null)
+        internal set
+
     internal val webUsbPermissionStore: WebUsbPermissionStore
         get() = WebUsbPermissionStore.shared(context)
+
+    internal val webHardwarePermissionStore: WebHardwarePermissionStore
+        get() = WebHardwarePermissionStore.shared(context)
 
     /** A previous denial, remembered across process death so we stop asking. */
     internal var localNetworkDenied = false

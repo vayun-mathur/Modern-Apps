@@ -48,6 +48,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.vayunmathur.library.log.Log
@@ -64,7 +67,9 @@ import com.vayunmathur.web.platform.shields.FarblingConfig
 import com.vayunmathur.web.platform.shields.ShieldsRequestFilter
 import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 import com.vayunmathur.web.ui.LinkContextMenu
+import com.vayunmathur.web.ui.WebApiConsentSheet
 import com.vayunmathur.web.ui.WebFullscreenHost
+import com.vayunmathur.web.ui.WebHardwarePickerSheet
 import com.vayunmathur.web.ui.WebUsbDevicePickerSheet
 import com.vayunmathur.web.ui.applySystemDarkMode
 import com.vayunmathur.web.ui.linkUrlFromHitTest
@@ -81,7 +86,6 @@ private class PwaChromeDeps(
 ) {
     var onTitle: (String) -> Unit = {}
     var webViewRef: WebView? = null
-    var usbBridge: WebUsbBridge? = null
     var pendingSysPermissionRequest: Pair<PermissionRequest, Array<String>>? = null
     var pendingGeoCallback: Pair<String, GeolocationPermissions.Callback>? = null
     var cameraPermissionRequest: () -> Unit = {}
@@ -115,8 +119,24 @@ internal fun PwaBrowser(
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var linkMenuUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingWebUsbPrompt by remember { mutableStateOf<WebUsbPickerPrompt?>(null) }
+    var pendingHardwarePickerPrompt by remember { mutableStateOf<WebHardwarePickerPrompt?>(null) }
+    var pendingApiConsentPrompt by remember { mutableStateOf<WebApiConsentPrompt?>(null) }
+    val requestBluetoothPermissions = rememberBluetoothPermissionRequester()
     deps.onTitle = { currentTitle = it }
     deps.webViewRef = webViewRef
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> onWebViewApisPaused(deps.webViewRef)
+                Lifecycle.Event.ON_RESUME -> onWebViewApisResumed(deps.webViewRef)
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val sysLaunchers = rememberSysPermissionLaunchers { granted ->
         resolveSysPermissionRequest(deps.pendingSysPermissionRequest, granted)
@@ -144,6 +164,9 @@ internal fun PwaBrowser(
                     deps = deps,
                     acceptThirdPartyCookies = acceptThirdPartyCookies,
                     onWebUsbPrompt = { pendingWebUsbPrompt = it },
+                    onHardwarePickerPrompt = { pendingHardwarePickerPrompt = it },
+                    onApiConsentPrompt = { pendingApiConsentPrompt = it },
+                    requestBluetoothPermissions = requestBluetoothPermissions,
                 ) { url -> linkMenuUrl = url }
                     .also { webViewRef = it }
             },
@@ -174,6 +197,28 @@ internal fun PwaBrowser(
                 onCancel = prompt.onCancel,
             )
         }
+
+        pendingHardwarePickerPrompt?.let { prompt ->
+            WebHardwarePickerSheet(
+                kind = prompt.kind,
+                origin = prompt.origin,
+                host = prompt.host,
+                items = prompt.items,
+                isScanning = prompt.isScanning,
+                onSelect = prompt.onSelect,
+                onCancel = prompt.onCancel,
+            )
+        }
+
+        pendingApiConsentPrompt?.let { prompt ->
+            WebApiConsentSheet(
+                kind = prompt.kind,
+                origin = prompt.origin,
+                host = prompt.host,
+                onAllow = prompt.onAllow,
+                onDeny = prompt.onDeny,
+            )
+        }
     }
 
     DisposableEffect(Unit) {
@@ -183,8 +228,7 @@ internal fun PwaBrowser(
             deps.pendingGeoCallback?.let { (origin, cb) -> cb.invoke(origin, false, false) }
             deps.pendingGeoCallback = null
             deliverFileResult(deps, null)
-            deps.usbBridge?.dispose()
-            deps.usbBridge = null
+            deps.webViewRef?.let(::disposeWebViewApis)
             deps.webViewRef?.apply { stopLoading(); onPause(); destroy() }
             deps.webViewRef = null
         }
@@ -308,6 +352,9 @@ private fun createPwaWebView(
     deps: PwaChromeDeps,
     acceptThirdPartyCookies: Boolean?,
     onWebUsbPrompt: (WebUsbPickerPrompt?) -> Unit,
+    onHardwarePickerPrompt: (WebHardwarePickerPrompt?) -> Unit,
+    onApiConsentPrompt: (WebApiConsentPrompt?) -> Unit,
+    requestBluetoothPermissions: suspend () -> Boolean,
     onLongPressLink: (String) -> Unit,
 ): WebView = WebView(ctx).apply {
     layoutParams = ViewGroup.LayoutParams(
@@ -343,15 +390,17 @@ private fun createPwaWebView(
     // Before the first load: document-start scripts do not apply retroactively.
     (webViewClient as ShieldsWebViewClient)
         .installFarbling(this, FarblingConfig.of(ShieldsSettings.AGGRESSIVE_DEFAULTS, emptyMap()))
-    val usbBridge = WebUsbBridge(
+    attachWebViewApis(
+        webView = this,
         context = ctx,
         isPrivate = false,
-        permissionStore = WebUsbPermissionStore.shared(ctx),
-        onPromptChange = onWebUsbPrompt,
+        usbPermissionStore = WebUsbPermissionStore.shared(ctx),
+        hardwarePermissionStore = WebHardwarePermissionStore.shared(ctx),
+        onWebUsbPrompt = onWebUsbPrompt,
+        onHardwarePickerPrompt = onHardwarePickerPrompt,
+        onApiConsentPrompt = onApiConsentPrompt,
+        requestBluetoothPermissions = requestBluetoothPermissions,
     )
-    deps.usbBridge = usbBridge
-    setTag(R.id.webusb_bridge_tag, usbBridge)
-    usbBridge.attach(this)
     loadUrl(initialUrl)
 }
 
@@ -450,7 +499,7 @@ private fun createPwaWebViewClient(
 ) {
     override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
         super.onPageStarted(view, url, favicon)
-        deps.usbBridge?.onNavigationStarted(view, url)
+        onWebViewNavigationStarted(view, url)
     }
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

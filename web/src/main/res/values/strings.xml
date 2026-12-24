@@ -238,6 +238,38 @@
     <string name="webusb_unknown_device">USB device</string>
     <!-- Empty state in WebUSB device picker when no matching USB hardware is connected. -->
     <string name="webusb_no_devices">No compatible USB devices found. Connect a device via USB cable and try again.</string>
+    <!-- WebSerial device picker title: select a USB serial port to share with a site. -->
+    <string name="webserial_choose_port">Select a serial port</string>
+    <!-- WebSerial picker subtitle: {site_host} wants to connect to a serial port. -->
+    <string name="webserial_origin_wants_connect"><xliff:g id="site_host" example="esphome.github.io">%1$s</xliff:g> wants to connect to a serial port</string>
+    <!-- Empty state in WebSerial picker when no compatible serial adapters are connected. -->
+    <string name="webserial_no_ports">No compatible serial ports found. Connect a USB serial adapter and try again.</string>
+    <!-- WebHID device picker title: select a USB HID device to share with a site. -->
+    <string name="webhid_choose_device">Select a HID device</string>
+    <!-- WebHID picker subtitle: {site_host} wants to connect to a HID device. -->
+    <string name="webhid_origin_wants_connect"><xliff:g id="site_host" example="usevia.app">%1$s</xliff:g> wants to connect to a HID device</string>
+    <!-- Empty state in WebHID picker when no compatible HID devices are connected. -->
+    <string name="webhid_no_devices">No compatible HID devices found. Connect a USB HID device and try again.</string>
+    <!-- Web Bluetooth device picker title: select a nearby Bluetooth LE device. -->
+    <string name="webbt_choose_device">Select a Bluetooth device</string>
+    <!-- Web Bluetooth picker subtitle: {site_host} wants to pair with a Bluetooth device. -->
+    <string name="webbt_origin_wants_connect"><xliff:g id="site_host" example="ble.example.com">%1$s</xliff:g> wants to pair with a Bluetooth device</string>
+    <!-- Empty state in Web Bluetooth picker while actively scanning for nearby peripherals. -->
+    <string name="webbt_scanning">Scanning for nearby Bluetooth devices…</string>
+    <!-- Status line in Web Bluetooth picker while more devices are still being discovered. -->
+    <string name="webbt_scanning_more">Scanning for more devices…</string>
+    <!-- Web NFC consent sheet title: allow site to read and write NFC tags? -->
+    <string name="webnfc_allow_title">Allow NFC access?</string>
+    <!-- Web NFC consent sheet body: {site_host} wants to read and write NFC tags. -->
+    <string name="webnfc_allow_body"><xliff:g id="site_host" example="nfc.example.com">%1$s</xliff:g> wants to read and write NFC tags when you hold your device near them.</string>
+    <!-- Web MIDI consent sheet title: allow site to access MIDI devices? -->
+    <string name="webmidi_allow_title">Allow MIDI access?</string>
+    <!-- Web MIDI consent sheet body: {site_host} wants to connect to MIDI devices. -->
+    <string name="webmidi_allow_body"><xliff:g id="site_host" example="midi.example.com">%1$s</xliff:g> wants to connect to your MIDI devices.</string>
+    <!-- Web MIDI SysEx consent sheet title: allow site full MIDI control including SysEx? -->
+    <string name="webmidi_sysex_allow_title">Allow full MIDI device control?</string>
+    <!-- Web MIDI SysEx consent sheet body: {site_host} wants to send System Exclusive messages that can reprogram MIDI hardware. -->
+    <string name="webmidi_sysex_allow_body"><xliff:g id="site_host" example="synth.example.com">%1$s</xliff:g> wants to send System Exclusive (SysEx) messages, which can reprogram connected MIDI hardware.</string>
     <!-- Search results tab: Web (text results); here tab = results category, not a browser tab. -->
     <string name="search_tab_text">Web</string>
     <!-- Search results tab: Images results; here tab = results category, not a browser tab. -->

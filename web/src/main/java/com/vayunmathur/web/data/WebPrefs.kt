@@ -68,6 +68,7 @@ object WebPrefs {
     const val KEY_LOCAL_NETWORK_DENIED = "web_local_network_denied"
     const val KEY_SEARCH_BAR_BOTTOM = "web_search_bar_bottom"
     const val KEY_WEBUSB_GRANTS = "web_webusb_grants"
+    const val KEY_WEB_HARDWARE_GRANTS = "web_hardware_grants"
 
     private const val SAVED_TABS_PREFIX = "${KEY_SAVED_TABS}_"
     private const val ACTIVE_TAB_PREFIX = "${KEY_ACTIVE_TAB}_"
@@ -211,6 +212,33 @@ object WebPrefs {
     ) {
         val encoded = json.encodeToString(grants.mapValues { (_, keys) -> keys.sorted() })
         open(context).edit { putString(KEY_WEBUSB_GRANTS, encoded) }
+    }
+
+    /**
+     * Reads persisted per-namespace hardware API grants (`namespace -> origin -> set of keys`);
+     * recovers cleanly to empty on corrupt JSON.
+     */
+    fun readWebHardwareGrants(context: Context): Map<String, Map<String, Set<String>>> {
+        val raw = open(context).safeString(KEY_WEB_HARDWARE_GRANTS) ?: return emptyMap()
+        if (raw.isBlank()) return emptyMap()
+        return runCatching {
+            json.decodeFromString<Map<String, Map<String, List<String>>>>(raw)
+                .mapValues { (_, byOrigin) -> byOrigin.mapValues { (_, keys) -> keys.toSet() } }
+        }.getOrElse { e ->
+            Log.status(TAG, "corrupt Web hardware grants JSON, falling back to empty", e)
+            emptyMap()
+        }
+    }
+
+    /** Persists per-namespace hardware API grants (`namespace -> origin -> set of keys`). */
+    fun writeWebHardwareGrants(
+        context: Context,
+        grants: Map<String, Map<String, Set<String>>>,
+    ) {
+        val encoded = json.encodeToString(
+            grants.mapValues { (_, byOrigin) -> byOrigin.mapValues { (_, keys) -> keys.sorted() } },
+        )
+        open(context).edit { putString(KEY_WEB_HARDWARE_GRANTS, encoded) }
     }
 
     /**
