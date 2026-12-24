@@ -85,4 +85,6 @@
     <string name="cd_pause_stopwatch">Stoppuhr pausieren</string>
     <string name="cd_timer_countdown"><xliff:g id="timer_name" example="Tea">%1$s</xliff:g>, <xliff:g id="time_remaining" example="2:30">%2$s</xliff:g> verbleibend, <xliff:g id="timer_state" example="Running">%3$s</xliff:g></string>
     <string name="cd_lap_row">Runde <xliff:g id="lap_number" example="1">%1$d</xliff:g>, Rundenzeit <xliff:g id="split_time" example="0:32.15">%2$s</xliff:g>, Gesamt <xliff:g id="total_time" example="1:04.30">%3$s</xliff:g></string>
+    <string name="cd_timer_keypad_display"><xliff:g id="hours" example="01">%1$s</xliff:g> Stunden, <xliff:g id="minutes" example="30">%2$s</xliff:g> Minuten, <xliff:g id="seconds" example="00">%3$s</xliff:g> Sekunden</string>
+    <string name="cd_option_value"><xliff:g id="option_label" example="Snooze length">%1$s</xliff:g>: <xliff:g id="option_value" example="5 min">%2$s</xliff:g></string>
 </resources>
