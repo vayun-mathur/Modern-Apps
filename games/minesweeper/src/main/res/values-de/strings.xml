@@ -18,7 +18,7 @@
         <item quantity="other"><xliff:g id="count" example="21">%1$d</xliff:g> Minen</item>
     </plurals>
     <string name="continue_label">Fortfahren</string>
-    <string name="title_game_center">Spielzentrum</string>
+    <string name="title_game_center">Game Center</string>
     <string name="cleared">Feld geräumt!</string>
     <string name="game_time">Zeit</string>
     <string name="game_play_again">Noch einmal spielen</string>
