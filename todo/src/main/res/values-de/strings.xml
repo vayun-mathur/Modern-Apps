@@ -225,4 +225,20 @@
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Tag nach Erledigung</item>
         <item quantity="other"><xliff:g id="count" example="7">%d</xliff:g> Tage nach Erledigung</item>
     </plurals>
+    <plurals name="estimate_minutes">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> min</item>
+        <item quantity="other"><xliff:g id="count" example="30">%d</xliff:g> min</item>
+    </plurals>
+    <plurals name="reminder_days_before">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Tag vorher</item>
+        <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> Tage vorher</item>
+    </plurals>
+    <plurals name="reminder_hours_before">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Stunde vorher</item>
+        <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> Stunden vorher</item>
+    </plurals>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Minute vorher</item>
+        <item quantity="other"><xliff:g id="count" example="10">%d</xliff:g> Minuten vorher</item>
+    </plurals>
 </resources>
