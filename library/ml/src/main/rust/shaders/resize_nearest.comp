@@ -39,5 +39,5 @@ void main() {
     uint ix = nearest(ox, p.in_w, p.out_w);
 
     uint plane = p.in0 + oc * p.in_h * p.in_w;
-    arena[p.out_at + index] = arena[plane + iy * p.in_w + ix];
+    ST_ARENA(p.out_at + index, LD_ARENA(plane + iy * p.in_w + ix));
 }

@@ -33,9 +33,7 @@
 #include "common.glsl"
 
 /// The arena again, four fp16 elements per entry, for the wide activation loads.
-layout(std430, binding = 0) readonly buffer ArenaQuad {
-    f16vec4 arena_quad[];
-};
+DECLARE_ARENA_QUAD_RO
 
 /// Output channels and positions per workgroup: 8 x 8 invocations of 4 x 4 each.
 ///
@@ -79,7 +77,7 @@ void split_rows() {
             w[i] = weights128[(rows[i] + k) >> 3u];
         }
         for (uint t = 0u; t < 8u; t++) {
-            vec4 x = vec4(arena_quad[quad + (k + t) * quads]);
+            vec4 x = LD_ARENA_QUAD(quad + (k + t) * quads);
             for (uint i = 0u; i < SPLIT; i++) {
                 float tap = unpackHalf2x16(w[i][t >> 1u])[t & 1u];
                 sum[i] += tap * x;
@@ -91,7 +89,7 @@ void split_rows() {
         if (channel >= p.out_c) {
             continue;
         }
-        float offset = float(weights[p.bias + channel]);
+        float offset = LD_WEIGHT(p.bias + channel);
         for (uint j = 0u; j < BLOCK; j++) {
             uint position = position_base + j;
             if (position >= positions) {
@@ -99,7 +97,7 @@ void split_rows() {
             }
             uint index = channel * positions + position;
             float value = fused_store(sum[i][j] + offset, p.act, channel, index);
-            arena[p.out_at + index] = float16_t(value);
+            ST_ARENA(p.out_at + index, value);
         }
     }
 }
@@ -141,7 +139,7 @@ void main() {
                 w[i] = weights128[(rows[i] + k) >> 3u];
             }
             for (uint t = 0u; t < 8u; t++) {
-                vec4 x = vec4(arena_quad[quad + (k + t) * quads]);
+                vec4 x = LD_ARENA_QUAD(quad + (k + t) * quads);
                 for (uint i = 0u; i < BLOCK; i++) {
                     float tap = unpackHalf2x16(w[i][t >> 1u])[t & 1u];
                     sum[i] += tap * x;
@@ -155,10 +153,10 @@ void main() {
             uint at = p.in0 + k * positions + position_base;
             vec4 x;
             for (uint j = 0u; j < BLOCK; j++) {
-                x[j] = live[j] ? float(arena[at + j]) : 0.0;
+                x[j] = live[j] ? LD_ARENA(at + j) : 0.0;
             }
             for (uint i = 0u; i < BLOCK; i++) {
-                sum[i] += float(weights[rows[i] + k]) * x;
+                sum[i] += LD_WEIGHT(rows[i] + k) * x;
             }
         }
     }
@@ -168,7 +166,7 @@ void main() {
         if (channel >= p.out_c) {
             continue;
         }
-        float offset = float(weights[p.bias + channel]);
+        float offset = LD_WEIGHT(p.bias + channel);
         for (uint j = 0u; j < BLOCK; j++) {
             uint position = position_base + j;
             if (position >= positions) {
@@ -176,7 +174,7 @@ void main() {
             }
             uint index = channel * positions + position;
             float value = fused_store(sum[i][j] + offset, p.act, channel, index);
-            arena[p.out_at + index] = float16_t(value);
+            ST_ARENA(p.out_at + index, value);
         }
     }
 }

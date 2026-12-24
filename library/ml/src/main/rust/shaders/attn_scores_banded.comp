@@ -119,14 +119,14 @@ void main() {
             for (uint d = 0u; d < head_dim; d++) {
                 uint channel = base + d * stride;
                 // One load of Q serves both terms; they contract over the same axis.
-                float q = float(arena[p.in0 + channel + query]);
-                total += q * float(arena[p.in1 + channel + key]);
-                total += q * float(weights[row + d]);
+                float q = LD_ARENA(p.in0 + channel + query);
+                total += q * LD_ARENA(p.in1 + channel + key);
+                total += q * LD_WEIGHT(row + d);
             }
             total *= uintBitsToFloat(p.param0_bits);
             float cap = uintBitsToFloat(p.param1_bits);
             score = tanh(total / cap) * cap;
         }
     }
-    arena[p.out_at + index] = float16_t(score);
+    ST_ARENA(p.out_at + index, score);
 }

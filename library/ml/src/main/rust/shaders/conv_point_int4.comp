@@ -16,9 +16,7 @@
 
 /// The arena as quads of fp16, for the wide activation loads. Read-only, and never a range this
 /// dispatch writes.
-layout(std430, binding = 0) readonly buffer ArenaQuad {
-    f16vec4 arena_quad[];
-};
+DECLARE_ARENA_QUAD_RO
 
 #define TILE 32u
 #define BLOCK 4u
@@ -33,7 +31,7 @@ void store8(uint channel, uint position_base, uint positions, vec4 lo, vec4 hi) 
     if (channel >= p.out_c) {
         return;
     }
-    float offset = float(weights[p.bias + channel]);
+    float offset = LD_WEIGHT(p.bias + channel);
     for (uint j = 0u; j < 8u; j++) {
         uint position = position_base + j;
         if (position >= positions) {
@@ -41,7 +39,7 @@ void store8(uint channel, uint position_base, uint positions, vec4 lo, vec4 hi) 
         }
         float acc = j < 4u ? lo[j] : hi[j - 4u];
         uint index = channel * positions + position;
-        arena[p.out_at + index] = float16_t(quant_store(fused_store(acc + offset, p.act, channel, index)));
+        ST_ARENA(p.out_at + index, quant_store(fused_store(acc + offset, p.act, channel, index)));
     }
 }
 
@@ -93,8 +91,8 @@ void wide() {
             uint k = block * I4_BLOCK + word * 8u;
             for (uint t = 0u; t < 8u; t++) {
                 uint at = quad + (k + t) * quads;
-                vec4 x0 = vec4(arena_quad[at]);
-                vec4 x1 = second ? vec4(arena_quad[at + 1u]) : vec4(0.0);
+                vec4 x0 = LD_ARENA_QUAD(at);
+                vec4 x1 = second ? LD_ARENA_QUAD(at + 1u) : vec4(0.0);
                 for (uint i = 0u; i < BLOCK; i++) {
                     float tap = float(bitfieldExtract(int(w[i]), int(t << 2u), 4)) * scale[i];
                     lo[i] += tap * x0;
@@ -229,20 +227,20 @@ void main() {
             for (uint t = 0u; t < I4_BLOCK; t++) {
                 vec4 x;
                 if (aligned) {
-                    x = vec4(arena_quad[quad + (k + t) * quads]);
+                    x = LD_ARENA_QUAD(quad + (k + t) * quads);
                 } else {
                     // Four positions straddling two quads; the clamp keeps the tail read in
                     // bounds, and the lanes it substitutes are not live.
                     uint at = first + (k + t) * positions;
                     uint q = at >> 2u;
                     uint s = at & 3u;
-                    f16vec4 a = arena_quad[q];
-                    f16vec4 b = arena_quad[min(q + 1u, last_quad)];
-                    f16vec4 h = s == 0u ? a
-                        : s == 1u ? f16vec4(a.yzw, b.x)
-                        : s == 2u ? f16vec4(a.zw, b.xy)
-                        : f16vec4(a.w, b.xyz);
-                    x = vec4(h);
+                    vec4 a = LD_ARENA_QUAD(q);
+                    vec4 b = LD_ARENA_QUAD(min(q + 1u, last_quad));
+                    vec4 h = s == 0u ? a
+                        : s == 1u ? vec4(a.yzw, b.x)
+                        : s == 2u ? vec4(a.zw, b.xy)
+                        : vec4(a.w, b.xyz);
+                    x = h;
                 }
                 for (uint i = 0u; i < BLOCK; i++) {
                     float tap = float(bitfieldExtract(int(w[i][t >> 3u]), int((t & 7u) << 2u), 4));
@@ -264,7 +262,7 @@ void main() {
             uint at = p.in0 + k * positions + position_base;
             float x[BLOCK];
             for (uint j = 0u; j < BLOCK; j++) {
-                x[j] = live[j] ? float(arena[at + j]) : 0.0;
+                x[j] = live[j] ? LD_ARENA(at + j) : 0.0;
             }
             for (uint i = 0u; i < BLOCK; i++) {
                 float w = float(int4_at(p.weight, rows[i] * p.in_c + k))
@@ -280,14 +278,14 @@ void main() {
         if (channel >= p.out_c) {
             continue;
         }
-        float offset = float(weights[p.bias + channel]);
+        float offset = LD_WEIGHT(p.bias + channel);
         for (uint j = 0u; j < BLOCK; j++) {
             if (!live[j]) {
                 continue;
             }
             uint index = channel * positions + position_base + j;
             float value = quant_store(fused_store(acc[i][j] + offset, p.act, channel, index));
-            arena[p.out_at + index] = float16_t(value);
+            ST_ARENA(p.out_at + index, value);
         }
     }
 }

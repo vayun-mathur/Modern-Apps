@@ -27,9 +27,7 @@
 
 #include "common.glsl"
 
-layout(std430, binding = 0) readonly buffer ArenaQuad {
-    f16vec4 arena_quad[];
-};
+DECLARE_ARENA_QUAD_RO
 
 /// Output channels and positions per workgroup: 8 x 8 invocations of 4 x 4 each.
 ///
@@ -112,7 +110,7 @@ void main() {
                 if (pair_word) {
                     dm = unpackHalf2x16(weights32[pair >> 1u]);
                 } else {
-                    dm = vec2(float(weights[pair]), float(weights[pair + 1u]));
+                    dm = vec2(LD_WEIGHT(pair), LD_WEIGHT(pair + 1u));
                 }
                 dall[i] = dm.x * dm.x;
                 dmin[i] = dm.y * dm.x;
@@ -121,7 +119,7 @@ void main() {
                 // Taps `first + q*32 + 0..3`, four positions each.
                 vec4 x[4];
                 for (uint t = 0u; t < 4u; t++) {
-                    x[t] = vec4(arena_quad[quad0 + (first + q * 32u + t) * quads]);
+                    x[t] = LD_ARENA_QUAD(quad0 + (first + q * 32u + t) * quads);
                 }
                 vec4 xsum = x[0] + x[1] + x[2] + x[3];
                 uint shift = q << 1u;
@@ -171,15 +169,15 @@ void main() {
             uint at = p.in0 + k * positions + position_base;
             float x[BLOCK];
             for (uint j = 0u; j < BLOCK; j++) {
-                x[j] = live[j] ? float(arena[at + j]) : 0.0;
+                x[j] = live[j] ? LD_ARENA(at + j) : 0.0;
             }
             for (uint i = 0u; i < BLOCK; i++) {
                 uint sbo = (p.weight * 4u) + (rows[i] * blocks + block) * Q2K_BYTES;
                 uint sc = q2k_scale(sbo, half_idx, lane * 2u + odd);
                 uint code = q2k_code(sbo, half_idx, inblock);
                 uint pair = p.act_weight + (rows[i] * blocks + block) * 2u;
-                float d = float(weights[pair]);
-                float m = float(weights[pair + 1u]);
+                float d = LD_WEIGHT(pair);
+                float m = LD_WEIGHT(pair + 1u);
                 float value = d * d * float(code) * float(sc & 15u) - m * d * float(sc >> 4u);
                 for (uint j = 0u; j < BLOCK; j++) {
                     acc[i][j] += value * x[j];
@@ -194,14 +192,14 @@ void main() {
             continue;
         }
         // Already scaled inside the loop (per-lane scales cannot hoist), so only the bias is left.
-        float offset = float(weights[p.bias + channel]);
+        float offset = LD_WEIGHT(p.bias + channel);
         for (uint j = 0u; j < BLOCK; j++) {
             if (!live[j]) {
                 continue;
             }
             uint index = channel * positions + position_base + j;
             float value = quant_store(fused_store(acc[i][j] + offset, p.act, channel, index));
-            arena[p.out_at + index] = float16_t(value);
+            ST_ARENA(p.out_at + index, value);
         }
     }
 }

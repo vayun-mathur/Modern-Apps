@@ -42,9 +42,9 @@ void main() {
             if (ix >= p.in_w) {
                 continue;
             }
-            best = max(best, float(arena[row + ix]));
+            best = max(best, LD_ARENA(row + ix));
         }
     }
 
-    arena[p.out_at + index] = float16_t(best);
+    ST_ARENA(p.out_at + index, best);
 }

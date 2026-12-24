@@ -33,13 +33,13 @@ void row_mode() {
 
     float total = 0.0;
     for (uint i = lane; i < elements; i += lanes) {
-        total += float(arena[plane + i]);
+        total += LD_ARENA(plane + i);
     }
     // Every lane reaches the workgroup reduction: `workgroup_sum` barriers,
     // which a subset of lanes must never enter alone.
     float sum = workgroup_sum(total);
     if (lane == 0u) {
-        arena[p.out_at + channel] = float16_t(sum / float(elements));
+        ST_ARENA(p.out_at + channel, sum / float(elements));
     }
 }
 
@@ -58,8 +58,8 @@ void main() {
 
     float total = 0.0;
     for (uint i = 0u; i < elements; i++) {
-        total += float(arena[plane + i]);
+        total += LD_ARENA(plane + i);
     }
 
-    arena[p.out_at + channel] = float16_t(total / float(elements));
+    ST_ARENA(p.out_at + channel, total / float(elements));
 }

@@ -91,16 +91,15 @@ void tiled_int8() {
         if (oc >= p.out_c) {
             continue;
         }
-        float scale = float(weights[p.act_weight + oc]);
-        float bias = float(weights[p.bias + oc]);
+        float scale = LD_WEIGHT(p.act_weight + oc);
+        float bias = LD_WEIGHT(p.bias + oc);
         for (uint j = 0u; j < BLOCK_X; j++) {
             if (ox0 + j >= p.out_w) {
                 continue;
             }
             uint index = oc * positions + oy * p.out_w + ox0 + j;
             float total = j < 4u ? lo[i][j] : hi[i][j - 4u];
-            arena[p.out_at + index] =
-                float16_t(quant_store(fused_store(total * scale + bias, p.act, oc, index)));
+            ST_ARENA(p.out_at + index, quant_store(fused_store(total * scale + bias, p.act, oc, index)));
         }
     }
 }
@@ -121,15 +120,15 @@ void grouped_rows() {
     for (uint k = 0u; k < per_group; k += 16u) {
         uvec4 w = weights128[row16 + (k >> 4u)];
         for (uint q = 0u; q < 4u; q++) {
-            vec4 x = vec4(arena_quad[quad + (k >> 2u) + q]);
+            vec4 x = LD_ARENA_QUAD(quad + (k >> 2u) + q);
             for (uint t = 0u; t < 4u; t++) {
                 total += float(bitfieldExtract(int(w[q]), int(t << 3u), 8)) * x[t];
             }
         }
     }
-    float scale = float(weights[p.act_weight + oc]);
-    float biased = total * scale + float(weights[p.bias + oc]);
-    arena[p.out_at + oc] = float16_t(quant_store(fused_store(biased, p.act, oc, oc)));
+    float scale = LD_WEIGHT(p.act_weight + oc);
+    float biased = total * scale + LD_WEIGHT(p.bias + oc);
+    ST_ARENA(p.out_at + oc, quant_store(fused_store(biased, p.act, oc, oc)));
 }
 
 void main() {
@@ -167,13 +166,13 @@ void main() {
                 }
                 uint at = ((oc * per_group + ic) * p.kh + ky) * p.kw + kx;
                 float value =
-                    float(arena[p.in0 + (channel * p.in_h + uint(iy)) * p.in_w + uint(ix)]);
+                    LD_ARENA(p.in0 + (channel * p.in_h + uint(iy)) * p.in_w + uint(ix));
                 total += float(int8_at(p.weight, at)) * value;
             }
         }
     }
 
-    float scale = float(weights[p.act_weight + oc]);
-    float biased = total * scale + float(weights[p.bias + oc]);
-    arena[p.out_at + index] = float16_t(quant_store(fused_store(biased, p.act, oc, index)));
+    float scale = LD_WEIGHT(p.act_weight + oc);
+    float biased = total * scale + LD_WEIGHT(p.bias + oc);
+    ST_ARENA(p.out_at + index, quant_store(fused_store(biased, p.act, oc, index)));
 }

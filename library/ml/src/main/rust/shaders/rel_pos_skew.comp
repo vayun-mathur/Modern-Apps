@@ -23,10 +23,10 @@ void main() {
     uint head_base = head * pos_dim;
     float pos_dot = 0.0;
     for (uint d = 0u; d < pos_dim; d++) {
-        float qp = float(arena[p.in1 + (head_base + d) * t_q + q]);
-        float pe = float(weights[p.weight + (head_base + d) * pe_len + p_idx]);
+        float qp = LD_ARENA(p.in1 + (head_base + d) * t_q + q);
+        float pe = LD_WEIGHT(p.weight + (head_base + d) * pe_len + p_idx);
         pos_dot += qp * pe;
     }
-    float content = float(arena[p.in0 + index]);
-    arena[p.out_at + index] = float16_t(content + pos_dot);
+    float content = LD_ARENA(p.in0 + index);
+    ST_ARENA(p.out_at + index, content + pos_dot);
 }

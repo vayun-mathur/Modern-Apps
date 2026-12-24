@@ -54,9 +54,7 @@
 /// lanes that are shifted out or belong to dead columns, so a concurrent write there is harmless.
 /// Indexing needs the element offset divisible by four, which the arena's 16-byte allocation
 /// alignment and a position count divisible by four together give on the aligned path.
-layout(std430, binding = 0) readonly buffer ArenaQuad {
-    f16vec4 arena_quad[];
-};
+DECLARE_ARENA_QUAD_RO
 
 /// Output channels and positions per workgroup: 8 x 8 invocations of 4 x 4 each.
 ///
@@ -105,7 +103,7 @@ void split_rows() {
                 w[i] = weights128[rows16[i] + (k >> 4u)];
             }
             for (uint t = 0u; t < 16u; t++) {
-                vec4 x = vec4(arena_quad[quad + (k + t) * quads]);
+                vec4 x = LD_ARENA_QUAD(quad + (k + t) * quads);
                 for (uint i = 0u; i < SPLIT; i++) {
                     float tap = float(bitfieldExtract(int(w[i][t >> 2u]), int((t & 3u) << 3u), 8));
                     sum[i] += tap * x;
@@ -124,13 +122,13 @@ void split_rows() {
                 uint at = first + (k + t) * positions;
                 uint q = at >> 2u;
                 uint s = at & 3u;
-                f16vec4 a = arena_quad[q];
-                f16vec4 b = arena_quad[min(q + 1u, last_quad)];
-                f16vec4 h = s == 0u ? a
-                    : s == 1u ? f16vec4(a.yzw, b.x)
-                    : s == 2u ? f16vec4(a.zw, b.xy)
-                    : f16vec4(a.w, b.xyz);
-                vec4 x = vec4(h);
+                vec4 a = LD_ARENA_QUAD(q);
+                vec4 b = LD_ARENA_QUAD(min(q + 1u, last_quad));
+                vec4 h = s == 0u ? a
+                    : s == 1u ? vec4(a.yzw, b.x)
+                    : s == 2u ? vec4(a.zw, b.xy)
+                    : vec4(a.w, b.xyz);
+                vec4 x = h;
                 for (uint i = 0u; i < SPLIT; i++) {
                     float tap = float(bitfieldExtract(int(w[i][t >> 2u]), int((t & 3u) << 3u), 8));
                     sum[i] += tap * x;
@@ -143,15 +141,15 @@ void split_rows() {
         if (channel >= p.out_c) {
             continue;
         }
-        float scale = float(weights[p.act_weight + channel]);
-        float offset = float(weights[p.bias + channel]);
+        float scale = LD_WEIGHT(p.act_weight + channel);
+        float offset = LD_WEIGHT(p.bias + channel);
         for (uint j = 0u; j < BLOCK; j++) {
             if (position_base + j >= positions) {
                 continue;
             }
             uint index = channel * positions + position_base + j;
             float value = quant_store(fused_store(sum[i][j] * scale + offset, p.act, channel, index));
-            arena[p.out_at + index] = float16_t(value);
+            ST_ARENA(p.out_at + index, value);
         }
     }
 }
@@ -196,7 +194,7 @@ void row_taps() {
             uint row = p.in0 + ic * p.in_w;
             vec4 x;
             for (uint j = 0u; j < BLOCK; j++) {
-                x[j] = (c[j] >= 0 && c[j] < width) ? float(arena[row + uint(c[j])]) : 0.0;
+                x[j] = (c[j] >= 0 && c[j] < width) ? LD_ARENA(row + uint(c[j])) : 0.0;
             }
             for (uint i = 0u; i < BLOCK; i++) {
                 float tap = float(bitfieldExtract(int(w[i][t >> 2u]), int((t & 3u) << 3u), 8));
@@ -214,15 +212,15 @@ void row_taps() {
         if (channel >= p.out_c) {
             continue;
         }
-        float scale = float(weights[p.act_weight + channel]);
-        float offset = float(weights[p.bias + channel]);
+        float scale = LD_WEIGHT(p.act_weight + channel);
+        float offset = LD_WEIGHT(p.bias + channel);
         for (uint j = 0u; j < BLOCK; j++) {
             if (position_base + j >= positions) {
                 continue;
             }
             uint index = channel * positions + position_base + j;
             float value = quant_store(fused_store(sum[i][j] * scale + offset, p.act, channel, index));
-            arena[p.out_at + index] = float16_t(value);
+            ST_ARENA(p.out_at + index, value);
         }
     }
 }
@@ -296,7 +294,7 @@ void main() {
                     w[i] = weights128[rows16[i] + (k >> 4u)];
                 }
                 for (uint t = 0u; t < 16u; t++) {
-                    vec4 x = vec4(arena_quad[quad + (k + t) * quads]);
+                    vec4 x = LD_ARENA_QUAD(quad + (k + t) * quads);
                     for (uint i = 0u; i < BLOCK; i++) {
                         float tap = float(bitfieldExtract(int(w[i][t >> 2u]), int((t & 3u) << 3u), 8));
                         sum[i] += tap * x;
@@ -318,13 +316,13 @@ void main() {
                     uint at = first + (k + t) * positions;
                     uint q = at >> 2u;
                     uint s = at & 3u;
-                    f16vec4 a = arena_quad[q];
-                    f16vec4 b = arena_quad[min(q + 1u, last_quad)];
-                    f16vec4 h = s == 0u ? a
-                        : s == 1u ? f16vec4(a.yzw, b.x)
-                        : s == 2u ? f16vec4(a.zw, b.xy)
-                        : f16vec4(a.w, b.xyz);
-                    vec4 x = vec4(h);
+                    vec4 a = LD_ARENA_QUAD(q);
+                    vec4 b = LD_ARENA_QUAD(min(q + 1u, last_quad));
+                    vec4 h = s == 0u ? a
+                        : s == 1u ? vec4(a.yzw, b.x)
+                        : s == 2u ? vec4(a.zw, b.xy)
+                        : vec4(a.w, b.xyz);
+                    vec4 x = h;
                     for (uint i = 0u; i < BLOCK; i++) {
                         float tap = float(bitfieldExtract(int(w[i][t >> 2u]), int((t & 3u) << 3u), 8));
                         sum[i] += tap * x;
@@ -347,7 +345,7 @@ void main() {
             for (uint t = 0u; t < 4u; t++) {
                 uint at = p.in0 + (k + t) * positions + position_base;
                 for (uint j = 0u; j < BLOCK; j++) {
-                    x[t][j] = live[j] ? float(arena[at + j]) : 0.0;
+                    x[t][j] = live[j] ? LD_ARENA(at + j) : 0.0;
                 }
             }
             for (uint i = 0u; i < BLOCK; i++) {
@@ -365,7 +363,7 @@ void main() {
             uint at = p.in0 + k * positions + position_base;
             float x[BLOCK];
             for (uint j = 0u; j < BLOCK; j++) {
-                x[j] = live[j] ? float(arena[at + j]) : 0.0;
+                x[j] = live[j] ? LD_ARENA(at + j) : 0.0;
             }
             for (uint i = 0u; i < BLOCK; i++) {
                 float w = float(int8_at(p.weight, rows[i] * p.in_c + k));
@@ -381,15 +379,15 @@ void main() {
         if (channel >= p.out_c) {
             continue;
         }
-        float scale = float(weights[p.act_weight + channel]);
-        float offset = float(weights[p.bias + channel]);
+        float scale = LD_WEIGHT(p.act_weight + channel);
+        float offset = LD_WEIGHT(p.bias + channel);
         for (uint j = 0u; j < BLOCK; j++) {
             if (!live[j]) {
                 continue;
             }
             uint index = channel * positions + position_base + j;
             float value = quant_store(fused_store(acc[i][j] * scale + offset, p.act, channel, index));
-            arena[p.out_at + index] = float16_t(value);
+            ST_ARENA(p.out_at + index, value);
         }
     }
 }

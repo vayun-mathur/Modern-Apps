@@ -1,19 +1,20 @@
-//! Compiles `shaders/*.comp` to SPIR-V in `OUT_DIR`.
+//! Compiles `shaders/*.comp` to SPIR-V in `OUT_DIR` (both native fp16 and `ML_PACKED_FP16`
+//! fallback variants).
 //!
-//! The library and the host examples `include_bytes!` the compiled shaders
-//! from `OUT_DIR`. Previously the library read them from the Gradle
-//! `compileShaders` output (`library/ml/build/spirv`), so standalone
-//! `cargo check` / `cargo test` failed in a clean checkout until that Gradle
-//! task had run, and the examples referenced an `OUT_DIR` that no build
-//! script ever populated. Compiling here uses the same compiler and flags
-//! as the Gradle task (`--target-env=vulkan1.1 -O`, NDK `glslc`), so the
-//! Android build embeds identical SPIR-V; the Gradle task's output is still
-//! honoured as a fallback when no `glslc` can be found. When neither is
-//! available the build fails loudly rather than embedding stub shaders.
+//! Native fp16 `.spv` files land in `OUT_DIR/<name>.comp.spv`; software-packed fp16 `.spv` files
+//! (compiled with `-DML_PACKED_FP16`, requiring neither `shaderFloat16` nor
+//! `storageBuffer16BitAccess`) land in `OUT_DIR/packed/<name>.comp.spv` for every runtime shader
+//! that does not require `SPV_KHR_integer_dot_product` or probe-only bindings.
+//!
+//! Compiling here uses the same compiler and flags as the Gradle tasks (`--target-env=vulkan1.1
+//! -O`, NDK `glslc`), so the Android build embeds identical SPIR-V; the Gradle outputs
+//! (`library/ml/build/spirv` and `library/ml/build/spirv-packed`) are honoured as a fallback when
+//! no `glslc` can be found. When neither is available the build fails loudly rather than embedding
+//! stub shaders.
 
 use std::env;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{exit, Command};
 
 fn main() {
@@ -23,12 +24,43 @@ fn main() {
     }
 }
 
+/// Whether `file_name` is a portable runtime compute shader built in both native and packed fp16.
+fn needs_packed_variant(file_name: &str) -> bool {
+    !file_name.starts_with("gemv_")
+        && !file_name.starts_with("probe_")
+        && file_name != "conv_point_int4_dot.comp"
+}
+
+fn compile_one(
+    glslc: &Path,
+    source: &Path,
+    output: &Path,
+    extra_args: &[&str],
+) -> Result<(), String> {
+    let status = Command::new(glslc)
+        .args(["--target-env=vulkan1.1", "-O"])
+        .args(extra_args)
+        .arg("-o")
+        .arg(output)
+        .arg(source)
+        .status()
+        .map_err(|error| format!("cannot run {}: {error}", glslc.display()))?;
+    if !status.success() {
+        return Err(format!("{} failed on {} with {status}", glslc.display(), source.display()));
+    }
+    Ok(())
+}
+
 fn run() -> Result<(), String> {
     let manifest_dir = env::var_os("CARGO_MANIFEST_DIR")
         .map(PathBuf::from)
         .ok_or_else(|| "CARGO_MANIFEST_DIR is not set".to_owned())?;
     let out_dir =
         env::var_os("OUT_DIR").map(PathBuf::from).ok_or_else(|| "OUT_DIR is not set".to_owned())?;
+    let packed_out_dir = out_dir.join("packed");
+    fs::create_dir_all(&packed_out_dir)
+        .map_err(|error| format!("cannot create {}: {error}", packed_out_dir.display()))?;
+
     let shader_dir = manifest_dir.join("shaders");
     println!("cargo:rerun-if-changed={}", shader_dir.display());
     println!("cargo:rerun-if-env-changed=GLSLC");
@@ -58,27 +90,25 @@ fn run() -> Result<(), String> {
                 .ok_or_else(|| format!("shader {} has no file name", source.display()))?
                 .to_string_lossy()
                 .into_owned();
-            let output = out_dir.join(format!("{file_name}.spv"));
-            let status = Command::new(&glslc)
-                .args(["--target-env=vulkan1.1", "-O", "-o"])
-                .arg(&output)
-                .arg(source)
-                .status()
-                .map_err(|error| format!("cannot run {}: {error}", glslc.display()))?;
-            if !status.success() {
-                return Err(format!(
-                    "{} failed on {} with {status}",
-                    glslc.display(),
-                    source.display()
-                ));
+            compile_one(&glslc, source, &out_dir.join(format!("{file_name}.spv")), &[])?;
+            if needs_packed_variant(&file_name) {
+                compile_one(
+                    &glslc,
+                    source,
+                    &packed_out_dir.join(format!("{file_name}.spv")),
+                    &["-DML_PACKED_FP16"],
+                )?;
             }
         }
         return Ok(());
     }
 
-    // No compiler: copy the Gradle `compileShaders` output verbatim.
+    // No compiler: copy the Gradle `compileShaders` / `compilePackedShaders` outputs verbatim.
     let prebuilt = manifest_dir.join("../../../build/spirv");
+    let prebuilt_packed = manifest_dir.join("../../../build/spirv-packed");
     let mut copied = 0usize;
+    let mut packed_expected = 0usize;
+    let mut packed_copied = 0usize;
     for source in &sources {
         let file_name = source
             .file_name()
@@ -91,14 +121,24 @@ fn run() -> Result<(), String> {
                 .map_err(|error| format!("cannot copy {}: {error}", from.display()))?;
             copied += 1;
         }
+        if needs_packed_variant(&file_name) {
+            packed_expected += 1;
+            let from_packed = prebuilt_packed.join(format!("{file_name}.spv"));
+            if from_packed.is_file() {
+                fs::copy(&from_packed, packed_out_dir.join(format!("{file_name}.spv")))
+                    .map_err(|error| format!("cannot copy {}: {error}", from_packed.display()))?;
+                packed_copied += 1;
+            }
+        }
     }
-    if copied == sources.len() {
+    if copied == sources.len() && packed_copied == packed_expected {
         return Ok(());
     }
     Err(format!(
         "glslc not found (set GLSLC, put it on PATH, or install the Android NDK) and \
-         prebuilt SPIR-V is incomplete in {}; refusing to embed stub shaders",
-        prebuilt.display()
+         prebuilt SPIR-V is incomplete in {} / {}; refusing to embed stub shaders",
+        prebuilt.display(),
+        prebuilt_packed.display()
     ))
 }
 
@@ -127,8 +167,6 @@ fn find_glslc() -> Option<PathBuf> {
     }
     let mut candidates = Vec::new();
     for root in &sdk_roots {
-        // `ANDROID_NDK_HOME` points at the NDK itself; the others at the SDK,
-        // whose NDKs live under `ndk/<version>/`.
         let ndk_dirs: Vec<PathBuf> = if root.join("shader-tools").is_dir() {
             vec![root.clone()]
         } else {

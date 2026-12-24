@@ -12,5 +12,5 @@ void main() {
     }
     uint c, y, x;
     unpack(index, c, y, x);
-    arena[p.out_at + index] = arena[p.in0 + (c * p.in_h + y) * p.in_w + (p.pad_l + x)];
+    ST_ARENA(p.out_at + index, LD_ARENA(p.in0 + (c * p.in_h + y) * p.in_w + (p.pad_l + x)));
 }

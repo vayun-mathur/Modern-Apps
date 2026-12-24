@@ -45,20 +45,20 @@ void row_mode() {
 
     float total = 0.0;
     for (uint i = lane; i < plane; i += lanes) {
-        total += float(arena[p.in0 + base + i]);
+        total += LD_ARENA(p.in0 + base + i);
     }
     float mean = workgroup_sum(total) / float(plane);
 
     float variance = 0.0;
     for (uint i = lane; i < plane; i += lanes) {
-        float centred = float(arena[p.in0 + base + i]) - mean;
+        float centred = LD_ARENA(p.in0 + base + i) - mean;
         variance += centred * centred;
     }
     float inverse = 1.0 / sqrt(workgroup_sum(variance) / float(plane) + epsilon);
 
     for (uint i = lane; i < plane; i += lanes) {
-        float centred = float(arena[p.in0 + base + i]) - mean;
-        arena[p.out_at + base + i] = float16_t(centred * inverse);
+        float centred = LD_ARENA(p.in0 + base + i) - mean;
+        ST_ARENA(p.out_at + base + i, centred * inverse);
     }
 }
 
@@ -79,13 +79,13 @@ void main() {
 
     float total = 0.0;
     for (uint i = 0u; i < plane; i++) {
-        total += float(arena[p.in0 + base + i]);
+        total += LD_ARENA(p.in0 + base + i);
     }
     float mean = total / float(plane);
 
     float variance = 0.0;
     for (uint i = 0u; i < plane; i++) {
-        float centred = float(arena[p.in0 + base + i]) - mean;
+        float centred = LD_ARENA(p.in0 + base + i) - mean;
         variance += centred * centred;
     }
     // Biased variance, dividing by N rather than N-1, which is what every framework's
@@ -93,7 +93,7 @@ void main() {
     float inverse = 1.0 / sqrt(variance / float(plane) + epsilon);
 
     for (uint i = 0u; i < plane; i++) {
-        float centred = float(arena[p.in0 + base + i]) - mean;
-        arena[p.out_at + base + i] = float16_t(centred * inverse);
+        float centred = LD_ARENA(p.in0 + base + i) - mean;
+        ST_ARENA(p.out_at + base + i, centred * inverse);
     }
 }

@@ -52,7 +52,7 @@ void main() {
     uint out_per_group = p.out_c / p.group;
     uint first_in = (oc / out_per_group) * in_per_group;
 
-    float acc = float(weights[p.bias + oc]);
+    float acc = LD_WEIGHT(p.bias + oc);
     uint kernel_at = p.weight + oc * in_per_group * p.kh * p.kw;
 
     for (uint ic = 0u; ic < in_per_group; ic++) {
@@ -74,10 +74,10 @@ void main() {
                 } else if (ix < 0 || ix >= int(p.in_w)) {
                     continue;
                 }
-                acc += float(arena[row + uint(ix)]) * float(weights[tap + kx]);
+                acc += LD_ARENA(row + uint(ix)) * LD_WEIGHT(tap + kx);
             }
         }
     }
 
-    arena[p.out_at + index] = float16_t(fused_store(acc, p.act, oc, index));
+    ST_ARENA(p.out_at + index, fused_store(acc, p.act, oc, index));
 }

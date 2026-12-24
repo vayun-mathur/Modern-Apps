@@ -22,9 +22,7 @@
 
 /// The arena as quads of fp16, for the wide activation loads. Read-only, and never a range this
 /// dispatch writes.
-layout(std430, binding = 0) readonly buffer ArenaQuad {
-    f16vec4 arena_quad[];
-};
+DECLARE_ARENA_QUAD_RO
 
 /// Output channels one workgroup owns. `CONV_VEC_INT4_ROWS` in `nets` must equal this.
 #define ROWS 8u
@@ -60,14 +58,14 @@ void main() {
         uint quad0 = p.in0 >> 2u;
         for (uint block = lane >> 2u; block < blocks; block += 16u) {
             uint q = quad0 + block * 8u;
-            vec4 x0 = vec4(arena_quad[q]);
-            vec4 x1 = vec4(arena_quad[q + 1u]);
-            vec4 x2 = vec4(arena_quad[q + 2u]);
-            vec4 x3 = vec4(arena_quad[q + 3u]);
-            vec4 x4 = vec4(arena_quad[q + 4u]);
-            vec4 x5 = vec4(arena_quad[q + 5u]);
-            vec4 x6 = vec4(arena_quad[q + 6u]);
-            vec4 x7 = vec4(arena_quad[q + 7u]);
+            vec4 x0 = LD_ARENA_QUAD(q);
+            vec4 x1 = LD_ARENA_QUAD(q + 1u);
+            vec4 x2 = LD_ARENA_QUAD(q + 2u);
+            vec4 x3 = LD_ARENA_QUAD(q + 3u);
+            vec4 x4 = LD_ARENA_QUAD(q + 4u);
+            vec4 x5 = LD_ARENA_QUAD(q + 5u);
+            vec4 x6 = LD_ARENA_QUAD(q + 6u);
+            vec4 x7 = LD_ARENA_QUAD(q + 7u);
             uvec4 a = weights128[w0 + block];
             uvec4 b = weights128[w1 + block];
             float s0 = dot8(a.x, x0, x1) + dot8(a.y, x2, x3) + dot8(a.z, x4, x5) + dot8(a.w, x6, x7);
@@ -93,7 +91,7 @@ void main() {
                     uint run = min(8u - offset, span - taken);
                     for (uint n = 0u; n < run; n++) {
                         int code = bitfieldExtract(int(word), int((offset + n) << 2u), 4);
-                        total += float(code) * float(arena[p.in0 + base + taken + n]);
+                        total += float(code) * LD_ARENA(p.in0 + base + taken + n);
                     }
                     taken += run;
                 }
@@ -123,6 +121,6 @@ void main() {
     for (uint i = 0u; i < 16u; i++) {
         total += partial[slot][pair + 4u * i];
     }
-    float offset = float(weights[p.bias + channel]);
-    arena[p.out_at + channel] = float16_t(quant_store(fused_store(total + offset, p.act, channel, channel)));
+    float offset = LD_WEIGHT(p.bias + channel);
+    ST_ARENA(p.out_at + channel, quant_store(fused_store(total + offset, p.act, channel, channel)));
 }

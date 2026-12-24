@@ -254,12 +254,14 @@ data class DecodeDiagnostics(
     val intDot: Boolean,
     val bakedPrefix: Boolean,
     val stopReason: String,
+    val packedFp16: Boolean = false,
 ) {
     /** Compact single-line representation safe to show in UI error details (no prompt/user text). */
     fun compactSummary(): String {
         val gpu = gpuName.ifBlank { "unknown" }
+        val packed = if (packedFp16) ", packed=true" else ""
         return "tokens=$generatedTokens, first=$firstTokenId, stop=$stopTokenId, " +
-            "nan=$nonFiniteLogits, reason=$stopReason, gpu=$gpu, dot=$intDot, prefix=$bakedPrefix"
+            "nan=$nonFiniteLogits, reason=$stopReason, gpu=$gpu, dot=$intDot, prefix=$bakedPrefix$packed"
     }
 }
 
@@ -268,14 +270,16 @@ internal data class NativeGemma4Diag(
     val gpuName: String = "unknown",
     val intDot: Boolean = false,
     val nonFinite: Boolean = false,
+    val packedFp16: Boolean = false,
 )
 
-/** Parses `gpu=...|dot=...|nan=...` from native `gemma4Diagnostics`. */
+/** Parses `gpu=...|dot=...|nan=...|packed=...` from native `gemma4Diagnostics`. */
 internal fun parseNativeGemma4Diagnostics(raw: String?): NativeGemma4Diag {
     if (raw.isNullOrBlank()) return NativeGemma4Diag()
     var gpu = "unknown"
     var dot = false
     var nan = false
+    var packed = false
     for (part in raw.split('|')) {
         val eq = part.indexOf('=')
         if (eq <= 0) continue
@@ -285,9 +289,10 @@ internal fun parseNativeGemma4Diagnostics(raw: String?): NativeGemma4Diag {
             "gpu" -> if (value.isNotBlank()) gpu = value
             "dot" -> dot = value == "true"
             "nan" -> nan = value == "true"
+            "packed" -> packed = value == "true"
         }
     }
-    return NativeGemma4Diag(gpuName = gpu, intDot = dot, nonFinite = nan)
+    return NativeGemma4Diag(gpuName = gpu, intDot = dot, nonFinite = nan, packedFp16 = packed)
 }
 
 /** Assembles a [DecodeDiagnostics] from decode-loop counters and native diagnostics. */
@@ -309,5 +314,6 @@ internal fun buildDecodeDiagnostics(
         intDot = native.intDot,
         bakedPrefix = bakedPrefix,
         stopReason = stopReason,
+        packedFp16 = native.packedFp16,
     )
 }

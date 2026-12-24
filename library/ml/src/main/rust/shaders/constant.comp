@@ -27,5 +27,5 @@ void main() {
     if (index >= p.count) {
         return;
     }
-    arena[p.out_at + index] = weights[p.weight + index];
+    ST_ARENA(p.out_at + index, LD_WEIGHT(p.weight + index));
 }

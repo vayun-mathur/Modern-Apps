@@ -46,23 +46,23 @@ void row_mode() {
 
     float total = 0.0;
     for (uint c = lane; c < p.in_c; c += lanes) {
-        total += float(arena[p.in0 + c * stride + position]);
+        total += LD_ARENA(p.in0 + c * stride + position);
     }
     float mean = workgroup_sum(total) / float(p.in_c);
 
     float variance = 0.0;
     for (uint c = lane; c < p.in_c; c += lanes) {
-        float centred = float(arena[p.in0 + c * stride + position]) - mean;
+        float centred = LD_ARENA(p.in0 + c * stride + position) - mean;
         variance += centred * centred;
     }
     float inverse = 1.0 / sqrt(workgroup_sum(variance) / float(p.in_c) + epsilon);
 
     for (uint c = lane; c < p.in_c; c += lanes) {
         uint at = c * stride + position;
-        float centred = float(arena[p.in0 + at]) - mean;
-        float gamma = float(weights[p.weight + c]);
-        float beta = float(weights[p.bias + c]);
-        arena[p.out_at + at] = float16_t(centred * inverse * gamma + beta);
+        float centred = LD_ARENA(p.in0 + at) - mean;
+        float gamma = LD_WEIGHT(p.weight + c);
+        float beta = LD_WEIGHT(p.bias + c);
+        ST_ARENA(p.out_at + at, centred * inverse * gamma + beta);
     }
 }
 
@@ -82,13 +82,13 @@ void main() {
 
     float total = 0.0;
     for (uint c = 0u; c < p.in_c; c++) {
-        total += float(arena[p.in0 + c * stride + position]);
+        total += LD_ARENA(p.in0 + c * stride + position);
     }
     float mean = total / float(p.in_c);
 
     float variance = 0.0;
     for (uint c = 0u; c < p.in_c; c++) {
-        float centred = float(arena[p.in0 + c * stride + position]) - mean;
+        float centred = LD_ARENA(p.in0 + c * stride + position) - mean;
         variance += centred * centred;
     }
     // Biased variance, dividing by N rather than N-1, which is what every framework's
@@ -97,9 +97,9 @@ void main() {
 
     for (uint c = 0u; c < p.in_c; c++) {
         uint at = c * stride + position;
-        float centred = float(arena[p.in0 + at]) - mean;
-        float gamma = float(weights[p.weight + c]);
-        float beta = float(weights[p.bias + c]);
-        arena[p.out_at + at] = float16_t(centred * inverse * gamma + beta);
+        float centred = LD_ARENA(p.in0 + at) - mean;
+        float gamma = LD_WEIGHT(p.weight + c);
+        float beta = LD_WEIGHT(p.bias + c);
+        ST_ARENA(p.out_at + at, centred * inverse * gamma + beta);
     }
 }

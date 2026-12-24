@@ -63,7 +63,10 @@ impl Net {
         if lo > hi || hi > weights.data_len() {
             return Err(format!("weights window {lo}..{hi} of a {}-byte file", weights.data_len()));
         }
-        let arena_bytes = (plan.arena_elems as vk::DeviceSize) * 2;
+        // Round arena and weights allocations up to 8-byte multiples so 32-bit `arena_u32` /
+        // `weights_u32` and 64-bit `uvec2` quad loads in `ML_PACKED_FP16` shaders never read
+        // past the Vulkan buffer range on odd-length tensors.
+        let arena_bytes = ((plan.arena_elems as vk::DeviceSize) * 2).div_ceil(8).max(1) * 8;
         // fp16 copies of the int8 weights the plan asked to widen go after the window.
         let base = (hi - lo).div_ceil(super::segment::ALIGNMENT) * super::segment::ALIGNMENT;
         let widened = widened_layout(widen, weights.tensors(), window, base);
@@ -72,7 +75,7 @@ impl Net {
         // the weights binding whether or not any shader reads it. A plan can legitimately read
         // no weights at all — a purely elementwise one does — so this floors the allocation
         // rather than refusing the plan.
-        let weights_bytes = (end as vk::DeviceSize).max(2);
+        let weights_bytes = (end as vk::DeviceSize).div_ceil(8).max(1) * 8;
         let input_elems = binding_elems(&plan.inputs);
         let output_elems = binding_elems(&plan.outputs);
         // One staging buffer for both directions: the inputs and the outputs are never in
@@ -222,7 +225,7 @@ impl Net {
                 self.windowed(step, *kind, push)?;
             }
         }
-        let arena_bytes = (plan.arena_elems as vk::DeviceSize) * 2;
+        let arena_bytes = ((plan.arena_elems as vk::DeviceSize) * 2).div_ceil(8).max(1) * 8;
         let input_elems = binding_elems(&plan.inputs);
         let output_elems = binding_elems(&plan.outputs);
         let staging_bytes = (input_elems.max(output_elems) as vk::DeviceSize) * 2;

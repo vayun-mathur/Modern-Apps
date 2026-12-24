@@ -24,7 +24,7 @@ void main() {
     if (index >= p.count) {
         return;
     }
-    float low = float(weights[p.act_weight]);
-    float high = float(weights[p.act_weight + 1u]);
-    arena[p.out_at + index] = float16_t(clamp(float(arena[p.in0 + index]), low, high));
+    float low = LD_WEIGHT(p.act_weight);
+    float high = LD_WEIGHT(p.act_weight + 1u);
+    ST_ARENA(p.out_at + index, clamp(LD_ARENA(p.in0 + index), low, high));
 }

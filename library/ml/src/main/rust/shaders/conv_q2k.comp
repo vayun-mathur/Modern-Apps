@@ -35,8 +35,8 @@ void main() {
     uint blocks = (p.in_c + Q2K_BLOCK - 1u) / Q2K_BLOCK;
     for (uint block = 0u; block < blocks; block++) {
         uint pair = p.act_weight + (channel * blocks + block) * 2u;
-        float d = float(weights[pair]);
-        float m = float(weights[pair + 1u]);
+        float d = LD_WEIGHT(pair);
+        float m = LD_WEIGHT(pair + 1u);
         float dall = d * d;
         float dmin = m * d;
         uint sbo = (p.weight * 4u) + (channel * blocks + block) * 84u;
@@ -56,7 +56,7 @@ void main() {
                     }
                     uint code = q2k_code(sbo, half_idx, tap);
                     total += (dall * float(code) * lo - dmin * hi)
-                        * float(arena[p.in0 + (block * Q2K_BLOCK + tap) * positions + position]);
+                        * LD_ARENA(p.in0 + (block * Q2K_BLOCK + tap) * positions + position);
                 }
                 for (uint l = 0u; l < 16u; l++) {
                     uint tap = half_idx * 128u + pair_idx * 32u + 16u + l;
@@ -65,11 +65,11 @@ void main() {
                     }
                     uint code = q2k_code(sbo, half_idx, tap);
                     total += (dall * float(code) * lo2 - dmin * hi2)
-                        * float(arena[p.in0 + (block * Q2K_BLOCK + tap) * positions + position]);
+                        * LD_ARENA(p.in0 + (block * Q2K_BLOCK + tap) * positions + position);
                 }
             }
         }
     }
-    float offset = float(weights[p.bias + channel]);
-    arena[p.out_at + index] = float16_t(quant_store(fused_store(total + offset, p.act, channel, index)));
+    float offset = LD_WEIGHT(p.bias + channel);
+    ST_ARENA(p.out_at + index, quant_store(fused_store(total + offset, p.act, channel, index)));
 }

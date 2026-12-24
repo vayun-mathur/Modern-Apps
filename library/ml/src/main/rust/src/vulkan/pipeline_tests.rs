@@ -9,6 +9,7 @@ use ash::vk;
 use ash::vk::Handle as _;
 
 use super::super::pipeline_extra::{format_pipeline_error, shader_slot};
+use super::super::pipeline_packed::{PACKED_SHADERS, PACKED_SHADER_COUNT};
 use super::{Shaders, SHADERS, SHADER_COUNT};
 use crate::nets::Kind;
 
@@ -210,4 +211,45 @@ fn every_spirv_blob_is_word_aligned_and_nonempty() {
             spec.name
         );
     }
+    assert_eq!(PACKED_SHADERS.len(), PACKED_SHADER_COUNT);
+    for (slot, spec) in PACKED_SHADERS.iter().enumerate() {
+        assert_eq!(spec.name, SHADERS[slot].name, "packed slot {slot} name mismatch");
+        assert!(!spec.spirv.is_empty(), "packed shader {} is empty", spec.name);
+        assert_eq!(
+            spec.spirv.len() % 4,
+            0,
+            "packed shader {} is not a whole number of words",
+            spec.name
+        );
+        assert_eq!(
+            &spec.spirv[0..4],
+            &[0x03, 0x02, 0x23, 0x07],
+            "packed shader {} has no SPIR-V magic",
+            spec.name
+        );
+    }
+}
+
+#[test]
+fn packed_fp16_mode_selects_packed_spirv_and_bypasses_int_dot() {
+    let shaders = Shaders::empty_for_test_with_mode(true, true);
+    let mut seen_bytes: Option<&'static [u8]> = None;
+    let pipe = shaders
+        .resolve_with(Kind::ConvPointInt4Dot, |name, spirv| {
+            assert_eq!(name, "conv_point_int4");
+            seen_bytes = Some(spirv);
+            Ok(handle(314))
+        })
+        .expect("packed fallback resolves conv_point_int4");
+    assert_eq!(pipe, handle(314));
+    assert_eq!(
+        seen_bytes.unwrap(),
+        PACKED_SHADERS[shader_slot(Kind::ConvPointInt4)].spirv,
+        "packed_fp16 mode must serve PACKED_SHADERS SPIR-V"
+    );
+    assert_ne!(
+        seen_bytes.unwrap(),
+        SHADERS[shader_slot(Kind::ConvPointInt4)].spirv,
+        "packed SPIR-V must differ from native fp16 SPIR-V"
+    );
 }

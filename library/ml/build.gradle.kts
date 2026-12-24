@@ -32,6 +32,26 @@ rustNativeLib(
     glslcArgs = listOf("--target-env=vulkan1.1", "-O"),
 )
 
+// Compile the software-packed fp16 shader set (`-DML_PACKED_FP16`) into `build/spirv-packed`
+// alongside `compileShaders`'s native fp16 set for Vulkan 1.1 GPUs lacking `shaderFloat16` /
+// `storageBuffer16BitAccess` (e.g. Adreno 619 / Fairphone 4).
+val compilePackedShaders = tasks.register<GlslcCompile>("compilePackedShaders") {
+    val nativeTask = tasks.named<GlslcCompile>("compileShaders")
+    shaderDir.set(layout.projectDirectory.dir("src/main/rust/shaders"))
+    sources.from(
+        fileTree(layout.projectDirectory.dir("src/main/rust/shaders")) {
+            include("*.comp")
+            exclude("gemv_*.comp", "probe_*.comp", "conv_point_int4_dot.comp")
+        }
+    )
+    glslc.set(nativeTask.flatMap { it.glslc })
+    glslcArgs.set(listOf("--target-env=vulkan1.1", "-O", "-DML_PACKED_FP16"))
+    outputDir.set(layout.buildDirectory.dir("spirv-packed"))
+}
+tasks.named("compileShaders").configure {
+    dependsOn(compilePackedShaders)
+}
+
 // Only the classes below actually load a native library: they construct a
 // handle, segmenter or recogniser (WhisperHandle, ClipHandle,
 // Gemma4AudioHandle/Gemma4VisionHandle, TextRecognizer, FaceDetector, the

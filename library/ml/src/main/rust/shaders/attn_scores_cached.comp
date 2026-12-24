@@ -68,7 +68,7 @@ void main() {
 
     float total = 0.0;
     for (uint d = 0u; d < head_dim; d++) {
-        total += float(arena[query + d * queries]) * float(arena[keys + d]);
+        total += LD_ARENA(query + d * queries) * LD_ARENA(keys + d);
     }
-    arena[p.out_at + index] = float16_t(total * uintBitsToFloat(p.param0_bits));
+    ST_ARENA(p.out_at + index, total * uintBitsToFloat(p.param0_bits));
 }

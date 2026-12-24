@@ -22,11 +22,11 @@ void main() {
     float mine_val = 0.0;
     uint mine_idx = NONE;
     for (uint g = lane; g < groups; g += 64u) {
-        uint idx = uint(float(arena[p.in0 + g * 2u])) + 2048u * uint(float(arena[p.in0 + g * 2u + 1u]));
+        uint idx = uint(LD_ARENA(p.in0 + g * 2u)) + 2048u * uint(LD_ARENA(p.in0 + g * 2u + 1u));
         if (idx >= p.in_w) {
             continue;
         }
-        float v = float(arena[p.in1 + idx]);
+        float v = LD_ARENA(p.in1 + idx);
         if (!isnan(v) && (mine_idx == NONE || v > mine_val || (v == mine_val && idx < mine_idx))) {
             mine_val = v;
             mine_idx = idx;
@@ -51,7 +51,7 @@ void main() {
         // the step as non-finite instead of silently decoding token 0 (<pad>).
         uint lo = top_idx == NONE ? 2047u : top_idx % 2048u;
         uint hi = top_idx == NONE ? 2047u : top_idx / 2048u;
-        arena[p.out_at] = float16_t(float(lo));
-        arena[p.out_at + 1u] = float16_t(float(hi));
+        ST_ARENA(p.out_at, float(lo));
+        ST_ARENA(p.out_at + 1u, float(hi));
     }
 }

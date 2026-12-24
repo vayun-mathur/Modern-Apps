@@ -46,17 +46,17 @@ void row_mode() {
     uint at = p.in0 + row * stride;
     float peak = -65504.0;
     for (uint i = first + lane; i <= last; i += lanes) {
-        peak = max(peak, float(arena[at + i]));
+        peak = max(peak, LD_ARENA(at + i));
     }
     peak = workgroup_max(peak);
     float total = 0.0;
     for (uint i = first + lane; i <= last; i += lanes) {
-        total += exp(float(arena[at + i]) - peak);
+        total += exp(LD_ARENA(at + i) - peak);
     }
     float inverse = 1.0 / workgroup_sum(total);
     uint out_row = p.out_at + row * stride;
     for (uint i = first + lane; i <= last; i += lanes) {
-        arena[out_row + i] = float16_t(exp(float(arena[at + i]) - peak) * inverse);
+        ST_ARENA(out_row + i, exp(LD_ARENA(at + i) - peak) * inverse);
     }
 }
 
@@ -81,17 +81,17 @@ void main() {
     // the answer.
     float peak = -65504.0;
     for (uint i = first; i <= last; i++) {
-        peak = max(peak, float(arena[at + i]));
+        peak = max(peak, LD_ARENA(at + i));
     }
 
     float total = 0.0;
     for (uint i = first; i <= last; i++) {
-        total += exp(float(arena[at + i]) - peak);
+        total += exp(LD_ARENA(at + i) - peak);
     }
     float inverse = 1.0 / total;
 
     uint out_row = p.out_at + row * stride;
     for (uint i = first; i <= last; i++) {
-        arena[out_row + i] = float16_t(exp(float(arena[at + i]) - peak) * inverse);
+        ST_ARENA(out_row + i, exp(LD_ARENA(at + i) - peak) * inverse);
     }
 }

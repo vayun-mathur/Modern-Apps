@@ -14,8 +14,8 @@ void main() {
     unpack(index, c, y, x);
     uint row = c * p.out_h + y;
     if (x < p.kh) {
-        arena[p.out_at + index] = arena[p.in0 + row * p.kh + x];
+        ST_ARENA(p.out_at + index, LD_ARENA(p.in0 + row * p.kh + x));
     } else {
-        arena[p.out_at + index] = arena[p.in1 + row * p.kw + (x - p.kh)];
+        ST_ARENA(p.out_at + index, LD_ARENA(p.in1 + row * p.kw + (x - p.kh)));
     }
 }

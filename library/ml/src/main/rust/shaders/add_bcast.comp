@@ -26,7 +26,7 @@ void main() {
     }
     uint oc, oy, ox;
     unpack(index, oc, oy, ox);
-    float value = float(arena[p.in0 + index]);
-    float shift = float(arena[p.in1 + oc]);
-    arena[p.out_at + index] = float16_t(value + shift);
+    float value = LD_ARENA(p.in0 + index);
+    float shift = LD_ARENA(p.in1 + oc);
+    ST_ARENA(p.out_at + index, value + shift);
 }

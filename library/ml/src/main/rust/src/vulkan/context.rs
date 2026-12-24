@@ -5,25 +5,14 @@
 //! surface, swapchain, `VK_KHR_android_surface` or `ANativeWindow` at all, and two
 //! device features that have to be asked for explicitly.
 //!
-//! # fp16 is not free at Vulkan 1.1
+//! # Native fp16 and software-packed fp16 fallback
 //!
 //! minSdk 31 guarantees Vulkan 1.1. `VK_KHR_shader_float16_int8` was promoted to core
-//! only in **1.2**, so at the 1.1 floor it is an optional device extension whose feature
-//! struct must be chained onto `VkDeviceCreateInfo`:
-//!
-//! * `shaderFloat16` — from `VK_KHR_shader_float16_int8`, for `float16_t` arithmetic and
-//!   the fp16-to-fp32 conversions every shader does when it loads a weight.
-//! * `storageBuffer16BitAccess` — from `VkPhysicalDevice16BitStorageFeatures`, which
-//!   *is* core in 1.1 but still off unless enabled, for a storage buffer of
-//!   `float16_t`.
-//!
-//! Both are queried through `vkGetPhysicalDeviceFeatures2` before being requested, and a
-//! device missing either is skipped. If no device has both, [`Context::new`] fails and
-//! the feature turns off in Kotlin — the GPU-only decision, with no fp32 fallback path to
-//! keep correct.
-//!
-//! Neither existing renderer in this repo enables any device feature, so there is no
-//! in-repo precedent for the `push_next` chaining below.
+//! only in 1.2, so at the 1.1 floor devices without `shaderFloat16` or
+//! `storageBuffer16BitAccess` (e.g. Adreno 619 / Fairphone 4) fall back to the
+//! software-packed fp16 shader set (`ML_PACKED_FP16`, two fp16 values per `uint32` via
+//! core `unpackHalf2x16`/`packHalf2x16`), keeping the exact 2 bytes/element VRAM layout.
+//! Set `MODELRUNNER_PACKED_FP16=1` (or `debug.modelrunner.packed_fp16=1`) to force it.
 //!
 //! # One device, process-wide
 //!
@@ -69,6 +58,9 @@ pub struct Context {
     pub int_dot: bool,
     /// Live `int8_dot` flag shared with [`Shaders`]; flips to `false` on compile/runtime fallback.
     pub(crate) int_dot_enabled: Arc<AtomicBool>,
+    /// True when the device uses the `ML_PACKED_FP16` fallback shader set (no `shaderFloat16` /
+    /// `storageBuffer16BitAccess`, or forced via `MODELRUNNER_PACKED_FP16=1`).
+    pub packed_fp16: bool,
     /// Physical device name from `VkPhysicalDeviceProperties::deviceName`, for diagnostics.
     pub device_name: String,
     /// Guards the queue above.
@@ -233,15 +225,13 @@ impl Context {
             .create_instance(&create_info, None)
             .map_err(|e| format!("create_instance {e:?}"))?;
 
-        let chosen = Self::pick_device(&instance);
-        let (physical_device, queue_family_index) = match chosen {
+        let force_packed = crate::knobs::get("packed_fp16").as_deref() == Some("1");
+        let chosen = Self::pick_device(&instance, force_packed);
+        let (physical_device, queue_family_index, packed_fp16) = match chosen {
             Some(c) => c,
             None => {
                 instance.destroy_instance(None);
-                return Err("no device offers a compute queue with shaderFloat16 and \
-                     storageBuffer16BitAccess. VK_KHR_shader_float16_int8 is a Vulkan 1.2 \
-                     promotion, so this device is too old for fp16 compute."
-                    .into());
+                return Err("no Vulkan device offers a compute queue.".into());
             }
         };
 
@@ -249,11 +239,15 @@ impl Context {
         let queue_info = vk::DeviceQueueCreateInfo::default()
             .queue_family_index(queue_family_index)
             .queue_priorities(&priorities);
-        let int_dot = Self::supports_int_dot(&instance, physical_device)
+        let int_dot = !packed_fp16
+            && Self::supports_int_dot(&instance, physical_device)
             && crate::knobs::get("int8_dot").as_deref() != Some("0");
-        let mut extensions = vec![ash::khr::shader_float16_int8::NAME.as_ptr()];
-        if int_dot {
-            extensions.push(ash::khr::shader_integer_dot_product::NAME.as_ptr());
+        let mut extensions: Vec<*const c_char> = Vec::new();
+        if !packed_fp16 {
+            extensions.push(ash::khr::shader_float16_int8::NAME.as_ptr());
+            if int_dot {
+                extensions.push(ash::khr::shader_integer_dot_product::NAME.as_ptr());
+            }
         }
         let mut float16 =
             vk::PhysicalDeviceShaderFloat16Int8Features::default().shader_float16(true);
@@ -263,11 +257,12 @@ impl Context {
             .shader_integer_dot_product(true);
         let mut device_info = vk::DeviceCreateInfo::default()
             .queue_create_infos(std::slice::from_ref(&queue_info))
-            .enabled_extension_names(&extensions)
-            .push_next(&mut float16)
-            .push_next(&mut storage16);
-        if int_dot {
-            device_info = device_info.push_next(&mut dot);
+            .enabled_extension_names(&extensions);
+        if !packed_fp16 {
+            device_info = device_info.push_next(&mut float16).push_next(&mut storage16);
+            if int_dot {
+                device_info = device_info.push_next(&mut dot);
+            }
         }
         let device = match instance.create_device(physical_device, &device_info, None) {
             Ok(d) => d,
@@ -289,32 +284,39 @@ impl Context {
             limits,
             int_dot,
             int_dot_enabled: Arc::new(AtomicBool::new(int_dot)),
+            packed_fp16,
             device_name,
             queue_lock: Mutex::new(()),
             shaders: Mutex::new(None),
         })
     }
 
-    /// The first device with a compute queue and both fp16 features.
-    ///
-    /// No scoring between devices: an Android phone has one GPU, and a machine that
-    /// somehow reports two would still only be asked to run a 2 GMAC network.
-    unsafe fn pick_device(instance: &ash::Instance) -> Option<(vk::PhysicalDevice, u32)> {
+    /// Prefer a device with a compute queue and native fp16 (`packed_fp16 = false`), falling back
+    /// to any Vulkan 1.1 compute queue with software-packed fp16 (`packed_fp16 = true`).
+    unsafe fn pick_device(
+        instance: &ash::Instance,
+        force_packed: bool,
+    ) -> Option<(vk::PhysicalDevice, u32, bool)> {
         let devices = instance.enumerate_physical_devices().ok()?;
-        for &physical_device in &devices {
-            if !Self::supports_float16(instance, physical_device) {
-                continue;
+        let compute_family = |physical_device: vk::PhysicalDevice| {
+            instance
+                .get_physical_device_queue_family_properties(physical_device)
+                .iter()
+                .position(|f| f.queue_flags.contains(vk::QueueFlags::COMPUTE))
+                .map(|i| i as u32)
+        };
+        if !force_packed {
+            for &physical_device in &devices {
+                if Self::supports_float16(instance, physical_device) {
+                    if let Some(family) = compute_family(physical_device) {
+                        return Some((physical_device, family, false));
+                    }
+                }
             }
-            let families = instance.get_physical_device_queue_family_properties(physical_device);
-            // Any family with COMPUTE will do. A dedicated compute family (COMPUTE
-            // without GRAPHICS) would let this run alongside the UI with less
-            // contention, but is rare on mobile and not worth a second code path.
-            let family =
-                families.iter().position(|f| f.queue_flags.contains(vk::QueueFlags::COMPUTE));
-            // `continue`, not `?`: a device without a compute family must not stop the
-            // enumeration of the ones after it.
-            if let Some(family) = family {
-                return Some((physical_device, family as u32));
+        }
+        for &physical_device in &devices {
+            if let Some(family) = compute_family(physical_device) {
+                return Some((physical_device, family, true));
             }
         }
         None

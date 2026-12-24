@@ -50,5 +50,5 @@ void main() {
     if (step_params.prefix + position >= p.in_h) {
         return;
     }
-    arena[p.out_at + (step_params.prefix + position) * p.in_c + channel] = arena[p.in0 + index];
+    ST_ARENA(p.out_at + (step_params.prefix + position) * p.in_c + channel, LD_ARENA(p.in0 + index));
 }

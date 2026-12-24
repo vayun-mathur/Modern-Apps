@@ -33,7 +33,7 @@ void main() {
     // rather than `inner`, because the layout is channel-major and T may exceed one.
     uint spatial = max(p.out_h * p.out_w, 1u);
     uint channel = index / spatial;
-    float gate = float(arena[p.in0 + index]);
-    float up = float(arena[p.in0 + p.in_c + index]);
-    arena[p.out_at + index] = float16_t(activate(gate, p.act, channel) * up);
+    float gate = LD_ARENA(p.in0 + index);
+    float up = LD_ARENA(p.in0 + p.in_c + index);
+    ST_ARENA(p.out_at + index, activate(gate, p.act, channel) * up);
 }

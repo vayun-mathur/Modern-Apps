@@ -45,12 +45,12 @@ void main() {
         for (uint e = first + lane; !done && e < end; e += 64u) {
             uint idx = e;
             if (fold) {
-                idx = uint(float(arena[p.in0 + e * 2u])) + 2048u * uint(float(arena[p.in0 + e * 2u + 1u]));
+                idx = uint(LD_ARENA(p.in0 + e * 2u)) + 2048u * uint(LD_ARENA(p.in0 + e * 2u + 1u));
                 if (idx >= p.in_w) {
                     continue;
                 }
             }
-            float v = float(arena[(fold ? p.in1 : p.in0) + idx]);
+            float v = LD_ARENA((fold ? p.in1 : p.in0) + idx);
             if (isnan(v)) {
                 continue;
             }
@@ -78,12 +78,12 @@ void main() {
             uint lo = win_idx == NONE ? 2047u : win_idx % 2048u;
             uint hi = win_idx == NONE ? 2047u : win_idx / 2048u;
             if (fold) {
-                arena[p.out_at + r * 3u] = float16_t(win_idx == NONE ? -65504.0 : win_val);
-                arena[p.out_at + r * 3u + 1u] = float16_t(float(lo));
-                arena[p.out_at + r * 3u + 2u] = float16_t(float(hi));
+                ST_ARENA(p.out_at + r * 3u, win_idx == NONE ? -65504.0 : win_val);
+                ST_ARENA(p.out_at + r * 3u + 1u, float(lo));
+                ST_ARENA(p.out_at + r * 3u + 2u, float(hi));
             } else {
-                arena[p.out_at + (group * K + r) * 2u] = float16_t(float(lo));
-                arena[p.out_at + (group * K + r) * 2u + 1u] = float16_t(float(hi));
+                ST_ARENA(p.out_at + (group * K + r) * 2u, float(lo));
+                ST_ARENA(p.out_at + (group * K + r) * 2u + 1u, float(hi));
             }
         }
         // Uniform across the workgroup: every lane read the same winner.

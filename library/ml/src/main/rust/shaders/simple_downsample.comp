@@ -25,7 +25,7 @@ void main() {
         float acc = 0.0;
         uint col = t_base + r;
         for (uint c = lane; c < channels; c += 64u) {
-            acc += float(arena[p.in0 + c * t_in + col]) * float(weights[p.weight + c]);
+            acc += LD_ARENA(p.in0 + c * t_in + col) * LD_WEIGHT(p.weight + c);
         }
         s_part[lane] = acc;
         barrier();
@@ -62,8 +62,8 @@ void main() {
         float out_v = 0.0;
         uint row = c * t_in + t_base;
         for (uint r = 0u; r < factor; r++) {
-            out_v += s_w[r] * float(arena[p.in0 + row + r]);
+            out_v += s_w[r] * LD_ARENA(p.in0 + row + r);
         }
-        arena[p.out_at + c * p.out_w + t_out] = float16_t(out_v);
+        ST_ARENA(p.out_at + c * p.out_w + t_out, out_v);
     }
 }

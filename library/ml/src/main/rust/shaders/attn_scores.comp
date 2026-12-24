@@ -52,9 +52,7 @@
 
 #include "common.glsl"
 
-layout(std430, binding = 0) readonly buffer ArenaQuad {
-    f16vec4 arena_quad[];
-};
+DECLARE_ARENA_QUAD_RO
 
 #define TILE 32u
 
@@ -71,15 +69,15 @@ void ragged(uint queries, uint keys, uint head_dim, uint head, uint query_base, 
     for (uint d = 0u; d < head_dim; d++) {
         uint qd = q_at + d * queries;
         uint kd = k_at + d * keys;
-        vec4 q = vec4(float(arena[qd + qi.x]), float(arena[qd + qi.y]), float(arena[qd + qi.z]), float(arena[qd + qi.w]));
-        vec4 k = vec4(float(arena[kd + kj.x]), float(arena[kd + kj.y]), float(arena[kd + kj.z]), float(arena[kd + kj.w]));
+        vec4 q = vec4(LD_ARENA(qd + qi.x), LD_ARENA(qd + qi.y), LD_ARENA(qd + qi.z), LD_ARENA(qd + qi.w));
+        vec4 k = vec4(LD_ARENA(kd + kj.x), LD_ARENA(kd + kj.y), LD_ARENA(kd + kj.z), LD_ARENA(kd + kj.w));
         acc += outerProduct(q, k);
     }
     float scale = uintBitsToFloat(p.param0_bits);
     for (uint j = 0u; j < 4u && key_base + j < keys; j++) {
         for (uint i = 0u; i < 4u && query_base + i < queries; i++) {
             uint at = (head * queries + query_base + i) * keys + key_base + j;
-            arena[p.out_at + at] = float16_t(acc[j][i] * scale);
+            ST_ARENA(p.out_at + at, acc[j][i] * scale);
         }
     }
 }
@@ -118,8 +116,8 @@ void tiled() {
     uint k_stride = keys >> 2u;
     mat4 acc = mat4(0.0);
     for (uint d = 0u; d < head_dim; d++) {
-        vec4 q = vec4(arena_quad[q_quad + d * q_stride]);
-        vec4 k = vec4(arena_quad[k_quad + d * k_stride]);
+        vec4 q = LD_ARENA_QUAD(q_quad + d * q_stride);
+        vec4 k = LD_ARENA_QUAD(k_quad + d * k_stride);
         // Column `j` of `acc` is key `j`: `acc[j][i] += q[i] * k[j]`.
         acc += outerProduct(q, k);
     }
@@ -127,7 +125,7 @@ void tiled() {
     for (uint j = 0u; j < 4u; j++) {
         for (uint i = 0u; i < 4u; i++) {
             uint at = (head * queries + query_base + i) * keys + key_base + j;
-            arena[p.out_at + at] = float16_t(acc[j][i] * scale);
+            ST_ARENA(p.out_at + at, acc[j][i] * scale);
         }
     }
 }
@@ -156,8 +154,8 @@ void main() {
     uint key_base = kv_head_of(head) * head_dim * key_stride;
     float total = 0.0;
     for (uint d = 0u; d < head_dim; d++) {
-        total += float(arena[p.in0 + query_base + d * query_stride + query])
-               * float(arena[p.in1 + key_base + d * key_stride + key]);
+        total += LD_ARENA(p.in0 + query_base + d * query_stride + query)
+               * LD_ARENA(p.in1 + key_base + d * key_stride + key);
     }
-    arena[p.out_at + index] = float16_t(total * uintBitsToFloat(p.param0_bits));
+    ST_ARENA(p.out_at + index, total * uintBitsToFloat(p.param0_bits));
 }

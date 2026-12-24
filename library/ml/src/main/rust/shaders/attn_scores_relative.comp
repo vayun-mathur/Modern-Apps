@@ -44,7 +44,7 @@ void main() {
     float total = 0.0;
     for (uint d = 0u; d < head_dim; d++) {
         uint channel = base + d * stride;
-        total += float(arena[p.in0 + channel + query]) * float(arena[p.in1 + channel + key]);
+        total += LD_ARENA(p.in0 + channel + query) * LD_ARENA(p.in1 + channel + key);
     }
 
     // The relative band. Signed, because `key` may be either side of `query`.
@@ -53,10 +53,10 @@ void main() {
     if (offset >= -window && offset <= window) {
         uint row = uint(offset + window) * head_dim;
         for (uint d = 0u; d < head_dim; d++) {
-            total += float(arena[p.in0 + base + d * stride + query])
-                * float(weights[p.weight + row + d]);
+            total += LD_ARENA(p.in0 + base + d * stride + query)
+                * LD_WEIGHT(p.weight + row + d);
         }
     }
 
-    arena[p.out_at + index] = float16_t(total * uintBitsToFloat(p.param0_bits));
+    ST_ARENA(p.out_at + index, total * uintBitsToFloat(p.param0_bits));
 }

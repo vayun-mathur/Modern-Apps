@@ -15,13 +15,13 @@ void main() {
     if (c >= p.count) {
         return;
     }
-    float len_prev = float(arena[p.res]) + 2048.0 * float(arena[p.res + 1u]);
-    float running = float(arena[p.in1 + c]) * len_prev;
+    float len_prev = LD_ARENA(p.res) + 2048.0 * LD_ARENA(p.res + 1u);
+    float running = LD_ARENA(p.in1 + c) * len_prev;
     uint t_len = p.out_w;
     uint row = c * t_len;
     for (uint t = 0u; t < t_len; t++) {
-        running += float(arena[p.in0 + row + t]);
+        running += LD_ARENA(p.in0 + row + t);
         float avg = running / (len_prev + float(t + 1u));
-        arena[p.out_at + row + t] = float16_t(avg);
+        ST_ARENA(p.out_at + row + t, avg);
     }
 }

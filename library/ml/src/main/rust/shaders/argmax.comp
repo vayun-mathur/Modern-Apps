@@ -37,7 +37,7 @@ void main() {
     uint mine_idx = NONE;
     uint lanes = 64u;
     for (uint i = first + lane; i < end; i += lanes) {
-        float v = float(arena[p.in0 + i]);
+        float v = LD_ARENA(p.in0 + i);
         if (!isnan(v) && (mine_idx == NONE || v > mine_val)) {
             mine_val = v;
             mine_idx = i;
@@ -63,7 +63,7 @@ void main() {
         }
         uint lo = top_idx == NONE ? 2047u : top_idx % 2048u;
         uint hi = top_idx == NONE ? 2047u : top_idx / 2048u;
-        arena[p.out_at + group * 2u] = float16_t(float(lo));
-        arena[p.out_at + group * 2u + 1u] = float16_t(float(hi));
+        ST_ARENA(p.out_at + group * 2u, float(lo));
+        ST_ARENA(p.out_at + group * 2u + 1u, float(hi));
     }
 }

@@ -45,8 +45,8 @@ void main() {
     uint row0 = plane + y0 * p.in_w;
     uint row1 = plane + y1 * p.in_w;
 
-    float top = mix(float(arena[row0 + x0]), float(arena[row0 + x1]), tx);
-    float bottom = mix(float(arena[row1 + x0]), float(arena[row1 + x1]), tx);
+    float top = mix(LD_ARENA(row0 + x0), LD_ARENA(row0 + x1), tx);
+    float bottom = mix(LD_ARENA(row1 + x0), LD_ARENA(row1 + x1), tx);
 
-    arena[p.out_at + index] = float16_t(mix(top, bottom, ty));
+    ST_ARENA(p.out_at + index, mix(top, bottom, ty));
 }

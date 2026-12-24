@@ -17,9 +17,7 @@
 
 #extension GL_EXT_control_flow_attributes : require
 
-layout(std430, binding = 0) readonly buffer ArenaQuad {
-    f16vec4 arena_quad[];
-};
+DECLARE_ARENA_QUAD_RO
 
 /// Output channels per invocation. **Must equal `SPATIAL_BLOCK_OC` in `nets`.**
 #define BLOCK_OC 4u
@@ -32,14 +30,14 @@ layout(std430, binding = 0) readonly buffer ArenaQuad {
 void eight_at(uint at, out vec4 lo, out vec4 hi) {
     uint q = at >> 2u;
     uint rem = at & 3u;
-    f16vec4 a = arena_quad[q];
-    f16vec4 b = arena_quad[q + 1u];
+    vec4 a = LD_ARENA_QUAD(q);
+    vec4 b = LD_ARENA_QUAD(q + 1u);
     if (rem == 0u) {
-        lo = vec4(a);
-        hi = vec4(b);
+        lo = a;
+        hi = b;
         return;
     }
-    f16vec4 c = arena_quad[q + 2u];
+    vec4 c = LD_ARENA_QUAD(q + 2u);
     if (rem == 1u) {
         lo = vec4(a.yzw, b.x);
         hi = vec4(b.yzw, c.x);
@@ -61,7 +59,7 @@ void columns_at(uint row, int ix, bool interior, out vec4 lo, out vec4 hi) {
     float x[BLOCK_X];
     for (uint j = 0u; j < BLOCK_X; j++) {
         int at = ix + int(j * p.stride_w);
-        x[j] = (at >= 0 && at < int(p.in_w)) ? float(arena[row + uint(at)]) : 0.0;
+        x[j] = (at >= 0 && at < int(p.in_w)) ? LD_ARENA(row + uint(at)) : 0.0;
     }
     lo = vec4(x[0], x[1], x[2], x[3]);
     hi = vec4(x[4], x[5], x[6], x[7]);
@@ -105,7 +103,7 @@ void dense_rows(
             int first = (int(channel + uint(iy) * p.in_w) + c0) >> 2;
             vec4 win[WINDOW_QUADS];
             [[unroll]] for (int q = 0; q < quads; q++) {
-                vec4 v = vec4(arena_quad[clamp(first + q, 0, last)]);
+                vec4 v = LD_ARENA_QUAD(clamp(first + q, 0, last));
                 win[q] = mix(vec4(0.0), v, keep[q]);
             }
             uint tap0 = ic * taps + ky * p.kw;
@@ -114,7 +112,7 @@ void dense_rows(
                 vec4 xl = vec4(WIN(e), WIN(e + 1), WIN(e + 2), WIN(e + 3));
                 vec4 xh = vec4(WIN(e + 4), WIN(e + 5), WIN(e + 6), WIN(e + 7));
                 [[unroll]] for (uint i = 0u; i < BLOCK_OC; i++) {
-                    float w = float(weights[wrow[i] + tap0 + uint(kx)]);
+                    float w = LD_WEIGHT(wrow[i] + tap0 + uint(kx));
                     lo[i] += w * xl;
                     hi[i] += w * xh;
                 }
@@ -159,7 +157,7 @@ void strided_rows(
             int first = (int(channel + uint(iy) * p.in_w) + c0) >> 2;
             vec4 win[STRIDED_QUADS];
             [[unroll]] for (int q = 0; q < quads; q++) {
-                vec4 v = vec4(arena_quad[clamp(first + q, 0, last)]);
+                vec4 v = LD_ARENA_QUAD(clamp(first + q, 0, last));
                 win[q] = mix(vec4(0.0), v, keep[q]);
             }
             uint tap0 = ic * taps + ky * 3u;
@@ -168,7 +166,7 @@ void strided_rows(
                 vec4 xl = vec4(WIN(e), WIN(e + 2), WIN(e + 4), WIN(e + 6));
                 vec4 xh = vec4(WIN(e + 8), WIN(e + 10), WIN(e + 12), WIN(e + 14));
                 [[unroll]] for (uint i = 0u; i < BLOCK_OC; i++) {
-                    float w = float(weights[wrow[i] + tap0 + uint(kx)]);
+                    float w = LD_WEIGHT(wrow[i] + tap0 + uint(kx));
                     lo[i] += w * xl;
                     hi[i] += w * xh;
                 }
@@ -197,7 +195,7 @@ void tiled_spatial() {
     vec4 lo[BLOCK_OC];
     vec4 hi[BLOCK_OC];
     for (uint i = 0u; i < BLOCK_OC; i++) {
-        lo[i] = vec4(float(weights[p.bias + rows[i]]));
+        lo[i] = vec4(LD_WEIGHT(p.bias + rows[i]));
         hi[i] = lo[i];
     }
 
@@ -230,12 +228,12 @@ void tiled_spatial() {
                     int ix = ix0 + int(kx * p.dil_w);
                     float x[BLOCK_X];
                     for (uint j = 0u; j < BLOCK_X; j++) {
-                        x[j] = float(arena[row + uint(clamp(ix + int(j * p.stride_w), 0, last_x))]);
+                        x[j] = LD_ARENA(row + uint(clamp(ix + int(j * p.stride_w), 0, last_x)));
                     }
                     vec4 xl = vec4(x[0], x[1], x[2], x[3]);
                     vec4 xh = vec4(x[4], x[5], x[6], x[7]);
                     for (uint i = 0u; i < BLOCK_OC; i++) {
-                        float w = float(weights[wrow[i] + tap0 + kx]);
+                        float w = LD_WEIGHT(wrow[i] + tap0 + kx);
                         lo[i] += w * xl;
                         hi[i] += w * xh;
                     }
@@ -268,7 +266,7 @@ void tiled_spatial() {
                     vec4 xl, xh;
                     columns_at(row, ix0 + int(kx * p.dil_w), interior, xl, xh);
                     for (uint i = 0u; i < BLOCK_OC; i++) {
-                        float w = float(weights[wrow[i] + tap0 + kx]);
+                        float w = LD_WEIGHT(wrow[i] + tap0 + kx);
                         lo[i] += w * xl;
                         hi[i] += w * xh;
                     }
@@ -289,7 +287,7 @@ void tiled_spatial() {
             }
             uint index = channel * positions + oy * p.out_w + ox0 + j;
             float value = j < 4u ? lo[i][j] : hi[i][j - 4u];
-            arena[p.out_at + index] = float16_t(fused_store(value, p.act, channel, index));
+            ST_ARENA(p.out_at + index, fused_store(value, p.act, channel, index));
         }
     }
 }
@@ -325,7 +323,7 @@ void tiled_depthwise() {
     uint oy = rest % p.out_h;
     uint channel = rest / p.out_h;
 
-    vec4 lo = vec4(float(weights[p.bias + channel]));
+    vec4 lo = vec4(LD_WEIGHT(p.bias + channel));
     vec4 hi = lo;
     int ix0 = int(ox0 * p.stride_w) - int(p.pad_l);
     bool interior = ix0 >= 0
@@ -342,7 +340,7 @@ void tiled_depthwise() {
         for (uint kx = 0u; kx < p.kw; kx++) {
             vec4 xl, xh;
             depthwise_columns(row, ix0 + int(kx * p.dil_w), interior, xl, xh);
-            float w = float(weights[tap + kx]);
+            float w = LD_WEIGHT(tap + kx);
             lo += w * xl;
             hi += w * xh;
         }
@@ -355,6 +353,6 @@ void tiled_depthwise() {
         }
         uint index = channel * positions + oy * p.out_w + ox0 + j;
         float value = j < 4u ? lo[j] : hi[j - 4u];
-        arena[p.out_at + index] = float16_t(fused_store(value, p.act, channel, index));
+        ST_ARENA(p.out_at + index, fused_store(value, p.act, channel, index));
     }
 }

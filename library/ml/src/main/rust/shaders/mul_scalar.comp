@@ -23,6 +23,6 @@ void main() {
     if (index >= p.count) {
         return;
     }
-    float scale = float(weights[p.act_weight]);
-    arena[p.out_at + index] = float16_t(float(arena[p.in0 + index]) * scale);
+    float scale = LD_WEIGHT(p.act_weight);
+    ST_ARENA(p.out_at + index, LD_ARENA(p.in0 + index) * scale);
 }

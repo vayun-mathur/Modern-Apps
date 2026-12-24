@@ -28,12 +28,73 @@
 // guarantees it is an extension that may be absent — see `vulkan::context`, which
 // refuses to create a device without it rather than silently producing fp32 code.
 
+#ifdef ML_PACKED_FP16
+
+// Software-packed fp16 fallback for Vulkan 1.1 GPUs lacking `shaderFloat16` or
+// `storageBuffer16BitAccess` (e.g. Adreno 619 / Fairphone 4): two fp16 values per 32-bit `uint`,
+// keeping the exact 2 bytes/element VRAM layout and host-side buffer offsets unchanged.
+layout(std430, binding = 0) buffer Arena {
+    uint arena_u32[];
+};
+
+layout(std430, binding = 1) readonly buffer Weights {
+    uint weights_u32[];
+};
+
+float ld_arena(uint idx) {
+    vec2 pair = unpackHalf2x16(arena_u32[idx >> 1u]);
+    return (idx & 1u) == 0u ? pair.x : pair.y;
+}
+
+float ld_weight(uint idx) {
+    vec2 pair = unpackHalf2x16(weights_u32[idx >> 1u]);
+    return (idx & 1u) == 0u ? pair.x : pair.y;
+}
+
+// Atomic CAS half-word store so concurrent invocations writing adjacent even/odd elements of the
+// same 32-bit word never race. Uses only core Vulkan 1.0/1.1 `atomicCompSwap` + `packHalf2x16`.
+void st_arena(uint idx, float val) {
+    uint half_bits = packHalf2x16(vec2(val, 0.0)) & 0xFFFFu;
+    uint word_idx = idx >> 1u;
+    uint shift = (idx & 1u) << 4u;
+    uint mask = ~(0xFFFFu << shift);
+    uint placed = half_bits << shift;
+    uint prev = arena_u32[word_idx];
+    for (;;) {
+        uint next = (prev & mask) | placed;
+        uint observed = atomicCompSwap(arena_u32[word_idx], prev, next);
+        if (observed == prev) {
+            break;
+        }
+        prev = observed;
+    }
+}
+
+#define LD_ARENA(idx) ld_arena(idx)
+#define LD_WEIGHT(idx) ld_weight(idx)
+#define ST_ARENA(idx, val) st_arena(idx, val)
+
+#define DECLARE_ARENA_QUAD_RO \
+    layout(std430, binding = 0) readonly buffer ArenaQuad { uvec2 arena_quad[]; }; \
+    vec4 ld_arena_quad(uint q) { uvec2 u = arena_quad[q]; return vec4(unpackHalf2x16(u.x), unpackHalf2x16(u.y)); }
+
+#define DECLARE_ARENA_QUAD_RW \
+    layout(std430, binding = 0) buffer ArenaQuad { uvec2 arena_quad[]; }; \
+    vec4 ld_arena_quad(uint q) { uvec2 u = arena_quad[q]; return vec4(unpackHalf2x16(u.x), unpackHalf2x16(u.y)); } \
+    void st_arena_quad(uint q, vec4 v) { arena_quad[q] = uvec2(packHalf2x16(v.xy), packHalf2x16(v.zw)); }
+
+#define DECLARE_WEIGHTS_QUAD_RO \
+    layout(std430, binding = 1) readonly buffer WeightsQuad { uvec2 weights_quad[]; }; \
+    vec4 ld_weights_quad(uint q) { uvec2 u = weights_quad[q]; return vec4(unpackHalf2x16(u.x), unpackHalf2x16(u.y)); }
+
+#define LD_ARENA_QUAD(q) ld_arena_quad(q)
+#define ST_ARENA_QUAD(q, v) st_arena_quad(q, v)
+#define LD_WEIGHTS_QUAD(q) ld_weights_quad(q)
+
+#else
+
 #extension GL_EXT_shader_16bit_storage : require
 #extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
-
-// 64 invocations per workgroup: a multiple of every wave width in use (16 on some
-// Mali, 32 on Adreno, 64 on older GCN-derived parts) so no wave is ever half idle.
-layout(local_size_x = 64) in;
 
 layout(std430, binding = 0) buffer Arena {
     float16_t arena[];
@@ -42,6 +103,29 @@ layout(std430, binding = 0) buffer Arena {
 layout(std430, binding = 1) readonly buffer Weights {
     float16_t weights[];
 };
+
+#define LD_ARENA(idx) float(arena[idx])
+#define LD_WEIGHT(idx) float(weights[idx])
+#define ST_ARENA(idx, val) (arena[idx] = float16_t(val))
+
+#define DECLARE_ARENA_QUAD_RO \
+    layout(std430, binding = 0) readonly buffer ArenaQuad { f16vec4 arena_quad[]; };
+
+#define DECLARE_ARENA_QUAD_RW \
+    layout(std430, binding = 0) buffer ArenaQuad { f16vec4 arena_quad[]; };
+
+#define DECLARE_WEIGHTS_QUAD_RO \
+    layout(std430, binding = 1) readonly buffer WeightsQuad { f16vec4 weights_quad[]; };
+
+#define LD_ARENA_QUAD(q) vec4(arena_quad[q])
+#define ST_ARENA_QUAD(q, v) (arena_quad[q] = f16vec4(v))
+#define LD_WEIGHTS_QUAD(q) vec4(weights_quad[q])
+
+#endif
+
+// 64 invocations per workgroup: a multiple of every wave width in use (16 on some
+// Mali, 32 on Adreno, 64 on older GCN-derived parts) so no wave is ever half idle.
+layout(local_size_x = 64) in;
 // The same buffer as binding 1, viewed as 32-bit words.
 //
 // Int8 weights are unpacked from here four at a time. A byte view would be tidier but needs
@@ -265,7 +349,7 @@ int int4_at(uint base, uint index) {
 
 /// The per-block scale for output `channel`, block `block`, of a rank-2 `(out, blocks)` table.
 float int4_scale(uint channel, uint block, uint blocks) {
-    return float(weights[p.act_weight + channel * blocks + block]);
+    return LD_WEIGHT(p.act_weight + channel * blocks + block);
 }
 
 /// One signed byte of an int8 tensor, by element index.
@@ -338,7 +422,7 @@ float activate(float x, uint kind, uint channel) {
         // ONNX PRelu. The branch is on the sign of the accumulator, so it diverges
         // within a wave; a `mix` on the comparison would too, and this reads as the
         // definition does.
-        return x < 0.0 ? x * float(weights[p.act_weight + channel]) : x;
+        return x < 0.0 ? x * LD_WEIGHT(p.act_weight + channel) : x;
     }
     if (kind == ACT_CLIP01) {
         // A normalised ONNX HardSigmoid: its alpha and beta were folded into this
@@ -402,10 +486,10 @@ void unpack(uint index, out uint c, out uint y, out uint x) {
 float fused_store(float acc, uint act, uint channel, uint index) {
     float value = activate(acc, act, channel);
     if (p.res != 0xFFFFFFFFu) {
-        value += float(arena[p.res + index]);
+        value += LD_ARENA(p.res + index);
     }
     if (p.shift != 0xFFFFFFFFu) {
-        value += float(arena[p.shift + channel]);
+        value += LD_ARENA(p.shift + channel);
     }
     return value;
 }

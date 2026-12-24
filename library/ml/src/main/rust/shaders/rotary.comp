@@ -57,12 +57,12 @@ void main() {
     uint partner = lower ? channel + half_dim : channel - half_dim;
     // Each block reads its own slice of the angle table: cosines then sines, per block.
     uint angle_base = sub * block;
-    float angle_cos = float(arena[p.in1 + (angle_base + frequency) * p.out_w + position]);
+    float angle_cos = LD_ARENA(p.in1 + (angle_base + frequency) * p.out_w + position);
     float angle_sin =
-        float(arena[p.in1 + (angle_base + half_dim + frequency) * p.out_w + position]);
-    float self = float(arena[p.in0 + channel * p.out_w + position]);
-    float other = float(arena[p.in0 + partner * p.out_w + position]);
+        LD_ARENA(p.in1 + (angle_base + half_dim + frequency) * p.out_w + position);
+    float self = LD_ARENA(p.in0 + channel * p.out_w + position);
+    float other = LD_ARENA(p.in0 + partner * p.out_w + position);
     // The lower half subtracts its partner's sine term; the upper half adds its own.
     float rotated = lower ? -other * angle_sin : other * angle_sin;
-    arena[p.out_at + index] = float16_t(self * angle_cos + rotated);
+    ST_ARENA(p.out_at + index, self * angle_cos + rotated);
 }

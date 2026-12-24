@@ -49,23 +49,23 @@ void main() {
     // one, so the seed is never the answer.
     float peak = -65504.0;
     for (uint i = first; i < keys; i++) {
-        peak = max(peak, float(arena[at + i]));
+        peak = max(peak, LD_ARENA(at + i));
     }
 
     float total = 0.0;
     for (uint i = first; i < keys; i++) {
-        total += exp(float(arena[at + i]) - peak);
+        total += exp(LD_ARENA(at + i) - peak);
     }
     float inverse = 1.0 / total;
 
     uint out_row = p.out_at + row * p.out_w;
     for (uint i = 0u; i < first; i++) {
-        arena[out_row + i] = float16_t(0.0);
+        ST_ARENA(out_row + i, 0.0);
     }
     for (uint i = first; i < keys; i++) {
-        arena[out_row + i] = float16_t(exp(float(arena[at + i]) - peak) * inverse);
+        ST_ARENA(out_row + i, exp(LD_ARENA(at + i) - peak) * inverse);
     }
     for (uint i = keys; i < p.out_w; i++) {
-        arena[out_row + i] = float16_t(0.0);
+        ST_ARENA(out_row + i, 0.0);
     }
 }

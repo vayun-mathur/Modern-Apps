@@ -29,7 +29,7 @@ void main() {
         return;
     }
     float scale = uintBitsToFloat(p.param0_bits);
-    float q = floor(float(arena[p.in0 + index]) / scale + 0.5);
+    float q = floor(LD_ARENA(p.in0 + index) / scale + 0.5);
     q = clamp(q, -128.0, 127.0);
-    arena[p.out_at + index] = float16_t(q * scale);
+    ST_ARENA(p.out_at + index, q * scale);
 }

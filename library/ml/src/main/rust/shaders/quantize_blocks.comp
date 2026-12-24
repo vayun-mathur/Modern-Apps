@@ -39,7 +39,7 @@ void main() {
     float amax = 0.0;
     uint at = p.in0 + block * I4_BLOCK * positions + position;
     for (uint t = 0u; t < 32u; t++) {
-        v[t] = float(arena[at + t * positions]);
+        v[t] = LD_ARENA(at + t * positions);
         amax = max(amax, abs(v[t]));
     }
     float inv = amax > 0.0 ? 127.0 / amax : 0.0;

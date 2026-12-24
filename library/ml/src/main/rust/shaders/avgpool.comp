@@ -49,8 +49,8 @@ void main() {
             if (ix >= p.in_w) {
                 continue;
             }
-            total += float(arena[row + ix]);
+            total += LD_ARENA(row + ix);
         }
     }
-    arena[p.out_at + index] = float16_t(total / float(p.kh * p.kw));
+    ST_ARENA(p.out_at + index, total / float(p.kh * p.kw));
 }

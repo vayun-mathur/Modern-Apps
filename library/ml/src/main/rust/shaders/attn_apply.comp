@@ -40,9 +40,7 @@
 
 #include "common.glsl"
 
-layout(std430, binding = 0) readonly buffer ArenaQuad {
-    f16vec4 arena_quad[];
-};
+DECLARE_ARENA_QUAD_RO
 
 #define TILE 32u
 #define BLOCK 4u
@@ -64,14 +62,14 @@ void ragged(uint channel_base, uint query_base, uint queries, uint keys, uint he
     // Causal (`p.kh` 1): keys past this block's last query hold exact zeros.
     uint bound = p.kh == 1u ? min(keys, min(query_base + BLOCK, queries)) : keys;
     for (uint j = 0u; j < bound; j++) {
-        vec4 v = vec4(float(arena[v_row.x + j]), float(arena[v_row.y + j]), float(arena[v_row.z + j]), float(arena[v_row.w + j]));
-        vec4 s = vec4(float(arena[s_row.x + j]), float(arena[s_row.y + j]), float(arena[s_row.z + j]), float(arena[s_row.w + j]));
+        vec4 v = vec4(LD_ARENA(v_row.x + j), LD_ARENA(v_row.y + j), LD_ARENA(v_row.z + j), LD_ARENA(v_row.w + j));
+        vec4 s = vec4(LD_ARENA(s_row.x + j), LD_ARENA(s_row.y + j), LD_ARENA(s_row.z + j), LD_ARENA(s_row.w + j));
         // Column `q` of `acc` is query `q`: `acc[q][c] += v[c] * s[q]`.
         acc += outerProduct(v, s);
     }
     for (uint i = 0u; i < BLOCK && channel_base + i < p.out_c; i++) {
         for (uint j = 0u; j < BLOCK && query_base + j < queries; j++) {
-            arena[p.out_at + (channel_base + i) * queries + query_base + j] = float16_t(acc[j][i]);
+            ST_ARENA(p.out_at + (channel_base + i) * queries + query_base + j, acc[j][i]);
         }
     }
 }
@@ -120,8 +118,8 @@ void tiled() {
         vec4 v[BLOCK];
         vec4 s[BLOCK];
         for (uint i = 0u; i < BLOCK; i++) {
-            v[i] = vec4(arena_quad[value_row[i] + q]);
-            s[i] = vec4(arena_quad[prob_row[i] + q]);
+            v[i] = LD_ARENA_QUAD(value_row[i] + q);
+            s[i] = LD_ARENA_QUAD(prob_row[i] + q);
         }
         for (uint i = 0u; i < BLOCK; i++) {
             for (uint j = 0u; j < BLOCK; j++) {
@@ -139,7 +137,7 @@ void tiled() {
             if (query >= queries) {
                 break;
             }
-            arena[p.out_at + channel * queries + query] = float16_t(acc[i][j]);
+            ST_ARENA(p.out_at + channel * queries + query, acc[i][j]);
         }
     }
 }
@@ -167,7 +165,7 @@ void main() {
 
     float total = 0.0;
     for (uint j = 0u; j < keys; j++) {
-        total += float(arena[row + j]) * float(arena[values + j]);
+        total += LD_ARENA(row + j) * LD_ARENA(values + j);
     }
-    arena[p.out_at + index] = float16_t(total);
+    ST_ARENA(p.out_at + index, total);
 }

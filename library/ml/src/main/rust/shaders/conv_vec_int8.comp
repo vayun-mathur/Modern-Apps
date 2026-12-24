@@ -68,9 +68,7 @@
 
 /// The arena as quads of fp16, for the wide activation loads. Read-only, and never a range this
 /// dispatch writes.
-layout(std430, binding = 0) readonly buffer ArenaQuad {
-    f16vec4 arena_quad[];
-};
+DECLARE_ARENA_QUAD_RO
 
 /// Output channels per workgroup.
 ///
@@ -118,10 +116,10 @@ void main() {
         }
         uint quad0 = p.in0 >> 2u;
         for (uint k = lane * 16u; k < p.in_c; k += 1024u) {
-            vec4 x0 = vec4(arena_quad[quad0 + (k >> 2u)]);
-            vec4 x1 = vec4(arena_quad[quad0 + (k >> 2u) + 1u]);
-            vec4 x2 = vec4(arena_quad[quad0 + (k >> 2u) + 2u]);
-            vec4 x3 = vec4(arena_quad[quad0 + (k >> 2u) + 3u]);
+            vec4 x0 = LD_ARENA_QUAD(quad0 + (k >> 2u));
+            vec4 x1 = LD_ARENA_QUAD(quad0 + (k >> 2u) + 1u);
+            vec4 x2 = LD_ARENA_QUAD(quad0 + (k >> 2u) + 2u);
+            vec4 x3 = LD_ARENA_QUAD(quad0 + (k >> 2u) + 3u);
             for (uint r = 0u; r < ROWS; r++) {
                 uvec4 w = weights128[row16[r] + (k >> 4u)];
                 acc[r] += dot(unpack_int8x4(w.x), x0) + dot(unpack_int8x4(w.y), x1)
@@ -130,7 +128,7 @@ void main() {
         }
     } else {
         for (uint k = lane; k < p.in_c; k += 64u) {
-            float x = float(arena[p.in0 + k]);
+            float x = LD_ARENA(p.in0 + k);
             for (uint r = 0u; r < ROWS; r++) {
                 uint row = min(channel_base + r, p.out_c - 1u);
                 acc[r] += float(int8_at(p.weight, row * p.in_c + k)) * x;
@@ -163,7 +161,7 @@ void main() {
     for (uint i = 0u; i < gl_NumSubgroups; i++) {
         total += partial[lane][i];
     }
-    float scale = float(weights[p.act_weight + channel]);
-    float offset = float(weights[p.bias + channel]);
-    arena[p.out_at + channel] = float16_t(quant_store(fused_store(total * scale + offset, p.act, channel, channel)));
+    float scale = LD_WEIGHT(p.act_weight + channel);
+    float offset = LD_WEIGHT(p.bias + channel);
+    ST_ARENA(p.out_at + channel, quant_store(fused_store(total * scale + offset, p.act, channel, channel)));
 }

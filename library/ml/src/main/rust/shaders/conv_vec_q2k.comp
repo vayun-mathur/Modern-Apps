@@ -42,9 +42,7 @@
 #include "common.glsl"
 
 /// The arena as quads of fp16, for the word-per-lane activation loads.
-layout(std430, binding = 0) readonly buffer ArenaQuad {
-    f16vec4 arena_quad[];
-};
+DECLARE_ARENA_QUAD_RO
 
 /// The arena as 8 fp16 per element, for the pair-per-lane activation loads.
 layout(std430, binding = 0) readonly buffer ArenaOct {
@@ -154,14 +152,14 @@ void main() {
             vec4 x[4];
             float xsum[4];
             for (uint q = 0u; q < 4u; q++) {
-                x[q] = vec4(arena_quad[(p.in0 + first + q * 32u) >> 2u]);
+                x[q] = LD_ARENA_QUAD((p.in0 + first + q * 32u) >> 2u);
                 xsum[q] = x[q].x + x[q].y + x[q].z + x[q].w;
             }
             for (uint r = 0u; r < ROWS; r++) {
                 uint row = min(channel_base + r, p.out_c - 1u);
                 uint pair = p.act_weight + row * blocks * 2u + block * 2u;
-                float d = float(weights[pair]);
-                float m = float(weights[pair + 1u]);
+                float d = LD_WEIGHT(pair);
+                float m = LD_WEIGHT(pair + 1u);
                 float dall = d * d;
                 float dmin = m * d;
                 // The superblock as a word index: 84 bytes is 21 words.
@@ -195,8 +193,8 @@ void main() {
         for (uint r = 0u; r < ROWS; r++) {
             uint row = min(channel_base + r, p.out_c - 1u);
             uint pair = p.act_weight + row * blocks * 2u + block * 2u;
-            float d = float(weights[pair]);
-            float m = float(weights[pair + 1u]);
+            float d = LD_WEIGHT(pair);
+            float m = LD_WEIGHT(pair + 1u);
             dall[r] = d * d;
             dmin[r] = m * d;
         }
@@ -225,7 +223,7 @@ void main() {
                         }
                         uint code = q2k_code(sbo, half_idx, tap);
                         total += (dall[r] * float(code) * lo - dmin[r] * hi)
-                            * float(arena[p.in0 + base + tap]);
+                            * LD_ARENA(p.in0 + base + tap);
                     }
                     for (uint l = 0u; l < 16u; l++) {
                         uint tap = half_idx * 128u + pair * 32u + 16u + l;
@@ -234,7 +232,7 @@ void main() {
                         }
                         uint code = q2k_code(sbo, half_idx, tap);
                         total += (dall[r] * float(code) * lo2 - dmin[r] * hi2)
-                            * float(arena[p.in0 + base + tap]);
+                            * LD_ARENA(p.in0 + base + tap);
                     }
                 }
             }
@@ -262,6 +260,6 @@ void main() {
         total += partial[lane][i];
     }
     // Already scaled inside the loop, so only the bias is left.
-    float offset = float(weights[p.bias + channel]);
-    arena[p.out_at + channel] = float16_t(quant_store(fused_store(total + offset, p.act, channel, channel)));
+    float offset = LD_WEIGHT(p.bias + channel);
+    ST_ARENA(p.out_at + channel, quant_store(fused_store(total + offset, p.act, channel, channel)));
 }

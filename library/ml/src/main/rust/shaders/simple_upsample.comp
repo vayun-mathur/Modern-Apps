@@ -17,6 +17,6 @@ void main() {
     uint factor = p.kw;
     uint t_in = t_out / factor;
     uint r = t_out % factor;
-    float v = float(arena[p.in0 + c * p.in_w + t_in]) + float(weights[p.weight + r * p.out_c + c]);
-    arena[p.out_at + index] = float16_t(v);
+    float v = LD_ARENA(p.in0 + c * p.in_w + t_in) + LD_WEIGHT(p.weight + r * p.out_c + c);
+    ST_ARENA(p.out_at + index, v);
 }

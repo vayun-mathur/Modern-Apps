@@ -8,28 +8,28 @@
 vec4 shifted_quad(uint at, uint last_quad) {
     uint q = at >> 2u;
     uint s = at & 3u;
-    f16vec4 a = arena_quad[q];
-    f16vec4 b = arena_quad[min(q + 1u, last_quad)];
-    f16vec4 h = s == 0u ? a
-        : s == 1u ? f16vec4(a.yzw, b.x)
-        : s == 2u ? f16vec4(a.zw, b.xy)
-        : f16vec4(a.w, b.xyz);
-    return vec4(h);
+    vec4 a = LD_ARENA_QUAD(q);
+    vec4 b = LD_ARENA_QUAD(min(q + 1u, last_quad));
+    vec4 h = s == 0u ? a
+        : s == 1u ? vec4(a.yzw, b.x)
+        : s == 2u ? vec4(a.zw, b.xy)
+        : vec4(a.w, b.xyz);
+    return h;
 }
 
 void store_row(uint channel, uint position_base, uint positions, vec4 sum) {
     if (channel >= p.out_c) {
         return;
     }
-    float scale = float(weights[p.act_weight + channel]);
-    float offset = float(weights[p.bias + channel]);
+    float scale = LD_WEIGHT(p.act_weight + channel);
+    float offset = LD_WEIGHT(p.bias + channel);
     for (uint j = 0u; j < BLOCK; j++) {
         if (position_base + j >= positions) {
             continue;
         }
         uint index = channel * positions + position_base + j;
         float value = quant_store(fused_store(sum[j] * scale + offset, p.act, channel, index));
-        arena[p.out_at + index] = float16_t(value);
+        ST_ARENA(p.out_at + index, value);
     }
 }
 
@@ -62,7 +62,7 @@ void widened_block() {
                 w[i] = weights128[rows8[i] + (k >> 3u)];
             }
             for (uint t = 0u; t < 8u; t++) {
-                vec4 x = vec4(arena_quad[quad + (k + t) * quads]);
+                vec4 x = LD_ARENA_QUAD(quad + (k + t) * quads);
                 for (uint i = 0u; i < BLOCK; i++) {
                     sum[i] += unpackHalf2x16(w[i][t >> 1u])[t & 1u] * x;
                 }
@@ -118,7 +118,7 @@ void widened_split() {
                 w[i] = weights128[rows8[i] + (k >> 3u)];
             }
             for (uint t = 0u; t < 8u; t++) {
-                vec4 x = vec4(arena_quad[quad + (k + t) * quads]);
+                vec4 x = LD_ARENA_QUAD(quad + (k + t) * quads);
                 for (uint i = 0u; i < SPLIT; i++) {
                     sum[i] += unpackHalf2x16(w[i][t >> 1u])[t & 1u] * x;
                 }

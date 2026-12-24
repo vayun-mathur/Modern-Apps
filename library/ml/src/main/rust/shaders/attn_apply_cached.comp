@@ -63,9 +63,9 @@ void main() {
 
     float total = 0.0;
     for (uint j = attn_first_q(q); j <= attn_last_q(stride, q); j++) {
-        total += float(arena[row + j]) * float(arena[value + j * vstride]);
+        total += LD_ARENA(row + j) * LD_ARENA(value + j * vstride);
     }
     // A folded int8 round-trip: the attention mixture's `Quantize` (live's
     // `Mm` round-trip at `MM_SCALE`) stores here instead of its own dispatch.
-    arena[p.out_at + channel * queries + q] = float16_t(quant_store(total));
+    ST_ARENA(p.out_at + channel * queries + q, quant_store(total));
 }

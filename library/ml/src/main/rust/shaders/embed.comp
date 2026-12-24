@@ -38,15 +38,15 @@ void main() {
     unpack(index, channel, unused_row, position);
 
     // Round rather than truncate: an id that came back as 41.9997 is 42.
-    float raw = float(arena[p.in0 + position]);
+    float raw = LD_ARENA(p.in0 + position);
     uint id = uint(max(raw + 0.5, 0.0));
     if (p.in_c == 2u) {
-        float high = float(arena[p.in0 + p.out_w + position]);
+        float high = LD_ARENA(p.in0 + p.out_w + position);
         id += 2048u * uint(max(high + 0.5, 0.0));
     }
     uint rows = p.in_w;
     if (id >= rows) {
         id = rows - 1u;
     }
-    arena[p.out_at + index] = weights[p.weight + id * p.out_c + channel];
+    ST_ARENA(p.out_at + index, LD_WEIGHT(p.weight + id * p.out_c + channel));
 }

@@ -32,5 +32,5 @@ void main() {
     }
     float scale = uintBitsToFloat(p.param0_bits);
     float shift = uintBitsToFloat(p.param1_bits);
-    arena[p.out_at + index] = float16_t(float(arena[p.in0 + index]) * scale + shift);
+    ST_ARENA(p.out_at + index, LD_ARENA(p.in0 + index) * scale + shift);
 }

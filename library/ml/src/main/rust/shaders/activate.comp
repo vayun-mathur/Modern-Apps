@@ -30,5 +30,5 @@ void main() {
     // The channel this element belongs to, for the one activation that is per-channel.
     uint spatial = max(p.out_h * p.out_w, 1u);
     uint channel = index / spatial;
-    arena[p.out_at + index] = float16_t(activate(float(arena[p.in0 + index]), p.act, channel));
+    ST_ARENA(p.out_at + index, activate(LD_ARENA(p.in0 + index), p.act, channel));
 }

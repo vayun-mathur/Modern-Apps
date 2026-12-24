@@ -6,7 +6,8 @@ use ash::vk;
 use crate::nets::{Kind, Push};
 
 use super::context::Context;
-use super::pipeline::{Cleanup, Shaders, SHADERS, SHADER_COUNT};
+use super::pipeline::{Cleanup, ShaderSpec, Shaders, SHADERS, SHADER_COUNT};
+use super::pipeline_packed::PACKED_SHADERS;
 
 /// Map a plan [`Kind`] to its slot in [`SHADERS`] and [`Shaders::slots`].
 pub(crate) const fn shader_slot(kind: Kind) -> usize {
@@ -169,9 +170,18 @@ impl Shaders {
             layout,
             descriptor_layout,
             int_dot: Arc::clone(&context.int_dot_enabled),
+            packed_fp16: context.packed_fp16,
             cache: Mutex::new(None),
             slots,
         })
+    }
+
+    fn spec_for(&self, slot: usize) -> ShaderSpec {
+        if self.packed_fp16 {
+            PACKED_SHADERS[slot]
+        } else {
+            SHADERS[slot]
+        }
     }
 
     /// The pipeline a plan's [`Kind`] wants, compiling only that shader on first use.
@@ -189,7 +199,7 @@ impl Shaders {
         F: FnMut(&'static str, &'static [u8]) -> Result<vk::Pipeline, String>,
     {
         if kind == Kind::ConvPointInt4Dot {
-            if self.int_dot.load(Ordering::Acquire) {
+            if !self.packed_fp16 && self.int_dot.load(Ordering::Acquire) {
                 let dot_slot = shader_slot(Kind::ConvPointInt4Dot);
                 let spec = SHADERS[dot_slot];
                 match self.slots[dot_slot].get_or_init(|| compile(spec.name, spec.spirv)) {
@@ -206,13 +216,13 @@ impl Shaders {
                 }
             }
             let fallback_slot = shader_slot(Kind::ConvPointInt4);
-            let spec = SHADERS[fallback_slot];
+            let spec = self.spec_for(fallback_slot);
             return self.slots[fallback_slot]
                 .get_or_init(|| compile(spec.name, spec.spirv))
                 .clone();
         }
         let slot = shader_slot(kind);
-        let spec = SHADERS[slot];
+        let spec = self.spec_for(slot);
         self.slots[slot].get_or_init(|| compile(spec.name, spec.spirv)).clone()
     }
 
@@ -249,10 +259,16 @@ impl Shaders {
     /// Construct an empty device-free `Shaders` table for unit tests of lazy resolution & fallback.
     #[cfg(test)]
     pub(crate) fn empty_for_test(int_dot: bool) -> Shaders {
+        Self::empty_for_test_with_mode(int_dot, false)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn empty_for_test_with_mode(int_dot: bool, packed_fp16: bool) -> Shaders {
         Shaders {
             layout: vk::PipelineLayout::null(),
             descriptor_layout: vk::DescriptorSetLayout::null(),
-            int_dot: Arc::new(std::sync::atomic::AtomicBool::new(int_dot)),
+            int_dot: Arc::new(std::sync::atomic::AtomicBool::new(int_dot && !packed_fp16)),
+            packed_fp16,
             cache: Mutex::new(None),
             slots: (0..SHADER_COUNT)
                 .map(|_| OnceLock::new())

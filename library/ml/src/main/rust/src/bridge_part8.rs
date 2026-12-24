@@ -176,11 +176,11 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_gemma4Diagnostics -> jstring; (_
         }
         // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
         let handle = unsafe { &*(handle as *const Gemma4Handle) };
-        let (gpu, dot) = match context::shared() {
-            Ok(ctx) => (ctx.device_name.clone(), ctx.int_dot_enabled()),
-            Err(_) => ("unknown".to_owned(), false),
+        let (gpu, dot, packed) = match context::shared() {
+            Ok(ctx) => (ctx.device_name.clone(), ctx.int_dot_enabled(), ctx.packed_fp16),
+            Err(_) => ("unknown".to_owned(), false, false),
         };
-        let summary = format_gemma4_diag(&gpu, dot, handle.last_non_finite);
+        let summary = format_gemma4_diag(&gpu, dot, handle.last_non_finite, packed);
         Ok(match env.new_string(&summary) {
             Ok(s) => s.into_raw(),
             Err(_) => std::ptr::null_mut(),

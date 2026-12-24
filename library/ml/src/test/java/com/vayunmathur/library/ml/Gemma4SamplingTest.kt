@@ -212,5 +212,15 @@ class Gemma4SamplingTest {
                 "gpu=Adreno (TM) 710, dot=true, prefix=true",
             diag.compactSummary(),
         )
+        val packed = buildDecodeDiagnostics(
+            generatedTokens = 0,
+            firstTokenId = -1,
+            stopTokenId = -1,
+            stopReason = "stop",
+            bakedPrefix = false,
+            nativeRaw = "gpu=Adreno (TM) 619|dot=false|nan=false|packed=true",
+        )
+        assertTrue(packed.packedFp16)
+        assertTrue(packed.compactSummary().contains("packed=true"))
     }
 }

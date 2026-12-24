@@ -28,5 +28,5 @@ void main() {
         return;
     }
     float cap = uintBitsToFloat(p.param0_bits);
-    arena[p.out_at + index] = float16_t(tanh(float(arena[p.in0 + index]) / cap) * cap);
+    ST_ARENA(p.out_at + index, tanh(LD_ARENA(p.in0 + index) / cap) * cap);
 }

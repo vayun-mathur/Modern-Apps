@@ -17,6 +17,6 @@ void main() {
     if (index >= p.count) {
         return;
     }
-    float product = float(arena[p.in0 + index]) * float(arena[p.in1 + index]);
-    arena[p.out_at + index] = float16_t(product);
+    float product = LD_ARENA(p.in0 + index) * LD_ARENA(p.in1 + index);
+    ST_ARENA(p.out_at + index, product);
 }

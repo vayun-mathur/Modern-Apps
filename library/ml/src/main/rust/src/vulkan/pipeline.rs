@@ -201,6 +201,8 @@ pub struct Shaders {
     pub(crate) descriptor_layout: vk::DescriptorSetLayout,
     /// Live `int8_dot` flag shared with [`Context`]; flips to `false` on compile/runtime fallback.
     pub(crate) int_dot: Arc<AtomicBool>,
+    /// True when this device uses the `ML_PACKED_FP16` fallback shader set (`PACKED_SHADERS`).
+    pub(crate) packed_fp16: bool,
     /// Lazily opened `VkPipelineCache` seeded from disk and persisted in [`Shaders::destroy`].
     pub(crate) cache: Mutex<Option<(vk::PipelineCache, Vec<u8>)>>,
     /// Per-shader lazy pipeline cache, indexed by [`shader_slot`].

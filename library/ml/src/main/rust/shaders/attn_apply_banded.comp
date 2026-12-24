@@ -61,9 +61,9 @@ void main() {
         if (j + query + 1u >= band) {
             uint key = query + j + 1u - band;
             if (key < keys) {
-                total += float(arena[row + j]) * float(arena[values + key]);
+                total += LD_ARENA(row + j) * LD_ARENA(values + key);
             }
         }
     }
-    arena[p.out_at + index] = float16_t(total);
+    ST_ARENA(p.out_at + index, total);
 }
