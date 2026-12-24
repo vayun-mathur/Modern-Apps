@@ -77,6 +77,21 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
      */
     internal var cachedLeadingIds: IntArray? = null
 
+    /** Whether the current KV cache was seeded from the baked `gemma4_prefix.kv` file. */
+    internal var usedBakedPrefix: Boolean = false
+
+    /** Non-PII diagnostics from the most recent [generate] call, for empty-reply recovery/reporting. */
+    var lastDecodeDiagnostics: DecodeDiagnostics? = null
+        internal set
+
+    /** Disables `int8_dot` on the shared Vulkan context and resets the KV cache for clean retry. */
+    fun disableIntDot(): Boolean {
+        cachedIds = null
+        cachedLeadingIds = null
+        usedBakedPrefix = false
+        return handle != 0L && MlNative.disableIntDotGemma4(handle) == 1
+    }
+
     // benchmark() and loadPrefix() live in Gemma4Prefix.kt and delegate back here.
     fun benchmark() = runBenchmark()
 
@@ -115,6 +130,7 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
     fun reset() {
         cachedIds = null
         cachedLeadingIds = null
+        usedBakedPrefix = false
         if (handle != 0L) MlNative.resetGemma4(handle)
     }
 
@@ -391,6 +407,9 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         val room = gemma4GenerationRoom(safeLimit, position, capacity)
         if (safeLimit > 0 && room <= 0) {
             Log.status(TAG, "no room to generate at position $position (capacity $capacity)")
+            lastDecodeDiagnostics = buildDecodeDiagnostics(
+                0, -1, -1, "no_room", usedBakedPrefix, MlNative.gemma4Diagnostics(handle),
+            )
             return null
         }
         val produced = ArrayList<Int>(safeLimit)
@@ -398,35 +417,52 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         var next = tail.ids.last()
         var step = 0
         var failed = false
+        var firstTokenId = -1
+        var stopTokenId = -1
+        var stopReason = "limit"
+        var decoded = ""
         while (step < room) {
-            // Forbid STOP on step 0 so a stochastic tail draw (or borderline <turn|>) never
-            // terminates a turn with zero tokens when valid candidates exist.
-            val forbidden = if (produced.isEmpty()) STOP else EMPTY_FORBIDDEN
+            // Keep STOP and <pad>/<bos> forbidden until non-whitespace text appears (up to
+            // MAX_LEADING_STOP_GUARD tokens) so a leading newline or <pad> followed by <turn|>
+            // never terminates with a blank reply.
+            val forbidden = if (shouldGuardLeadingStop(produced.size, decoded)) {
+                LEADING_FORBIDDEN_TOKENS
+            } else {
+                EMPTY_FORBIDDEN
+            }
             val token = nextToken(next, sampling, step, forbidden)
             if (token == null) {
                 failed = true
+                stopReason = "native_error"
                 break
             }
-            // Native consumed `next` into the KV cache to predict `token`; `token` itself is
-            // not in the cache until the next iteration feeds it.
+            if (firstTokenId < 0) firstTokenId = token
             fed.add(next)
-            if (token in STOP) break
+            if (token in STOP) {
+                stopTokenId = token
+                stopReason = "stop"
+                break
+            }
             produced.add(token)
             next = token
-            if (!onToken(decode(produced.toIntArray()))) break
+            decoded = decode(produced.toIntArray())
+            if (!onToken(decoded)) {
+                stopReason = "halted"
+                break
+            }
             step++
         }
-        // Record only tokens actually fed into the KV cache; drop the record on native failure so
-        // the next turn never reuses a desynced cache.
         cachedIds = if (failed) null else cachedIds?.let { it + fed.toIntArray() }
         if (failed) cachedLeadingIds = null
-        // Surface a native failure before the first token as null (engine failure) rather than an
-        // empty string, so callers reset/retry instead of showing "Error: Empty reply."
+        lastDecodeDiagnostics = buildDecodeDiagnostics(
+            produced.size, firstTokenId, stopTokenId, stopReason, usedBakedPrefix,
+            MlNative.gemma4Diagnostics(handle),
+        )
         if (failed && produced.isEmpty()) {
             Log.status(TAG, "generation failed before producing any token at position $position")
             return null
         }
-        return decode(produced.toIntArray())
+        return decoded
     }
 
     /** One generation step: greedy native step, or a sampled draw from native candidates. */
@@ -436,26 +472,27 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         step: Int,
         forbidden: IntArray = EMPTY_FORBIDDEN,
     ): Int? {
+        val effectiveSampling = if (sampling == null && forbidden.isNotEmpty()) Sampling.Greedy else sampling
         val token = when {
-            sampling == null -> MlNative.stepGemma4(handle, next)
-            sampling.topK in 1..GEMMA4_TOP_K_CANDIDATES -> {
+            effectiveSampling == null -> MlNative.stepGemma4(handle, next)
+            effectiveSampling.topK in 1..GEMMA4_TOP_K_CANDIDATES -> {
                 val before = MlNative.positionGemma4(handle)
                 val candidates = MlNative.topKGemma4(handle, next, GEMMA4_TOP_K_CANDIDATES)
                 when {
                     candidates != null && candidates.size >= 2 ->
-                        sampleGemma4Candidates(candidates, sampling, step, forbidden)
+                        sampleGemma4Candidates(candidates, effectiveSampling, step, forbidden)
                     // Only when the failed call did not consume the token: feeding it again
                     // after it reached the cache would put it there twice.
                     MlNative.positionGemma4(handle) == before -> {
                         val logits = MlNative.logitsGemma4(handle, next) ?: return null
-                        sampleGemma4Logits(logits, sampling, step, forbidden)
+                        sampleGemma4Logits(logits, effectiveSampling, step, forbidden)
                     }
                     else -> return null
                 }
             }
             else -> {
                 val logits = MlNative.logitsGemma4(handle, next) ?: return null
-                sampleGemma4Logits(logits, sampling, step, forbidden)
+                sampleGemma4Logits(logits, effectiveSampling, step, forbidden)
             }
         }
         return if (token < 0) null else token
@@ -929,42 +966,7 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         /**
          * The digest `bake_gemma4_prefix` writes: FNV-1a over the token bytes, four times with
          * different seeds to fill 32 bytes.
-         *
-         * Not cryptographic, and does not need to be: it guards against a stale asset after
-         * someone edits the prompt, not against an adversary who could replace the weights too.
          */
-        internal fun digest(tokens: IntArray): ByteArray {
-            val out = ByteArray(DIGEST_SIZE_BYTES)
-            for (lane in 0 until DIGEST_LANES) {
-                // `0x9e3779b9`, the **32-bit** golden ratio, because that is what
-                // `bake_gemma4_prefix` seeds with. The 64-bit one was here first and matched on
-                // lane 0 only - so the digest disagreed while the token count agreed, and a
-                // perfectly good cache was rejected as "baked for a different prompt".
-                var hash = GOLDEN_SEED xor (lane.toLong() * GOLDEN_RATIO_32)
-                for (token in tokens) {
-                    for (shift in 0 until BYTES_PER_INT) {
-                        hash = hash xor
-                            ((token ushr (shift * BYTE_SHIFT_1)).toLong() and BYTE_MASK_LONG)
-                        hash *= FNV_PRIME
-                    }
-                }
-                for (byte in 0 until BYTES_PER_LONG) {
-                    out[lane * BYTES_PER_LONG + byte] =
-                        (hash ushr (byte * BYTE_SHIFT_1)).toByte()
-                }
-            }
-            return out
-        }
-
-        private const val DIGEST_SIZE_BYTES = 32
-        private const val DIGEST_LANES = 4
-        private const val BYTES_PER_INT = 4
-        private const val BYTES_PER_LONG = 8
-        private const val GOLDEN_SEED = -0x340d631b7bdddcdbL
-        private const val GOLDEN_RATIO_32 = 0x9e3779b9L
-        private const val FNV_PRIME = 0x100000001b3L
-
-        private const val BYTE_MASK_LONG = 0xFFL
-
+        internal fun digest(tokens: IntArray): ByteArray = gemma4PrefixDigest(tokens)
     }
 }

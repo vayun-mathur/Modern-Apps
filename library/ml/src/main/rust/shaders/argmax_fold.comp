@@ -47,8 +47,11 @@ void main() {
                 top_idx = ci;
             }
         }
-        uint out_idx = top_idx == NONE ? 0u : top_idx;
-        arena[p.out_at] = float16_t(float(out_idx % 2048u));
-        arena[p.out_at + 1u] = float16_t(float(out_idx / 2048u));
+        // Emit the out-of-vocab sentinel (2047, 2047) when every logit was NaN so the host rejects
+        // the step as non-finite instead of silently decoding token 0 (<pad>).
+        uint lo = top_idx == NONE ? 2047u : top_idx % 2048u;
+        uint hi = top_idx == NONE ? 2047u : top_idx / 2048u;
+        arena[p.out_at] = float16_t(float(lo));
+        arena[p.out_at + 1u] = float16_t(float(hi));
     }
 }

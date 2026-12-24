@@ -1,11 +1,23 @@
 impl Gemma4Handle {
     /// Feed one token and return its logits, or `None` while only filling the cache.
     fn step(&mut self, token: u32, want_logits: bool) -> Result<Option<Vec<f32>>, String> {
+        self.clear_step_diag();
         if let Some(state) = self.fold_pending(token)? {
             return if want_logits { self.head_logits(&state).map(Some) } else { Ok(None) };
         }
         let (hidden, per_layer) = self.gather(token)?;
         self.step_hidden(&hidden, &per_layer, want_logits)
+    }
+
+    fn clear_step_diag(&mut self) {
+        self.last_non_finite = false;
+        self.last_decode_error = None;
+    }
+
+    fn mark_non_finite(&mut self, message: String) -> String {
+        self.last_non_finite = true;
+        self.last_decode_error = Some(message.clone());
+        message
     }
 
     /// One token's embedding and per-layer inputs. The 36 int4 rows gather on the host
@@ -81,6 +93,7 @@ impl Gemma4Handle {
     /// when the head net is absent. The sampling path (`logitsGemma4`) never
     /// calls this — it needs the full logits.
     fn step_greedy(&mut self, token: u32) -> Result<u32, String> {
+        self.clear_step_diag();
         if let Some(state) = self.fold_pending(token)? {
             return self.head_greedy(&state);
         }
@@ -158,6 +171,9 @@ impl Gemma4Handle {
         if hidden.len() != gemma4::D_MODEL as usize {
             return Err(format!("hidden state of {} values, not {}", hidden.len(), gemma4::D_MODEL));
         }
+        if let Err(err) = check_finite_state(hidden, self.position.saturating_sub(1)) {
+            return Err(self.mark_non_finite(err));
+        }
         Ok(Some(self.head_logits(hidden)?))
     }
 
@@ -204,6 +220,9 @@ impl Gemma4Handle {
         if state.len() != gemma4::D_MODEL as usize {
             return Err(format!("hidden state of {} values, not {}", state.len(), gemma4::D_MODEL));
         }
+        if let Err(err) = check_finite_state(&state, self.position.saturating_sub(1)) {
+            return Err(self.mark_non_finite(err));
+        }
         Ok(state)
     }
 
@@ -245,7 +264,7 @@ impl Gemma4Handle {
     fn head_greedy(&mut self, hidden: &[f32]) -> Result<u32, String> {
         let Some(head) = self.head.as_mut() else {
             let logits = self.head_logits(hidden)?;
-            return Ok(argmax(&logits));
+            return argmax_checked(&logits).map_err(|e| self.mark_non_finite(e));
         };
         let at = head.at(crate::nets::gemma4_head::HeadOut::Greedy)?;
         let out = at.infer_raw_many(&[hidden])?;
@@ -256,7 +275,7 @@ impl Gemma4Handle {
         if id_out.len() != 2 {
             return Err(format!("greedy id holds {} values, not 2", id_out.len()));
         }
-        decode_token_id(id_out[0], id_out[1], gemma4::VOCAB)
+        decode_token_id(id_out[0], id_out[1], gemma4::VOCAB).map_err(|e| self.mark_non_finite(e))
     }
 
     /// Tied-head logits on the host: `hidden @ H^T` over the raw-scale head table.
@@ -296,12 +315,13 @@ impl Gemma4Handle {
     /// to `HeadOut::Logits` and host `tied_head_logits` on the already-computed hidden state so a
     /// consumed KV position is never wasted and empty candidate lists are never returned as ok.
     fn step_top_k(&mut self, token: u32, k: usize) -> Result<Vec<f32>, String> {
+        self.clear_step_diag();
         let device = k <= crate::nets::gemma4::TOP_K as usize && self.head.is_some();
         if !device {
             let logits = self.step(token, true)?.ok_or("a decode step returned no logits")?;
             let pairs = top_k_pairs(&logits, k);
             if pairs.is_empty() {
-                return Err("top-k produced no finite logits".into());
+                return Err(self.mark_non_finite("top-k produced no finite logits".into()));
             }
             return Ok(pairs);
         }
@@ -342,7 +362,7 @@ impl Gemma4Handle {
                 return Ok(pairs);
             }
         }
-        Err("top-k produced no valid candidates".into())
+        Err(self.mark_non_finite("top-k produced no valid candidates".into()))
     }
 
     fn head_top_k_device(&mut self, state: &[f32], k: usize) -> Result<Vec<f32>, String> {

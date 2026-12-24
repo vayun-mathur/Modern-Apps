@@ -556,4 +556,58 @@ class MamlChatEngineFakeModelTest {
         assertEquals(2, call)
         e.close()
     }
+
+    @Test fun nonFiniteFailureDisablesIntDotBypassesPrefixAndRecovers() = runBlocking {
+        val fake = FakeTextModel()
+        var call = 0
+        var dotDisabled = 0
+        var resets = 0
+        val recording = object : MamlChatEngine.TextModel by fake {
+            override fun generate(
+                conversation: List<Gemma4Handle.Turn>, system: String?,
+                tools: List<Gemma4Handle.ToolDeclaration>, limit: Int,
+                continuation: String, sampling: Sampling, onToken: (String) -> Boolean,
+            ): String? {
+                call++
+                return if (call == 1) null else "Recovered cleanly."
+            }
+            override fun lastDecodeDiagnostics() = com.vayunmathur.library.ml.DecodeDiagnostics(
+                generatedTokens = 0, firstTokenId = -1, stopTokenId = -1,
+                nonFiniteLogits = call == 1, gpuName = "Adreno 710",
+                intDot = dotDisabled == 0, bakedPrefix = call == 1, stopReason = "native_error",
+            )
+            override fun disableIntDot(): Boolean { dotDisabled++; return true }
+            override fun reset() { resets++ }
+        }
+        val e = MamlChatEngine(File(ctx.cacheDir, "fake-model"))
+        e.textModelOpener = { recording to null }
+        val result = e.chat(ChatRequest("sys", emptyList(), "hi"), tools()) { true }
+        assertEquals(ChatResult.Reply("Recovered cleanly.", halted = false), result)
+        assertEquals(1, dotDisabled)
+        assertEquals(1, resets)
+        val prefixLoadsBefore = fake.prefixLoads
+        e.chat(ChatRequest("sys", emptyList(), "next"), tools()) { true }
+        assertEquals(prefixLoadsBefore, fake.prefixLoads, "baked prefix stays bypassed after NaN recovery")
+        e.close()
+    }
+
+    @Test fun unrecoverableBlankReplyCarriesCompactDiagnostics() = runBlocking {
+        val fake = FakeTextModel(script = { _, _ -> "" })
+        val recording = object : MamlChatEngine.TextModel by fake {
+            override fun lastDecodeDiagnostics() = com.vayunmathur.library.ml.DecodeDiagnostics(
+                generatedTokens = 1, firstTokenId = 107, stopTokenId = 106,
+                nonFiniteLogits = false, gpuName = "Adreno 710",
+                intDot = false, bakedPrefix = false, stopReason = "stop",
+            )
+        }
+        val e = MamlChatEngine(File(ctx.cacheDir, "fake-model"))
+        e.textModelOpener = { recording to null }
+        val result = e.chat(ChatRequest("sys", emptyList(), "hi"), tools()) { true }
+        val reply = result as ChatResult.Reply
+        assertEquals("", reply.text)
+        assertTrue(reply.diagnostic!!.contains("tokens=1"))
+        assertTrue(reply.diagnostic!!.contains("gpu=Adreno 710"))
+        assertTrue(reply.diagnostic!!.contains("stop=106"))
+        e.close()
+    }
 }

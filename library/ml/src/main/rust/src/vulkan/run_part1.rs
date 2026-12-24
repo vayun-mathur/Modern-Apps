@@ -366,6 +366,27 @@ impl Net {
         Ok(())
     }
 
+    /// Discard cached command-buffer recordings and re-record the active plan so runtime pipeline
+    /// switches (such as disabling `int8_dot`) take effect immediately without re-uploading weights.
+    pub fn invalidate_recordings(&mut self) -> Result<(), String> {
+        if self.poisoned {
+            return Err("this network is unusable after an earlier failure".into());
+        }
+        // SAFETY: wait for the device to go idle before discarding and re-recording command buffers.
+        unsafe {
+            let guard = self.context.lock_queue();
+            let idle = self.context.device.device_wait_idle();
+            drop(guard);
+            idle.map_err(|e| format!("device_wait_idle {e:?}"))?;
+        }
+        self.spare.extend(self.recorded.drain(..).map(|(_, buffer)| buffer));
+        if let Err(e) = self.record() {
+            self.poisoned = true;
+            return Err(e);
+        }
+        Ok(())
+    }
+
     /// Staging bytes per copy. Large enough that the per-chunk round trip is noise against the
     /// transfer, small enough to be an unremarkable allocation on a low-RAM device.
     ///

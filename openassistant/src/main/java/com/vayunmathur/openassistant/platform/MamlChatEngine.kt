@@ -3,6 +3,7 @@ package com.vayunmathur.openassistant.platform
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ml.DecodeDiagnostics
 import com.vayunmathur.library.ml.Gemma4AudioHandle
 import com.vayunmathur.library.ml.Gemma4Handle
 import com.vayunmathur.library.ml.Gemma4VisionHandle
@@ -56,8 +57,12 @@ data class ChatRequest(
 
 /** Contract for chat result. */
 sealed interface ChatResult {
-    /** Immutable value describing reply; carries text, halted. */
-    data class Reply(val text: String, val halted: Boolean) : ChatResult
+    /** Immutable value describing reply; carries text, halted, and optional empty-reply diagnostic. */
+    data class Reply(
+        val text: String,
+        val halted: Boolean,
+        val diagnostic: String? = null,
+    ) : ChatResult
     /** A WRITE_CONFIRM call awaits host confirmation; nothing was executed. */
     data class Pending(val pendingId: String, val summary: String, val text: String = "") : ChatResult
     /** Singleton holding too long state and operations. */
@@ -130,6 +135,9 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
             sampling: Sampling,
             onToken: (String) -> Boolean,
         ): String?
+        fun lastDecodeDiagnostics(): DecodeDiagnostics? = null
+        fun disableIntDot(): Boolean = false
+        fun reset() {}
         fun close()
     }
 
@@ -151,6 +159,9 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
             sampling: Sampling,
             onToken: (String) -> Boolean,
         ): String? = real.generate(conversation, system, tools, limit, continuation, sampling, onToken)
+        override fun lastDecodeDiagnostics(): DecodeDiagnostics? = real.lastDecodeDiagnostics
+        override fun disableIntDot(): Boolean = real.disableIntDot()
+        override fun reset() = real.reset()
         override fun close() = real.close()
     }
 
@@ -183,6 +194,7 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
     private var audio: Gemma4AudioHandle? = null
     private var towerIdleJob: Job? = null
     private var prefixKey: Int? = null
+    private var bypassBakedPrefix: Boolean = false
 
     // Declared-tools string for the last tool set seen: building it walks
     // all 78 declarations (sorting each parameter list), and it only changes
@@ -345,7 +357,14 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
             }
             is ToolLoopOutcome.Failed -> {
                 tools.consumePendingRenderUi()
-                ChatResult.Unavailable
+                val diag = mutex.withLock { onEngineThread(null) { model.lastDecodeDiagnostics() } }
+                if (diag?.nonFiniteLogits == true) {
+                    recoverBlankReply(
+                        model, conversation, request.system, onText, forceDisableAccelerators = true,
+                    )
+                } else {
+                    ChatResult.Unavailable
+                }
             }
             is ToolLoopOutcome.PendingConfirmation -> {
                 // The confirmation card replaces any card this turn rendered;
@@ -371,12 +390,30 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         conversation: List<Gemma4Handle.Turn>,
         system: String,
         onText: (String) -> Boolean,
+        forceDisableAccelerators: Boolean = false,
     ): ChatResult {
         Log.status(TAG, "tool-enabled turn produced no visible text; retrying once without tools")
         var halted = false
+        var initialDiag: DecodeDiagnostics? = null
         val reply = mutex.withLock {
             onEngineThread(null) {
+                val diag = model.lastDecodeDiagnostics()
+                initialDiag = diag
                 prefixKey = null
+                val shouldFallback = forceDisableAccelerators ||
+                    diag?.nonFiniteLogits == true ||
+                    diag?.bakedPrefix == true ||
+                    diag?.intDot == true
+                if (shouldFallback) {
+                    Log.status(
+                        TAG,
+                        "retrying cleanly without baked prefix or int8_dot " +
+                            "(${diag?.compactSummary() ?: "forced"})",
+                    )
+                    bypassBakedPrefix = true
+                    model.disableIntDot()
+                    model.reset()
+                }
                 model.generate(
                     conversation, system, emptyList(), CHAT_REPLY_LIMIT, "", Sampling.Greedy,
                 ) { raw ->
@@ -390,7 +427,12 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
                 }
             }
         } ?: return ChatResult.Unavailable
-        return ChatResult.Reply(stripToolMarkup(reply, streaming = false), halted = halted)
+        val clean = stripToolMarkup(reply, streaming = false)
+        if (clean.isNotBlank()) return ChatResult.Reply(clean, halted = halted)
+        val finalDiag = mutex.withLock {
+            onEngineThread(initialDiag) { model.lastDecodeDiagnostics() ?: initialDiag }
+        }
+        return ChatResult.Reply("", halted = halted, diagnostic = finalDiag?.compactSummary())
     }
 
     /** Single-turn structured extraction: greedy, no tools, no history. Null when unavailable. */
@@ -453,7 +495,7 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         val key = (system + "\u0000" + declared).hashCode()
         if (key == prefixKey) return
         prefixKey = key
-        if (model.loadPrefix(prefixHeader(system, declared))) return
+        if (!bypassBakedPrefix && model.loadPrefix(prefixHeader(system, declared))) return
         Log.status(TAG, "no matching baked prefix; the system block will be prefilled")
         if (!warmIfNoBaked) return
         // No baked cache on this device: pay the header prefill now, at

@@ -904,6 +904,18 @@ internal object MlNative {
     external fun lastGemma4Error(): String?
 
     /**
+     * Compact non-PII diagnostic line for a live [createGemma4] handle: GPU name, `int8_dot`
+     * status, and whether the last step hit non-finite hidden states or logits.
+     */
+    external fun gemma4Diagnostics(handle: Long): String?
+
+    /**
+     * Disable `int8_dot` on the shared Vulkan context and re-record this handle's cached
+     * pipelines so future prefills run portable `conv_point_int4`. Returns 1 on success, 0 on error.
+     */
+    external fun disableIntDotGemma4(handle: Long): Int
+
+    /**
      * Feed soft tokens - an encoder's output - into the KV cache. Returns how many, or -1.
      *
      * [embeddings] is `n * 1536` floats, one row per soft token, and the position advances by

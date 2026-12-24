@@ -227,3 +227,87 @@ internal fun gemma4GenerationRoom(
     val available = (effectiveCap - position.coerceAtLeast(0) - 1).coerceAtLeast(0)
     return minOf(safeLimit, available)
 }
+
+/**
+ * Tokens forbidden while a reply has not yet produced any non-whitespace visible text:
+ * `<pad>` (0), `<eos>` (1), `<bos>` (2), extra EOS (50), `<turn|>` (106).
+ */
+internal val LEADING_FORBIDDEN_TOKENS = intArrayOf(0, 1, 2, 50, 106)
+
+/** Maximum leading tokens guarded against premature stop before visible text arrives. */
+internal const val MAX_LEADING_STOP_GUARD = 8
+
+/** Whether the decode loop should still forbid [LEADING_FORBIDDEN_TOKENS] at this step. */
+internal fun shouldGuardLeadingStop(producedCount: Int, decodedSoFar: String): Boolean =
+    producedCount < MAX_LEADING_STOP_GUARD && decodedSoFar.isBlank()
+
+/**
+ * Compact, non-PII diagnostic snapshot of one [Gemma4Handle.generate] run, surfaced alongside
+ * "Empty reply." when recovery cannot produce text so a screenshot immediately identifies the cause.
+ */
+data class DecodeDiagnostics(
+    val generatedTokens: Int,
+    val firstTokenId: Int,
+    val stopTokenId: Int,
+    val nonFiniteLogits: Boolean,
+    val gpuName: String,
+    val intDot: Boolean,
+    val bakedPrefix: Boolean,
+    val stopReason: String,
+) {
+    /** Compact single-line representation safe to show in UI error details (no prompt/user text). */
+    fun compactSummary(): String {
+        val gpu = gpuName.ifBlank { "unknown" }
+        return "tokens=$generatedTokens, first=$firstTokenId, stop=$stopTokenId, " +
+            "nan=$nonFiniteLogits, reason=$stopReason, gpu=$gpu, dot=$intDot, prefix=$bakedPrefix"
+    }
+}
+
+/** Parsed native runtime status from `MlNative.gemma4Diagnostics`. */
+internal data class NativeGemma4Diag(
+    val gpuName: String = "unknown",
+    val intDot: Boolean = false,
+    val nonFinite: Boolean = false,
+)
+
+/** Parses `gpu=...|dot=...|nan=...` from native `gemma4Diagnostics`. */
+internal fun parseNativeGemma4Diagnostics(raw: String?): NativeGemma4Diag {
+    if (raw.isNullOrBlank()) return NativeGemma4Diag()
+    var gpu = "unknown"
+    var dot = false
+    var nan = false
+    for (part in raw.split('|')) {
+        val eq = part.indexOf('=')
+        if (eq <= 0) continue
+        val key = part.substring(0, eq)
+        val value = part.substring(eq + 1)
+        when (key) {
+            "gpu" -> if (value.isNotBlank()) gpu = value
+            "dot" -> dot = value == "true"
+            "nan" -> nan = value == "true"
+        }
+    }
+    return NativeGemma4Diag(gpuName = gpu, intDot = dot, nonFinite = nan)
+}
+
+/** Assembles a [DecodeDiagnostics] from decode-loop counters and native diagnostics. */
+internal fun buildDecodeDiagnostics(
+    generatedTokens: Int,
+    firstTokenId: Int,
+    stopTokenId: Int,
+    stopReason: String,
+    bakedPrefix: Boolean,
+    nativeRaw: String?,
+): DecodeDiagnostics {
+    val native = parseNativeGemma4Diagnostics(nativeRaw)
+    return DecodeDiagnostics(
+        generatedTokens = generatedTokens,
+        firstTokenId = firstTokenId,
+        stopTokenId = stopTokenId,
+        nonFiniteLogits = native.nonFinite,
+        gpuName = native.gpuName,
+        intDot = native.intDot,
+        bakedPrefix = bakedPrefix,
+        stopReason = stopReason,
+    )
+}

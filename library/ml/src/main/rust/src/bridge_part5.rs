@@ -398,6 +398,10 @@ struct Gemma4Handle {
     /// Pushed tokens not yet in the cache: held so the next step runs them and its own token as
     /// one prefill and reads its logits off the last column, with no decode step of its own.
     pending: Vec<u32>,
+    /// True when the most recent decode/head step observed non-finite hidden states or logits.
+    last_non_finite: bool,
+    /// Short non-PII diagnostic from the last failed decode step, if any.
+    last_decode_error: Option<String>,
 }
 
 fn gemma4_plan(offsets: &Offsets, pass: gemma4::Pass) -> Result<Plan, String> {

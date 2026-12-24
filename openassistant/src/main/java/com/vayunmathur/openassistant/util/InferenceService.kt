@@ -701,10 +701,9 @@ class InferenceService : Service() {
             } else {
                 // An empty reply is still a terminal state: never leave the
                 // "..." placeholder standing in for an answer that arrived.
-                store.updateMessage(
-                    aiMsgId,
-                    getString(R.string.error_prefix, getString(R.string.error_empty_reply)),
-                )
+                val base = getString(R.string.error_prefix, getString(R.string.error_empty_reply))
+                val detail = result.diagnostic?.takeIf { it.isNotBlank() }?.let { "$base [$it]" } ?: base
+                store.updateMessage(aiMsgId, detail)
             }
             is ChatResult.Pending -> {
                 val pending = tools.pendingById(result.pendingId) ?: PendingToolCall(

@@ -474,6 +474,9 @@ impl Gemma4Handle {
         if state.len() != gemma4::D_MODEL as usize {
             return Err(format!("a tail state of {} values, not {}", state.len(), gemma4::D_MODEL));
         }
+        if let Err(err) = check_finite_state(&state, position) {
+            return Err(self.mark_non_finite(err));
+        }
         Ok(state)
     }
 }

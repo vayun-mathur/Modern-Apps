@@ -164,6 +164,61 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_resetGemma4; (_class: JClass<'l>
     handle.pending.clear();
 } }
 
+jni_fn! { /// Compact non-PII diagnostic summary for a live Gemma 4 handle: GPU name, `int_dot` state,
+/// and whether the last step hit non-finite hidden states or logits.
+///
+/// # Safety
+///
+/// Called only by the JVM, with a live handle from `createGemma4`.
+unsafe Java_com_vayunmathur_library_ml_MlNative_gemma4Diagnostics -> jstring; (_class: JClass<'l>, handle: jlong) |env| {
+        if handle == 0 {
+            return Ok(std::ptr::null_mut());
+        }
+        // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
+        let handle = unsafe { &*(handle as *const Gemma4Handle) };
+        let (gpu, dot) = match context::shared() {
+            Ok(ctx) => (ctx.device_name.clone(), ctx.int_dot_enabled()),
+            Err(_) => ("unknown".to_owned(), false),
+        };
+        let summary = format_gemma4_diag(&gpu, dot, handle.last_non_finite);
+        Ok(match env.new_string(&summary) {
+            Ok(s) => s.into_raw(),
+            Err(_) => std::ptr::null_mut(),
+        })
+    } }
+
+jni_direct! { /// Disable `int8_dot` on the shared Vulkan context and re-record this Gemma 4 handle's
+/// pipelines so subsequent prefills fall back to portable `conv_point_int4`. Returns 1 on success,
+/// 0 on failure.
+///
+/// # Safety
+///
+/// Called only by the JVM, with a live handle from `createGemma4`.
+unsafe Java_com_vayunmathur_library_ml_MlNative_disableIntDotGemma4 -> jint; (_class: JClass<'l>, handle: jlong) {
+    if handle == 0 {
+        return 0;
+    }
+    // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
+    let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
+    let Ok(ctx) = context::shared() else {
+        return 0;
+    };
+    ctx.disable_int_dot();
+    handle.position = 0;
+    handle.pending.clear();
+    handle.clear_step_diag();
+    match handle.net.invalidate_recordings() {
+        Ok(()) => {
+            log("gemma4 disabled int8_dot and invalidated cached recordings");
+            1
+        }
+        Err(e) => {
+            log(&format!("gemma4 failed to re-record after disabling int8_dot: {e}"));
+            0
+        }
+    }
+} }
+
 // SAFETY: the caller guarantees this runs once, after every other call on the handle.
 jni_destroy! { /// Release the handle. Idempotent from Kotlin's side, which zeroes its field first.
 ///

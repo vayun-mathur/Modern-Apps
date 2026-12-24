@@ -184,4 +184,33 @@ class Gemma4SamplingTest {
         // Unknown capacity (<= 0) falls back to maxContext.
         assertEquals(1024, gemma4GenerationRoom(limit = 1024, position = 6520, capacity = -1))
     }
+
+    @Test
+    fun `leading stop guard stays active across leading whitespace until visible text appears`() {
+        assertTrue(shouldGuardLeadingStop(producedCount = 0, decodedSoFar = ""))
+        assertTrue(shouldGuardLeadingStop(producedCount = 1, decodedSoFar = "   \n"))
+        assertTrue(shouldGuardLeadingStop(producedCount = MAX_LEADING_STOP_GUARD - 1, decodedSoFar = ""))
+        assertTrue(!shouldGuardLeadingStop(producedCount = MAX_LEADING_STOP_GUARD, decodedSoFar = ""))
+        assertTrue(!shouldGuardLeadingStop(producedCount = 1, decodedSoFar = "Hello"))
+    }
+
+    @Test
+    fun `decode diagnostics parses native summary and formats compactly`() {
+        val diag = buildDecodeDiagnostics(
+            generatedTokens = 0,
+            firstTokenId = -1,
+            stopTokenId = 106,
+            stopReason = "native_error",
+            bakedPrefix = true,
+            nativeRaw = "gpu=Adreno (TM) 710|dot=true|nan=true",
+        )
+        assertEquals("Adreno (TM) 710", diag.gpuName)
+        assertTrue(diag.intDot)
+        assertTrue(diag.nonFiniteLogits)
+        assertEquals(
+            "tokens=0, first=-1, stop=106, nan=true, reason=native_error, " +
+                "gpu=Adreno (TM) 710, dot=true, prefix=true",
+            diag.compactSummary(),
+        )
+    }
 }

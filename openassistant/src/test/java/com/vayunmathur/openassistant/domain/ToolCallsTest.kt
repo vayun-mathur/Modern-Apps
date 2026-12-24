@@ -26,6 +26,8 @@ class ToolCallsTest {
         assertEquals("Hello world", stripToolMarkup(reply))
         assertEquals("Let me check", stripToolMarkup("Let me check<|tool_call>call:get_no"))
         assertEquals("A", stripToolMarkup("A<|tool_response>response:x{value:1}"))
+        assertEquals("Final answer", stripToolMarkup("<|thought>internal chain<thought|>Final answer"))
+        assertEquals("", stripToolMarkup("<|thought>unclosed thought", streaming = false))
     }
 
     @Test

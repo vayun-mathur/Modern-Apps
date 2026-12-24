@@ -698,4 +698,24 @@ class InferenceServiceFakeEngineTest {
         assertEquals(-1, code)
         await("wear onText callback must observe cancellation") { sawStop.get() }
     }
+
+    @Test fun emptyReplyIncludesCompactDiagnostics() {
+        val fake = FakeEngine(
+            chatBehavior = { _, _ ->
+                ChatResult.Reply(
+                    text = "",
+                    halted = false,
+                    diagnostic = "tokens=0, first=-1, stop=106, nan=false, reason=stop, " +
+                        "gpu=Adreno 710, dot=false, prefix=false",
+                )
+            },
+        )
+        val service = startService(fake)
+        service.onStartCommand(standardIntent(88L, "hi"), 0, 1)
+        await("empty reply error with diagnostic stored") {
+            messageDao.assistantTexts(88L).any {
+                it.contains("Empty reply.") && it.contains("gpu=Adreno 710") && it.contains("tokens=0")
+            }
+        }
+    }
 }

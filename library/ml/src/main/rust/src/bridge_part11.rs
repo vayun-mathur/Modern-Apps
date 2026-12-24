@@ -69,20 +69,33 @@ fn warm_gemma4(net: &mut Reshaped<gemma4::Pass>, context: u32) -> Result<(), Str
     Ok(())
 }
 
-/// The most likely token, and nothing else.
-///
-/// Greedy. litertlm sampled with `top_k` 64 and `top_p` 0.95 and this does not, which is a real
-/// behavioural change: replies become deterministic and slightly flatter. Sampling belongs on the
-/// Kotlin side of the boundary where a seed can be held and a temperature exposed, and adding it
-/// here would put a policy decision in the wrong module.
-fn argmax(logits: &[f32]) -> u32 {
-    let mut best = (f32::NEG_INFINITY, 0u32);
+/// The most likely token from finite logits, rejecting empty or all-non-finite rows instead of
+/// silently returning token 0 (`<pad>`).
+fn argmax_checked(logits: &[f32]) -> Result<u32, String> {
+    let mut best: Option<(f32, u32)> = None;
     for (index, &value) in logits.iter().enumerate() {
-        if value > best.0 {
-            best = (value, index as u32);
+        if !value.is_finite() {
+            continue;
+        }
+        if best.is_none_or(|(peak, _)| value > peak) {
+            best = Some((value, index as u32));
         }
     }
-    best.1
+    best.map(|(_, id)| id).ok_or_else(|| "all logits are non-finite".into())
+}
+
+/// Reject any hidden state containing NaN or Inf before feeding it into the logits head.
+fn check_finite_state(state: &[f32], position: u32) -> Result<(), String> {
+    if let Some((index, &value)) = state.iter().enumerate().find(|(_, v)| !v.is_finite()) {
+        return Err(format!("non-finite hidden state ({value}) at position {position}, dim {index}"));
+    }
+    Ok(())
+}
+
+/// Format compact non-PII native runtime diagnostics parsed by `Gemma4Handle`.
+fn format_gemma4_diag(gpu: &str, int_dot: bool, non_finite: bool) -> String {
+    let clean_gpu: String = gpu.chars().filter(|&c| c != '\n' && c != '\r' && c != '|').collect();
+    format!("gpu={clean_gpu}|dot={int_dot}|nan={non_finite}")
 }
 
 // `budget` is the bytes of KV cache this device will spend. See `gemma4::tier_for`.
@@ -279,6 +292,8 @@ fn build_gemma4<'l>(
         context: gemma4::CONTEXT_TIERS[0],
         position: 0,
         pending: Vec::new(),
+        last_non_finite: false,
+        last_decode_error: None,
     })
 }
 
@@ -316,3 +331,35 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_encodeGemma4 -> jintArray; (_cla
             }
         })
     } }
+
+#[cfg(test)]
+mod gemma4_diag_tests {
+    #[test]
+    fn argmax_checked_rejects_empty_and_all_non_finite_logits() {
+        assert!(super::argmax_checked(&[]).is_err());
+        assert!(super::argmax_checked(&[f32::NAN, f32::NAN]).is_err());
+        assert!(super::argmax_checked(&[f32::NEG_INFINITY, f32::INFINITY, f32::NAN]).is_err());
+        assert_eq!(super::argmax_checked(&[f32::NAN, -5.0, -1.0, -1.0]).unwrap(), 2);
+    }
+
+    #[test]
+    fn check_finite_state_catches_nan_and_inf() {
+        assert!(super::check_finite_state(&[0.0, -1.5, 42.0], 7).is_ok());
+        assert!(super::check_finite_state(&[0.0, f32::NAN, 1.0], 7).is_err());
+        assert!(super::check_finite_state(&[0.0, f32::INFINITY], 7).is_err());
+    }
+
+    #[test]
+    fn argmax_fold_sentinel_is_rejected_by_decode_token_id() {
+        assert!(super::decode_token_id(2047.0, 2047.0, 262_144).is_err());
+        assert_eq!(super::decode_token_id(7.0, 1.0, 262_144).unwrap(), 2055);
+    }
+
+    #[test]
+    fn format_gemma4_diag_sanitises_delimiters() {
+        assert_eq!(
+            super::format_gemma4_diag("Adreno (TM) 732\n|rev", true, true),
+            "gpu=Adreno (TM) 732rev|dot=true|nan=true"
+        );
+    }
+}

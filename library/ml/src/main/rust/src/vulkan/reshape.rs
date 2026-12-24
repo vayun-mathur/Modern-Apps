@@ -171,4 +171,10 @@ impl<S: Copy + PartialEq> Reshaped<S> {
         }
         self.built.push((shape, plan));
     }
+
+    /// Drop cached command-buffer recordings and re-record the active shape (e.g. after runtime
+    /// `int8_dot` fallback) so all future submits bind the updated pipelines.
+    pub fn invalidate_recordings(&mut self) -> Result<(), String> {
+        self.net.invalidate_recordings()
+    }
 }

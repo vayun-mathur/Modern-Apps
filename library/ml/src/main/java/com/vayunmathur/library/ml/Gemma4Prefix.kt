@@ -143,6 +143,7 @@ private fun Gemma4Handle.installPrefix(
     // The cache now holds exactly these tokens, so the next turn matches against them and
     // feeds only what follows.
     cachedIds = tokens
+    usedBakedPrefix = true
     Log.status(Gemma4Handle.TAG, "loaded a $positions-position prefix cache, skipping its prefill")
     return true
 }
@@ -363,3 +364,34 @@ private fun gemma4CacheBudget(): Long {
 
 private const val CACHE_FRACTION = 20
 private const val BYTES_PER_KB = 1024
+
+/**
+ * The digest `bake_gemma4_prefix` writes: FNV-1a over the token bytes, four times with
+ * different seeds to fill 32 bytes.
+ */
+internal fun gemma4PrefixDigest(tokens: IntArray): ByteArray {
+    val out = ByteArray(DIGEST_SIZE_BYTES)
+    for (lane in 0 until DIGEST_LANES) {
+        var hash = GOLDEN_SEED xor (lane.toLong() * GOLDEN_RATIO_32)
+        for (token in tokens) {
+            for (shift in 0 until BYTES_PER_INT) {
+                hash = hash xor ((token ushr (shift * BYTE_SHIFT_BITS)).toLong() and BYTE_MASK_LONG)
+                hash *= FNV_PRIME
+            }
+        }
+        for (byte in 0 until BYTES_PER_LONG) {
+            out[lane * BYTES_PER_LONG + byte] = (hash ushr (byte * BYTE_SHIFT_BITS)).toByte()
+        }
+    }
+    return out
+}
+
+private const val DIGEST_SIZE_BYTES = 32
+private const val DIGEST_LANES = 4
+private const val BYTES_PER_INT = 4
+private const val BYTES_PER_LONG = 8
+private const val BYTE_SHIFT_BITS = 8
+private const val GOLDEN_SEED = -0x340d631b7bdddcdbL
+private const val GOLDEN_RATIO_32 = 0x9e3779b9L
+private const val FNV_PRIME = 0x100000001b3L
+private const val BYTE_MASK_LONG = 0xFFL

@@ -80,6 +80,7 @@ private val MARKUP_BLOCKS = listOf(
     TOOL_CALL_OPEN to TOOL_CALL_CLOSE,
     "<|tool_response>" to "<tool_response|>",
     "<|tool>" to "<tool|>",
+    "<|thought>" to "<thought|>",
 )
 private val PARTIAL_CANDIDATES = MARKUP_BLOCKS.flatMap { listOf(it.first, it.second) } +
     listOf("<|turn>", "<turn|>", QUOTE)
