@@ -218,4 +218,8 @@
     <string name="paste_phone_number">Telefonnummer einfügen</string>
     <string name="message_status_failed">Senden fehlgeschlagen</string>
     <string name="backspace">Zurück</string>
+    <plurals name="unread_messages">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> ungelesene Nachricht</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> ungelesene Nachrichten</item>
+    </plurals>
 </resources>
