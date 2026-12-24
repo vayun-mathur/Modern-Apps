@@ -9,7 +9,7 @@
     <string name="compass_true_north">Wahrer Norden</string>
     <string name="tool_ruler">Lineal</string>
     <string name="compass_declination">Deklination <xliff:g id="angle" example="-3.4°">%1$s</xliff:g></string>
-    <string name="app_name">Messinstrument</string>
+    <string name="app_name">Measure</string>
     <string name="compass_tilt_warning">Für genaue Ausrichtung flach halten</string>
     <string name="tool_level">Wasserwaage</string>
     <string name="compass_hold_bearing">Ausrichtung markieren</string>
