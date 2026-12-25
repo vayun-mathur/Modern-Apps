@@ -205,7 +205,7 @@ class HubPagesCoverageTest {
         var left=false
         rule.setContent { DynamicTheme { ControllerPad(ControllerPadState(ClientState.JOINED, lobby=LobbyState(slots=listOf(PlayerSlot("1","Ada",true)), racing=true), lastRumble=RumbleFeedback(200,0.5f,0.5f)),
             onConnect={}, onProveCode={}, onJoin={}, onInput={_,_,_,_->}, onLeave={left=true}, onRescan={}) } }
-        rule.onNodeWithContentDescription("Up").assertIsDisplayed()
+        rule.onNodeWithContentDescription("D-pad up").assertIsDisplayed()
         rule.onNodeWithText("Leave").performClick(); assertTrue(left)
     }
     private fun seedPages() = kotlinx.coroutines.runBlocking {

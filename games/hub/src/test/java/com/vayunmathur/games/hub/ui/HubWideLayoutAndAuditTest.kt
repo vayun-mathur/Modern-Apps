@@ -173,7 +173,7 @@ class HubWideLayoutAndAuditTest {
             }
         }
         rule.onNodeWithContentDescription("Analog stick").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Up").assertIsDisplayed()
+        rule.onNodeWithContentDescription("D-pad up").assertIsDisplayed()
         rule.onNodeWithText("Leave").assertIsDisplayed()
     }
 

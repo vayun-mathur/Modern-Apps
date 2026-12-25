@@ -51,7 +51,7 @@ class ControllerPadTest {
         state = ControllerPadState(clientState = ClientState.JOINED)
         rule.waitForIdle()
         assertTrue(view.keepScreenOn, "the pad must keep the screen awake while driving")
-        rule.onNodeWithContentDescription("Up").assertIsDisplayed()
+        rule.onNodeWithContentDescription("D-pad up").assertIsDisplayed()
 
         state = ControllerPadState(clientState = ClientState.IDLE)
         rule.waitForIdle()
