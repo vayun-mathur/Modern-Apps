@@ -6,6 +6,15 @@ import kotlin.test.assertNull
 
 class QuoteMathTest {
     @Test
+    fun paymentMinimumDependsOnProfilePresence() {
+        assertEquals(1000L, QuoteMath.FIRST_PAYMENT_MIN_CENTS)
+        assertEquals(500L, QuoteMath.PAYMENT_MIN_CENTS)
+        assertEquals(2000L, QuoteMath.PAYMENT_MAX_CENTS)
+        assertEquals(1000L, QuoteMath.minPaymentCents(hasProfile = false))
+        assertEquals(500L, QuoteMath.minPaymentCents(hasProfile = true))
+    }
+
+    @Test
     fun formatsCents() {
         assertEquals("$5.00", QuoteMath.formatCents(500))
         assertEquals("$0.99", QuoteMath.formatCents(99))

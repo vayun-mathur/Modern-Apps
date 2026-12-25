@@ -16,6 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.globalesim.R
+import com.vayunmathur.globalesim.domain.QuoteMath
 import com.vayunmathur.globalesim.network.NetworkDto
 import com.vayunmathur.globalesim.network.ProfileDto
 import com.vayunmathur.globalesim.network.RateDto
@@ -219,7 +220,8 @@ class TranslatePreviews {
                         onBuyWithCrypto = {},
                         pendingInvoiceUrl = null,
                         onClearCryptoInvoice = {},
-                        initialAmountText = "2",
+                        minPaymentCents = QuoteMath.FIRST_PAYMENT_MIN_CENTS,
+                        initialAmountText = "5",
                     )
                     TopUpCard(
                         busy = false,
@@ -378,7 +380,11 @@ class TranslatePreviews {
                         stringResource(R.string.payment_complete),
                         stringResource(R.string.payment_failed),
                         stringResource(R.string.payment_not_detected),
-                        stringResource(R.string.payment_amount_bounds),
+                        stringResource(
+                            R.string.payment_amount_bounds,
+                            QuoteMath.formatCents(QuoteMath.FIRST_PAYMENT_MIN_CENTS),
+                            QuoteMath.formatCents(QuoteMath.PAYMENT_MAX_CENTS),
+                        ),
                         stringResource(R.string.crypto_checkout_reopened),
                         stringResource(R.string.crypto_payment_in_progress),
                         stringResource(R.string.no_app_found),

@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.stripe.android.PaymentConfiguration
 import com.vayunmathur.globalesim.R
 import com.vayunmathur.globalesim.data.GlobalEsimPrefs
+import com.vayunmathur.globalesim.domain.QuoteMath
 import com.vayunmathur.globalesim.domain.sanitizeCheckoutUrl
 import com.vayunmathur.globalesim.network.EsimApi
 import com.vayunmathur.globalesim.network.ProfileDto
@@ -432,7 +433,14 @@ class EsimViewModel
 
         private fun paymentError(t: Throwable): String =
             when ((t as? EsimApi.ApiError)?.statusCode) {
-                HTTP_BAD_REQUEST -> text(R.string.payment_amount_bounds)
+                HTTP_BAD_REQUEST -> {
+                    val minCents = QuoteMath.minPaymentCents(hasProfile = state.profile != null)
+                    getApplication<Application>().getString(
+                        R.string.payment_amount_bounds,
+                        QuoteMath.formatCents(minCents),
+                        QuoteMath.formatCents(QuoteMath.PAYMENT_MAX_CENTS),
+                    )
+                }
                 else -> friendly(t)
             }
 

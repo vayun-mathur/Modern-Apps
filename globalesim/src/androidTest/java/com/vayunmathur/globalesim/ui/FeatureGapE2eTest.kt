@@ -9,7 +9,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -17,6 +16,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Feature-gap e2e for Global eSIM: pricing detail, the purchase wallet
@@ -34,7 +34,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Test
     fun pricingDetail_loadedRate_expandsCarrierBreakdown() {
         val device = launchApp()
@@ -64,8 +63,8 @@ class FeatureGapE2eTest {
         while (System.currentTimeMillis() < deadline && !expandedSeen) {
             expandedSeen =
                 device.findObject(By.textContains(CARRIER_FALLBACK_SNIPPET)) != null ||
-                    device.findObject(By.descContains(HIDE_CARRIERS)) != null ||
-                    device.findObject(By.descContains(EXPANDED_DESC)) != null
+                device.findObject(By.descContains(HIDE_CARRIERS)) != null ||
+                device.findObject(By.descContains(EXPANDED_DESC)) != null
             if (!expandedSeen) Thread.sleep(250)
         }
         assertTrue("rate detail never expanded", expandedSeen)
@@ -129,8 +128,7 @@ class FeatureGapE2eTest {
 
     // -- Launch / helpers (UiAutomator pattern copied from FullE2eTest) --
 
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
+    private fun packageName(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
 
     private fun launchApp(): UiDevice {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -151,12 +149,18 @@ class FeatureGapE2eTest {
         return device
     }
 
-    private fun waitText(device: UiDevice, text: String): UiObject2 {
+    private fun waitText(
+        device: UiDevice,
+        text: String,
+    ): UiObject2 {
         val obj = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
         return checkNotNull(obj) { "never appeared: $text" }
     }
 
-    private fun waitAny(device: UiDevice, vararg texts: String): String {
+    private fun waitAny(
+        device: UiDevice,
+        vararg texts: String,
+    ): String {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
             for (t in texts) {
@@ -167,14 +171,21 @@ class FeatureGapE2eTest {
         throw AssertionError("none appeared: ${texts.joinToString()}")
     }
 
-    private fun clickText(device: UiDevice, text: String) {
+    private fun clickText(
+        device: UiDevice,
+        text: String,
+    ) {
         val obj = waitText(device, text)
         val bounds = obj.visibleBounds
         device.click(bounds.centerX(), bounds.centerY())
         Thread.sleep(600)
     }
 
-    private fun fillField(device: UiDevice, index: Int, value: String) {
+    private fun fillField(
+        device: UiDevice,
+        index: Int,
+        value: String,
+    ) {
         val fields =
             checkNotNull(device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)) {
                 "no edit fields"
@@ -184,7 +195,11 @@ class FeatureGapE2eTest {
         fields[index].setText(value)
     }
 
-    private fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
+    private fun grantAll(
+        ua: UiAutomation,
+        pm: PackageManager,
+        pkg: String,
+    ) {
         val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
         for (p in info.requestedPermissions.orEmpty()) {
             try {
@@ -221,7 +236,7 @@ class FeatureGapE2eTest {
         const val EXPANDED_DESC = "Expanded"
         const val SETUP_HEADLINE = "One global eSIM for 200+ countries"
         const val SETUP_FEE = "$3 one-time setup fee"
-        const val SETUP_FEE_DETAIL = "Deducted from your first top-up ($5 min)."
+        const val SETUP_FEE_DETAIL = "Deducted from your first top-up ($10 min)."
         const val BALANCE_SNIPPET = "Balance"
         const val TOPUP_LABEL = "Top up amount (USD)"
         const val CARD_BUTTON = "Card"
@@ -229,6 +244,7 @@ class FeatureGapE2eTest {
         const val CLAIM_TITLE = "Already have an eSIM?"
         const val CLAIM_ACTION = "Claim eSIM"
         const val CLAIMED_MESSAGE = "eSIM claimed."
+
         // Purchase fields in order: 0 = top-up amount, 1 = claim SIM ID.
         const val CLAIM_FIELD_INDEX = 1
         const val MALFORMED_SIM_ID = "not-a-sim-id"

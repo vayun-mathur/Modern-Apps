@@ -13,9 +13,9 @@ _Install: ./install globalesim (dev by default)._
 ## Overview
 **Purpose:** Travel data eSIM storefront. One global eSIM per anonymous account — top up USD credit, data deducts at the local per-country rate. Credit never expires.
 **Key features:**
-- Pay-first: no eSIM until the first top-up ($5 min, card or crypto); the server keeps a $3 setup fee and funds the rest
+- Pay-first: no eSIM until the first top-up ($10 min, card or crypto); the server keeps a $3 setup fee and funds the rest
 - Anonymous account (client-minted UUIDv4, no PII). The account id is the only credential and is shown as the "SIM ID": Copy SIM ID on the old phone (sensitive clipboard), Claim on a phone without an eSIM
-- Rate catalog (server-scaled to the wallet's face value), Stripe card and NOWPayments crypto (+5%) top-ups, $5–$20 per payment
+- Rate catalog (server-scaled to the wallet's face value), Stripe card and NOWPayments crypto (+5%) top-ups, $10–$20 first purchase / $5–$20 refills
 - One-tap install via the standard `https://esimsetup.android.com/esim_qrcode_provisioning?carddata=LPA:1$<smdp>$<code>` link (unpinned `ACTION_VIEW`, raw carddata validated against whitespace/control/query-injection characters and guarded against `ActivityNotFoundException` / `SecurityException`)
 **Architecture / data-flow:** `ui/` screens → `platform/EsimViewModel` (single `EsimUiState`) → `network/EsimApi` (own `/esim/v1/*` on api.maproj.org, `TrustBundle.FIRST_PARTY`) with pure `domain/QuoteMath`, `domain/CheckoutUrls`, `domain/EsimActivationCode`, and `data/GlobalEsimPrefs` (sole preferences owner for the `esim_account` DataStore and Stripe key cache, with corruption recovery). The reseller vendor is server-only (`location_share_server/src/handlers/esim*.rs`) and never named here.
 **Entry points + reading order:** `Route.Loading` (startup hold via `rememberLoadingNavBackStack` + `TabbedPagerScaffold(..., loadingRoute = Route.Loading)` until `EsimViewModel.hasLoaded` flips true after initial `GlobalEsimPrefs` load) → `Route.Purchase` / `Route.Pricing` (sibling tab routes) → `MainActivity.kt` → `Navigation.kt` → `platform/EsimViewModel.kt` → `network/EsimApi.kt`.

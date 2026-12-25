@@ -1,6 +1,7 @@
 package com.vayunmathur.globalesim.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.globalesim.domain.QuoteMath
 import com.vayunmathur.globalesim.network.ProfileDto
 import com.vayunmathur.globalesim.platform.EsimUiState
 import com.vayunmathur.library.ui.DynamicTheme
@@ -64,7 +66,12 @@ class HomeTopUpComposeTest {
         home(EsimUiState(statusLoaded = true), onClaim = { claimed = it })
         composeRule.onNodeWithText("One global eSIM for 200+ countries").assertIsDisplayed()
         composeRule.onNodeWithText("$3 one-time setup fee").assertIsDisplayed()
+        composeRule.onNodeWithText("Deducted from your first top-up ($10 min).").assertIsDisplayed()
         composeRule.onNodeWithText("Top up amount (USD)").assertIsDisplayed()
+        composeRule
+            .onNodeWithText(
+                "Displayed balance may round down by a few cents, and some networks may require enough balance to cover 1 GB of data.",
+            ).assertIsDisplayed()
         composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("  sim-abc  ")
         composeRule.onNodeWithText("  sim-abc  ").assertExists()
         composeRule
@@ -188,6 +195,67 @@ class HomeTopUpComposeTest {
         )
     }
 
+    @Test fun firstPurchaseRejectsFiveAndAcceptsTen() {
+        var card: Long? = null
+        var crypto: Long? = null
+        composeRule.setContent {
+            DynamicTheme {
+                TopUpCard(
+                    busy = false,
+                    onBuyWithCard = { card = it },
+                    onBuyWithCrypto = { crypto = it },
+                    pendingInvoiceUrl = null,
+                    onClearCryptoInvoice = {},
+                    minPaymentCents = QuoteMath.minPaymentCents(hasProfile = false),
+                )
+            }
+        }
+        // $5 is below the $10 first-purchase minimum.
+        composeRule.onNode(hasSetTextAction()).performTextInput("5")
+        composeRule.onNodeWithText("Minimum $10.00.").assertIsDisplayed()
+        composeRule.onNodeWithText("Card").assertIsNotEnabled()
+        composeRule.onNodeWithText("Crypto").assertIsNotEnabled()
+        // $10 clears the error and enables both rails.
+        composeRule.onNode(hasSetTextAction()).performTextReplacement("10")
+        composeRule.onNodeWithText("Minimum $10.00.").assertDoesNotExist()
+        composeRule.onNodeWithText("Card").assertIsEnabled().performClick()
+        assertEquals(1000L, card)
+        composeRule.onNodeWithText("Crypto").assertIsEnabled().performClick()
+        assertEquals(1000L, crypto)
+    }
+
+    @Test fun homeFirstPurchaseEnforcesTenDollarMinimum() {
+        var crypto: Long? = null
+        home(EsimUiState(statusLoaded = true), onStartCryptoPurchase = { crypto = it })
+        val amountField = composeRule.onAllNodes(hasSetTextAction())[0]
+        amountField.performTextInput("5")
+        composeRule.onNodeWithText("Minimum $10.00.").assertIsDisplayed()
+        composeRule.onNodeWithText("Crypto").assertIsNotEnabled()
+        amountField.performTextReplacement("10")
+        composeRule.onNodeWithText("Crypto").assertIsEnabled().performClick()
+        assertEquals(1000L, crypto)
+    }
+
+    @Test fun homeRepeatTopUpAcceptsFiveDollars() {
+        var crypto: Long? = null
+        home(
+            EsimUiState(
+                statusLoaded = true,
+                simId = "sim-xyz",
+                profile = ProfileDto(iccid = "8901", status = "active", walletUsdCents = 1234L),
+            ),
+            onStartCryptoPurchase = { crypto = it },
+        )
+        val amountField = composeRule.onNode(hasSetTextAction())
+        amountField.performTextInput("3")
+        composeRule.onNodeWithText("Minimum $5.00.").assertIsDisplayed()
+        composeRule.onNodeWithText("Crypto").assertIsNotEnabled()
+        amountField.performTextReplacement("5")
+        composeRule.onNodeWithText("Minimum $5.00.").assertDoesNotExist()
+        composeRule.onNodeWithText("Crypto").assertIsEnabled().performClick()
+        assertEquals(500L, crypto)
+    }
+
     @Test fun topUpAmountValidationAndBuy() {
         var card: Long? = null
         var crypto: Long? = null
@@ -199,12 +267,17 @@ class HomeTopUpComposeTest {
                     onBuyWithCrypto = { crypto = it },
                     pendingInvoiceUrl = null,
                     onClearCryptoInvoice = {},
+                    minPaymentCents = QuoteMath.minPaymentCents(hasProfile = true),
                 )
             }
         }
-        // Too small.
+        // Too small for repeat top-up.
         composeRule.onNode(hasSetTextAction()).performTextInput("3")
         composeRule.onNodeWithText("Minimum $5.00.").assertIsDisplayed()
+        // $5 is accepted on repeat top-up.
+        composeRule.onNode(hasSetTextAction()).performTextReplacement("5")
+        composeRule.onNodeWithText("Card").performClick()
+        assertEquals(500L, card)
         // Valid amount enables both rails.
         composeRule.onNode(hasSetTextAction()).performTextReplacement("12.50")
         composeRule.onNodeWithText("Card").performClick()

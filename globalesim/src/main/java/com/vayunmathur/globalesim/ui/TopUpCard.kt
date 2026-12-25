@@ -32,8 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.globalesim.R
 import com.vayunmathur.globalesim.domain.QuoteMath
+import com.vayunmathur.globalesim.domain.QuoteMath.FIRST_PAYMENT_MIN_CENTS
 import com.vayunmathur.globalesim.domain.QuoteMath.PAYMENT_MAX_CENTS
-import com.vayunmathur.globalesim.domain.QuoteMath.PAYMENT_MIN_CENTS
 import com.vayunmathur.globalesim.platform.openCryptoCheckout
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
@@ -47,9 +47,10 @@ import com.vayunmathur.library.ui.rememberMessenger
 private val MIN_TOUCH_TARGET = 48.dp
 
 /**
- * Custom-amount top-up: any dollar amount from $5 to $20, paid by card or
- * crypto (+5% bonus). Payment funds the eSIM wallet directly; the ViewModel
- * watches the balance, so there is no manual "I've paid" step.
+ * Custom-amount top-up: $10–$20 on the first purchase (before an eSIM exists)
+ * or $5–$20 on repeat top-ups, paid by card or crypto (+5% bonus). Payment
+ * funds the eSIM wallet directly; the ViewModel watches the balance, so there
+ * is no manual "I've paid" step.
  */
 @Composable
 fun TopUpCard(
@@ -59,6 +60,7 @@ fun TopUpCard(
     pendingInvoiceUrl: String?,
     onClearCryptoInvoice: () -> Unit,
     modifier: Modifier = Modifier,
+    minPaymentCents: Long = FIRST_PAYMENT_MIN_CENTS,
     initialAmountText: String = "",
 ) {
     val context = LocalContext.current
@@ -69,13 +71,13 @@ fun TopUpCard(
     val pendingCheckoutDesc = stringResource(R.string.pending_crypto_checkout)
     var amountText by rememberSaveable { mutableStateOf(initialAmountText) }
     val amountCents = remember(amountText) { QuoteMath.parseAmountCents(amountText) }
-    val amountOk = amountCents != null && amountCents in PAYMENT_MIN_CENTS..PAYMENT_MAX_CENTS
+    val amountOk = amountCents != null && amountCents in minPaymentCents..PAYMENT_MAX_CENTS
     val inputError: String? =
         when {
             amountText.isBlank() -> null
             amountCents == null -> stringResource(R.string.topup_invalid_amount)
-            amountCents < PAYMENT_MIN_CENTS ->
-                stringResource(R.string.topup_minimum_payment, QuoteMath.formatCents(PAYMENT_MIN_CENTS))
+            amountCents < minPaymentCents ->
+                stringResource(R.string.topup_minimum_payment, QuoteMath.formatCents(minPaymentCents))
             amountCents > PAYMENT_MAX_CENTS ->
                 stringResource(R.string.topup_max_payment, QuoteMath.formatCents(PAYMENT_MAX_CENTS))
             else -> null
@@ -177,6 +179,14 @@ fun TopUpCard(
                     }
                 }
             }
+            Text(
+                stringResource(R.string.topup_network_balance_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
     }
 }

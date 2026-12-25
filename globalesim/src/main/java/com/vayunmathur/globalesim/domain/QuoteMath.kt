@@ -5,9 +5,17 @@ package com.vayunmathur.globalesim.domain
  * no float money anywhere. The server is authoritative; this is display-only.
  */
 object QuoteMath {
-    /** Payment bounds on both rails, mirroring the server (which enforces them). */
+    /**
+     * Payment bounds on both rails, mirroring the server (which enforces them):
+     * $10 minimum on the first top-up (before an eSIM exists), $5 minimum on
+     * repeat top-ups once provisioned, and $20 maximum per payment.
+     */
+    const val FIRST_PAYMENT_MIN_CENTS = 1000L
     const val PAYMENT_MIN_CENTS = 500L
     const val PAYMENT_MAX_CENTS = 2000L
+
+    /** Minimum top-up amount in cents: $5 once an eSIM exists, $10 before first provisioning. */
+    fun minPaymentCents(hasProfile: Boolean): Long = if (hasProfile) PAYMENT_MIN_CENTS else FIRST_PAYMENT_MIN_CENTS
 
     private val AMOUNT = Regex("""^\$?\s*(\d{1,6})(?:[.,](\d{1,2}))?$""")
 

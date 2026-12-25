@@ -28,8 +28,8 @@
     <string name="setup_subtitle">Pay as you go · credit never expires.</string>
     <!-- HomeScreen SetupTerms: One-time setup fee line. $3 is the fee amount in USD. "title" here means a heading/title text, not a job title or title deed. -->
     <string name="setup_fee_title">$3 one-time setup fee</string>
-    <!-- HomeScreen SetupTerms: Detail under setup_fee_title. $5 is the minimum top-up in USD. "top" here means top up / at the top, not a spinning top toy. -->
-    <string name="setup_fee_detail">Deducted from your first top-up ($5 min).</string>
+    <!-- HomeScreen SetupTerms: Detail under setup_fee_title. $10 is the minimum first top-up in USD. "top" here means top up / at the top, not a spinning top toy. -->
+    <string name="setup_fee_detail">Deducted from your first top-up ($10 min).</string>
     <!-- HomeScreen BalanceSummary: Balance caption. {status} is the status label, e.g. Active. -->
     <string name="balance_with_status">Balance · <xliff:g id="status" example="Active">%1$s</xliff:g></string>
     <!-- HomeScreen BalanceSummary: Balance caption for a stale (last known) balance. {status} is the status label. -->
@@ -66,8 +66,8 @@
     <string name="topup_amount_label">Top up amount (USD)</string>
     <!-- TopUpCard: Error when the amount cannot be parsed. -->
     <string name="topup_invalid_amount">Enter a valid amount.</string>
-    <!-- TopUpCard: Error when the amount is below the minimum. {min_amount} is the formatted minimum, e.g. $5.00. -->
-    <string name="topup_minimum_payment">Minimum <xliff:g id="min_amount" example="$5.00">%1$s</xliff:g>.</string>
+    <!-- TopUpCard: Error when the amount is below the minimum. {min_amount} is the formatted minimum, e.g. $10.00 on first purchase or $5.00 on repeat top-ups. -->
+    <string name="topup_minimum_payment">Minimum <xliff:g id="min_amount" example="$10.00">%1$s</xliff:g>.</string>
     <!-- TopUpCard: Error when the amount is above the maximum. {max_amount} is the formatted maximum, e.g. $20.00. -->
     <string name="topup_max_payment">Maximum <xliff:g id="max_amount" example="$20.00">%1$s</xliff:g>.</string>
     <!-- TopUpCard: Button that starts a card top-up. Noun. -->
@@ -76,6 +76,8 @@
     <string name="crypto_topup">Crypto</string>
     <!-- TopUpCard: Button that reopens the pending crypto checkout. Verb phrase. -->
     <string name="reopen_checkout">Reopen checkout</string>
+    <!-- TopUpCard: Helper note explaining two balance caveats: displayed balances may round down by a few cents, and some cellular networks require enough account balance for 1 GB of data before allowing a connection. GB is gigabyte, do not translate the unit abbreviation. -->
+    <string name="topup_network_balance_note">Displayed balance may round down by a few cents, and some networks may require enough balance to cover 1 GB of data.</string>
 
     <!-- ClaimCard: Prompt above the SIM ID field. "title" here means a heading/title text, not a job title or title deed. -->
     <string name="claim_title">Already have an eSIM?</string>
@@ -150,8 +152,8 @@
     <!-- TopUpCard: Accessibility state description clarifying what the Cancel button cancels. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="pending_crypto_checkout">Pending crypto checkout</string>
-    <!-- EsimViewModel: Messenger error when server rejects payment bounds. -->
-    <string name="payment_amount_bounds">Payments must be $5–$20.</string>
+    <!-- EsimViewModel: Messenger error when server rejects payment bounds. {min_amount} and {max_amount} are the formatted USD bounds, e.g. $10.00 and $20.00. -->
+    <string name="payment_amount_bounds">Payments must be <xliff:g id="min_amount" example="$10.00">%1$s</xliff:g>–<xliff:g id="max_amount" example="$20.00">%2$s</xliff:g>.</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Cancel</string>
     <!-- Navigation: user sees or taps "No app can open this link"; "open" here means open a file, link, screen or item, not in an open (not closed) state. -->

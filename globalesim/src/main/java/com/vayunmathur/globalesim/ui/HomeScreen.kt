@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.vayunmathur.globalesim.R
+import com.vayunmathur.globalesim.domain.QuoteMath
 import com.vayunmathur.globalesim.domain.buildActivationCode
 import com.vayunmathur.globalesim.network.ProfileDto
 import com.vayunmathur.globalesim.platform.EsimUiState
@@ -196,6 +197,7 @@ private fun PurchaseActionsSection(
         pendingInvoiceUrl = state.pendingInvoiceUrl,
         onClearCryptoInvoice = onClearCryptoInvoice,
         modifier = if (topSpacing) Modifier.padding(top = 12.dp) else Modifier,
+        minPaymentCents = QuoteMath.minPaymentCents(hasProfile = state.profile != null),
     )
     if (state.profile == null && state.pendingCreditCents == 0L) {
         ClaimCard(

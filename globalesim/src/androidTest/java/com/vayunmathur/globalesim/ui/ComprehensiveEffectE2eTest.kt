@@ -9,13 +9,12 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Comprehensive effect e2e for Global eSIM: assertions are effects visible in
@@ -31,15 +30,15 @@ import org.junit.runner.RunWith
  * the honest "No rates yet / Couldn't load rates." empty state) to the
  * "No matches" empty state.
  *
- * Purchase: the $5 minimum is enforced in TopUpCard before any payment can
- * start (buttons stay gated on the parsed amount), so a below-minimum amount
- * must surface the minimum error and no card sheet may open.
+ * Purchase: the $10 first-purchase minimum ($5 for refills) is enforced in
+ * TopUpCard before any payment can start (buttons stay gated on the parsed
+ * amount), so a below-minimum amount must surface the minimum error and no
+ * card sheet may open.
  *
  * UiDevice polling, not compose-test (see FullE2eTest for why).
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveEffectE2eTest {
-
     @Test
     fun pricingSearch_noMatchQuery_showsEmptyResultsNotInitialState() {
         val device = launchApp()
@@ -71,9 +70,16 @@ class ComprehensiveEffectE2eTest {
         waitText(device, "Top up amount (USD)")
 
         // First text field on Purchase is the USD amount (the Claim SIM ID
-        // field comes after it). $1 is below the $5 payment minimum.
+        // field comes after it). $1 is below the payment minimum ($10 on first
+        // purchase, $5 on refills).
+        val expectedMin =
+            if (device.findObject(By.text("One global eSIM for 200+ countries")) != null) {
+                "Minimum \$10.00."
+            } else {
+                "Minimum \$5.00."
+            }
         fillField(device, 0, "1")
-        waitText(device, "Minimum \$5.00.")
+        waitText(device, expectedMin)
 
         // An unparseable amount is rejected with its own error, replacing
         // the minimum error.
@@ -92,8 +98,7 @@ class ComprehensiveEffectE2eTest {
 
     // -- Launch / permissions -------------------------------------------------
 
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
+    private fun packageName(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
 
     private fun launchApp(): UiDevice {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -114,7 +119,11 @@ class ComprehensiveEffectE2eTest {
         return device
     }
 
-    private fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
+    private fun grantAll(
+        ua: UiAutomation,
+        pm: PackageManager,
+        pkg: String,
+    ) {
         val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
         for (p in info.requestedPermissions.orEmpty()) {
             try {
@@ -138,7 +147,10 @@ class ComprehensiveEffectE2eTest {
 
     // -- UiAutomator helpers (same pattern as CoreJourneyTest) ----------------
 
-    private fun waitText(device: UiDevice, text: String): UiObject2 {
+    private fun waitText(
+        device: UiDevice,
+        text: String,
+    ): UiObject2 {
         val obj = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
         return checkNotNull(obj) { "never appeared: $text" }
     }
@@ -155,7 +167,10 @@ class ComprehensiveEffectE2eTest {
         throw AssertionError("pricing tab never reached a loaded or honest-empty state")
     }
 
-    private fun clickText(device: UiDevice, text: String) {
+    private fun clickText(
+        device: UiDevice,
+        text: String,
+    ) {
         val obj = waitText(device, text)
         // Text itself may not be the clickable node; click its centre hits the parent.
         val bounds = obj.visibleBounds
@@ -163,7 +178,11 @@ class ComprehensiveEffectE2eTest {
         Thread.sleep(600)
     }
 
-    private fun fillField(device: UiDevice, index: Int, value: String) {
+    private fun fillField(
+        device: UiDevice,
+        index: Int,
+        value: String,
+    ) {
         val fields =
             checkNotNull(device.wait(Until.findObjects(By.clazz("android.widget.EditText")), TIMEOUT_MS)) {
                 "no edit fields"
