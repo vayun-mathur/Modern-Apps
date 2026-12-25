@@ -70,6 +70,23 @@ fun NotesListPage(backStack: NavBackStack<Route>, viewModel: NotesViewModel) {
             override fun openNote(id: Long) { backStack.pushOrReplace(Route.Note(id)) }
             override fun createNote() { backStack.pushOrReplace(Route.Note(0)) }
             override fun delete(note: Note) { viewModel.delete(note) }
+            override fun openDeleteNotes(notes: List<Note>) {
+                if (notes.isEmpty()) return
+                val singleTitle =
+                    notes
+                        .singleOrNull()
+                        ?.title
+                        ?.trim()
+                        .orEmpty()
+                backStack.pushOrReplace(
+                    Route.DeleteNoteDialog(
+                        noteIds = notes.mapNotNull { it.id.takeIf { id -> id != 0L } },
+                        syncIds = notes.mapNotNull { it.syncId.takeIf { syncId -> syncId.isNotBlank() } },
+                        noteTitle = singleTitle,
+                        popNoteRoute = false,
+                    ),
+                )
+            }
             override fun upsertAll(notes: List<Note>) { viewModel.upsertAll(notes) }
             override fun renameTag(from: String, to: String) { viewModel.renameTag(from, to) }
             override fun deleteTag(tag: String) { viewModel.deleteTag(tag) }
@@ -80,8 +97,11 @@ fun NotesListPage(backStack: NavBackStack<Route>, viewModel: NotesViewModel) {
         }
     }
 
-    val topRoute = backStack.backStack.lastOrNull()
-    val activeNoteId = (topRoute as? Route.Note)?.id?.takeIf { it != 0L }
+    val topContentRoute =
+        backStack.backStack.lastOrNull {
+            it !is Route.DeleteNoteDialog && it !is Route.RenameTagDialog && it !is Route.DeleteTagDialog
+        }
+    val activeNoteId = (topContentRoute as? Route.Note)?.id?.takeIf { it != 0L }
 
     NotesListScreen(
         state = NotesListUiState(
@@ -89,7 +109,7 @@ fun NotesListPage(backStack: NavBackStack<Route>, viewModel: NotesViewModel) {
             filteredNotes = filteredNotes,
             searchQuery = searchQuery,
             selectedTag = selectedTag,
-            showAddButton = topRoute !is Route.Note,
+            showAddButton = topContentRoute !is Route.Note,
             activeNoteId = activeNoteId,
             hasLoaded = hasLoaded,
         ),

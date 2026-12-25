@@ -35,4 +35,19 @@ sealed interface Route: NavKey {
     /** Delete confirmation dialog destination for the tag named [tag]. */
     @Serializable
     data class DeleteTagDialog(val tag: String): Route
+
+    /**
+     * Delete confirmation dialog destination for one or more notes.
+     *
+     * [noteIds] carries persisted database ids; [syncIds] carries stable sync
+     * ids so an unsaved draft tapped during the editor's debounce window is
+     * still cancelled cleanly without resurrecting on dispose.
+     */
+    @Serializable
+    data class DeleteNoteDialog(
+        val noteIds: List<Long>,
+        val syncIds: List<String> = emptyList(),
+        val noteTitle: String = "",
+        val popNoteRoute: Boolean = false,
+    ) : Route
 }

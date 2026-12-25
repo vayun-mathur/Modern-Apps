@@ -17,7 +17,7 @@ _Install: ./install notes (dev by default)._
 - `.md` import/export — opens files shared from other apps, desktop file-drop, shares notes back out
 - OpenAssistant read/add via `intents/`; local backup/restore via the in-app backup buttons (`BackupButtons`); platform backup via `platform/AppBackupAgent` (key/value `BaseBackupAgent` + `SqlCipherDbCodec`: the DB is exported to plaintext in the backup payload and re-encrypted under the new device's passphrase on restore; `data_extraction_rules.xml` excludes the raw `notes-db`/`passwords-db` files and `secure_prefs` from file copy on both channels, and carries `note_images`/settings/watch store by device transfer)
 **Architecture / data-flow:** `ui/` Compose list/detail → `platform/NotesViewModel` (+ `NotesUiContract`) → `data/NotesRepository` singleton over Room (`Note`/`NoteBlock`/`NoteDatabase`). `MainActivity.onCreateBeforeContent`: cheap repo construction (Room opens lazily on first query) so `Navigation` composes on the first frame; the one-time legacy-notes clear + image `img_<uuid>.jpg → sha256.jpg` migration with block-reference rewrite + tombstone GC run on `Dispatchers.IO` in the background and land through the notes Flow.
-**Entry points + reading order:** `Route` (`Loading` / `NotesList` / `Note(id)` / `ExternalNote(uri)`) → `MainActivity.kt` → `Navigation.kt` → `platform/NotesViewModel.kt` → `data/NotesRepository.kt`. `Navigation` starts at `Route.Loading` (`NotesLoadingScreen`) until `NotesViewModel.hasLoaded` flips true on the first DAO emission and initial filter pass, then resolves in place to `Route.NotesList`. On medium/expanded windows `MainNavigation` pairs `NotesList` with `NoteDetailPlaceholder` until a note is opened (highlighting the active row in `NotesListScreen`), while `NoteScreen`, `ExternalNoteScreen`, and `InkToolbar` constrain content to `DesktopContentMaxWidth`. `NotesViewModel` persists search and tag filters via `SavedStateHandle`, and `MainActivity` validates incoming launch/VIEW/EDIT/SEND/open-on-phone intents through `intents/LaunchIntentContract` (`file_paths.xml` exposes only `cacheDir/shared_notes/`).
+**Entry points + reading order:** `Route` (`Loading` / `NotesList` / `Note(id)` / `ExternalNote(uri)` / `InkEditor(noteId, blockId)` / `RenameTagDialog(tag)` / `DeleteTagDialog(tag)` / `DeleteNoteDialog(...)`) → `MainActivity.kt` → `Navigation.kt` → `platform/NotesViewModel.kt` → `data/NotesRepository.kt`. `Navigation` starts at `Route.Loading` (`NotesLoadingScreen`) until `NotesViewModel.hasLoaded` flips true on the first DAO emission and initial filter pass, then resolves in place to `Route.NotesList`. On medium/expanded windows `MainNavigation` pairs `NotesList` with `NoteDetailPlaceholder` until a note is opened (highlighting the active row in `NotesListScreen`), while `NoteScreen`, `ExternalNoteScreen`, and `InkToolbar` constrain content to `DesktopContentMaxWidth`. Deleting a note from the editor or multi-select list navigates to `Route.DeleteNoteDialog` (`ui/dialogs/DeleteNoteDialog.kt`) and tombstones only on explicit confirmation. `NotesViewModel` persists search and tag filters via `SavedStateHandle`, and `MainActivity` validates incoming launch/VIEW/EDIT/SEND/open-on-phone intents through `intents/LaunchIntentContract` (`file_paths.xml` exposes only `cacheDir/shared_notes/`).
 
 ## One APK, two form factors (phone + watch)
 This module is the single Notes APK for phones and watches: same
@@ -53,7 +53,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - **Sync semantics:** phone -> watch is a bounded snapshot — 50 most recent notes, title ≤120 chars (`titleTruncated`), body ≤4000 chars (`bodyTruncated`), ≤90_000 JSON bytes (`truncated` flags loss), plus bounded recent tombstones and phone-refused upsert records so watch ops settle even when truncated; the watch persists it atomically (rejecting older `generatedAtMillis`) and reads fully offline. Watch -> phone create/edit/delete ops apply on the phone only, serialized behind a mutex, last-writer-wins per note by `updatedAt` (ties: tombstone, then larger title/body), no text merge. Rich notes (`textOnly = false`) and truncated notes (`bodyTruncated` or `titleTruncated`) are read-only on the watch except delete; watch creates/edits become single-text-block notes on the phone. An op stays pending on the watch (persisted, resent on reconnect) until a phone snapshot reflects or refuses it, so the watch UI never claims "synced" before that.
 
 ## Watch experience (in this module)
-- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over the recent-notes list / note view / quick-note editor, rendered only from `data/WearNotesStore` (`wear-notes-snapshot.json` + `wear-notes-pending.json`) so it works with the phone absent.
+- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over the recent-notes list / note view / quick-note editor / delete confirmation, rendered only from `data/WearNotesStore` (`wear-notes-snapshot.json` + `wear-notes-pending.json`) so it works with the phone absent.
 - Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:notes:metadata` into `metadata_data/photos/notes/wear/`; phone shots use the `phone` bucket.
 **Gotchas:**
 - Migrations run at every start until they are no-ops; a note opened before the image-reference rewrite lands may briefly miss an image, then updates when the rewrite re-emits the row
@@ -94,13 +94,15 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/notes/ui/components/NoteEditorComponents.kt
 - com/vayunmathur/notes/ui/dialogs/RenameTagDialog.kt
 - com/vayunmathur/notes/ui/dialogs/DeleteTagDialog.kt
+- com/vayunmathur/notes/ui/dialogs/DeleteNoteDialog.kt
+- com/vayunmathur/notes/ui/dialogs/DeleteNoteDialogPage.kt
 ### sync/ — wear sync (both sides)
 - com/vayunmathur/notes/sync/WearNotesSync.kt — phone conduit client node; snapshot publish, watch-state receive, watch-op apply under LWW
 - com/vayunmathur/notes/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive into the store, pending-op flush, watch-state publish
 - com/vayunmathur/notes/sync/RelayNoteProvider.kt
 ### Watch experience (ui/ + data/ + platform/)
 - com/vayunmathur/notes/ui/WearMainActivity.kt — watch entry (WearShellActivity)
-- com/vayunmathur/notes/ui/WearRoute.kt, WearNotesListScreen.kt, WearNoteScreen.kt, WearNoteEditorScreen.kt
+- com/vayunmathur/notes/ui/WearRoute.kt, WearNotesListScreen.kt, WearNoteScreen.kt, WearNoteEditorScreen.kt, WearDeleteNoteScreen.kt
 - com/vayunmathur/notes/data/WearNotesStore.kt — watch local truth: persisted snapshot merged with pending ops
 - com/vayunmathur/notes/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 ### intents/ — assistant & launch IPC contracts (copy this pattern)

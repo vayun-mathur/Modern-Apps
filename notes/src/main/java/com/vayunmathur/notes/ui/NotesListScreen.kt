@@ -210,8 +210,7 @@ fun NotesListScreen(
                     actions = {
                         val selectedNotes = localData.filter { it.id in selectedIds }
                         IconButton(onClick = {
-                            selectedNotes.forEach { actions.delete(it) }
-                            selectedIds.clear()
+                            if (selectedNotes.isNotEmpty()) actions.openDeleteNotes(selectedNotes)
                         }) {
                             IconDelete()
                         }

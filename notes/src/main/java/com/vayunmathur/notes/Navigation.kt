@@ -20,6 +20,7 @@ import com.vayunmathur.notes.ui.NoteDetailPlaceholder
 import com.vayunmathur.notes.ui.NotePage
 import com.vayunmathur.notes.ui.NotesListPage
 import com.vayunmathur.notes.ui.NotesLoadingScreen
+import com.vayunmathur.notes.ui.dialogs.DeleteNoteDialogPage
 import com.vayunmathur.notes.ui.dialogs.DeleteTagDialog
 import com.vayunmathur.notes.ui.dialogs.RenameTagDialog
 
@@ -78,6 +79,9 @@ fun Navigation(notesViewModel: NotesViewModel) {
                 onConfirm = { notesViewModel.deleteTag(route.tag) },
                 onDismiss = backStack::pop,
             )
+        }
+        entry<Route.DeleteNoteDialog>(metadata = DialogPage()) {
+            DeleteNoteDialogPage(backStack, notesViewModel, it)
         }
     }
 }

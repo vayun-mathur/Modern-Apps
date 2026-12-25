@@ -36,10 +36,12 @@ class NotesComposeTest {
     @get:Rule val rule = createComposeRule()
 
     private class RecordingListActions : NotesListActions {
-        var opened: Long? = null; var created = 0; val deleted = mutableListOf<Note>(); var upserted: List<Note>? = null
+        var opened: Long? = null; var created = 0; val deleted = mutableListOf<Note>()
+        val deleteRequests = mutableListOf<List<Note>>(); var upserted: List<Note>? = null
         override fun openNote(id: Long) { opened = id }
         override fun createNote() { created++ }
         override fun delete(note: Note) { deleted += note }
+        override fun openDeleteNotes(notes: List<Note>) { deleteRequests += notes }
         override fun upsertAll(notes: List<Note>) { upserted = notes }
     }
 
@@ -103,6 +105,7 @@ class NotesComposeTest {
             override fun openNote(id: Long) = actions.openNote(id)
             override fun createNote() = actions.createNote()
             override fun delete(note: Note) = actions.delete(note)
+            override fun openDeleteNotes(notes: List<Note>) = actions.openDeleteNotes(notes)
             override fun upsertAll(notes: List<Note>) = actions.upsertAll(notes)
             override fun renameTag(from: String, to: String) = actions.renameTag(from, to)
             override fun deleteTag(tag: String) = actions.deleteTag(tag)
@@ -212,20 +215,48 @@ class NotesComposeTest {
         // selecting a second row increments the count
         rule.onNodeWithText("Beta Title").performClick()
         rule.onNodeWithText("2").assertIsDisplayed()
-        // deselect Beta, then delete the remaining selection
+        // deselect Beta, then tap delete: requests confirmation without deleting immediately
         rule.onNodeWithText("Beta Title").performClick()
         rule.onNodeWithText("1").assertIsDisplayed()
         rule.onNodeWithContentDescription("Delete").performClick()
-        assertEquals(listOf(1L), actions.deleted.map { it.id })
-        // selection cleared after delete: back to search bar title state
+        assertEquals(emptyList(), actions.deleted)
+        assertEquals(listOf(listOf(1L)), actions.deleteRequests.map { list -> list.map { it.id } })
+        // selection stays active until deletion is confirmed; Close clears it without deleting
         rule.waitForIdle()
-        assertEquals(0, rule.onAllNodesWithText("1").fetchSemanticsNodes().size)
-        // long-press again and close without deleting
-        rule.onNodeWithText("Beta Title").performTouchInput { longClick() }
         rule.onNodeWithText("1").assertIsDisplayed()
         rule.onNodeWithContentDescription("Close").performClick()
-        assertEquals(1, actions.deleted.size)
+        assertEquals(1, actions.deleteRequests.size)
         assertEquals(0, rule.onAllNodesWithText("1").fetchSemanticsNodes().size)
+    }
+
+    @Test fun deleteNoteDialogCancelAndConfirm() {
+        val events = mutableListOf<String>()
+        var count by mutableStateOf(1)
+        var title by mutableStateOf("Weekend plans")
+        rule.setContent {
+            com.vayunmathur.notes.ui.dialogs.DeleteNoteDialog(
+                count = count,
+                noteTitle = title,
+                onConfirm = { events += "confirm" },
+                onDismiss = { events += "dismiss" },
+            )
+        }
+        rule.onNodeWithText("Delete note?").assertIsDisplayed()
+        rule.onNodeWithText("\"Weekend plans\" will be permanently deleted.").assertIsDisplayed()
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(listOf("dismiss"), events)
+
+        events.clear()
+        title = ""
+        rule.waitForIdle()
+        rule.onNodeWithText("This note will be permanently deleted.").assertIsDisplayed()
+
+        count = 3
+        rule.waitForIdle()
+        rule.onNodeWithText("Delete 3 notes?").assertIsDisplayed()
+        rule.onNodeWithText("These 3 notes will be permanently deleted.").assertIsDisplayed()
+        rule.onNodeWithText("Delete").performClick()
+        assertEquals(listOf("dismiss", "confirm"), events)
     }
 
     @Test fun imageBlockControlButtonsInvokeCallbacks() {

@@ -56,6 +56,18 @@
         <item quantity="one">Removes tag from <xliff:g id="note_count" example="1">%1$d</xliff:g> note; note is kept.</item>
         <item quantity="other">Removes tag from <xliff:g id="note_count" example="5">%1$d</xliff:g> notes; notes are kept.</item>
     </plurals>
+    <!-- Delete note dialog: title. {note_count} is how many notes will be deleted. "delete" here means permanently delete; "note" here means a written note in this app, not a musical note. -->
+    <plurals name="delete_note_title">
+        <item quantity="one">Delete note?</item>
+        <item quantity="other">Delete <xliff:g id="note_count" example="3">%1$d</xliff:g> notes?</item>
+    </plurals>
+    <!-- Delete note dialog: body when deleting a single note that has a title. {note_title} is that note's title. "delete" here means permanently delete. -->
+    <string name="delete_note_named_message">\"<xliff:g id="note_title" example="Weekend plans">%1$s</xliff:g>\" will be permanently deleted.</string>
+    <!-- Delete note dialog: body when deleting an untitled note or multiple notes. {note_count} is how many notes will be deleted. "delete" here means permanently delete; "note" here means a written note in this app, not a musical note. -->
+    <plurals name="delete_note_message">
+        <item quantity="one">This note will be permanently deleted.</item>
+        <item quantity="other">These <xliff:g id="note_count" example="3">%1$d</xliff:g> notes will be permanently deleted.</item>
+    </plurals>
     <!-- Wide-screen detail placeholder when no note is open. "note" here means a written note in this app, not a musical note. -->
     <string name="select_note_prompt">Select a note or create a new one</string>
     <!-- Wide-screen detail placeholder primary button. Verb phrase. "new" here means create or newly made, not brand-new in condition only. -->

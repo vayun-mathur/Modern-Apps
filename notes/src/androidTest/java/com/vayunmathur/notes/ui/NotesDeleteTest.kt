@@ -72,6 +72,13 @@ class NotesDeleteTest {
         )
         assertNotNull("multi-select delete never appeared", delete)
         delete!!.click()
+        assertNotNull(
+            "delete confirmation dialog never appeared",
+            device.wait(Until.findObject(By.text(DELETE_CONFIRM_TITLE)), CONTENT_TIMEOUT_MS),
+        )
+        val confirmDelete = device.wait(Until.findObject(By.text(DELETE_DESCRIPTION)), CONTENT_TIMEOUT_MS)
+        assertNotNull("delete confirm button never appeared", confirmDelete)
+        confirmDelete!!.click()
         assertNull(
             "deleted note is still listed",
             device.wait(Until.findObject(By.text(NOTE_TITLE)), CONTENT_TIMEOUT_MS),
@@ -116,6 +123,7 @@ class NotesDeleteTest {
         private const val EDITOR_TITLE_HINT = "Title"
         private const val ADD_DESCRIPTION = "Add"
         private const val DELETE_DESCRIPTION = "Delete"
+        private const val DELETE_CONFIRM_TITLE = "Delete note?"
         private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         private const val NOTE_TITLE = "Journey Delete Me"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"

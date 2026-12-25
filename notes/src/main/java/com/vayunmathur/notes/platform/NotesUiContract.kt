@@ -39,6 +39,9 @@ interface NotesListActions {
     fun createNote() {}
     fun delete(note: Note) {}
 
+    /** Opens the delete confirmation dialog destination for [notes]. */
+    fun openDeleteNotes(notes: List<Note>) {}
+
     /** Persists a reordered list; each note already carries its new position. */
     fun upsertAll(notes: List<Note>) {}
 

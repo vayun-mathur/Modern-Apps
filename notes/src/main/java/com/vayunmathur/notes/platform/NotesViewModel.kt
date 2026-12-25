@@ -148,6 +148,32 @@ class NotesViewModel(
         viewModelScope.launch(Dispatchers.IO) { repository.delete(note) }
     }
 
+    /**
+     * Tombstones every persisted note matching [ids] or [syncIds] and marks those
+     * identifiers deleted synchronously so a disposing editor's debounced flush
+     * cannot resurrect a just-deleted note or unsaved draft.
+     */
+    fun deleteNotes(
+        ids: List<Long>,
+        syncIds: List<String> = emptyList(),
+    ) {
+        val idSet = ids.filter { it != 0L }.toSet()
+        val syncIdSet = syncIds.filter { it.isNotBlank() }.toSet()
+        if (idSet.isEmpty() && syncIdSet.isEmpty()) return
+        synchronized(deletedNoteIds) {
+            deletedNoteIds.addAll(idSet)
+            deletedSyncIds.addAll(syncIdSet)
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val matches = repository.getAll().filter { it.id in idSet || it.syncId in syncIdSet }
+            matches.forEach { repository.delete(it) }
+            val deletedSyncs = matches.mapTo(HashSet()) { it.syncId }
+            syncIdSet.filter { it !in deletedSyncs }.forEach { syncId ->
+                repository.tombstoneBySyncId(syncId)
+            }
+        }
+    }
+
     fun upsertAll(notes: List<Note>) {
         viewModelScope.launch(Dispatchers.IO) { repository.upsertAll(notes) }
     }

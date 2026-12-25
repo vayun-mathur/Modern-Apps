@@ -111,4 +111,30 @@ class WearNotesUiTest {
         }
         rule.onAllNodesWithText("Note not found").assertCountEquals(1)
     }
+
+    @Test
+    fun wearDeleteNoteContentCancelsAndConfirms() {
+        var confirmed = 0
+        var cancelled = 0
+        var title by mutableStateOf("Trip ideas")
+        rule.setContent {
+            WearDeleteNoteContent(
+                noteTitle = title,
+                onConfirm = { confirmed++ },
+                onCancel = { cancelled++ },
+            )
+        }
+        rule.onAllNodesWithText("Delete note?").assertCountEquals(1)
+        rule.onAllNodesWithText("\"Trip ideas\" will be permanently deleted.").assertCountEquals(1)
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(1, cancelled)
+        assertEquals(0, confirmed)
+
+        title = ""
+        rule.waitForIdle()
+        rule.onAllNodesWithText("This note will be permanently deleted.").assertCountEquals(1)
+        rule.onNodeWithText("Delete").performClick()
+        assertEquals(1, confirmed)
+        assertEquals(1, cancelled)
+    }
 }

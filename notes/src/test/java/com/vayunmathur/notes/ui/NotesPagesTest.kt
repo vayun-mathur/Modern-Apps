@@ -6,14 +6,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.notes.Route
@@ -164,7 +167,7 @@ class NotesPagesTest {
         assertTrue(vm.externalOpens.value.isEmpty() || true)
     }
 
-    @Test fun notePageDeleteTombstonesAndPops() {
+    @Test fun notePageDeleteOpensConfirmationWithoutDeleting() {
         val id = runBlocking { repo.upsert(Note(title = "Delete Me Note", content = "bye", syncId = "delpage")) }
         val stack = NavBackStack<Route>(arrayOf(Route.NotesList, Route.Note(id)))
         val vm = vm()
@@ -173,11 +176,131 @@ class NotesPagesTest {
             runCatching { rule.onNodeWithText("Delete Me Note").assertIsDisplayed(); true }.getOrDefault(false)
         }
         rule.onNodeWithContentDescription("Delete").performClick()
-        rule.waitUntil(timeoutMillis = 8000) { stack.last() == Route.NotesList }
-        // tombstone propagates asynchronously on IO
+        rule.waitForIdle()
+        assertEquals(
+            Route.DeleteNoteDialog(
+                noteIds = listOf(id),
+                syncIds = listOf("delpage"),
+                noteTitle = "Delete Me Note",
+                popNoteRoute = true,
+            ),
+            stack.last(),
+        )
+        assertEquals(false, runBlocking { repo.getBySyncId("delpage")?.deleted })
+    }
+
+    @Test fun navigationDeleteFromEditorCancelKeepsNoteAndConfirmDeletesAndPops() {
+        runBlocking { repo.upsert(Note(title = "Delete Me Note", content = "bye", syncId = "delnav")) }
+        val vm = vm()
+        rule.setContent { com.vayunmathur.notes.Navigation(vm) }
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("Delete Me Note").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+        rule.onNodeWithText("Delete Me Note").performClick()
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithContentDescription("Delete").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+        rule.onNodeWithContentDescription("Delete").performClick()
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("Delete note?").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+        rule.onNodeWithText("\"Delete Me Note\" will be permanently deleted.").assertIsDisplayed()
+        assertEquals(false, runBlocking { repo.getBySyncId("delnav")?.deleted })
+
+        rule.onNode(hasText("Cancel") and hasClickAction()).performClick()
+        rule.waitForIdle()
+        assertEquals(0, rule.onAllNodesWithText("Delete note?").fetchSemanticsNodes().size)
+        rule.onNodeWithText("Delete Me Note").assertIsDisplayed()
+        assertEquals(false, runBlocking { repo.getBySyncId("delnav")?.deleted })
+
+        rule.onNodeWithContentDescription("Delete").performClick()
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("Delete note?").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+        rule.onNode(hasText("Delete") and hasClickAction()).performClick()
         val deadline = System.currentTimeMillis() + 8000
-        while (System.currentTimeMillis() < deadline && runBlocking { repo.getBySyncId("delpage")?.deleted } != true) Thread.sleep(30)
-        assertEquals(true, runBlocking { repo.getBySyncId("delpage")?.deleted })
+        while (System.currentTimeMillis() < deadline && runBlocking { repo.getBySyncId("delnav")?.deleted } != true) {
+            Thread.sleep(30)
+            rule.waitForIdle()
+        }
+        assertEquals(true, runBlocking { repo.getBySyncId("delnav")?.deleted })
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("No notes yet").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+    }
+
+    @Test fun navigationMultiSelectDeleteCancelKeepsNotesAndConfirmDeletes() {
+        runBlocking {
+            repo.upsert(Note(title = "Multi A", content = "a", position = 0.0, syncId = "multi-a"))
+            repo.upsert(Note(title = "Multi B", content = "b", position = 1.0, syncId = "multi-b"))
+        }
+        val vm = vm()
+        rule.setContent { com.vayunmathur.notes.Navigation(vm) }
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("Multi A").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+        rule.onNodeWithText("Multi A").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Multi B").performClick()
+        rule.onNodeWithText("2").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Delete").performClick()
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("Delete 2 notes?").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+        rule.onNodeWithText("These 2 notes will be permanently deleted.").assertIsDisplayed()
+        assertEquals(false, runBlocking { repo.getBySyncId("multi-a")?.deleted })
+        assertEquals(false, runBlocking { repo.getBySyncId("multi-b")?.deleted })
+
+        rule.onNode(hasText("Cancel") and hasClickAction()).performClick()
+        rule.waitForIdle()
+        assertEquals(0, rule.onAllNodesWithText("Delete 2 notes?").fetchSemanticsNodes().size)
+        rule.onNodeWithText("2").assertIsDisplayed()
+        assertEquals(false, runBlocking { repo.getBySyncId("multi-a")?.deleted })
+        assertEquals(false, runBlocking { repo.getBySyncId("multi-b")?.deleted })
+
+        rule.onNodeWithContentDescription("Delete").performClick()
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("Delete 2 notes?").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+        rule.onNode(hasText("Delete") and hasClickAction()).performClick()
+        val deadline = System.currentTimeMillis() + 8000
+        while (
+            System.currentTimeMillis() < deadline &&
+            (runBlocking { repo.getBySyncId("multi-a")?.deleted } != true ||
+                runBlocking { repo.getBySyncId("multi-b")?.deleted } != true)
+        ) {
+            Thread.sleep(30)
+            rule.waitForIdle()
+        }
+        assertEquals(true, runBlocking { repo.getBySyncId("multi-a")?.deleted })
+        assertEquals(true, runBlocking { repo.getBySyncId("multi-b")?.deleted })
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("No notes yet").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+    }
+
+    @Test fun navigationDeleteUnsavedDraftConfirmsAndDoesNotResurrect() {
+        val vm = vm()
+        rule.setContent { com.vayunmathur.notes.Navigation(vm) }
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("No notes yet").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+        rule.onNodeWithContentDescription("Add").performClick()
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("Title").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+        rule.onNodeWithText("Title").performTextReplacement("Temp Draft")
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Delete").performClick()
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("Delete note?").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+        rule.onNode(hasText("Delete") and hasClickAction()).performClick()
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("No notes yet").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+        idle()
+        assertEquals(emptyList(), runBlocking { repo.getAll() })
     }
 
     @Test fun notePageCopyWritesClipboard() {

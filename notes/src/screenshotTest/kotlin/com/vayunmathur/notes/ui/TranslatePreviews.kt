@@ -32,6 +32,7 @@ import com.vayunmathur.notes.platform.NoteActions
 import com.vayunmathur.notes.platform.NoteUiState
 import com.vayunmathur.notes.platform.NotesListActions
 import com.vayunmathur.notes.platform.NotesListUiState
+import com.vayunmathur.notes.ui.dialogs.DeleteNoteDialog
 import com.vayunmathur.notes.ui.dialogs.RenameTagDialog
 
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -254,6 +255,34 @@ class TranslatePreviews {
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
                 )
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99-delete-note-dialog", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99DeleteNoteDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeleteNoteDialog(
+                count = 1,
+                noteTitle = "Weekend plans",
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "100-delete-note-dialog-multiple", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview100DeleteNotesDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeleteNoteDialog(
+                count = 3,
+                noteTitle = "",
+                onConfirm = {},
+                onDismiss = {},
+            )
         }
     }
 }

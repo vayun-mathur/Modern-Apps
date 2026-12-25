@@ -28,7 +28,9 @@
   "cancel": [
     {"shot": "phone/5.png", "preview": "5-rename-tag-dialog", "box": [652, 457, 113, 53], "img_size": [1079, 609]},
     {"shot": "phone/6.png", "preview": "6-delete-tag-dialog", "box": [431, 342, 113, 53], "img_size": [829, 494]},
-    {"shot": "translate/7.png", "preview": "96-rename-tag-merge", "box": [652, 520, 113, 53], "img_size": [1079, 672]}
+    {"shot": "translate/7.png", "preview": "96-rename-tag-merge", "box": [652, 520, 113, 53], "img_size": [1079, 672]},
+    {"shot": "translate/10.png", "preview": "99-delete-note-dialog", "box": [476, 342, 113, 53], "img_size": [874, 494]},
+    {"shot": "translate/11.png", "preview": "100-delete-note-dialog-multiple", "box": [435, 342, 113, 53], "img_size": [833, 494]}
   ],
   "clear_search": [
     {"shot": "translate/2.png", "preview": "91-search-no-results", "box": [437, 1308, 206, 53], "img_size": [1079, 2339]}
@@ -42,7 +44,19 @@
     {"shot": "phone/6.png", "preview": "6-delete-tag-dialog", "box": [629, 342, 105, 53], "img_size": [829, 494]},
     {"shot": "translate/3.png", "preview": "92-selection-mode", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-note-tag-limit", "box": [578, 1276, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/9.png", "preview": "98-note-snackbars", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98-note-snackbars", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "99-delete-note-dialog", "box": [674, 342, 105, 53], "img_size": [874, 494]},
+    {"shot": "translate/11.png", "preview": "100-delete-note-dialog-multiple", "box": [633, 342, 105, 53], "img_size": [833, 494]}
+  ],
+  "delete_note_message": [
+    {"shot": "translate/11.png", "preview": "100-delete-note-dialog-multiple", "box": [63, 189, 707, 53], "img_size": [833, 494]}
+  ],
+  "delete_note_named_message": [
+    {"shot": "translate/10.png", "preview": "99-delete-note-dialog", "box": [63, 189, 748, 53], "img_size": [874, 494]}
+  ],
+  "delete_note_title": [
+    {"shot": "translate/10.png", "preview": "99-delete-note-dialog", "box": [63, 63, 347, 84], "img_size": [874, 494]},
+    {"shot": "translate/11.png", "preview": "100-delete-note-dialog-multiple", "box": [63, 63, 431, 84], "img_size": [833, 494]}
   ],
   "delete_tag_message": [
     {"shot": "phone/6.png", "preview": "6-delete-tag-dialog", "box": [63, 189, 703, 53], "img_size": [829, 494]}

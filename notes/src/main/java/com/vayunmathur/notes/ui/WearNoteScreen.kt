@@ -42,17 +42,14 @@ fun WearNoteScreen(
     store: WearNotesStore,
     syncId: String,
     onEdit: (String) -> Unit,
-    onBack: () -> Unit,
+    onRequestDelete: (String) -> Unit,
 ) {
     val notes by store.notes.collectAsStateWithLifecycle()
     val note = notes.firstOrNull { it.syncId == syncId }
     WearNoteContent(
         note = note,
         onEdit = onEdit,
-        onDelete = {
-            store.deleteNote(it)
-            onBack()
-        },
+        onDelete = onRequestDelete,
     )
 }
 

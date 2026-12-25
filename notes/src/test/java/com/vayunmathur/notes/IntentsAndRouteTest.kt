@@ -96,6 +96,17 @@ class IntentsAndRouteTest {
         assertEquals("ink-block-1", ink.blockId)
         assertEquals(Route.InkEditor(42L, "ink-block-1"), ink)
         assertNotNull(Route.InkEditor.serializer())
+        val deleteNote = Route.DeleteNoteDialog(
+            noteIds = listOf(42L),
+            syncIds = listOf("sync-42"),
+            noteTitle = "Title",
+            popNoteRoute = true,
+        )
+        assertEquals(listOf(42L), deleteNote.noteIds)
+        assertEquals(listOf("sync-42"), deleteNote.syncIds)
+        assertEquals("Title", deleteNote.noteTitle)
+        assertEquals(true, deleteNote.popNoteRoute)
+        assertNotNull(Route.DeleteNoteDialog.serializer())
     }
 
     @Test fun inAppBackupInputsCoverDbAndImages() {
@@ -127,5 +138,8 @@ class IntentsAndRouteTest {
         assertEquals(Route.ExternalNote("content://a/b.md"), ext)
         val ink = Json.decodeFromString(Route.serializer(), json.encodeToString(Route.serializer(), Route.InkEditor(77L, "block-9")))
         assertEquals(Route.InkEditor(77L, "block-9"), ink)
+        val del = Route.DeleteNoteDialog(listOf(77L, 78L), listOf("s77", "s78"), "", false)
+        val delRoundTrip = Json.decodeFromString(Route.serializer(), json.encodeToString(Route.serializer(), del))
+        assertEquals(del, delRoundTrip)
     }
 }

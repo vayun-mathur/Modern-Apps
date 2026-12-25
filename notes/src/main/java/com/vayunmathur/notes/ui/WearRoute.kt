@@ -13,4 +13,9 @@ sealed interface WearRoute {
 
     /** Edit of one text-only note, identified by its stable syncId. */
     data class EditNote(val syncId: String) : WearRoute
+
+    /** Delete confirmation for one note, identified by its stable syncId. */
+    data class DeleteNote(
+        val syncId: String,
+    ) : WearRoute
 }

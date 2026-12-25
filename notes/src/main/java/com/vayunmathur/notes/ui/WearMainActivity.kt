@@ -30,7 +30,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearNotesStore>(WearRoute.
                 store = store,
                 syncId = current.syncId,
                 onEdit = { navigate(WearRoute.EditNote(it)) },
-                onBack = { navigate(WearRoute.NoteList) },
+                onRequestDelete = { navigate(WearRoute.DeleteNote(it)) },
             )
             WearRoute.CreateNote -> WearNoteEditorScreen(
                 store = store,
@@ -42,6 +42,16 @@ class WearMainActivity : WearShellActivity<WearRoute, WearNotesStore>(WearRoute.
                 syncId = current.syncId,
                 onDone = { navigate(WearRoute.NoteView(current.syncId)) },
             )
+            is WearRoute.DeleteNote ->
+                WearDeleteNoteScreen(
+                    store = store,
+                    syncId = current.syncId,
+                    onConfirmDelete = {
+                        store.deleteNote(current.syncId)
+                        navigate(WearRoute.NoteList)
+                    },
+                    onCancel = { navigate(WearRoute.NoteView(current.syncId)) },
+                )
         }
     }
 }

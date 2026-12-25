@@ -297,8 +297,15 @@ fun NotePage(
             override fun shareNote() = notesViewModel.requestShare(note)
 
             override fun deleteNote() {
-                notesViewModel.delete(note)
-                backStack.pop()
+                val persistedId = note.id.takeIf { it != 0L } ?: noteID.takeIf { it != 0L }
+                backStack.pushOrReplace(
+                    Route.DeleteNoteDialog(
+                        noteIds = listOfNotNull(persistedId),
+                        syncIds = listOfNotNull(note.syncId.takeIf { it.isNotBlank() }),
+                        noteTitle = note.title.trim(),
+                        popNoteRoute = true,
+                    ),
+                )
             }
         },
     )
