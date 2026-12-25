@@ -1,6 +1,7 @@
 package com.vayunmathur.communicate.ui
 
 import android.content.Context
+import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,14 +15,21 @@ import com.vayunmathur.communicate.ui.signal.SignalCaptchaWebView
 import com.vayunmathur.communicate.ui.signal.SignalRegistrationNumberScreen
 import com.vayunmathur.communicate.ui.whatsapp.WhatsAppBackupImportScreen
 import com.vayunmathur.communicate.ui.whatsapp.WhatsAppRegistrationNumberScreen
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
+import com.vayunmathur.library.util.AppMessages
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.junit.Rule
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 
 /**
  * Y1 registration screens: `SignalRegistrationNumberScreenKt`,
@@ -37,31 +45,35 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class Y1RegistrationScreensTest {
 
-    @get:Rule val rule = createComposeRule()
+    private val rule = createComposeRule()
 
     // The RCS verify screen's buttons reach RcsDatabase through RcsE2E.
     // Without this seam that is the SQLCipher singleton, whose
     // AndroidKeyStore lookup does not exist on a JVM host: the click
     // coroutine then dies with an uncaught KeyStoreException whenever the
-    // IO hop lands inside the test window (load-dependent). An in-memory
-    // database keeps the verify flow hermetic and deterministic.
+    // IO hop lands inside the test window (load-dependent). Wrapping the
+    // compose rule inside this outer ExternalResource guarantees Compose
+    // disposes and cancels its rememberCoroutineScope() BEFORE testDb is
+    // closed, eliminating the `@AfterTest` vs `Dispatchers.IO` close race.
     private lateinit var testDb: RcsDatabase
 
-    @BeforeTest
-    fun setUp() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        testDb = androidx.room3.Room.inMemoryDatabaseBuilder(context, RcsDatabase::class.java)
-            .setDriver(androidx.sqlite.driver.bundled.BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
-        RcsDatabase.overrideForTest = testDb
+    private val dbRule = object : ExternalResource() {
+        override fun before() {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            testDb = androidx.room3.Room.inMemoryDatabaseBuilder(context, RcsDatabase::class.java)
+                .setDriver(androidx.sqlite.driver.bundled.BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
+            RcsDatabase.overrideForTest = testDb
+        }
+
+        override fun after() {
+            RcsDatabase.overrideForTest = null
+            testDb.close()
+        }
     }
 
-    @AfterTest
-    fun tearDown() {
-        RcsDatabase.overrideForTest = null
-        testDb.close()
-    }
+    @get:Rule val chain: RuleChain = RuleChain.outerRule(dbRule).around(rule)
 
     // ---- Signal ----
 
@@ -153,19 +165,45 @@ class Y1RegistrationScreensTest {
 
     @Test fun `rcs verify shows both safety-number slots and the unverified status`() {
         var backs = 0
-        rule.setContent { RcsVerifyScreen(peerE164 = "+14155550102", onBack = { backs++ }) }
-        rule.onNodeWithText("Verify contact").assertIsDisplayed()
-        rule.onNodeWithText("Your safety number").assertIsDisplayed()
-        rule.onNodeWithText("+14155550102").assertIsDisplayed()
-        rule.onNodeWithText("Status").assertIsDisplayed()
-        // No key package exists in the test env, so both slots explain why and
-        // the peer starts unverified; marking verified must not crash.
-        rule.onNodeWithText("No published key yet", substring = true).assertExists()
-        rule.onNodeWithText("Not verified").assertIsDisplayed()
-        rule.onNodeWithText("Mark verified").performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("Clear verification").performClick()
-        rule.waitForIdle()
-        assertEquals(0, backs)
+        val messages = CopyOnWriteArrayList<String>()
+        val collectorJob = Job()
+        val collectorScope = CoroutineScope(Dispatchers.Unconfined + collectorJob)
+        collectorScope.launch {
+            AppMessages.messages.collect { messages.add(it.text) }
+        }
+        try {
+            rule.setContent { RcsVerifyScreen(peerE164 = "+14155550102", onBack = { backs++ }) }
+            rule.onNodeWithText("Verify contact").assertIsDisplayed()
+            rule.onNodeWithText("Your safety number").assertIsDisplayed()
+            rule.onNodeWithText("+14155550102").assertIsDisplayed()
+            rule.onNodeWithText("Status").assertIsDisplayed()
+            // No key package exists in the test env, so both slots explain why and
+            // the peer starts unverified; marking verified must not crash.
+            rule.onNodeWithText("No published key yet", substring = true).assertExists()
+            rule.onNodeWithText("Not verified").assertIsDisplayed()
+
+            fun awaitMessage(expected: String) {
+                var steps = 0
+                while (steps++ < 400) {
+                    Shadows.shadowOf(Looper.getMainLooper()).idle()
+                    rule.waitForIdle()
+                    if (messages.contains(expected)) return
+                    Thread.sleep(25)
+                }
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                rule.waitForIdle()
+                assertTrue(messages.contains(expected), "Expected AppMessage '$expected', saw $messages")
+            }
+
+            // Await each click's Dispatchers.IO completion via its AppMessage so
+            // RcsE2E.setVerified finishes before tearDown closes testDb.
+            rule.onNodeWithText("Mark verified").performClick()
+            awaitMessage("No key yet")
+            rule.onNodeWithText("Clear verification").performClick()
+            awaitMessage("Verification cleared")
+            assertEquals(0, backs)
+        } finally {
+            collectorJob.cancel()
+        }
     }
 }
