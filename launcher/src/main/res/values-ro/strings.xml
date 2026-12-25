@@ -1,3 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Lansator</string>
+    <string name="settings_drawer_list_title">Aspect listă</string>
+    <string name="search">Caută</string>
+    <string name="settings_drawer_list_summary">Arată aplicațiile în formă de listă în loc de grilă</string>
 </resources>
