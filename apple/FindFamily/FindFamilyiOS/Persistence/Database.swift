@@ -201,7 +201,9 @@ final class Database {
         var out: [Int64: LocationValue] = [:]
         for l in locs {
             if let cur = out[l.userid] {
-                if l.timestamp > cur.timestamp { out[l.userid] = l }
+                let lKey = (l.reportedAt ?? l.timestamp, l.timestamp)
+                let cKey = (cur.reportedAt ?? cur.timestamp, cur.timestamp)
+                if lKey >= cKey { out[l.userid] = l }
             } else {
                 out[l.userid] = l
             }
@@ -393,6 +395,37 @@ final class Database {
             defer { sqlite3_finalize(stmt) }
             bindOptionalInt64(stmt, 1, waypointId); sqlite3_bind_int64(stmt, 2, id); sqlite3_step(stmt)
             usersSubject.send(loadUsers())
+        }
+    }
+
+    /// Atomically flips `sendingEnabled` (and clears both toggle columns) for every peer
+    /// whose armed arrival waypoint is in `insideWaypointIds`. Mirrors Android's atomic
+    /// `applyDueArrivalToggles` DAO query.
+    @discardableResult
+    func applyDueArrivalToggles(insideWaypointIds: [Int64], selfId: Int64) -> Int {
+        guard !insideWaypointIds.isEmpty else { return 0 }
+        return queue.sync {
+            let placeholders = insideWaypointIds.map { _ in "?" }.joined(separator: ",")
+            let sql = """
+            UPDATE users
+            SET sendingEnabled = CASE WHEN sendingEnabled THEN 0 ELSE 1 END,
+                sharingAutoToggleAt = NULL,
+                sharingAutoToggleWaypointId = NULL
+            WHERE id != ? AND sharingAutoToggleWaypointId IN (\(placeholders));
+            """
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return 0 }
+            defer { sqlite3_finalize(stmt) }
+            sqlite3_bind_int64(stmt, 1, selfId)
+            for (idx, wpId) in insideWaypointIds.enumerated() {
+                sqlite3_bind_int64(stmt, Int32(idx + 2), wpId)
+            }
+            sqlite3_step(stmt)
+            let changed = Int(sqlite3_changes(db))
+            if changed > 0 {
+                usersSubject.send(loadUsers())
+            }
+            return changed
         }
     }
 

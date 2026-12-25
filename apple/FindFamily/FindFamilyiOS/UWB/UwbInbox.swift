@@ -3,13 +3,13 @@ import Combine
 
 /// Process-global UWB envelope inbox.
 ///
-/// Producer: [BackgroundTask.handleIncomingUwb], fed by relay-socket pushes
+/// Producer: [LocationInboundPipeline.handleIncomingUwb], fed by relay-socket pushes
 ///   ([RelaySocket]) and by the HTTP `/api/uwb/receive_pqc` drain (once per wake,
 ///   and every heartbeat tick while the socket is down).
 ///
 /// Consumer: [RangingSession] subscribes while the Precision Finding screen
 ///   is open to drive the WaitingForPeer handshake. When the view isn't alive
-///   (e.g. peer wakes a backgrounded app), the [BackgroundTask] itself posts
+///   (e.g. peer wakes a backgrounded app), [LocationInboundPipeline] itself posts
 ///   a notification offering to open the screen.
 ///
 /// PassthroughSubject — envelopes are one-shot. Missed envelopes (e.g. screen

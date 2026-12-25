@@ -10,9 +10,15 @@ let package = Package(
     products: [
         .library(name: "FindFamily", targets: ["FindFamily"]),
     ],
+    dependencies: [
+        .package(path: "LocationCore"),
+    ],
     targets: [
         .target(
             name: "FindFamily",
+            dependencies: [
+                .product(name: "FindFamilyLocationCore", package: "LocationCore"),
+            ],
             path: "FindFamilyiOS",
             // PQCStubs.c is unreferenced documentation for a future Rust PQC link;
             // SwiftPM cannot mix C into a Swift target.

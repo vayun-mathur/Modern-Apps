@@ -4,14 +4,13 @@ import CoreLocation
 import UserNotifications
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    var isLaunchedFromLocationEvent = false
-
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        isLaunchedFromLocationEvent = launchOptions?[.location] != nil
         UIDevice.current.isBatteryMonitoringEnabled = true
+        // BGTaskScheduler registrations must happen before didFinishLaunchingWithOptions returns.
+        LocationService.shared.registerBackgroundTasks()
 
         // Request notification permission early (best-effort).
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
@@ -22,13 +21,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             // One long-lived relay socket: connects now if we're in the foreground and
             // whenever the app becomes active (tracking and location wakes also start it).
             RelaySocket.shared.beginLifecycle()
-            // Subscribe to sharing-state changes first so a toggle that fires
-            // before the DB finishes loading is still picked up, then start
-            // location work only when we're actually sharing with someone —
-            // this is the iOS analog of LocationTrackingService on Android.
-            // The same gate runs on background relaunch from location events.
-            LocationsHandler.shared.beginMonitoringSharing()
-            LocationsHandler.shared.startLocationUpdatesIfSharing()
+            // Subscribe to sharing-state, saved-place CRUD, power, and connectivity changes first,
+            // then start adaptive location tracking only when we're actually sharing with someone.
+            LocationService.shared.beginMonitoring()
+            LocationService.shared.reconcileSharingState()
         }
         return true
     }

@@ -122,7 +122,7 @@ final class RelaySocket {
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
         ) { _ in
             Task { @MainActor in
-                if !BackgroundTask.shared.isHeartbeatRunning { RelaySocket.shared.stop() }
+                if !LocationService.shared.isTrackingActive { RelaySocket.shared.stop() }
             }
         })
         if UIApplication.shared.applicationState != .background {
@@ -286,6 +286,7 @@ final class RelaySocket {
             await self.pingLoop(task)
         }
         relayLog.info("relay subscribed reliable=\(reliable) ping=\(Int(self.pingInterval))s")
+        LocationService.shared.onRelaySubscribed()
     }
 
     // MARK: - Frames
@@ -341,10 +342,10 @@ final class RelaySocket {
         defer { RelayDedup.shared.finishProcessing(digest, commit: true) }
         if isUwb {
             if let env = await Networking.shared.decodeUwb(sealed: sealed) {
-                BackgroundTask.shared.handleIncomingUwb([env])
+                LocationInboundPipeline.shared.handleIncomingUwb([env])
             }
         } else if let loc = await Networking.shared.decodeLocation(sealed: sealed) {
-            await BackgroundTask.shared.handleIncomingLocations([loc])
+            await LocationInboundPipeline.shared.handleIncomingLocations([loc])
         }
         // Committed in defer even when decryption failed: a byte-identical retry fails the same way.
     }
@@ -410,10 +411,10 @@ final class RelaySocket {
         Task { [weak self] in
             defer { self?.httpDrainInFlight = false }
             if let locations = await Networking.shared.receiveLocations(), !locations.isEmpty {
-                await BackgroundTask.shared.handleIncomingLocations(locations)
+                await LocationInboundPipeline.shared.handleIncomingLocations(locations)
             }
             if let envelopes = await Networking.shared.receiveUwbMessages(), !envelopes.isEmpty {
-                BackgroundTask.shared.handleIncomingUwb(envelopes)
+                LocationInboundPipeline.shared.handleIncomingUwb(envelopes)
             }
         }
     }

@@ -219,6 +219,7 @@ struct MainView: View {
                       let wp = vm.waypoints.first(where: { $0.id == wid }) {
                 Button(role: .destructive) {
                     Database.shared.deleteWaypoint(wp)
+                    LocationEnricher.shared.reconcileAllUsersAsync(deletedWaypointName: wp.name)
                     selectedWaypointId = nil
                 } label: { Image(systemName: "trash") }
                 .accessibilityLabel("Delete \(wp.name)")
