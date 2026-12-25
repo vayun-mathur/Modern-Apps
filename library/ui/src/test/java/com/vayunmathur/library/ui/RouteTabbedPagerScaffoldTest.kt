@@ -7,34 +7,39 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
- * Route-backed [TabbedPagerScaffold]: selecting a tab resets the back stack
- * to that tab's route (SiblingPage semantics) and the content slot renders
- * the destination now on top of the stack.
+ * Route-backed [TabbedPagerScaffold]: tab chrome renders on top-level tab
+ * routes (and hides on pushed detail routes), selecting a tab resets the back
+ * stack to that tab's route (SiblingPage semantics), and the content slot
+ * renders the destination now on top of the stack.
  */
 @RunWith(RobolectricTestRunner::class)
 class RouteTabbedPagerScaffoldTest {
-
     @get:Rule val rule = createComposeRule()
 
     private object First : NavKey
+
     private object Second : NavKey
-    private data class Detail(val id: Long) : NavKey
+
+    private data class Detail(
+        val id: Long,
+    ) : NavKey
 
     private fun setRouteScaffold(stack: NavBackStack<NavKey>) {
         rule.setContent {
             TabbedPagerScaffold(
                 backStack = stack,
-                tabs = listOf(
-                    RouteTab(First, "First"),
-                    RouteTab(Second, "Second"),
-                ),
+                tabs =
+                    listOf(
+                        RouteTab(First, "First"),
+                        RouteTab(Second, "Second"),
+                    ),
             ) { route ->
                 when (route) {
                     First -> Text("Page one")
@@ -46,12 +51,30 @@ class RouteTabbedPagerScaffoldTest {
         }
     }
 
-    @Test fun rendersTopRouteAndTabSelectResetsStack() {
-        // A detail destination pushed over the first tab: selecting a tab
-        // must reset (replace) the whole stack, not push.
+    @Test fun hidesTabBarOnPushedDetailAndRestoresOnPop() {
+        // Tab chrome is top-level only (#982): a detail destination pushed
+        // over a tab gets the full height with no tab bar, and popping back
+        // to the tab restores it.
         val stack = NavBackStack<NavKey>(arrayOf(First, Detail(7)))
         setRouteScaffold(stack)
         rule.onNodeWithText("Detail page").assertIsDisplayed()
+        rule.onNodeWithText("First").assertDoesNotExist()
+        rule.onNodeWithText("Second").assertDoesNotExist()
+
+        rule.runOnUiThread { stack.pop() }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Page one").assertIsDisplayed()
+        rule.onNodeWithText("First").assertIsDisplayed()
+        rule.onNodeWithText("Second").assertIsDisplayed()
+    }
+
+    @Test fun rendersTopRouteAndTabSelectResetsStack() {
+        // A multi-entry stack topped by a tab: selecting another tab must
+        // reset (replace) the whole stack rather than pushing over prior entries.
+        val stack = NavBackStack<NavKey>(arrayOf(Detail(7), First))
+        setRouteScaffold(stack)
+        rule.onNodeWithText("Page one").assertIsDisplayed()
 
         rule.onNodeWithText("Second").performClick()
         rule.waitForIdle()
