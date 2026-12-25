@@ -14,7 +14,12 @@ data class HtmlElement(
     val attrs: Map<String, String> = emptyMap(),
     val children: List<HtmlNode> = emptyList(),
 ) : HtmlNode {
-    /** All descendant text, entity-decoded and whitespace-collapsed without compiling Regex per call. */
+    /**
+     * All descendant text, entity-decoded and whitespace-collapsed without
+     * compiling Regex per call. Inserts spaces only at actual text whitespace
+     * or block-element boundaries — never between an inline tag (`<a>`, `<em>`,
+     * `<b>`, `<span>`) and adjacent punctuation or suffixes (`'s`, `,`, `.`).
+     */
     fun textContent(): String {
         val sb = StringBuilder()
         var pendingSpace = false
@@ -36,17 +41,81 @@ data class HtmlElement(
 
         fun walk(node: HtmlNode) {
             when (node) {
-                is HtmlText -> {
-                    appendCollapsed(node.text)
-                    if (sb.isNotEmpty()) pendingSpace = true
-                }
+                is HtmlText -> appendCollapsed(node.text)
                 is HtmlElement -> {
+                    val isBlock = node.tag in BLOCK_BOUNDARY_TAGS
+                    if (isBlock && sb.isNotEmpty()) pendingSpace = true
+                    if (node.tag == "br") {
+                        if (sb.isNotEmpty()) pendingSpace = true
+                        return
+                    }
                     for (child in node.children) walk(child)
+                    if (isBlock && sb.isNotEmpty()) pendingSpace = true
                 }
             }
         }
         walk(this)
         return sb.toString()
+    }
+
+    /**
+     * Splits text inside this element on double `<br>` breaks (`<br><br>`),
+     * returning one trimmed paragraph string per break-separated segment.
+     */
+    fun textSegmentsByDoubleBr(): List<String> {
+        val segments = mutableListOf<String>()
+        val sb = StringBuilder()
+        var pendingSpace = false
+        var consecutiveBr = 0
+
+        fun flush() {
+            val s = sb.toString().trim()
+            if (s.isNotEmpty()) segments += s
+            sb.setLength(0)
+            pendingSpace = false
+        }
+
+        fun appendCollapsed(text: String) {
+            var sawNonSpace = false
+            for (i in 0 until text.length) {
+                val c = text[i]
+                if (c.isWhitespace()) {
+                    if (sb.isNotEmpty()) pendingSpace = true
+                } else {
+                    sawNonSpace = true
+                    if (pendingSpace) {
+                        sb.append(' ')
+                        pendingSpace = false
+                    }
+                    sb.append(c)
+                }
+            }
+            if (sawNonSpace) consecutiveBr = 0
+        }
+
+        fun walk(node: HtmlNode) {
+            when (node) {
+                is HtmlText -> appendCollapsed(node.text)
+                is HtmlElement -> {
+                    if (node.tag == "br") {
+                        consecutiveBr++
+                        if (consecutiveBr >= 2) {
+                            flush()
+                        } else if (sb.isNotEmpty()) {
+                            pendingSpace = true
+                        }
+                        return
+                    }
+                    val isBlock = node.tag in BLOCK_BOUNDARY_TAGS
+                    if (isBlock && sb.isNotEmpty()) pendingSpace = true
+                    for (child in node.children) walk(child)
+                    if (isBlock && sb.isNotEmpty()) pendingSpace = true
+                }
+            }
+        }
+        walk(this)
+        flush()
+        return segments
     }
 
     fun findAll(tag: String): List<HtmlElement> {
@@ -79,12 +148,56 @@ data class HtmlElement(
     }
 
     fun attr(name: String): String? = attrs[name.lowercase()]
+
+    companion object {
+        private val BLOCK_BOUNDARY_TAGS =
+            setOf(
+                "address",
+                "article",
+                "aside",
+                "blockquote",
+                "br",
+                "dd",
+                "details",
+                "dialog",
+                "div",
+                "dl",
+                "dt",
+                "fieldset",
+                "figcaption",
+                "figure",
+                "footer",
+                "form",
+                "h1",
+                "h2",
+                "h3",
+                "h4",
+                "h5",
+                "h6",
+                "header",
+                "hgroup",
+                "hr",
+                "li",
+                "main",
+                "nav",
+                "ol",
+                "p",
+                "pre",
+                "section",
+                "summary",
+                "table",
+                "td",
+                "th",
+                "tr",
+                "ul",
+            )
+    }
 }
 
 /**
  * Tolerant stack parser for real-world article HTML: handles void elements,
- * raw-text elements (script/style dropped), comments, doctypes and unclosed
- * tags by auto-closing at the parent boundary. Never throws.
+ * raw-text elements (script/style dropped), comments, doctypes, HTML5 implicit
+ * `<p>` / `<li>` auto-closing on block boundaries, and unclosed tags. Never throws.
  */
 object HtmlDom {
     private val voidTags =
@@ -105,6 +218,44 @@ object HtmlDom {
             "wbr",
         )
     private val dropTags = setOf("script", "style", "noscript", "template", "svg")
+
+    /** HTML5 block tags that implicitly close an open `<p>` ancestor on open. */
+    private val pClosingTags =
+        setOf(
+            "address",
+            "article",
+            "aside",
+            "blockquote",
+            "dd",
+            "details",
+            "dialog",
+            "div",
+            "dl",
+            "dt",
+            "fieldset",
+            "figcaption",
+            "figure",
+            "footer",
+            "form",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6",
+            "header",
+            "hgroup",
+            "hr",
+            "li",
+            "main",
+            "nav",
+            "ol",
+            "p",
+            "pre",
+            "section",
+            "table",
+            "ul",
+        )
 
     fun parse(html: String): HtmlElement {
         val root = Builder("root")
@@ -156,8 +307,24 @@ object HtmlDom {
         val name = extractTagName(tagBody)
         if (name.isEmpty()) return next
         if (name in dropTags) return skipDroppedElement(html, name, next, selfClosing)
+        autoCloseImplicitParents(name, stack)
         pushElement(Builder(name, parseAttrs(tagBody.substring(name.length))), selfClosing, stack)
         return next
+    }
+
+    /** Enforces HTML5 implicit closing of `<p>` on block tags and `<li>` on sibling `<li>`. */
+    private fun autoCloseImplicitParents(
+        openingTag: String,
+        stack: ArrayDeque<Builder>,
+    ) {
+        if (openingTag in pClosingTags && stack.size > 1 && stack.last().tag == "p") {
+            val done = stack.removeLast()
+            stack.last().children += done.build()
+        }
+        if (openingTag == "li" && stack.size > 1 && stack.last().tag == "li") {
+            val done = stack.removeLast()
+            stack.last().children += done.build()
+        }
     }
 
     private fun extractTagName(tagBody: String): String {
@@ -221,11 +388,8 @@ object HtmlDom {
                     quote = null
                 } else if (c == '<') {
                     // Malformed markup: an attribute quote that never
-                    // closes (a live KyivPost nav attribute does this)
-                    // flips quote parity, so every following tag gets
-                    // swallowed as attribute text. An unescaped angle
-                    // bracket cannot legitimately appear inside an
-                    // attribute value, so end the tag just before it
+                    // closes flips quote parity, so every following tag gets
+                    // swallowed as attribute text. End the tag before '<'
                     // and resync on the new tag.
                     return j - 1
                 } else if (j - quoteStart > MAX_QUOTE_SCAN) {
@@ -257,10 +421,7 @@ object HtmlDom {
         return out
     }
 
-    internal fun decode(text: String): String =
-        SitemapParser.decodeEntities(
-            text.replace("&nbsp;", " ").replace("&#160;", " "),
-        )
+    internal fun decode(text: String): String = HtmlEntities.decode(text, decodeDoubleTypography = true)
 
     private const val MAX_DOM_DEPTH = 256
 

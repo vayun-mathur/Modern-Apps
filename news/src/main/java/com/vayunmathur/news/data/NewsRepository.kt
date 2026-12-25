@@ -671,11 +671,20 @@ class NewsRepository internal constructor(
             if (extracted.blocks.isNotEmpty()) return extracted
         }
         // Extraction is CPU-heavy HTML work: never on the caller's (Main) dispatcher.
-        var extracted = withContext(feedDispatcher) { ArticleExtractor.extract(fetch(url), url) }
+        val html = fetch(url)
+        var extracted = withContext(feedDispatcher) { ArticleExtractor.extract(html, url) }
         if (extracted.bodyChars < MIN_USABLE_BODY_CHARS) {
+            val advertisedAmp = withContext(feedDispatcher) { ArticleExtractor.findAmpHtmlUrl(html, url) }
+            val variants =
+                buildList {
+                    if (advertisedAmp != null) add(advertisedAmp)
+                    for (variant in ampVariants(url)) {
+                        if (variant != advertisedAmp) add(variant)
+                    }
+                }
             val candidates =
                 coroutineScope {
-                    ampVariants(url)
+                    variants
                         .map { variant ->
                             async {
                                 try {

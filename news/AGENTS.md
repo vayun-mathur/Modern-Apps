@@ -53,8 +53,8 @@ does not reload the corpus, indexes stories by `id` and article URL for
 O(1) story/search lookups, and runs category/location filtering via
 `collectLatest` on `Dispatchers.Default` so chip taps cancel in-flight
 work. `Story` precomputes its derived display and ranking fields once at
-construction, and `ArticleExtractor.pickMain` scores candidate
-containers in a single bottom-up O(N) pass. Every source is always in
+construction, and `ArticleExtractor` scores candidate DOM containers in a
+single bottom-up O(N) pass that excludes chrome subtrees. Every source is always in
 the
 corpus (no per-source toggle); category + search are the filters, plus
 the device-language filter (`domain/DeviceLanguages`, applied in
@@ -136,21 +136,27 @@ source names, sitemap keywords, downloaded bodies (`domain/NewsSearch`).
   source; non-US outlets harvested under a same-named US state (e.g.
   `.ge` Georgia-country feeds) are World, not Local.
 - Room-cached feed + extracted article bodies (offline reading), bookmarks
-- Readability-style extraction in `domain/ArticleExtractor` over a small
-  tolerant HTML DOM (`domain/HtmlDom`); reader with text size, serif/sans
-  (extracted-text only — no original-page WebView or open-in-browser).
-  Extraction drops paywall/meter boilerplate paragraphs ("last free
-  story", subscription-required walls), falls back to all document
-  paragraphs and then to a JSON-LD `articleBody` when the winning
-  container is paragraph-poor (newline-less JSON-LD bodies are split
-  on sentence boundaries). Chrome class/id hints (paywall, sidebar,
-  taboola, …) never prune a subtree carrying substantial non-link
-  prose — metered/layout wrappers name themselves that while holding
-  the article (measured live: Spectator, NYPost, PerthNow all
-  extracted 0 chars before this rule). And `data/NewsRepository.articleBody`
-  retries AMP/`?output=1` variants for short extractions and never
-  caches or returns an empty body (it throws, so the reader shows its
-  error/retry state instead of a blank page)
+- Multi-stage article extraction in `domain/ArticleExtractor` over a
+  tolerant HTML5-style DOM (`domain/HtmlDom`, with implicit `<p>`/`<li>`
+  auto-closing and block-boundary-only spacing), full HTML5 named/numeric
+  entity decoding and BOM/HTTP/meta charset sniffing (`domain/HtmlEntities`),
+  token-aware chrome and multilingual boilerplate filtering
+  (`domain/ArticleBoilerplate`), and structured-data extraction
+  (`domain/StructuredArticleExtractor`: JSON-LD `NewsArticle`/`@graph`/
+  `LiveBlogPosting`, Arc `Fusion.globalContent`, and Next.js `__NEXT_DATA__`);
+  reader with text size and serif/sans (extracted-text only — no original-page
+  WebView or open-in-browser). DOM scoring skips chrome subtrees, supports
+  leaf prose `<div>` containers, multi-sibling text-block aggregation,
+  React Streaming SSR `<div hidden id="S:...">` Suspense chunks, CJK
+  character weighting, and title-overlap re-ranking, while protecting
+  explicit `articleBody` containers and metered `<p class="paywall">` /
+  `subscriber-preview` / `subscriber-only` wrappers. Quality selection
+  keeps DOM formatting when coverage matches and promotes JSON-LD or SSR
+  hydration when DOM is empty, truncated, or off-topic.
+  `data/NewsRepository.articleBody` follows advertised `<link rel="amphtml">`
+  URLs plus AMP/`?output=1` variants for short extractions and never caches
+  or returns an empty body (it throws, so the reader shows its error/retry
+  state instead of a blank page)
 
 ## Source verification
 A source counts as verified when its sitemap/RSS fetches 200 and parses
@@ -183,7 +189,10 @@ concurrency) + `data/NewsPrefs` (DataStore owner with
 with `TrustBundle.SYSTEM` — publisher hosts are arbitrary, so no reduced
 bundle can cover them; SYSTEM also covers static.maproj.org, whereas
 FIRST_PARTY would break publisher fetches; `fetchText` rejects non-HTTP(S)
-URLs and control characters; the server feed goes through
+URLs and control characters, sends standard non-identifying browser headers
+with `gzip, deflate, br`, follows redirects with a per-request host-scoped
+session cookie jar, retries transient 5xx/429/I/O failures once, and decodes
+bodies via `HtmlEntities.decodeHtmlBytes`; the server feed goes through
 `Networking.fetchServerFeedBytesConditional` → `StaticMirror.getStaticIfChanged`
 (`news.bin`, `304 Not Modified` when unchanged) with fallback to
 `Networking.fetchServerFeedText` → `StaticMirror.getStatic` (`news.json`,

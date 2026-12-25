@@ -1,13 +1,19 @@
 package com.vayunmathur.news.network
 
 import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.RawResponse
 import com.vayunmathur.library.network.StaticMirror
+import com.vayunmathur.news.domain.ArticleExtractor
+import com.vayunmathur.news.domain.HtmlEntities
 import com.vayunmathur.news.domain.SitemapParser
+import kotlinx.coroutines.delay
 import java.io.IOException
 
 /**
  * The news app's single networking entry point. Owns the client, the
- * browser-like request headers publisher CDNs expect, and status mapping.
+ * standard non-identifying browser request headers publisher CDNs expect,
+ * redirect + per-request session-cookie handling, charset-aware HTML decoding,
+ * and status mapping.
  *
  * Feed path is the server's static copy of the feed on R2 at
  * [STATIC_FEED_URL] (`https://static.maproj.org/news/v1/news.json`,
@@ -22,8 +28,7 @@ import java.io.IOException
  * Trust stays SYSTEM (initialised in MainActivity), not FIRST_PARTY:
  * FIRST_PARTY pins only cover api.maproj.org and would break every
  * publisher fetch, while SYSTEM (platform roots) covers
- * static.maproj.org and the publisher hosts. Narrowing would need a
- * per-host client, which NetworkClient does not offer.
+ * static.maproj.org and the publisher hosts.
  */
 object Networking {
     /** The server's feed on R2 (the only distribution copy); key `news/v1/news.json` in the static bucket. */
@@ -39,11 +44,15 @@ object Networking {
      * of slack, then the crawl wins.
      */
     const val STATIC_MAX_AGE_MS = 60L * 60 * 1000
+
     private val headers =
         mapOf(
-            "User-Agent" to "Mozilla/5.0 (Linux; Android 14) NewsReader",
+            "User-Agent" to
+                "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 " +
+                "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
             "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language" to "en-GB,en;q=0.8",
+            "Accept-Language" to "en-US,en;q=0.9",
+            "Accept-Encoding" to "gzip, deflate, br",
         )
 
     /**
@@ -121,28 +130,139 @@ object Networking {
         }
 
     /**
-     * GET [url] as text; throws [IOException] on transport failure or non-2xx.
-     * Explicit per-request timeouts (the client's pooled defaults are
-     * 10s connect / 30s read, and a read timeout only bounds stalls
-     * between bytes — NewsRepository additionally bounds each whole
-     * source fetch, see its SOURCE_TIMEOUT_MS).
+     * GET [url] as charset-decoded text; throws [IOException] on transport
+     * failure or non-2xx.
+     *
+     * Follows redirects manually with a scoped in-memory cookie jar (never
+     * persisted and never sent across unrelated hosts) so cookie-bounce
+     * publisher redirects succeed, retries once on transient 5xx/429/I/O
+     * errors, and decodes the response bytes using HTTP `Content-Type`
+     * charset -> HTML `<meta charset>` -> UTF-8 / Windows-1252 fallback.
      */
     suspend fun fetchText(url: String): String {
         val trimmed = url.trim()
         if (!SitemapParser.isHttpUrl(trimmed) || trimmed.any { it.isISOControl() }) {
             throw IOException("Unsupported URL scheme or control characters")
         }
-        val response =
-            NetworkClient.execute(
-                trimmed,
-                headers = headers,
-                connectTimeoutMs = CONNECT_TIMEOUT_MS,
-                readTimeoutMs = READ_TIMEOUT_MS,
-            )
-        if (!response.isSuccess) throw IOException("HTTP ${response.status} for $trimmed")
-        return response.text
+        var lastError: IOException? = null
+        for (attempt in 0..MAX_TRANSIENT_RETRIES) {
+            try {
+                val response = executeWithSessionRedirects(trimmed)
+                if (response.isSuccess) {
+                    return HtmlEntities.decodeHtmlBytes(response.bytes, response.header("Content-Type"))
+                }
+                val retryable = response.status == HTTP_TOO_MANY_REQUESTS || response.status in 500..599
+                lastError = IOException("HTTP ${response.status} for $trimmed")
+                if (!retryable || attempt == MAX_TRANSIENT_RETRIES) throw lastError
+            } catch (e: IOException) {
+                lastError = e
+                if (attempt == MAX_TRANSIENT_RETRIES) throw e
+            }
+            delay(RETRY_BACKOFF_MS)
+        }
+        throw lastError ?: IOException("Failed to fetch $trimmed")
     }
 
+    private suspend fun executeWithSessionRedirects(initialUrl: String): RawResponse {
+        var currentUrl = initialUrl
+        val cookiesByHost = LinkedHashMap<String, MutableMap<String, String>>()
+        for (hop in 0..MAX_REDIRECT_HOPS) {
+            val host = hostOf(currentUrl)
+            val cookieHeader = buildCookieHeader(cookiesByHost, host)
+            val reqHeaders =
+                if (cookieHeader != null) {
+                    headers + ("Cookie" to cookieHeader)
+                } else {
+                    headers
+                }
+            val response =
+                NetworkClient.execute(
+                    currentUrl,
+                    headers = reqHeaders,
+                    followRedirects = false,
+                    connectTimeoutMs = CONNECT_TIMEOUT_MS,
+                    readTimeoutMs = READ_TIMEOUT_MS,
+                )
+            recordSetCookies(cookiesByHost, host, response.headerValues("Set-Cookie"))
+            if (response.status !in REDIRECT_STATUSES || hop == MAX_REDIRECT_HOPS) {
+                return response
+            }
+            val location = response.header("Location") ?: return response
+            val nextUrl = ArticleExtractor.resolveUrl(currentUrl, location) ?: return response
+            if (!SitemapParser.isHttpUrl(nextUrl) || nextUrl.any { it.isISOControl() }) {
+                return response
+            }
+            currentUrl = nextUrl
+        }
+        throw IOException("Too many redirects for $initialUrl")
+    }
+
+    private fun recordSetCookies(
+        jar: MutableMap<String, MutableMap<String, String>>,
+        requestHost: String,
+        setCookies: List<String>,
+    ) {
+        if (requestHost.isEmpty() || setCookies.isEmpty()) return
+        for (raw in setCookies) {
+            val parts = raw.split(';')
+            val nameValue = parts.firstOrNull()?.trim().orEmpty()
+            val eq = nameValue.indexOf('=')
+            if (eq <= 0) continue
+            val name = nameValue.substring(0, eq).trim()
+            val value = nameValue.substring(eq + 1).trim()
+            if (name.isEmpty()) continue
+            var domain = requestHost
+            for (attr in parts.drop(1)) {
+                val trimmed = attr.trim()
+                if (trimmed.startsWith("domain=", ignoreCase = true)) {
+                    val candidate =
+                        trimmed
+                            .substring(7)
+                            .trim()
+                            .trimStart('.')
+                            .lowercase()
+                    if (candidate.isNotEmpty() && domainMatches(requestHost, candidate)) {
+                        domain = candidate
+                    }
+                }
+            }
+            jar.getOrPut(domain) { LinkedHashMap() }[name] = value
+        }
+    }
+
+    private fun buildCookieHeader(
+        jar: Map<String, Map<String, String>>,
+        requestHost: String,
+    ): String? {
+        if (jar.isEmpty() || requestHost.isEmpty()) return null
+        val pairs = ArrayList<String>()
+        for ((domain, cookies) in jar) {
+            if (domainMatches(requestHost, domain)) {
+                for ((k, v) in cookies) pairs += "$k=$v"
+            }
+        }
+        return if (pairs.isEmpty()) null else pairs.joinToString("; ")
+    }
+
+    private fun domainMatches(
+        host: String,
+        domain: String,
+    ): Boolean = host == domain || host.endsWith(".$domain")
+
+    private fun hostOf(url: String): String {
+        val afterScheme = url.substringAfter("://", "")
+        return afterScheme
+            .substringBefore('/')
+            .substringBefore('?')
+            .substringBefore(':')
+            .lowercase()
+    }
+
+    private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
+    private const val HTTP_TOO_MANY_REQUESTS = 429
+    private const val MAX_REDIRECT_HOPS = 8
+    private const val MAX_TRANSIENT_RETRIES = 1
+    private const val RETRY_BACKOFF_MS = 300L
     private const val CONNECT_TIMEOUT_MS = 10_000L
     private const val READ_TIMEOUT_MS = 15_000L
 }

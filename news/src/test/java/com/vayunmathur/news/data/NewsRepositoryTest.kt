@@ -167,4 +167,42 @@ class NewsRepositoryTest {
             val failed = repo.refresh(listOf(SourceCatalog.sources.first()))
             assertEquals(1, failed.size)
         }
+
+    @Test
+    fun articleBodyFollowsAdvertisedAmpHtmlLinkWhenCanonicalIsStub() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val calls = mutableListOf<String>()
+            val canonicalStub =
+                """
+                <html><head>
+                  <meta property="og:title" content="AMP Story"/>
+                  <link rel="amphtml" href="https://amp.fake.example/amp-story"/>
+                </head><body><div id="root"></div></body></html>
+                """.trimIndent()
+            val ampBody =
+                """
+                <html><head><meta property="og:title" content="AMP Story"/></head><body><article>
+                <p>The AMP version carries the complete first paragraph of the report with full details for readers.</p>
+                <p>A second full paragraph continues the story with quotes, context, and closing observations.</p>
+                </article></body></html>
+                """.trimIndent()
+            val repo =
+                NewsRepository(
+                    context,
+                    fetch = { url ->
+                        calls += url
+                        when (url) {
+                            "https://fake.example/stub-story" -> canonicalStub
+                            "https://amp.fake.example/amp-story" -> ampBody
+                            else -> throw java.io.IOException("404")
+                        }
+                    },
+                    serverFeedFetch = { throw java.io.IOException("offline") },
+                )
+            val extracted = repo.articleBody("https://fake.example/stub-story")
+            assertEquals("AMP Story", extracted.title)
+            assertEquals(2, extracted.blocks.size)
+            assertTrue("https://amp.fake.example/amp-story" in calls)
+        }
 }
