@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
@@ -359,13 +360,11 @@ class MeasureContentsCoverageTest {
                 androidx.compose.ui.test.hasClickAction(),
         ).performClick()
         assertEquals(UnitSystem.Metric, units)
-        // Haptics switch is in the general section; scroll then flip it on.
-        composeRule.onRoot().performTouchInput { swipeUp() }
-        composeRule.waitForIdle()
+        // Haptics switch is in the general section; scroll it into view then flip it on.
         composeRule.onNode(
             androidx.compose.ui.test.hasText(str(R.string.settings_haptic_feedback)) and
                 androidx.compose.ui.test.hasClickAction(),
-        ).performClick()
+        ).performScrollTo().performClick()
         assertEquals(true, haptics)
         assertEquals(null, fractional)
     }
