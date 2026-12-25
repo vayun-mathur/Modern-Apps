@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDashboard
 import com.vayunmathur.library.ui.IconDelete
@@ -20,6 +22,7 @@ import com.vayunmathur.library.ui.IconHistory
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.SwipeRouteHost
 import com.vayunmathur.library.ui.TabbedPagerScaffold
+import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
@@ -65,7 +68,6 @@ fun VpnTabs(
 ) {
     val context = LocalContext.current
     val cannotOpenPickerMsg = stringResource(R.string.cannot_open_file_picker)
-    val deleteAllLogsDesc = stringResource(R.string.delete_all_logs_a11y)
     val filePicker =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocument(),
@@ -96,19 +98,9 @@ fun VpnTabs(
             backStack = backStack,
             tabs = LOGGING_SIBLINGS.mapIndexed { index, route -> RouteTab(route, LOGGING_TABS[index]) },
             loadingRoute = Route.Loading,
-            showChrome = { it in LOGGING_SIBLINGS || it is Route.Logging },
+            showChrome = { it in LOGGING_SIBLINGS || it is Route.Logging || it == Route.DeleteAllLogsDialog },
             topBar = {
-                TopAppBar(
-                    title = {},
-                    actions = {
-                        IconButton(
-                            onClick = { backStack.add(Route.DeleteAllLogsDialog) },
-                            modifier = Modifier.semantics { contentDescription = deleteAllLogsDesc },
-                        ) {
-                            IconDelete()
-                        }
-                    },
-                )
+                VpnLoggingTopBar(onDeleteAllLogs = { backStack.add(Route.DeleteAllLogsDialog) })
             },
         ) {
             MainNavigation(backStack) {
@@ -148,6 +140,29 @@ fun VpnTabs(
             }
         }
     }
+}
+
+@Composable
+internal fun VpnLoggingTopBar(onDeleteAllLogs: () -> Unit) {
+    val deleteAllLogsDesc = stringResource(R.string.delete_all_logs_a11y)
+    TopAppBar(
+        title = {
+            Text(
+                text = stringResource(R.string.logging_title),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+        },
+        actions = {
+            IconButton(
+                onClick = onDeleteAllLogs,
+                modifier = Modifier.semantics { contentDescription = deleteAllLogsDesc },
+            ) {
+                IconDelete()
+            }
+        },
+    )
 }
 
 private fun loggingIndexOf(route: Route): Int =

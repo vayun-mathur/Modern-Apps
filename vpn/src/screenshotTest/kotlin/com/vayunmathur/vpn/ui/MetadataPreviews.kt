@@ -11,7 +11,10 @@ import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.IconDashboard
 import com.vayunmathur.library.ui.IconHistory
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.RouteTab
+import com.vayunmathur.library.ui.Surface
+import com.vayunmathur.library.ui.SwipeRouteHost
 import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.vpn.Route
@@ -149,7 +152,10 @@ class MetadataPreviews {
                         activeId = 1L,
                     )
                 }
-                Box(Modifier.weight(0.6f).fillMaxHeight()) {
+                Surface(
+                    modifier = Modifier.weight(0.6f).fillMaxHeight(),
+                    color = MaterialTheme.colorScheme.background,
+                ) {
                     TopAppsLeaderboard(topApps = topApps)
                 }
             }
@@ -290,15 +296,22 @@ class MetadataPreviews {
                 tabs = tabs,
                 loadingRoute = Route.Loading,
             ) {
-                VpnLoadingScreen(onImport = {})
+                SwipeRouteHost(
+                    backStack = backStack,
+                    tabs = LOGGING_SIBLINGS.mapIndexed { index, route -> RouteTab(route, LOGGING_TABS[index]) },
+                    loadingRoute = Route.Loading,
+                    showChrome = { it in LOGGING_SIBLINGS || it is Route.Logging || it == Route.DeleteAllLogsDialog },
+                    topBar = { VpnLoggingTopBar(onDeleteAllLogs = {}) },
+                ) {
+                    VpnLoadingScreen(onImport = {})
+                }
             }
         }
     }
 
     /**
      * The app's real tab chrome around preview screen content: the same
-     * [TabbedPagerScaffold] with the same Tunnels/Logging tabs `VpnTabs`
-     * declares.
+     * [TabbedPagerScaffold] + [SwipeRouteHost] hierarchy `VpnTabs` declares.
      */
     @Composable
     private fun ChromePreview(selectedTab: Int, loggingTab: Int = 0) {
@@ -312,16 +325,23 @@ class MetadataPreviews {
                 RouteTab(Route.Tunnels, "Tunnels") { IconDashboard() },
                 RouteTab(LOGGING_SIBLINGS[loggingTab], "Logging") { IconHistory() },
             )
-            TabbedPagerScaffold(backStack = backStack, tabs = tabs) { route ->
-                when (route) {
-                    Route.LoggingMostVisited -> MostVisitedLeaderboard(domainsByCount)
-                    Route.LoggingTopDomains -> TopDomainsLeaderboard(domainsByBytes)
-                    is Route.Logging -> TopAppsLeaderboard(topApps)
-                    else -> ConfigListContent(
-                        configs = tunnels,
-                        connectingId = 1L,
-                        activeId = 1L,
-                    )
+            TabbedPagerScaffold(backStack = backStack, tabs = tabs) {
+                SwipeRouteHost(
+                    backStack = backStack,
+                    tabs = LOGGING_SIBLINGS.mapIndexed { index, route -> RouteTab(route, LOGGING_TABS[index]) },
+                    showChrome = { it in LOGGING_SIBLINGS || it is Route.Logging || it == Route.DeleteAllLogsDialog },
+                    topBar = { VpnLoggingTopBar(onDeleteAllLogs = {}) },
+                ) { route ->
+                    when (route) {
+                        Route.LoggingMostVisited -> MostVisitedLeaderboard(domainsByCount)
+                        Route.LoggingTopDomains -> TopDomainsLeaderboard(domainsByBytes)
+                        Route.LoggingTopApps, is Route.Logging -> TopAppsLeaderboard(topApps)
+                        else -> ConfigListContent(
+                            configs = tunnels,
+                            connectingId = 1L,
+                            activeId = 1L,
+                        )
+                    }
                 }
             }
         }

@@ -37,7 +37,7 @@
 - com/vayunmathur/library/ui/LazyListScaffold.kt — list scaffold; adds `FabClearance` (88.dp) to the list's bottom `contentPadding` whenever its FAB slot measures rendered (same clearance in `ListPage.kt`)
 - com/vayunmathur/library/ui/TabbedPagerScaffold.kt
 - com/vayunmathur/library/ui/SwipeBetweenRoutes.kt — `Modifier.swipeBetweenRoutes`: horizontal swipe/fling on a content region becomes a sibling-route switch (inner horizontal scrollers and vertical lists win their gestures)
-- com/vayunmathur/library/ui/SwipeRouteHost.kt — sibling-route host: top bar + tab row + bottom bar/FAB rendered outside the swiping content (and outside any hosted `MainNavigation`), so host chrome stays still and only content takes the route transition
+- com/vayunmathur/library/ui/SwipeRouteHost.kt — sibling-route host: top bar + tab row + bottom bar/FAB rendered outside the swiping content (and outside any hosted `MainNavigation`), so host chrome stays still and only content takes the route transition; forwards top padding (and consumes it) only while `showChrome` is true so hidden-chrome inner screens own their own status-bar top inset without double-padding
 - com/vayunmathur/library/ui/SetupScaffold.kt
 - com/vayunmathur/library/ui/ListPage.kt
 ### Theme + tokens

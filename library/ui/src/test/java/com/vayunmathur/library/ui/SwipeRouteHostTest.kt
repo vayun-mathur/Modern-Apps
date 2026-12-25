@@ -1,17 +1,24 @@
 package com.vayunmathur.library.ui
 
+import android.view.ViewGroup
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
 import kotlin.test.Test
@@ -28,7 +35,7 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class SwipeRouteHostTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private object Parent : NavKey
 
@@ -98,5 +105,50 @@ class SwipeRouteHostTest {
 
         assertEquals(listOf(Parent, Third), stack.backStack)
         rule.onNodeWithText("Page three").assertIsDisplayed()
+    }
+
+    @Test fun hiddenChromeDoesNotDoubleInsetInnerTopBar() {
+        val stack = NavBackStack(arrayOf<NavKey>(Parent))
+        val statusBarPx = 120
+        rule.runOnUiThread {
+            WindowCompat.setDecorFitsSystemWindows(rule.activity.window, false)
+        }
+        rule.setContent {
+            DynamicTheme {
+                SwipeRouteHost(
+                    backStack = stack,
+                    tabs = listOf(RouteTab(First, "First"), RouteTab(Second, "Second")),
+                    showChrome = { it == First || it == Second },
+                    topBar = { TopAppBar(title = { Text("Siblings") }) },
+                ) {
+                    LazyListScaffold(title = "ParentTitle") {
+                        item { Text("Row 0") }
+                    }
+                }
+            }
+        }
+        fun dispatchStatusBar(topPx: Int) {
+            rule.runOnUiThread {
+                val content = rule.activity.findViewById<ViewGroup>(android.R.id.content)
+                val target = content.getChildAt(0) ?: content
+                val insets = WindowInsetsCompat.Builder()
+                    .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, topPx, 0, 0))
+                    .build()
+                ViewCompat.dispatchApplyWindowInsets(target, insets)
+            }
+            rule.waitForIdle()
+        }
+        dispatchStatusBar(statusBarPx)
+        val hostedTop = rule.onNodeWithText("ParentTitle").getUnclippedBoundsInRoot().top
+
+        dispatchStatusBar(0)
+        val zeroInsetTop = rule.onNodeWithText("ParentTitle").getUnclippedBoundsInRoot().top
+        // With 120px status bar, top shifts by 1x status bar, NOT 2x.
+        val deltaDp = (hostedTop - zeroInsetTop).value
+        val expectedDp = statusBarPx / rule.density.density
+        kotlin.test.assertTrue(
+            kotlin.math.abs(deltaDp - expectedDp) < 2f,
+            "expected 1x status bar shift (~${expectedDp}dp), got ${deltaDp}dp (hosted=$hostedTop, zero=$zeroInsetTop)",
+        )
     }
 }

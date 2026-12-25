@@ -2,6 +2,10 @@ package com.vayunmathur.library.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,7 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.LocalHostOwnsBottomInsets
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
@@ -99,10 +105,11 @@ fun <T : NavKey> SwipeRouteHost(
         LocalHostOwnsBottomInsets.current ||
             bottomBarOwnsInsets ||
             bottomBarHeightPx > 0
+    val showTopChrome = showChrome(current)
     Scaffold(
         modifier = modifier,
         topBar = {
-            if (showChrome(current)) {
+            if (showTopChrome) {
                 Column(Modifier.fillMaxWidth()) {
                     topBar()
                     if (tabs.isNotEmpty()) {
@@ -127,13 +134,26 @@ fun <T : NavKey> SwipeRouteHost(
         },
         floatingActionButton = { floatingActionButton(current) },
     ) { padding ->
+        // Only forward the top padding when this host actually rendered its top
+        // bar + tab row. When `showChrome(current)` is false, the inner page
+        // owns its own top bar and consumes the status-bar inset itself —
+        // forwarding `padding.top` here (which M3 sets to `statusBars.top` for
+        // an empty topBar) would inset the status bar twice and leave a dead
+        // band above the page (same rule as `TabbedPagerScaffold`).
+        val direction = LocalLayoutDirection.current
+        val start = padding.calculateStartPadding(direction)
+        val end = padding.calculateEndPadding(direction)
+        val top = if (showTopChrome) padding.calculateTopPadding() else 0.dp
+        val bottom = padding.calculateBottomPadding()
+        val appliedPadding = PaddingValues(start = start, top = top, end = end, bottom = bottom)
         CompositionLocalProvider(
             LocalHostOwnsBottomInsets provides hostOwnsBottomInsets,
         ) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    .padding(appliedPadding)
+                    .consumeWindowInsets(appliedPadding)
                     .swipeBetweenRoutes { offset ->
                         backStack.navigateToSiblingOffset(routes, offset)
                     },

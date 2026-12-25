@@ -12,16 +12,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.DynamicTheme
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDashboard
-import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconHistory
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.RouteTab
@@ -29,7 +25,6 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.SwipeRouteHost
 import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.vpn.R
 import com.vayunmathur.vpn.Route
@@ -190,24 +185,11 @@ class TranslatePreviews {
     fun Preview98LoggingTopBar() {
         DynamicTheme(darkTheme = true) {
             val backStack = NavBackStack<Route>(arrayOf(Route.LoggingTopApps))
-            val deleteAllLogsDesc = stringResource(R.string.delete_all_logs_a11y)
             TabbedPagerScaffold(backStack = backStack, tabs = previewTabs()) {
                 SwipeRouteHost(
                     backStack = backStack,
                     tabs = LOGGING_SIBLINGS.mapIndexed { index, route -> RouteTab(route, LOGGING_TABS[index]) },
-                    topBar = {
-                        TopAppBar(
-                            title = {},
-                            actions = {
-                                IconButton(
-                                    onClick = {},
-                                    modifier = Modifier.semantics { contentDescription = deleteAllLogsDesc },
-                                ) {
-                                    IconDelete()
-                                }
-                            },
-                        )
-                    },
+                    topBar = { VpnLoggingTopBar(onDeleteAllLogs = {}) },
                 ) {
                     TopAppsLeaderboard(topApps = sampleTopApps)
                 }

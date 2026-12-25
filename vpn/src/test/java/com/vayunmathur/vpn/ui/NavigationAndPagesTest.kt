@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
@@ -11,12 +12,17 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.vpn.Navigation
@@ -177,5 +183,60 @@ class NavigationAndPagesTest {
             runCatching { rule.onNodeWithText("No tunnels yet").assertIsDisplayed(); true }
                 .getOrDefault(false)
         }
+    }
+
+    @Test fun tunnelsAndLoadingAlignWithoutDoubleStatusBarInset() {
+        val dao = VpnViewModelTest.FakeConfigDao()
+        dao.rows.value = listOf(VpnConfigEntity(id = 1, name = "AlignTun", peerEndpoint = "align.example:51820"))
+        val vm = VpnViewModel(app, dao, VpnViewModelTest.FakeLogDao())
+        val deadline = System.currentTimeMillis() + 8_000
+        while (!vm.hasLoaded.value && System.currentTimeMillis() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+        assertTrue(vm.hasLoaded.value)
+        vm.setHasLoadedForTest(false)
+        val statusBarPx = 120
+        rule.runOnUiThread {
+            WindowCompat.setDecorFitsSystemWindows(rule.activity.window, false)
+        }
+        rule.setContent { DynamicTheme { Navigation(vm) } }
+        fun dispatchStatusBar(topPx: Int) {
+            rule.runOnUiThread {
+                val content = rule.activity.findViewById<ViewGroup>(android.R.id.content)
+                val target = content.getChildAt(0) ?: content
+                val insets = WindowInsetsCompat.Builder()
+                    .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, topPx, 0, 0))
+                    .build()
+                ViewCompat.dispatchApplyWindowInsets(target, insets)
+            }
+            rule.waitForIdle()
+        }
+        dispatchStatusBar(statusBarPx)
+        val loadingTitleTop = rule.onNodeWithText("VPN").getUnclippedBoundsInRoot().top
+
+        vm.setHasLoadedForTest(true)
+        rule.waitUntil(timeoutMillis = 8000) {
+            rule.onAllNodes(hasText("AlignTun")).fetchSemanticsNodes().isNotEmpty()
+        }
+        val tunnelsTitleTop = rule.onNodeWithText("VPN").getUnclippedBoundsInRoot().top
+        assertTrue(
+            kotlin.math.abs((tunnelsTitleTop - loadingTitleTop).value) < 1f,
+            "Loading and Tunnels titles must align (loading=$loadingTitleTop, tunnels=$tunnelsTitleTop)",
+        )
+
+        dispatchStatusBar(0)
+        val zeroInsetTitleTop = rule.onNodeWithText("VPN").getUnclippedBoundsInRoot().top
+        val shiftDp = (tunnelsTitleTop - zeroInsetTitleTop).value
+        val expectedDp = statusBarPx / rule.density.density
+        assertTrue(
+            kotlin.math.abs(shiftDp - expectedDp) < 2f,
+            "VPN top bar must shift by 1x status bar (~${expectedDp}dp), not 2x (got ${shiftDp}dp)",
+        )
+
+        rule.onNodeWithText("Logging").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Top apps").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Delete all logs").assertIsDisplayed()
     }
 }

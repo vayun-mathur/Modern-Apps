@@ -153,4 +153,6 @@
     <string name="delete">Delete</string>
     <!-- GeoPickerPage: search field placeholder for finding countries, cities, or servers. -->
     <string name="search">Search</string>
+    <!-- VpnTabs: top app bar title on the Logging connection-history tab. -->
+    <string name="logging_title">Logging</string>
 </resources>
