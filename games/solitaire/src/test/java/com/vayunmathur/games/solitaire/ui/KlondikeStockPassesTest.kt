@@ -55,7 +55,7 @@ class KlondikeStockPassesTest {
             KlondikeBoard(KlondikeState(stock = emptyList(), waste = waste, redealsRemaining = 2), actions)
         }
         composeRule.onNodeWithText("↻ 2").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("2 passes left").performClick()
+        composeRule.onNodeWithContentDescription("Redeal stock, 2 passes left").performClick()
         assertTrue(actions.calls.contains("drawFromStock"))
     }
 
