@@ -231,8 +231,9 @@ internal fun CameraViewModel.nightCaptureApplies(): Boolean {
     return nightAuto && flashModeMutable.value == FlashMode.OFF && !stillCaptureIsZsl()
 }
 
-/** True when the live Camera2 session holds a YUV ring (zero-shutter-lag) output. */
-internal fun CameraViewModel.stillCaptureIsZsl(): Boolean = activeCamera2Session?.hasRingOutput == true
+/** True when the live Camera2 session holds a hardware-reprocessable YUV ZSL ring output. */
+internal fun CameraViewModel.stillCaptureIsZsl(): Boolean =
+    activeCamera2Session?.let { it.hasRingOutput && it.reprocessSupported } == true
 
 /**
  * Motion Photo for plain PHOTO captures (no warmth/shadows bake, not capturing for a caller).

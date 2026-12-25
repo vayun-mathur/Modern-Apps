@@ -378,9 +378,10 @@ object StreamSelection {
             return SessionStreamPlan(
                 jpeg = jpeg,
                 jpegR = null,
-                // The single YUV serves the ring only when no analysis
-                // consumer exists; a 1080p ring is not per-frame processed.
-                ring = if (!hasAnalysisConsumer && ringEnabled) {
+                // The single YUV serves the ring only when no analysis consumer
+                // exists and the lens supports hardware YUV reprocessing (never
+                // allocate a YUV ring solely for software YuvImage fallback).
+                ring = if (!hasAnalysisConsumer && ringEnabled && snapshot.supportsYuvRingReprocess) {
                     selectYuvSizeAtMost(snapshot, LIMITED_STREAM_MAX_PIXELS)
                 } else {
                     null
@@ -400,7 +401,7 @@ object StreamSelection {
             } else {
                 null
             },
-            ring = if (ringEnabled) selectRingSize(snapshot) else null,
+            ring = if (ringEnabled && snapshot.supportsYuvRingReprocess) selectRingSize(snapshot) else null,
             raw = if (rawEnabled) selectRawRingSize(snapshot) else null,
             analysis = if (hasAnalysisConsumer) selectAnalysisSize(snapshot) else null,
             previewMaxPixels = null,

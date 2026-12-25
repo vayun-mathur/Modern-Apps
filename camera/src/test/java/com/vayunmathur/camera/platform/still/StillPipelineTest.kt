@@ -323,6 +323,22 @@ class StillPipelineTest {
             ExifInterface.ORIENTATION_NORMAL.toString(),
             exif.getAttribute(ExifInterface.TAG_ORIENTATION),
         )
+        assertEquals("1", exif.getAttribute(ExifInterface.TAG_COLOR_SPACE))
+    }
+
+    @Test
+    fun decodeSrgbBitmapReturnsSrgbColorSpace() {
+        val jpeg = testJpeg(24, 16, Color.rgb(220, 80, 40))
+        val decoded = StillPipeline.decodeSrgbBitmap(jpeg)
+        assertNotNull(decoded)
+        try {
+            assertEquals(
+                android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB),
+                decoded.colorSpace,
+            )
+        } finally {
+            decoded.recycle()
+        }
     }
 
     @Test

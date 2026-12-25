@@ -145,4 +145,93 @@ class ReprocessRingTest {
         assertTrue(nv21.contentEquals(byteArrayOf(10, 20, 30, 40, 110, 100)))
         assertNull(Yuv420ToNv21.convert(listOf(y), 2, 2))
     }
+
+    @Test fun nv21ConversionHandlesSemiPlanarVBeforeUAndPaddedStrides() {
+        // 4x4 frame with Y rowStride 6 (2 pad bytes/row) and semi-planar NV21 chroma
+        // sharing one backing buffer (V at position 0, U at position 1, pixelStride 2,
+        // chroma rowStride 6 with 2 pad bytes/row).
+        val yBytes = byteArrayOf(
+            1, 2, 3, 4, 99, 99,
+            5, 6, 7, 8, 99, 99,
+            9, 10, 11, 12, 99, 99,
+            13, 14, 15, 16, 99, 99,
+        )
+        // Row 0: V00=200, U00=50, V01=201, U01=51, pad, pad
+        // Row 1: V10=210, U10=60, V11=211, U11=61, pad, pad
+        val sharedVu = byteArrayOf(
+            200.toByte(), 50, 201.toByte(), 51, 0, 0,
+            210.toByte(), 60, 211.toByte(), 61, 0, 0,
+        )
+        val y = PlaneView(ByteBuffer.wrap(yBytes), rowStride = 6, pixelStride = 1, width = 4, height = 4)
+        val vBuf = ByteBuffer.wrap(sharedVu).apply { position(0) }
+        val uBuf = ByteBuffer.wrap(sharedVu).apply { position(1) }
+        val u = PlaneView(uBuf, rowStride = 6, pixelStride = 2, width = 2, height = 2)
+        val v = PlaneView(vBuf, rowStride = 6, pixelStride = 2, width = 2, height = 2)
+
+        val nv21 = Yuv420ToNv21.convert(listOf(y, u, v), 4, 4)!!
+        val expected = byteArrayOf(
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+            200.toByte(), 50, 201.toByte(), 51,
+            210.toByte(), 60, 211.toByte(), 61,
+        )
+        assertTrue(nv21.contentEquals(expected))
+    }
+
+    @Test fun nv21ConversionHandlesSemiPlanarUBeforeVAndPaddedStrides() {
+        // 4x4 frame with semi-planar NV12 chroma sharing one backing buffer
+        // (U at position 0, V at position 1, pixelStride 2, rowStride 6).
+        // Must swap U,V -> NV21 V,U order accurately even with non-zero position().
+        val yBytes = byteArrayOf(
+            11, 12, 13, 14, 88, 88,
+            21, 22, 23, 24, 88, 88,
+            31, 32, 33, 34, 88, 88,
+            41, 42, 43, 44, 88, 88,
+        )
+        // Row 0: U00=40, V00=180, U01=41, V01=181, pad, pad
+        // Row 1: U10=42, V10=182, U11=43, V11=183, pad, pad
+        val sharedUv = byteArrayOf(
+            40, 180.toByte(), 41, 181.toByte(), 77, 77,
+            42, 182.toByte(), 43, 183.toByte(), 77, 77,
+        )
+        val y = PlaneView(ByteBuffer.wrap(yBytes), rowStride = 6, pixelStride = 1, width = 4, height = 4)
+        val uBuf = ByteBuffer.wrap(sharedUv).apply { position(0) }
+        val vBuf = ByteBuffer.wrap(sharedUv).apply { position(1) }
+        val u = PlaneView(uBuf, rowStride = 6, pixelStride = 2, width = 2, height = 2)
+        val v = PlaneView(vBuf, rowStride = 6, pixelStride = 2, width = 2, height = 2)
+
+        val nv21 = Yuv420ToNv21.convert(listOf(y, u, v), 4, 4)!!
+        val expected = byteArrayOf(
+            11, 12, 13, 14, 21, 22, 23, 24, 31, 32, 33, 34, 41, 42, 43, 44,
+            180.toByte(), 40, 181.toByte(), 41,
+            182.toByte(), 42, 183.toByte(), 43,
+        )
+        assertTrue(nv21.contentEquals(expected))
+    }
+
+    @Test fun nv21ConversionHandlesPlanarPaddedStridesAndRejectsTruncatedPlanes() {
+        // 4x4 planar (pixelStride 1) with padded chroma rowStride 4 (chromaWidth 2 + 2 pad).
+        val yBytes = byteArrayOf(
+            1, 2, 3, 4, 0,
+            5, 6, 7, 8, 0,
+            9, 10, 11, 12, 0,
+            13, 14, 15, 16, 0,
+        )
+        val uBytes = byteArrayOf(30, 31, 99, 99, 32, 33, 99, 99)
+        val vBytes = byteArrayOf(70, 71, 99, 99, 72, 73, 99, 99)
+        val y = PlaneView(ByteBuffer.wrap(yBytes), rowStride = 5, pixelStride = 1, width = 4, height = 4)
+        val u = PlaneView(ByteBuffer.wrap(uBytes), rowStride = 4, pixelStride = 1, width = 2, height = 2)
+        val v = PlaneView(ByteBuffer.wrap(vBytes), rowStride = 4, pixelStride = 1, width = 2, height = 2)
+
+        val nv21 = Yuv420ToNv21.convert(listOf(y, u, v), 4, 4)!!
+        val expected = byteArrayOf(
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+            70, 30, 71, 31,
+            72, 32, 73, 33,
+        )
+        assertTrue(nv21.contentEquals(expected))
+
+        // Truncated chroma plane returns null instead of emitting zero-filled green chroma.
+        val truncatedV = PlaneView(ByteBuffer.wrap(byteArrayOf(70, 71)), rowStride = 4, pixelStride = 1, width = 2, height = 2)
+        assertNull(Yuv420ToNv21.convert(listOf(y, u, truncatedV), 4, 4))
+    }
 }

@@ -148,17 +148,17 @@ for a direct open-on-phone broadcast.
 - com/vayunmathur/camera/platform/CodecSupport.kt
 - com/vayunmathur/camera/platform/GainMapExtractor.kt — extracts the HAL JPEG_R gain map (`Bitmap.gainmap`, API 34+) as a grayscale `GainMapFrame` for the AVIF `tmap` mux; OS `MediaCodec` AV1 encodes the base and gain-map tiles and Rust (`src/main/rust/src/avif_container.rs`, `avif_av1c.rs`, `avif_mux.rs`) packs the tiled ISOBMFF AVIF container with EXIF, `tmap`, and optional Motion Photo XMP+trailer
 ### platform/still/ — unified still processing and save sink
-- com/vayunmathur/camera/platform/still/StillPipeline.kt — single cohesive `StillPipeline` owning still decoding, single-pass `PixelOrientation.Sensor -> Upright` orientation baking, aspect crop, portrait bokeh, colour adjustments, `StillEncoder` encoding (OS JPEG or OS `MediaCodec` AV1 + tiled AVIF container), unified EXIF/offset/fresh-GPS stamping, optional Motion Photo muxing, and `saveStill` (SAF with single 150ms retry on Android 14+ frozen `ExternalStorageProvider` errors + MediaScanner scan, or MediaStore with `DATE_TAKEN` and `WIDTH`/`HEIGHT`)
+- com/vayunmathur/camera/platform/still/StillPipeline.kt — single cohesive `StillPipeline` owning sRGB-managed still decoding (`decodeSrgbBitmap`), single-pass `PixelOrientation.Sensor -> Upright` orientation baking, aspect crop, portrait bokeh, colour adjustments, `StillEncoder` encoding (OS JPEG with sRGB EXIF tag or OS `MediaCodec` AV1 + tiled AVIF container), unified EXIF/offset/fresh-GPS stamping, optional Motion Photo muxing, and `saveStill` (SAF with single 150ms retry on Android 14+ frozen `ExternalStorageProvider` errors + MediaScanner scan, or MediaStore with `DATE_TAKEN` and `WIDTH`/`HEIGHT`)
 ### platform/camera2/ — Camera2 driver
-- com/vayunmathur/camera/platform/camera2/Camera2Driver.kt
+- com/vayunmathur/camera/platform/camera2/Camera2Driver.kt — `CaptureRequest` builders (`applyPreviewParams`, `applyStillParams`, `applyReprocessStillParams`): auto mode explicitly keeps `CONTROL_AWB_MODE_AUTO` and leaves `TONEMAP_MODE` / `NOISE_REDUCTION_MODE` / `EDGE_MODE` at HAL template defaults unless explicitly disabled by user toggle; reprocess requests preserve the input `TotalCaptureResult`'s 3A/color/tonemap metadata
 - com/vayunmathur/camera/platform/camera2/Camera2SessionHandles.kt — real `CameraCaptureSession` and `CameraExtensionSession` handles including Camera2 AE precapture flash metering
 - com/vayunmathur/camera/platform/camera2/Camera2DeviceCoordinator.kt — unified device lifecycle, close→`onClosed`→reopen serialization, error-to-CLOSED recovery, and `StillDeliveryCoordinator` metadata/JPEG pairing shared across all Camera2 sessions
 - com/vayunmathur/camera/platform/camera2/Camera2Session.kt
-- com/vayunmathur/camera/platform/camera2/Camera2SessionRingCapture.kt
+- com/vayunmathur/camera/platform/camera2/Camera2SessionRingCapture.kt — hardware YUV-to-JPEG ZSL reprocessing when `supportsYuvRingReprocess` is true, falling back to hardware `TEMPLATE_STILL_CAPTURE` JPEG (never software `YuvImage` encoding of raw preview YUV frames) whenever reprocessing is unsupported or refused
 - com/vayunmathur/camera/platform/camera2/Camera2ExtensionSession.kt
 - com/vayunmathur/camera/platform/camera2/Camera2HighSpeedSession.kt
 - com/vayunmathur/camera/platform/camera2/StillCapture.kt
-- com/vayunmathur/camera/platform/camera2/StreamSelection.kt — deterministic Camera2 stream planning: still sizes (`JPEG`/`JPEG_R`) include `getHighResolutionOutputSizes` (kept out of preview/analysis/ring streams, with a standard-rate degrade rung) and prefer the sensor's native aspect ratio (active array or 4:3) over wider height-capped screen ratios
+- com/vayunmathur/camera/platform/camera2/StreamSelection.kt — deterministic Camera2 stream planning: still sizes (`JPEG`/`JPEG_R`) include `getHighResolutionOutputSizes` (kept out of preview/analysis/ring streams, with a standard-rate degrade rung) and prefer the sensor's native aspect ratio (active array or 4:3) over wider height-capped screen ratios; YUV ZSL rings are planned only when the lens advertises `supportsYuvRingReprocess`
 ### Watch experience (ui/ + data/ + sync/)
 - com/vayunmathur/camera/ui/WearMainActivity.kt — watch entry (WearShellActivity)
 - com/vayunmathur/camera/ui/WearRoute.kt, WearOpenOnPhoneScreen.kt, WearViewfinderScreen.kt

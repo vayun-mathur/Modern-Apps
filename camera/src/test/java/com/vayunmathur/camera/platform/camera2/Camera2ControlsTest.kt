@@ -146,4 +146,39 @@ class Camera2ControlsTest {
         assertTrue(defaults.afRegions.isEmpty())
         assertTrue(!defaults.meteringActive)
     }
+
+    @Test fun autoModeLeavesHalTonemapNoiseReductionAndEdgeDefaultsIntact() {
+        val params = Camera2Controls.resolve(Camera2ControlState.DEFAULT, snapshot())
+        assertNull(params.tonemapMode)
+        assertNull(params.noiseReductionMode)
+        assertNull(params.edgeMode)
+
+        // Turning toggles off emits OFF when supported (or when available modes are unread),
+        // while still keeping TONEMAP_MODE unset.
+        val disabled =
+            Camera2Controls.resolve(
+                Camera2ControlState(noiseReductionHighQuality = false, edgeHighQuality = false),
+                snapshot(),
+            )
+        assertEquals(CameraMetadata.NOISE_REDUCTION_MODE_OFF, disabled.noiseReductionMode)
+        assertEquals(CameraMetadata.EDGE_MODE_OFF, disabled.edgeMode)
+        assertNull(disabled.tonemapMode)
+
+        // If a HAL advertises modes without OFF, OFF is not forced onto the request.
+        val fastOnlySnapshot =
+            CharacteristicsFacade.fromFakeMap(
+                cameraId = "0",
+                availableNoiseReductionModes = setOf(CameraMetadata.NOISE_REDUCTION_MODE_FAST),
+                availableEdgeModes = setOf(CameraMetadata.EDGE_MODE_FAST),
+                availableTonemapModes = setOf(CameraMetadata.TONEMAP_MODE_FAST),
+            ).snapshot
+        val fastOnlyDisabled =
+            Camera2Controls.resolve(
+                Camera2ControlState(noiseReductionHighQuality = false, edgeHighQuality = false),
+                fastOnlySnapshot,
+            )
+        assertNull(fastOnlyDisabled.noiseReductionMode)
+        assertNull(fastOnlyDisabled.edgeMode)
+        assertNull(fastOnlyDisabled.tonemapMode)
+    }
 }

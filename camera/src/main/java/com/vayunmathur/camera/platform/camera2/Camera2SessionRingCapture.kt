@@ -4,8 +4,9 @@ import com.vayunmathur.camera.domain.StillFormatRouting
 
 /**
  * Ring still captures for [Camera2Session]: serving a shutter from the YUV ZSL
- * reprocess ring (reprocess or direct encode) and handing RAW ring bursts to
- * the night merge.
+ * reprocess ring via HAL hardware YUV-to-JPEG reprocessing (falling back to
+ * hardware `TEMPLATE_STILL_CAPTURE` JPEG whenever reprocessing is unsupported
+ * or refused), and handing RAW ring bursts to the night merge.
  */
 fun Camera2Session.captureFromRing(
     callback: Camera2Session.StillCallback,
@@ -19,12 +20,17 @@ fun Camera2Session.captureFromRing(
         when {
             state != SessionState.STREAMING || session == null ->
                 callback.onStillFailed("ring capture requires a streaming session")
-            ringOutput == null ->
-                callback.onStillFailed("no YUV ring output on this session")
             stillDelivery.isInFlight ->
                 callback.onStillFailed("a still capture is already in flight")
             controls.flashSetting != com.vayunmathur.camera.domain.FlashSetting.OFF ->
                 startStillCapture(callback, displayRotationDegrees, mirrored, jpegQuality = jpegQuality)
+            !snapshot.supportsYuvRingReprocess || ringOutput == null -> {
+                if (stillOutput != null) {
+                    startStillCapture(callback, displayRotationDegrees, mirrored, jpegQuality = jpegQuality)
+                } else {
+                    callback.onStillFailed("no YUV reprocess ring or JPEG output on this session")
+                }
+            }
             else -> {
                 val shutter =
                     shutterTimestampNs
@@ -53,7 +59,6 @@ fun Camera2Session.captureFromRing(
                 val output = stillOutput
                 val reprocessed =
                     output != null &&
-                        snapshot.supportsYuvRingReprocess &&
                         run {
                             val pending =
                                 stillDelivery.begin(
@@ -83,35 +88,11 @@ fun Camera2Session.captureFromRing(
                             started
                         }
                 if (reprocessed) return@execute
-                val jpeg =
-                    try {
-                        held.encodeJpeg(jpegQuality)
-                    } finally {
-                        held.close()
-                    }
-                val meta = selection.meta
-                if (jpeg == null) {
-                    startStillCapture(callback, displayRotationDegrees, mirrored, jpegQuality = jpegQuality)
-                    return@execute
-                }
-                callback.onStillCaptured(
-                    CapturedStill(
-                        jpegBytes = jpeg,
-                        jpegWidth = meta.width,
-                        jpegHeight = meta.height,
-                        metadata =
-                            StillMetadataMapper.map(
-                                RawStillMetadata(
-                                    sensorTimestampNs = meta.sensorTimestampNs,
-                                    exposureTimeNs = meta.exposureTimeNs,
-                                    iso = meta.iso,
-                                    frameNumber = meta.frameNumber,
-                                ),
-                                params.jpegOrientationDegrees,
-                                params.mirrored,
-                            ),
-                    ),
-                )
+                // Reprocess was refused or unavailable at runtime: release the raw preview
+                // YUV frame and route through hardware TEMPLATE_STILL_CAPTURE JPEG instead of
+                // software YuvImage encoding (which bypasses the vendor still ISP color pipeline).
+                runCatching { held.close() }
+                startStillCapture(callback, displayRotationDegrees, mirrored, jpegQuality = jpegQuality)
             }
         }
     }

@@ -138,9 +138,9 @@ data class ResolvedStillParams(
     /** Manual exposure pair (AE off); both null keeps the AE/flash mode above. */
     val manualExposureTimeNs: Long? = null,
     val manualSensitivityIso: Int? = null,
-    /** Post-processing modes copied from the preview resolution. */
-    val noiseReductionMode: Int = android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY,
-    val edgeMode: Int = android.hardware.camera2.CameraMetadata.EDGE_MODE_HIGH_QUALITY,
+    /** Post-processing overrides copied from preview resolution; null leaves HAL template default. */
+    val noiseReductionMode: Int? = null,
+    val edgeMode: Int? = null,
     val tonemapMode: Int? = null,
     /** `JPEG_QUALITY` (1..100): 95 for JPEG saves, 100 when transcoding to AVIF. */
     val jpegQuality: Int = com.vayunmathur.camera.domain.StillFormatRouting.JPEG_QUALITY,

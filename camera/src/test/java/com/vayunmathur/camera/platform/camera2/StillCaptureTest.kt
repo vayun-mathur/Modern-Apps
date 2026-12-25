@@ -74,6 +74,9 @@ class StillCaptureTest {
         assertTrue(params.meteringActive)
         assertEquals(CameraMetadata.CONTROL_AE_MODE_ON, params.aeMode)
         assertEquals(CameraMetadata.FLASH_MODE_OFF, params.flashMode)
+        assertNull(params.tonemapMode)
+        assertNull(params.noiseReductionMode)
+        assertNull(params.edgeMode)
     }
 
     @Test fun hardwareFlashMapsToAeFlashModes() {

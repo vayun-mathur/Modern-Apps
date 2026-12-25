@@ -49,7 +49,18 @@ class AeConvergenceGateTest {
             put(android.graphics.ImageFormat.PRIVATE, listOf(android.util.Size(1280, 720)))
             put(android.graphics.ImageFormat.JPEG, listOf(android.util.Size(4000, 3000)))
             if (ring) put(android.graphics.ImageFormat.YUV_420_888, listOf(android.util.Size(1920, 1080)))
-        }, activeArrayWidth = 4000, activeArrayHeight = 3000, sensorOrientationDegrees = 90,
+        },
+        availableCapabilities = if (ring) {
+            setOf(android.hardware.camera2.CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_YUV_REPROCESSING)
+        } else {
+            emptySet()
+        },
+        reprocessInputSizesByFormat = if (ring) {
+            mapOf(android.graphics.ImageFormat.YUV_420_888 to listOf(android.util.Size(1920, 1080)))
+        } else {
+            emptyMap()
+        },
+        activeArrayWidth = 4000, activeArrayHeight = 3000, sensorOrientationDegrees = 90,
         exposureCompensationStepEv = 1f / 6f, maxAfRegions = 1, maxAeRegions = 1,
     ).snapshot
     private fun sessionWithRing(executor: com.vayunmathur.camera.platform.camera2.Camera2Executor, ring: Boolean): com.vayunmathur.camera.platform.camera2.Camera2Session {

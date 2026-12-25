@@ -7,7 +7,7 @@ enum class StillEngine {
     /** Direct still on the Camera2 session. */
     CAMERA2,
 
-    /** Camera2 ZSL ring: an already-exposed YUV frame, reprocessed or direct-encoded. */
+    /** Camera2 ZSL ring: an already-exposed YUV frame reprocessed through the HAL JPEG pipeline. */
     CAMERA2_RING,
 
     /** A dedicated Camera2 route (night, processed, Motion Photo, burst, capture-for-result). */

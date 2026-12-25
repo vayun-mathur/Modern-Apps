@@ -241,27 +241,29 @@ class ReprocessRingSessionTest {
         } finally { executor.shutdown() }
     }
 
-    @Test fun directFallbackEncodesAlreadyExposedFrameWithoutStillRequest() {
-        val executor = Camera2Executor("RingSessionTest-direct")
+    @Test fun nonReprocessableLensRoutesToHardwareStillCaptureInsteadOfSoftwareYuvEncode() {
+        val executor = Camera2Executor("RingSessionTest-no-reprocess")
         try {
             val handle = FakeHandle()
             val ring = FakeRingOutput()
-            val (session, _, _) = streaming(executor, handle, reprocess = false, ring = ring)
-            val older = FakeRingFrame(100)
-            val nearer = FakeRingFrame(200)
-            ring.emit(older); ring.emit(nearer); executor.drain()
-            assertEquals(2, session.ringFrameCount)
+            val (session, still, device) = streaming(executor, handle, reprocess = false, ring = ring)
+            // Without YUV reprocessing, no YUV ring output is configured at all.
+            assertFalse(session.hasRingOutput)
+            assertFalse(session.reprocessSupported)
+            assertNull(device.reprocessInput)
+            assertEquals(2, device.surfaces!!.size) // preview + JPEG only
 
             val callback = RecordingCallback()
             session.captureFromRing(callback, shutterTimestampNs = 215)
             executor.drain()
+            // Routed cleanly through hardware TEMPLATE_STILL_CAPTURE JPEG.
+            assertEquals(1, handle.stillRequests.size)
+            assertTrue(handle.reprocessFrames.isEmpty())
+            still.emit(byteArrayOf(4, 5, 6))
+            handle.stillCallback!!.onCompleted(RawStillMetadata(sensorTimestampNs = 215, iso = 100))
+            executor.drain()
             assertEquals(1, callback.captured.size)
-            assertTrue(callback.captured.single().jpegBytes.contentEquals(byteArrayOf(7, 7, 7)))
-            assertEquals(200L, callback.captured.single().metadata.sensorTimestampNs)
-            assertEquals(0, handle.stillRequests.size) // no fresh exposure was requested
-            assertEquals(1, nearer.encodes.get())
-            assertEquals(1, nearer.closes.get())
-            assertEquals(0, older.encodes.get())
+            assertTrue(callback.captured.single().jpegBytes.contentEquals(byteArrayOf(4, 5, 6)))
             session.close(); executor.drain()
         } finally { executor.shutdown() }
     }
@@ -289,19 +291,26 @@ class ReprocessRingSessionTest {
         } finally { executor.shutdown() }
     }
 
-    @Test fun reprocessRuntimeRefusalFallsBackToDirectEncode() {
+    @Test fun reprocessRuntimeRefusalFallsBackToHardwareStillCapture() {
         val executor = Camera2Executor("RingSessionTest-refusal")
         try {
             val handle = FakeHandle(reprocessResult = false)
             val ring = FakeRingOutput()
-            val (session, _, _) = streaming(executor, handle, reprocess = true, ring = ring)
-            ring.emit(FakeRingFrame(200)); executor.drain()
+            val (session, still, _) = streaming(executor, handle, reprocess = true, ring = ring)
+            val frame = FakeRingFrame(200)
+            ring.emit(frame); executor.drain()
             val callback = RecordingCallback()
             session.captureFromRing(callback, shutterTimestampNs = 210)
             executor.drain()
             assertEquals(1, handle.reprocessFrames.size)
-            assertEquals(1, callback.captured.size) // same frame, direct-encoded
-            assertEquals(0, handle.stillRequests.size)
+            assertEquals(0, frame.encodes.get()) // never software YuvImage fallback
+            assertEquals(1, frame.closes.get()) // held frame closed cleanly
+            assertEquals(1, handle.stillRequests.size) // hardware TEMPLATE_STILL_CAPTURE JPEG
+            still.emit(byteArrayOf(8, 9))
+            handle.stillCallback!!.onCompleted(RawStillMetadata(sensorTimestampNs = 210, iso = 200))
+            executor.drain()
+            assertEquals(1, callback.captured.size)
+            assertTrue(callback.captured.single().jpegBytes.contentEquals(byteArrayOf(8, 9)))
             session.close(); executor.drain()
         } finally { executor.shutdown() }
     }
@@ -327,17 +336,22 @@ class ReprocessRingSessionTest {
     @Test fun previewResultsPatchRingFrameExposure() {
         val executor = Camera2Executor("RingSessionTest-meta")
         try {
-            val handle = FakeHandle()
+            val handle = FakeHandle(reprocessResult = true)
             val ring = FakeRingOutput()
-            val (session, _, _) = streaming(executor, handle, reprocess = false, ring = ring)
+            val (session, still, _) = streaming(executor, handle, reprocess = true, ring = ring)
             ring.emit(FakeRingFrame(200, exposureNs = null)); executor.drain()
             // Preview result for the same sensor timestamp arrives after.
             handle.previewCallback!!.onPreviewResult(
                 RawStillMetadata(sensorTimestampNs = 200, exposureTimeNs = 10, iso = 320),
             )
             executor.drain()
+            assertEquals(10L, session.ring.metas().single().exposureTimeNs)
+            assertEquals(320, session.ring.metas().single().iso)
             val callback = RecordingCallback()
             session.captureFromRing(callback, shutterTimestampNs = 215)
+            executor.drain()
+            still.emit(byteArrayOf(5, 6))
+            handle.reprocessCallback!!.onCompleted(RawStillMetadata(sensorTimestampNs = 200, exposureTimeNs = 10, iso = 320))
             executor.drain()
             assertEquals(1, callback.captured.size)
             assertEquals(320, callback.captured.single().metadata.iso)

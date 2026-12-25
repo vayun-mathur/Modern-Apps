@@ -265,6 +265,7 @@ internal fun CaptureRequest.Builder.applyPreviewParams(
 ) {
     addTarget(target)
     set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+    set(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_AUTO)
     set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
     if (params.manualExposureTimeNs != null || params.manualSensitivityIso != null) {
         set(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
@@ -287,8 +288,8 @@ internal fun CaptureRequest.Builder.applyPreviewParams(
         CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION,
         params.aeExposureCompensationSteps,
     )
-    set(CaptureRequest.NOISE_REDUCTION_MODE, params.noiseReductionMode)
-    set(CaptureRequest.EDGE_MODE, params.edgeMode)
+    params.noiseReductionMode?.let { set(CaptureRequest.NOISE_REDUCTION_MODE, it) }
+    params.edgeMode?.let { set(CaptureRequest.EDGE_MODE, it) }
     params.tonemapMode?.let { set(CaptureRequest.TONEMAP_MODE, it) }
     if (params.afRegions.isNotEmpty()) {
         set(CaptureRequest.CONTROL_AF_REGIONS, params.afRegions.map { it.toMeteringRectangle() }.toTypedArray())
@@ -309,6 +310,7 @@ internal fun CaptureRequest.Builder.applyStillParams(
 ) {
     addTarget(target)
     set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+    set(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_AUTO)
     set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
     set(CaptureRequest.CONTROL_AE_MODE, params.aeMode)
     if (params.zoomRatio != null) {
@@ -327,8 +329,8 @@ internal fun CaptureRequest.Builder.applyStillParams(
     )
     params.manualExposureTimeNs?.let { set(CaptureRequest.SENSOR_EXPOSURE_TIME, it) }
     params.manualSensitivityIso?.let { set(CaptureRequest.SENSOR_SENSITIVITY, it) }
-    set(CaptureRequest.NOISE_REDUCTION_MODE, params.noiseReductionMode)
-    set(CaptureRequest.EDGE_MODE, params.edgeMode)
+    params.noiseReductionMode?.let { set(CaptureRequest.NOISE_REDUCTION_MODE, it) }
+    params.edgeMode?.let { set(CaptureRequest.EDGE_MODE, it) }
     params.tonemapMode?.let { set(CaptureRequest.TONEMAP_MODE, it) }
     set(CaptureRequest.JPEG_ORIENTATION, params.jpegOrientationDegrees)
     set(CaptureRequest.JPEG_QUALITY, params.jpegQuality.coerceIn(1, 100).toByte())
@@ -344,6 +346,22 @@ internal fun CaptureRequest.Builder.applyStillParams(
             params.aeRegions.map { it.toMeteringRectangle() }.toTypedArray(),
         )
     }
+}
+
+/**
+ * Applies output-only still parameters onto a `createReprocessCaptureRequest`
+ * builder so the input `TotalCaptureResult`'s 3A, color-correction, tonemap,
+ * and crop metadata remain intact for HAL YUV-to-JPEG reprocessing.
+ */
+internal fun CaptureRequest.Builder.applyReprocessStillParams(
+    params: ResolvedStillParams,
+    target: Surface,
+) {
+    addTarget(target)
+    params.noiseReductionMode?.let { set(CaptureRequest.NOISE_REDUCTION_MODE, it) }
+    params.edgeMode?.let { set(CaptureRequest.EDGE_MODE, it) }
+    set(CaptureRequest.JPEG_ORIENTATION, params.jpegOrientationDegrees)
+    set(CaptureRequest.JPEG_QUALITY, params.jpegQuality.coerceIn(1, 100).toByte())
 }
 
 /** Applies resolved high-speed fields onto a TEMPLATE_RECORD builder. */

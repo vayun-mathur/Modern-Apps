@@ -31,7 +31,7 @@ data class Camera2ControlState(
      */
     val exposureTimeNs: Long? = null,
     val sensitivityIso: Int? = null,
-    /** Post-processing toggles (#662): true requests HIGH_QUALITY, false OFF. */
+    /** Post-processing toggles (#662): true keeps HAL template default, false requests OFF when supported. */
     val noiseReductionHighQuality: Boolean = true,
     val edgeHighQuality: Boolean = true,
 ) {
@@ -64,10 +64,10 @@ data class ResolvedRequestParams(
     /** Manual exposure pair (clamped); both null keeps AE on. */
     val manualExposureTimeNs: Long? = null,
     val manualSensitivityIso: Int? = null,
-    /** NOISE_REDUCTION_MODE / EDGE_MODE values; TONEMAP_MODE or null to leave unset. */
-    val noiseReductionMode: Int = android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY,
-    val edgeMode: Int = android.hardware.camera2.CameraMetadata.EDGE_MODE_HIGH_QUALITY,
-    val tonemapMode: Int? = android.hardware.camera2.CameraMetadata.TONEMAP_MODE_HIGH_QUALITY,
+    /** NOISE_REDUCTION_MODE / EDGE_MODE / TONEMAP_MODE overrides; null leaves HAL template default. */
+    val noiseReductionMode: Int? = null,
+    val edgeMode: Int? = null,
+    val tonemapMode: Int? = null,
 )
 
 object Camera2Controls {
@@ -139,23 +139,33 @@ object Camera2Controls {
                     null
                 },
             noiseReductionMode =
-                if (state.noiseReductionHighQuality) {
-                    android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY
-                } else {
-                    android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_OFF
-                },
-            edgeMode =
-                if (state.edgeHighQuality) {
-                    android.hardware.camera2.CameraMetadata.EDGE_MODE_HIGH_QUALITY
-                } else {
-                    android.hardware.camera2.CameraMetadata.EDGE_MODE_OFF
-                },
-            tonemapMode =
-                if (state.noiseReductionHighQuality || state.edgeHighQuality) {
-                    android.hardware.camera2.CameraMetadata.TONEMAP_MODE_HIGH_QUALITY
+                if (
+                    !state.noiseReductionHighQuality &&
+                    (
+                        snapshot.availableNoiseReductionModes.isEmpty() ||
+                            CameraMetadata.NOISE_REDUCTION_MODE_OFF in snapshot.availableNoiseReductionModes
+                    )
+                ) {
+                    CameraMetadata.NOISE_REDUCTION_MODE_OFF
                 } else {
                     null
                 },
+            edgeMode =
+                if (
+                    !state.edgeHighQuality &&
+                    (
+                        snapshot.availableEdgeModes.isEmpty() ||
+                            CameraMetadata.EDGE_MODE_OFF in snapshot.availableEdgeModes
+                    )
+                ) {
+                    CameraMetadata.EDGE_MODE_OFF
+                } else {
+                    null
+                },
+            // Leave TONEMAP_MODE unset so TEMPLATE_PREVIEW and TEMPLATE_STILL_CAPTURE keep the
+            // HAL's own calibrated tone-mapping and color pipeline (forcing HIGH_QUALITY on
+            // OEM/LIMITED HALs such as Huawei EMUI breaks vendor dynamic tone mapping).
+            tonemapMode = null,
             manualSensitivityIso =
                 if (state.exposureTimeNs != null || state.sensitivityIso != null) {
                     val range = snapshot.sensitivityRange

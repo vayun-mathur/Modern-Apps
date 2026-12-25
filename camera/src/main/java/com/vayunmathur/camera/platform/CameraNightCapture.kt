@@ -212,7 +212,7 @@ private fun decodeNightFrame(
     still: com.vayunmathur.camera.platform.camera2.CapturedStill,
 ): Bitmap? {
     return try {
-        val raw = android.graphics.BitmapFactory.decodeByteArray(still.jpegBytes, 0, still.jpegBytes.size)
+        val raw = StillPipeline.decodeSrgbBitmap(still.jpegBytes)
             ?: return null
         StillPipeline.orientUprightOnce(
             raw,

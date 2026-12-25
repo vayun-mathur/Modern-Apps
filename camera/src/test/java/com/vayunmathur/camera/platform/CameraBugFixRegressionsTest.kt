@@ -392,8 +392,10 @@ class CameraBugFixRegressionsTest {
                 shutterTimestampNs = 150L,
             )
             assertTrue(firstDone.await(5, TimeUnit.SECONDS))
-            assertContentEquals(byteArrayOf(9, 8, 7), firstBytes)
-            assertTrue(heldClosed, "held frame must be closed after direct fallback")
+            // Reprocess throw closes the held frame and routes through hardware
+            // TEMPLATE_STILL_CAPTURE JPEG (never software YuvImage fallback).
+            assertContentEquals(byteArrayOf(1, 2, 3), firstBytes)
+            assertTrue(heldClosed, "held frame must be closed after reprocess fallback")
 
             // A follow-up still capture must succeed (pendingStill must not be wedged).
             val secondDone = CountDownLatch(1)

@@ -72,7 +72,13 @@ data class StreamConfigSummary(
 
         fun fromMap(map: StreamConfigurationMap?): StreamConfigSummary {
             if (map == null) return EMPTY
-            val outputFormats = runCatching { map.outputFormats.toList() }.getOrDefault(emptyList())
+            val rawFormats = runCatching { map.outputFormats.toList() }.getOrDefault(emptyList())
+            val outputFormats =
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    rawFormats.filterNot { it == ImageFormat.JPEG_R }
+                } else {
+                    rawFormats
+                }
             val byFormat = outputFormats.associateWith { format ->
                 runCatching { map.getOutputSizes(format)?.toList().orEmpty() }.getOrDefault(emptyList())
             }
@@ -202,6 +208,12 @@ data class LensCharacteristicsSnapshot(
     /** `SENSOR_REFERENCE_ILLUMINANT1/2` (`CameraMetadata` illuminant codes). */
     val rawReferenceIlluminant1: Int? = null,
     val rawReferenceIlluminant2: Int? = null,
+    /** `NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES`; empty when unread. */
+    val availableNoiseReductionModes: Set<Int> = emptySet(),
+    /** `EDGE_AVAILABLE_EDGE_MODES`; empty when unread. */
+    val availableEdgeModes: Set<Int> = emptySet(),
+    /** `TONEMAP_AVAILABLE_TONE_MAP_MODES`; empty when unread. */
+    val availableTonemapModes: Set<Int> = emptySet(),
 ) {
     val lensFacing: LensFacing? = when (lensFacingRaw) {
         CameraMetadata.LENS_FACING_BACK -> LensFacing.BACK
@@ -353,6 +365,9 @@ class CharacteristicsFacade private constructor(
             rawForwardMatrix2: List<Float> = emptyList(),
             rawReferenceIlluminant1: Int? = null,
             rawReferenceIlluminant2: Int? = null,
+            availableNoiseReductionModes: Set<Int> = emptySet(),
+            availableEdgeModes: Set<Int> = emptySet(),
+            availableTonemapModes: Set<Int> = emptySet(),
         ): CharacteristicsFacade = fromSnapshot(
             LensCharacteristicsSnapshot(
                 cameraId = cameraId,
@@ -399,6 +414,9 @@ class CharacteristicsFacade private constructor(
                 rawForwardMatrix2 = rawForwardMatrix2,
                 rawReferenceIlluminant1 = rawReferenceIlluminant1,
                 rawReferenceIlluminant2 = rawReferenceIlluminant2,
+                availableNoiseReductionModes = availableNoiseReductionModes,
+                availableEdgeModes = availableEdgeModes,
+                availableTonemapModes = availableTonemapModes,
             ),
         )
 
@@ -515,6 +533,18 @@ class CharacteristicsFacade private constructor(
                         get(CameraCharacteristics.SENSOR_REFERENCE_ILLUMINANT1)?.let { it.toInt() },
                     rawReferenceIlluminant2 =
                         get(CameraCharacteristics.SENSOR_REFERENCE_ILLUMINANT2)?.let { it.toInt() },
+                    availableNoiseReductionModes =
+                        get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES)
+                            ?.toSet()
+                            .orEmpty(),
+                    availableEdgeModes =
+                        get(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES)
+                            ?.toSet()
+                            .orEmpty(),
+                    availableTonemapModes =
+                        get(CameraCharacteristics.TONEMAP_AVAILABLE_TONE_MAP_MODES)
+                            ?.toSet()
+                            .orEmpty(),
                 ),
             )
         }

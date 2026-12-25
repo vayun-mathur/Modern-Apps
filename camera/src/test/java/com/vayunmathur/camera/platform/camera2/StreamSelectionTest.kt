@@ -123,9 +123,24 @@ class StreamSelectionTest {
         assertNull(plan.ring)
         assertEquals(FrameSize(1280, 960), plan.analysis)
         assertEquals(StreamSelection.LIMITED_STREAM_MAX_PIXELS, plan.previewMaxPixels)
-        // Without an analysis consumer the single YUV serves the ring.
-        val ringPlan = StreamSelection.planSessionStreams(
+        // Without an analysis consumer, a lens without YUV_REPROCESSING still
+        // does not allocate a YUV ring (stills stay on hardware JPEG).
+        val noReprocessRingPlan = StreamSelection.planSessionStreams(
             snapshot, ringEnabled = true, rawEnabled = true,
+            ultraHdrEnabled = true, hasAnalysisConsumer = false,
+        )
+        assertNull(noReprocessRingPlan.ring)
+        assertNull(noReprocessRingPlan.analysis)
+
+        // With YUV_REPROCESSING and no analysis consumer, the single YUV serves
+        // the hardware-reprocessable ring.
+        val reprocessableSnapshot = snapshot.copy(
+            availableCapabilities = snapshot.availableCapabilities +
+                android.hardware.camera2.CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_YUV_REPROCESSING,
+            reprocessInputSizesByFormat = mapOf(ImageFormat.YUV_420_888 to listOf(Size(1920, 1080))),
+        )
+        val ringPlan = StreamSelection.planSessionStreams(
+            reprocessableSnapshot, ringEnabled = true, rawEnabled = true,
             ultraHdrEnabled = true, hasAnalysisConsumer = false,
         )
         assertEquals(FrameSize(1920, 1080), ringPlan.ring)

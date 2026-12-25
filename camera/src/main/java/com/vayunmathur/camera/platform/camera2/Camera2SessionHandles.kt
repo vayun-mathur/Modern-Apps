@@ -182,7 +182,7 @@ internal class AndroidCaptureSessionHandle(
                     imageWriter = it
                 }
             val builder = device.createReprocessCaptureRequest(inputResult)
-            builder.applyStillParams(params, stillTarget)
+            builder.applyReprocessStillParams(params, stillTarget)
             val request = builder.build()
             writer.queueInputImage(image)
             session.capture(

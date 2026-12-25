@@ -289,17 +289,24 @@ class Camera2AvifRoutingTest {
         }
     }
 
-    @Test fun ringDirectEncodeStillWithAvifSavesAvif() {
+    @Test fun ringFallbackToHardwareStillWithAvifSavesAvif() {
         if (!StitchNative.isAvailable) return
         val executor = Camera2Executor("AvifRouting-ring")
         try {
             val handle = FakeHandle()
+            val still = FakeStillOutput()
             val ring = FakeRingOutput()
-            // No YUV reprocessing on this snapshot: captureFromRing serves
-            // the shutter by direct-encoding the held frame.
-            val session = streamingSession(executor, handle, ring)
-            ring.emit(FakeRingFrame(200, jpegBytes()))
+            // No YUV reprocessing on this snapshot: captureFromRing routes
+            // through hardware TEMPLATE_STILL_CAPTURE JPEG instead of software YuvImage.
+            val session = Camera2Session(
+                FakeDriver(FakeDevice(handle), still, ring),
+                executor,
+                snapshot(ring = true),
+                ringConfig = ReprocessRingConfig(enabled = true),
+            )
+            session.open("0", Mockito.mock(Surface::class.java), FrameSize(1280, 720))
             executor.drain()
+            assertEquals(SessionState.STREAMING, session.state)
 
             val captured = mutableListOf<CapturedStill>()
             session.captureFromRing(
@@ -310,8 +317,11 @@ class Camera2AvifRoutingTest {
                 shutterTimestampNs = 215,
             )
             executor.drain()
+            assertEquals(1, handle.stillRequests.size)
+            still.jpegListener?.onJpeg(jpegBytes(), 16, 16, 215L)
+            handle.stillCallback?.onCompleted(RawStillMetadata(sensorTimestampNs = 215L))
+            executor.drain()
             assertEquals(1, captured.size)
-            assertEquals(0, handle.stillRequests.size)
 
             val viewModel = vm()
             viewModel.photoFormatMutable.value = PhotoFormat.AVIF

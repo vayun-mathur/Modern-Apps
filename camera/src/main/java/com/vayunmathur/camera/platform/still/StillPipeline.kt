@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ColorSpace
 import android.graphics.Matrix
 import android.location.Location
 import android.media.MediaScannerConnection
@@ -202,6 +203,7 @@ internal object StillPipeline {
         orientation: PixelOrientation,
         meta: CapturedStillMeta,
         sourceJpegForCopy: ByteArray? = null,
+        srgbEncoded: Boolean = false,
     ): ByteArray {
         var tmp: File? = null
         return try {
@@ -213,6 +215,9 @@ internal object StillPipeline {
             }
             stampJpegDimensions(exif, jpeg, overwrite = sourceJpegForCopy != null)
             exif.setAttribute(ExifInterface.TAG_ORIENTATION, orientation.exifTag.toString())
+            if (srgbEncoded) {
+                exif.setAttribute(ExifInterface.TAG_COLOR_SPACE, EXIF_COLOR_SPACE_SRGB)
+            }
             stampDateTimeOffsetAndGps(exif, meta)
             exif.saveAttributes()
             tmp.readBytes()
@@ -424,12 +429,27 @@ internal object StillPipeline {
         }
     }
 
+    /**
+     * Decodes [jpegBytes] into an sRGB [Bitmap] so wide-gamut camera JPEGs (e.g. Display P3)
+     * are color-managed into sRGB before cropping, effects, or re-encoding via `Bitmap.compress`
+     * / `AvifHardwareEncoder` (preventing washed-out untagged wide-gamut output).
+     */
+    internal fun decodeSrgbBitmap(jpegBytes: ByteArray): Bitmap? {
+        val options =
+            BitmapFactory.Options().apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
+                }
+            }
+        return BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size, options)
+    }
+
     private fun processDecodedStill(
         viewModel: CameraViewModel,
         request: StillProcessRequest,
         dims: StillDimensions?,
     ): ProcessedStill? {
-        val decoded = BitmapFactory.decodeByteArray(request.sourceJpeg, 0, request.sourceJpeg.size)
+        val decoded = decodeSrgbBitmap(request.sourceJpeg)
         if (decoded == null) {
             return if (!request.spec.requiresPixelEdit && request.spec.cropAspect == null) {
                 processPassThroughJpeg(viewModel, request, dims)
@@ -621,6 +641,7 @@ internal object StillPipeline {
                 orientation = PixelOrientation.Upright,
                 meta = request.meta,
                 sourceJpegForCopy = request.sourceJpeg,
+                srgbEncoded = true,
             )
         val bytes = if (request.motionMp4 != null) MotionPhotoWriter.assemble(stamped, request.motionMp4) else stamped
         val jpegDims = StillDimensions.firstValid(StillDimensionParser.jpeg(stamped), dims)
@@ -679,6 +700,8 @@ internal object StillPipeline {
         exif.setAttribute(ExifInterface.TAG_PIXEL_X_DIMENSION, dims.width.toString())
         exif.setAttribute(ExifInterface.TAG_PIXEL_Y_DIMENSION, dims.height.toString())
     }
+
+    private const val EXIF_COLOR_SPACE_SRGB = "1"
 }
 
 /** Maps the UI aspect-ratio option onto its pure domain [CameraAspectRatio]. */
