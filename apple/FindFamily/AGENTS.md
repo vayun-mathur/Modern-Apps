@@ -18,7 +18,7 @@ SwiftUI iOS app (adaptive iPhone bottom panel and iPad sidebar layout), bundle `
 
 ## Rules
 - Versions come only from root `version.txt`. Never hand-edit `CFBundleVersion` / `CFBundleShortVersionString`.
-  `scripts/stamp-version.sh <plist>` writes code=line 1 and short=line 2 (`v2.6.11b` -> `2.6.11`) on the release builder.
+  `scripts/stamp-version.sh <plist>` writes `CFBundleVersion` from line 1 and `CFBundleShortVersionString` from line 2 with `major + 10` (`v2.7.1` -> `12.7.1`, `v2.6.11b` -> `12.6.11`, `v3.0.0` -> `13.0.0`) on the release builder, keeping App Store versions strictly above `4.1`.
 - After any change to `Assets.xcassets`, run `scripts/assets.sh compile` on a Mac and commit `Resources/`.
   The release builder runs `scripts/assets.sh check` and fails if the catalog is stale.
 - No `.xcodeproj` is committed. For Xcode, open `Package.swift` directly or run `xtool dev generate-xcode-project`
