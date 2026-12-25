@@ -1,3 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    </resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    
+    <string name="label_timer">Temporizator</string>
+    <string name="label_alarm">Alarmă</string>
+    <string name="button_stop">OPREȘTE</string>
+    <string name="app_name">Ceas</string>
+    <string name="set_an_alarm">Setează o alarmă</string>
+    <string name="button_snooze">AMÂNĂ (<xliff:g id="snooze_minutes" example="5">%1$d</xliff:g>Min)</string>
+</resources>
