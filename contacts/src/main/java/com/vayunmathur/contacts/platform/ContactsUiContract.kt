@@ -56,6 +56,9 @@ interface ContactsActions {
 
     fun deleteContact(contact: Contact) {}
     fun saveContact(contact: Contact) {}
+    fun toggleFavorite(contact: Contact) {
+        saveContact(contact.copy(isFavorite = !contact.isFavorite))
+    }
     fun addGroup(name: String) {}
     fun deleteGroup(groupId: Long) {}
 

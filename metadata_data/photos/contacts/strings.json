@@ -106,7 +106,8 @@
     {"shot": "translate/29.png", "preview": "118-import-vcf", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/32.png", "preview": "121-move-save-snackbars", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/33.png", "preview": "122-action-error-snackbars", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/34.png", "preview": "123-sim-contact-detail", "box": [43, 53, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/34.png", "preview": "123-sim-contact-detail", "box": [43, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-sim-error-messages", "box": [43, 53, 63, 63], "img_size": [1079, 2339]}
   ],
   "backup_and_export": [
     {"shot": "translate/10.png", "preview": "99-settings-main", "box": [42, 1018, 364, 63], "img_size": [1079, 2339]},
@@ -224,6 +225,9 @@
     {"shot": "translate/23.png", "preview": "112-delete-contact-named", "box": [63, 63, 405, 84], "img_size": [735, 494]},
     {"shot": "translate/24.png", "preview": "113-delete-contact-unnamed", "box": [63, 63, 405, 84], "img_size": [735, 494]}
   ],
+  "delete_failed": [
+    {"shot": "translate/36.png", "preview": "125-sim-error-messages", "box": [84, 1275, 381, 53], "img_size": [1079, 2339]}
+  ],
   "delete_group_confirm": [
     {"shot": "phone/5.png", "preview": "7-delete-group-dialog", "box": [63, 189, 747, 53], "img_size": [873, 494]}
   ],
@@ -248,7 +252,8 @@
   "edit_contact": [
     {"shot": "translate/13.png", "preview": "102-edit-contact-details", "box": [148, 47, 304, 74], "img_size": [1079, 2339]},
     {"shot": "translate/14.png", "preview": "103-edit-contact-dates-gender", "box": [148, 47, 304, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/32.png", "preview": "121-move-save-snackbars", "box": [148, 47, 304, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/32.png", "preview": "121-move-save-snackbars", "box": [148, 47, 304, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/36.png", "preview": "125-sim-error-messages", "box": [148, 47, 304, 74], "img_size": [1079, 2339]}
   ],
   "email": [
     {"shot": "phone/2.png", "preview": "2-contact-detail", "box": [664, 968, 249, 42], "img_size": [1079, 2339]},
@@ -553,8 +558,14 @@
   "signal": [
     {"shot": "translate/16.png", "preview": "105-account-platform-choices", "box": [84, 969, 123, 63], "img_size": [1079, 2339]}
   ],
+  "sim_email_not_supported": [
+    {"shot": "translate/36.png", "preview": "125-sim-error-messages", "box": [84, 1128, 905, 53], "img_size": [1079, 2339]}
+  ],
   "sim_index": [
     {"shot": "translate/34.png", "preview": "123-sim-contact-detail", "box": [189, 1267, 144, 42], "img_size": [1079, 2339]}
+  ],
+  "sim_invalid_phone": [
+    {"shot": "translate/36.png", "preview": "125-sim-error-messages", "box": [84, 393, 581, 53], "img_size": [1079, 2339]}
   ],
   "sim_limited_fields_hint": [
     {"shot": "translate/15.png", "preview": "104-edit-contact-sim", "box": [42, 231, 594, 42], "img_size": [1079, 2339]}
@@ -562,10 +573,25 @@
   "sim_name_or_phone_required": [
     {"shot": "translate/15.png", "preview": "104-edit-contact-sim", "box": [42, 168, 454, 42], "img_size": [1079, 2339]}
   ],
+  "sim_name_too_long": [
+    {"shot": "translate/36.png", "preview": "125-sim-error-messages", "box": [84, 540, 550, 53], "img_size": [1079, 2339]}
+  ],
+  "sim_not_writable": [
+    {"shot": "translate/36.png", "preview": "125-sim-error-messages", "box": [84, 981, 711, 53], "img_size": [1079, 2339]}
+  ],
+  "sim_phone_required": [
+    {"shot": "translate/36.png", "preview": "125-sim-error-messages", "box": [84, 246, 621, 53], "img_size": [1079, 2339]}
+  ],
+  "sim_phone_too_long": [
+    {"shot": "translate/36.png", "preview": "125-sim-error-messages", "box": [84, 687, 692, 53], "img_size": [1079, 2339]}
+  ],
   "sim_slot_label": [
     {"shot": "translate/1.png", "preview": "90-list-favorites-no-name", "box": [911, 996, 84, 42], "img_size": [1079, 2339]},
     {"shot": "translate/11.png", "preview": "100-settings-accounts", "box": [84, 734, 114, 63], "img_size": [1079, 2339]},
     {"shot": "translate/26.png", "preview": "115-move-to-account", "box": [105, 620, 114, 63], "img_size": [1079, 977]}
+  ],
+  "sim_storage_full": [
+    {"shot": "translate/36.png", "preview": "125-sim-error-messages", "box": [84, 834, 383, 53], "img_size": [1079, 2339]}
   ],
   "sort_by": [
     {"shot": "translate/10.png", "preview": "99-settings-main", "box": [42, 657, 118, 53], "img_size": [1079, 2339]}

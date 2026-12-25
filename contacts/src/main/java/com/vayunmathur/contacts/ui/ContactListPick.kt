@@ -28,6 +28,7 @@ import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.contacts.domain.ContactSorting.groupKey
+import com.vayunmathur.contacts.domain.SimIdentity
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,16 +39,22 @@ fun ContactListPick(
     selectedUris: List<Uri> = emptyList(),
     onConfirm: () -> Unit = {},
     isLoading: Boolean = true,
+    accountLabels: Map<String, String> = emptyMap(),
     onClick: (Uri) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val filtered = remember(contacts, query) {
         if (query.isBlank()) contacts
         else {
-            val q = query.trim().lowercase()
+            val trimmed = query.trim()
+            val q = trimmed.lowercase()
+            val qDigits = SimIdentity.normalizePhoneDigits(trimmed)
             contacts.filter { contact ->
                 contact.name.value.lowercase().contains(q) ||
-                    contact.details.phoneNumbers.any { it.number.contains(query.trim()) } ||
+                    contact.details.phoneNumbers.any {
+                        it.number.contains(trimmed) ||
+                            (qDigits.isNotEmpty() && SimIdentity.normalizePhoneDigits(it.number).contains(qDigits))
+                    } ||
                     contact.details.emails.any { it.address.lowercase().contains(q) }
             }
         }
@@ -118,7 +125,7 @@ fun ContactListPick(
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                             Box(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
                                 GroupedContactSection(count = favorites.size) { idx ->
-                                    ContactItemPick(favorites[idx], mimeType, selectedSet, onClick)
+                                    ContactItemPick(favorites[idx], mimeType, selectedSet, accountLabels, onClick)
                                 }
                             }
                         }
@@ -137,7 +144,7 @@ fun ContactListPick(
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                             Box(Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth()) {
                                 GroupedContactSection(count = contactsInGroup.size) { idx ->
-                                    ContactItemPick(contactsInGroup[idx], mimeType, selectedSet, onClick)
+                                    ContactItemPick(contactsInGroup[idx], mimeType, selectedSet, accountLabels, onClick)
                                 }
                             }
                         }

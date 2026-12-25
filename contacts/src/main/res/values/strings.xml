@@ -322,6 +322,30 @@
     <!-- Editor save validation for SIM contacts: error when neither a person name nor a phone number was entered. -->
     <string name="sim_name_or_phone_required">Enter a name or phone number</string>
 
+    <!-- Editor save validation for SIM contacts: error when no phone number was entered, because SIM storage requires one. -->
+    <string name="sim_phone_required">SIM contacts require a phone number</string>
+
+    <!-- Editor save validation for SIM contacts: error when the entered phone number has characters SIM storage cannot dial. -->
+    <string name="sim_invalid_phone">Enter a valid phone number for SIM</string>
+
+    <!-- Editor and transfer error for SIM contacts: error when the contact name exceeds the SIM card byte limit. -->
+    <string name="sim_name_too_long">Name is too long for SIM storage</string>
+
+    <!-- Editor and transfer error for SIM contacts: error when the phone number exceeds the SIM card length limit. -->
+    <string name="sim_phone_too_long">Phone number is too long for SIM storage</string>
+
+    <!-- Editor, import and transfer error for SIM contacts: error when the SIM card has no free contact slots left. -->
+    <string name="sim_storage_full">SIM card storage is full</string>
+
+    <!-- Editor and transfer error for SIM contacts: error when the selected SIM or eSIM does not support saving contacts. -->
+    <string name="sim_not_writable">This SIM does not support saving contacts</string>
+
+    <!-- Snackbar after saving a SIM contact when the SIM card could not store the email address and kept name and number only. -->
+    <string name="sim_email_not_supported">Saved without email — this SIM doesn\'t support emails</string>
+
+    <!-- Snackbar when deleting one or more contacts fails. -->
+    <string name="delete_failed">Couldn\'t delete contact</string>
+
     <!-- Contact rows and account picker in SimContacts: storage label naming the SIM card slot. {slot} is the 1-based slot number. -->
     <string name="sim_slot_label">SIM <xliff:g id="slot" example="1">%1$d</xliff:g></string>
 

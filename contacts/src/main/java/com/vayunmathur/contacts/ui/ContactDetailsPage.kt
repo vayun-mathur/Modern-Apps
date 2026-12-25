@@ -51,7 +51,7 @@ fun ContactDetailsPage(
     val contactsList by viewModel.contacts.collectAsStateWithLifecycle()
     val hasLoadedContacts by viewModel.hasLoadedContacts.collectAsStateWithLifecycle()
     val contactFromFlow by remember(contactId) { viewModel.contactFlow(contactId) }.collectAsStateWithLifecycle(initialValue = null)
-    val needsProviderLookup = contactFromFlow == null || contactFromFlow?.hasFullDetails == false
+    val needsProviderLookup = contactId > 0L && (contactFromFlow == null || contactFromFlow?.hasFullDetails == false)
     val contactFromProvider by produceState<Contact?>(
         initialValue = null,
         contactId,

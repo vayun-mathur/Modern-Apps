@@ -174,11 +174,7 @@ internal fun NavGraphEntries(
             DeleteSelectedContactsDialog(
                 count = key.contactIds.size,
                 onDismiss = { backStack.pop() },
-                onConfirm = {
-                    key.contactIds.forEach { id ->
-                        viewModel.getContact(id)?.let { viewModel.deleteContact(it) }
-                    }
-                },
+                onConfirm = { viewModel.deleteContacts(key.contactIds) },
             )
         }
 

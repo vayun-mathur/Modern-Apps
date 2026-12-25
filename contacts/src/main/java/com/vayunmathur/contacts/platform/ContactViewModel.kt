@@ -11,6 +11,7 @@ import androidx.collection.LruCache
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.Address
 import com.vayunmathur.contacts.data.CONTACT_SOURCE_TIMEOUT_MILLIS
 import com.vayunmathur.contacts.data.CommPref
@@ -39,6 +40,7 @@ import com.vayunmathur.contacts.domain.SimProfile
 import com.vayunmathur.contacts.sync.CalendarSyncHelper
 import com.vayunmathur.contacts.sync.CalendarWorker
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -269,7 +271,6 @@ class ContactViewModel internal constructor(
             syncFromSystem()
             syncTrigger.debounce(SYNC_DEBOUNCE_MILLIS).collectLatest { syncFromSystem() }
         }
-        loadAccounts()
         loadLastSelectedAccount()
     }
 
@@ -354,6 +355,45 @@ class ContactViewModel internal constructor(
             val deleted = repository.deleteContact(viewModelScope, contact, isCalendarSyncEnabled.value)
             if (deleted &&
                 com.vayunmathur.contacts.data
+                    .isSimAccountType(contact.accountType)
+            ) {
+                syncFromSystem()
+            } else if (!deleted) {
+                AppMessages.show(getApplication<Application>().getString(R.string.delete_failed))
+            }
+        }
+    }
+
+    /** Deletes [contactIds] sequentially so multi-select SIM deletes never race the ICC provider. */
+    fun deleteContacts(contactIds: List<Long>) {
+        if (contactIds.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            var anySimDeleted = false
+            var anyFailed = false
+            val calendarEnabled = isCalendarSyncEnabled.value
+            for (id in contactIds.distinct()) {
+                val target = getContact(id) ?: continue
+                val deleted = repository.deleteContact(viewModelScope, target, calendarEnabled)
+                if (deleted) {
+                    if (com.vayunmathur.contacts.data.isSimAccountType(target.accountType)) {
+                        anySimDeleted = true
+                    }
+                } else {
+                    anyFailed = true
+                }
+            }
+            if (anySimDeleted) syncFromSystem()
+            if (anyFailed) {
+                AppMessages.show(getApplication<Application>().getString(R.string.delete_failed))
+            }
+        }
+    }
+
+    override fun toggleFavorite(contact: Contact) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val ok = repository.toggleFavorite(contact)
+            if (ok &&
+                !com.vayunmathur.contacts.data
                     .isSimAccountType(contact.accountType)
             ) {
                 syncFromSystem()

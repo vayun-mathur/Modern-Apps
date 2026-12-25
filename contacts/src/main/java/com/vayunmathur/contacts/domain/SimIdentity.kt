@@ -48,6 +48,12 @@ object SimIdentity {
     /** Normalizes a phone string to dialable digits and leading `+` for loose comparisons. */
     fun normalizePhoneDigits(raw: String): String = raw.filter { it.isDigit() || it == '+' }.trim()
 
+    /** Sanitizes a phone number for SIM `EF_ADN` storage and equality comparisons. */
+    fun sanitizeSimPhoneNumber(raw: String): String = SimAdnPolicy.sanitizePhoneNumber(raw)
+
+    /** True when [id] lies in the slot-addressed synthetic SIM ID range (strictly below [SLOT_SYNTHETIC_ID_BASE]). */
+    fun isSlotSyntheticId(id: Long): Boolean = id < SLOT_SYNTHETIC_ID_BASE
+
     /**
      * Deduplicates re-reads of the same SIM row while preserving distinct content-identical
      * entries that occupy different slots or legacy raw `_id`s.

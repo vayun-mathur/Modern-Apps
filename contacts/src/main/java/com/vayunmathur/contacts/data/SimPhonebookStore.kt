@@ -11,20 +11,39 @@ import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import androidx.core.net.toUri
 import com.vayunmathur.contacts.domain.SimAdnCapabilities
+import com.vayunmathur.contacts.domain.SimAdnPolicy
 import com.vayunmathur.contacts.domain.SimIdentity
+import com.vayunmathur.contacts.domain.SimIdentity.trimEfPadding
 import com.vayunmathur.contacts.domain.SimProfile
 import com.vayunmathur.contacts.domain.SimRecord
+import com.vayunmathur.contacts.domain.SimWriteFailureReason
 import com.vayunmathur.library.log.Log
 
 /** Outcome of a SIM/eSIM phonebook insert or update operation. */
 sealed interface SimWriteResult {
-    /** Write succeeded; [record] carries the authoritative post-write record (with slot when known). */
+    /**
+     * Write succeeded; [record] carries the authoritative post-write record (with slot when known).
+     * [emailDropped] is true when the SIM/host did not support storing the requested USIM email
+     * and fell back to storing name + phone number only.
+     */
     data class Success(
         val record: SimRecord,
+        val emailDropped: Boolean = false,
     ) : SimWriteResult
 
-    /** Write was rejected or failed. */
-    data object Failed : SimWriteResult
+    /** Write was rejected or failed for [reason]. */
+    data class Failed(
+        val reason: SimWriteFailureReason = SimWriteFailureReason.UNKNOWN,
+    ) : SimWriteResult
+}
+
+/** Outcome of reading SIM/eSIM `EF_ADN` rows, separating genuine empty cards from provider errors. */
+internal sealed interface SimListResult {
+    data class Loaded(
+        val records: List<SimRecord>,
+    ) : SimListResult
+
+    data object Failed : SimListResult
 }
 
 /** Parameters for updating an existing SIM/eSIM phonebook record. */
@@ -115,29 +134,61 @@ object SimPhonebookStore {
      * Reads all SIM/eSIM `EF_ADN` records across active subscriptions (or base legacy URI).
      * Broad catch is deliberate: OEM SIM providers throw undocumented RuntimeExceptions.
      */
+    fun listRecords(context: Context): List<SimRecord> =
+        when (val result = listRecordsWithStatus(context)) {
+            is SimListResult.Loaded -> result.records
+            SimListResult.Failed -> emptyList()
+        }
+
+    /**
+     * Reads all SIM/eSIM `EF_ADN` records while preserving whether every attempted backend failed
+     * transiently (so refreshes can keep cached SIM contacts instead of blanking the list).
+     *
+     * Broad catch is deliberate: OEM SIM providers throw undocumented RuntimeExceptions.
+     */
     @Suppress("TooGenericExceptionCaught")
-    fun listRecords(context: Context): List<SimRecord> {
+    internal fun listRecordsWithStatus(context: Context): SimListResult {
         val collected = mutableListOf<SimRecord>()
+        var anySucceeded = false
+        var anyFailed = false
         try {
             val subIds = getActiveSubscriptionIds(context)
             val simPhonebookUp = isSimPhonebookAvailable(context)
             if (subIds.isNotEmpty()) {
                 for (subId in subIds) {
-                    collected += listRecordsForSubscription(context, subId, simPhonebookUp)
+                    when (val subResult = listRecordsForSubscription(context, subId, simPhonebookUp)) {
+                        is SimListResult.Loaded -> {
+                            anySucceeded = true
+                            collected += subResult.records
+                        }
+                        SimListResult.Failed -> anyFailed = true
+                    }
                 }
             } else {
-                collected += LegacyIccAdnBackend.query(context, LEGACY_ADN_BASE_URI.toUri(), null)
+                when (val legacy = LegacyIccAdnBackend.queryWithStatus(context, LEGACY_ADN_BASE_URI.toUri(), null)) {
+                    is SimListResult.Loaded -> {
+                        anySucceeded = true
+                        collected += legacy.records
+                    }
+                    SimListResult.Failed -> anyFailed = true
+                }
             }
         } catch (e: Exception) {
             Log.status(TAG, "listRecords failed", e)
+            anyFailed = true
         }
-        return SimIdentity.deduplicateRecords(collected)
+        return if (!anySucceeded && anyFailed) {
+            SimListResult.Failed
+        } else {
+            SimListResult.Loaded(SimIdentity.deduplicateRecords(collected))
+        }
     }
 
     /**
-     * Inserts a new SIM/eSIM contact. Uses slot-addressed [SimPhonebookContract.SimRecords]
-     * when available and no USIM email is present (capturing the assigned `RECORD_NUMBER`),
-     * and `content://icc/adn` when storing a USIM email or falling back on legacy hosts.
+     * Inserts a new SIM/eSIM contact. Sanitizes phone formatting, validates against `EF_ADN`
+     * capabilities when known, uses slot-addressed [SimPhonebookContract.SimRecords] when
+     * available and no USIM email is present (capturing `RECORD_NUMBER`), and `content://icc/adn`
+     * when storing a USIM email or falling back on legacy hosts.
      *
      * Broad catch is deliberate: OEM SIM providers throw undocumented RuntimeExceptions.
      */
@@ -148,33 +199,55 @@ object SimPhonebookStore {
         number: String,
         email: String? = null,
         subscriptionId: Int? = null,
-    ): SimWriteResult {
-        if (name.isBlank() && number.isBlank()) return SimWriteResult.Failed
-        return try {
-            val cleanEmail = SimIdentity.normalizeDelimited(email, ',')
-            val targetSubId = subscriptionId ?: getActiveSubscriptionIds(context).firstOrNull()
-            val simPhonebookUp = targetSubId != null && isSimPhonebookAvailable(context)
-            if (cleanEmail == null && simPhonebookUp) {
-                insertViaSimPhonebook(context, targetSubId, name, number)?.let { return it }
-            }
-            LegacyIccAdnBackend
-                .insert(context, targetSubId, name, number, cleanEmail)
-                ?.let { return it }
-            if (cleanEmail != null && simPhonebookUp) {
-                insertViaSimPhonebook(context, targetSubId, name, number)?.let { return it }
-            }
-            SimWriteResult.Failed
+    ): SimWriteResult =
+        try {
+            insertRecordInternal(
+                context = context,
+                trimmedName = name.trimEfPadding(),
+                sanitizedNumber = SimAdnPolicy.sanitizePhoneNumber(number),
+                rawNumber = number,
+                cleanEmail = SimIdentity.normalizeDelimited(email, ','),
+                targetSubId = subscriptionId ?: getActiveSubscriptionIds(context).firstOrNull(),
+            )
         } catch (e: Exception) {
             Log.error(TAG, "insertRecord failed", e)
-            SimWriteResult.Failed
+            SimWriteResult.Failed(SimAdnPolicy.classifyProviderException(e))
         }
+
+    private fun insertRecordInternal(
+        context: Context,
+        trimmedName: String,
+        sanitizedNumber: String,
+        rawNumber: String,
+        cleanEmail: String?,
+        targetSubId: Int?,
+    ): SimWriteResult {
+        val simPhonebookUp = targetSubId != null && isSimPhonebookAvailable(context)
+        validateForSubscription(context, targetSubId, simPhonebookUp, trimmedName, sanitizedNumber, rawNumber, true)
+            ?.let { return SimWriteResult.Failed(it) }
+
+        var lastFailure: SimWriteFailureReason = SimWriteFailureReason.UNKNOWN
+        if (cleanEmail == null && simPhonebookUp) {
+            when (val modern = insertViaSimPhonebook(context, targetSubId, trimmedName, sanitizedNumber)) {
+                is SimWriteResult.Success -> return modern
+                is SimWriteResult.Failed -> lastFailure = modern.reason
+            }
+        }
+        LegacyIccAdnBackend
+            .insert(context, targetSubId, trimmedName, sanitizedNumber, cleanEmail)
+            ?.let { return it }
+        if (cleanEmail != null && simPhonebookUp) {
+            return insertViaSimPhonebook(context, targetSubId, trimmedName, sanitizedNumber, emailDropped = true)
+        }
+        return SimWriteResult.Failed(lastFailure)
     }
 
     /**
-     * Updates an existing SIM/eSIM contact in place. Uses exact slot addressing via
-     * [SimPhonebookContract.SimRecords.getItemUri] when the record has a slot number and
-     * carries no USIM email/ANR changes; otherwise uses whole-record `content://icc/adn`
-     * update with count-checked duplicate cleanup.
+     * Updates an existing SIM/eSIM contact in place. Sanitizes phone formatting, validates against
+     * `EF_ADN` capabilities when known, uses exact slot addressing via
+     * [SimPhonebookContract.SimRecords.getItemUri] when the record has a slot number and carries
+     * no USIM email/ANR changes; otherwise uses whole-record `content://icc/adn` update with
+     * count-checked duplicate cleanup.
      *
      * Broad catch is deliberate: OEM SIM providers throw undocumented RuntimeExceptions.
      */
@@ -183,43 +256,90 @@ object SimPhonebookStore {
         context: Context,
         request: SimUpdateRequest,
     ): SimWriteResult {
-        if (request.name.isBlank() && request.number.isBlank()) return SimWriteResult.Failed
+        val trimmedName = request.name.trimEfPadding()
+        val sanitizedNumber = SimAdnPolicy.sanitizePhoneNumber(request.number)
         return try {
-            updateRecordInternal(context, request)
+            updateRecordInternal(
+                context,
+                request.copy(name = trimmedName, number = sanitizedNumber),
+                rawNumber = request.number,
+            )
         } catch (e: Exception) {
             Log.error(TAG, "updateRecord failed", e)
-            SimWriteResult.Failed
+            SimWriteResult.Failed(SimAdnPolicy.classifyProviderException(e))
         }
     }
 
     private fun updateRecordInternal(
         context: Context,
         request: SimUpdateRequest,
+        rawNumber: String,
     ): SimWriteResult {
         val old = request.old
         val cleanEmail = SimIdentity.normalizeDelimited(request.email, ',')
         val targetSubId = request.subscriptionId ?: old.subscriptionId
-        val slotAvailable = targetSubId != null && old.hasSlotAddress && isSimPhonebookAvailable(context)
-        val hasEmailOrAnr = hasEmailOrAnrFields(old, cleanEmail)
+        val simPhonebookUp = targetSubId != null && isSimPhonebookAvailable(context)
+        val slotAvailable = simPhonebookUp && old.hasSlotAddress
+        validateForSubscription(
+            context = context,
+            targetSubId = targetSubId,
+            simPhonebookUp = simPhonebookUp,
+            trimmedName = request.name,
+            sanitizedNumber = request.number,
+            rawNumber = rawNumber,
+            isInsert = false,
+            requirePhoneOverride = slotAvailable,
+        )?.let { return SimWriteResult.Failed(it) }
 
-        if (slotAvailable && !hasEmailOrAnr) {
-            updateViaSimPhonebook(context, targetSubId, old, request.name, request.number)
-                ?.let { return it }
+        var lastFailure: SimWriteFailureReason = SimWriteFailureReason.UNKNOWN
+        if (slotAvailable && !hasEmailOrAnrFields(old, cleanEmail)) {
+            val modern =
+                updateViaSimPhonebook(context, targetSubId, old, request.name, request.number, null, false)
+            when (modern) {
+                is SimWriteResult.Success -> return modern
+                is SimWriteResult.Failed -> lastFailure = modern.reason
+            }
         }
         LegacyIccAdnBackend
             .updateWithCleanup(context, targetSubId, request, cleanEmail)
             ?.let { return it }
         if (slotAvailable) {
-            updateViaSimPhonebook(context, targetSubId, old, request.name, request.number)
-                ?.let { return it }
+            val oldCleanEmail = SimIdentity.normalizeDelimited(old.emails, ',')
+            return updateViaSimPhonebook(
+                context,
+                targetSubId,
+                old,
+                request.name,
+                request.number,
+                preservedEmails = oldCleanEmail,
+                emailDropped = cleanEmail != oldCleanEmail,
+            )
         }
-        return SimWriteResult.Failed
+        return SimWriteResult.Failed(lastFailure)
     }
 
-    private fun hasEmailOrAnrFields(
-        old: SimRecord,
-        cleanEmail: String?,
-    ): Boolean = !old.emails.isNullOrEmpty() || cleanEmail != null || !old.anrs.isNullOrEmpty()
+    private fun validateForSubscription(
+        context: Context,
+        targetSubId: Int?,
+        simPhonebookUp: Boolean,
+        trimmedName: String,
+        sanitizedNumber: String,
+        rawNumber: String,
+        isInsert: Boolean,
+        requirePhoneOverride: Boolean? = null,
+    ): SimWriteFailureReason? {
+        val caps = if (simPhonebookUp && targetSubId != null) queryAdnCapabilities(context)?.get(targetSubId) else null
+        val encodedNameLen = if (simPhonebookUp) queryEncodedNameLength(context, trimmedName) else null
+        return SimAdnPolicy.validateWrite(
+            name = trimmedName,
+            sanitizedNumber = sanitizedNumber,
+            rawNumber = rawNumber,
+            isInsert = isInsert,
+            capabilities = caps,
+            requirePhoneNumber = requirePhoneOverride ?: (simPhonebookUp && caps != null),
+            encodedNameLengthOverride = encodedNameLen,
+        )
+    }
 
     /**
      * Deletes one SIM/eSIM record. Uses exact slot deletion via
@@ -385,16 +505,31 @@ object SimPhonebookStore {
         context: Context,
         subId: Int,
         simPhonebookUp: Boolean,
-    ): List<SimRecord> {
+    ): SimListResult {
         val legacyUri = LegacyIccAdnBackend.uriFor(subId)
         if (simPhonebookUp) {
             val modern = querySimPhonebook(context, subId)
             if (modern != null) {
                 val legacy = LegacyIccAdnBackend.query(context, legacyUri, subId)
-                return LegacyIccAdnBackend.enrichWithExtras(modern, legacy)
+                return SimListResult.Loaded(LegacyIccAdnBackend.enrichWithExtras(modern, legacy))
             }
         }
-        return LegacyIccAdnBackend.query(context, legacyUri, subId)
+        return LegacyIccAdnBackend.queryWithStatus(context, legacyUri, subId)
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun queryEncodedNameLength(
+        context: Context,
+        name: String,
+    ): Int? {
+        if (name.isEmpty()) return 0
+        return try {
+            val len = SimPhonebookContract.SimRecords.getEncodedNameLength(context.contentResolver, name)
+            len.takeIf { it >= 0 }
+        } catch (e: Exception) {
+            Log.debug(TAG, "getEncodedNameLength unavailable; using pure estimator", e)
+            null
+        }
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -426,8 +561,8 @@ object SimPhonebookStore {
         val phoneIdx = cursor.getColumnIndex(SimPhonebookContract.SimRecords.PHONE_NUMBER)
         val rows = mutableListOf<SimRecord>()
         while (cursor.moveToNext()) {
-            val name = if (nameIdx != -1) cursor.getString(nameIdx)?.trim().orEmpty() else ""
-            val number = if (phoneIdx != -1) cursor.getString(phoneIdx)?.trim().orEmpty() else ""
+            val name = if (nameIdx != -1) cursor.getString(nameIdx)?.trimEfPadding().orEmpty() else ""
+            val number = if (phoneIdx != -1) cursor.getString(phoneIdx)?.trimEfPadding().orEmpty() else ""
             if (name.isEmpty() && number.isEmpty()) continue
             val recordNum = if (recIdx != -1) cursor.getInt(recIdx).takeIf { it > 0 } else null
             rows +=
@@ -450,7 +585,8 @@ object SimPhonebookStore {
         subId: Int,
         name: String,
         number: String,
-    ): SimWriteResult.Success? =
+        emailDropped: Boolean = false,
+    ): SimWriteResult =
         try {
             val uri = simRecordsUri(subId)
             val values =
@@ -458,22 +594,26 @@ object SimPhonebookStore {
                     put(SimPhonebookContract.SimRecords.NAME, name)
                     put(SimPhonebookContract.SimRecords.PHONE_NUMBER, number)
                 }
-            val insertedUri = context.contentResolver.insert(uri, values) ?: return null
+            val insertedUri =
+                context.contentResolver.insert(uri, values)
+                    ?: return SimWriteResult.Failed(SimWriteFailureReason.UNKNOWN)
             val recordNumber = insertedUri.lastPathSegment?.toIntOrNull()?.takeIf { it > 0 }
             notifySimChanged(context, insertedUri, subId)
             SimWriteResult.Success(
-                SimRecord(
-                    rawId = recordNumber?.toLong() ?: -1L,
-                    name = name,
-                    number = number,
-                    emails = null,
-                    subscriptionId = subId,
-                    recordNumber = recordNumber,
-                ),
+                record =
+                    SimRecord(
+                        rawId = recordNumber?.toLong() ?: -1L,
+                        name = name,
+                        number = number,
+                        emails = null,
+                        subscriptionId = subId,
+                        recordNumber = recordNumber,
+                    ),
+                emailDropped = emailDropped,
             )
         } catch (e: Exception) {
             Log.status(TAG, "SimPhonebookContract insert failed for subId=$subId", e)
-            null
+            SimWriteResult.Failed(SimAdnPolicy.classifyProviderException(e))
         }
 
     @Suppress("TooGenericExceptionCaught")
@@ -483,8 +623,10 @@ object SimPhonebookStore {
         old: SimRecord,
         name: String,
         number: String,
-    ): SimWriteResult.Success? {
-        val slot = old.recordNumber ?: return null
+        preservedEmails: String?,
+        emailDropped: Boolean,
+    ): SimWriteResult {
+        val slot = old.recordNumber ?: return SimWriteResult.Failed(SimWriteFailureReason.UNKNOWN)
         return try {
             val itemUri = SimPhonebookContract.SimRecords.getItemUri(subId, EF_ADN, slot)
             val values =
@@ -492,20 +634,24 @@ object SimPhonebookStore {
                     put(SimPhonebookContract.SimRecords.NAME, name)
                     put(SimPhonebookContract.SimRecords.PHONE_NUMBER, number)
                 }
-            if (context.contentResolver.update(itemUri, values, null, null) <= 0) return null
+            if (context.contentResolver.update(itemUri, values, null, null) <= 0) {
+                return SimWriteResult.Failed(SimWriteFailureReason.UNKNOWN)
+            }
             notifySimChanged(context, itemUri, subId)
             SimWriteResult.Success(
-                old.copy(
-                    name = name,
-                    number = number,
-                    emails = null,
-                    subscriptionId = subId,
-                    recordNumber = slot,
-                ),
+                record =
+                    old.copy(
+                        name = name,
+                        number = number,
+                        emails = preservedEmails,
+                        subscriptionId = subId,
+                        recordNumber = slot,
+                    ),
+                emailDropped = emailDropped,
             )
         } catch (e: Exception) {
             Log.status(TAG, "SimPhonebookContract update failed for subId=$subId slot=$slot", e)
-            null
+            SimWriteResult.Failed(SimAdnPolicy.classifyProviderException(e))
         }
     }
 
@@ -542,3 +688,8 @@ object SimPhonebookStore {
             SimPhonebookContract.SimRecords.PHONE_NUMBER,
         )
 }
+
+private fun hasEmailOrAnrFields(
+    old: SimRecord,
+    cleanEmail: String?,
+): Boolean = !old.emails.isNullOrEmpty() || cleanEmail != null || !old.anrs.isNullOrEmpty()

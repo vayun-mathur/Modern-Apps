@@ -72,7 +72,7 @@ fun shareContactsAsVcf(
             val sharedDir = File(context.cacheDir, "shared_vcf").apply { mkdirs() }
             val vcfFile = File(sharedDir, sanitizeVcfFilename(filename))
             val resolved = contacts.map { contact ->
-                if (contact.hasFullDetails) contact
+                if (contact.hasFullDetails || contact.id <= 0L) contact
                 else Contact.getContact(context, contact.id) ?: contact
             }
             vcfFile.outputStream().use { out -> VcfUtils.exportContacts(resolved, out, groupNames) }

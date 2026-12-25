@@ -180,6 +180,24 @@ class SimWriteOverlay(
             pending.clear()
         }
 
+    /**
+     * Drops pending mutations belonging to subscriptions no longer present in [activeSubIds],
+     * leaving mutations on unaffected subscriptions (and legacy null-subId entries) intact.
+     */
+    fun retainSubscriptions(activeSubIds: Set<Int>) =
+        synchronized(lock) {
+            pending.removeAll { mutation ->
+                val subId =
+                    when (mutation) {
+                        is PendingSimMutation.Insert -> mutation.record.subscriptionId
+                        is PendingSimMutation.Update ->
+                            mutation.newRecord.subscriptionId ?: mutation.oldRecord.subscriptionId
+                        is PendingSimMutation.Delete -> mutation.record.subscriptionId
+                    }
+                subId != null && subId !in activeSubIds
+            }
+        }
+
     private fun pruneExpiredLocked(nowMs: Long) {
         pending.removeAll { nowMs >= it.expiresAtMs }
     }
@@ -212,7 +230,13 @@ class SimWriteOverlay(
         val old = mutation.oldRecord
         val updated = mutation.newRecord
         if (updated.hasSlotAddress) {
-            return records.any { sameSlot(it, updated) && sameContent(it, updated) }
+            if (records.any { sameSlot(it, updated) && sameContent(it, updated) }) return true
+            // Android 16's inserting-on-miss ICC bridge can relocate a USIM email edit to a new
+            // slot and delete the old slot: settle once the old slot no longer carries the old
+            // content and the updated content is present on the same subscription.
+            val oldSlotCleared = records.none { sameSlot(it, old) && sameContent(it, old) }
+            if (oldSlotCleared && records.any { sameContent(it, updated) }) return true
+            return false
         }
         val oldCount = records.count { sameContent(it, old) }
         val newPresent = records.any { sameContent(it, updated) }
@@ -306,7 +330,7 @@ class SimWriteOverlay(
     ): Boolean =
         sameSubscription(a.subscriptionId, b.subscriptionId) &&
             a.name.trim() == b.name.trim() &&
-            a.number.trim() == b.number.trim() &&
+            SimIdentity.sanitizeSimPhoneNumber(a.number) == SimIdentity.sanitizeSimPhoneNumber(b.number) &&
             SimIdentity.normalizeDelimited(a.emails, ',') == SimIdentity.normalizeDelimited(b.emails, ',')
 
     private fun sameSubscription(

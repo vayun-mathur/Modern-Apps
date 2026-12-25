@@ -6,8 +6,13 @@ import android.net.Uri
 import com.vayunmathur.contacts.data.CommAction
 import com.vayunmathur.contacts.data.CommPrefResolver
 import com.vayunmathur.contacts.data.Contact
+import com.vayunmathur.contacts.data.ContactsPrefs
 import com.vayunmathur.contacts.data.SimContactsDataSource
+import com.vayunmathur.contacts.data.SimPhonebookStore
+import com.vayunmathur.contacts.data.SystemDefaultAccountSource
 import com.vayunmathur.contacts.data.WearContactPhoto
+import com.vayunmathur.contacts.domain.AccountPolicy
+import com.vayunmathur.contacts.domain.ProviderContactSummary
 import com.vayunmathur.contacts.platform.ContactPlatforms
 import com.vayunmathur.contacts.platform.PackageUtils
 import com.vayunmathur.contacts.ui.launchGoogleMeet
@@ -88,15 +93,47 @@ fun Contact.toWearContact(context: Context, isGoogleMeetInstalled: Boolean): Wea
     )
 }
 
-/** Loads the full book (provider + SIM) for a republish, e.g. after a watch request. */
+/** Loads the full book (provider + SIM, deduplicating ContactsProvider SIM mirrors) for a republish. */
 fun loadWearContacts(context: Context): List<WearContact> {
     val device = runCatching { Contact.getAllContacts(context) }.getOrDefault(emptyList())
-    val sim = runCatching {
-        com.vayunmathur.contacts.data.SimContactsDataSource.simContactsAsContacts(context)
-    }.getOrDefault(emptyList())
-    val seen = device.map { it.id }.toMutableSet()
+    val simRecords = runCatching { SimPhonebookStore.listRecords(context) }.getOrDefault(emptyList())
+    val providerSims =
+        runCatching { SystemDefaultAccountSource(context).providerSimAccountDetails() }.getOrDefault(emptyList())
+    val simProfiles = runCatching { SimPhonebookStore.querySimProfiles(context) }.getOrDefault(emptyList())
+    val suppressedMirrorIds =
+        if (providerSims.isNotEmpty() && simRecords.isNotEmpty()) {
+            val summaries =
+                device.map { c ->
+                    ProviderContactSummary(
+                        contactId = c.id,
+                        accountName = c.accountName,
+                        accountType = c.accountType,
+                        displayName = c.name.value,
+                        primaryPhone =
+                            c.details.phoneNumbers
+                                .firstOrNull()
+                                ?.number
+                                .orEmpty(),
+                    )
+                }
+            AccountPolicy.suppressedMirroredProviderSimContactIds(
+                providerContacts = summaries,
+                directSimRecords = simRecords,
+                providerSimAccounts = providerSims,
+                simProfiles = simProfiles,
+            )
+        } else {
+            emptySet()
+        }
+    val filteredDevice =
+        if (suppressedMirrorIds.isEmpty()) device else device.filterNot { it.id in suppressedMirrorIds }
+    val sim =
+        runCatching {
+            SimContactsDataSource.projectRecordsAsContacts(simRecords, ContactsPrefs(context).favoriteSimKeys())
+        }.getOrDefault(emptyList())
+    val seen = filteredDevice.map { it.id }.toMutableSet()
     val meet = PackageUtils.isGoogleMeetInstalled(context)
-    return (device + sim.filter { seen.add(it.id) }).map { it.toWearContact(context, meet) }
+    return (filteredDevice + sim.filter { seen.add(it.id) }).map { it.toWearContact(context, meet) }
 }
 
 /**
@@ -109,7 +146,11 @@ internal fun deleteContactById(context: Context, contactId: Long): Boolean {
         val simRows = SimContactsDataSource.listSimContacts(context)
         val simContact = SimContactsDataSource.simContactForSyntheticId(simRows, contactId)
             ?: return false
-        return SimContactsDataSource.deleteSimContact(context, simContact)
+        val deleted = SimContactsDataSource.deleteSimContact(context, simContact)
+        if (deleted) {
+            ContactsPrefs(context).setFavoriteSimContact(simContact, false)
+        }
+        return deleted
     }
     val contact = Contact.getContact(context, contactId) ?: return false
     Contact.delete(context, contact)

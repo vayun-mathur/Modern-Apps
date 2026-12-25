@@ -55,16 +55,26 @@ fun EditContactDetailGroups(
         draft.phoneNumbers.any { getCountryFlagEmoji(it.value).isNotBlank() }
     }
     if (isSimAccount) {
-        // A SIM stores one number and one email; drop extras that arrived with a
-        // draft seeded for a non-SIM account (e.g. account switched mid-edit).
+        // A SIM stores one number and one email; drop extras that arrived with a draft seeded
+        // for a non-SIM account, preferring non-blank entries over empty placeholder rows.
         LaunchedEffect(draft.phoneNumbers.size, draft.emails.size) {
             if (draft.phoneNumbers.size > SIM_MAX_PHONE_NUMBERS ||
                 draft.emails.size > SIM_MAX_EMAILS
             ) {
+                val keptPhones =
+                    draft.phoneNumbers
+                        .filter { it.number.isNotBlank() }
+                        .ifEmpty { draft.phoneNumbers }
+                        .take(SIM_MAX_PHONE_NUMBERS)
+                val keptEmails =
+                    draft.emails
+                        .filter { it.address.isNotBlank() }
+                        .ifEmpty { draft.emails }
+                        .take(SIM_MAX_EMAILS)
                 onUpdate(
                     draft.copy(
-                        phoneNumbers = draft.phoneNumbers.take(SIM_MAX_PHONE_NUMBERS),
-                        emails = draft.emails.take(SIM_MAX_EMAILS),
+                        phoneNumbers = keptPhones,
+                        emails = keptEmails,
                     )
                 )
             }
@@ -178,14 +188,24 @@ internal fun SimContactFields(
     draft: ContactViewModel.ContactDraft,
     onUpdate: (ContactViewModel.ContactDraft) -> Unit,
 ) {
-    val phone = draft.phoneNumbers.take(SIM_MAX_PHONE_NUMBERS).firstOrNull()
-    val email = draft.emails.take(SIM_MAX_EMAILS).firstOrNull()
+    // Pick the first non-blank entry (falling back to index 0) without destructively trimming
+    // the draft, so switching to SIM and back to On-Device preserves extra phones/emails.
+    val phoneIdx =
+        draft.phoneNumbers.indexOfFirst { it.number.isNotBlank() }
+            .takeIf { it >= 0 }
+            ?: if (draft.phoneNumbers.isNotEmpty()) 0 else -1
+    val emailIdx =
+        draft.emails.indexOfFirst { it.address.isNotBlank() }
+            .takeIf { it >= 0 }
+            ?: if (draft.emails.isNotEmpty()) 0 else -1
+    val phone = draft.phoneNumbers.getOrNull(phoneIdx)
+    val email = draft.emails.getOrNull(emailIdx)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
             value = phone?.value.orEmpty(),
             onValueChange = { v ->
-                val updated = if (phone != null) {
-                    draft.phoneNumbers.toMutableList().also { l -> l[0] = l[0].withValue(v) }
+                val updated = if (phoneIdx >= 0) {
+                    draft.phoneNumbers.toMutableList().also { l -> l[phoneIdx] = l[phoneIdx].withValue(v) }
                 } else {
                     listOf(ContactDetail.default<PhoneNumber>().withType(CDKPhone.TYPE_MOBILE).withValue(v))
                 }
@@ -199,8 +219,8 @@ internal fun SimContactFields(
         OutlinedTextField(
             value = email?.value.orEmpty(),
             onValueChange = { v ->
-                val updated = if (email != null) {
-                    draft.emails.toMutableList().also { l -> l[0] = l[0].withValue(v) }
+                val updated = if (emailIdx >= 0) {
+                    draft.emails.toMutableList().also { l -> l[emailIdx] = l[emailIdx].withValue(v) }
                 } else {
                     listOf(ContactDetail.default<Email>().withType(CDKEmail.TYPE_HOME).withValue(v))
                 }

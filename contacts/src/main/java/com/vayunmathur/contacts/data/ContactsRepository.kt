@@ -6,8 +6,10 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.provider.ContactsContract
 import com.vayunmathur.contacts.domain.ContactSorting.sortedByNameLocale
+import com.vayunmathur.contacts.domain.SimAdnPolicy
 import com.vayunmathur.contacts.domain.SimIdentity
 import com.vayunmathur.contacts.domain.SimRecord
+import com.vayunmathur.contacts.domain.SimWriteFailureReason
 import com.vayunmathur.contacts.sync.CalendarSyncHelper
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +18,8 @@ import kotlinx.coroutines.CoroutineScope
 internal data class PersistContactResult(
     val outcome: SaveOutcome,
     val savedContactId: Long? = null,
+    val simFailureReason: SimWriteFailureReason? = null,
+    val simEmailDropped: Boolean = false,
 )
 
 /**
@@ -54,44 +58,78 @@ internal class ContactsRepository(
         scope: CoroutineScope,
         contact: Contact,
     ): PersistContactResult {
+        val rawNumber =
+            contact.details.phoneNumbers
+                .firstOrNull()
+                ?.number
+                ?.trim()
+                .orEmpty()
+        val sanitizedNumber = SimAdnPolicy.sanitizePhoneNumber(rawNumber)
         val fields =
             SimEditFields(
                 name = simPersistName(contact),
-                number =
-                    contact.details.phoneNumbers
-                        .firstOrNull()
-                        ?.number
-                        ?.trim()
-                        .orEmpty(),
+                number = sanitizedNumber,
                 email =
-                    contact.details.emails
-                        .firstOrNull()
-                        ?.address
-                        ?.trim()
-                        ?.takeIf { it.isNotEmpty() },
+                    SimIdentity.normalizeDelimited(
+                        contact.details.emails
+                            .firstOrNull()
+                            ?.address,
+                        ',',
+                    ),
                 subId = contact.accountName?.toIntOrNull(),
             )
         if (fields.name.isBlank() && fields.number.isBlank()) {
+            val reason =
+                if (rawNumber.isNotBlank()) {
+                    SimWriteFailureReason.INVALID_PHONE
+                } else {
+                    SimWriteFailureReason.PHONE_REQUIRED
+                }
             Log.status(TAG, "SIM save skipped: name and number empty")
-            return PersistContactResult(SaveOutcome.FAILED)
+            return PersistContactResult(SaveOutcome.FAILED, simFailureReason = reason)
         }
         if (contact.id < 0L) {
-            updateExistingSimContact(scope, contact, fields)?.let { return it }
+            return updateExistingSimContact(scope, contact, fields, rawNumber)
         }
-        val writeResult =
-            SimPhonebookStore.insertRecord(
-                app,
-                fields.name,
-                fields.number,
-                fields.email,
-                fields.subId,
-            )
-        if (writeResult !is SimWriteResult.Success) {
-            Log.error(TAG, "Failed to insert SIM contact")
-            return PersistContactResult(SaveOutcome.FAILED)
+        return when (
+            val writeResult =
+                SimPhonebookStore.insertRecord(
+                    app,
+                    fields.name,
+                    rawNumber,
+                    fields.email,
+                    fields.subId,
+                )
+        ) {
+            is SimWriteResult.Success -> {
+                val savedId = syncCoordinator.onSimInserted(scope, writeResult.record, contact.isFavorite)
+                PersistContactResult(
+                    outcome = SaveOutcome.SAVED,
+                    savedContactId = savedId,
+                    simEmailDropped = writeResult.emailDropped,
+                )
+            }
+            is SimWriteResult.Failed -> {
+                Log.error(TAG, "Failed to insert SIM contact: ${writeResult.reason}")
+                PersistContactResult(SaveOutcome.FAILED, simFailureReason = writeResult.reason)
+            }
         }
-        val savedId = syncCoordinator.onSimInserted(scope, writeResult.record, contact.isFavorite)
-        return PersistContactResult(SaveOutcome.SAVED, savedId)
+    }
+
+    /**
+     * Toggles the favourite flag on [contact]. For SIM contacts this updates only the local
+     * [ContactsPrefs] overlay so unnamed or read-only SIM rows never mutate `EF_ADN` hardware.
+     */
+    fun toggleFavorite(contact: Contact): Boolean {
+        val nextFavorite = !contact.isFavorite
+        if (isSimAccountType(contact.accountType)) {
+            val backing = resolveBackingSimRecord(contact) ?: fallbackSimRecord(contact)
+            val subId = backing.subscriptionId ?: contact.accountName?.toIntOrNull()
+            syncCoordinator.onSimFavoriteChanged(backing.copy(subscriptionId = subId), nextFavorite)
+            return true
+        }
+        val toggled = contact.copy(isFavorite = nextFavorite)
+        return toggled.save(app, toggled.details, toggled.details)
     }
 
     /** Resolves the display name written to a SIM `EF_ADN` entry. */
@@ -284,36 +322,92 @@ internal class ContactsRepository(
         scope: CoroutineScope,
         contact: Contact,
         fields: SimEditFields,
-    ): PersistContactResult? {
-        val old = resolveBackingSimRecord(contact) ?: return null
+        rawNumber: String,
+    ): PersistContactResult {
+        val old = resolveBackingSimRecord(contact)
+        if (old == null) {
+            Log.error(TAG, "SIM edit aborted: backing SIM record not found for id=${contact.id}")
+            return PersistContactResult(SaveOutcome.FAILED, simFailureReason = SimWriteFailureReason.UNKNOWN)
+        }
         val isUnchanged =
-            old.name == fields.name &&
-                old.number == fields.number &&
-                old.emails == fields.email &&
-                old.subscriptionId == fields.subId
+            old.name.trim() == fields.name &&
+                SimAdnPolicy.sanitizePhoneNumber(old.number) == fields.number &&
+                SimIdentity.normalizeDelimited(old.emails, ',') == fields.email &&
+                (fields.subId == null || old.subscriptionId == fields.subId)
         if (isUnchanged) {
             val savedId = syncCoordinator.onSimFavoriteChanged(old, contact.isFavorite)
             return PersistContactResult(SaveOutcome.SAVED, savedId)
         }
         val canEditInPlace = fields.subId == null || fields.subId == old.subscriptionId
         if (canEditInPlace) {
+            return updateSimRecordInPlace(scope, old, fields, rawNumber, contact.isFavorite)
+        }
+        return moveSimRecordAcrossSubscriptions(scope, old, fields, rawNumber, contact.isFavorite)
+    }
+
+    private fun updateSimRecordInPlace(
+        scope: CoroutineScope,
+        old: SimRecord,
+        fields: SimEditFields,
+        rawNumber: String,
+        isFavorite: Boolean,
+    ): PersistContactResult =
+        when (
             val result =
                 SimPhonebookStore.updateRecord(
                     app,
-                    SimUpdateRequest(old, fields.name, fields.number, fields.email, fields.subId),
+                    SimUpdateRequest(old, fields.name, rawNumber, fields.email, fields.subId),
                 )
-            if (result is SimWriteResult.Success) {
-                val savedId = syncCoordinator.onSimUpdated(scope, old, result.record, contact.isFavorite)
-                return PersistContactResult(SaveOutcome.SAVED, savedId)
+        ) {
+            is SimWriteResult.Success -> {
+                val savedId = syncCoordinator.onSimUpdated(scope, old, result.record, isFavorite)
+                PersistContactResult(
+                    outcome = SaveOutcome.SAVED,
+                    savedContactId = savedId,
+                    simEmailDropped = result.emailDropped,
+                )
+            }
+            is SimWriteResult.Failed -> {
+                // Never delete the old SIM row when an in-place edit fails (e.g. name too long,
+                // invalid phone, or wedged radio): deleting first would destroy the user's contact.
+                Log.error(TAG, "SIM in-place edit failed: ${result.reason}")
+                PersistContactResult(SaveOutcome.FAILED, simFailureReason = result.reason)
             }
         }
-        // Fallback delete-then-insert only when the old row is confirmed removed.
-        if (!SimPhonebookStore.deleteRecord(app, old)) {
-            Log.error(TAG, "SIM edit aborted: could not remove old SIM row")
-            return PersistContactResult(SaveOutcome.FAILED)
+
+    private fun moveSimRecordAcrossSubscriptions(
+        scope: CoroutineScope,
+        old: SimRecord,
+        fields: SimEditFields,
+        rawNumber: String,
+        isFavorite: Boolean,
+    ): PersistContactResult {
+        val inserted =
+            when (
+                val result =
+                    SimPhonebookStore.insertRecord(
+                        app,
+                        fields.name,
+                        rawNumber,
+                        fields.email,
+                        fields.subId,
+                    )
+            ) {
+                is SimWriteResult.Success -> result
+                is SimWriteResult.Failed -> {
+                    Log.error(TAG, "Cross-SIM move insert failed: ${result.reason}")
+                    return PersistContactResult(SaveOutcome.FAILED, simFailureReason = result.reason)
+                }
+            }
+        if (SimPhonebookStore.deleteRecord(app, old)) {
+            syncCoordinator.onSimDeleted(scope, old)
         }
-        syncCoordinator.onSimDeleted(scope, old)
-        return null
+        val savedId = syncCoordinator.onSimInserted(scope, inserted.record, isFavorite)
+        return PersistContactResult(
+            outcome = SaveOutcome.SAVED,
+            savedContactId = savedId,
+            simEmailDropped = inserted.emailDropped,
+        )
     }
 
     private fun deleteSimContact(
@@ -335,15 +429,17 @@ internal class ContactsRepository(
         existing: Contact,
         phone: String,
     ): Boolean {
+        val sanitized = SimAdnPolicy.sanitizePhoneNumber(phone)
+        if (!SimAdnPolicy.isDialablePhoneNumber(sanitized)) return false
         val subId = existing.accountName?.toIntOrNull()
-        val name = existing.name.value.ifEmpty { phone }
+        val name = existing.name.value.ifEmpty { sanitized }
         if (existing.details.phoneNumbers.isEmpty()) {
             val old = resolveBackingSimRecord(existing)
             if (old != null) {
                 val res =
                     SimPhonebookStore.updateRecord(
                         app,
-                        SimUpdateRequest(old, name, phone, old.emails, subId),
+                        SimUpdateRequest(old, name, sanitized, old.emails, subId),
                     )
                 if (res is SimWriteResult.Success) {
                     syncCoordinator.onSimUpdated(scope, old, res.record, existing.isFavorite)
@@ -352,7 +448,7 @@ internal class ContactsRepository(
                 return false
             }
         }
-        val res = SimPhonebookStore.insertRecord(app, name, phone, null, subId)
+        val res = SimPhonebookStore.insertRecord(app, name, sanitized, null, subId)
         if (res is SimWriteResult.Success) {
             syncCoordinator.onSimInserted(scope, res.record, isFavorite = false)
             return true
@@ -393,8 +489,12 @@ internal class ContactsRepository(
         }
     }
 
-    private fun fallbackSimRecord(contact: Contact): SimRecord =
-        SimRecord(
+    private fun fallbackSimRecord(contact: Contact): SimRecord {
+        val slot =
+            contact.simIndex
+                ?.takeIf { it > 0L && SimIdentity.isSlotSyntheticId(contact.id) }
+                ?.toInt()
+        return SimRecord(
             rawId = contact.simIndex ?: -1L,
             name = contact.name.value,
             number =
@@ -407,8 +507,9 @@ internal class ContactsRepository(
                     .firstOrNull()
                     ?.address,
             subscriptionId = contact.accountName?.toIntOrNull(),
-            recordNumber = null,
+            recordNumber = slot,
         )
+    }
 
     @Suppress("TooGenericExceptionCaught")
     private fun applyBatch(

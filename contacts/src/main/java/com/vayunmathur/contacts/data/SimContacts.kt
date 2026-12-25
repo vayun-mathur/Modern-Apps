@@ -292,17 +292,39 @@ object SimContactsDataSource {
         if (!isSimAccountType(contact.accountType)) return null
         simContactForSyntheticId(records, contact.id)?.let { return it }
         val subId = contact.accountName?.toIntOrNull()
+        matchBySimIndex(records, subId, contact.simIndex)?.let { return it }
+        return matchByContentFallback(records, subId, contact)
+    }
+
+    private fun matchBySimIndex(
+        records: List<SimContact>,
+        subId: Int?,
+        simIndex: Long?,
+    ): SimContact? {
+        if (simIndex == null || simIndex < 0L) return null
+        return records.firstOrNull {
+            (subId == null || it.subscriptionId == subId) &&
+                (it.recordNumber?.toLong() == simIndex || (it.recordNumber == null && it.id == simIndex))
+        }
+    }
+
+    private fun matchByContentFallback(
+        records: List<SimContact>,
+        subId: Int?,
+        contact: Contact,
+    ): SimContact? {
         val phone =
-            contact.details.phoneNumbers
-                .firstOrNull()
-                ?.number
-                ?.trim()
-                .orEmpty()
+            SimIdentity.sanitizeSimPhoneNumber(
+                contact.details.phoneNumbers
+                    .firstOrNull()
+                    ?.number
+                    .orEmpty(),
+            )
         val disp = contact.name.value.trim()
         if (phone.isEmpty() && disp.isEmpty()) return null
         return records.firstOrNull {
             (subId == null || it.subscriptionId == subId) &&
-                (phone.isEmpty() || it.number.trim() == phone) &&
+                (phone.isEmpty() || SimIdentity.sanitizeSimPhoneNumber(it.number) == phone) &&
                 (disp.isEmpty() || it.name.trim() == disp)
         }
     }

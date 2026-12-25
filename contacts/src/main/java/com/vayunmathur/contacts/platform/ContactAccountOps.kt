@@ -93,14 +93,7 @@ internal suspend fun ContactViewModel.loadAccountsInternal(
     val savedAccounts = loadSavedAccounts()
     migrateHiddenAccountKeys()
 
-    val profiles =
-        simInfos?.map { it.toSimProfile() } ?: contactSourceLoader.load(
-            sourceName = "sim-subscriptions",
-            timeoutMillis = contactSourceTimeoutMillis,
-        ) { SimPhonebookStore.querySimProfiles(getApplication()) } ?: emptyList()
-    syncCoordinator.simProfilesState.value = profiles
-    updateSimLabelsFromProfiles(profiles)
-
+    val profiles = resolveSimProfilesForAccounts(simInfos)
     val restriction: NewContactRestriction? =
         contactSourceLoader.load(
             sourceName = "default-account",
@@ -147,7 +140,27 @@ internal suspend fun ContactViewModel.loadAccountsInternal(
         )
 }
 
+private suspend fun ContactViewModel.resolveSimProfilesForAccounts(
+    simInfos: List<SimContactsDataSource.SimSubscriptionInfo>?,
+): List<com.vayunmathur.contacts.domain.SimProfile> {
+    val loadedProfiles =
+        simInfos?.map { it.toSimProfile() } ?: contactSourceLoader.load(
+            sourceName = "sim-subscriptions",
+            timeoutMillis = contactSourceTimeoutMillis,
+        ) { SimPhonebookStore.querySimProfiles(getApplication()) }
+    if (loadedProfiles == null) return syncCoordinator.simProfilesState.value
+    syncCoordinator.simProfilesState.value = loadedProfiles
+    updateSimLabelsFromProfiles(loadedProfiles)
+    return loadedProfiles
+}
+
 internal suspend fun ContactViewModel.refreshNewContactRestriction() {
+    if (defaultAccountSource is com.vayunmathur.contacts.data.SystemDefaultAccountSource &&
+        android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.BAKLAVA
+    ) {
+        newContactRestrictionState.value = null
+        return
+    }
     newContactRestrictionState.value =
         withContext(Dispatchers.IO) {
             NewContactAccountPolicy.resolve(defaultAccountSource)
@@ -167,12 +180,29 @@ internal suspend fun ContactViewModel.cloudDefaultRejectionMessage(): String {
 
 internal fun ContactViewModel.newContactDefaultAccount(): ContactAccount {
     val restriction = newContactRestrictionState.value
+    val nonWritableSimNames =
+        syncCoordinator.simProfilesState.value
+            .filterNot { it.supportsWritablePhonebook }
+            .mapTo(mutableSetOf()) { it.accountName }
+    val availableSimAccountNames =
+        buildSet {
+            syncCoordinator.simProfilesState.value
+                .filter { it.supportsWritablePhonebook }
+                .forEach { add(it.accountName) }
+            accountsState.value
+                .filter { it.type == SIM_ACCOUNT_TYPE && it.name !in nonWritableSimNames }
+                .forEach { add(it.name) }
+        }
     val resolved =
         AccountPolicy.defaultNewContactAccount(
             lastSelected = lastSelectedAccountState.value?.let { it.name to it.type },
             isMessengerType = ::isMessengerAccountType,
             isRestricted = { n, t -> restriction?.blocks(n, t) == true },
             cloudFallback = restriction?.cloudAccount?.let { it.name to it.type },
+            isAvailable = { name, type ->
+                type != SIM_ACCOUNT_TYPE ||
+                    name in availableSimAccountNames
+            },
         )
     return ContactAccount(resolved.first, resolved.second)
 }

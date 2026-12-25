@@ -78,6 +78,7 @@ fun ImportVcfScreen(
     val uriList = remember(uris) { uris.map { it.toUri() } }
     val parsedContacts by viewModel.parsedVcfContacts.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val simLabels by viewModel.simAccountLabels.collectAsStateWithLifecycle()
     val restriction by viewModel.newContactRestriction.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val messenger = rememberMessenger()
@@ -265,6 +266,7 @@ fun ImportVcfScreen(
                                 AccountSelectorDropdown(
                                     accounts = accounts,
                                     selectedAccount = selectedAccount,
+                                    simLabels = simLabels,
                                     restriction = restriction,
                                     onSelect = { selectedAccount = it },
                                     modifier = Modifier.fillMaxWidth()

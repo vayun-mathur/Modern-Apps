@@ -5,8 +5,11 @@ import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import androidx.core.net.toUri
+import com.vayunmathur.contacts.domain.SimAdnPolicy
 import com.vayunmathur.contacts.domain.SimIdentity
+import com.vayunmathur.contacts.domain.SimIdentity.trimEfPadding
 import com.vayunmathur.contacts.domain.SimRecord
+import com.vayunmathur.contacts.domain.SimWriteFailureReason
 import com.vayunmathur.library.log.Log
 
 /**
@@ -29,22 +32,37 @@ internal object LegacyIccAdnBackend {
         context: Context,
         uri: Uri,
         subId: Int?,
-    ): List<SimRecord> {
+    ): List<SimRecord> =
+        when (val result = queryWithStatus(context, uri, subId)) {
+            is SimListResult.Loaded -> result.records
+            SimListResult.Failed -> emptyList()
+        }
+
+    // Broad catch is deliberate: OEM ICC providers throw undocumented RuntimeExceptions.
+    @Suppress("TooGenericExceptionCaught")
+    fun queryWithStatus(
+        context: Context,
+        uri: Uri,
+        subId: Int?,
+    ): SimListResult {
         val rows = mutableListOf<SimRecord>()
-        try {
-            context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                if (cursor.count == 0) return emptyList()
-                val cols = LegacyIccColumns(cursor)
-                while (cursor.moveToNext()) {
-                    readRow(cursor, cols, subId)?.let { rows += it }
+        return try {
+            val cursor = context.contentResolver.query(uri, null, null, null, null)
+            cursor?.use { c ->
+                if (c.count == 0) return SimListResult.Loaded(emptyList())
+                val cols = LegacyIccColumns(c)
+                while (c.moveToNext()) {
+                    readRow(c, cols, subId)?.let { rows += it }
                 }
             }
+            SimListResult.Loaded(rows)
         } catch (e: SecurityException) {
             Log.status(TAG, "SecurityException querying $uri", e)
+            SimListResult.Failed
         } catch (e: Exception) {
             Log.status(TAG, "Failed querying $uri", e)
+            SimListResult.Failed
         }
-        return rows
     }
 
     /**
@@ -140,18 +158,36 @@ internal object LegacyIccAdnBackend {
                 }
             if (context.contentResolver.update(uri, values, null, null) <= 0) {
                 null
-            } else if (!cleanupInsertingDuplicate(context, uri, request, cleanEmail, preEditOldCount)) {
-                SimWriteResult.Failed
             } else {
-                SimPhonebookStore.notifySimChanged(context, uri, targetSubId)
-                SimWriteResult.Success(
-                    old.copy(
-                        name = request.name,
-                        number = request.number,
-                        emails = cleanEmail,
-                        subscriptionId = targetSubId,
-                    ),
-                )
+                when (cleanupInsertingDuplicate(context, uri, request, cleanEmail, preEditOldCount)) {
+                    DuplicateCleanupOutcome.FAILED -> SimWriteResult.Failed(SimWriteFailureReason.UNKNOWN)
+                    DuplicateCleanupOutcome.NOT_NEEDED -> {
+                        SimPhonebookStore.notifySimChanged(context, uri, targetSubId)
+                        SimWriteResult.Success(
+                            old.copy(
+                                name = request.name,
+                                number = request.number,
+                                emails = cleanEmail,
+                                subscriptionId = targetSubId,
+                            ),
+                        )
+                    }
+                    DuplicateCleanupOutcome.RELOCATED -> {
+                        SimPhonebookStore.notifySimChanged(context, uri, targetSubId)
+                        // The old slot was removed after an insert-on-miss into a new slot;
+                        // do not pin the deleted old recordNumber in the optimistic overlay.
+                        SimWriteResult.Success(
+                            old.copy(
+                                rawId = -1L,
+                                name = request.name,
+                                number = request.number,
+                                emails = cleanEmail,
+                                subscriptionId = targetSubId,
+                                recordNumber = null,
+                            ),
+                        )
+                    }
+                }
             }
         } catch (e: Exception) {
             Log.status(TAG, "Legacy ICC update failed", e)
@@ -195,7 +231,9 @@ internal object LegacyIccAdnBackend {
                 full,
                 "tag=$tag AND number=$number",
                 "name=$tag AND number=$number",
-                "number=$number".takeIf { record.number.isNotBlank() },
+                // Never match by number alone for a named entry: a shared landline/family number
+                // would delete a different person's SIM contact.
+                "number=$number".takeIf { record.name.isBlank() && record.number.isNotBlank() },
             )
         for (where in variants) {
             try {
@@ -210,28 +248,34 @@ internal object LegacyIccAdnBackend {
         return false
     }
 
+    private enum class DuplicateCleanupOutcome { NOT_NEEDED, RELOCATED, FAILED }
+
     private fun cleanupInsertingDuplicate(
         context: Context,
         uri: Uri,
         request: SimUpdateRequest,
         cleanEmail: String?,
         preEditOldCount: Int,
-    ): Boolean {
+    ): DuplicateCleanupOutcome {
         val old = request.old
         val edited =
             old.name != request.name ||
-                old.number != request.number ||
-                old.emails.orEmpty() != cleanEmail.orEmpty()
-        if (!edited || preEditOldCount <= 0) return true
+                SimAdnPolicy.sanitizePhoneNumber(old.number) != SimAdnPolicy.sanitizePhoneNumber(request.number) ||
+                SimIdentity.normalizeDelimited(old.emails, ',').orEmpty() != cleanEmail.orEmpty()
+        if (!edited || preEditOldCount <= 0) return DuplicateCleanupOutcome.NOT_NEEDED
         val postRows = query(context, uri, old.subscriptionId)
         val postOldRows = postRows.filter { sameEditableFields(it, old.name, old.number, old.emails) }
-        if (postOldRows.size < preEditOldCount) return true
+        if (postOldRows.size < preEditOldCount) return DuplicateCleanupOutcome.NOT_NEEDED
         val newPresent = postRows.any { sameEditableFields(it, request.name, request.number, cleanEmail) }
-        if (!newPresent) return true
+        if (!newPresent) return DuplicateCleanupOutcome.NOT_NEEDED
         val target =
             postOldRows.firstOrNull { old.rawId >= 0L && it.rawId == old.rawId }
                 ?: postOldRows.first()
-        return deleteSingle(context, uri, target)
+        return if (deleteSingle(context, uri, target)) {
+            DuplicateCleanupOutcome.RELOCATED
+        } else {
+            DuplicateCleanupOutcome.FAILED
+        }
     }
 
     private fun sameEditableFields(
@@ -239,13 +283,18 @@ internal object LegacyIccAdnBackend {
         name: String,
         number: String,
         email: String?,
-    ): Boolean = row.name == name && row.number == number && row.emails.orEmpty() == email.orEmpty()
+    ): Boolean =
+        row.name.trim() == name.trim() &&
+            SimAdnPolicy.sanitizePhoneNumber(row.number) == SimAdnPolicy.sanitizePhoneNumber(number) &&
+            SimIdentity.normalizeDelimited(row.emails, ',').orEmpty() ==
+            SimIdentity.normalizeDelimited(email, ',').orEmpty()
 
     private fun findMatch(
         row: SimRecord,
         legacy: List<SimRecord>,
         used: BooleanArray,
     ): Int {
+        val rowNum = SimAdnPolicy.sanitizePhoneNumber(row.number)
         val slot = row.recordNumber?.toLong()
         if (slot != null) {
             val byId =
@@ -253,12 +302,14 @@ internal object LegacyIccAdnBackend {
                     !used[idx] &&
                         legacy[idx].rawId == slot &&
                         legacy[idx].name == row.name &&
-                        legacy[idx].number == row.number
+                        SimAdnPolicy.sanitizePhoneNumber(legacy[idx].number) == rowNum
                 }
             if (byId != null) return byId
         }
         return legacy.indices.firstOrNull { idx ->
-            !used[idx] && legacy[idx].name == row.name && legacy[idx].number == row.number
+            !used[idx] &&
+                legacy[idx].name == row.name &&
+                SimAdnPolicy.sanitizePhoneNumber(legacy[idx].number) == rowNum
         } ?: -1
     }
 
@@ -290,9 +341,9 @@ internal object LegacyIccAdnBackend {
         subId: Int?,
     ): SimRecord? =
         try {
-            val name = if (cols.nameIdx != -1) cursor.getString(cols.nameIdx)?.trim().orEmpty() else ""
+            val name = if (cols.nameIdx != -1) cursor.getString(cols.nameIdx)?.trimEfPadding().orEmpty() else ""
             val number =
-                if (cols.numberIdx != -1) cursor.getString(cols.numberIdx)?.trim().orEmpty() else ""
+                if (cols.numberIdx != -1) cursor.getString(cols.numberIdx)?.trimEfPadding().orEmpty() else ""
             if (name.isEmpty() && number.isEmpty()) {
                 null
             } else {

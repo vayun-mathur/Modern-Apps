@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.net.Uri
 import android.provider.ContactsContract
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.Contact
 import com.vayunmathur.contacts.data.ContactDetails
 import com.vayunmathur.contacts.data.GroupMembership
@@ -17,7 +18,10 @@ import com.vayunmathur.contacts.data.VcfUtils
 import com.vayunmathur.contacts.data.isSimAccountType
 import com.vayunmathur.contacts.domain.GroupRename
 import com.vayunmathur.contacts.domain.GroupRenamePlan
+import com.vayunmathur.contacts.domain.SimRecord
+import com.vayunmathur.contacts.domain.SimWriteFailureReason
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +53,7 @@ data class TransferResult(
     val failed: Int,
     val groupsDropped: Boolean,
     val rejectedByCloudDefault: Boolean = false,
+    val simFailureReason: SimWriteFailureReason? = null,
 )
 
 /** Pure helper: fields of [contact] that will not survive a move to a SIM account. */
@@ -84,7 +89,12 @@ fun ContactViewModel.transferContacts(
             }
         loadAccounts()
         loadContacts()
-        val rejection = if (result.rejectedByCloudDefault) cloudDefaultRejectionMessage() else null
+        val rejection =
+            when {
+                result.rejectedByCloudDefault -> cloudDefaultRejectionMessage()
+                result.moved == 0 && result.simFailureReason != null -> simFailureMessage(result.simFailureReason)
+                else -> null
+            }
         withContext(Dispatchers.Main) {
             rejection?.let { onRejected?.invoke(it) }
             onResult?.invoke(result.moved, result.failed, result.groupsDropped)
@@ -101,6 +111,7 @@ private suspend fun ContactViewModel.transferContactsInternal(
     var failed = 0
     var groupsDropped = false
     var rejected = false
+    var firstSimFailure: SimWriteFailureReason? = null
     for (id in contactIds) {
         val outcome = moveContactById(id, destName, destType) ?: continue
         if (outcome.moved) {
@@ -109,15 +120,19 @@ private suspend fun ContactViewModel.transferContactsInternal(
         } else {
             failed++
             if (outcome.rejected) rejected = true
+            if (firstSimFailure == null && outcome.simFailureReason != null) {
+                firstSimFailure = outcome.simFailureReason
+            }
         }
     }
-    return TransferResult(moved, failed, groupsDropped, rejected)
+    return TransferResult(moved, failed, groupsDropped, rejected, firstSimFailure)
 }
 
 private data class MoveOutcome(
     val moved: Boolean,
     val groupsDropped: Boolean,
     val rejected: Boolean = false,
+    val simFailureReason: SimWriteFailureReason? = null,
 )
 
 @Suppress("TooGenericExceptionCaught")
@@ -127,13 +142,21 @@ private suspend fun ContactViewModel.moveContactById(
     destType: String,
 ): MoveOutcome? {
     val cached = findContact(id) ?: return MoveOutcome(false, false)
-    val contact = if (cached.hasFullDetails) cached else Contact.getContact(getApplication(), id) ?: cached
+    val contact =
+        if (cached.hasFullDetails || id <= 0L) {
+            cached
+        } else {
+            Contact.getContact(getApplication(), id) ?: cached
+        }
     if (contact.accountType.orEmpty() == destType && contact.accountName.orEmpty() == destName) {
         return null
     }
     return try {
         val fromSim = isSimAccountType(contact.accountType)
         val toSim = isSimAccountType(destType)
+        // Resolve the backing SIM record before inserting on the destination SIM so a
+        // SIM -> SIM move never confuses the newly inserted destination row with the source.
+        val sourceSimRecord = if (fromSim) repository.resolveBackingSimRecord(contact) else null
         val outcome =
             when {
                 toSim -> copyToSim(contact, destName)
@@ -141,7 +164,7 @@ private suspend fun ContactViewModel.moveContactById(
                 else -> copyProviderToProvider(contact, destName, destType)
             }
         if (!outcome.moved) return outcome
-        deleteTransferSource(contact)
+        deleteTransferSource(contact, sourceSimRecord)
         outcome
     } catch (e: CancellationException) {
         throw e
@@ -194,11 +217,16 @@ private fun ContactViewModel.copyToSim(
             ?.address
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
-    if (name.isBlank() && number.isBlank()) return MoveOutcome(false, false)
-    val res = SimPhonebookStore.insertRecord(getApplication(), name, number, email, subId)
-    if (res !is SimWriteResult.Success) return MoveOutcome(false, false)
-    syncCoordinator.onSimInserted(viewModelScope, res.record, isFavorite = false)
-    return MoveOutcome(true, contact.details.groups.isNotEmpty())
+    if (name.isBlank() && number.isBlank()) {
+        return MoveOutcome(false, false, simFailureReason = SimWriteFailureReason.PHONE_REQUIRED)
+    }
+    return when (val res = SimPhonebookStore.insertRecord(getApplication(), name, number, email, subId)) {
+        is SimWriteResult.Success -> {
+            syncCoordinator.onSimInserted(viewModelScope, res.record, isFavorite = false)
+            MoveOutcome(true, contact.details.groups.isNotEmpty())
+        }
+        is SimWriteResult.Failed -> MoveOutcome(false, false, simFailureReason = res.reason)
+    }
 }
 
 private fun ContactViewModel.copySimToProvider(
@@ -214,10 +242,13 @@ private fun ContactViewModel.copySimToProvider(
     return MoveOutcome(ok, contact.details.groups.isNotEmpty() && ok)
 }
 
-private suspend fun ContactViewModel.deleteTransferSource(contact: Contact) {
+private suspend fun ContactViewModel.deleteTransferSource(
+    contact: Contact,
+    resolvedSimSource: SimRecord? = null,
+) {
     val app = getApplication<Application>()
     if (isSimAccountType(contact.accountType)) {
-        val backing = repository.resolveBackingSimRecord(contact)
+        val backing = resolvedSimSource ?: repository.resolveBackingSimRecord(contact)
         if (backing != null && SimPhonebookStore.deleteRecord(app, backing)) {
             syncCoordinator.onSimDeleted(viewModelScope, backing)
         }
@@ -363,12 +394,13 @@ fun ContactViewModel.importVcfContacts(
 ) {
     val app = getApplication<Application>()
     viewModelScope.launch {
+        var simError: String? = null
         val rejected =
             withContext(Dispatchers.IO) {
                 @Suppress("TooGenericExceptionCaught")
                 try {
                     if (isSimAccountType(accountType)) {
-                        importVcfToSim(app, contacts, accountName)
+                        simError = importVcfToSim(app, contacts, accountName)
                         false
                     } else {
                         importVcfToProvider(app, contacts, accountName, accountType)
@@ -381,7 +413,8 @@ fun ContactViewModel.importVcfContacts(
                 }
             }
         loadContacts()
-        onDone(if (rejected) cloudDefaultRejectionMessage() else null)
+        val error = if (rejected) cloudDefaultRejectionMessage() else simError
+        onDone(error)
     }
 }
 
@@ -389,8 +422,11 @@ private fun ContactViewModel.importVcfToSim(
     app: Application,
     contacts: List<Contact>,
     accountName: String,
-) {
+): String? {
     val subId = accountName.toIntOrNull()
+    var imported = 0
+    var failed = 0
+    var firstFailure: SimWriteFailureReason? = null
     for (contact in contacts) {
         val name =
             contact.name.value.trim().ifEmpty {
@@ -412,10 +448,24 @@ private fun ContactViewModel.importVcfToSim(
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
         if (name.isBlank() && number.isBlank()) continue
-        val res = SimPhonebookStore.insertRecord(app, name, number, email, subId)
-        if (res is SimWriteResult.Success) {
-            syncCoordinator.onSimInserted(viewModelScope, res.record, isFavorite = false)
+        when (val res = SimPhonebookStore.insertRecord(app, name, number, email, subId)) {
+            is SimWriteResult.Success -> {
+                imported++
+                syncCoordinator.onSimInserted(viewModelScope, res.record, isFavorite = false)
+            }
+            is SimWriteResult.Failed -> {
+                failed++
+                if (firstFailure == null) firstFailure = res.reason
+            }
         }
+    }
+    if (failed == 0) return null
+    val message = firstFailure?.let { simFailureMessage(it) } ?: app.getString(R.string.save_failed)
+    return if (imported == 0) {
+        message
+    } else {
+        AppMessages.show(message)
+        null
     }
 }
 

@@ -50,6 +50,7 @@ object PackageUtils {
     }
 
     fun getContactPlatforms(context: Context, rawContactId: Long): ContactPlatforms {
+        if (rawContactId <= 0L) return ContactPlatforms()
         val aggregateContactId = getAggregateContactId(context, rawContactId)
             ?: return ContactPlatforms()
 

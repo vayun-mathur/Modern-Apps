@@ -13,7 +13,13 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ContactItemPick(contact: Contact, mimeType: String?, selectedUris: Set<Uri>, onClick: (Uri) -> Unit) {
+fun ContactItemPick(
+    contact: Contact,
+    mimeType: String?,
+    selectedUris: Set<Uri>,
+    accountLabels: Map<String, String> = emptyMap(),
+    onClick: (Uri) -> Unit,
+) {
     // SIM-backed synthetic contacts have negative ids and accountType == SIM_ACCOUNT_TYPE.
     // They have no provider rows, so any URI built from their ids would be bogus:
     // render the row but never emit a URI for it.
@@ -33,6 +39,7 @@ fun ContactItemPick(contact: Contact, mimeType: String?, selectedUris: Set<Uri>,
             contact = contact,
             isSelected = uri in selectedUris,
             showAccountLabels = true,
+            accountLabels = accountLabels,
             onClick = {
                 if (isSimBacked) return@ContactItem
                 onClick(uri)
@@ -45,6 +52,7 @@ fun ContactItemPick(contact: Contact, mimeType: String?, selectedUris: Set<Uri>,
             contact = contact,
             isSelected = itemUris.any { it in selectedUris },
             showAccountLabels = true,
+            accountLabels = accountLabels,
             onClick = {  },
             dropdownList = relevantList.map { it.value },
             dropdownListClick = { index ->

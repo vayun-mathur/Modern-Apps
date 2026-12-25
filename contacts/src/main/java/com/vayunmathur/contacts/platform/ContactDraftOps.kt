@@ -32,7 +32,11 @@ import com.vayunmathur.contacts.data.SaveOutcome
 import com.vayunmathur.contacts.data.SimContactsDataSource
 import com.vayunmathur.contacts.data.isSimAccountType
 import com.vayunmathur.contacts.data.toSimProfile
+import com.vayunmathur.contacts.domain.SimAdnPolicy
+import com.vayunmathur.contacts.domain.SimIdentity
+import com.vayunmathur.contacts.domain.SimWriteFailureReason
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
@@ -55,12 +59,13 @@ fun ContactViewModel.initEditDraft(
     val contact =
         contactId?.let { id ->
             val cached = getContact(id)
-            if (cached != null && cached.hasFullDetails) {
-                cached
-            } else {
-                Contact.getContact(getApplication(), id)
-                    ?: cached
-                    ?: allContactsState.value.find { it.id == id }
+            when {
+                cached != null && cached.hasFullDetails -> cached
+                id <= 0L -> cached ?: allContactsState.value.find { it.id == id }
+                else ->
+                    Contact.getContact(getApplication(), id)
+                        ?: cached
+                        ?: allContactsState.value.find { it.id == id }
             }
         }
     applyLoadedDraft(contactId, contact, prefill)
@@ -74,10 +79,10 @@ suspend fun ContactViewModel.initEditDraftAsync(
     val contact =
         contactId?.let { id ->
             val cached = getContact(id) ?: allContactsState.value.find { it.id == id }
-            if (cached != null && cached.hasFullDetails) {
-                cached
-            } else {
-                withContext(Dispatchers.IO) { Contact.getContact(getApplication(), id) } ?: cached
+            when {
+                cached != null && cached.hasFullDetails -> cached
+                id <= 0L -> cached
+                else -> withContext(Dispatchers.IO) { Contact.getContact(getApplication(), id) } ?: cached
             }
         }
     applyLoadedDraft(contactId, contact, prefill)
@@ -169,31 +174,101 @@ fun ContactViewModel.setEditDraftPhotoFromBitmap(bitmap: Bitmap) {
 
 fun ContactViewModel.saveEditDraft(onResult: ((Boolean, String?, Long?) -> Unit)? = null) {
     val draft = editDraftState.value ?: return
-    if (isSimAccountType(draft.accountType) && !hasSimNameOrPhone(draft)) {
-        val message = getApplication<Application>().getString(R.string.sim_name_or_phone_required)
-        onResult?.invoke(false, message, null)
-        return
+    if (isSimAccountType(draft.accountType)) {
+        validateSimDraft(draft)?.let { error ->
+            onResult?.invoke(false, error, null)
+            return
+        }
     }
     val newContact = buildContactFromDraft(draft)
     viewModelScope.launch {
         val result = withContext(Dispatchers.IO) { persistContactDetailed(newContact) }
         val ok = result.outcome == SaveOutcome.SAVED
-        val savedId =
-            when {
-                !ok -> null
-                isSimAccountType(newContact.accountType) ->
-                    result.savedContactId ?: findSavedSimContactId(newContact)
-                else -> result.savedContactId ?: newContact.id.takeIf { it != 0L }
+        val savedId = if (ok) resolveSavedContactId(newContact, result.savedContactId) else null
+        if (ok) {
+            clearEditDraft()
+            if (result.simEmailDropped) {
+                AppMessages.show(getApplication<Application>().getString(R.string.sim_email_not_supported))
             }
-        if (ok) clearEditDraft()
-        val error =
-            if (result.outcome == SaveOutcome.REJECTED_CLOUD_DEFAULT) {
-                cloudDefaultRejectionMessage()
-            } else {
-                null
-            }
+        }
+        val error = resolveSaveErrorMessage(result)
         onResult?.invoke(ok, error, savedId)
     }
+}
+
+private fun ContactViewModel.resolveSavedContactId(
+    contact: Contact,
+    persistedId: Long?,
+): Long? =
+    if (isSimAccountType(contact.accountType)) {
+        persistedId ?: findSavedSimContactId(contact)
+    } else {
+        persistedId ?: contact.id.takeIf { it != 0L }
+    }
+
+private suspend fun ContactViewModel.resolveSaveErrorMessage(
+    result: com.vayunmathur.contacts.data.PersistContactResult,
+): String? =
+    when {
+        result.outcome == SaveOutcome.REJECTED_CLOUD_DEFAULT -> cloudDefaultRejectionMessage()
+        result.outcome != SaveOutcome.SAVED -> result.simFailureReason?.let { simFailureMessage(it) }
+        else -> null
+    }
+
+internal fun ContactViewModel.simFailureMessage(reason: SimWriteFailureReason): String? {
+    val app = getApplication<Application>()
+    return when (reason) {
+        SimWriteFailureReason.PHONE_REQUIRED -> app.getString(R.string.sim_phone_required)
+        SimWriteFailureReason.INVALID_PHONE -> app.getString(R.string.sim_invalid_phone)
+        SimWriteFailureReason.NAME_TOO_LONG -> app.getString(R.string.sim_name_too_long)
+        SimWriteFailureReason.PHONE_TOO_LONG -> app.getString(R.string.sim_phone_too_long)
+        SimWriteFailureReason.STORAGE_FULL -> app.getString(R.string.sim_storage_full)
+        SimWriteFailureReason.NOT_WRITABLE -> app.getString(R.string.sim_not_writable)
+        SimWriteFailureReason.UNKNOWN -> null
+    }
+}
+
+private fun ContactViewModel.validateSimDraft(draft: ContactViewModel.ContactDraft): String? {
+    val app = getApplication<Application>()
+    val nameVal =
+        listOfNotNull(
+            draft.namePrefix.ifEmpty { null },
+            draft.firstName.ifEmpty { null },
+            draft.middleName.ifEmpty { null },
+            draft.lastName.ifEmpty { null },
+            draft.nameSuffix.ifEmpty { null },
+        ).joinToString(" ").trim()
+    val rawPhone =
+        draft.phoneNumbers
+            .firstOrNull { it.number.isNotBlank() }
+            ?.number
+            ?.trim()
+            .orEmpty()
+    if (nameVal.isEmpty() && rawPhone.isEmpty()) {
+        return app.getString(R.string.sim_name_or_phone_required)
+    }
+    if (rawPhone.isEmpty()) {
+        return app.getString(R.string.sim_phone_required)
+    }
+    val sanitizedPhone = SimAdnPolicy.sanitizePhoneNumber(rawPhone)
+    if (!SimAdnPolicy.isDialablePhoneNumber(sanitizedPhone)) {
+        return app.getString(R.string.sim_invalid_phone)
+    }
+    val subId = draft.accountName.toIntOrNull()
+    val caps =
+        subId?.let { id ->
+            syncCoordinator.simProfilesState.value.firstOrNull { it.subscriptionId == id }?.adnCapabilities
+        }
+    val reason =
+        SimAdnPolicy.validateWrite(
+            name = nameVal.ifEmpty { sanitizedPhone },
+            sanitizedNumber = sanitizedPhone,
+            rawNumber = rawPhone,
+            isInsert = editingOriginal == null,
+            capabilities = caps,
+            requirePhoneNumber = true,
+        )
+    return reason?.let { simFailureMessage(it) }
 }
 
 fun ContactViewModel.addPhoneNumberToContact(
@@ -302,22 +377,24 @@ internal fun ContactViewModel.findSavedSimContactId(contact: Contact): Long? {
     val subId = contact.accountName?.toIntOrNull()?.toString()
     val name = simPersistName(contact)
     val number =
-        contact.details.phoneNumbers
-            .firstOrNull()
-            ?.number
-            ?.trim()
-            .orEmpty()
+        SimIdentity.sanitizeSimPhoneNumber(
+            contact.details.phoneNumbers
+                .firstOrNull()
+                ?.number
+                .orEmpty(),
+        )
     val candidates =
         allContactsState.value.filter {
             isSimAccountType(it.accountType) && (subId == null || it.accountName == subId)
         }
 
     fun numberOf(c: Contact) =
-        c.details.phoneNumbers
-            .firstOrNull()
-            ?.number
-            ?.trim()
-            .orEmpty()
+        SimIdentity.sanitizeSimPhoneNumber(
+            c.details.phoneNumbers
+                .firstOrNull()
+                ?.number
+                .orEmpty(),
+        )
     val match =
         candidates.firstOrNull { it.name.value.trim() == name && numberOf(it) == number }
             ?: candidates.firstOrNull { number.isNotEmpty() && numberOf(it) == number }
@@ -353,24 +430,6 @@ internal fun ContactViewModel.simSlotLabelsFor(
         "$SIM_ACCOUNT_TYPE|${SimContactsDataSource.accountNameFor(info)}" to
             SimContactsDataSource.formatProfileShortLabel(app, info.toSimProfile())
     }
-}
-
-private fun hasSimNameOrPhone(draft: ContactViewModel.ContactDraft): Boolean {
-    val nameVal =
-        listOfNotNull(
-            draft.namePrefix.ifEmpty { null },
-            draft.firstName.ifEmpty { null },
-            draft.middleName.ifEmpty { null },
-            draft.lastName.ifEmpty { null },
-            draft.nameSuffix.ifEmpty { null },
-        ).joinToString(" ").trim()
-    val phoneVal =
-        draft.phoneNumbers
-            .firstOrNull()
-            ?.number
-            ?.trim()
-            .orEmpty()
-    return nameVal.isNotEmpty() || phoneVal.isNotEmpty()
 }
 
 private fun ContactViewModel.buildContactFromDraft(draft: ContactViewModel.ContactDraft): Contact {

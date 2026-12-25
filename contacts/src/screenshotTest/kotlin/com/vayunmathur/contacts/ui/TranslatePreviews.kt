@@ -1205,4 +1205,30 @@ class TranslatePreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "125-sim-error-messages", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview125SimErrorMessages() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(
+                title = stringResource(R.string.edit_contact),
+                onNavigateBack = {},
+            ) { padding ->
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(padding).padding(PaddingValues(16.dp)),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Snackbar { Text(stringResource(R.string.sim_phone_required)) }
+                    Snackbar { Text(stringResource(R.string.sim_invalid_phone)) }
+                    Snackbar { Text(stringResource(R.string.sim_name_too_long)) }
+                    Snackbar { Text(stringResource(R.string.sim_phone_too_long)) }
+                    Snackbar { Text(stringResource(R.string.sim_storage_full)) }
+                    Snackbar { Text(stringResource(R.string.sim_not_writable)) }
+                    Snackbar { Text(stringResource(R.string.sim_email_not_supported)) }
+                    Snackbar { Text(stringResource(R.string.delete_failed)) }
+                }
+            }
+        }
+    }
 }

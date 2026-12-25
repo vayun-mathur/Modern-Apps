@@ -1,12 +1,17 @@
 package com.vayunmathur.contacts.data
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
 import android.telephony.SubscriptionManager
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.vayunmathur.contacts.domain.AccountPolicy
 import com.vayunmathur.contacts.domain.ProviderContactSummary
@@ -82,13 +87,25 @@ internal class ContactSyncCoordinator(
     private val subscriptionListener by lazy {
         object : SubscriptionManager.OnSubscriptionsChangedListener() {
             override fun onSubscriptionsChanged() {
-                simWriteOverlay.clear()
                 onTriggerCallback?.invoke()
             }
         }
     }
 
-    /** Registers ContactsContract, legacy ADN, and SubscriptionManager observers. */
+    private val simStateReceiver by lazy {
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context?,
+                intent: Intent?,
+            ) {
+                onTriggerCallback?.invoke()
+            }
+        }
+    }
+
+    private var simStateReceiverRegistered = false
+
+    /** Registers ContactsContract, legacy ADN, SIM/airplane state, and SubscriptionManager observers. */
     @Suppress("TooGenericExceptionCaught")
     fun startObservers(onTrigger: () -> Unit) {
         synchronized(observerLock) {
@@ -110,6 +127,17 @@ internal class ContactSyncCoordinator(
         } catch (e: Exception) {
             Log.error(TAG, "Failed to register subscription listener", e)
         }
+        try {
+            val filter =
+                IntentFilter().apply {
+                    addAction(ACTION_SIM_STATE_CHANGED)
+                    addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
+                }
+            ContextCompat.registerReceiver(app, simStateReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
+            synchronized(observerLock) { simStateReceiverRegistered = true }
+        } catch (e: Exception) {
+            Log.debug(TAG, "Failed to register SIM state receiver", e)
+        }
     }
 
     /** Unregisters all observers and cancels detached source-loader work. */
@@ -117,12 +145,14 @@ internal class ContactSyncCoordinator(
     fun close() {
         convergenceJob?.cancel()
         sourceLoader.close()
-        val shouldUnregister =
+        val (shouldUnregister, unregisterReceiver) =
             synchronized(observerLock) {
                 val wasStarted = observersStarted
+                val hadReceiver = simStateReceiverRegistered
                 observersStarted = false
+                simStateReceiverRegistered = false
                 onTriggerCallback = null
-                wasStarted
+                wasStarted to hadReceiver
             }
         if (!shouldUnregister) return
         val resolver = app.contentResolver
@@ -140,6 +170,13 @@ internal class ContactSyncCoordinator(
         } catch (e: Exception) {
             Log.error(TAG, "Failed to unregister subscription listener", e)
         }
+        if (unregisterReceiver) {
+            try {
+                app.unregisterReceiver(simStateReceiver)
+            } catch (e: Exception) {
+                Log.debug(TAG, "Failed to unregister SIM state receiver", e)
+            }
+        }
     }
 
     /**
@@ -147,13 +184,7 @@ internal class ContactSyncCoordinator(
      * first call and a single-phase full load on every subsequent refresh.
      */
     suspend fun syncContacts(onBeforeFullRefresh: () -> Unit = {}): List<SimProfile> {
-        val providerSims =
-            sourceLoader.load(
-                sourceName = "provider-sim-accounts",
-                timeoutMillis = sourceTimeoutMillis,
-            ) { defaultAccountSource.providerSimAccountDetails() } ?: emptyList()
-        synchronized(snapshotLock) { latestProviderSimAccounts = providerSims }
-
+        val profiles = refreshProviderAndSimMetadata()
         if (!hasLoadedContacts.value) {
             sourceLoader.loadContactsTwoPhase(
                 sources =
@@ -190,16 +221,28 @@ internal class ContactSyncCoordinator(
             hasHydratedContacts.value = true
         }
         hasLoadedContacts.value = true
+        return profiles
+    }
 
-        val profiles =
+    private suspend fun refreshProviderAndSimMetadata(): List<SimProfile> {
+        val loadedProviderSims =
+            sourceLoader.load(
+                sourceName = "provider-sim-accounts",
+                timeoutMillis = sourceTimeoutMillis,
+            ) { defaultAccountSource.providerSimAccountDetails() }
+        if (loadedProviderSims != null) {
+            synchronized(snapshotLock) { latestProviderSimAccounts = loadedProviderSims }
+        }
+        val loadedProfiles =
             sourceLoader.load(
                 sourceName = "sim-subscriptions",
                 timeoutMillis = sourceTimeoutMillis,
-            ) { SimPhonebookStore.querySimProfiles(app) } ?: emptyList()
-        simProfilesState.value = profiles
-        updateSimPhonebookObservers(profiles)
-
-        return profiles
+            ) { SimPhonebookStore.querySimProfiles(app) }
+        if (loadedProfiles == null) return simProfilesState.value
+        simProfilesState.value = loadedProfiles
+        simWriteOverlay.retainSubscriptions(loadedProfiles.mapTo(mutableSetOf()) { it.subscriptionId })
+        updateSimPhonebookObservers(loadedProfiles)
+        return loadedProfiles
     }
 
     /** Returns the latest reconciled in-memory SIM records snapshot. */
@@ -301,18 +344,23 @@ internal class ContactSyncCoordinator(
 
     /** Re-reads SIM records alone, reconciles against the overlay, and republishes. */
     suspend fun reconcileSimOnly() {
-        val fresh =
+        val freshResult =
             sourceLoader.load(
                 sourceName = "sim-convergence",
                 timeoutMillis = sourceTimeoutMillis,
-            ) { SimPhonebookStore.listRecords(app) } ?: return
+            ) { SimPhonebookStore.listRecordsWithStatus(app) } ?: return
+        val fresh = (freshResult as? SimListResult.Loaded)?.records ?: return
         val result = simWriteOverlay.reconcile(fresh, clockMs())
         synchronized(snapshotLock) { latestSimRecords = result.effectiveRecords }
         republishCurrentSnapshot()
     }
 
     private fun loadReconciledSimContacts(): List<Contact> {
-        val providerRows = SimPhonebookStore.listRecords(app)
+        val providerRows =
+            when (val res = SimPhonebookStore.listRecordsWithStatus(app)) {
+                is SimListResult.Loaded -> res.records
+                SimListResult.Failed -> throw SimSourceUnavailableException()
+            }
         val reconciled = simWriteOverlay.reconcile(providerRows, clockMs())
         synchronized(snapshotLock) { latestSimRecords = reconciled.effectiveRecords }
         return SimContactsDataSource.projectRecordsAsContacts(
@@ -322,13 +370,18 @@ internal class ContactSyncCoordinator(
     }
 
     private fun publishMerged(merged: List<Contact>) {
-        val (simContacts, deviceContacts) = merged.partition { isSimAccountType(it.accountType) }
+        val (_, deviceContacts) = merged.partition { isSimAccountType(it.accountType) }
         val effectiveSimRecords =
             synchronized(snapshotLock) {
                 latestDeviceContacts = deviceContacts
                 latestSimRecords
             }
         val filteredDevice = filterMirroredProviderSimContacts(deviceContacts, effectiveSimRecords)
+        val simContacts =
+            SimContactsDataSource.projectRecordsAsContacts(
+                effectiveSimRecords,
+                ContactsPrefs(app).favoriteSimKeys(),
+            )
         allContactsState.value = filteredDevice + simContacts
     }
 
@@ -415,6 +468,8 @@ internal class ContactSyncCoordinator(
         target: SimRecord,
     ): Long {
         val ids = SimIdentity.syntheticIdsFor(records)
+        val targetNumber = SimIdentity.sanitizeSimPhoneNumber(target.number)
+        val targetEmails = SimIdentity.normalizeDelimited(target.emails, ',')
         val idx =
             when {
                 target.hasSlotAddress ->
@@ -424,15 +479,18 @@ internal class ContactSyncCoordinator(
                 else ->
                     records.indexOfLast {
                         it.subscriptionId == target.subscriptionId &&
-                            it.name == target.name &&
-                            it.number == target.number &&
-                            it.emails == target.emails
+                            it.name.trim() == target.name.trim() &&
+                            SimIdentity.sanitizeSimPhoneNumber(it.number) == targetNumber &&
+                            SimIdentity.normalizeDelimited(it.emails, ',') == targetEmails
                     }
             }
         return if (idx >= 0) ids[idx] else SimIdentity.syntheticIdFor(target)
     }
 
+    private class SimSourceUnavailableException : RuntimeException("SIM source transiently failed")
+
     private companion object {
         const val TAG = "ContactSyncCoordinator"
+        const val ACTION_SIM_STATE_CHANGED = "android.intent.action.SIM_STATE_CHANGED"
     }
 }

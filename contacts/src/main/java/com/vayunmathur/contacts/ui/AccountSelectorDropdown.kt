@@ -30,6 +30,7 @@ fun AccountSelectorDropdown(
     accounts: List<ContactAccount>,
     selectedAccount: ContactAccount?,
     modifier: Modifier = Modifier,
+    simLabels: Map<String, String> = emptyMap(),
     restriction: NewContactRestriction? = null,
     onSelect: (ContactAccount) -> Unit,
 ) {
@@ -38,12 +39,14 @@ fun AccountSelectorDropdown(
     val blockedReason = restriction?.let {
         stringResource(R.string.account_unavailable_cloud_default, it.cloudAccount.name)
     }
+    fun labelFor(account: ContactAccount): String =
+        simLabels["${account.type}|${account.name}"] ?: account.name.ifEmpty { onDevice }
 
     Box(modifier) {
         ListItem(
             content = {
                 Text(
-                    text = selectedAccount?.name?.ifEmpty { onDevice }
+                    text = selectedAccount?.let(::labelFor)
                         ?: stringResource(R.string.select_account),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -59,7 +62,7 @@ fun AccountSelectorDropdown(
                     text = {
                         Column {
                             Text(
-                                text = account.name.ifEmpty { onDevice },
+                                text = labelFor(account),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

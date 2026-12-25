@@ -159,6 +159,7 @@ fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel,
             // Account chooser for new contacts (SIM accounts appear here as normal accounts)
             if (isNewContact) {
                 EditContactAccountSection(currentDraft, accounts, simLabels, restriction) { name, type ->
+                    saveError = null
                     viewModel.updateEditDraft { it.copy(accountName = name, accountType = type) }
                     viewModel.setLastSelectedAccount(name, type)
                 }
@@ -199,7 +200,10 @@ fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel,
                 draft = currentDraft,
                 contactId = id,
                 isSimAccount = isSimAccount,
-                onUpdate = { viewModel.updateEditDraft { _ -> it } },
+                onUpdate = {
+                    saveError = null
+                    viewModel.updateEditDraft { _ -> it }
+                },
             )
 
             // A contact always offers a mobile number and a home email, even when blank, so there is
@@ -232,7 +236,10 @@ fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel,
                 draft = currentDraft,
                 mobileIndex = mobileIndex,
                 homeEmailIndex = homeEmailIndex,
-                onUpdate = { viewModel.updateEditDraft { _ -> it } },
+                onUpdate = {
+                    saveError = null
+                    viewModel.updateEditDraft { _ -> it }
+                },
                 isSimAccount = isSimAccount,
             )
             Spacer(Modifier.height(gap))

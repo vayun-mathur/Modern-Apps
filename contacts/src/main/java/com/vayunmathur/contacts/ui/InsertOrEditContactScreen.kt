@@ -59,6 +59,7 @@ fun InsertOrEditContactScreen(
     val phone = insertOrEditRoute.prefill?.primaryPhone
     val contacts by viewModel.contacts.collectAsStateWithLifecycle()
     val groups by viewModel.groups.collectAsStateWithLifecycle()
+    val simSlotLabels by viewModel.simSlotLabels.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val hasLoadedContacts by viewModel.hasLoadedContacts.collectAsStateWithLifecycle()
     var isSaving by remember { mutableStateOf(false) }
@@ -192,6 +193,7 @@ fun InsertOrEditContactScreen(
                                         contact = contact,
                                         isSelected = false,
                                         showAccountLabels = true,
+                                        accountLabels = simSlotLabels,
                                         allGroups = groups,
                                         decodePhoto = viewModel::decodePhoto,
                                         embeddedInCard = true,

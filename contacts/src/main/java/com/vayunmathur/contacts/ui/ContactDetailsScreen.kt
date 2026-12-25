@@ -85,7 +85,7 @@ fun ContactDetailsScreen(
         onNavigateBack = if (showBackButton) actions::closeContact else null,
         actions = {
             IconButton(
-                onClick = { actions.saveContact(contact.copy(isFavorite = !contact.isFavorite)) },
+                onClick = { actions.toggleFavorite(contact) },
                 modifier = Modifier.semantics { contentDescription = favoriteDescription },
             ) {
                 if (!contact.isFavorite) IconStarBorder(tint = MaterialTheme.colorScheme.onSurface)
@@ -125,15 +125,20 @@ fun ContactDetailsScreen(
                             platforms,
                             state.isGoogleMeetInstalled,
                             details.commPref,
-                            onSaveCommPref = { pref ->
-                                val existingId = contact.details.commPrefs.firstOrNull()?.id ?: 0L
-                                actions.saveContact(
-                                    contact.copy(
-                                        details = contact.details.copy(
-                                            commPrefs = listOf(pref.copy(id = existingId))
+                            // SIM ADN rows cannot store preferred-platform Data rows; skip spurious saves.
+                            onSaveCommPref = if (isSimAccountType(contact.accountType)) {
+                                null
+                            } else {
+                                { pref ->
+                                    val existingId = contact.details.commPrefs.firstOrNull()?.id ?: 0L
+                                    actions.saveContact(
+                                        contact.copy(
+                                            details = contact.details.copy(
+                                                commPrefs = listOf(pref.copy(id = existingId))
+                                            )
                                         )
                                     )
-                                )
+                                }
                             }
                         )
                     }

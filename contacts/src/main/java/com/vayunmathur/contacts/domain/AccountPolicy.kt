@@ -118,17 +118,24 @@ object AccountPolicy {
 
     /**
      * Selects the initial `(name, type)` for a new contact draft: last picked account,
-     * falling back to on-device if it was a messenger account, or to [cloudFallback]
-     * when the system cloud-default restriction blocks the candidate.
+     * falling back to on-device if it was a messenger account or is no longer available
+     * (e.g. a removed SIM or ADN-less eSIM), or to [cloudFallback] when the system
+     * cloud-default restriction blocks the candidate.
      */
     fun defaultNewContactAccount(
         lastSelected: Pair<String, String>?,
         isMessengerType: (String?) -> Boolean,
         isRestricted: (String, String) -> Boolean,
         cloudFallback: Pair<String, String>?,
+        isAvailable: (String, String) -> Boolean = { _, _ -> true },
     ): Pair<String, String> {
         val rawLast = lastSelected ?: ("" to "")
-        val candidate = if (isMessengerType(rawLast.second)) ("" to "") else rawLast
+        val candidate =
+            if (isMessengerType(rawLast.second) || !isAvailable(rawLast.first, rawLast.second)) {
+                "" to ""
+            } else {
+                rawLast
+            }
         if (cloudFallback != null && isRestricted(candidate.first, candidate.second)) {
             return cloudFallback
         }
@@ -152,26 +159,13 @@ object AccountPolicy {
     ): Set<Long> {
         if (providerSimAccounts.isEmpty() || directSimRecords.isEmpty()) return emptySet()
         val providerSimByKey = providerSimAccounts.associateBy { rawKey(it.type, it.name) }
-        val subIdToSlot = simProfiles.associate { it.subscriptionId to it.slotIndex }
-
-        // Build per-slot multiset of direct SIM entries (plus a wildcard bucket when subId is unknown).
-        val directBySlot = mutableMapOf<Int, MutableMap<Pair<String, String>, Int>>()
-        for (record in directSimRecords) {
-            val slot = record.subscriptionId?.let { subIdToSlot[it] } ?: UNKNOWN_SLOT
-            val sig = mirrorSignature(record.name, record.number)
-            val bucket = directBySlot.getOrPut(slot) { mutableMapOf() }
-            bucket[sig] = bucket.getOrDefault(sig, 0) + 1
-        }
+        val directBySlot = buildDirectSlotBuckets(directSimRecords, simProfiles)
 
         val suppressed = mutableSetOf<Long>()
         for (contact in providerContacts) {
-            val simAccount =
-                providerSimByKey[rawKey(contact.accountType, contact.accountName)]
-                    ?: continue
+            val simAccount = providerSimByKey[rawKey(contact.accountType, contact.accountName)] ?: continue
+            val bucket = resolveMirrorBucket(directBySlot, simAccount.simSlotIndex) ?: continue
             val sig = mirrorSignature(contact.displayName, contact.primaryPhone)
-            val bucket =
-                directBySlot[simAccount.simSlotIndex] ?: directBySlot[UNKNOWN_SLOT]
-                    ?: continue
             val count = bucket[sig] ?: 0
             if (count > 0) {
                 bucket[sig] = count - 1
@@ -179,6 +173,34 @@ object AccountPolicy {
             }
         }
         return suppressed
+    }
+
+    private fun buildDirectSlotBuckets(
+        directSimRecords: List<SimRecord>,
+        simProfiles: List<SimProfile>,
+    ): Map<Int, MutableMap<Pair<String, String>, Int>> {
+        val subIdToSlot = simProfiles.filter { it.slotIndex >= 0 }.associate { it.subscriptionId to it.slotIndex }
+        val directBySlot = mutableMapOf<Int, MutableMap<Pair<String, String>, Int>>()
+        for (record in directSimRecords) {
+            val slot =
+                if (record.subscriptionId == null) {
+                    UNKNOWN_SLOT
+                } else {
+                    subIdToSlot[record.subscriptionId] ?: continue
+                }
+            val sig = mirrorSignature(record.name, record.number)
+            val bucket = directBySlot.getOrPut(slot) { mutableMapOf() }
+            bucket[sig] = bucket.getOrDefault(sig, 0) + 1
+        }
+        return directBySlot
+    }
+
+    private fun resolveMirrorBucket(
+        directBySlot: Map<Int, MutableMap<Pair<String, String>, Int>>,
+        simSlotIndex: Int,
+    ): MutableMap<Pair<String, String>, Int>? {
+        val slotBucket = if (simSlotIndex >= 0) directBySlot[simSlotIndex] else null
+        return slotBucket ?: directBySlot[UNKNOWN_SLOT]
     }
 
     /**
@@ -193,14 +215,16 @@ object AccountPolicy {
         if (providerSimAccounts.isEmpty() || simProfiles.isEmpty()) return emptySet()
         val writableSlots =
             simProfiles
-                .filter { it.supportsWritablePhonebook }
+                .filter { it.supportsWritablePhonebook && it.slotIndex >= 0 }
                 .mapTo(mutableSetOf()) { it.slotIndex }
         val activeProviderKeys =
             remainingProviderContacts
                 .mapTo(mutableSetOf()) { rawKey(it.accountType, it.accountName) }
         return providerSimAccounts
             .filter { acc ->
-                acc.simSlotIndex in writableSlots && rawKey(acc.type, acc.name) !in activeProviderKeys
+                acc.simSlotIndex >= 0 &&
+                    acc.simSlotIndex in writableSlots &&
+                    rawKey(acc.type, acc.name) !in activeProviderKeys
             }.mapTo(mutableSetOf()) { it.name to it.type }
     }
 
@@ -209,5 +233,5 @@ object AccountPolicy {
         phone: String,
     ): Pair<String, String> = name.trim().lowercase() to SimIdentity.normalizePhoneDigits(phone)
 
-    private const val UNKNOWN_SLOT = -1
+    private const val UNKNOWN_SLOT = Int.MIN_VALUE
 }

@@ -204,6 +204,7 @@ class MainActivity : MaActivity() {
         }
         val contacts by viewModel.contacts.collectAsStateWithLifecycle()
         val hasLoadedContacts by viewModel.hasLoadedContacts.collectAsStateWithLifecycle()
+        val simSlotLabels by viewModel.simSlotLabels.collectAsStateWithLifecycle()
         val allowMultiple = launchIntent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
         if (allowMultiple) {
             val selected = rememberSaveable(
@@ -219,10 +220,11 @@ class MainActivity : MaActivity() {
                 selectedUris = selected,
                 onConfirm = { onFinishPick(selected) },
                 isLoading = !hasLoadedContacts,
+                accountLabels = simSlotLabels,
                 onClick = { uri -> if (!selected.remove(uri)) selected.add(uri) },
             )
         } else {
-            ContactListPick(type, contacts, isLoading = !hasLoadedContacts) { uri ->
+            ContactListPick(type, contacts, isLoading = !hasLoadedContacts, accountLabels = simSlotLabels) { uri ->
                 val resultIntent = Intent().apply {
                     data = uri
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
