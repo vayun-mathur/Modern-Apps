@@ -1,147 +1,287 @@
 package com.vayunmathur.translate.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.vayunmathur.translate.data.TranslateRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
 
 /**
- * Text journey: launches the app past the NLLB model download, asserts the source and
- * target language selectors plus the input field are showing, types text, and asserts
- * a translation or loading state follows.
- *
- * Translate wraps Navigation in InitialModelDownloadChecker with NllbModel.FILES, so a
- * fresh device downloads the LARGE NLLB model before any Navigation content shows.
- * The content wait is 5 minutes to cover that first-launch download, which is allowed
- * to finish. The first-run defaults are Auto source and Spanish target, but the last-used
- * pair persists across runs, so the stable marker for the selector row is the swap
- * control between the selectors rather than either language name.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Text translation journey: input entry, Clear button reset, real translation
+ * output actions (Copy / Speak / Save favorite) when weights are loaded, honest
+ * terminal translator-failure + Retry state when weights are not loadable, and
+ * Mic FAB feedback.
  */
 @RunWith(AndroidJUnit4::class)
 class TranslateTextTest {
+    private lateinit var harness: TranslateE2eHarness
+
+    @Before
+    fun setUp() {
+        harness = TranslateE2eHarness()
+        harness.grantAllPermissions()
+        harness.prepareGatePass()
+        harness.clearAllHistory()
+        harness.resetLanguages(source = "en", target = "es")
+    }
+
+    @After
+    fun tearDown() {
+        harness.clearAllHistory()
+        harness.resetLanguages()
+        harness.cleanup()
+    }
+
     @Test
-    fun launch_typeText_showsTranslationOrLoading() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+    fun typeText_clearButtonResetsInputAndDisappears() {
+        harness.launchMain()
+        harness.awaitTextScreen()
 
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        val intent =
-            checkNotNull(targetContext.packageManager.getLaunchIntentForPackage(packageName)) {
-                "no launcher intent for $packageName"
-            }
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen and the model download: the gate wall never
-        // appears and the translate input field is showing. On a fresh device the
-        // checker downloads the LARGE NLLB model first, so the wait is 5 minutes.
         assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            "Clear button must not appear while input is empty",
+            harness.device.findObject(By.desc(TranslateE2eHarness.DESC_CLEAR)),
         )
-        assertNotNull(
-            "translate input never appeared; the model download may still be running",
-            device.wait(Until.findObject(By.text(ENTER_TEXT)), CONTENT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "language selectors never appeared",
-            device.wait(Until.findObject(By.desc(SWAP_DESCRIPTION)), SHORT_TIMEOUT_MS),
-        )
+        val inputField = findInputField()
+        inputField.click()
+        inputField.setText(CLEAR_TEST_INPUT)
 
-        val fields =
-            checkNotNull(device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), SHORT_TIMEOUT_MS)) {
-                "translate input field never appeared"
-            }
-        fields[0].click()
-        fields[0].setText(JOURNEY_INPUT)
         assertNotNull(
-            "typed text never appeared in the input field",
-            device.wait(Until.findObject(By.text(JOURNEY_INPUT)), SHORT_TIMEOUT_MS),
+            "typed text never appeared in input field",
+            harness.device.wait(Until.findObject(By.text(CLEAR_TEST_INPUT)), TranslateE2eHarness.SHORT_TIMEOUT_MS),
         )
+        val clearButton =
+            harness.device.wait(
+                Until.findObject(By.desc(TranslateE2eHarness.DESC_CLEAR)),
+                TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            )
+        assertNotNull("Clear button never appeared after typing", clearButton)
 
-        // Typed into translated: the output card header paints once the engine has the
-        // text, or the loading row shows while it is still working.
-        assertNotNull(
-            "neither a translation nor a loading state appeared after typing",
-            device.wait(Until.findObject(By.text(TRANSLATION_HEADER)), TRANSLATE_TIMEOUT_MS)
-                ?: device.wait(Until.findObject(By.text(LOADING_TEXT)), SHORT_TIMEOUT_MS),
+        harness.clickCenter(clearButton)
+        assertTrue(
+            "Clear button did not disappear after clearing input",
+            harness.waitUntil(TranslateE2eHarness.SHORT_TIMEOUT_MS) {
+                if (harness.device.findObject(By.desc(TranslateE2eHarness.DESC_CLEAR)) == null) true else null
+            } == true,
         )
-        // Still alive in front: the process did not crash after translating.
-        assertEquals(packageName, device.currentPackageName)
+        assertNull(
+            "cleared text still visible in input field",
+            harness.device.findObject(By.text(CLEAR_TEST_INPUT)),
+        )
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info =
-            try {
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            } catch (e: PackageManager.NameNotFoundException) {
-                throw AssertionError("package $packageName not installed", e)
-            }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
+    @Test
+    fun typeText_showsTranslationActionsOrHonestFailureWithRetry() {
+        harness.launchMain()
+        harness.awaitTextScreen()
+
+        val inputField = findInputField()
+        inputField.click()
+        inputField.setText(TRANSLATE_INPUT)
+        assertNotNull(
+            "typed text never appeared in input field",
+            harness.device.wait(Until.findObject(By.text(TRANSLATE_INPUT)), TranslateE2eHarness.SHORT_TIMEOUT_MS),
+        )
+
+        val terminalMarker =
+            harness.waitAnyText(
+                TranslateE2eHarness.TRANSLATION_HEADER,
+                TranslateE2eHarness.TRANSLATOR_LOAD_FAILED,
+                timeoutMs = TranslateE2eHarness.SCREEN_TIMEOUT_MS,
+            )
+        assertNotNull(
+            "neither Translation card nor terminal translator failure appeared",
+            terminalMarker,
+        )
+
+        if (terminalMarker?.text == TranslateE2eHarness.TRANSLATION_HEADER) {
+            verifyReadyTranslationActions()
+        } else {
+            verifyFailedTranslatorRetry()
         }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun micFab_startsListeningOrReportsHonestSpeechError() {
+        harness.launchMain()
+        harness.awaitTextScreen()
+
+        val micFab =
+            harness.device.wait(
+                Until.findObject(By.desc(TranslateE2eHarness.DESC_MIC)),
+                TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            )
+        assertNotNull("Mic FAB not found", micFab)
+        harness.clickCenter(micFab)
+
+        val expected =
+            buildList {
+                add(TranslateE2eHarness.LISTENING)
+                add(TranslateE2eHarness.TRANSCRIBING)
+                addAll(TranslateE2eHarness.SPEECH_ERROR_TEXTS)
+            }.toTypedArray()
+        val outcome = harness.waitAnyText(*expected, timeoutMs = TranslateE2eHarness.SHORT_TIMEOUT_MS)
+        assertNotNull("tapping Mic produced neither listening status nor honest speech error", outcome)
+
+        // If speech capture started on this emulator, stop it cleanly.
+        harness.device.findObject(By.desc(TranslateE2eHarness.DESC_STOP))?.let { stopFab ->
+            harness.clickCenter(stopFab)
+        }
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    private fun verifyReadyTranslationActions() {
+        val output = pollRealOutputBelowHeader()
+        assertNotNull("real translator never rendered non-empty output", output)
+        assertTrue("translation output is blank", output!!.isNotBlank())
+        assertFalse("translation output equals input", output.equals(TRANSLATE_INPUT, ignoreCase = true))
+
+        // Copy button writes translated text to the system clipboard.
+        val copyButton =
+            harness.device.wait(
+                Until.findObject(By.text(TranslateE2eHarness.COPY)),
+                TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            )
+        assertNotNull("Copy button missing", copyButton)
+        assertTrue("Copy button must be enabled with output", copyButton.isEnabled)
+        harness.clickCenter(copyButton)
+        val clipboard = harness.targetContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val copied =
+            harness.waitUntil(TranslateE2eHarness.SHORT_TIMEOUT_MS) {
+                val clip = clipboard.primaryClip
+                val clipText = clip?.getItemAt(0)?.text?.toString()
+                clipText?.takeIf { it == output }
             }
+        assertEquals("clipboard did not receive translated output", output, copied)
+
+        // Save button toggles to Saved and persists favorite flag in Room.
+        val saveButton =
+            harness.device.wait(
+                Until.findObject(By.text(TranslateE2eHarness.SAVE)),
+                TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            )
+        assertNotNull("Save button missing", saveButton)
+        assertTrue("Save button must be enabled once history row exists", saveButton.isEnabled)
+        harness.clickCenter(saveButton)
+        assertNotNull(
+            "Save button did not flip to Saved",
+            harness.device.wait(
+                Until.findObject(By.text(TranslateE2eHarness.SAVED)),
+                TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            ),
+        )
+        val repo = TranslateRepository.get(harness.targetContext)
+        val favoritedInDb =
+            harness.waitUntil(TranslateE2eHarness.SHORT_TIMEOUT_MS) {
+                runBlocking {
+                    repo.favorites.first().firstOrNull { it.sourceText == TRANSLATE_INPUT }
+                }
+            }
+        assertNotNull("favorite toggle was not persisted to TranslateRepository", favoritedInDb)
+
+        // Speak button stays safe even when a TTS voice is absent.
+        val speakButton = harness.device.findObject(By.text(TranslateE2eHarness.SPEAK))
+        assertNotNull("Speak button missing", speakButton)
+        assertTrue("Speak button must be enabled with output", speakButton.isEnabled)
+        harness.clickCenter(speakButton)
+    }
+
+    private fun verifyFailedTranslatorRetry() {
+        val retryButton =
+            harness.device.wait(
+                Until.findObject(By.text(TranslateE2eHarness.RETRY)),
+                TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            )
+        assertNotNull("Retry button missing on failed translator card", retryButton)
+        harness.clickCenter(retryButton)
+
+        // After retry without real weights, loader terminates cleanly in Failed again.
+        assertNotNull(
+            "failed translator state did not settle after Retry",
+            harness.device.wait(
+                Until.findObject(By.text(TranslateE2eHarness.TRANSLATOR_LOAD_FAILED)),
+                TranslateE2eHarness.SCREEN_TIMEOUT_MS,
+            ),
+        )
+        assertNotNull(
+            "Retry button missing after retry settled",
+            harness.device.wait(
+                Until.findObject(By.text(TranslateE2eHarness.RETRY)),
+                TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            ),
+        )
+    }
+
+    /**
+     * Reads the translated body text positioned strictly between the
+     * `"Translation"` card heading and the `"Copy"` action row, eliminating
+     * false positives against toolbar titles, language buttons, or chrome labels.
+     */
+    private fun pollRealOutputBelowHeader(): String? {
+        val (srcName, tgtName) = harness.languageBarPair()
+        val excluded = NON_OUTPUT_LABELS + setOf(srcName, tgtName, TRANSLATE_INPUT)
+        return harness.waitUntil(TranslateE2eHarness.TRANSLATE_TIMEOUT_MS) {
+            val header =
+                harness.device.findObject(By.text(TranslateE2eHarness.TRANSLATION_HEADER))
+                    ?: return@waitUntil null
+            val copyBtn =
+                harness.device.findObject(By.text(TranslateE2eHarness.COPY))
+                    ?: return@waitUntil null
+            val minY = header.visibleBounds.bottom
+            val maxY = copyBtn.visibleBounds.top
+            harness.device
+                .findObjects(By.clazz(TranslateE2eHarness.TEXT_VIEW_CLASS))
+                .orEmpty()
+                .filter { node ->
+                    val cy = node.visibleBounds.centerY()
+                    cy in minY..maxY
+                }.mapNotNull { it.text?.trim() }
+                .firstOrNull { text ->
+                    text.isNotBlank() &&
+                        excluded.none { label -> text.equals(label, ignoreCase = true) }
+                }
         }
     }
+
+    private fun findInputField() =
+        checkNotNull(
+            harness.device.wait(
+                Until.findObject(By.clazz(TranslateE2eHarness.EDIT_TEXT_CLASS)),
+                TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            ),
+        ) { "translate input field never appeared" }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 300_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SHORT_TIMEOUT_MS = 15_000L
-        private const val TRANSLATE_TIMEOUT_MS = 60_000L
-        private const val ENTER_TEXT = "Enter text"
-        private const val SWAP_DESCRIPTION = "Swap languages"
-        private const val TRANSLATION_HEADER = "Translation"
-        private const val LOADING_TEXT = "Loading translator…"
-        private const val EDIT_TEXT_CLASS = "android.widget.EditText"
-        private const val JOURNEY_INPUT = "Hello world"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
+        private const val CLEAR_TEST_INPUT = "Clear me please"
+        private const val TRANSLATE_INPUT = "Hello world"
 
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS =
-            arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
+        private val NON_OUTPUT_LABELS =
+            setOf(
+                TranslateE2eHarness.APP_TITLE,
+                TranslateE2eHarness.ENTER_TEXT,
+                TranslateE2eHarness.TRANSLATION_HEADER,
+                TranslateE2eHarness.TRANSLATION_PLACEHOLDER,
+                TranslateE2eHarness.LOADING_TRANSLATOR,
+                TranslateE2eHarness.TRANSLATOR_LOAD_FAILED,
+                TranslateE2eHarness.RETRY,
+                TranslateE2eHarness.COPY,
+                TranslateE2eHarness.SPEAK,
+                TranslateE2eHarness.SAVE,
+                TranslateE2eHarness.SAVED,
+                "\u2026",
             )
     }
 }

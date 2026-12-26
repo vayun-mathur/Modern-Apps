@@ -1,121 +1,130 @@
 package com.vayunmathur.translate.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.vayunmathur.translate.platform.NllbModel
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
 
 /**
- * Full e2e test: launches the app, grants every requested permission, and
- * asserts it gets past the permission screen onto the translate screen.
+ * Core launch smoke and offline model-download gate E2E tests.
  *
- * Translate wraps Navigation in InitialModelDownloadChecker with NllbModel.FILES,
- * so first launch downloads the LARGE NLLB model before any Navigation content
- * shows. The grant pass discovers permissions from the manifest at runtime and
- * issues headless `pm grant`s, so the gate clears without touching system UI.
- *
- * On a device that already holds the model the test lands on the translate
- * screen quickly; on a fresh device the checker downloads the model first, which
- * takes a while — so the content wait is 5 minutes to cover the first-launch
- * model download, and the download is allowed to finish. The content assertion
- * waits for the real translate screen ("Enter text" from TextTranslateScreen),
- * not the download screen.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Verifies both the post-gate main screen chrome (with all manifest permissions
+ * granted headlessly) and the honest `InitialModelDownloadChecker` gate when
+ * NLLB weights are absent on an offline emulator.
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
+    private lateinit var harness: TranslateE2eHarness
+
+    @Before
+    fun setUp() {
+        harness = TranslateE2eHarness()
+        harness.grantAllPermissions()
+    }
+
+    @After
+    fun tearDown() {
+        harness.cleanup()
+    }
+
     @Test
-    fun launch_grantsPermissions_showsTranslate() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+    fun launch_grantsPermissions_showsTranslateChrome() {
+        harness.prepareGatePass()
+        harness.resetLanguages()
+        harness.launchMain()
+        harness.awaitTextScreen()
 
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        val intent =
-            checkNotNull(targetContext.packageManager.getLaunchIntentForPackage(packageName)) {
-                "no launcher intent for $packageName"
-            }
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears and the
-        // translate input field is showing. On a fresh device the checker downloads
-        // the LARGE NLLB model first, so the wait is 5 minutes.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+        assertNotNull(
+            "app bar title missing",
+            harness.device.wait(
+                Until.findObject(By.text(TranslateE2eHarness.APP_TITLE)),
+                TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            ),
         )
         assertNotNull(
-            "translate input never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(ENTER_TEXT)), CONTENT_TIMEOUT_MS),
+            "History toolbar action missing",
+            harness.device.findObject(By.desc(TranslateE2eHarness.DESC_HISTORY)),
         )
-        // Still alive in front: the process did not crash after painting content.
-        assertEquals(packageName, device.currentPackageName)
+        assertNotNull(
+            "Photos toolbar action missing",
+            harness.device.findObject(By.desc(TranslateE2eHarness.DESC_PHOTOS)),
+        )
+        assertNotNull(
+            "Camera toolbar action missing",
+            harness.device.findObject(By.desc(TranslateE2eHarness.DESC_CAMERA)),
+        )
+        assertNotNull(
+            "Mic FAB missing",
+            harness.device.findObject(By.desc(TranslateE2eHarness.DESC_MIC)),
+        )
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info =
-            try {
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            } catch (e: PackageManager.NameNotFoundException) {
-                throw AssertionError("package $packageName not installed", e)
-            }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
+    @Test
+    fun missingModel_whenModelAbsent_showsHonestDownloadGate() {
+        if (harness.hasRealModelFiles()) {
+            // Real model weights are pre-installed on this device: the honest
+            // state is the live translate screen, never deleted by tests.
+            harness.prepareGatePass()
+            harness.launchMain()
+            harness.awaitTextScreen()
+            assertEquals(harness.packageName, harness.device.currentPackageName)
+            return
         }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
-    }
 
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 300_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val ENTER_TEXT = "Enter text"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
+        harness.prepareModelAbsent()
+        harness.launchMain()
 
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS =
-            arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
+        assertNotNull(
+            "InitialDownloadScreen headline never appeared",
+            harness.device.wait(
+                Until.findObject(By.text(TranslateE2eHarness.INITIALIZING_SYSTEM)),
+                TranslateE2eHarness.SCREEN_TIMEOUT_MS,
+            ),
+        )
+        assertNotNull(
+            "InitialDownloadScreen subtitle missing",
+            harness.device.wait(
+                Until.findObject(By.text(TranslateE2eHarness.DOWNLOADING_REQUIRED_FILES)),
+                TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            ),
+        )
+        for (item in NllbModel.FILES) {
+            assertNotNull(
+                "model download item '${item.description}' missing on gate screen",
+                harness.device.wait(
+                    Until.findObject(By.text(item.description)),
+                    TranslateE2eHarness.SHORT_TIMEOUT_MS,
+                ),
             )
+        }
+        val status =
+            harness.waitAnyText(
+                TranslateE2eHarness.DOWNLOADING,
+                TranslateE2eHarness.DOWNLOAD_FAILED,
+                timeoutMs = TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            )
+        assertNotNull("neither Downloading nor Download failed status appeared", status)
+        if (status?.text == TranslateE2eHarness.DOWNLOAD_FAILED) {
+            val retryButton = harness.device.findObject(By.text(TranslateE2eHarness.RETRY))
+            assertNotNull("Retry button missing on failed download gate", retryButton)
+            harness.clickCenter(retryButton)
+        }
+        assertNull(
+            "translate input must not appear while NLLB model is absent",
+            harness.device.findObject(By.text(TranslateE2eHarness.ENTER_TEXT)),
+        )
+        assertTrue(
+            "app left foreground on missing-model gate",
+            harness.device.currentPackageName == harness.packageName,
+        )
     }
 }

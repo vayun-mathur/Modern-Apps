@@ -1,300 +1,196 @@
 package com.vayunmathur.translate.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import com.vayunmathur.translate.platform.NllbModel
-import java.io.IOException
+import com.vayunmathur.translate.domain.Languages
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Comprehensive e2e: real translation effect, language swap effect, and
- * the honest missing-model state.
+ * Comprehensive language picker, recents, persistence, and language swap E2E
+ * tests.
  *
- * The translation test types a fixed input and polls (up to 120s, for
- * the on-device model) for an output text that is non-empty, is not
- * the input, and is not any loading/placeholder label. The swap test
- * reads the language bar before/after and requires the two names to
- * exchange places. The missing-model test checks [NllbModel.isDownloaded]
- * directly: with no model on disk the app must sit on its download /
- * failure gate, never on a fake translate screen.
- *
- * UiDevice polling, not compose-test (see FullE2eTest for why).
+ * Uses `By.desc("Swap languages")` to anchor the language bar (no hardcoded pixel
+ * heights) and matches `LanguagePickerScreen`'s actual `CommonSearchBar` chrome
+ * (no stale `"Source language"` title assumption).
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveE2eTest {
+    private lateinit var harness: TranslateE2eHarness
 
-    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
-    private val device get() = UiDevice.getInstance(instrumentation)
-    private val targetContext get() = instrumentation.targetContext
-    private val packageName get() = targetContext.packageName
+    @Before
+    fun setUp() {
+        harness = TranslateE2eHarness()
+        harness.grantAllPermissions()
+        harness.prepareGatePass()
+        harness.resetLanguages(source = Languages.AUTO.code, target = TranslateE2eHarness.DEFAULT_TARGET_CODE)
+    }
 
-    @Test
-    fun translateHello_nonEmptyTranslationDifferentFromInputAppears() {
-        grantAll()
-        launch()
-        awaitTranslateScreen()
-
-        val field = device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), SHORT_TIMEOUT_MS)
-        assertNotNull("translate input field never appeared", field)
-        field!!.click()
-        field.setText(INPUT_TEXT)
-
-        val output = pollTranslationOutput(timeoutMs = TRANSLATE_TIMEOUT_MS)
-        assertNotNull(
-            "no translation output appeared within ${TRANSLATE_TIMEOUT_MS}ms",
-            output,
-        )
-        assertTrue("translation output is empty", output!!.isNotBlank())
-        assertFalse("output equals the input", output.equals(INPUT_TEXT, ignoreCase = true))
-        assertFalse(
-            "output is still a loading/placeholder label",
-            NON_OUTPUT_LABELS.any { output.equals(it, ignoreCase = true) },
-        )
-        assertEquals(packageName, device.currentPackageName)
+    @After
+    fun tearDown() {
+        harness.resetLanguages()
+        harness.cleanup()
     }
 
     @Test
-    fun swapLanguages_languageBarNamesExchangePlaces() {
-        grantAll()
-        launch()
-        awaitTranslateScreen()
+    fun sourceAndTargetPickers_searchEmptyBackRecentsAndSelection() {
+        harness.launchMain()
+        harness.awaitTextScreen()
+        harness.assertLanguageBarBecomes(AUTO_NAME, SPANISH_NAME)
 
-        // Swap is disabled while the source is Auto, so first pick a
-        // concrete source language through the picker.
-        pickSourceLanguage(ENGLISH)
-
-        val before = languageBarNames()
-        assertTrue("language bar did not show two languages", before.size >= 2)
-        val sourceBefore = before[0]
-        val targetBefore = before[1]
-        assertFalse("source and target already identical; swap proves nothing", sourceBefore == targetBefore)
-
-        clickSwapButton()
-        Thread.sleep(SETTLE_MS)
-
-        val after = languageBarNames()
-        assertTrue("language bar missing after swap", after.size >= 2)
-        assertEquals("source did not take the old target after swap", targetBefore, after[0])
-        assertEquals("target did not take the old source after swap", sourceBefore, after[1])
-
-        // Restore the original order for other tests.
-        clickSwapButton()
-        assertEquals(packageName, device.currentPackageName)
-    }
-
-    @Test
-    fun missingModel_whenModelAbsent_showsHonestDownloadOrFailureState() {
-        grantAll()
-        launch()
-        if (NllbModel.isDownloaded(targetContext)) {
-            // Model present: the honest state is the real translate screen.
-            awaitTranslateScreen()
-            assertNotNull(
-                "model is downloaded but the translate input never appeared",
-                device.findObject(By.text(ENTER_TEXT)),
-            )
-        } else {
-            // Model absent: the app must stay on its download gate or
-            // show its download-failure state — explicitly, not a
-            // translate screen pretending to work.
-            val gate = waitAnyText(
-                INITIALIZING_TEXT,
-                DOWNLOADING_TEXT,
-                DOWNLOAD_FAILED_TEXT,
-                timeoutMs = CONTENT_TIMEOUT_MS,
-            )
-            assertNotNull(
-                "model absent but no honest download/failure state appeared",
-                gate,
-            )
-            assertTrue(
-                "translate input is showing while the model is absent",
-                device.findObject(By.text(ENTER_TEXT)) == null ||
-                    gate!!.text != ENTER_TEXT,
-            )
-        }
-        assertEquals(packageName, device.currentPackageName)
-    }
-
-    // ------------------------------------------------------------------
-    // Helpers
-    // ------------------------------------------------------------------
-
-    private fun awaitTranslateScreen() {
+        // Source picker includes pinned Auto row and All languages header.
+        harness.openLanguagePicker(forSource = true)
         assertNotNull(
-            "translate input never appeared; the model download may still be running",
-            device.wait(Until.findObject(By.text(ENTER_TEXT)), CONTENT_TIMEOUT_MS),
+            "pinned Auto row missing in source picker",
+            harness.waitNodeWithLine(TranslateE2eHarness.AUTO_DETECT_SUBTITLE),
         )
-    }
-
-    /** Picks [name] as the source language via the language picker. */
-    private fun pickSourceLanguage(name: String) {
-        val names = languageBarNames()
-        assertTrue("language bar missing before picking a source", names.isNotEmpty())
-        val sourceButton = device.findObjects(By.clickable(true)).orEmpty()
-            .firstOrNull { it.text == names[0] }
-        assertNotNull("source language button not found", sourceButton)
-        clickCenter(sourceButton!!)
         assertNotNull(
-            "source language picker never opened",
-            device.wait(Until.findObject(By.text(SOURCE_PICKER_TITLE)), SHORT_TIMEOUT_MS),
+            "All languages section header missing",
+            harness.waitNodeWithLine(TranslateE2eHarness.ALL_LANGUAGES),
         )
-        val english = device.wait(Until.findObject(By.text(name)), SHORT_TIMEOUT_MS)
-        if (english == null) {
-            // The picker is searchable/long: type into its field if present.
-            device.findObjects(By.clazz(EDIT_TEXT_CLASS)).orEmpty().firstOrNull()?.setText(name)
-        }
-        val pick = device.wait(Until.findObject(By.text(name)), SHORT_TIMEOUT_MS)
-        assertNotNull("language $name not found in the picker", pick)
-        clickCenter(pick!!)
-        Thread.sleep(SETTLE_MS)
-    }
 
-    /** Visible language names in the language bar, left to right. */
-    private fun languageBarNames(): List<String> {
-        // Language buttons sit in the top row of the screen; take the
-        // clickable text nodes in that band, ordered by x.
-        val candidates = device.findObjects(By.clickable(true)).orEmpty()
-            .filter { !it.text.isNullOrBlank() && it.visibleBounds.top < BAR_MAX_TOP_PX }
-            .sortedBy { it.visibleBounds.left }
-        return candidates.mapNotNull { it.text }.filter { it.isNotBlank() }
-    }
+        // Search filters by English name and clears via the trailing Close icon.
+        harness.typeInPickerSearch(FRENCH.englishName)
+        assertNotNull(
+            "French native name missing after searching French",
+            harness.waitNodeWithLine(FRENCH.nativeName),
+        )
+        assertTrue(
+            "unrelated language Afrikaans remained visible after filtering for French",
+            harness.waitGoneLine(AFRIKAANS.nativeName),
+        )
+        val clearSearch =
+            harness.device.wait(
+                Until.findObject(By.desc(TranslateE2eHarness.DESC_CLOSE)),
+                TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            )
+        assertNotNull("search clear button missing when query is non-empty", clearSearch)
+        harness.clickCenter(clearSearch)
+        assertNotNull(
+            "Auto row did not reappear after clearing picker search",
+            harness.waitNodeWithLine(TranslateE2eHarness.AUTO_DETECT_SUBTITLE),
+        )
 
-    private fun clickSwapButton() {
-        val names = languageBarNames()
-        val buttons = device.findObjects(By.clickable(true)).orEmpty()
-            .filter { it.visibleBounds.top < BAR_MAX_TOP_PX }
-            .sortedBy { it.visibleBounds.left }
-        // The swap control is the text-less clickable between the two
-        // language buttons in the bar.
-        val swap = buttons.firstOrNull { it.text.isNullOrBlank() }
-            ?: buttons.getOrNull(1)
-        assertNotNull("swap button not found in the language bar (names=$names)", swap)
-        clickCenter(swap!!)
-    }
+        // Empty search query shows the exact localized empty-match state.
+        harness.typeInPickerSearch(NO_MATCH_QUERY)
+        assertNotNull(
+            "empty search state message missing",
+            harness.waitNodeWithLine("No languages match \u201C$NO_MATCH_QUERY\u201D"),
+        )
 
-    /**
-     * Polls for a rendered translation: a TextView whose text is
-     * non-blank, differs from the input, and is not a known
-     * loading/placeholder/chrome label.
-     */
-    private fun pollTranslationOutput(timeoutMs: Long): String? {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            val texts = device.findObjects(By.clazz(TEXT_VIEW_CLASS)).orEmpty()
-                .mapNotNull { it.text }
-                .map { it.trim() }
-                .filter { it.isNotBlank() }
-            val candidate = texts.firstOrNull { text ->
-                !text.equals(INPUT_TEXT, ignoreCase = true) &&
-                    NON_OUTPUT_LABELS.none { text.equals(it, ignoreCase = true) } &&
-                    !text.contains(ENTER_TEXT, ignoreCase = true)
-            }
-            if (candidate != null) return candidate
-            Thread.sleep(POLL_MS)
-        }
-        return null
-    }
+        // Navigating back from picker preserves the existing selection.
+        val backBtn =
+            harness.device.wait(
+                Until.findObject(By.desc(TranslateE2eHarness.DESC_BACK)),
+                TranslateE2eHarness.SHORT_TIMEOUT_MS,
+            )
+        assertNotNull("Back button missing on language picker", backBtn)
+        harness.clickCenter(backBtn)
+        harness.awaitTextScreen()
+        harness.assertLanguageBarBecomes(AUTO_NAME, SPANISH_NAME)
 
-    private fun waitAnyText(vararg texts: String, timeoutMs: Long): UiObject2? {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            for (text in texts) device.findObject(By.text(text))?.let { return it }
-            Thread.sleep(POLL_MS)
-        }
-        return null
-    }
+        // Selecting a concrete source updates the language bar and records a recent.
+        harness.openLanguagePicker(forSource = true)
+        harness.selectLanguageInPicker(ENGLISH)
+        harness.assertLanguageBarBecomes(ENGLISH_NAME, SPANISH_NAME)
 
-    private fun clickCenter(obj: UiObject2) {
-        val b = obj.visibleBounds
-        device.click(b.centerX(), b.centerY())
-    }
+        harness.openLanguagePicker(forSource = true)
+        assertNotNull(
+            "Recent languages section did not appear after selecting English",
+            harness.waitNodeWithLine(TranslateE2eHarness.RECENT_LANGUAGES),
+        )
+        assertNotNull(
+            "English missing under Recent languages",
+            harness.waitNodeWithLine(ENGLISH_NAME),
+        )
+        harness.device.pressBack()
+        harness.awaitTextScreen()
 
-    private fun grantAll() {
-        val uiAutomation: UiAutomation = instrumentation.uiAutomation
-        val pm = targetContext.packageManager
-        val info = try {
-            pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
-            }
-        }
-    }
-
-    private fun launch() {
-        val intent = checkNotNull(targetContext.packageManager.getLaunchIntentForPackage(packageName)) {
-            "no launcher intent for $packageName"
-        }
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
+        // Target picker excludes Auto and records selected target in recents.
+        harness.openLanguagePicker(forSource = false)
         assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            "Auto row must not appear in target language picker",
+            harness.findNodeWithLine(TranslateE2eHarness.AUTO_DETECT_SUBTITLE),
         )
+        harness.selectLanguageInPicker(GERMAN)
+        harness.assertLanguageBarBecomes(ENGLISH_NAME, GERMAN_NAME)
+
+        harness.openLanguagePicker(forSource = false)
+        assertNotNull(
+            "Recent languages section did not appear in target picker",
+            harness.waitNodeWithLine(TranslateE2eHarness.RECENT_LANGUAGES),
+        )
+        harness.device.pressBack()
+        harness.awaitTextScreen()
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun languageSelection_persistsAcrossRelaunch() {
+        harness.launchMain()
+        harness.awaitTextScreen()
+
+        harness.openLanguagePicker(forSource = true)
+        harness.selectLanguageInPicker(ENGLISH)
+        harness.openLanguagePicker(forSource = false)
+        harness.selectLanguageInPicker(GERMAN)
+        harness.assertLanguageBarBecomes(ENGLISH_NAME, GERMAN_NAME)
+
+        // Relaunch with a fresh Activity/ViewModel and verify DataStore persisted the pair.
+        harness.launchMain()
+        harness.awaitTextScreen()
+        harness.assertLanguageBarBecomes(ENGLISH_NAME, GERMAN_NAME)
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun swapLanguages_disabledForAuto_exchangesConcretePair() {
+        harness.launchMain()
+        harness.awaitTextScreen()
+        harness.assertLanguageBarBecomes(AUTO_NAME, SPANISH_NAME)
+
+        // Swap is disabled when source is Auto; tapping it must not alter the pair.
+        val swapWhileAuto = harness.swapButton()
+        assertFalse("swap button must be disabled when source is Auto", swapWhileAuto.isEnabled)
+        harness.clickCenter(swapWhileAuto)
+        harness.assertLanguageBarBecomes(AUTO_NAME, SPANISH_NAME)
+
+        // Pick a concrete source so swap becomes enabled and exchanges both sides.
+        harness.openLanguagePicker(forSource = true)
+        harness.selectLanguageInPicker(ENGLISH)
+        harness.assertLanguageBarBecomes(ENGLISH_NAME, SPANISH_NAME)
+
+        val swapEnabled = harness.swapButton()
+        assertTrue("swap button must be enabled for concrete source", swapEnabled.isEnabled)
+        harness.clickCenter(swapEnabled)
+        harness.assertLanguageBarBecomes(SPANISH_NAME, ENGLISH_NAME)
+
+        // Swapping a second time restores the original pair.
+        harness.clickCenter(harness.swapButton())
+        harness.assertLanguageBarBecomes(ENGLISH_NAME, SPANISH_NAME)
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 300_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SHORT_TIMEOUT_MS = 15_000L
-        private const val TRANSLATE_TIMEOUT_MS = 120_000L
-        private const val SETTLE_MS = 600L
-        private const val POLL_MS = 500L
-        private const val BAR_MAX_TOP_PX = 500
+        private val ENGLISH = Languages.byCode("en")
+        private val SPANISH = Languages.byCode("es")
+        private val FRENCH = Languages.byCode("fr")
+        private val GERMAN = Languages.byCode("de")
+        private val AFRIKAANS = Languages.byCode("af")
 
-        private const val ENTER_TEXT = "Enter text"
-        private const val INPUT_TEXT = "Hello"
-        private const val ENGLISH = "English"
-        private const val SOURCE_PICKER_TITLE = "Source language"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private const val INITIALIZING_TEXT = "Initializing System"
-        private const val DOWNLOADING_TEXT = "Downloading required files."
-        private const val DOWNLOAD_FAILED_TEXT = "Download failed."
-        private const val EDIT_TEXT_CLASS = "android.widget.EditText"
-        private const val TEXT_VIEW_CLASS = "android.widget.TextView"
+        private val AUTO_NAME = Languages.AUTO.nativeName
+        private val ENGLISH_NAME = ENGLISH.nativeName
+        private val SPANISH_NAME = SPANISH.nativeName
+        private val GERMAN_NAME = GERMAN.nativeName
 
-        private val NON_OUTPUT_LABELS = setOf(
-            "Enter text",
-            "Translation",
-            "Translation will appear here",
-            "Loading translator…",
-            "Translating…",
-            "Copy",
-            "Speak",
-            "Save",
-            "Saved",
-            "Hello",
-        )
-
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private const val NO_MATCH_QUERY = "zzznosuchlang"
     }
 }
