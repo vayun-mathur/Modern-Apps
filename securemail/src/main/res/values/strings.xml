@@ -214,7 +214,7 @@
     <!-- SettingsScreen: key fingerprint line. {key_fingerprint} is the truncated fingerprint. -->
     <string name="settings_key_format">Key: <xliff:g id="key_fingerprint" example="4F9A 2C1E">%1$s</xliff:g>…</string>
     <!-- SettingsScreen: suffix on the key line for a disabled identity. Sentence fragment. -->
-    <string name="settings_disabled_suffix"> · disabled, mail held</string>
+    <string name="settings_disabled_suffix">" · disabled, mail held"</string>
     <!-- ComposeScreen: snackbar when no contacts app is installed to pick recipients. Sentence. -->
     <string name="compose_no_contacts_app">No contacts app available.</string>
     <!-- MailDetailPlaceholder: two-pane detail prompt on tablets/foldables before selecting a message. Sentence. -->

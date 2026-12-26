@@ -3,6 +3,7 @@ package com.vayunmathur.securemail.ui
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -18,12 +19,12 @@ import com.vayunmathur.securemail.data.StoredMessage
 import com.vayunmathur.securemail.network.MailSocket
 import com.vayunmathur.securemail.platform.IntentState
 import com.vayunmathur.securemail.platform.crypto.KeyManager
-import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.io.IOException
 
 /**
  * Shared deterministic UiAutomator harness for `:securemail` instrumentation E2E tests.
@@ -42,11 +43,12 @@ internal class SecureMailE2eHarness {
     fun grantAllPermissions() {
         val ua = instrumentation.uiAutomation
         val pm = targetContext.packageManager
-        val info = try {
-            pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 ua.executeShellCommand("pm grant $packageName $permission").close()
@@ -67,65 +69,68 @@ internal class SecureMailE2eHarness {
         }
     }
 
-    fun resetAllState() = runBlocking {
-        IntentState.navigationRoute = null
-        MailSocket.stop()
-        KeyManager(targetContext).clear()
-        MailConfig(targetContext).clear()
-        repo.identityDao().deleteAll()
-        repo.messageDao().deleteAllMessages()
-        repo.outboxDao().deleteAll()
-        repo.keyDao().deleteAll()
-    }
+    fun resetAllState() =
+        runBlocking {
+            IntentState.navigationRoute = null
+            MailSocket.stop()
+            KeyManager(targetContext).clear()
+            MailConfig(targetContext).clear()
+            repo.identityDao().deleteAll()
+            repo.messageDao().deleteAllMessages()
+            repo.outboxDao().deleteAll()
+            repo.keyDao().deleteAll()
+        }
 
-    fun seedUnlockedAccount(includeAlias: Boolean = false) = runBlocking {
-        KeyManager(targetContext).clear()
-        MailConfig(targetContext).setIdentity(PRIMARY_ADDRESS, PRIMARY_PUBLIC_ARMOR, PRIMARY_FINGERPRINT)
-        repo.identityDao().upsert(
-            MailIdentity(
-                address = PRIMARY_ADDRESS,
-                label = "",
-                publicArmor = PRIMARY_PUBLIC_ARMOR,
-                fingerprintHex = PRIMARY_FINGERPRINT,
-                secretArmor = PRIMARY_SECRET_ARMOR,
-                isPrimary = true,
-                disabled = false,
-                createdMillis = BASE_TIME_MS,
-            ),
-        )
-        if (includeAlias) {
+    fun seedUnlockedAccount(includeAlias: Boolean = false) =
+        runBlocking {
+            KeyManager(targetContext).clear()
+            MailConfig(targetContext).setIdentity(PRIMARY_ADDRESS, PRIMARY_PUBLIC_ARMOR, PRIMARY_FINGERPRINT)
             repo.identityDao().upsert(
                 MailIdentity(
-                    address = ALIAS_ADDRESS,
-                    label = ALIAS_LABEL,
-                    publicArmor = ALIAS_PUBLIC_ARMOR,
-                    fingerprintHex = ALIAS_FINGERPRINT,
-                    secretArmor = ALIAS_SECRET_ARMOR,
-                    isPrimary = false,
+                    address = PRIMARY_ADDRESS,
+                    label = "",
+                    publicArmor = PRIMARY_PUBLIC_ARMOR,
+                    fingerprintHex = PRIMARY_FINGERPRINT,
+                    secretArmor = PRIMARY_SECRET_ARMOR,
+                    isPrimary = true,
                     disabled = false,
-                    createdMillis = BASE_TIME_MS + 60_000L,
+                    createdMillis = BASE_TIME_MS,
+                ),
+            )
+            if (includeAlias) {
+                repo.identityDao().upsert(
+                    MailIdentity(
+                        address = ALIAS_ADDRESS,
+                        label = ALIAS_LABEL,
+                        publicArmor = ALIAS_PUBLIC_ARMOR,
+                        fingerprintHex = ALIAS_FINGERPRINT,
+                        secretArmor = ALIAS_SECRET_ARMOR,
+                        isPrimary = false,
+                        disabled = false,
+                        createdMillis = BASE_TIME_MS + 60_000L,
+                    ),
+                )
+            }
+        }
+
+    fun seedLockedAccount() =
+        runBlocking {
+            KeyManager(targetContext).storeKeyPassphrase(TEST_PASSPHRASE)
+            KeyManager(targetContext).storeOwnAddress(PRIMARY_ADDRESS)
+            MailConfig(targetContext).setIdentity(PRIMARY_ADDRESS, PRIMARY_PUBLIC_ARMOR, PRIMARY_FINGERPRINT)
+            repo.identityDao().upsert(
+                MailIdentity(
+                    address = PRIMARY_ADDRESS,
+                    label = "",
+                    publicArmor = PRIMARY_PUBLIC_ARMOR,
+                    fingerprintHex = PRIMARY_FINGERPRINT,
+                    secretArmor = PRIMARY_SECRET_ARMOR,
+                    isPrimary = true,
+                    disabled = false,
+                    createdMillis = BASE_TIME_MS,
                 ),
             )
         }
-    }
-
-    fun seedLockedAccount() = runBlocking {
-        KeyManager(targetContext).storeKeyPassphrase(TEST_PASSPHRASE)
-        KeyManager(targetContext).storeOwnAddress(PRIMARY_ADDRESS)
-        MailConfig(targetContext).setIdentity(PRIMARY_ADDRESS, PRIMARY_PUBLIC_ARMOR, PRIMARY_FINGERPRINT)
-        repo.identityDao().upsert(
-            MailIdentity(
-                address = PRIMARY_ADDRESS,
-                label = "",
-                publicArmor = PRIMARY_PUBLIC_ARMOR,
-                fingerprintHex = PRIMARY_FINGERPRINT,
-                secretArmor = PRIMARY_SECRET_ARMOR,
-                isPrimary = true,
-                disabled = false,
-                createdMillis = BASE_TIME_MS,
-            ),
-        )
-    }
 
     fun launch() {
         grantAllPermissions()
@@ -163,27 +168,67 @@ internal class SecureMailE2eHarness {
         assertEquals(packageName, device.currentPackageName)
     }
 
-    fun waitText(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeout)
+    fun waitText(
+        text: String,
+        timeout: Long = TIMEOUT_MS,
+    ): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(By.text(text))?.let { return it }
+            SystemClock.sleep(150)
+        }
+        clearA11yCache()
+        val obj = device.findObject(By.text(text))
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
 
-    fun waitTextContains(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(text)), timeout)
+    fun waitTextContains(
+        text: String,
+        timeout: Long = TIMEOUT_MS,
+    ): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(By.textContains(text))?.let { return it }
+            SystemClock.sleep(150)
+        }
+        clearA11yCache()
+        val obj = device.findObject(By.textContains(text))
         assertNotNull("never appeared (contains): $text", obj)
         return obj!!
     }
 
-    fun waitDesc(desc: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeout)
+    fun waitDesc(
+        desc: String,
+        timeout: Long = TIMEOUT_MS,
+    ): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(By.pkg(packageName).desc(desc))?.let { return it }
+            SystemClock.sleep(150)
+        }
+        clearA11yCache()
+        val obj = device.findObject(By.pkg(packageName).desc(desc))
         assertNotNull("never appeared desc: $desc", obj)
         return obj!!
     }
 
-    fun waitAnyText(vararg texts: String, timeout: Long = TIMEOUT_MS): String {
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching { instrumentation.uiAutomation.clearCache() }
+        }
+    }
+
+    fun waitAnyText(
+        vararg texts: String,
+        timeout: Long = TIMEOUT_MS,
+    ): String {
         val deadline = SystemClock.uptimeMillis() + timeout
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             for (candidate in texts) {
                 if (device.findObject(By.text(candidate)) != null) return candidate
             }
@@ -192,27 +237,55 @@ internal class SecureMailE2eHarness {
         throw AssertionError("none appeared: ${texts.joinToString()}")
     }
 
-    fun waitCondition(description: String, timeout: Long = TIMEOUT_MS, predicate: () -> Boolean) {
+    fun waitCondition(
+        description: String,
+        timeout: Long = TIMEOUT_MS,
+        predicate: () -> Boolean,
+    ) {
         val deadline = SystemClock.uptimeMillis() + timeout
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             if (predicate()) return
             SystemClock.sleep(150)
         }
+        clearA11yCache()
         assertTrue("timed out waiting for: $description", predicate())
     }
 
-    fun assertTextAbsent(text: String, waitMs: Long = ABSENT_MS) {
-        assertNull(
+    fun assertTextAbsent(
+        text: String,
+        waitMs: Long = ABSENT_MS,
+    ) {
+        clearA11yCache()
+        assertTrue(
             "unexpectedly present: $text",
-            device.wait(Until.findObject(By.text(text)), waitMs),
+            pollUntilAbsent(waitMs) { device.findObject(By.text(text)) == null },
         )
     }
 
-    fun assertTextContainsAbsent(text: String, waitMs: Long = ABSENT_MS) {
-        assertNull(
+    fun assertTextContainsAbsent(
+        text: String,
+        waitMs: Long = ABSENT_MS,
+    ) {
+        clearA11yCache()
+        assertTrue(
             "unexpectedly present (contains): $text",
-            device.wait(Until.findObject(By.textContains(text)), waitMs),
+            pollUntilAbsent(waitMs) { device.findObject(By.textContains(text)) == null },
         )
+    }
+
+    private fun pollUntilAbsent(
+        waitMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + waitMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            if (condition()) return true
+            SystemClock.sleep(150)
+        }
+        clearA11yCache()
+        return condition()
     }
 
     fun clickText(text: String) {
@@ -253,8 +326,11 @@ internal class SecureMailE2eHarness {
         val minY = (device.displayHeight * 0.72).toInt()
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
         while (SystemClock.uptimeMillis() < deadline) {
-            val matches = device.findObjects(By.textContains(label)).orEmpty()
-                .filter { it.visibleBounds.centerY() >= minY }
+            val matches =
+                device
+                    .findObjects(By.textContains(label))
+                    .orEmpty()
+                    .filter { it.visibleBounds.centerY() >= minY }
             val exact = matches.firstOrNull { it.text == label } ?: matches.firstOrNull()
             if (exact != null) {
                 val bounds = exact.visibleBounds
@@ -278,7 +354,10 @@ internal class SecureMailE2eHarness {
         return direct ?: throw AssertionError("button container not found for: $label")
     }
 
-    fun fillField(index: Int, value: String) {
+    fun fillField(
+        index: Int,
+        value: String,
+    ) {
         val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT)), TIMEOUT_MS)
         assertNotNull("no edit fields", fields)
         assertTrue("missing field $index of ${fields!!.size}", fields.size > index)
@@ -288,7 +367,10 @@ internal class SecureMailE2eHarness {
         SystemClock.sleep(300)
     }
 
-    fun submitFieldEnter(index: Int, value: String) {
+    fun submitFieldEnter(
+        index: Int,
+        value: String,
+    ) {
         fillField(index, value)
         device.pressEnter()
         SystemClock.sleep(500)
@@ -298,9 +380,13 @@ internal class SecureMailE2eHarness {
      * Scrolls to a Compose `OutlinedTextField` identified by its label text, focuses it,
      * and sets its value. Works even when the soft keyboard shifts field indices.
      */
-    fun fillLabeledField(label: String, value: String) {
-        val direct = device.findObject(By.clazz(EDIT_TEXT).hasDescendant(By.text(label)))
-            ?: device.findObject(By.clazz(EDIT_TEXT).text(label))
+    fun fillLabeledField(
+        label: String,
+        value: String,
+    ) {
+        val direct =
+            device.findObject(By.clazz(EDIT_TEXT).hasDescendant(By.text(label)))
+                ?: device.findObject(By.clazz(EDIT_TEXT).text(label))
         if (direct != null) {
             direct.click()
             SystemClock.sleep(200)
@@ -334,9 +420,9 @@ internal class SecureMailE2eHarness {
     fun swipeUp() {
         device.swipe(
             device.displayWidth / 2,
-            (device.displayHeight * 0.65).toInt(),
+            (device.displayHeight * 0.50).toInt(),
             device.displayWidth / 2,
-            (device.displayHeight * 0.25).toInt(),
+            (device.displayHeight * 0.18).toInt(),
             18,
         )
         SystemClock.sleep(350)
@@ -353,7 +439,10 @@ internal class SecureMailE2eHarness {
         SystemClock.sleep(350)
     }
 
-    fun scrollToText(text: String, maxSwipes: Int = 8): UiObject2 {
+    fun scrollToText(
+        text: String,
+        maxSwipes: Int = 8,
+    ): UiObject2 {
         repeat(maxSwipes) {
             device.findObject(By.text(text))?.let { return it }
             swipeUp()
@@ -361,7 +450,10 @@ internal class SecureMailE2eHarness {
         return waitText(text, 3_000L)
     }
 
-    fun scrollToTextContains(text: String, maxSwipes: Int = 8): UiObject2 {
+    fun scrollToTextContains(
+        text: String,
+        maxSwipes: Int = 8,
+    ): UiObject2 {
         repeat(maxSwipes) {
             device.findObject(By.textContains(text))?.let { return it }
             swipeUp()
@@ -371,20 +463,18 @@ internal class SecureMailE2eHarness {
 
     fun swipeRowRight(textContains: String) {
         val obj = waitTextContains(textContains)
-        val b = obj.visibleBounds
-        val y = b.centerY()
-        val startX = b.left + ((b.width() * 0.15f).toInt())
-        val endX = b.left + ((b.width() * 0.85f).toInt())
+        val y = obj.visibleBounds.centerY()
+        val startX = (device.displayWidth * 0.12f).toInt()
+        val endX = (device.displayWidth * 0.88f).toInt()
         device.swipe(startX, y, endX, y, 20)
         SystemClock.sleep(600)
     }
 
     fun swipeRowLeft(textContains: String) {
         val obj = waitTextContains(textContains)
-        val b = obj.visibleBounds
-        val y = b.centerY()
-        val startX = b.left + ((b.width() * 0.85f).toInt())
-        val endX = b.left + ((b.width() * 0.15f).toInt())
+        val y = obj.visibleBounds.centerY()
+        val startX = (device.displayWidth * 0.88f).toInt()
+        val endX = (device.displayWidth * 0.12f).toInt()
         device.swipe(startX, y, endX, y, 20)
         SystemClock.sleep(600)
     }
@@ -420,10 +510,11 @@ internal class SecureMailE2eHarness {
         const val SENDER_ALICE = "alice@example.org"
         const val SENDER_BOB = "bob@example.org"
 
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
 
         fun unencryptedMessage(
             id: String,

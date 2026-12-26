@@ -14,7 +14,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CoreJourneyTest {
-
     private val harness = SecureMailE2eHarness()
 
     @Test
@@ -56,57 +55,63 @@ class CoreJourneyTest {
     }
 
     @Test
-    fun seededInbox_readReplyDraftAndDiscard_coreJourney() = runBlocking {
-        harness.resetAllState()
-        harness.repo.messageDao().upsert(
-            SecureMailE2eHarness.unencryptedMessage(
-                id = "journey-inbox-1",
-                subject = "Journey Roadmap Sync",
-                body = "Please review the milestone dates.",
-                from = "Alice <alice@example.org>",
-                isRead = false,
-            ),
-        )
-        try {
-            harness.launchToInbox()
-            harness.waitTextContains("Journey Roadmap Sync")
-            harness.clickTextContains("Journey Roadmap Sync")
-
-            // Reader opens and marks the message read in Room.
-            harness.waitText("Journey Roadmap Sync")
-            harness.waitTextContains("Please review the milestone dates.")
-            harness.waitCondition("message marked read on open") {
-                runBlocking { harness.repo.messageDao().get("journey-inbox-1")?.isRead == true }
-            }
-
-            // Reply opens Composer prefilled with sender chip and "Re:" subject.
-            harness.clickText("Reply")
-            harness.waitText("alice@example.org")
-            harness.waitText("Re: Journey Roadmap Sync")
-
-            // Type reply body and leave via Back to save a draft.
-            harness.fillLabeledField("Message", "Looks good to ship.")
-            harness.leaveComposerToSaveDraft()
-            harness.waitText("Journey Roadmap Sync")
-
-            // Back to Inbox, then switch to Out tab to verify and reopen saved draft.
-            harness.clickDesc("Back")
-            harness.clickBottomTab("Out")
-            harness.waitText("Drafts")
-            harness.waitTextContains("Re: Journey Roadmap Sync")
-            harness.clickTextContains("Re: Journey Roadmap Sync")
-
-            // Reopened draft retains prefilled recipient, subject, and body; Discard removes it.
-            harness.waitText("alice@example.org")
-            harness.waitText("Re: Journey Roadmap Sync")
-            harness.waitTextContains("Looks good to ship.")
-            harness.scrollToText("Discard")
-            harness.clickText("Discard")
-
-            harness.waitText("No drafts.")
-            harness.assertForeground()
-        } finally {
+    fun seededInbox_readReplyDraftAndDiscard_coreJourney() =
+        runBlocking {
             harness.resetAllState()
+            harness.repo.messageDao().upsert(
+                SecureMailE2eHarness.unencryptedMessage(
+                    id = "journey-inbox-1",
+                    subject = "Journey Roadmap Sync",
+                    body = "Please review the milestone dates.",
+                    from = "Alice <alice@example.org>",
+                    isRead = false,
+                ),
+            )
+            try {
+                harness.launchToInbox()
+                harness.waitTextContains("Journey Roadmap Sync")
+                harness.clickTextContains("Journey Roadmap Sync")
+
+                // Reader opens and marks the message read in Room.
+                harness.waitText("Journey Roadmap Sync")
+                harness.waitTextContains("Please review the milestone dates.")
+                harness.waitCondition("message marked read on open") {
+                    runBlocking {
+                        harness.repo
+                            .messageDao()
+                            .get("journey-inbox-1")
+                            ?.isRead == true
+                    }
+                }
+
+                // Reply opens Composer prefilled with sender chip and "Re:" subject.
+                harness.clickText("Reply")
+                harness.waitText("alice@example.org")
+                harness.waitText("Re: Journey Roadmap Sync")
+
+                // Type reply body and leave via Back to save a draft.
+                harness.fillLabeledField("Message", "Looks good to ship.")
+                harness.leaveComposerToSaveDraft()
+                harness.waitText("Journey Roadmap Sync")
+
+                // Back to Inbox, then switch to Out tab to verify and reopen saved draft.
+                harness.clickDesc("Back")
+                harness.clickBottomTab("Out")
+                harness.waitText("Drafts")
+                harness.waitTextContains("Re: Journey Roadmap Sync")
+                harness.clickTextContains("Re: Journey Roadmap Sync")
+
+                // Reopened draft retains prefilled recipient, subject, and body; Discard removes it.
+                harness.waitText("alice@example.org")
+                harness.waitText("Re: Journey Roadmap Sync")
+                harness.waitTextContains("Looks good to ship.")
+                harness.scrollToText("Discard")
+                harness.clickText("Discard")
+
+                harness.waitText("No drafts.")
+                harness.assertForeground()
+            } finally {
+                harness.resetAllState()
+            }
         }
-    }
 }

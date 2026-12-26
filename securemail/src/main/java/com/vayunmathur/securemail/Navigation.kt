@@ -83,7 +83,7 @@ fun Navigation(
             }
         },
     ) {
-        mainEntries(viewModel, backStack, state, folderActions, context)
+        mainEntries(viewModel, backStack, folderActions, context)
         composerEntry(viewModel, backStack)
         outEntry(viewModel, backStack)
     }

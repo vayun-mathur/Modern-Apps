@@ -36,11 +36,11 @@ import com.vayunmathur.securemail.ui.dialogs.MessageDetailsDialog
 internal fun EntryProviderScope<Route>.mainEntries(
     viewModel: MailViewModel,
     backStack: NavBackStack<Route>,
-    state: MailUiState,
     folderActions: FolderActions,
     context: android.content.Context,
 ) {
     entry<Route.Loading>(metadata = LoadingPage()) {
+        val state = viewModel.state
         SecureMailLoadingScreen(
             onCompose = {
                 if (state.onboarded && !state.locked) {
@@ -51,7 +51,7 @@ internal fun EntryProviderScope<Route>.mainEntries(
     }
     entry<Route.Onboarding> {
         OnboardingScreen(
-            state = state,
+            state = viewModel.state,
             onClaim = { localPart, passphrase ->
                 viewModel.claimAddress(localPart, passphrase) {
                     // Protection enrolls immediately after claim: run the
@@ -64,7 +64,7 @@ internal fun EntryProviderScope<Route>.mainEntries(
     }
     entry<Route.Lock> {
         LockScreen(
-            state = state,
+            state = viewModel.state,
             onUnlock = {
                 (context as? FragmentActivity)?.let { viewModel.unlock(it) }
             },
@@ -81,14 +81,14 @@ internal fun EntryProviderScope<Route>.mainEntries(
         }
         val activeMessageId = (backStack.last() as? Route.Reader)?.messageId
         InboxScreen(
-            state = state,
+            state = viewModel.state,
             folder = route.folder,
             actions = folderActions,
             messages = folderMessages,
             activeMessageId = activeMessageId,
         )
     }
-    readerEntry(viewModel, backStack, state)
+    readerEntry(viewModel, backStack)
     entry<Route.DeleteForeverDialog>(metadata = DialogPage()) { route ->
         DeleteForeverDialog(
             messageCount = route.messageIds.size,
@@ -106,7 +106,7 @@ internal fun EntryProviderScope<Route>.mainEntries(
         msg?.let { message ->
             MessageDetailsDialog(
                 message = message,
-                ownAddress = state.address,
+                ownAddress = viewModel.state.address,
                 onDismiss = { backStack.pop() },
             )
         }
@@ -114,7 +114,7 @@ internal fun EntryProviderScope<Route>.mainEntries(
     entry<Route.Settings>(metadata = SiblingPage()) {
         val identities by viewModel.identities.collectAsState(emptyList())
         SettingsScreen(
-            state = state,
+            state = viewModel.state,
             identities = identities,
             onCreateAlias = viewModel::createAlias,
             onSetAliasDisabled = viewModel::setAliasDisabled,
@@ -130,7 +130,6 @@ internal fun EntryProviderScope<Route>.mainEntries(
 internal fun EntryProviderScope<Route>.readerEntry(
     viewModel: MailViewModel,
     backStack: NavBackStack<Route>,
-    state: MailUiState,
 ) {
 entry<Route.Reader>(metadata = ListDetailPage()) { route ->
     val context = LocalContext.current
@@ -141,7 +140,7 @@ entry<Route.Reader>(metadata = ListDetailPage()) { route ->
         viewModel.markRead(route.messageId)
     }
     ReaderScreen(
-        state = state,
+        state = viewModel.state,
         onReply = { m ->
             val replyTo = if (m.folder == MailFolder.SENT) {
                 m.toJson

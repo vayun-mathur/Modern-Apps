@@ -13,14 +13,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -46,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.DropdownMenu
@@ -160,106 +156,103 @@ fun ComposeScreen(
     }
     // Back saves the composition as a draft (handled by the caller); Discard drops it.
     BackHandler { onLeave(subject, body) }
-    // No top app bar by design; one union keeps the form clear of the status
-    // bar / camera cutout and above the keyboard. Stacking systemBarsPadding
-    // and imePadding would add both bottoms (navigation bar + keyboard)
-    // when the keyboard is open, lifting the form a navigation-bar height
-    // too far — a visible keyboard already covers the navigation bar.
-    DesktopMaxWidthContainer(
-        Modifier.fillMaxSize()
-            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime)),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            state.error?.let {
-                Text(
-                    it,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            if (identities.size > 1) {
-                FromPicker(identities, draftFrom, onSelectFrom)
-            }
-            RecipientChipField(
-                label = stringResource(R.string.to_label),
-                recipients = draftTo,
-                onAdd = { onAddRecipient(0, it) },
-                onRemove = { onRemoveRecipient(0, it) },
-                onPickContact = {
-                    pickTarget = 0
-                    pickTick++
-                },
-                onInvalid = { scope.launch { messenger.show(enterValidEmail) } },
-                focusOnStart = focusToField,
-            )
-            RecipientChipField(
-                label = stringResource(R.string.compose_cc),
-                recipients = draftCc,
-                onAdd = { onAddRecipient(1, it) },
-                onRemove = { onRemoveRecipient(1, it) },
-                onPickContact = {
-                    pickTarget = 1
-                    pickTick++
-                },
-                onInvalid = { scope.launch { messenger.show(enterValidEmail) } },
-            )
-            RecipientChipField(
-                label = stringResource(R.string.compose_bcc),
-                recipients = draftBcc,
-                onAdd = { onAddRecipient(2, it) },
-                onRemove = { onRemoveRecipient(2, it) },
-                onPickContact = {
-                    pickTarget = 2
-                    pickTick++
-                },
-                onInvalid = { scope.launch { messenger.show(enterValidEmail) } },
-            )
-            OutlinedTextField(
-                value = subject,
-                onValueChange = { subject = it },
-                label = { Text(stringResource(R.string.compose_subject)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Next,
-                ),
-            )
-            OutlinedTextField(
-                value = body,
-                onValueChange = { body = it },
-                label = { Text(stringResource(R.string.message_label)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 8,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Default,
-                ),
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = {
-                        scope.launch {
-                            onSend(draftTo, draftCc, draftBcc, subject.trim(), body, null)
-                        }
-                    },
-                    enabled = !state.busy && allRecipients.isNotEmpty() && body.isNotBlank(),
-                    modifier = Modifier.weight(1f),
-                ) {
+    // No top app bar by design; AppScaffold owns both the shared SnackbarHost
+    // (for recipient validation & contact-picker messages) and the status-bar +
+    // navigation-bar/IME insets.
+    AppScaffold(topBar = {}) { padding ->
+        DesktopMaxWidthContainer(Modifier.fillMaxSize().padding(padding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                state.error?.let {
                     Text(
-                        if (state.busy) stringResource(R.string.compose_sending) else stringResource(R.string.compose_send),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        it,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
-                Button(onClick = onDiscard, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.compose_discard), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (identities.size > 1) {
+                    FromPicker(identities, draftFrom, onSelectFrom)
+                }
+                RecipientChipField(
+                    label = stringResource(R.string.to_label),
+                    recipients = draftTo,
+                    onAdd = { onAddRecipient(0, it) },
+                    onRemove = { onRemoveRecipient(0, it) },
+                    onPickContact = {
+                        pickTarget = 0
+                        pickTick++
+                    },
+                    onInvalid = { scope.launch { messenger.show(enterValidEmail) } },
+                    focusOnStart = focusToField,
+                )
+                RecipientChipField(
+                    label = stringResource(R.string.compose_cc),
+                    recipients = draftCc,
+                    onAdd = { onAddRecipient(1, it) },
+                    onRemove = { onRemoveRecipient(1, it) },
+                    onPickContact = {
+                        pickTarget = 1
+                        pickTick++
+                    },
+                    onInvalid = { scope.launch { messenger.show(enterValidEmail) } },
+                )
+                RecipientChipField(
+                    label = stringResource(R.string.compose_bcc),
+                    recipients = draftBcc,
+                    onAdd = { onAddRecipient(2, it) },
+                    onRemove = { onRemoveRecipient(2, it) },
+                    onPickContact = {
+                        pickTarget = 2
+                        pickTick++
+                    },
+                    onInvalid = { scope.launch { messenger.show(enterValidEmail) } },
+                )
+                OutlinedTextField(
+                    value = subject,
+                    onValueChange = { subject = it },
+                    label = { Text(stringResource(R.string.compose_subject)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Next,
+                    ),
+                )
+                OutlinedTextField(
+                    value = body,
+                    onValueChange = { body = it },
+                    label = { Text(stringResource(R.string.message_label)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 8,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Default,
+                    ),
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                onSend(draftTo, draftCc, draftBcc, subject.trim(), body, null)
+                            }
+                        },
+                        enabled = !state.busy && allRecipients.isNotEmpty() && body.isNotBlank(),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            if (state.busy) stringResource(R.string.compose_sending) else stringResource(R.string.compose_send),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Button(onClick = onDiscard, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.compose_discard), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.vayunmathur.securemail.ui.dialogs
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,9 +26,10 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ModalBottomSheet
+import com.vayunmathur.library.ui.SheetValue
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.rememberModalBottomSheetState
+import com.vayunmathur.library.ui.rememberBottomSheetState
 import com.vayunmathur.securemail.R
 import com.vayunmathur.securemail.data.MailFolder
 import com.vayunmathur.securemail.data.StoredMessage
@@ -46,10 +48,16 @@ fun MessageDetailsDialog(
     ownAddress: String,
     onDismiss: () -> Unit,
 ) {
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(),
+        sheetState = sheetState,
     ) {
+        BackHandler(onBack = onDismiss)
         MessageDetailsSheetContent(message = message, ownAddress = ownAddress)
     }
 }

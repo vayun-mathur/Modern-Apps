@@ -218,7 +218,7 @@ private fun AddressRow(
                 )
                 if (identity.disabled) {
                     Text(
-                        stringResource(R.string.settings_disabled_suffix),
+                        " ${stringResource(R.string.settings_disabled_suffix).trimStart()}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary,
                         maxLines = 1,
