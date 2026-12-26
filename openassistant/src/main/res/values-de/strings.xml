@@ -49,4 +49,11 @@
     <string name="error_request_expired">Anfrage in Warteschlange abgelaufen</string>
     <string name="processing_ai_inference">Verarbeite AI-Inference</string>
     <string name="inference_service">AI-Inference-Dienst</string>
+    <string name="wake_word_state_listening">Warte auf \"Hey Assistant\"</string>
+    <string name="error_ai_json_schema_mismatch">Ungültige JOSN-Antwort</string>
+    <string name="wake_word_title">Aktivierungswort</string>
+    <string name="wake_word_state_unsupported">Kein DSP-Modell auf diesem Gerät für \"Hey Assistant\"</string>
+    <string name="wake_word_state_hardware_unavailable">Keine DSP für Aktivierungswort auf diesem Gerät</string>
+    <string name="perm_desc_inference">Erlaube anderen Apps die geräteeigene AI-Engine zu nutzen</string>
+    <string name="system_prompt">System-Prompt</string>
 </resources>
