@@ -142,6 +142,12 @@ object LyftAuth {
     /** New id per login attempt, carried through both legs so the server can correlate them. */
     fun newSessionUuid(): String = UUID.randomUUID().toString()
 
+    /** Test seam: clears the cached pre-login client token so tests stay order-independent. */
+    internal fun resetClientTokenForTest() {
+        cachedClientToken = null
+        cachedClientTokenExpiresAtMs = 0L
+    }
+
     private val clientTokenMutex = Mutex()
 
     private fun isCachedClientTokenFresh(expiresAtMs: Long): Boolean =

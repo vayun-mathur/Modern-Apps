@@ -23,6 +23,18 @@ import kotlin.coroutines.resume
  */
 object LocationProvider {
 
+    /** Test seam: substitutes [current] so offline/headless tests never wait on GPS hardware. */
+    @Volatile
+    internal var currentOverride: (suspend (Context) -> LatLng?)? = null
+
+    /** Test seam: substitutes [search] so offline/headless tests get deterministic suggestions. */
+    @Volatile
+    internal var searchOverride: (suspend (Context, String) -> List<Place>)? = null
+
+    /** Test seam: substitutes [describe] so offline/headless tests never hit platform Geocoder. */
+    @Volatile
+    internal var describeOverride: (suspend (Context, LatLng) -> Place)? = null
+
     fun hasPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED ||
@@ -31,6 +43,7 @@ object LocationProvider {
 
     @SuppressLint("MissingPermission")
     suspend fun current(context: Context): LatLng? {
+        currentOverride?.let { return it(context) }
         if (!hasPermission(context)) return null
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             ?: return null
@@ -87,6 +100,7 @@ object LocationProvider {
      */
     suspend fun search(context: Context, query: String): List<Place> {
         if (query.isBlank()) return emptyList()
+        searchOverride?.let { return it(context, query) }
         val geocoder = Geocoder(context, Locale.getDefault())
         return withContext(Dispatchers.IO) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -124,6 +138,7 @@ object LocationProvider {
     }
 
     suspend fun describe(context: Context, location: LatLng): Place {
+        describeOverride?.let { return it(context, location) }
         val fallback = Place("Current location", null, location)
         if (!location.isValid()) {
             return fallback
