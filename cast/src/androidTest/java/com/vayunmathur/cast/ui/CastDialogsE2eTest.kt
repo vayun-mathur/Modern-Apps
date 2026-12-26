@@ -27,7 +27,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CastDialogsE2eTest {
-
     @Before
     fun setUp() {
         CastE2eHarness.resetCastState(InstrumentationRegistry.getInstrumentation().targetContext)
@@ -44,10 +43,11 @@ class CastDialogsE2eTest {
         val ctx = instrumentation.targetContext
         CastE2eHarness.grantAllPermissions(instrumentation)
         val device = UiDevice.getInstance(instrumentation)
-        val peer = LoopbackTvPeer(
-            receiverId = "tv-e2e-dialog-cancel",
-            receiverName = "Office TV",
-        )
+        val peer =
+            LoopbackTvPeer(
+                receiverId = "tv-e2e-dialog-cancel",
+                receiverName = "Office TV",
+            )
         try {
             connectUntilAwaitingCode(ctx, peer)
             ctx.startActivity(CastPairActivity.intent(ctx))
@@ -56,7 +56,10 @@ class CastDialogsE2eTest {
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_pair_title, peer.receiverName))
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_pair_hint))
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_pair_code_label))
-            assertTrue("Pair must start disabled in dialog", !CastE2eHarness.waitText(device, pairLabel).isEnabled)
+            assertTrue(
+                "Pair must start disabled in dialog",
+                !CastE2eHarness.isControlEnabled(CastE2eHarness.waitText(device, pairLabel)),
+            )
 
             CastE2eHarness.waitText(device, ctx.getString(R.string.cancel)).click()
             CastE2eHarness.waitGone(
@@ -81,10 +84,11 @@ class CastDialogsE2eTest {
         val ctx = instrumentation.targetContext
         CastE2eHarness.grantAllPermissions(instrumentation)
         val device = UiDevice.getInstance(instrumentation)
-        val peer = LoopbackTvPeer(
-            receiverId = "tv-e2e-dialog-back",
-            receiverName = "Study TV",
-        )
+        val peer =
+            LoopbackTvPeer(
+                receiverId = "tv-e2e-dialog-back",
+                receiverName = "Study TV",
+            )
         try {
             connectUntilAwaitingCode(ctx, peer)
             ctx.startActivity(CastPairActivity.intent(ctx))
@@ -113,11 +117,12 @@ class CastDialogsE2eTest {
         val ctx = instrumentation.targetContext
         CastE2eHarness.grantAllPermissions(instrumentation)
         val device = UiDevice.getInstance(instrumentation)
-        val peer = LoopbackTvPeer(
-            receiverId = "tv-e2e-dialog-confirm",
-            receiverName = "Media Room TV",
-            codes = listOf(LoopbackTvPeer.DEFAULT_CODE),
-        )
+        val peer =
+            LoopbackTvPeer(
+                receiverId = "tv-e2e-dialog-confirm",
+                receiverName = "Media Room TV",
+                codes = listOf(LoopbackTvPeer.DEFAULT_CODE),
+            )
         try {
             connectUntilAwaitingCode(ctx, peer)
             ctx.startActivity(CastPairActivity.intent(ctx))
@@ -164,12 +169,13 @@ class CastDialogsE2eTest {
             ctx.getString(R.string.cast_local_network_blocked),
         )
 
-        val kitchen = CastDevice(
-            id = "tv-e2e-picker-list",
-            friendlyName = "Kitchen TV",
-            host = "127.0.0.3",
-            port = 49_020,
-        )
+        val kitchen =
+            CastDevice(
+                id = "tv-e2e-picker-list",
+                friendlyName = "Kitchen TV",
+                host = "127.0.0.3",
+                port = 49_020,
+            )
         val discovery = CastController.discovery(ctx)
         discovery.localNetworkBlockedMutable.value = false
         discovery.devicesMutable.value = listOf(kitchen)
@@ -188,11 +194,12 @@ class CastDialogsE2eTest {
         val ctx = instrumentation.targetContext
         CastE2eHarness.grantAllPermissions(instrumentation)
         val device = UiDevice.getInstance(instrumentation)
-        val peer = LoopbackTvPeer(
-            receiverId = "tv-e2e-picker-confirm",
-            receiverName = "Patio TV",
-            codes = listOf(LoopbackTvPeer.DEFAULT_CODE),
-        )
+        val peer =
+            LoopbackTvPeer(
+                receiverId = "tv-e2e-picker-confirm",
+                receiverName = "Patio TV",
+                codes = listOf(LoopbackTvPeer.DEFAULT_CODE),
+            )
         try {
             val pickerTitle = ctx.getString(R.string.cast_picker_title_generic)
             ctx.startActivity(
@@ -209,20 +216,24 @@ class CastDialogsE2eTest {
 
             val discovery = CastController.discovery(ctx)
             discovery.localNetworkBlockedMutable.value = false
-            discovery.devicesMutable.value = listOf(
-                CastDevice(
-                    id = peer.receiverId,
-                    friendlyName = peer.receiverName,
-                    host = "127.0.0.1",
-                    port = peer.port,
-                ),
-            )
+            discovery.devicesMutable.value =
+                listOf(
+                    CastDevice(
+                        id = peer.receiverId,
+                        friendlyName = peer.receiverName,
+                        host = "127.0.0.1",
+                        port = peer.port,
+                    ),
+                )
             CastE2eHarness.waitText(device, peer.receiverName).click()
 
             val pairLabel = ctx.getString(R.string.cast_pair_submit)
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_pairing_with, peer.receiverName))
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_pair_title, peer.receiverName))
-            assertTrue("Pair must start disabled in picker", !CastE2eHarness.waitText(device, pairLabel).isEnabled)
+            assertTrue(
+                "Pair must start disabled in picker",
+                !CastE2eHarness.isControlEnabled(CastE2eHarness.waitText(device, pairLabel)),
+            )
 
             submitCode(device, LoopbackTvPeer.DEFAULT_CODE, pairLabel)
             assertTrue(
@@ -302,13 +313,17 @@ class CastDialogsE2eTest {
         CastE2eHarness.waitGone(device, pickerTitle, CastE2eHarness.SHORT_TIMEOUT_MS)
     }
 
-    private fun connectUntilAwaitingCode(ctx: Context, peer: LoopbackTvPeer) {
-        val target = CastDevice(
-            id = peer.receiverId,
-            friendlyName = peer.receiverName,
-            host = "127.0.0.1",
-            port = peer.port,
-        )
+    private fun connectUntilAwaitingCode(
+        ctx: Context,
+        peer: LoopbackTvPeer,
+    ) {
+        val target =
+            CastDevice(
+                id = peer.receiverId,
+                friendlyName = peer.receiverName,
+                host = "127.0.0.1",
+                port = peer.port,
+            )
         CastController.connect(ctx, target, thenMirror = false)
         assertTrue(
             "controller did not reach AwaitingCode for ${peer.receiverName}",
@@ -316,12 +331,16 @@ class CastDialogsE2eTest {
         )
     }
 
-    private fun submitCode(device: UiDevice, code: String, pairLabel: String) {
+    private fun submitCode(
+        device: UiDevice,
+        code: String,
+        pairLabel: String,
+    ) {
         CastE2eHarness.setPairCode(device, code)
         assertTrue(
             "Pair button did not become enabled for 6-digit code",
             CastE2eHarness.pollUntil(CastE2eHarness.SHORT_TIMEOUT_MS) {
-                device.findObject(By.text(pairLabel))?.isEnabled == true
+                device.findObject(By.text(pairLabel))?.let(CastE2eHarness::isControlEnabled) == true
             },
         )
         CastE2eHarness.waitText(device, pairLabel).click()

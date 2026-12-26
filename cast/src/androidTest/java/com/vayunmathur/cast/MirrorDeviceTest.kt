@@ -17,10 +17,6 @@ import com.vayunmathur.cast.protocol.NowPlaying
 import com.vayunmathur.cast.protocol.PlaybackState
 import com.vayunmathur.cast.protocol.ProtocolBase64
 import com.vayunmathur.cast.ui.CastE2eHarness
-import java.io.ByteArrayOutputStream
-import java.net.InetAddress
-import javax.net.ssl.SSLServerSocket
-import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.update
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,6 +25,10 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
+import java.net.InetAddress
+import javax.net.ssl.SSLServerSocket
+import kotlin.concurrent.thread
 
 /**
  * On-device receiver surfaces: the mirror activity with live video and audio-only
@@ -37,7 +37,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MirrorDeviceTest {
-
     @Before
     fun setUp() {
         CastE2eHarness.resetCastState(InstrumentationRegistry.getInstrumentation().targetContext)
@@ -63,17 +62,23 @@ class MirrorDeviceTest {
         ReceiverController.onPlaybackState(
             PlaybackState(10_000, 60_000, playing = true, buffering = false, volume = 0.5f),
         )
-        val mirror = Intent(context, MirrorActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        val mirror =
+            Intent(context, MirrorActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         context.startActivity(mirror)
         assertNotNull(device.wait(Until.findObject(By.pkg(packageName)), 10_000))
         Thread.sleep(500)
 
         // Remote keys reveal the transport overlay and exercise toggle, scrub, volume, and track keys.
         for (key in listOf(
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT,
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_MEDIA_NEXT,
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_LEFT,
+            KeyEvent.KEYCODE_DPAD_UP,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_MEDIA_NEXT,
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
         )) {
             instrumentation.sendKeyDownUpSync(key)
             Thread.sleep(150)
@@ -100,13 +105,17 @@ class MirrorDeviceTest {
         val device = UiDevice.getInstance(instrumentation)
         val context = instrumentation.targetContext
         val creds = EphemeralTls.server(listOf(InetAddress.getByName("127.0.0.1")))
-        val server = creds.sslContext.serverSocketFactory
-            .createServerSocket(0, 1, InetAddress.getByName("127.0.0.1")) as SSLServerSocket
-        val png = ByteArrayOutputStream().also { out ->
-            android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888)
-                .apply { eraseColor(android.graphics.Color.BLUE) }
-                .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
-        }.toByteArray()
+        val server =
+            creds.sslContext.serverSocketFactory
+                .createServerSocket(0, 1, InetAddress.getByName("127.0.0.1")) as SSLServerSocket
+        val png =
+            ByteArrayOutputStream()
+                .also { out ->
+                    android.graphics.Bitmap
+                        .createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888)
+                        .apply { eraseColor(android.graphics.Color.BLUE) }
+                        .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                }.toByteArray()
         thread(isDaemon = true) {
             runCatching {
                 server.accept().use { socket ->
@@ -120,7 +129,7 @@ class MirrorDeviceTest {
                         (
                             "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: ${png.size}\r\n" +
                                 "Connection: close\r\n\r\n"
-                            ).toByteArray(),
+                        ).toByteArray(),
                     )
                     out.write(png)
                     out.flush()
@@ -129,14 +138,15 @@ class MirrorDeviceTest {
             }
             runCatching { server.close() }
         }
-        val session = ContentSession(
-            host = "127.0.0.1",
-            port = server.localPort,
-            certificateFingerprint = ProtocolBase64.encode(creds.fingerprint),
-            token = "tok",
-            video = false,
-            appLabel = "Music",
-        )
+        val session =
+            ContentSession(
+                host = "127.0.0.1",
+                port = server.localPort,
+                certificateFingerprint = ProtocolBase64.encode(creds.fingerprint),
+                token = "tok",
+                video = false,
+                appLabel = "Music",
+            )
         ReceiverController.mutableState.update {
             it.copy(
                 phase = ReceiverPhase.Mirroring("Pixel", 0, 0, appLabel = "Music", hasVideo = false),
@@ -197,20 +207,22 @@ class MirrorDeviceTest {
         ReceiverController.mutableState.update {
             it.copy(
                 phase = ReceiverPhase.Mirroring("Pixel", 0, 0, appLabel = "Music", hasVideo = false),
-                nowPlaying = NowPlaying(
-                    resourceId = "",
-                    title = "Blue Monday",
-                    author = "New Order",
-                    plainLyrics = "How does it feel",
-                ),
+                nowPlaying =
+                    NowPlaying(
+                        resourceId = "",
+                        title = "Blue Monday",
+                        author = "New Order",
+                        plainLyrics = "How does it feel",
+                    ),
                 playingResourceId = "",
             )
         }
         ReceiverController.onPlaybackState(
             PlaybackState(5_000, 60_000, playing = false, buffering = false, volume = 0.5f),
         )
-        val mirror = Intent(context, MirrorActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        val mirror =
+            Intent(context, MirrorActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         context.startActivity(mirror)
         CastE2eHarness.waitText(device, "Blue Monday")
         CastE2eHarness.waitText(device, "New Order")

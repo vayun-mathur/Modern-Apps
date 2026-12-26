@@ -29,7 +29,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TvFeatureGapE2eTest {
-
     @Test
     fun peerRequired_wrongCode_tvUiHasNoCodeEntry_pairingNotClaimed() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
@@ -94,9 +93,10 @@ class TvFeatureGapE2eTest {
         val device = UiDevice.getInstance(instrumentation)
         val pkg = ctx.packageName
         CastE2eHarness.grantAll(instrumentation.uiAutomation, ctx.packageManager, pkg)
-        val intent = Intent(Intent.ACTION_MAIN)
-            .setComponent(ComponentName(pkg, MAIN_ACTIVITY_CLASS))
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent =
+            Intent(Intent.ACTION_MAIN)
+                .setComponent(ComponentName(pkg, MAIN_ACTIVITY_CLASS))
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         ctx.startActivity(intent)
         assertNull(
             "permission gate showing",

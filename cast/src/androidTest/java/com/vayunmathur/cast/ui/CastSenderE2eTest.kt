@@ -39,7 +39,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CastSenderE2eTest {
-
     @Before
     fun setUp() {
         CastE2eHarness.resetCastState(InstrumentationRegistry.getInstrumentation().targetContext)
@@ -72,21 +71,25 @@ class CastSenderE2eTest {
         }
 
         CastE2eHarness.waitText(device, noDevicesHint)
-        val refreshBtn = CastE2eHarness.waitDesc(device, CastE2eHarness.REFRESH_DESC)
+        CastE2eHarness.waitDesc(device, CastE2eHarness.REFRESH_DESC)
         assertTrue(
             "Refresh button must become enabled once scanning stops",
             CastE2eHarness.pollUntil(CastE2eHarness.SHORT_TIMEOUT_MS) {
-                device.findObject(By.desc(CastE2eHarness.REFRESH_DESC))?.isEnabled == true
+                device
+                    .findObject(By.desc(CastE2eHarness.REFRESH_DESC))
+                    ?.let(CastE2eHarness::isControlEnabled) == true
             },
         )
-        refreshBtn.click()
+        CastE2eHarness.waitDesc(device, CastE2eHarness.REFRESH_DESC).click()
 
         // Tapping Refresh restarts the scan indicator and disables the button while scanning.
         CastE2eHarness.waitText(device, searching)
-        val refreshWhileScanning = device.findObject(By.desc(CastE2eHarness.REFRESH_DESC))
         assertTrue(
             "Refresh button should be disabled while scanning",
-            refreshWhileScanning == null || !refreshWhileScanning.isEnabled,
+            CastE2eHarness.pollUntil(CastE2eHarness.SHORT_TIMEOUT_MS) {
+                val refreshWhileScanning = device.findObject(By.desc(CastE2eHarness.REFRESH_DESC))
+                refreshWhileScanning == null || !CastE2eHarness.isControlEnabled(refreshWhileScanning)
+            },
         )
 
         // Scan indicator times out after SCAN_INDICATOR_MS and returns cleanly to the empty state.
@@ -95,7 +98,9 @@ class CastSenderE2eTest {
         assertTrue(
             "Refresh button should re-enable after scan settles",
             CastE2eHarness.pollUntil(CastE2eHarness.SHORT_TIMEOUT_MS) {
-                device.findObject(By.desc(CastE2eHarness.REFRESH_DESC))?.isEnabled == true
+                device
+                    .findObject(By.desc(CastE2eHarness.REFRESH_DESC))
+                    ?.let(CastE2eHarness::isControlEnabled) == true
             },
         )
         assertEquals(ctx.packageName, device.currentPackageName)
@@ -108,19 +113,21 @@ class CastSenderE2eTest {
         val device = CastE2eHarness.launchMain(instrumentation)
         waitMainReady(device, ctx)
 
-        val livingRoom = CastDevice(
-            id = "tv-e2e-sort-living",
-            friendlyName = "Living Room TV",
-            host = "127.0.0.1",
-            port = 49_001,
-        )
-        val bedroomMismatch = CastDevice(
-            id = "tv-e2e-sort-bedroom",
-            friendlyName = "Bedroom TV",
-            host = "127.0.0.2",
-            port = 49_002,
-            protocolVersion = UNSUPPORTED_PROTOCOL_VERSION,
-        )
+        val livingRoom =
+            CastDevice(
+                id = "tv-e2e-sort-living",
+                friendlyName = "Living Room TV",
+                host = "127.0.0.1",
+                port = 49_001,
+            )
+        val bedroomMismatch =
+            CastDevice(
+                id = "tv-e2e-sort-bedroom",
+                friendlyName = "Bedroom TV",
+                host = "127.0.0.2",
+                port = 49_002,
+                protocolVersion = UNSUPPORTED_PROTOCOL_VERSION,
+            )
         val discovery = CastController.discovery(ctx)
         discovery.localNetworkBlockedMutable.value = false
         // Provided intentionally unsorted; CastViewModel sorts alphabetically by friendlyName.
@@ -154,12 +161,13 @@ class CastSenderE2eTest {
         val device = CastE2eHarness.launchMain(instrumentation)
         waitMainReady(device, ctx)
 
-        val unreachable = CastDevice(
-            id = "tv-e2e-closed-port",
-            friendlyName = "Garage TV",
-            host = "127.0.0.1",
-            port = CastE2eHarness.closedLoopbackPort(),
-        )
+        val unreachable =
+            CastDevice(
+                id = "tv-e2e-closed-port",
+                friendlyName = "Garage TV",
+                host = "127.0.0.1",
+                port = CastE2eHarness.closedLoopbackPort(),
+            )
         val discovery = CastController.discovery(ctx)
         discovery.localNetworkBlockedMutable.value = false
         discovery.devicesMutable.value = listOf(unreachable)
@@ -189,24 +197,27 @@ class CastSenderE2eTest {
         waitMainReady(device, ctx)
 
         val retryLabel = ctx.getString(R.string.cast_retry)
-        val tv = CastDevice(
-            id = "tv-e2e-failures",
-            friendlyName = "Lounge TV",
-            host = "127.0.0.1",
-            port = 49_010,
-        )
-        CastController.deviceMutable.value = tv
-        val expected = listOf(
-            ClientFailure.Unreachable to R.string.cast_connect_lost,
-            ClientFailure.CodeRejected to R.string.cast_pair_rejected,
-            ClientFailure.StreamRefused to R.string.cast_mirror_negotiation_failed,
-            ClientFailure.Protocol to R.string.cast_protocol_error,
-        )
-        for ((failure, stringRes) in expected) {
-            CastController.sessionStateMutable.value = ClientState(
-                phase = ClientPhase.Failed,
-                failure = failure,
+        val tv =
+            CastDevice(
+                id = "tv-e2e-failures",
+                friendlyName = "Lounge TV",
+                host = "127.0.0.1",
+                port = 49_010,
             )
+        CastController.deviceMutable.value = tv
+        val expected =
+            listOf(
+                ClientFailure.Unreachable to R.string.cast_connect_lost,
+                ClientFailure.CodeRejected to R.string.cast_pair_rejected,
+                ClientFailure.StreamRefused to R.string.cast_mirror_negotiation_failed,
+                ClientFailure.Protocol to R.string.cast_protocol_error,
+            )
+        for ((failure, stringRes) in expected) {
+            CastController.sessionStateMutable.value =
+                ClientState(
+                    phase = ClientPhase.Failed,
+                    failure = failure,
+                )
             CastE2eHarness.waitText(device, ctx.getString(stringRes))
             CastE2eHarness.waitText(device, retryLabel)
         }
@@ -223,25 +234,27 @@ class CastSenderE2eTest {
     fun pairingFlow_inlineCard_filtersNonDigits_wrongPinCountdown_rotatesCode_pairsAndDisconnects() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val ctx = instrumentation.targetContext
-        val peer = LoopbackTvPeer(
-            receiverId = "tv-e2e-inline-1",
-            receiverName = "Living Room TV",
-            codes = listOf(LoopbackTvPeer.DEFAULT_CODE, LoopbackTvPeer.ROTATED_CODE),
-        )
+        val peer =
+            LoopbackTvPeer(
+                receiverId = "tv-e2e-inline-1",
+                receiverName = "Living Room TV",
+                codes = listOf(LoopbackTvPeer.DEFAULT_CODE, LoopbackTvPeer.ROTATED_CODE),
+            )
         try {
             val device = CastE2eHarness.launchMain(instrumentation)
             waitMainReady(device, ctx)
 
             val discovery = CastController.discovery(ctx)
             discovery.localNetworkBlockedMutable.value = false
-            discovery.devicesMutable.value = listOf(
-                CastDevice(
-                    id = peer.receiverId,
-                    friendlyName = peer.receiverName,
-                    host = "127.0.0.1",
-                    port = peer.port,
-                ),
-            )
+            discovery.devicesMutable.value =
+                listOf(
+                    CastDevice(
+                        id = peer.receiverId,
+                        friendlyName = peer.receiverName,
+                        host = "127.0.0.1",
+                        port = peer.port,
+                    ),
+                )
             CastE2eHarness.waitText(device, peer.receiverName).click()
 
             val pairLabel = ctx.getString(R.string.cast_pair_submit)
@@ -249,14 +262,19 @@ class CastSenderE2eTest {
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_pair_title, peer.receiverName))
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_pair_hint))
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_pair_code_label))
-            assertTrue("Pair must start disabled", !CastE2eHarness.waitText(device, pairLabel).isEnabled)
+            assertTrue(
+                "Pair must start disabled",
+                !CastE2eHarness.isControlEnabled(CastE2eHarness.waitText(device, pairLabel)),
+            )
 
             // Non-digits are filtered and < 6 digits keep Pair disabled.
             CastE2eHarness.setPairCode(device, "12a3")
             assertTrue(
                 "Pair must stay disabled for filtered short input",
                 CastE2eHarness.pollUntil(CastE2eHarness.SHORT_TIMEOUT_MS) {
-                    device.findObject(By.text(pairLabel))?.isEnabled == false
+                    device
+                        .findObject(By.text(pairLabel))
+                        ?.let(CastE2eHarness::isControlEnabled) == false
                 },
             )
 
@@ -266,7 +284,9 @@ class CastSenderE2eTest {
             assertTrue(
                 "Pair must disable after clearing submitted code",
                 CastE2eHarness.pollUntil(CastE2eHarness.SHORT_TIMEOUT_MS) {
-                    device.findObject(By.text(pairLabel))?.isEnabled == false
+                    device
+                        .findObject(By.text(pairLabel))
+                        ?.let(CastE2eHarness::isControlEnabled) == false
                 },
             )
 
@@ -285,7 +305,10 @@ class CastSenderE2eTest {
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_connected_to, peer.receiverName))
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_status_ready))
             val startMirrorBtn = CastE2eHarness.waitText(device, ctx.getString(R.string.cast_start_mirroring))
-            assertTrue("Mirror my screen should be enabled when connected", startMirrorBtn.isEnabled)
+            assertTrue(
+                "Mirror my screen should be enabled when connected",
+                CastE2eHarness.isControlEnabled(startMirrorBtn),
+            )
             assertNotNull(
                 "pairing key should be persisted in CastPrefs",
                 runBlocking { CastPrefs.deviceKey(ctx, peer.receiverId) },
@@ -306,17 +329,19 @@ class CastSenderE2eTest {
     fun mirrorStatusCard_negotiating_mirroring_stopMirroring_andDegradedFailure() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val ctx = instrumentation.targetContext
-        val peer = LoopbackTvPeer(
-            receiverId = "tv-e2e-mirror-card",
-            receiverName = "Studio TV",
-        )
-        try {
-            val target = CastDevice(
-                id = peer.receiverId,
-                friendlyName = peer.receiverName,
-                host = "127.0.0.1",
-                port = peer.port,
+        val peer =
+            LoopbackTvPeer(
+                receiverId = "tv-e2e-mirror-card",
+                receiverName = "Studio TV",
             )
+        try {
+            val target =
+                CastDevice(
+                    id = peer.receiverId,
+                    friendlyName = peer.receiverName,
+                    host = "127.0.0.1",
+                    port = peer.port,
+                )
             CastController.connect(ctx, target, thenMirror = false)
             assertTrue(
                 "controller did not reach AwaitingCode",
@@ -350,10 +375,11 @@ class CastSenderE2eTest {
 
             // Failed mirror state with audio + video degradation notices and failure message.
             val udpFailure = ctx.getString(R.string.cast_mirror_udp_failed)
-            CastController.degradationMutable.value = MirrorDegradation(
-                audioUnavailable = true,
-                videoUnavailable = true,
-            )
+            CastController.degradationMutable.value =
+                MirrorDegradation(
+                    audioUnavailable = true,
+                    videoUnavailable = true,
+                )
             CastController.failureMutable.value = udpFailure
             CastController.mirrorPhaseMutable.value = MirrorPhase.Failed
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_status_failed))
@@ -369,7 +395,10 @@ class CastSenderE2eTest {
         }
     }
 
-    private fun waitMainReady(device: UiDevice, ctx: Context) {
+    private fun waitMainReady(
+        device: UiDevice,
+        ctx: Context,
+    ) {
         CastE2eHarness.waitText(device, ctx.getString(R.string.cast_devices_heading))
         CastE2eHarness.waitAny(
             device,
@@ -379,12 +408,16 @@ class CastSenderE2eTest {
         )
     }
 
-    private fun submitCode(device: UiDevice, code: String, pairLabel: String) {
+    private fun submitCode(
+        device: UiDevice,
+        code: String,
+        pairLabel: String,
+    ) {
         CastE2eHarness.setPairCode(device, code)
         assertTrue(
             "Pair button did not become enabled for 6-digit code",
             CastE2eHarness.pollUntil(CastE2eHarness.SHORT_TIMEOUT_MS) {
-                device.findObject(By.text(pairLabel))?.isEnabled == true
+                device.findObject(By.text(pairLabel))?.let(CastE2eHarness::isControlEnabled) == true
             },
         )
         CastE2eHarness.waitText(device, pairLabel).click()

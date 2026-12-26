@@ -23,18 +23,18 @@ import com.vayunmathur.cast.protocol.SealedSecret
 import com.vayunmathur.cast.protocol.SecretSealing
 import com.vayunmathur.cast.protocol.SessionKeys
 import com.vayunmathur.cast.protocol.TvIdentity
-import java.io.DataInputStream
-import java.io.DataOutputStream
-import java.net.InetAddress
-import java.net.Socket
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.net.InetAddress
+import java.net.Socket
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Cast TV pairing + failure e2e, complementing [TvFullE2eTest] (launch/ready).
@@ -48,7 +48,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CastTvPairingE2eTest {
-
     @Test
     fun pairingHandshake_showsPairingCodeScreen() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
@@ -139,9 +138,10 @@ class CastTvPairingE2eTest {
             targetContext.packageManager,
             targetContext.packageName,
         )
-        val intent = Intent(Intent.ACTION_MAIN)
-            .setComponent(ComponentName(targetContext.packageName, MAIN_ACTIVITY_CLASS))
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent =
+            Intent(Intent.ACTION_MAIN)
+                .setComponent(ComponentName(targetContext.packageName, MAIN_ACTIVITY_CLASS))
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
         assertNotNull(
             "receiver ready screen never appeared; the app may have crashed on launch",
@@ -164,19 +164,31 @@ class CastTvPairingE2eTest {
         val nsd = context.getSystemService(Context.NSD_SERVICE) as? NsdManager ?: return null
         val found = CountDownLatch(1)
         var candidate: NsdServiceInfo? = null
-        val listener = object : NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(serviceType: String) = Unit
-            override fun onServiceFound(serviceInfo: NsdServiceInfo) {
-                if (candidate == null) {
-                    candidate = serviceInfo
-                    found.countDown()
+        val listener =
+            object : NsdManager.DiscoveryListener {
+                override fun onDiscoveryStarted(serviceType: String) = Unit
+
+                override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+                    if (candidate == null) {
+                        candidate = serviceInfo
+                        found.countDown()
+                    }
                 }
+
+                override fun onServiceLost(serviceInfo: NsdServiceInfo) = Unit
+
+                override fun onDiscoveryStopped(serviceType: String) = Unit
+
+                override fun onStartDiscoveryFailed(
+                    serviceType: String,
+                    errorCode: Int,
+                ) = found.countDown()
+
+                override fun onStopDiscoveryFailed(
+                    serviceType: String,
+                    errorCode: Int,
+                ) = Unit
             }
-            override fun onServiceLost(serviceInfo: NsdServiceInfo) = Unit
-            override fun onDiscoveryStopped(serviceType: String) = Unit
-            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) = found.countDown()
-            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) = Unit
-        }
         try {
             nsd.discoverServices(MACAST_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
         } catch (_: IllegalArgumentException) {
@@ -184,11 +196,12 @@ class CastTvPairingE2eTest {
         } catch (_: SecurityException) {
             return null
         }
-        val discovered = try {
-            found.await(DISCOVERY_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        } catch (_: InterruptedException) {
-            false
-        }
+        val discovered =
+            try {
+                found.await(DISCOVERY_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                false
+            }
         try {
             nsd.stopServiceDiscovery(listener)
         } catch (_: IllegalArgumentException) {
@@ -201,7 +214,11 @@ class CastTvPairingE2eTest {
         nsd.resolveService(
             service,
             object : NsdManager.ResolveListener {
-                override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) = resolved.countDown()
+                override fun onResolveFailed(
+                    serviceInfo: NsdServiceInfo,
+                    errorCode: Int,
+                ) = resolved.countDown()
+
                 override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
                     val host = serviceInfo.host?.hostAddress
                     if (host != null && serviceInfo.port > 0) endpoint = host to serviceInfo.port
@@ -217,7 +234,11 @@ class CastTvPairingE2eTest {
         return endpoint
     }
 
-    private fun send(output: DataOutputStream, codec: ControlCodec, message: ControlMessage) {
+    private fun send(
+        output: DataOutputStream,
+        codec: ControlCodec,
+        message: ControlMessage,
+    ) {
         output.write(ControlFraming.encode(codec.encode(message)))
         output.flush()
     }

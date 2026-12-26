@@ -28,7 +28,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TvFullE2eTest {
-
     @Test
     fun launch_grantsPermissions_showsReadyToReceive() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -43,9 +42,10 @@ class TvFullE2eTest {
         CastE2eHarness.grantAll(instrumentation.uiAutomation, targetContext.packageManager, packageName)
 
         // Leanback-only launcher entry on TV: address the exported host by component.
-        val intent = Intent(Intent.ACTION_MAIN)
-            .setComponent(ComponentName(packageName, MAIN_ACTIVITY_CLASS))
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent =
+            Intent(Intent.ACTION_MAIN)
+                .setComponent(ComponentName(packageName, MAIN_ACTIVITY_CLASS))
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
 
         assertNull(
@@ -57,7 +57,10 @@ class TvFullE2eTest {
         )
         assertNotNull(
             "receiver ready screen never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(targetContext.getString(R.string.tv_ready_title))), CONTENT_TIMEOUT_MS),
+            device.wait(
+                Until.findObject(By.text(targetContext.getString(R.string.tv_ready_title))),
+                CONTENT_TIMEOUT_MS,
+            ),
         )
         assertEquals(packageName, device.currentPackageName)
     }

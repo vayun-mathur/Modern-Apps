@@ -25,7 +25,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CastHomeTest {
-
     @Before
     fun setUp() {
         CastE2eHarness.resetCastState(InstrumentationRegistry.getInstrumentation().targetContext)
@@ -48,12 +47,13 @@ class CastHomeTest {
         CastE2eHarness.waitText(device, devicesHeading)
 
         // The list body rendered: scanning, empty, or local-network blocked.
-        val bodyState = CastE2eHarness.waitAny(
-            device,
-            ctx.getString(R.string.cast_no_devices),
-            ctx.getString(R.string.cast_searching),
-            ctx.getString(R.string.cast_local_network_blocked),
-        )
+        val bodyState =
+            CastE2eHarness.waitAny(
+                device,
+                ctx.getString(R.string.cast_no_devices),
+                ctx.getString(R.string.cast_searching),
+                ctx.getString(R.string.cast_local_network_blocked),
+            )
         if (bodyState == ctx.getString(R.string.cast_no_devices)) {
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_no_devices_hint))
         }

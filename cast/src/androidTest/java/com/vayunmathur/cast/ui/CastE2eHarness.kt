@@ -5,10 +5,12 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import com.vayunmathur.cast.platform.CastController
 import com.vayunmathur.cast.platform.ReceiverController
 import com.vayunmathur.cast.platform.ReceiverUiState
@@ -42,6 +44,10 @@ import com.vayunmathur.cast.protocol.TvIdentity
 import com.vayunmathur.cast.protocol.VideoCodec
 import com.vayunmathur.e2ee.E2eeKeyStore
 import com.vayunmathur.e2ee.PqcIdentity
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -51,14 +57,9 @@ import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
-import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 
 /** Shared deterministic helpers and loopback TV peer for `:cast` instrumented E2E tests. */
 internal object CastE2eHarness {
-
     const val CONTENT_TIMEOUT_MS = 20_000L
     const val SHORT_TIMEOUT_MS = 5_000L
     const val GATE_TIMEOUT_MS = 5_000L
@@ -68,22 +69,28 @@ internal object CastE2eHarness {
     private const val POLL_MS = 200L
     private const val NANOS_PER_MS = 1_000_000L
 
-    private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-        "appops set %s SCHEDULE_EXACT_ALARM allow",
-        "appops set %s USE_FULL_SCREEN_INTENT allow",
-    )
+    private val SPECIAL_ACCESS_COMMANDS =
+        arrayOf(
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        )
 
     fun grantAllPermissions(instrumentation: Instrumentation) {
         val ctx = instrumentation.targetContext
         grantAll(instrumentation.uiAutomation, ctx.packageManager, ctx.packageName)
     }
 
-    fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = try {
-            pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
+    fun grantAll(
+        ua: UiAutomation,
+        pm: PackageManager,
+        pkg: String,
+    ) {
+        val info =
+            try {
+                pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $pkg not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 ua.executeShellCommand("pm grant $pkg $permission").close()
@@ -134,26 +141,73 @@ internal object CastE2eHarness {
         ctx.startActivity(intent)
         assertNull(
             "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            pollObject(device, By.text(PERMISSION_GATE_TITLE), GATE_TIMEOUT_MS),
         )
         return device
     }
 
-    fun waitText(device: UiDevice, text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val found = device.wait(Until.findObject(By.text(text)), timeoutMs)
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
+
+    /**
+     * Material3 `Button`/`IconButton` puts `enabled=false` on the clickable ancestor container,
+     * not the inner `TextView` or `contentDescription` icon child.
+     */
+    fun isControlEnabled(node: UiObject2): Boolean {
+        var current: UiObject2? = node
+        while (current != null) {
+            if (!current.isEnabled) return false
+            if (current.isClickable) return true
+            current = current.parent
+        }
+        return node.isEnabled
+    }
+
+    private fun pollObject(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long,
+    ): UiObject2? {
+        val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
+        while (true) {
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+            if (System.nanoTime() >= deadline) return null
+            Thread.sleep(POLL_MS)
+        }
+    }
+
+    fun waitText(
+        device: UiDevice,
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val found = pollObject(device, By.text(text), timeoutMs)
         assertNotNull("never appeared: $text", found)
         return found!!
     }
 
-    fun waitDesc(device: UiDevice, desc: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val found = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+    fun waitDesc(
+        device: UiDevice,
+        desc: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val found = pollObject(device, By.desc(desc), timeoutMs)
         assertNotNull("never appeared (desc): $desc", found)
         return found!!
     }
 
-    fun waitAny(device: UiDevice, vararg texts: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): String {
+    fun waitAny(
+        device: UiDevice,
+        vararg texts: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): String {
         val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
         while (System.nanoTime() < deadline) {
+            clearA11yCache()
             for (t in texts) device.findObject(By.text(t))?.let { return t }
             for (t in texts) device.findObject(By.textContains(t))?.let { return t }
             Thread.sleep(POLL_MS)
@@ -161,21 +215,33 @@ internal object CastE2eHarness {
         throw AssertionError("none appeared: ${texts.joinToString()}")
     }
 
-    fun waitGone(device: UiDevice, text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS) {
+    fun waitGone(
+        device: UiDevice,
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ) {
         val gone = pollUntil(timeoutMs) { device.findObject(By.text(text)) == null }
         assertTrue("still visible after ${timeoutMs}ms: $text", gone)
     }
 
-    fun pollUntil(timeoutMs: Long = CONTENT_TIMEOUT_MS, condition: () -> Boolean): Boolean {
+    fun pollUntil(
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
         while (System.nanoTime() < deadline) {
+            clearA11yCache()
             if (condition()) return true
             Thread.sleep(POLL_MS)
         }
+        clearA11yCache()
         return condition()
     }
 
-    fun setPairCode(device: UiDevice, code: String) {
+    fun setPairCode(
+        device: UiDevice,
+        code: String,
+    ) {
         val fields = device.findObjects(By.clazz("android.widget.EditText"))
         assertTrue("pairing card showed no code input field", fields.isNotEmpty())
         val field = fields.first()
@@ -183,14 +249,19 @@ internal object CastE2eHarness {
         field.setText(code)
     }
 
-    fun closedLoopbackPort(): Int =
-        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
+    fun closedLoopbackPort(): Int = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
 }
 
 private class InMemoryE2eeKeyStore : E2eeKeyStore {
     private val map = HashMap<String, ByteArray>()
+
     override suspend fun getBytes(name: String): ByteArray? = map[name]
-    override suspend fun setBytes(name: String, value: ByteArray, onlyIfAbsent: Boolean) {
+
+    override suspend fun setBytes(
+        name: String,
+        value: ByteArray,
+        onlyIfAbsent: Boolean,
+    ) {
         if (!onlyIfAbsent || name !in map) map[name] = value
     }
 }
@@ -208,31 +279,38 @@ internal class LoopbackTvPeer(
 ) {
     private val codeSequence = codes
     private val codeIndex = AtomicInteger(0)
-    private val identity: PqcIdentity = runBlocking {
-        PqcIdentity.loadOrCreate(InMemoryE2eeKeyStore(), "e2eTv")
-    }
-    private val gate = PairingGate {
-        val idx = codeIndex.getAndIncrement()
-        codeSequence[idx.coerceAtMost(codeSequence.lastIndex)]
-    }
+    private val identity: PqcIdentity =
+        runBlocking {
+            PqcIdentity.loadOrCreate(InMemoryE2eeKeyStore(), "e2eTv")
+        }
+
+    private fun newGate(): PairingGate =
+        PairingGate {
+            val idx = codeIndex.getAndIncrement()
+            codeSequence[idx.coerceAtMost(codeSequence.lastIndex)]
+        }
+
     val received = CopyOnWriteArrayList<ControlMessage>()
 
     private val server = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))
     val port: Int get() = server.localPort
 
     @Volatile private var closed = false
+
     @Volatile private var activeSocket: Socket? = null
+
     @Volatile private var rememberedKey: ByteArray? = null
 
     private val worker = thread(name = "e2e-loopback-tv", isDaemon = true) { acceptLoop() }
 
     private fun acceptLoop() {
         while (!closed) {
-            val client = try {
-                server.accept()
-            } catch (_: IOException) {
-                return
-            }
+            val client =
+                try {
+                    server.accept()
+                } catch (_: IOException) {
+                    return
+                }
             activeSocket = client
             try {
                 handleClient(client)
@@ -256,21 +334,24 @@ internal class LoopbackTvPeer(
         received += hello
         transcript.add(helloBody)
 
-        val limits = DecoderLimits(
-            videoCodecs = listOf(
-                CodecLimits(VideoCodec.Hevc, 1920, 1080, 60, 12_000_000),
-                CodecLimits(VideoCodec.Av1, 1920, 1080, 60, 12_000_000),
-            ),
-            audioCodecs = listOf(AudioCodec.Opus),
-        )
-        val identityMessage = identityOverride ?: TvIdentity(
-            version = version,
-            receiverName = receiverName,
-            receiverId = receiverId,
-            publicBundle = ProtocolBase64.encode(identity.publicBundle),
-            limits = limits,
-            displayModes = listOf(DisplayMode(1920, 1080, 60f)),
-        )
+        val limits =
+            DecoderLimits(
+                videoCodecs =
+                    listOf(
+                        CodecLimits(VideoCodec.Hevc, 1920, 1080, 60, 12_000_000),
+                        CodecLimits(VideoCodec.Av1, 1920, 1080, 60, 12_000_000),
+                    ),
+                audioCodecs = listOf(AudioCodec.Opus),
+            )
+        val identityMessage =
+            identityOverride ?: TvIdentity(
+                version = version,
+                receiverName = receiverName,
+                receiverId = receiverId,
+                publicBundle = ProtocolBase64.encode(identity.publicBundle),
+                limits = limits,
+                displayModes = listOf(DisplayMode(1920, 1080, 60f)),
+            )
         transcript.add(send(output, codec, identityMessage))
         if (identityOverride != null) {
             while (ControlFraming.read(input) != null) Unit
@@ -281,19 +362,21 @@ internal class LoopbackTvPeer(
         val sealed = codec.decode(sealedBody) as? SealedSecret ?: return
         received += sealed
         transcript.add(sealedBody)
-        val secret = SecretSealing.open(
-            identity,
-            ProtocolBase64.decode(sealed.sealed) ?: return,
-        ) ?: return
+        val secret =
+            SecretSealing.open(
+                identity,
+                ProtocolBase64.decode(sealed.sealed) ?: return,
+            ) ?: return
         val keys = SessionKeys.of(secret)
         codec.useSessionKey(keys.control)
         val frozen = transcript.value()
 
         val storedKey = rememberedKey
         var needCode = !(hello.paired && storedKey != null)
+        var gate: PairingGate? = null
         if (needCode) {
-            gate.reset()
-            send(output, codec, PairRequired(code = true, attemptsLeft = gate.attemptsLeft))
+            val activeGate = newGate().also { gate = it }
+            send(output, codec, PairRequired(code = true, attemptsLeft = activeGate.attemptsLeft))
         } else {
             send(output, codec, PairRequired(code = false))
         }
@@ -306,7 +389,8 @@ internal class LoopbackTvPeer(
                 is PairProof -> {
                     val bytes = ProtocolBase64.decode(message.proof) ?: ByteArray(0)
                     if (needCode) {
-                        when (val result = gate.verifyCode(keys, frozen, bytes)) {
+                        val activeGate = gate ?: newGate().also { gate = it }
+                        when (val result = activeGate.verifyCode(keys, frozen, bytes)) {
                             is PairResult.Ok -> {
                                 rememberedKey = result.deviceKey
                                 send(output, codec, PairOk(result.deviceKey?.let { ProtocolBase64.encode(it) }))
@@ -316,12 +400,13 @@ internal class LoopbackTvPeer(
                         }
                     } else {
                         val key = storedKey ?: ByteArray(0)
-                        when (gate.verifyDevice(keys, frozen, key, bytes)) {
+                        val activeGate = gate ?: newGate().also { gate = it }
+                        when (activeGate.verifyDevice(keys, frozen, key, bytes)) {
                             is PairResult.Ok -> send(output, codec, PairOk(null))
                             is PairResult.Wrong -> {
                                 needCode = true
-                                gate.reset()
-                                send(output, codec, PairRequired(code = true, attemptsLeft = gate.attemptsLeft))
+                                val freshGate = newGate().also { gate = it }
+                                send(output, codec, PairRequired(code = true, attemptsLeft = freshGate.attemptsLeft))
                             }
                         }
                     }
@@ -337,7 +422,11 @@ internal class LoopbackTvPeer(
         }
     }
 
-    private fun send(output: DataOutputStream, codec: ControlCodec, message: ControlMessage): ByteArray {
+    private fun send(
+        output: DataOutputStream,
+        codec: ControlCodec,
+        message: ControlMessage,
+    ): ByteArray {
         val body = codec.encode(message)
         synchronized(output) {
             output.write(ControlFraming.encode(body))

@@ -27,7 +27,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveEffectE2eTest {
-
     @Before
     fun setUp() {
         CastE2eHarness.resetCastState(InstrumentationRegistry.getInstrumentation().targetContext)
@@ -46,12 +45,13 @@ class ComprehensiveEffectE2eTest {
 
         CastE2eHarness.waitText(device, ctx.getString(R.string.cast_devices_heading))
         val noDevices = ctx.getString(R.string.cast_no_devices)
-        val state = CastE2eHarness.waitAny(
-            device,
-            noDevices,
-            ctx.getString(R.string.cast_searching),
-            ctx.getString(R.string.cast_local_network_blocked),
-        )
+        val state =
+            CastE2eHarness.waitAny(
+                device,
+                noDevices,
+                ctx.getString(R.string.cast_searching),
+                ctx.getString(R.string.cast_local_network_blocked),
+            )
         if (state == noDevices) {
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_no_devices_hint))
         }
@@ -93,13 +93,16 @@ class ComprehensiveEffectE2eTest {
                 )
                 val pair = device.findObject(By.text(pairLabel))
                 if (pair != null && device.findObject(By.text(codeLabel)) != null) {
-                    assertTrue("Pair must stay disabled for an empty/short code", !pair.isEnabled)
+                    assertTrue(
+                        "Pair must stay disabled for an empty/short code",
+                        !CastE2eHarness.isControlEnabled(pair),
+                    )
                     CastE2eHarness.setPairCode(device, SHORT_CODE)
                     assertTrue(
                         "Pair must stay disabled for a 2-digit code",
                         CastE2eHarness.pollUntil(CastE2eHarness.SHORT_TIMEOUT_MS) {
                             val btn = device.findObject(By.text(pairLabel))
-                            btn != null && !btn.isEnabled
+                            btn != null && !CastE2eHarness.isControlEnabled(btn)
                         },
                     )
                 }
@@ -117,18 +120,22 @@ class ComprehensiveEffectE2eTest {
         val device = CastE2eHarness.launchMain(instrumentation)
 
         CastE2eHarness.waitText(device, ctx.getString(R.string.cast_devices_heading))
-        val state = CastE2eHarness.waitAny(
-            device,
-            ctx.getString(R.string.cast_no_devices),
-            ctx.getString(R.string.cast_searching),
-            ctx.getString(R.string.cast_local_network_blocked),
-        )
+        val state =
+            CastE2eHarness.waitAny(
+                device,
+                ctx.getString(R.string.cast_no_devices),
+                ctx.getString(R.string.cast_searching),
+                ctx.getString(R.string.cast_local_network_blocked),
+            )
         assertNull(
             "pair code field appeared without a peer device",
             device.findObject(By.text(ctx.getString(R.string.cast_pair_code_label))),
         )
         val pair = device.findObject(By.text(ctx.getString(R.string.cast_pair_submit)))
-        assertTrue("Pair action must be absent or disabled without a peer", pair == null || !pair.isEnabled)
+        assertTrue(
+            "Pair action must be absent or disabled without a peer",
+            pair == null || !CastE2eHarness.isControlEnabled(pair),
+        )
         assertTrue(state.isNotEmpty())
         assertEquals(ctx.packageName, device.currentPackageName)
     }

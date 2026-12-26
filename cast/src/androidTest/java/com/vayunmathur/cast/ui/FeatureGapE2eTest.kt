@@ -27,7 +27,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Before
     fun setUp() {
         CastE2eHarness.resetCastState(InstrumentationRegistry.getInstrumentation().targetContext)
@@ -46,12 +45,13 @@ class FeatureGapE2eTest {
 
         val noDevices = ctx.getString(R.string.cast_no_devices)
         CastE2eHarness.waitText(device, ctx.getString(R.string.cast_devices_heading))
-        val state = CastE2eHarness.waitAny(
-            device,
-            noDevices,
-            ctx.getString(R.string.cast_searching),
-            ctx.getString(R.string.cast_local_network_blocked),
-        )
+        val state =
+            CastE2eHarness.waitAny(
+                device,
+                noDevices,
+                ctx.getString(R.string.cast_searching),
+                ctx.getString(R.string.cast_local_network_blocked),
+            )
         if (state == noDevices) {
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_no_devices_hint))
         }
@@ -60,7 +60,10 @@ class FeatureGapE2eTest {
             device.findObject(By.text(ctx.getString(R.string.cast_pair_code_label))),
         )
         val pair = device.findObject(By.text(ctx.getString(R.string.cast_pair_submit)))
-        assertTrue("Pair action must be absent or disabled without a peer", pair == null || !pair.isEnabled)
+        assertTrue(
+            "Pair action must be absent or disabled without a peer",
+            pair == null || !CastE2eHarness.isControlEnabled(pair),
+        )
         assertNull(device.findObject(By.text(ctx.getString(R.string.cast_status_mirroring))))
         assertEquals(ctx.packageName, device.currentPackageName)
     }
@@ -69,10 +72,11 @@ class FeatureGapE2eTest {
     fun pairingScreenFromDeviceSelect_shortCodeKeepsPairDisabled() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val ctx = instrumentation.targetContext
-        val peer = LoopbackTvPeer(
-            receiverId = "tv-e2e-feature-gap",
-            receiverName = "Den TV",
-        )
+        val peer =
+            LoopbackTvPeer(
+                receiverId = "tv-e2e-feature-gap",
+                receiverName = "Den TV",
+            )
         try {
             val device = CastE2eHarness.launchMain(instrumentation)
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_devices_heading))
@@ -86,14 +90,15 @@ class FeatureGapE2eTest {
             // Inject the deterministic loopback peer into the live discovery list and select it.
             val discovery = CastController.discovery(ctx)
             discovery.localNetworkBlockedMutable.value = false
-            discovery.devicesMutable.value = listOf(
-                CastDevice(
-                    id = peer.receiverId,
-                    friendlyName = peer.receiverName,
-                    host = "127.0.0.1",
-                    port = peer.port,
-                ),
-            )
+            discovery.devicesMutable.value =
+                listOf(
+                    CastDevice(
+                        id = peer.receiverId,
+                        friendlyName = peer.receiverName,
+                        host = "127.0.0.1",
+                        port = peer.port,
+                    ),
+                )
             CastE2eHarness.waitText(device, peer.receiverName).click()
 
             val pairLabel = ctx.getString(R.string.cast_pair_submit)
@@ -102,14 +107,14 @@ class FeatureGapE2eTest {
             CastE2eHarness.waitText(device, ctx.getString(R.string.cast_pair_code_label))
 
             val pairBefore = CastE2eHarness.waitText(device, pairLabel)
-            assertTrue("Pair must stay disabled for an empty code", !pairBefore.isEnabled)
+            assertTrue("Pair must stay disabled for an empty code", !CastE2eHarness.isControlEnabled(pairBefore))
 
             CastE2eHarness.setPairCode(device, SHORT_CODE)
             assertTrue(
                 "Pair must stay disabled for a short code ($SHORT_CODE)",
                 CastE2eHarness.pollUntil(CastE2eHarness.SHORT_TIMEOUT_MS) {
                     val btn = device.findObject(By.text(pairLabel))
-                    btn != null && !btn.isEnabled
+                    btn != null && !CastE2eHarness.isControlEnabled(btn)
                 },
             )
             assertNotNull(device.findObject(By.text(pairLabel)))

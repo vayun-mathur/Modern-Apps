@@ -13,7 +13,6 @@ import org.junit.runner.RunWith
 /** Real panel, codec list and network interfaces: what the JVM shadows cannot enumerate. */
 @RunWith(AndroidJUnit4::class)
 class DeviceLimitsTest {
-
     @Test fun panelModesAndNetworkLabelOnDevice() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val modes = PanelModes.of(context)
@@ -33,5 +32,4 @@ class DeviceLimitsTest {
             VideoDecoder.decoderName(codec) // may be null (no hardware codec); must not throw
         }
     }
-
 }

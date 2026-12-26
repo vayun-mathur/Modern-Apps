@@ -38,7 +38,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CastReceiverLoopbackE2eTest {
-
     @Before
     fun setUp() {
         CastE2eHarness.resetCastState(InstrumentationRegistry.getInstrumentation().targetContext)
@@ -60,13 +59,14 @@ class CastReceiverLoopbackE2eTest {
         val customTvName = "Cinema TV"
 
         val store = PairingStore(ctx)
-        val receiverId = runBlocking {
-            DataStoreUtils.getInstance(ctx).setString(TV_FRIENDLY_NAME_KEY, customTvName)
-            assertEquals(customTvName, store.friendlyName(fallback = "Fallback TV"))
-            val firstId = store.deviceId()
-            assertEquals(firstId, store.deviceId())
-            firstId
-        }
+        val receiverId =
+            runBlocking {
+                DataStoreUtils.getInstance(ctx).setString(TV_FRIENDLY_NAME_KEY, customTvName)
+                assertEquals(customTvName, store.friendlyName(fallback = "Fallback TV"))
+                val firstId = store.deviceId()
+                assertEquals(firstId, store.deviceId())
+                firstId
+            }
 
         // Start the real in-process ReceiverController so both ends run real :cast code over 127.0.0.1.
         ReceiverController.start(ctx)
@@ -80,12 +80,13 @@ class CastReceiverLoopbackE2eTest {
             },
         )
         val receiverPort = ReceiverController.serverSocket!!.localPort
-        val realReceiverDevice = CastDevice(
-            id = receiverId,
-            friendlyName = customTvName,
-            host = "127.0.0.1",
-            port = receiverPort,
-        )
+        val realReceiverDevice =
+            CastDevice(
+                id = receiverId,
+                friendlyName = customTvName,
+                host = "127.0.0.1",
+                port = receiverPort,
+            )
 
         val device = CastE2eHarness.launchMain(instrumentation)
         CastE2eHarness.waitText(device, ctx.getString(R.string.cast_devices_heading))
@@ -163,24 +164,27 @@ class CastReceiverLoopbackE2eTest {
 
         ReceiverController.mutableState.update {
             it.copy(
-                phase = ReceiverPhase.Mirroring(
-                    senderName = "Pixel 9",
-                    width = 0,
-                    height = 0,
-                    appLabel = "Music",
-                    hasVideo = false,
-                ),
-                nowPlaying = NowPlaying(
-                    resourceId = "",
-                    title = "Midnight Train",
-                    author = "The Testers",
-                    album = "Signal Album",
-                    lyrics = listOf(
-                        LyricLine(atMs = 0L, text = "Intro line"),
-                        LyricLine(atMs = 10_000L, text = "First line at ten"),
-                        LyricLine(atMs = 30_000L, text = "Chorus line"),
+                phase =
+                    ReceiverPhase.Mirroring(
+                        senderName = "Pixel 9",
+                        width = 0,
+                        height = 0,
+                        appLabel = "Music",
+                        hasVideo = false,
                     ),
-                ),
+                nowPlaying =
+                    NowPlaying(
+                        resourceId = "",
+                        title = "Midnight Train",
+                        author = "The Testers",
+                        album = "Signal Album",
+                        lyrics =
+                            listOf(
+                                LyricLine(atMs = 0L, text = "Intro line"),
+                                LyricLine(atMs = 10_000L, text = "First line at ten"),
+                                LyricLine(atMs = 30_000L, text = "Chorus line"),
+                            ),
+                    ),
                 playingResourceId = "",
             )
         }
@@ -241,7 +245,11 @@ class CastReceiverLoopbackE2eTest {
         CastE2eHarness.waitGone(device, "Midnight Train", CastE2eHarness.SHORT_TIMEOUT_MS)
     }
 
-    private fun submitCode(device: UiDevice, code: String, pairLabel: String) {
+    private fun submitCode(
+        device: UiDevice,
+        code: String,
+        pairLabel: String,
+    ) {
         CastE2eHarness.setPairCode(device, code)
         assertTrue(
             "Pair button did not become enabled for 6-digit code",
