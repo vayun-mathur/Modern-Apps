@@ -196,14 +196,20 @@ class ScreenTimeComprehensiveE2eTest {
 
         // Week view horizontal pager: swipe right to previous week, then left back to current week.
         val currentWeekLabel =
-            ScreenTimeE2eHarness.waitTextContains(device, ScreenTimeE2eHarness.WEEK_RANGE_SEP).text
+            ScreenTimeE2eHarness.readTextContains(device, ScreenTimeE2eHarness.WEEK_RANGE_SEP)
         ScreenTimeE2eHarness.swipeUsageCard(device, toPreviousPage = true)
+        var previousWeekLabel: String? = null
         ScreenTimeE2eHarness.waitUntil("week range label moved to previous week") {
-            val label = device.findObject(By.textContains(ScreenTimeE2eHarness.WEEK_RANGE_SEP))?.text
-            label != null && label != currentWeekLabel
+            val labels =
+                ScreenTimeE2eHarness.visibleTextsContains(device, ScreenTimeE2eHarness.WEEK_RANGE_SEP)
+            val settled = labels.firstOrNull { it != currentWeekLabel }
+            if (settled != null && labels.all { it == settled }) {
+                previousWeekLabel = settled
+                true
+            } else {
+                false
+            }
         }
-        val previousWeekLabel =
-            ScreenTimeE2eHarness.waitTextContains(device, ScreenTimeE2eHarness.WEEK_RANGE_SEP).text
         assertNotEquals(currentWeekLabel, previousWeekLabel)
 
         ScreenTimeE2eHarness.swipeUsageCard(device, toPreviousPage = false)
@@ -253,9 +259,10 @@ class ScreenTimeComprehensiveE2eTest {
             assertTrue("expected Pause switch checked for seeded paused app", pausedChecked)
         }
 
-        // Navigate back to Dashboard.
+        // Navigate back to Dashboard (scroll position may be below UsageCard when other apps have usage).
         device.pressBack()
-        ScreenTimeE2eHarness.waitText(device, ScreenTimeE2eHarness.STAT_DAILY_AVERAGE)
+        ScreenTimeE2eHarness.waitText(device, ScreenTimeE2eHarness.APP_NAME)
+        ScreenTimeE2eHarness.scrollUpToText(device, ScreenTimeE2eHarness.STAT_DAILY_AVERAGE)
         assertEquals(pkg, device.currentPackageName)
     }
 

@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -467,12 +468,34 @@ internal object ScreenTimeE2eHarness {
         return waitTextContains(device, part)
     }
 
+    fun scrollUpToText(
+        device: UiDevice,
+        text: String,
+    ): UiObject2 {
+        repeat(MAX_SCROLLS) {
+            device.findObject(By.text(text))?.let { return it }
+            swipeDown(device)
+        }
+        return waitText(device, text)
+    }
+
     fun swipeUp(device: UiDevice) {
         device.swipe(
             device.displayWidth / 2,
             (device.displayHeight * SCROLL_FROM).toInt(),
             device.displayWidth / 2,
             (device.displayHeight * SCROLL_TO).toInt(),
+            SCROLL_STEPS,
+        )
+        Thread.sleep(CLICK_SETTLE_MS)
+    }
+
+    fun swipeDown(device: UiDevice) {
+        device.swipe(
+            device.displayWidth / 2,
+            (device.displayHeight * SCROLL_TO).toInt(),
+            device.displayWidth / 2,
+            (device.displayHeight * SCROLL_FROM).toInt(),
             SCROLL_STEPS,
         )
         Thread.sleep(CLICK_SETTLE_MS)
@@ -522,6 +545,37 @@ internal object ScreenTimeE2eHarness {
         return enclosing?.isChecked
     }
 
+    fun readTextContains(
+        device: UiDevice,
+        part: String,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): String {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val text =
+                try {
+                    device.findObject(By.textContains(part))?.text
+                } catch (_: StaleObjectException) {
+                    null
+                }
+            if (text != null) return text
+            Thread.sleep(POLL_MS)
+        }
+        return waitTextContains(device, part, SHORT_TIMEOUT_MS).text
+    }
+
+    fun visibleTextsContains(
+        device: UiDevice,
+        part: String,
+    ): List<String> =
+        device.findObjects(By.textContains(part)).mapNotNull { obj ->
+            try {
+                obj.text
+            } catch (_: StaleObjectException) {
+                null
+            }
+        }
+
     fun waitUntil(
         description: String,
         timeoutMs: Long = SHORT_TIMEOUT_MS,
@@ -529,10 +583,22 @@ internal object ScreenTimeE2eHarness {
     ) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            if (predicate()) return
+            val matched =
+                try {
+                    predicate()
+                } catch (_: StaleObjectException) {
+                    false
+                }
+            if (matched) return
             Thread.sleep(POLL_MS)
         }
-        assertTrue("timed out waiting for: $description", predicate())
+        val finalMatched =
+            try {
+                predicate()
+            } catch (_: StaleObjectException) {
+                false
+            }
+        assertTrue("timed out waiting for: $description", finalMatched)
     }
 
     fun isSpent(
