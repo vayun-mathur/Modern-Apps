@@ -57,7 +57,7 @@ class ComposerToolbarTest {
     @Test
     fun `alignment menu offers all four options`() {
         setContent()
-        composeRule.onNodeWithContentDescription("Alignment").performClick()
+        composeRule.onNodeWithContentDescription("Text alignment").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Left").assertIsDisplayed()
         composeRule.onNodeWithText("Center").assertIsDisplayed()
