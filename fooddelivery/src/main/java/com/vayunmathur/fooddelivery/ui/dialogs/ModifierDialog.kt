@@ -190,13 +190,13 @@ fun ModifierDialog(
                                         mutableSetOf(mod.id)
                                     }
                             } else {
-                                val set = selections.getOrPut(group.id) { mutableSetOf() }
+                                val set = selections[group.id].orEmpty().toMutableSet()
                                 if (!isSelected && set.size < group.maxSelections) {
                                     set.add(mod.id)
                                 } else if (isSelected) {
                                     set.remove(mod.id)
                                 }
-                                selections[group.id] = set.toMutableSet()
+                                selections[group.id] = set
                             }
                         }
                         val rowModifier =

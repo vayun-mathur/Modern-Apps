@@ -65,4 +65,39 @@ class ModifierRequiredValidationTest {
         assertEquals(listOf(100), confirmed?.map { it.modifierId })
         assertEquals(listOf(1), confirmed?.map { it.modifierGroupId })
     }
+
+    @Test fun multiSelectModifierToggleRecomputesPriceImmediately() {
+        var confirmed: List<SelectedModifier>? = null
+        val item = MenuItem(
+            id = 11,
+            name = "Burger",
+            price = 999,
+            modifierGroups = listOf(
+                ModifierGroup(
+                    id = 2,
+                    name = "Extras",
+                    required = false,
+                    minSelections = 0,
+                    maxSelections = 2,
+                    modifiers = listOf(
+                        Modifier(id = 201, name = "Extra Cheese", price = 100),
+                        Modifier(id = 202, name = "Bacon", price = 200),
+                    ),
+                ),
+            ),
+        )
+        rule.setContent {
+            ModifierDialog(
+                item = item,
+                onDismiss = {},
+                onConfirm = { confirmed = it },
+            )
+        }
+        rule.onNodeWithText("Add $9.99").assertIsEnabled()
+        rule.onNodeWithText("Extra Cheese").performClick()
+        rule.onNodeWithText("Add $10.99").assertIsEnabled()
+        rule.onNodeWithText("Bacon").performClick()
+        rule.onNodeWithText("Add $12.99").performClick()
+        assertEquals(listOf(201, 202), confirmed?.map { it.modifierId })
+    }
 }

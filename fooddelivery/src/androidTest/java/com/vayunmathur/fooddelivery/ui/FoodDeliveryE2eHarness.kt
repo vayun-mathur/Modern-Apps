@@ -577,15 +577,15 @@ internal class FakeBitesBackend {
             url.contains("/customers/me/rewards") ->
                 okData(url, merchantRewards.values.toList(), ListSerializer(MerchantRewards.serializer()))
 
-            url.contains("/customers/me") && method == "GET" -> okData(url, customer, Customer.serializer())
+            url.endsWith("/customers/me") && method == "GET" -> okData(url, customer, Customer.serializer())
 
-            url.contains("/customers/me") && method == "POST" -> {
+            url.endsWith("/customers/me") && method == "POST" -> {
                 profileUpdateCount++
                 body?.let { customer = BitesCore.json.decodeFromString(Customer.serializer(), it) }
                 okData(url, customer, Customer.serializer())
             }
 
-            url.contains("/customers/me") && method == "DELETE" -> {
+            url.endsWith("/customers/me") && method == "DELETE" -> {
                 deleteAccountCount++
                 SimpleResponse(200, "", "{}", emptyMap(), url)
             }
@@ -793,12 +793,37 @@ internal class FoodDeliveryE2eHarness {
         grantAll(instrumentation.uiAutomation, context.packageManager, packageName)
     }
 
+    private fun clearCache() {
+        runCatching { instrumentation.uiAutomation.clearCache() }
+    }
+
+    private fun waitSelector(
+        selector: androidx.test.uiautomator.BySelector,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            clearCache()
+            device.findObject(selector)?.let { return it }
+            Thread.sleep(FAST_POLL_MS)
+        }
+        clearCache()
+        return device.findObject(selector)
+    }
+
     fun waitText(
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
-        assertNotNull("never appeared: $text", obj)
+        val obj = waitSelector(By.text(text), timeoutMs)
+        if (obj == null) {
+            val visible =
+                device
+                    .findObjects(By.pkg(packageName))
+                    .mapNotNull { it.text?.takeIf(String::isNotBlank) }
+                    .distinct()
+            assertNotNull("never appeared: $text (visible=$visible)", obj)
+        }
         return obj!!
     }
 
@@ -806,7 +831,7 @@ internal class FoodDeliveryE2eHarness {
         snippet: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(snippet)), timeoutMs)
+        val obj = waitSelector(By.textContains(snippet), timeoutMs)
         assertNotNull("never appeared (contains): $snippet", obj)
         return obj!!
     }
@@ -815,7 +840,8 @@ internal class FoodDeliveryE2eHarness {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val selector = if (desc == "Back") By.pkg(packageName).desc(desc) else By.desc(desc)
+        val obj = waitSelector(selector, timeoutMs)
         assertNotNull("never appeared (desc): $desc", obj)
         return obj!!
     }
@@ -824,10 +850,14 @@ internal class FoodDeliveryE2eHarness {
         text: String,
         timeoutMs: Long = SHORT_MS,
     ) {
-        val gone = device.wait(Until.gone(By.text(text)), timeoutMs)
-        if (!gone) {
-            assertNull("expected text to disappear: $text", device.findObject(By.text(text)))
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            clearCache()
+            if (device.findObject(By.text(text)) == null) return
+            Thread.sleep(POLL_MS)
         }
+        clearCache()
+        assertNull("expected text to disappear: $text", device.findObject(By.text(text)))
     }
 
     fun scrollToText(
@@ -835,7 +865,8 @@ internal class FoodDeliveryE2eHarness {
         maxSwipes: Int = 8,
     ): UiObject2 {
         repeat(maxSwipes) {
-            device.wait(Until.findObject(By.text(text)), POLL_MS)?.let { return it }
+            clearCache()
+            device.findObject(By.text(text))?.let { return it }
             swipeDownList()
         }
         return waitText(text, SHORT_MS)
@@ -846,7 +877,8 @@ internal class FoodDeliveryE2eHarness {
         maxSwipes: Int = 8,
     ): UiObject2 {
         repeat(maxSwipes) {
-            device.wait(Until.findObject(By.textContains(snippet)), POLL_MS)?.let { return it }
+            clearCache()
+            device.findObject(By.textContains(snippet))?.let { return it }
             swipeDownList()
         }
         return waitTextContains(snippet, SHORT_MS)
@@ -856,8 +888,10 @@ internal class FoodDeliveryE2eHarness {
         desc: String,
         maxSwipes: Int = 8,
     ): UiObject2 {
+        val selector = if (desc == "Back") By.pkg(packageName).desc(desc) else By.desc(desc)
         repeat(maxSwipes) {
-            device.wait(Until.findObject(By.desc(desc)), POLL_MS)?.let { return it }
+            clearCache()
+            device.findObject(selector)?.let { return it }
             swipeDownList()
         }
         return waitDesc(desc, SHORT_MS)
@@ -893,11 +927,8 @@ internal class FoodDeliveryE2eHarness {
 
     fun clickText(text: String) {
         val obj = scrollToText(text)
-        val clickable =
-            device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.text(text))),
-                POLL_MS,
-            )
+        clearCache()
+        val clickable = device.findObject(By.clickable(true).hasDescendant(By.text(text)))
         if (clickable != null) {
             clickable.click()
         } else {
@@ -912,6 +943,7 @@ internal class FoodDeliveryE2eHarness {
         pickLast: Boolean = false,
     ) {
         scrollToText(text)
+        clearCache()
         val matches = device.findObjects(By.clickable(true).hasDescendant(By.text(text)))
         assertNotNull("no clickable target for: $text", matches.firstOrNull())
         val target = if (pickLast) matches.last() else matches.first()
@@ -936,6 +968,7 @@ internal class FoodDeliveryE2eHarness {
 
     fun findEditTextForLabel(label: String): UiObject2 {
         repeat(8) {
+            clearCache()
             val direct =
                 device.findObject(By.clazz(EDIT_TEXT_CLASS).hasDescendant(By.text(label)))
                     ?: device.findObject(By.clazz(EDIT_TEXT_CLASS).text(label))
@@ -958,9 +991,14 @@ internal class FoodDeliveryE2eHarness {
     }
 
     fun findTopSearchField(): UiObject2 {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)
-        assertNotNull("search EditText never appeared", fields)
-        return fields!!.minBy { it.visibleBounds.top }
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            clearCache()
+            val fields = device.findObjects(By.clazz(EDIT_TEXT_CLASS))
+            if (fields.isNotEmpty()) return fields.minBy { it.visibleBounds.top }
+            Thread.sleep(POLL_MS)
+        }
+        throw AssertionError("search EditText never appeared")
     }
 
     private fun swipeDownList() {
@@ -1003,6 +1041,7 @@ internal class FoodDeliveryE2eHarness {
         const val SHORT_MS = 3_000L
         const val GATE_MS = 5_000L
         const val POLL_MS = 1_500L
+        const val FAST_POLL_MS = 200L
         const val SETTLE_MS = 500L
         const val SHORT_SETTLE_MS = 250L
         const val EDIT_TEXT_CLASS = "android.widget.EditText"
