@@ -25,6 +25,7 @@ import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.clickDesc
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.clickText
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.deleteDialogTitle
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.findOrScrollToText
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.isControlEnabled
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.launchMenu
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.resetAppState
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.seedLocalWorld
@@ -74,7 +75,7 @@ class WorldListE2eTest {
         findOrScrollToText(device, NO_ONLINE_WORLDS_TEXT)
 
         val createButton = waitText(device, CREATE_WORLD_BUTTON)
-        assertTrue("Create New World button should be enabled", createButton.isEnabled)
+        assertTrue("Create New World button should be enabled", isControlEnabled(createButton))
         waitText(device, HOST_ONLINE_BUTTON)
         assertWorldCountOnDisk(0)
         assertOnPackage(device)

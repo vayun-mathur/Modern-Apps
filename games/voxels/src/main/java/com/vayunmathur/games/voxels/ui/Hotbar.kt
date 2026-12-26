@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -211,59 +212,68 @@ fun Hotbar(
             InventoryState()
         }
     }
-    // The row is only as wide as its slots, and swallows taps on its padding and in the gaps between
-    // slots: a slightly-missed slot tap used to fall through and place a block in the world.
-    Row(
-        modifier = modifier.pointerInput(Unit) { detectTapGestures { } }.padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
-    ) {
-        state.slots.take(9).forEachIndexed { idx, slot ->
-            val isSel = idx == state.selected
-            val iconBitmap = rememberBlockIcon(slot.id)
-            val itemName = if (slot.id != 0) blockName(slot.id) ?: "${slot.id}" else null
-            val slotDesc = when {
-                itemName == null -> stringResource(R.string.cd_hotbar_slot_empty, idx + 1)
-                slot.count > 1 && !isDurabilityItem(slot.id) ->
-                    stringResource(R.string.cd_hotbar_slot_item_count, idx + 1, itemName, slot.count)
-                else -> stringResource(R.string.cd_hotbar_slot_item, idx + 1, itemName)
-            }
-            Box(
-                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp))
-                    .background(if (isSel) MaterialTheme.colorScheme.primary.copy(alpha = 0.32f) else Color.Black.copy(alpha = 0.55f))
-                    .border(if (isSel) 2.dp else 1.dp, if (isSel) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
-                    .semantics {
-                        contentDescription = slotDesc
-                        selected = isSel
-                    }
-                    .clickable(role = Role.Button) { onSelect(idx) },
-                contentAlignment = Alignment.Center
-            ) {
-                if (slot.id != 0) {
-                    if (iconBitmap != null) {
-                        Image(bitmap = iconBitmap, contentDescription = null, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(4.dp)), filterQuality = FilterQuality.None)
-                    } else {
-                        Box(Modifier.size(28.dp).background(Color(0xFF7A7A7A), RoundedCornerShape(3.dp)), contentAlignment = Alignment.Center) {
-                            Text(text = blockName(slot.id)?.take(2) ?: "${slot.id}", style = MaterialTheme.typography.labelSmall, color = Color.White)
+    // Fit all 9 hotbar slots plus the inventory button on narrow portrait screens while keeping
+    // full 52.dp tiles on landscape and tablet widths. The row is only as wide as its slots and
+    // swallows taps on its padding and in the gaps between slots so missed taps don't place blocks.
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val slotGap = 4.dp
+        val rowPad = 8.dp
+        val totalSlots = 10
+        val slotSize = ((maxWidth - rowPad * 2 - slotGap * (totalSlots - 1)) / totalSlots).coerceIn(32.dp, 52.dp)
+        val iconSize = (slotSize * 0.62f).coerceIn(20.dp, 32.dp)
+        val fallbackSize = (slotSize * 0.54f).coerceIn(18.dp, 28.dp)
+        Row(
+            modifier = modifier.pointerInput(Unit) { detectTapGestures { } }.padding(rowPad),
+            horizontalArrangement = Arrangement.spacedBy(slotGap, Alignment.CenterHorizontally)
+        ) {
+            state.slots.take(9).forEachIndexed { idx, slot ->
+                val isSel = idx == state.selected
+                val iconBitmap = rememberBlockIcon(slot.id)
+                val itemName = if (slot.id != 0) blockName(slot.id) ?: "${slot.id}" else null
+                val slotDesc = when {
+                    itemName == null -> stringResource(R.string.cd_hotbar_slot_empty, idx + 1)
+                    slot.count > 1 && !isDurabilityItem(slot.id) ->
+                        stringResource(R.string.cd_hotbar_slot_item_count, idx + 1, itemName, slot.count)
+                    else -> stringResource(R.string.cd_hotbar_slot_item, idx + 1, itemName)
+                }
+                Box(
+                    modifier = Modifier.size(slotSize).clip(RoundedCornerShape(8.dp))
+                        .background(if (isSel) MaterialTheme.colorScheme.primary.copy(alpha = 0.32f) else Color.Black.copy(alpha = 0.55f))
+                        .border(if (isSel) 2.dp else 1.dp, if (isSel) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
+                        .clickable(role = Role.Button) { onSelect(idx) }
+                        .semantics {
+                            contentDescription = slotDesc
+                            selected = isSel
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (slot.id != 0) {
+                        if (iconBitmap != null) {
+                            Image(bitmap = iconBitmap, contentDescription = null, modifier = Modifier.size(iconSize).clip(RoundedCornerShape(4.dp)), filterQuality = FilterQuality.None)
+                        } else {
+                            Box(Modifier.size(fallbackSize).background(Color(0xFF7A7A7A), RoundedCornerShape(3.dp)), contentAlignment = Alignment.Center) {
+                                Text(text = blockName(slot.id)?.take(2) ?: "${slot.id}", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                            }
                         }
-                    }
-                    if (slot.count > 1 && !isDurabilityItem(slot.id)) {
-                        Box(Modifier.align(Alignment.BottomEnd).background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(4.dp)).padding(horizontal = 3.dp, vertical = 1.dp)) {
-                            Text(text = "${slot.count}", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                        if (slot.count > 1 && !isDurabilityItem(slot.id)) {
+                            Box(Modifier.align(Alignment.BottomEnd).background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(4.dp)).padding(horizontal = 3.dp, vertical = 1.dp)) {
+                                Text(text = "${slot.count}", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                            }
                         }
+                        if (isDurabilityItem(slot.id)) DurabilityBar(slot.id, slot.count, Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp))
                     }
-                    if (isDurabilityItem(slot.id)) DurabilityBar(slot.id, slot.count, Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp))
                 }
             }
+            // Single inventory "…" tile at the end of the hotbar (opens the full inventory).
+            val openInvDesc = stringResource(R.string.cd_open_inventory)
+            Box(
+                modifier = Modifier.size(slotSize).clip(RoundedCornerShape(8.dp))
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
+                    .clickable(role = Role.Button) { onOpenInventory() }
+                    .semantics { contentDescription = openInvDesc },
+                contentAlignment = Alignment.Center
+            ) { Text("…", color = Color.White, style = MaterialTheme.typography.titleLarge) }
         }
-        // Single inventory "…" tile at the end of the hotbar (opens the full inventory).
-        val openInvDesc = stringResource(R.string.cd_open_inventory)
-        Box(
-            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp))
-                .background(Color.Black.copy(alpha = 0.55f))
-                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
-                .semantics { contentDescription = openInvDesc }
-                .clickable(role = Role.Button) { onOpenInventory() },
-            contentAlignment = Alignment.Center
-        ) { Text("…", color = Color.White, style = MaterialTheme.typography.titleLarge) }
     }
 }

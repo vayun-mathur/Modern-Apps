@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -75,6 +77,7 @@ import kotlin.math.roundToInt
 private const val INVENTORY_TAG = "InventoryOverlay"
 private data class DragState(val from: Int, val pos: Offset, val id: Int, val count: Int)
 
+private val PORTRAIT_PANEL = 500.dp
 private val NARROW_PANEL = 700.dp
 private val WIDE_PANEL = 860.dp
 private val SLOT_GAP = 4.dp
@@ -84,6 +87,7 @@ private val SLOT_MIN = 26.dp
 /** Slot edge for a 9-wide grid in [width]: as big as fits, between [SLOT_MIN] and [SLOT_MAX]. */
 internal fun inventorySlotSize(width: Dp): Dp = ((width - SLOT_GAP * 8) / 9).coerceIn(SLOT_MIN, SLOT_MAX)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun InventoryOverlay(
     inventoryJson: String, recipesJson: String, blessingsJson: String, blessingCatalogJson: String,
@@ -129,59 +133,34 @@ fun InventoryOverlay(
                 .pointerInput(Unit) { detectTapGestures { } } // swallow taps on the panel
                 .padding(12.dp)
         ) {
-        // Narrow landscape phones: 3-wide catalog; tablets (>=860dp): 5-wide catalog.
+        // Portrait phones (<500dp): stack tabs, active pane, and creative catalog vertically so the
+        // center pane is never crushed between sidebars. Narrow landscape: 3-wide catalog; tablets: 5-wide.
+        val portrait = maxWidth < PORTRAIT_PANEL
         val narrow = maxWidth < NARROW_PANEL
         val wide = maxWidth >= WIDE_PANEL
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            // Left tabs (top→bottom: Crafting, Outfit, Inventory). Scrolls if large text makes the
-            // tabs taller than the panel.
-            Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TabButton(stringResource(R.string.crafting), leftTab == 2) { leftTab = 2 }
-                TabButton(stringResource(R.string.blessings), leftTab == 3) { leftTab = 3 }
-                TabButton(stringResource(R.string.achievements), leftTab == 4) { leftTab = 4 }
-                TabButton(stringResource(R.string.outfit), leftTab == 1) { leftTab = 1 }
-                TabButton(stringResource(R.string.inventory), leftTab == 0) { leftTab = 0 }
-                Spacer(Modifier.height(8.dp))
-                TabButton(stringResource(R.string.close), selected = false, role = Role.Button) { onClose() }
-            }
-
-            // Center content.
-            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-                when (leftTab) {
-                    0 -> InventoryGrid(slots, bounds, onDragStart = { i, off ->
-                            val s = slots.getOrNull(i) ?: InvSlot(0, 0)
-                            if (s.id != 0) drag = DragState(i, (bounds[i]?.topLeft ?: Offset.Zero) + off, s.id, s.count)
-                        }, onDragMove = { d -> drag = drag?.let { it.copy(pos = it.pos + d) } },
-                        onDragEnd = {
-                            drag?.let { dr ->
-                                val target = bounds.entries.firstOrNull { it.value.contains(dr.pos) }?.key
-                                if (target != null && target != dr.from) {
-                                    VoxelsNative.runSafely("moveItem") { VoxelsNative.moveItem(dr.from, target) }
-                                }
+        val activeTabContent: @Composable () -> Unit = {
+            when (leftTab) {
+                0 -> InventoryGrid(slots, bounds, onDragStart = { i, off ->
+                        val s = slots.getOrNull(i) ?: InvSlot(0, 0)
+                        if (s.id != 0) drag = DragState(i, (bounds[i]?.topLeft ?: Offset.Zero) + off, s.id, s.count)
+                    }, onDragMove = { d -> drag = drag?.let { it.copy(pos = it.pos + d) } },
+                    onDragEnd = {
+                        drag?.let { dr ->
+                            val target = bounds.entries.firstOrNull { it.value.contains(dr.pos) }?.key
+                            if (target != null && target != dr.from) {
+                                VoxelsNative.runSafely("moveItem") { VoxelsNative.moveItem(dr.from, target) }
                             }
-                            drag = null
-                        }, onDragCancel = { drag = null })
-                    1 -> OutfitView(inv.armor)
-                    3 -> BlessingsView(blessingsJson, blessingCatalogJson, slots)
-                    4 -> AchievementsView(worldAchievements)
-                    else -> CraftingTable(recipesJson)
-                }
+                        }
+                        drag = null
+                    }, onDragCancel = { drag = null })
+                1 -> OutfitView(inv.armor)
+                3 -> BlessingsView(blessingsJson, blessingCatalogJson, slots)
+                4 -> AchievementsView(worldAchievements)
+                else -> CraftingTable(recipesJson)
             }
-
-            if (creative) {
-            // Right catalog (creative): tap a block to add a stack. Eight 96 dp tabs don't fit the
-            // column, so the tab strip scrolls sideways.
-            val catalogWidth = when {
-                narrow -> 160.dp
-                wide -> 284.dp
-                else -> 236.dp
-            }
-            val catalogCols = when {
-                narrow -> 3
-                wide -> 5
-                else -> 4
-            }
-            Column(Modifier.width(catalogWidth).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+        }
+        val creativeCatalog: @Composable (Modifier, Int) -> Unit = { catalogModifier, catalogCols ->
+            Column(catalogModifier, horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TabButton(stringResource(R.string.catalog_natural), catTab == 0) { catTab = 0 }
                     TabButton(stringResource(R.string.catalog_ores), catTab == 1) { catTab = 1 }
@@ -198,6 +177,62 @@ fun InventoryOverlay(
                     VoxelsNative.runSafely("giveBlock") { VoxelsNative.giveBlock(id) }
                 }
             }
+        }
+        if (portrait) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    TabButton(stringResource(R.string.inventory), leftTab == 0) { leftTab = 0 }
+                    TabButton(stringResource(R.string.crafting), leftTab == 2) { leftTab = 2 }
+                    TabButton(stringResource(R.string.blessings), leftTab == 3) { leftTab = 3 }
+                    TabButton(stringResource(R.string.outfit), leftTab == 1) { leftTab = 1 }
+                    TabButton(stringResource(R.string.achievements), leftTab == 4) { leftTab = 4 }
+                    TabButton(stringResource(R.string.close), selected = false, role = Role.Button) { onClose() }
+                }
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
+                    activeTabContent()
+                }
+                if (creative && leftTab == 0) {
+                    creativeCatalog(Modifier.fillMaxWidth().weight(0.75f), 6)
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Left tabs (top→bottom: Crafting, Outfit, Inventory). Scrolls if large text makes the
+                // tabs taller than the panel.
+                Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TabButton(stringResource(R.string.crafting), leftTab == 2) { leftTab = 2 }
+                    TabButton(stringResource(R.string.blessings), leftTab == 3) { leftTab = 3 }
+                    TabButton(stringResource(R.string.achievements), leftTab == 4) { leftTab = 4 }
+                    TabButton(stringResource(R.string.outfit), leftTab == 1) { leftTab = 1 }
+                    TabButton(stringResource(R.string.inventory), leftTab == 0) { leftTab = 0 }
+                    Spacer(Modifier.height(8.dp))
+                    TabButton(stringResource(R.string.close), selected = false, role = Role.Button) { onClose() }
+                }
+
+                // Center content.
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                    activeTabContent()
+                }
+
+                if (creative) {
+                    // Right catalog (creative): tap a block to add a stack. Eight 96 dp tabs don't fit the
+                    // column, so the tab strip scrolls sideways.
+                    val catalogWidth = when {
+                        narrow -> 160.dp
+                        wide -> 284.dp
+                        else -> 236.dp
+                    }
+                    val catalogCols = when {
+                        narrow -> 3
+                        wide -> 5
+                        else -> 4
+                    }
+                    creativeCatalog(Modifier.width(catalogWidth).fillMaxHeight(), catalogCols)
+                }
             }
         }
         }

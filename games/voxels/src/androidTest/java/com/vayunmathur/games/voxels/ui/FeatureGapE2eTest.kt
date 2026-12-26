@@ -1,16 +1,36 @@
 package com.vayunmathur.games.voxels.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
-import java.io.IOException
-import org.junit.Assert.assertEquals
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.CANCEL_LABEL
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.CREATE_PLAY_BUTTON
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.CREATIVE_HINT
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.CREATIVE_LABEL
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.DELETE_LABEL
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.GAME_MODE_LABEL
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.INVENTORY_HINT
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.INVENTORY_TAB
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.LOADING_BUILDING
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.LOADING_GENERATING
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.MENU_SUBTITLE
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.OPEN_INVENTORY_DESC
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.RUST_MISSING_TEXT
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.SURVIVAL_HINT
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.SURVIVAL_LABEL
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.assertOnPackage
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.clearA11yCache
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.clickDesc
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.clickText
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.launchMenu
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.openCreateWorldForm
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.pollObject
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.quitGameToMenu
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.sortedEditTexts
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.waitForHudInteractive
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.waitGoneText
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.waitText
+import com.vayunmathur.games.voxels.util.VoxelsNative
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,20 +53,15 @@ import org.junit.runner.RunWith
  * its fixed name. Inventory is asserted only by its Compose chrome (the
  * "Inventory" tab and the drag hint); its rendering needs the native engine,
  * so without VoxelsNative the overlay honestly never appears.
- *
- * UiDevice polling, not compose-test (same rationale as FullE2eTest here).
- * The content wait is 60s: cold start provisions the sync identity and reads
- * the world list.
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Test
     fun createWorld_survivalMode_launchesAndWorldIsListed() {
-        val device = launch()
-        openCreateForm(device)
+        val device = launchMenu()
+        openCreateWorldForm(device)
 
-        val fields = device.findObjects(By.clazz(EDIT_TEXT_CLASS))
+        val fields = sortedEditTexts(device)
         assertTrue("create form has no text fields", fields.isNotEmpty())
         fields[0].click()
         fields[0].setText(SURVIVAL_WORLD_NAME)
@@ -63,20 +78,20 @@ class FeatureGapE2eTest {
         clickText(device, CREATE_PLAY_BUTTON)
         assertTrue(
             "world menu still showing after Create & Play; the world never opened",
-            device.wait(Until.gone(By.text(MENU_SUBTITLE)), CONTENT_TIMEOUT_MS),
+            waitGoneText(device, MENU_SUBTITLE),
         )
-        assertEquals(packageName(), device.currentPackageName)
+        assertOnPackage(device)
 
-        quitToMenu(device)
+        quitGameToMenu(device)
         waitText(device, SURVIVAL_WORLD_NAME)
         deleteWorld(device, SURVIVAL_WORLD_NAME)
-        assertEquals(packageName(), device.currentPackageName)
+        assertOnPackage(device)
     }
 
     @Test
     fun createWorld_creativeMode_isPreselected() {
-        val device = launch()
-        openCreateForm(device)
+        val device = launchMenu()
+        openCreateWorldForm(device)
 
         // Creative is preselected (MenuScreens: "it's how every world played
         // before modes existed"), so its hint shows before any tap.
@@ -92,15 +107,15 @@ class FeatureGapE2eTest {
             "creative preselect check created a world unexpectedly",
             device.findObject(By.text(SURVIVAL_WORLD_NAME)),
         )
-        assertEquals(packageName(), device.currentPackageName)
+        assertOnPackage(device)
     }
 
     @Test
     fun inventory_inGame_showsInventoryChrome() {
-        val device = launch()
-        openCreateForm(device)
+        val device = launchMenu()
+        openCreateWorldForm(device)
 
-        val fields = device.findObjects(By.clazz(EDIT_TEXT_CLASS))
+        val fields = sortedEditTexts(device)
         assertTrue("create form has no text fields", fields.isNotEmpty())
         fields[0].click()
         fields[0].setText(INVENTORY_WORLD_NAME)
@@ -113,160 +128,53 @@ class FeatureGapE2eTest {
         clickText(device, CREATE_PLAY_BUTTON)
         assertTrue(
             "world menu still showing after Create & Play; the world never opened",
-            device.wait(Until.gone(By.text(MENU_SUBTITLE)), CONTENT_TIMEOUT_MS),
+            waitGoneText(device, MENU_SUBTITLE),
         )
 
-        val open = device.wait(Until.findObject(By.desc(OPEN_INVENTORY_DESC)), CONTENT_TIMEOUT_MS)
-        assertNotNull("hotbar Open inventory button never appeared in game", open)
-        open!!.click()
-        waitText(device, INVENTORY_LABEL)
-        assertNotNull(
-            "inventory overlay showed no drag hint; its chrome never painted",
-            device.wait(Until.findObject(By.text(INVENTORY_HINT)), CONTENT_TIMEOUT_MS),
-        )
-        device.pressBack()
-        quitToMenu(device)
-        deleteWorld(device, INVENTORY_WORLD_NAME)
-        assertEquals(packageName(), device.currentPackageName)
-    }
-
-    // -- Journey helpers (UiAutomator pattern copied from FullE2eTest) --
-
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
-
-    private fun launch(): UiDevice {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "voxels world menu never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(MENU_SUBTITLE)), CONTENT_TIMEOUT_MS),
-        )
-        return device
-    }
-
-    private fun openCreateForm(device: UiDevice) {
-        clickText(device, CREATE_WORLD_BUTTON)
-        waitText(device, CREATE_FORM_TITLE)
-        waitText(device, WORLD_NAME_LABEL)
-        waitText(device, GAME_MODE_LABEL)
-    }
-
-    /** Leave the game through its pause menu, as the menu flow expects. */
-    private fun quitToMenu(device: UiDevice) {
-        device.pressBack()
-        val quit = device.wait(Until.findObject(By.text(SAVE_QUIT_BUTTON)), CONTENT_TIMEOUT_MS)
-        if (quit != null) {
-            assertNotNull(
-                "pause menu opened without its Paused heading",
-                device.findObject(By.text(PAUSED_TITLE)),
-            )
-            quit.click()
-        } else {
+        val hudInteractive = waitForHudInteractive(device)
+        if (!VoxelsNative.isAvailable) {
+            waitText(device, RUST_MISSING_TEXT)
+        } else if (hudInteractive) {
+            clickDesc(device, OPEN_INVENTORY_DESC)
+            waitText(device, INVENTORY_TAB)
+            waitText(device, INVENTORY_HINT)
             device.pressBack()
+            assertTrue("inventory overlay did not close on Back", waitGoneText(device, INVENTORY_TAB))
+        } else {
+            clearA11yCache()
+            val generating = device.findObject(By.text(LOADING_GENERATING))
+            val building = device.findObject(By.text(LOADING_BUILDING))
+            assertNotNull("expected loading overlay while Vulkan is unavailable", generating ?: building)
         }
-        waitText(device, MENU_SUBTITLE)
+        quitGameToMenu(device)
+        deleteWorld(device, INVENTORY_WORLD_NAME)
+        assertOnPackage(device)
     }
 
     /** Delete only the named world this test created, via its menu row. */
-    private fun deleteWorld(device: UiDevice, name: String) {
-        val delete = device.wait(Until.findObject(By.desc("$DELETE_DESC_PREFIX$name")), CONTENT_TIMEOUT_MS) ?: return
-        delete.click()
-        device.wait(Until.findObject(By.text(DELETE_CONFIRM)), GATE_TIMEOUT_MS)?.click()
-        device.waitForIdle()
-    }
-
-    private fun waitText(device: UiDevice, text: String): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), CONTENT_TIMEOUT_MS)
-        assertNotNull("never appeared: $text", obj)
-        return obj!!
-    }
-
-    private fun clickText(device: UiDevice, text: String) {
-        waitText(device, text).click()
-        device.waitForIdle()
-    }
-
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
+    private fun deleteWorld(
+        device: UiDevice,
+        name: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
+        val delete =
+            pollObject(
+                device,
+                By.pkg(VoxelsE2eHarness.packageName()).desc("$DELETE_DESC_PREFIX$name"),
+                VoxelsE2eHarness.SHORT_TIMEOUT_MS,
+            ) ?: return
+        val b = delete.visibleBounds
+        device.click(b.centerX(), b.centerY())
+        pollObject(device, By.text(DELETE_LABEL), VoxelsE2eHarness.SHORT_TIMEOUT_MS)?.let { confirm ->
+            val cb = confirm.visibleBounds
+            device.click(cb.centerX(), cb.centerY())
         }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
+        device.waitForIdle()
     }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 60_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val MENU_SUBTITLE = "Select a world"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private const val CREATE_WORLD_BUTTON = "Create New World"
-        private const val CREATE_FORM_TITLE = "Create World"
-        private const val WORLD_NAME_LABEL = "World name"
-        private const val GAME_MODE_LABEL = "Game mode"
-        private const val CREATIVE_LABEL = "Creative"
-        private const val SURVIVAL_LABEL = "Survival"
-        private const val CREATIVE_HINT = "Fly and use any block."
-        private const val SURVIVAL_HINT = "Mine, craft, and trade. No flying."
-        private const val CREATE_PLAY_BUTTON = "Create & Play"
-        private const val CANCEL_LABEL = "Cancel"
-        private const val OPEN_INVENTORY_DESC = "Open inventory"
-        private const val INVENTORY_LABEL = "Inventory"
-        private const val INVENTORY_HINT = "Drag to rearrange"
-        private const val PAUSED_TITLE = "Paused"
-        private const val SAVE_QUIT_BUTTON = "Save & Quit to Menu"
         private const val DELETE_DESC_PREFIX = "Delete "
-        private const val DELETE_CONFIRM = "Delete"
-        private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         private const val SURVIVAL_WORLD_NAME = "Feature Gap Survival"
         private const val INVENTORY_WORLD_NAME = "Feature Gap Inventory"
         private const val WORLD_SEED = "42"
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
     }
 }

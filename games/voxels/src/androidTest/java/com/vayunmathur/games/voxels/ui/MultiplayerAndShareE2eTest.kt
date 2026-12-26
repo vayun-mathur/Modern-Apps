@@ -28,6 +28,7 @@ import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.clickText
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.deleteDialogTitle
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.findOrScrollToDesc
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.findOrScrollToText
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.isControlEnabled
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.launchMenu
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.launchMenuWithJoinUri
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.resetAppState
@@ -111,7 +112,10 @@ class MultiplayerAndShareE2eTest {
 
         // Device ID initializes locally from DataStore even offline; once enabled, Copy populates clipboard.
         val copyButton = findOrScrollToText(device, COPY_BUTTON)
-        val copyReady = waitUntil { device.findObject(By.text(COPY_BUTTON))?.isEnabled == true }
+        val copyReady =
+            waitUntil {
+                device.findObject(By.text(COPY_BUTTON))?.let { isControlEnabled(it) } == true
+            }
         if (copyReady) {
             copyButton.click()
             device.waitForIdle()
@@ -150,7 +154,7 @@ class MultiplayerAndShareE2eTest {
 
         // Blank recipient keeps Send invite disabled and tapping it keeps the dialog open.
         val sendWhenBlank = waitText(device, SEND_INVITE_BUTTON)
-        assertFalse("Send invite must be disabled when recipient is blank", sendWhenBlank.isEnabled)
+        assertFalse("Send invite must be disabled when recipient is blank", isControlEnabled(sendWhenBlank))
 
         val recipientField = device.findObject(By.clazz(EDIT_TEXT_CLASS))
         assertNotNull("ShareOnlineDialog missing recipient EditText", recipientField)
@@ -158,7 +162,7 @@ class MultiplayerAndShareE2eTest {
         device.waitForIdle()
         assertFalse(
             "Send invite must remain disabled for whitespace-only recipient",
-            waitText(device, SEND_INVITE_BUTTON).isEnabled,
+            isControlEnabled(waitText(device, SEND_INVITE_BUTTON)),
         )
 
         // Non-blank recipient enables Send invite; Cancel dismisses without sending.
@@ -166,7 +170,9 @@ class MultiplayerAndShareE2eTest {
         device.waitForIdle()
         assertTrue(
             "Send invite must enable for non-blank recipient",
-            waitUntil { device.findObject(By.text(SEND_INVITE_BUTTON))?.isEnabled == true },
+            waitUntil {
+                device.findObject(By.text(SEND_INVITE_BUTTON))?.let { isControlEnabled(it) } == true
+            },
         )
         clickText(device, CANCEL_LABEL)
         assertTrue("Share dialog did not close on Cancel", waitGoneText(device, SHARE_DIALOG_TITLE))
@@ -181,7 +187,9 @@ class MultiplayerAndShareE2eTest {
         device.waitForIdle()
         assertTrue(
             "Send invite did not enable on reopen",
-            waitUntil { device.findObject(By.text(SEND_INVITE_BUTTON))?.isEnabled == true },
+            waitUntil {
+                device.findObject(By.text(SEND_INVITE_BUTTON))?.let { isControlEnabled(it) } == true
+            },
         )
         clickText(device, SEND_INVITE_BUTTON)
         assertTrue("Share dialog did not close on Send invite", waitGoneText(device, SHARE_DIALOG_TITLE))

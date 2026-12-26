@@ -20,6 +20,7 @@ import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.WORLD_NAME_LABEL
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.assertOnPackage
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.assertWorldCountOnDisk
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.clickText
+import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.isControlSelected
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.launchMenu
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.openCreateWorldForm
 import com.vayunmathur.games.voxels.ui.VoxelsE2eHarness.quitGameToMenu
@@ -70,20 +71,20 @@ class CreateWorldE2eTest {
         // Creative is preselected on arrival.
         val creativeBtn = waitText(device, CREATIVE_LABEL)
         val survivalBtn = waitText(device, SURVIVAL_LABEL)
-        assertTrue("Creative should be preselected", creativeBtn.isSelected)
-        assertFalse("Survival should not be preselected", survivalBtn.isSelected)
+        assertTrue("Creative should be preselected", isControlSelected(creativeBtn))
+        assertFalse("Survival should not be preselected", isControlSelected(survivalBtn))
         waitText(device, CREATIVE_HINT)
 
         // Switch to Survival and verify hint + selection swap.
         clickText(device, SURVIVAL_LABEL)
         waitText(device, SURVIVAL_HINT)
         assertTrue("Creative hint should disappear after selecting Survival", waitGoneText(device, CREATIVE_HINT))
-        assertTrue("Survival should be selected after click", waitText(device, SURVIVAL_LABEL).isSelected)
+        assertTrue("Survival should be selected after click", isControlSelected(waitText(device, SURVIVAL_LABEL)))
 
         // Switch back to Creative and verify hint restores.
         clickText(device, CREATIVE_LABEL)
         waitText(device, CREATIVE_HINT)
-        assertTrue("Creative should be selected again", waitText(device, CREATIVE_LABEL).isSelected)
+        assertTrue("Creative should be selected again", isControlSelected(waitText(device, CREATIVE_LABEL)))
 
         // Populate fields, then Cancel: no world may be persisted.
         val fields = sortedEditTexts(device)

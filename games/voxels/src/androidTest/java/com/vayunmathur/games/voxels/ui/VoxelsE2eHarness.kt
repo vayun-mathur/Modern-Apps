@@ -6,13 +6,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import com.vayunmathur.games.voxels.data.GameSettings
 import com.vayunmathur.games.voxels.data.GameSettingsStore
 import com.vayunmathur.games.voxels.data.WorldInfo
@@ -239,17 +240,67 @@ internal object VoxelsE2eHarness {
         return device
     }
 
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation().uiAutomation.clearCache()
+        }
+    }
+
+    fun pollObject(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+            if (SystemClock.uptimeMillis() >= deadline) return null
+            SystemClock.sleep(POLL_STEP_MS)
+        }
+    }
+
+    /**
+     * Material3 Button/OutlinedButton/IconButton places `enabled=false` on the
+     * clickable ancestor container rather than on the inner TextView child.
+     */
+    fun isControlEnabled(node: UiObject2): Boolean {
+        var current: UiObject2? = node
+        while (current != null) {
+            if (current.isClickable || !current.isEnabled) {
+                return current.isEnabled
+            }
+            current = current.parent
+        }
+        return node.isEnabled
+    }
+
+    /**
+     * Material3 Button with `Modifier.semantics { selected = ... }` exposes
+     * selection (or checked state under Role.Button) on the clickable ancestor
+     * container rather than on the inner TextView child.
+     */
+    fun isControlSelected(node: UiObject2): Boolean {
+        var current: UiObject2? = node
+        while (current != null) {
+            if (current.isSelected || current.isChecked) return true
+            if (current.isClickable) return current.isSelected || current.isChecked
+            current = current.parent
+        }
+        return node.isSelected || node.isChecked
+    }
+
     private fun assertMenuVisible(
         device: UiDevice,
         pkg: String,
     ) {
         assertNull(
             "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), SHORT_TIMEOUT_MS),
+            pollObject(device, By.text(PERMISSION_GATE_TITLE), SHORT_TIMEOUT_MS),
         )
         assertNotNull(
             "voxels world menu never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(MENU_SUBTITLE)), CONTENT_TIMEOUT_MS),
+            pollObject(device, By.text(MENU_SUBTITLE), CONTENT_TIMEOUT_MS),
         )
         assertEquals(pkg, device.currentPackageName)
     }
@@ -263,6 +314,7 @@ internal object VoxelsE2eHarness {
 
     /** Returns EditText fields sorted visually top-to-bottom, then left-to-right. */
     fun sortedEditTexts(device: UiDevice): List<UiObject2> {
+        clearA11yCache()
         val fields = device.findObjects(By.clazz(EDIT_TEXT_CLASS))
         return fields.sortedWith(compareBy({ it.visibleBounds.top }, { it.visibleBounds.left }))
     }
@@ -272,7 +324,7 @@ internal object VoxelsE2eHarness {
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = pollObject(device, By.text(text), timeoutMs)
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
@@ -282,7 +334,7 @@ internal object VoxelsE2eHarness {
         substring: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+        val obj = pollObject(device, By.textContains(substring), timeoutMs)
         assertNotNull("never appeared containing: $substring", obj)
         return obj!!
     }
@@ -292,7 +344,7 @@ internal object VoxelsE2eHarness {
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val obj = pollObject(device, By.pkg(packageName()).desc(desc), timeoutMs)
         assertNotNull("never appeared with desc: $desc", obj)
         return obj!!
     }
@@ -302,7 +354,7 @@ internal object VoxelsE2eHarness {
         substring: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.descContains(substring)), timeoutMs)
+        val obj = pollObject(device, By.pkg(packageName()).descContains(substring), timeoutMs)
         assertNotNull("never appeared with desc containing: $substring", obj)
         return obj!!
     }
@@ -311,7 +363,9 @@ internal object VoxelsE2eHarness {
         device: UiDevice,
         text: String,
     ) {
-        findOrScrollToText(device, text).click()
+        val obj = findOrScrollToText(device, text)
+        val b = obj.visibleBounds
+        device.click(b.centerX(), b.centerY())
         device.waitForIdle()
     }
 
@@ -319,7 +373,9 @@ internal object VoxelsE2eHarness {
         device: UiDevice,
         desc: String,
     ) {
-        findOrScrollToDesc(device, desc).click()
+        val obj = findOrScrollToDesc(device, desc)
+        val b = obj.visibleBounds
+        device.click(b.centerX(), b.centerY())
         device.waitForIdle()
     }
 
@@ -328,17 +384,19 @@ internal object VoxelsE2eHarness {
         device: UiDevice,
         text: String,
     ): UiObject2 {
-        device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS)?.let { return it }
+        pollObject(device, By.text(text), SHORT_TIMEOUT_MS)?.let { return it }
         val scrollable = device.findObject(By.scrollable(true))
         if (scrollable != null) {
             repeat(MAX_SCROLL_STEPS) {
                 scrollable.scroll(Direction.DOWN, 0.75f)
                 device.waitForIdle()
+                clearA11yCache()
                 device.findObject(By.text(text))?.let { return it }
             }
             repeat(MAX_SCROLL_STEPS) {
                 scrollable.scroll(Direction.UP, 0.75f)
                 device.waitForIdle()
+                clearA11yCache()
                 device.findObject(By.text(text))?.let { return it }
             }
         }
@@ -350,18 +408,21 @@ internal object VoxelsE2eHarness {
         device: UiDevice,
         desc: String,
     ): UiObject2 {
-        device.wait(Until.findObject(By.desc(desc)), SHORT_TIMEOUT_MS)?.let { return it }
+        val selector = By.pkg(packageName()).desc(desc)
+        pollObject(device, selector, SHORT_TIMEOUT_MS)?.let { return it }
         val scrollable = device.findObject(By.scrollable(true))
         if (scrollable != null) {
             repeat(MAX_SCROLL_STEPS) {
                 scrollable.scroll(Direction.DOWN, 0.75f)
                 device.waitForIdle()
-                device.findObject(By.desc(desc))?.let { return it }
+                clearA11yCache()
+                device.findObject(selector)?.let { return it }
             }
             repeat(MAX_SCROLL_STEPS) {
                 scrollable.scroll(Direction.UP, 0.75f)
                 device.waitForIdle()
-                device.findObject(By.desc(desc))?.let { return it }
+                clearA11yCache()
+                device.findObject(selector)?.let { return it }
             }
         }
         return waitDesc(device, desc)
@@ -371,7 +432,15 @@ internal object VoxelsE2eHarness {
         device: UiDevice,
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): Boolean = device.wait(Until.gone(By.text(text)), timeoutMs)
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearA11yCache()
+            if (device.findObject(By.text(text)) == null) return true
+            if (SystemClock.uptimeMillis() >= deadline) return false
+            SystemClock.sleep(POLL_STEP_MS)
+        }
+    }
 
     /**
      * Waits for the in-game HUD to be uncovered and interactive.
@@ -392,9 +461,13 @@ internal object VoxelsE2eHarness {
         }
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             val generating = device.findObject(By.text(LOADING_GENERATING))
             val building = device.findObject(By.text(LOADING_BUILDING))
-            if (generating == null && building == null && device.findObject(By.desc(SETTINGS_DESC)) != null) {
+            if (generating == null &&
+                building == null &&
+                device.findObject(By.pkg(packageName()).desc(SETTINGS_DESC)) != null
+            ) {
                 return true
             }
             SystemClock.sleep(POLL_STEP_MS)
@@ -404,13 +477,15 @@ internal object VoxelsE2eHarness {
 
     /** Leaves MainActivity through the Pause menu and waits for the world list. */
     fun quitGameToMenu(device: UiDevice) {
+        clearA11yCache()
         if (device.findObject(By.text(PAUSED_TITLE)) == null) {
             device.pressBack()
         }
-        val quit = device.wait(Until.findObject(By.text(SAVE_QUIT_BUTTON)), CONTENT_TIMEOUT_MS)
+        val quit = pollObject(device, By.text(SAVE_QUIT_BUTTON), CONTENT_TIMEOUT_MS)
         assertNotNull("Pause menu Save & Quit button never appeared", quit)
         assertNotNull("Pause menu opened without Paused heading", device.findObject(By.text(PAUSED_TITLE)))
-        quit!!.click()
+        val b = quit!!.visibleBounds
+        device.click(b.centerX(), b.centerY())
         waitText(device, MENU_SUBTITLE)
         assertEquals(packageName(), device.currentPackageName)
     }
@@ -421,9 +496,11 @@ internal object VoxelsE2eHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             if (predicate()) return true
             SystemClock.sleep(POLL_STEP_MS)
         }
+        clearA11yCache()
         return predicate()
     }
 
