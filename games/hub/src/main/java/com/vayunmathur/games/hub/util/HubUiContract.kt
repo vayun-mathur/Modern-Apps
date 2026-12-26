@@ -103,6 +103,10 @@ interface GamesListActions {
 interface ProfileActions {
     fun updateDisplayName(name: String) {}
     fun updateAvatarSymbol(symbol: String?) {}
+    fun updateProfile(displayName: String?, avatarSymbol: String?) {
+        if (!displayName.isNullOrBlank()) updateDisplayName(displayName)
+        updateAvatarSymbol(avatarSymbol)
+    }
     fun updateProfilePose(poseId: String) {}
 
     /** Shared constants and helpers for ProfileActions. */

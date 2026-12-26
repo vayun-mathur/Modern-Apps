@@ -27,16 +27,17 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class HubGamesListAndDetailE2eTest {
-
     @Before
-    fun setUp() = runBlocking {
-        HubE2eHarness.clearAllHubData()
-    }
+    fun setUp() =
+        runBlocking {
+            HubE2eHarness.clearAllHubData()
+        }
 
     @After
-    fun tearDown() = runBlocking {
-        HubE2eHarness.clearAllHubData()
-    }
+    fun tearDown() =
+        runBlocking {
+            HubE2eHarness.clearAllHubData()
+        }
 
     @Test
     fun gamesList_emptyState_showsDiscoverCatalogAndNoMatchingSearch() {
@@ -68,178 +69,192 @@ class HubGamesListAndDetailE2eTest {
     }
 
     @Test
-    fun gamesList_seeded_searchAndAllSortOrdersReorderDeterministically() = runBlocking {
-        seedFourSortGames()
-        val device = HubE2eHarness.launchHub()
-        HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_GAMES)
-        HubE2eHarness.waitText(device, "Search", HubE2eHarness.NAV_TIMEOUT_MS)
+    fun gamesList_seeded_searchAndAllSortOrdersReorderDeterministically() =
+        runBlocking {
+            seedFourSortGames()
+            val device = HubE2eHarness.launchHub()
+            HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_GAMES)
+            HubE2eHarness.waitText(device, "Search", HubE2eHarness.NAV_TIMEOUT_MS)
 
-        // Default sort is Last played => Kart is first.
-        assertTopCard(device, expectedTop = "Kart", others = listOf("Marathon Chess", "Zen Sudoku", "Apex Quest"))
+            // Default sort is Last played => Kart is first.
+            assertTopCard(device, expectedTop = "Kart", others = listOf("Marathon Chess", "Zen Sudoku", "Apex Quest"))
 
-        // Sort by Most played => Marathon Chess (3h 0m) moves to the top.
-        selectSortOption(device, "Most played")
-        assertTopCard(
-            device,
-            expectedTop = "Marathon Chess",
-            others = listOf("Kart", "Zen Sudoku", "Apex Quest"),
-        )
+            // Sort by Most played => Marathon Chess (3h 0m) moves to the top.
+            selectSortOption(device, "Most played")
+            assertTopCard(
+                device,
+                expectedTop = "Marathon Chess",
+                others = listOf("Kart", "Zen Sudoku", "Apex Quest"),
+            )
 
-        // Sort by Name => Apex Quest moves to the top.
-        selectSortOption(device, "Name")
-        assertTopCard(
-            device,
-            expectedTop = "Apex Quest",
-            others = listOf("Kart", "Marathon Chess", "Zen Sudoku"),
-        )
+            // Sort by Name => Apex Quest moves to the top.
+            selectSortOption(device, "Name")
+            assertTopCard(
+                device,
+                expectedTop = "Apex Quest",
+                others = listOf("Kart", "Marathon Chess", "Zen Sudoku"),
+            )
 
-        // Sort by Completion => Zen Sudoku (2/2 = 100%) moves to the top.
-        selectSortOption(device, "Completion")
-        assertTopCard(
-            device,
-            expectedTop = "Zen Sudoku",
-            others = listOf("Marathon Chess", "Kart", "Apex Quest"),
-        )
+            // Sort by Completion => Zen Sudoku (2/2 = 100%) moves to the top.
+            selectSortOption(device, "Completion")
+            assertTopCard(
+                device,
+                expectedTop = "Zen Sudoku",
+                others = listOf("Marathon Chess", "Kart", "Apex Quest"),
+            )
 
-        // Sort back to Last played => Kart returns to the top.
-        selectSortOption(device, "Last played")
-        assertTopCard(device, expectedTop = "Kart", others = listOf("Marathon Chess", "Zen Sudoku", "Apex Quest"))
+            // Sort back to Last played => Kart returns to the top.
+            selectSortOption(device, "Last played")
+            assertTopCard(device, expectedTop = "Kart", others = listOf("Marathon Chess", "Zen Sudoku", "Apex Quest"))
 
-        // Search filters down to matching display name / gameId.
-        HubE2eHarness.setSearchQuery(device, "Sudoku")
-        HubE2eHarness.waitText(device, "Zen Sudoku", HubE2eHarness.EFFECT_TIMEOUT_MS)
-        assertTrue(
-            "non-matching game Kart stayed visible under Sudoku search",
-            HubE2eHarness.waitGone(device, "Kart"),
-        )
-        assertTrue(
-            "non-matching game Apex Quest stayed visible under Sudoku search",
-            HubE2eHarness.waitGone(device, "Apex Quest"),
-        )
+            // Search filters down to matching display name / gameId.
+            HubE2eHarness.setSearchQuery(device, "Sudoku")
+            HubE2eHarness.waitText(device, "Zen Sudoku", HubE2eHarness.EFFECT_TIMEOUT_MS)
+            assertTrue(
+                "non-matching game Kart stayed visible under Sudoku search",
+                HubE2eHarness.waitGone(device, "Kart"),
+            )
+            assertTrue(
+                "non-matching game Apex Quest stayed visible under Sudoku search",
+                HubE2eHarness.waitGone(device, "Apex Quest"),
+            )
 
-        // Non-matching search shows the honest empty-search message.
-        HubE2eHarness.setSearchQuery(device, "no_matching_title_xyz")
-        HubE2eHarness.waitText(device, "No matching games", HubE2eHarness.EFFECT_TIMEOUT_MS)
+            // Non-matching search shows the honest empty-search message.
+            HubE2eHarness.setSearchQuery(device, "no_matching_title_xyz")
+            HubE2eHarness.waitText(device, "No matching games", HubE2eHarness.EFFECT_TIMEOUT_MS)
 
-        // Clearing search brings the seeded list back.
-        HubE2eHarness.clearSearchQuery(device)
-        HubE2eHarness.waitText(device, "Kart", HubE2eHarness.EFFECT_TIMEOUT_MS)
-        assertEquals(HubE2eHarness.packageName, device.currentPackageName)
-    }
-
-    @Test
-    fun gameDetail_seededKart_showsAllSectionsAndOpensPlayOnTv() = runBlocking {
-        seedRichKartDetail()
-        val device = HubE2eHarness.launchHub()
-        HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_GAMES)
-        HubE2eHarness.waitText(device, "Kart", HubE2eHarness.NAV_TIMEOUT_MS)
-        HubE2eHarness.clickText(device, "Kart")
-
-        // Header + primary Play/Install button + Kart-only Play on TV button.
-        HubE2eHarness.waitText(device, "Arcade LAN kart racing", HubE2eHarness.NAV_TIMEOUT_MS)
-        val playOrInstall = device.wait(Until.findObject(By.text("Play Kart")), HubE2eHarness.SHORT_TIMEOUT_MS)
-            ?: device.wait(Until.findObject(By.text("Install Kart")), HubE2eHarness.SHORT_TIMEOUT_MS)
-        assertNotNull("neither Play Kart nor Install Kart action appeared", playOrInstall)
-        HubE2eHarness.waitText(device, "Play on TV")
-
-        // Stat cards: 1h 15m playtime, 2 sessions, Last label.
-        HubE2eHarness.waitText(device, "Playtime")
-        HubE2eHarness.waitText(device, "1h 15m")
-        HubE2eHarness.waitText(device, "Sessions")
-        HubE2eHarness.waitText(device, "2")
-        HubE2eHarness.waitText(device, "Last")
-
-        // Per-game daily streak card.
-        HubE2eHarness.scrollUntilVisible(device, "5 day streak")
-        HubE2eHarness.waitText(device, "Longest: 11 days")
-
-        // Achievements section with unlocked + locked progressive rows.
-        HubE2eHarness.scrollUntilVisible(device, "Achievements 1/2")
-        HubE2eHarness.scrollUntilVisible(device, "Turbo Start")
-        HubE2eHarness.scrollUntilVisible(device, "Completed!")
-        HubE2eHarness.scrollUntilVisible(device, "Cup Veteran")
-        HubE2eHarness.scrollUntilVisible(device, "2 / 5")
-
-        // Recent sessions section including completed duration and in-progress row.
-        HubE2eHarness.scrollUntilVisible(device, "Recent Sessions")
-        HubE2eHarness.scrollUntilVisible(device, "45m 0s")
-        HubE2eHarness.scrollUntilVisible(device, "In progress")
-
-        // Activity section for this game.
-        HubE2eHarness.scrollUntilVisible(device, "Won Rainbow Cup")
-
-        // Scroll back up to Play on TV and verify route push + back navigation.
-        HubE2eHarness.scrollUpUntilVisible(device, "Play on TV")
-        HubE2eHarness.clickText(device, "Play on TV")
-        HubE2eHarness.waitText(device, "Play on TV", HubE2eHarness.NAV_TIMEOUT_MS)
-        val controllerChrome = device.wait(
-            Until.findObject(By.text("Looking for TVs on this Wi-Fi…")),
-            HubE2eHarness.CONTENT_TIMEOUT_MS,
-        ) ?: device.findObject(By.text("Rescan"))
-            ?: device.findObject(By.textContains("Allow local-network access"))
-        assertNotNull("Play on TV controller chrome never appeared from Kart detail", controllerChrome)
-
-        device.pressBack()
-        HubE2eHarness.waitText(device, "Arcade LAN kart racing", HubE2eHarness.NAV_TIMEOUT_MS)
-        device.pressBack()
-        HubE2eHarness.waitText(device, "Search", HubE2eHarness.NAV_TIMEOUT_MS)
-        assertEquals(HubE2eHarness.packageName, device.currentPackageName)
-    }
-
-    @Test
-    fun gameDetail_uninstalledGame_installActionHandlesMissingStoreGracefully() = runBlocking {
-        val repo = HubE2eHarness.repository
-        repo.games.upsertGame(
-            HubGameEntity(
-                gameId = "e2e_uninstalled",
-                packageName = "com.vayunmathur.games.e2e_missing_pkg",
-                displayName = "Phantom Arcade",
-                description = "Synthetic uninstalled fixture",
-                registeredAt = HubE2eHarness.FIXED_PAST_TS,
-                lastSeenAt = HubE2eHarness.FIXED_PAST_TS,
-                lastPlayedAt = null,
-                totalPlaytimeMs = 0L,
-                totalSessions = 0,
-            ),
-        )
-        val device = HubE2eHarness.launchHub()
-        HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_GAMES)
-        HubE2eHarness.waitText(device, "Phantom Arcade", HubE2eHarness.NAV_TIMEOUT_MS)
-        HubE2eHarness.waitText(device, "Not installed")
-
-        HubE2eHarness.clickText(device, "Phantom Arcade")
-        HubE2eHarness.waitText(device, "Never", HubE2eHarness.NAV_TIMEOUT_MS)
-        HubE2eHarness.waitText(device, "Install Phantom Arcade")
-        HubE2eHarness.clickText(device, "Install Phantom Arcade")
-
-        // Offline emulator with no store shows the honest fallback snackbar; a device with
-        // a store hands off cleanly. Either outcome must not crash the hub.
-        val settled = HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
-            device.findObject(By.textContains("isn't installed and no store was found")) != null ||
-                device.currentPackageName != HubE2eHarness.packageName
+            // Clearing search brings the seeded list back.
+            HubE2eHarness.clearSearchQuery(device)
+            HubE2eHarness.waitText(device, "Kart", HubE2eHarness.EFFECT_TIMEOUT_MS)
+            assertEquals(HubE2eHarness.packageName, device.currentPackageName)
         }
-        assertTrue(
-            "tapping Install on an uninstalled game produced neither fallback snackbar nor store handoff",
-            settled || device.currentPackageName == HubE2eHarness.packageName,
-        )
-        if (device.currentPackageName != HubE2eHarness.packageName) {
+
+    @Test
+    fun gameDetail_seededKart_showsAllSectionsAndOpensPlayOnTv() =
+        runBlocking {
+            seedRichKartDetail()
+            val device = HubE2eHarness.launchHub()
+            HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_GAMES)
+            HubE2eHarness.waitText(device, "Kart", HubE2eHarness.NAV_TIMEOUT_MS)
+            HubE2eHarness.clickText(device, "Kart")
+
+            // Header + primary Play/Install button + Kart-only Play on TV button.
+            HubE2eHarness.waitText(device, "Arcade LAN kart racing", HubE2eHarness.NAV_TIMEOUT_MS)
+            val playOrInstall =
+                device.wait(Until.findObject(By.text("Play Kart")), HubE2eHarness.SHORT_TIMEOUT_MS)
+                    ?: device.wait(Until.findObject(By.text("Install Kart")), HubE2eHarness.SHORT_TIMEOUT_MS)
+            assertNotNull("neither Play Kart nor Install Kart action appeared", playOrInstall)
+            HubE2eHarness.waitText(device, "Play on TV")
+
+            // Stat cards: 1h 15m playtime, 2 sessions, Last label.
+            HubE2eHarness.waitText(device, "Playtime")
+            HubE2eHarness.waitText(device, "1h 15m")
+            HubE2eHarness.waitText(device, "Sessions")
+            HubE2eHarness.waitText(device, "2")
+            HubE2eHarness.waitText(device, "Last")
+
+            // Per-game daily streak card.
+            HubE2eHarness.scrollUntilVisible(device, "5 day streak")
+            HubE2eHarness.waitText(device, "Longest: 11 days")
+
+            // Achievements section with unlocked + locked progressive rows.
+            HubE2eHarness.scrollUntilVisible(device, "Achievements 1/2")
+            HubE2eHarness.scrollUntilVisible(device, "Turbo Start")
+            HubE2eHarness.scrollUntilVisible(device, "Completed!")
+            HubE2eHarness.scrollUntilVisible(device, "Cup Veteran")
+            HubE2eHarness.scrollUntilVisible(device, "2 / 5")
+
+            // Recent sessions section including completed duration and in-progress row.
+            HubE2eHarness.scrollUntilVisible(device, "Recent Sessions")
+            HubE2eHarness.scrollUntilVisible(device, "45m 0s")
+            HubE2eHarness.scrollUntilVisible(device, "In progress")
+
+            // Activity section for this game.
+            HubE2eHarness.scrollUntilVisible(device, "Won Rainbow Cup")
+
+            // Scroll back up to top of Kart detail and verify Play on TV route push + back navigation.
+            HubE2eHarness.scrollUpUntilVisible(device, "Arcade LAN kart racing")
+            HubE2eHarness.clickText(device, "Play on TV")
+            HubE2eHarness.waitText(device, "Play on TV", HubE2eHarness.NAV_TIMEOUT_MS)
+            val controllerChrome =
+                device.wait(
+                    Until.findObject(By.text("Looking for TVs on this Wi-Fi…")),
+                    HubE2eHarness.CONTENT_TIMEOUT_MS,
+                ) ?: device.findObject(By.text("Rescan"))
+                    ?: device.findObject(By.textContains("Allow local-network access"))
+            assertNotNull("Play on TV controller chrome never appeared from Kart detail", controllerChrome)
+
             device.pressBack()
+            HubE2eHarness.scrollUpUntilVisible(device, "Arcade LAN kart racing")
+            device.pressBack()
+            HubE2eHarness.waitText(device, "Search", HubE2eHarness.NAV_TIMEOUT_MS)
+            assertEquals(HubE2eHarness.packageName, device.currentPackageName)
         }
-        HubE2eHarness.waitText(device, "Phantom Arcade", HubE2eHarness.CONTENT_TIMEOUT_MS)
-        assertEquals(HubE2eHarness.packageName, device.currentPackageName)
-    }
 
-    private fun selectSortOption(device: UiDevice, optionLabel: String) {
+    @Test
+    fun gameDetail_uninstalledGame_installActionHandlesMissingStoreGracefully() =
+        runBlocking {
+            val repo = HubE2eHarness.repository
+            repo.games.upsertGame(
+                HubGameEntity(
+                    gameId = "e2e_uninstalled",
+                    packageName = "com.vayunmathur.games.e2e_missing_pkg",
+                    displayName = "Phantom Arcade",
+                    description = "Synthetic uninstalled fixture",
+                    registeredAt = HubE2eHarness.FIXED_PAST_TS,
+                    lastSeenAt = HubE2eHarness.FIXED_PAST_TS,
+                    lastPlayedAt = null,
+                    totalPlaytimeMs = 0L,
+                    totalSessions = 0,
+                ),
+            )
+            val device = HubE2eHarness.launchHub()
+            HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_GAMES)
+            HubE2eHarness.waitText(device, "Phantom Arcade", HubE2eHarness.NAV_TIMEOUT_MS)
+            HubE2eHarness.waitText(device, "Not installed")
+
+            HubE2eHarness.clickText(device, "Phantom Arcade")
+            HubE2eHarness.waitText(device, "Never", HubE2eHarness.NAV_TIMEOUT_MS)
+            HubE2eHarness.waitText(device, "Install Phantom Arcade")
+            HubE2eHarness.clickText(device, "Install Phantom Arcade")
+
+            // Offline emulator with no store shows the honest fallback snackbar; a device with
+            // a store hands off cleanly. Either outcome must not crash the hub.
+            val settled =
+                HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
+                    device.findObject(By.textContains("isn't installed and no store was found")) != null ||
+                        device.currentPackageName != HubE2eHarness.packageName
+                }
+            assertTrue(
+                "tapping Install on an uninstalled game produced neither fallback snackbar nor store handoff",
+                settled || device.currentPackageName == HubE2eHarness.packageName,
+            )
+            if (device.currentPackageName != HubE2eHarness.packageName) {
+                device.pressBack()
+            }
+            HubE2eHarness.waitText(device, "Phantom Arcade", HubE2eHarness.CONTENT_TIMEOUT_MS)
+            assertEquals(HubE2eHarness.packageName, device.currentPackageName)
+        }
+
+    private fun selectSortOption(
+        device: UiDevice,
+        optionLabel: String,
+    ) {
         HubE2eHarness.clickDesc(device, "More")
         HubE2eHarness.clickText(device, optionLabel)
     }
 
-    private fun assertTopCard(device: UiDevice, expectedTop: String, others: List<String>) {
-        val topVisible = HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
-            val topObj = device.findObject(By.text(expectedTop)) ?: return@pollUntil false
-            val otherObjs = others.mapNotNull { device.findObject(By.text(it)) }
-            otherObjs.isNotEmpty() && otherObjs.all { topObj.visibleBounds.top < it.visibleBounds.top }
-        }
+    private fun assertTopCard(
+        device: UiDevice,
+        expectedTop: String,
+        others: List<String>,
+    ) {
+        val topVisible =
+            HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
+                val topObj = device.findObject(By.text(expectedTop)) ?: return@pollUntil false
+                val otherObjs = others.mapNotNull { device.findObject(By.text(it)) }
+                otherObjs.isNotEmpty() && otherObjs.all { topObj.visibleBounds.top < it.visibleBounds.top }
+            }
         assertTrue(
             "expected \"$expectedTop\" to be sorted above ${others.joinToString()}",
             topVisible,
@@ -311,7 +326,12 @@ class HubGamesListAndDetailE2eTest {
         seedAch("apex_quest", "a2", "A2", unlocked = false)
     }
 
-    private suspend fun seedAch(gameId: String, achId: String, name: String, unlocked: Boolean) {
+    private suspend fun seedAch(
+        gameId: String,
+        achId: String,
+        name: String,
+        unlocked: Boolean,
+    ) {
         val repo = HubE2eHarness.repository
         repo.achievements.upsertDef(
             AchievementDefEntity(

@@ -4,15 +4,16 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.vayunmathur.games.hub.data.GamesHubRepository
 import com.vayunmathur.games.hub.data.entities.PlayerProfileEntity
-import java.io.IOException
-import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -20,6 +21,8 @@ import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.io.IOException
+import kotlin.time.Instant
 
 /**
  * Shared UiAutomator + Room seeding harness for `:games:hub` instrumented E2E tests.
@@ -29,7 +32,6 @@ import org.junit.Assert.assertTrue
  * offline-safe for headless `Medium_Phone`.
  */
 internal object HubE2eHarness {
-
     const val CONTENT_TIMEOUT_MS = 15_000L
     const val NAV_TIMEOUT_MS = 30_000L
     const val SHORT_TIMEOUT_MS = 5_000L
@@ -54,10 +56,11 @@ internal object HubE2eHarness {
     private const val SCROLL_STEPS = 20
     private const val DIALOG_PARENT_DEPTH = 8
 
-    private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-        "appops set %s SCHEDULE_EXACT_ALARM allow",
-        "appops set %s USE_FULL_SCREEN_INTENT allow",
-    )
+    private val SPECIAL_ACCESS_COMMANDS =
+        arrayOf(
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        )
 
     val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     val device: UiDevice get() = UiDevice.getInstance(instrumentation)
@@ -130,11 +133,12 @@ internal object HubE2eHarness {
         packageManager: PackageManager = targetContext.packageManager,
         pkg: String = packageName,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $pkg not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $pkg $permission").close()
@@ -155,28 +159,46 @@ internal object HubE2eHarness {
         }
     }
 
-    fun waitText(dev: UiDevice, text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
+    fun waitText(
+        dev: UiDevice,
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
         val obj = dev.wait(Until.findObject(By.text(text)), timeoutMs)
         assertNotNull("never appeared: \"$text\"", obj)
         return obj!!
     }
 
-    fun waitTextContains(dev: UiDevice, substring: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
+    fun waitTextContains(
+        dev: UiDevice,
+        substring: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
         val obj = dev.wait(Until.findObject(By.textContains(substring)), timeoutMs)
         assertNotNull("never appeared (contains): \"$substring\"", obj)
         return obj!!
     }
 
-    fun waitDesc(dev: UiDevice, desc: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
+    fun waitDesc(
+        dev: UiDevice,
+        desc: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
         val obj = dev.wait(Until.findObject(By.desc(desc)), timeoutMs)
         assertNotNull("never appeared (desc): \"$desc\"", obj)
         return obj!!
     }
 
-    fun waitGone(dev: UiDevice, text: String, timeoutMs: Long = EFFECT_TIMEOUT_MS): Boolean =
-        pollUntil(timeoutMs) { dev.findObject(By.text(text)) == null }
+    fun waitGone(
+        dev: UiDevice,
+        text: String,
+        timeoutMs: Long = EFFECT_TIMEOUT_MS,
+    ): Boolean = pollUntil(timeoutMs) { dev.findObject(By.text(text)) == null }
 
-    fun clickBottomMost(dev: UiDevice, text: String) {
+    fun clickBottomMost(
+        dev: UiDevice,
+        text: String,
+    ) {
         assertTrue(
             "no object with text \"$text\" found",
             pollUntil(CONTENT_TIMEOUT_MS) { dev.findObjects(By.text(text)).isNotEmpty() },
@@ -188,7 +210,10 @@ internal object HubE2eHarness {
         Thread.sleep(SETTLE_MS)
     }
 
-    fun clickTopMost(dev: UiDevice, text: String) {
+    fun clickTopMost(
+        dev: UiDevice,
+        text: String,
+    ) {
         assertTrue(
             "no object with text \"$text\" found",
             pollUntil(CONTENT_TIMEOUT_MS) { dev.findObjects(By.text(text)).isNotEmpty() },
@@ -200,7 +225,11 @@ internal object HubE2eHarness {
         Thread.sleep(SETTLE_MS)
     }
 
-    fun clickText(dev: UiDevice, text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS) {
+    fun clickText(
+        dev: UiDevice,
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ) {
         val obj = waitText(dev, text, timeoutMs)
         val clickable = dev.findObject(By.clickable(true).hasDescendant(By.text(text)))
         if (clickable != null) {
@@ -211,11 +240,16 @@ internal object HubE2eHarness {
         Thread.sleep(SETTLE_MS)
     }
 
-    fun clickDesc(dev: UiDevice, desc: String, timeoutMs: Long = CONTENT_TIMEOUT_MS) {
-        val clickable = dev.wait(
-            Until.findObject(By.clickable(true).hasDescendant(By.desc(desc))),
-            SHORT_TIMEOUT_MS,
-        )
+    fun clickDesc(
+        dev: UiDevice,
+        desc: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ) {
+        val clickable =
+            dev.wait(
+                Until.findObject(By.clickable(true).hasDescendant(By.desc(desc))),
+                SHORT_TIMEOUT_MS,
+            )
         if (clickable != null) {
             clickable.click()
         } else {
@@ -245,15 +279,94 @@ internal object HubE2eHarness {
         throw AssertionError("button \"$buttonText\" not inside \"$dialogTitle\" dialog")
     }
 
-    fun findChip(dev: UiDevice, label: String): UiObject2? =
-        dev.findObjects(By.text(label)).minByOrNull { it.visibleBounds.centerY() }
-
-    fun isChipSelected(dev: UiDevice, label: String): Boolean {
-        val node = findChip(dev, label) ?: return false
-        return node.isSelected || node.parent?.isSelected == true
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching { instrumentation.uiAutomation.clearCache() }
+        }
     }
 
-    fun setEditText(dev: UiDevice, index: Int, value: String) {
+    fun isControlEnabled(
+        dev: UiDevice,
+        selector: BySelector,
+    ): Boolean? {
+        clearA11yCache()
+        return try {
+            val node = dev.findObject(selector) ?: return null
+            var cur: UiObject2? = node
+            while (cur != null && !cur.isClickable) {
+                cur = cur.parent
+            }
+            (cur ?: node).isEnabled
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }
+
+    fun findChip(
+        dev: UiDevice,
+        label: String,
+    ): UiObject2? {
+        clearA11yCache()
+        return try {
+            dev.findObjects(By.text(label)).minByOrNull { it.visibleBounds.centerY() }
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }
+
+    fun isChipSelected(
+        dev: UiDevice,
+        label: String,
+    ): Boolean {
+        val node = findChip(dev, label) ?: return false
+        return try {
+            var cur: UiObject2? = node
+            while (cur != null && !cur.isClickable) {
+                if (cur.isSelected || cur.isChecked) return true
+                cur = cur.parent
+            }
+            val target = cur ?: node
+            target.isSelected || target.isChecked
+        } catch (_: StaleObjectException) {
+            false
+        }
+    }
+
+    fun scrollRowUntilVisible(
+        dev: UiDevice,
+        anchorText: String,
+        targetText: String,
+        maxScrolls: Int = MAX_SCROLLS,
+    ): UiObject2 {
+        repeat(maxScrolls) {
+            clearA11yCache()
+            dev.findObject(By.text(targetText))?.let { return it }
+            val anchor = dev.findObject(By.text(anchorText))
+            var scrollable: UiObject2? = anchor?.parent
+            while (scrollable != null && !scrollable.isScrollable) {
+                scrollable = scrollable.parent
+            }
+            val bounds = scrollable?.visibleBounds
+            if (bounds != null && bounds.width() > 40) {
+                val inset = (bounds.width() * 0.12f).toInt().coerceAtLeast(12)
+                dev.swipe(bounds.right - inset, bounds.centerY(), bounds.left + inset, bounds.centerY(), SCROLL_STEPS)
+            } else if (anchor != null) {
+                val rowY = anchor.visibleBounds.centerY()
+                val startX = (dev.displayWidth * 0.70).toInt()
+                val endX = (dev.displayWidth * 0.30).toInt()
+                dev.swipe(startX, rowY, endX, rowY, SCROLL_STEPS)
+            }
+            Thread.sleep(SETTLE_MS)
+        }
+        clearA11yCache()
+        return waitText(dev, targetText, SHORT_TIMEOUT_MS)
+    }
+
+    fun setEditText(
+        dev: UiDevice,
+        index: Int,
+        value: String,
+    ) {
         assertTrue(
             "missing EditText[$index]",
             pollUntil(CONTENT_TIMEOUT_MS) { dev.findObjects(By.clazz(EDIT_TEXT_CLASS)).size > index },
@@ -264,7 +377,10 @@ internal object HubE2eHarness {
         Thread.sleep(SETTLE_MS)
     }
 
-    fun setSearchQuery(dev: UiDevice, query: String) {
+    fun setSearchQuery(
+        dev: UiDevice,
+        query: String,
+    ) {
         val field = dev.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
         assertNotNull("search EditText never appeared", field)
         field!!.click()
@@ -273,8 +389,9 @@ internal object HubE2eHarness {
     }
 
     fun clearSearchQuery(dev: UiDevice) {
-        val close = dev.findObject(By.clickable(true).hasDescendant(By.desc("Close")))
-            ?: dev.findObject(By.desc("Close"))
+        val close =
+            dev.findObject(By.clickable(true).hasDescendant(By.desc("Close")))
+                ?: dev.findObject(By.desc("Close"))
         if (close != null) {
             clickNodeOrBounds(dev, close)
             Thread.sleep(SETTLE_MS)
@@ -288,7 +405,11 @@ internal object HubE2eHarness {
         }
     }
 
-    fun scrollUntilVisible(dev: UiDevice, text: String, maxScrolls: Int = MAX_SCROLLS): UiObject2 {
+    fun scrollUntilVisible(
+        dev: UiDevice,
+        text: String,
+        maxScrolls: Int = MAX_SCROLLS,
+    ): UiObject2 {
         val centerX = dev.displayWidth / 2
         val startY = (dev.displayHeight * 0.72).toInt()
         val endY = (dev.displayHeight * 0.28).toInt()
@@ -300,7 +421,11 @@ internal object HubE2eHarness {
         return waitText(dev, text, SHORT_TIMEOUT_MS)
     }
 
-    fun scrollUntilVisibleContains(dev: UiDevice, substring: String, maxScrolls: Int = MAX_SCROLLS): UiObject2 {
+    fun scrollUntilVisibleContains(
+        dev: UiDevice,
+        substring: String,
+        maxScrolls: Int = MAX_SCROLLS,
+    ): UiObject2 {
         val centerX = dev.displayWidth / 2
         val startY = (dev.displayHeight * 0.72).toInt()
         val endY = (dev.displayHeight * 0.28).toInt()
@@ -312,7 +437,11 @@ internal object HubE2eHarness {
         return waitTextContains(dev, substring, SHORT_TIMEOUT_MS)
     }
 
-    fun scrollUpUntilVisible(dev: UiDevice, text: String, maxScrolls: Int = MAX_SCROLLS): UiObject2 {
+    fun scrollUpUntilVisible(
+        dev: UiDevice,
+        text: String,
+        maxScrolls: Int = MAX_SCROLLS,
+    ): UiObject2 {
         val centerX = dev.displayWidth / 2
         val startY = (dev.displayHeight * 0.30).toInt()
         val endY = (dev.displayHeight * 0.78).toInt()
@@ -324,16 +453,24 @@ internal object HubE2eHarness {
         return waitText(dev, text, SHORT_TIMEOUT_MS)
     }
 
-    fun pollUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+    fun pollUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            clearA11yCache()
             if (condition()) return true
             Thread.sleep(POLL_MS)
         }
+        clearA11yCache()
         return condition()
     }
 
-    private fun clickNodeOrBounds(dev: UiDevice, node: UiObject2) {
+    private fun clickNodeOrBounds(
+        dev: UiDevice,
+        node: UiObject2,
+    ) {
         if (node.isClickable) {
             node.click()
         } else {
@@ -342,7 +479,10 @@ internal object HubE2eHarness {
         }
     }
 
-    private fun findTextInTree(root: UiObject2, text: String): UiObject2? {
+    private fun findTextInTree(
+        root: UiObject2,
+        text: String,
+    ): UiObject2? {
         val queue = ArrayDeque<UiObject2>()
         queue.add(root)
         while (queue.isNotEmpty()) {

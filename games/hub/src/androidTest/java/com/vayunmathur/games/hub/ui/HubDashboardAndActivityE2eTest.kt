@@ -27,16 +27,17 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class HubDashboardAndActivityE2eTest {
-
     @Before
-    fun setUp() = runBlocking {
-        HubE2eHarness.clearAllHubData()
-    }
+    fun setUp() =
+        runBlocking {
+            HubE2eHarness.clearAllHubData()
+        }
 
     @After
-    fun tearDown() = runBlocking {
-        HubE2eHarness.clearAllHubData()
-    }
+    fun tearDown() =
+        runBlocking {
+            HubE2eHarness.clearAllHubData()
+        }
 
     @Test
     fun dashboard_emptyState_showsZeroStatsNoStreakAndNavigatesToGamesAndProfile() {
@@ -79,58 +80,59 @@ class HubDashboardAndActivityE2eTest {
     }
 
     @Test
-    fun dashboard_seededState_showsXpLevelStreakStatsRecentlyPlayedAndActivityFeed() = runBlocking {
-        seedDashboardFixture()
-        val device = HubE2eHarness.launchHub()
+    fun dashboard_seededState_showsXpLevelStreakStatsRecentlyPlayedAndActivityFeed() =
+        runBlocking {
+            seedDashboardFixture()
+            val device = HubE2eHarness.launchHub()
 
-        // Profile XP/level summary: 450 XP => Level 3 (Novice), 450 XP to L4, Next: 900 XP.
-        HubE2eHarness.waitText(device, "Level 3 • Novice")
-        HubE2eHarness.waitText(device, "450 XP total")
-        HubE2eHarness.waitText(device, "450 XP to L4")
-        HubE2eHarness.waitText(device, "Next: 900 XP")
+            // Profile XP/level summary: 450 XP => Level 3 (Novice), 450 XP to L4, Next: 900 XP.
+            HubE2eHarness.waitText(device, "Level 3 • Novice")
+            HubE2eHarness.waitText(device, "450 XP total")
+            HubE2eHarness.waitText(device, "450 XP to L4")
+            HubE2eHarness.waitText(device, "Next: 900 XP")
 
-        // 3 consecutive calendar-day sessions => active 3-day streak card.
-        HubE2eHarness.waitText(device, "3 day streak")
-        HubE2eHarness.waitText(device, "Longest: 3 days")
+            // 3 consecutive calendar-day sessions => active 3-day streak card.
+            HubE2eHarness.waitText(device, "3 day streak")
+            HubE2eHarness.waitText(device, "Longest: 3 days")
 
-        // Aggregated stat cards: 90m + 45m + 15m = 2h 30m, 3 games, 2/4 achievements.
-        HubE2eHarness.waitText(device, "2h 30m")
-        HubE2eHarness.waitText(device, "3")
-        HubE2eHarness.waitText(device, "2/4")
+            // Aggregated stat cards: 90m + 45m + 15m = 2h 30m, 3 games, 2/4 achievements.
+            HubE2eHarness.waitText(device, "2h 30m")
+            HubE2eHarness.waitText(device, "3")
+            HubE2eHarness.waitText(device, "2/4")
 
-        // Continue playing section + See all navigates to Games tab.
-        HubE2eHarness.scrollUntilVisible(device, "Continue playing")
-        assertNotNull(
-            "seeded recently played game never appeared in Continue playing",
-            device.wait(Until.findObject(By.text("Kart")), HubE2eHarness.CONTENT_TIMEOUT_MS),
-        )
-        HubE2eHarness.clickTopMost(device, "See all")
-        HubE2eHarness.waitText(device, "Search", HubE2eHarness.NAV_TIMEOUT_MS)
-        HubE2eHarness.waitText(device, "Kart", HubE2eHarness.NAV_TIMEOUT_MS)
+            // Continue playing section + See all navigates to Games tab.
+            HubE2eHarness.scrollUntilVisible(device, "Continue playing")
+            assertNotNull(
+                "seeded recently played game never appeared in Continue playing",
+                device.wait(Until.findObject(By.text("Kart")), HubE2eHarness.CONTENT_TIMEOUT_MS),
+            )
+            HubE2eHarness.clickTopMost(device, "See all")
+            HubE2eHarness.waitText(device, "Search", HubE2eHarness.NAV_TIMEOUT_MS)
+            HubE2eHarness.waitText(device, "Kart", HubE2eHarness.NAV_TIMEOUT_MS)
 
-        // Return Home, scroll to Recent activity, open full Activity feed via See all.
-        HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_HOME)
-        HubE2eHarness.scrollUntilVisible(device, "Recent activity")
-        HubE2eHarness.scrollUntilVisible(device, "Unlocked Drift King")
-        HubE2eHarness.clickBottomMost(device, "See all")
+            // Return Home, scroll to Recent activity, open full Activity feed via See all.
+            HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_HOME)
+            HubE2eHarness.scrollUntilVisible(device, "Recent activity")
+            HubE2eHarness.scrollUntilVisible(device, "Unlocked Drift King")
+            HubE2eHarness.clickBottomMost(device, "See all")
 
-        HubE2eHarness.waitText(device, "Activity", HubE2eHarness.NAV_TIMEOUT_MS)
-        HubE2eHarness.waitText(device, "Unlocked Drift King")
-        HubE2eHarness.waitText(device, "Played Kart")
-        HubE2eHarness.waitText(device, "Reached Level 3")
+            HubE2eHarness.waitText(device, "Activity", HubE2eHarness.NAV_TIMEOUT_MS)
+            HubE2eHarness.waitText(device, "Unlocked Drift King")
+            HubE2eHarness.waitText(device, "Played Kart")
+            HubE2eHarness.waitText(device, "Reached Level 3")
 
-        // Tapping a game-linked activity row opens that game's detail screen.
-        HubE2eHarness.clickText(device, "Unlocked Drift King")
-        HubE2eHarness.waitText(device, "Last", HubE2eHarness.NAV_TIMEOUT_MS)
-        HubE2eHarness.waitText(device, "Kart")
+            // Tapping a game-linked activity row opens that game's detail screen.
+            HubE2eHarness.clickText(device, "Unlocked Drift King")
+            HubE2eHarness.waitText(device, "Last", HubE2eHarness.NAV_TIMEOUT_MS)
+            HubE2eHarness.waitText(device, "Kart")
 
-        // Back pops GameDetail -> Activity -> Dashboard.
-        device.pressBack()
-        HubE2eHarness.waitText(device, "Activity", HubE2eHarness.NAV_TIMEOUT_MS)
-        device.pressBack()
-        HubE2eHarness.waitText(device, "GameHub", HubE2eHarness.NAV_TIMEOUT_MS)
-        assertEquals(HubE2eHarness.packageName, device.currentPackageName)
-    }
+            // Back pops GameDetail -> Activity -> Dashboard.
+            device.pressBack()
+            HubE2eHarness.waitText(device, "Activity", HubE2eHarness.NAV_TIMEOUT_MS)
+            device.pressBack()
+            HubE2eHarness.waitText(device, "GameHub", HubE2eHarness.NAV_TIMEOUT_MS)
+            assertEquals(HubE2eHarness.packageName, device.currentPackageName)
+        }
 
     @Test
     fun providerIpc_reportsGameAchievementsSessionAndStreak_reflectedInHubUi() {
@@ -186,14 +188,15 @@ class HubDashboardAndActivityE2eTest {
                 },
             ),
         )
-        val endedRows = resolver.update(
-            sessionUri,
-            ContentValues().apply {
-                put(GameHubContract.Sessions.END_TIME, day0 + 900_000L)
-            },
-            null,
-            null,
-        )
+        val endedRows =
+            resolver.update(
+                sessionUri,
+                ContentValues().apply {
+                    put(GameHubContract.Sessions.END_TIME, day0 + 900_000L)
+                },
+                null,
+                null,
+            )
         assertEquals("GamesHubProvider did not complete session", 1, endedRows)
 
         assertNotNull(

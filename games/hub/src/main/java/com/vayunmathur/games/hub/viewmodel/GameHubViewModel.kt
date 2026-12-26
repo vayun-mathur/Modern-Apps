@@ -214,6 +214,12 @@ class GameHubViewModel(
         repository.profile.upsertProfile(current.copy(avatarSymbol = symbol))
     }
 
+    override fun updateProfile(displayName: String?, avatarSymbol: String?) = launchIo("updateProfile") {
+        val current = repository.profile.getProfile() ?: PlayerProfileEntity()
+        val updatedName = displayName?.trim()?.takeIf { it.isNotEmpty() } ?: current.displayName
+        repository.profile.upsertProfile(current.copy(displayName = updatedName, avatarSymbol = avatarSymbol))
+    }
+
     fun createYuu(name: String, config: YuuFaceConfig) = launchIo("createYuu") {
         repository.yuus.createYuu(name, config)
     }

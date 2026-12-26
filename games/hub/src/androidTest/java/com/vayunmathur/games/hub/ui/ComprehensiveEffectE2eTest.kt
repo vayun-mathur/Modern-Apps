@@ -9,13 +9,13 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Effect tests for the hub: opening a game must replace the list with detail content,
@@ -36,7 +36,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveEffectE2eTest {
-
     @Test
     fun games_openDetailOrEmpty_detailContentReplacesList() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -52,8 +51,9 @@ class ComprehensiveEffectE2eTest {
         )
         val listBefore = visibleTexts(device)
 
-        val badge = device.wait(Until.findObject(By.text(INSTALLED_BADGE)), NAV_TIMEOUT_MS)
-            ?: device.wait(Until.findObject(By.text(NOT_INSTALLED_BADGE)), GATE_TIMEOUT_MS)
+        val badge =
+            device.wait(Until.findObject(By.text(INSTALLED_BADGE)), NAV_TIMEOUT_MS)
+                ?: device.wait(Until.findObject(By.text(NOT_INSTALLED_BADGE)), GATE_TIMEOUT_MS)
         if (badge != null) {
             badge.click()
             assertTrue(
@@ -92,16 +92,20 @@ class ComprehensiveEffectE2eTest {
 
         val allChip = chip(device, ALL_CHIP)
         assertNotNull("achievements filter row has no All chip", allChip)
-        assertTrue("All chip is not selected on a fresh achievements tab", allChip!!.isSelected)
+        assertTrue(
+            "All chip is not selected on a fresh achievements tab",
+            waitUntil(EFFECT_TIMEOUT_MS) { HubE2eHarness.isChipSelected(device, ALL_CHIP) },
+        )
         val listBefore = visibleTexts(device)
 
         val lockedChip = chip(device, LOCKED_CHIP)
         assertNotNull("achievements filter row has no Locked chip", lockedChip)
         lockedChip!!.click()
 
-        val flipped = waitUntil(EFFECT_TIMEOUT_MS) {
-            chip(device, LOCKED_CHIP)?.isSelected == true && chip(device, ALL_CHIP)?.isSelected == false
-        }
+        val flipped =
+            waitUntil(EFFECT_TIMEOUT_MS) {
+                HubE2eHarness.isChipSelected(device, LOCKED_CHIP) && !HubE2eHarness.isChipSelected(device, ALL_CHIP)
+            }
         assertTrue("tapping Locked did not move the chip selection", flipped)
         // The list under the chips must react: different rows, or the filtered
         // empty state where results existed before (or vice versa).
@@ -135,13 +139,18 @@ class ComprehensiveEffectE2eTest {
         )
     }
 
-    private fun chip(device: UiDevice, label: String): UiObject2? =
-        device.findObjects(By.text(label)).minByOrNull { it.visibleBounds.centerY() }
+    private fun chip(
+        device: UiDevice,
+        label: String,
+    ): UiObject2? = device.findObjects(By.text(label)).minByOrNull { it.visibleBounds.centerY() }
 
     private fun visibleTexts(device: UiDevice): List<String> =
         device.findObjects(By.pkg(device.currentPackageName)).mapNotNull { it.text }.filter { it.isNotBlank() }
 
-    private fun clickBottomMost(device: UiDevice, text: String) {
+    private fun clickBottomMost(
+        device: UiDevice,
+        text: String,
+    ) {
         val matches: List<UiObject2> = device.findObjects(By.text(text))
         assertTrue("no object with text \"$text\" found", matches.isNotEmpty())
         val target = matches.maxByOrNull { it.visibleBounds.centerY() }
@@ -149,7 +158,10 @@ class ComprehensiveEffectE2eTest {
         target!!.click()
     }
 
-    private fun waitUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+    private fun waitUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (condition()) return true
@@ -163,11 +175,12 @@ class ComprehensiveEffectE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -208,9 +221,10 @@ class ComprehensiveEffectE2eTest {
         private const val LOCKED_CHIP = "Locked"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

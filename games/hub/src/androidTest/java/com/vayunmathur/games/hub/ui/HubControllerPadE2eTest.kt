@@ -23,13 +23,10 @@ import com.vayunmathur.sdk.controller.ControllerHostInfo
 import com.vayunmathur.sdk.controller.LobbyState
 import com.vayunmathur.sdk.controller.PlayerSlot
 import com.vayunmathur.sdk.controller.RumbleFeedback
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -37,6 +34,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Play-on-TV controller pad & room-join state machine E2E tests plus `HubPrefs`
@@ -48,16 +47,17 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class HubControllerPadE2eTest {
-
     @Before
-    fun setUp() = runBlocking {
-        HubE2eHarness.clearAllHubData()
-    }
+    fun setUp() =
+        runBlocking {
+            HubE2eHarness.clearAllHubData()
+        }
 
     @After
-    fun tearDown() = runBlocking {
-        HubE2eHarness.clearAllHubData()
-    }
+    fun tearDown() =
+        runBlocking {
+            HubE2eHarness.clearAllHubData()
+        }
 
     @Test
     fun playOnTvRoute_fromDashboard_rescanAndBackNavigation() {
@@ -68,11 +68,12 @@ class HubControllerPadE2eTest {
         HubE2eHarness.clickText(device, "Connect to TV")
 
         HubE2eHarness.waitText(device, "Play on TV", HubE2eHarness.NAV_TIMEOUT_MS)
-        val status = device.wait(
-            Until.findObject(By.text("Looking for TVs on this Wi-Fi…")),
-            HubE2eHarness.CONTENT_TIMEOUT_MS,
-        ) ?: device.findObject(By.textContains("Allow local-network access"))
-            ?: device.findObject(By.text("Rescan"))
+        val status =
+            device.wait(
+                Until.findObject(By.text("Looking for TVs on this Wi-Fi…")),
+                HubE2eHarness.CONTENT_TIMEOUT_MS,
+            ) ?: device.findObject(By.textContains("Allow local-network access"))
+                ?: device.findObject(By.text("Rescan"))
         assertNotNull("Play on TV pad never rendered discovery chrome", status)
 
         // Tapping Rescan restarts discovery without crashing.
@@ -99,43 +100,48 @@ class HubControllerPadE2eTest {
         val inputSamples = AtomicInteger(0)
         val leaveCount = AtomicInteger(0)
 
-        val openHost = ControllerHostInfo(
-            id = "tv-living",
-            instanceName = "tv-living",
-            friendlyName = "Living Room TV",
-            host = "192.0.2.10",
-            port = 41234,
-            protocolVersion = 1,
-            gameId = "kart",
-            playerCount = 2,
-            capacity = 8,
-            track = "Rainbow Loop",
-        )
-        val fullHost = ControllerHostInfo(
-            id = "tv-den",
-            instanceName = "tv-den",
-            friendlyName = "Den TV",
-            host = "192.0.2.11",
-            port = 41235,
-            protocolVersion = 1,
-            gameId = "kart",
-            playerCount = 4,
-            capacity = 4,
-            track = "Canyon Sprint",
-        )
-        val oneSeatLobby = LobbyState(
-            slots = listOf(PlayerSlot(playerId = "p1", displayName = "Ada", remote = false)),
-            gameId = "kart",
-            racing = false,
-        )
-        val twoSeatLobby = LobbyState(
-            slots = listOf(
-                PlayerSlot(playerId = "p1", displayName = "Ada", remote = false),
-                PlayerSlot(playerId = "p2", displayName = "Lin", remote = true),
-            ),
-            gameId = "kart",
-            racing = false,
-        )
+        val openHost =
+            ControllerHostInfo(
+                id = "tv-living",
+                instanceName = "tv-living",
+                friendlyName = "Living Room TV",
+                host = "192.0.2.10",
+                port = 41234,
+                protocolVersion = 1,
+                gameId = "kart",
+                playerCount = 2,
+                capacity = 8,
+                track = "Rainbow Loop",
+            )
+        val fullHost =
+            ControllerHostInfo(
+                id = "tv-den",
+                instanceName = "tv-den",
+                friendlyName = "Den TV",
+                host = "192.0.2.11",
+                port = 41235,
+                protocolVersion = 1,
+                gameId = "kart",
+                playerCount = 4,
+                capacity = 4,
+                track = "Canyon Sprint",
+            )
+        val oneSeatLobby =
+            LobbyState(
+                slots = listOf(PlayerSlot(playerId = "p1", displayName = "Ada", remote = false)),
+                gameId = "kart",
+                racing = false,
+            )
+        val twoSeatLobby =
+            LobbyState(
+                slots =
+                    listOf(
+                        PlayerSlot(playerId = "p1", displayName = "Ada", remote = false),
+                        PlayerSlot(playerId = "p2", displayName = "Lin", remote = true),
+                    ),
+                gameId = "kart",
+                racing = false,
+            )
 
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
@@ -150,25 +156,37 @@ class HubControllerPadE2eTest {
                                 },
                                 onProveCode = { code ->
                                     provedCode.set(code)
-                                    padState = padState.copy(
-                                        clientState = ClientState.PAIRED,
-                                        lobby = oneSeatLobby,
-                                    )
+                                    padState =
+                                        padState.copy(
+                                            clientState = ClientState.PAIRED,
+                                            lobby = oneSeatLobby,
+                                        )
                                 },
                                 onJoin = { name ->
                                     joinedName.set(name)
-                                    padState = padState.copy(
-                                        clientState = ClientState.JOINED,
-                                        lobby = LobbyState(
-                                            slots = listOf(
-                                                PlayerSlot(playerId = "p1", displayName = "Ada", remote = false),
-                                                PlayerSlot(playerId = "p2", displayName = name, remote = true),
-                                            ),
-                                            gameId = "kart",
-                                            racing = true,
-                                        ),
-                                        lastRumble = RumbleFeedback(durationMs = 120),
-                                    )
+                                    padState =
+                                        padState.copy(
+                                            clientState = ClientState.JOINED,
+                                            lobby =
+                                                LobbyState(
+                                                    slots =
+                                                        listOf(
+                                                            PlayerSlot(
+                                                                playerId = "p1",
+                                                                displayName = "Ada",
+                                                                remote = false,
+                                                            ),
+                                                            PlayerSlot(
+                                                                playerId = "p2",
+                                                                displayName = name,
+                                                                remote = true,
+                                                            ),
+                                                        ),
+                                                    gameId = "kart",
+                                                    racing = true,
+                                                ),
+                                            lastRumble = RumbleFeedback(durationMs = 120),
+                                        )
                                 },
                                 onInput = { _, _, _, _ -> inputSamples.incrementAndGet() },
                                 onLeave = {
@@ -203,10 +221,11 @@ class HubControllerPadE2eTest {
 
             // 3. FAILED banner + open host (Connect) + full host (disabled Full button).
             scenario.onActivity {
-                padState = ControllerPadState(
-                    clientState = ClientState.FAILED,
-                    hosts = listOf(openHost, fullHost),
-                )
+                padState =
+                    ControllerPadState(
+                        clientState = ClientState.FAILED,
+                        hosts = listOf(openHost, fullHost),
+                    )
             }
             HubE2eHarness.waitText(device, "Couldn't reach that TV — check Wi-Fi and retry.")
             HubE2eHarness.waitText(device, "Living Room TV")
@@ -218,7 +237,12 @@ class HubControllerPadE2eTest {
             HubE2eHarness.waitText(device, "Canyon Sprint")
 
             val fullBtn = HubE2eHarness.waitText(device, "Full")
-            assertFalse("Full lobby button must be disabled", fullBtn.isEnabled)
+            assertTrue(
+                "Full lobby button must be disabled",
+                HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
+                    HubE2eHarness.isControlEnabled(device, By.text("Full")) == false
+                },
+            )
             fullBtn.click()
             Thread.sleep(HubE2eHarness.SETTLE_MS)
             assertNull("clicking disabled Full button must not call onConnect", connectedHost.get())
@@ -235,18 +259,28 @@ class HubControllerPadE2eTest {
             // 4. PIN pairing pane: non-digits filtered, Pair disabled until 6 digits entered.
             HubE2eHarness.waitText(device, "Enter the 6 digits on the TV")
             HubE2eHarness.waitText(device, "Pairing code")
-            val pairDisabled = HubE2eHarness.waitText(device, "Pair")
-            assertFalse("Pair button must be disabled with empty code", pairDisabled.isEnabled)
+            HubE2eHarness.waitText(device, "Pair")
+            assertTrue(
+                "Pair button must be disabled with empty code",
+                HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
+                    HubE2eHarness.isControlEnabled(device, By.text("Pair")) == false
+                },
+            )
 
             HubE2eHarness.setEditText(device, 0, "12ab3")
-            val stillDisabled = HubE2eHarness.waitText(device, "Pair")
-            assertFalse("Pair button must stay disabled with fewer than 6 digits", stillDisabled.isEnabled)
+            HubE2eHarness.waitText(device, "Pair")
+            assertTrue(
+                "Pair button must stay disabled with fewer than 6 digits",
+                HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
+                    HubE2eHarness.isControlEnabled(device, By.text("Pair")) == false
+                },
+            )
 
             HubE2eHarness.setEditText(device, 0, "482913")
             assertTrue(
                 "Pair button did not enable for valid 6-digit code",
                 HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
-                    device.findObject(By.text("Pair"))?.isEnabled == true
+                    HubE2eHarness.isControlEnabled(device, By.text("Pair")) == true
                 },
             )
             HubE2eHarness.clickText(device, "Pair")
@@ -302,22 +336,23 @@ class HubControllerPadE2eTest {
     }
 
     @Test
-    fun hubPrefs_persistsSenderIdAndDeviceKeys_andRejectsInvalidEntries() = runBlocking {
-        val prefs = HubPrefs(HubE2eHarness.targetContext)
-        val firstSenderId = prefs.getOrCreateSenderId()
-        assertTrue("sender id must be non-blank", firstSenderId.isNotBlank())
-        assertEquals("sender id must be stable across reads", firstSenderId, prefs.getOrCreateSenderId())
+    fun hubPrefs_persistsSenderIdAndDeviceKeys_andRejectsInvalidEntries() =
+        runBlocking {
+            val prefs = HubPrefs(HubE2eHarness.targetContext)
+            val firstSenderId = prefs.getOrCreateSenderId()
+            assertTrue("sender id must be non-blank", firstSenderId.isNotBlank())
+            assertEquals("sender id must be stable across reads", firstSenderId, prefs.getOrCreateSenderId())
 
-        val hostId = "e2e-deterministic-tv"
-        val keyBytes = byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55, 0x66)
-        prefs.saveDeviceKey(hostId, keyBytes)
-        // Blank host id and empty keys must be rejected cleanly.
-        prefs.saveDeviceKey("   ", keyBytes)
-        prefs.saveDeviceKey("e2e-empty-key-tv", ByteArray(0))
+            val hostId = "e2e-deterministic-tv"
+            val keyBytes = byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55, 0x66)
+            prefs.saveDeviceKey(hostId, keyBytes)
+            // Blank host id and empty keys must be rejected cleanly.
+            prefs.saveDeviceKey("   ", keyBytes)
+            prefs.saveDeviceKey("e2e-empty-key-tv", ByteArray(0))
 
-        val loaded = prefs.loadAllDeviceKeys()
-        assertArrayEquals("persisted device key mismatch", keyBytes, loaded[hostId])
-        assertNull("blank hostId must not be stored", loaded["   "])
-        assertNull("empty device key must not be stored", loaded["e2e-empty-key-tv"])
-    }
+            val loaded = prefs.loadAllDeviceKeys()
+            assertArrayEquals("persisted device key mismatch", keyBytes, loaded[hostId])
+            assertNull("blank hostId must not be stored", loaded["   "])
+            assertNull("empty device key must not be stored", loaded["e2e-empty-key-tv"])
+        }
 }

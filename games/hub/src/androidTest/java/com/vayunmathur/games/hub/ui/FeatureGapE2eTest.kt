@@ -10,13 +10,13 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.vayunmathur.games.hub.data.entities.ActivityEventEntity
-import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Feature-gap e2e for games/hub: the Activity feed, the Profile tab, and the
@@ -35,49 +35,50 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
+    @Test
+    fun activity_fromDashboard_seeAll_showsFeedChrome() =
+        runBlocking {
+            HubE2eHarness.clearAllHubData()
+            try {
+                HubE2eHarness.repository.activity.upsertActivity(
+                    ActivityEventEntity(
+                        timestamp = HubE2eHarness.FIXED_PAST_TS,
+                        type = ActivityEventEntity.TYPE_GAME_REGISTERED,
+                        gameId = "chess",
+                        title = SEEDED_ACTIVITY_TITLE,
+                    ),
+                )
+                val device = launch()
+
+                // Dashboard -> "See all" beside the Recent activity section pushes
+                // MainRoute.Activity (ActivityFeedScreen, title "Activity").
+                scrollUntilVisible(device, SEE_ALL_LABEL)
+                clickText(device, SEE_ALL_LABEL)
+                waitText(device, ACTIVITY_TITLE)
+                waitText(device, SEEDED_ACTIVITY_TITLE)
+                assertEquals(packageName(), device.currentPackageName)
+            } finally {
+                HubE2eHarness.clearAllHubData()
+            }
+        }
 
     @Test
-    fun activity_fromDashboard_seeAll_showsFeedChrome() = runBlocking {
-        HubE2eHarness.clearAllHubData()
-        try {
-            HubE2eHarness.repository.activity.upsertActivity(
-                ActivityEventEntity(
-                    timestamp = HubE2eHarness.FIXED_PAST_TS,
-                    type = ActivityEventEntity.TYPE_GAME_REGISTERED,
-                    gameId = "chess",
-                    title = SEEDED_ACTIVITY_TITLE,
-                ),
-            )
+    fun profile_tab_showsPlayerAndStats() =
+        runBlocking {
+            HubE2eHarness.clearAllHubData()
             val device = launch()
 
-            // Dashboard -> "See all" beside the Recent activity section pushes
-            // MainRoute.Activity (ActivityFeedScreen, title "Activity").
-            scrollUntilVisible(device, SEE_ALL_LABEL)
-            clickText(device, SEE_ALL_LABEL)
-            waitText(device, ACTIVITY_TITLE)
-            waitText(device, SEEDED_ACTIVITY_TITLE)
+            clickText(device, PROFILE_TAB_LABEL)
+            // ProfileScreen has no scaffold title; the player card (default name
+            // "Player" on a clean install) and the Stats / Level table sections
+            // are its stable chrome.
+            waitText(device, PLAYER_LABEL)
+            scrollUntilVisible(device, STATS_LABEL)
+            waitText(device, STATS_LABEL)
+            scrollUntilVisible(device, LEVEL_TABLE_LABEL)
+            waitText(device, LEVEL_TABLE_LABEL)
             assertEquals(packageName(), device.currentPackageName)
-        } finally {
-            HubE2eHarness.clearAllHubData()
         }
-    }
-
-    @Test
-    fun profile_tab_showsPlayerAndStats() = runBlocking {
-        HubE2eHarness.clearAllHubData()
-        val device = launch()
-
-        clickText(device, PROFILE_TAB_LABEL)
-        // ProfileScreen has no scaffold title; the player card (default name
-        // "Player" on a clean install) and the Stats / Level table sections
-        // are its stable chrome.
-        waitText(device, PLAYER_LABEL)
-        scrollUntilVisible(device, STATS_LABEL)
-        waitText(device, STATS_LABEL)
-        scrollUntilVisible(device, LEVEL_TABLE_LABEL)
-        waitText(device, LEVEL_TABLE_LABEL)
-        assertEquals(packageName(), device.currentPackageName)
-    }
 
     @Test
     fun playOnTv_fromDashboard_showsControllerChrome() {
@@ -100,8 +101,7 @@ class FeatureGapE2eTest {
 
     // -- Journey helpers (UiAutomator pattern copied from FullE2eTest) --
 
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
+    private fun packageName(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
 
     private fun launch(): UiDevice {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -127,18 +127,27 @@ class FeatureGapE2eTest {
         return device
     }
 
-    private fun waitText(device: UiDevice, text: String): UiObject2 {
+    private fun waitText(
+        device: UiDevice,
+        text: String,
+    ): UiObject2 {
         val obj = device.wait(Until.findObject(By.text(text)), CONTENT_TIMEOUT_MS)
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
 
-    private fun clickText(device: UiDevice, text: String) {
+    private fun clickText(
+        device: UiDevice,
+        text: String,
+    ) {
         waitText(device, text).click()
         device.waitForIdle()
     }
 
-    private fun scrollUntilVisible(device: UiDevice, text: String) {
+    private fun scrollUntilVisible(
+        device: UiDevice,
+        text: String,
+    ) {
         repeat(MAX_SCROLLS) {
             if (device.findObject(By.text(text)) != null) return
             device.swipe(500, 1200, 500, 400, SCROLL_STEPS)
@@ -151,11 +160,12 @@ class FeatureGapE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -201,9 +211,10 @@ class FeatureGapE2eTest {
          * have no pm-grantable permission, but the shell can flip their appops.
          * Ignored where the appop does not exist; the gate assertion reports it.
          */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

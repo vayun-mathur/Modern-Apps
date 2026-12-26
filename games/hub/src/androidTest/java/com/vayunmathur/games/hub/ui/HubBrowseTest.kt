@@ -9,13 +9,13 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Hub browse journey: launch onto the tabbed hub, open the Games tab,
@@ -31,7 +31,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class HubBrowseTest {
-
     @Test
     fun browse_openGamesTab_listVisible() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -71,10 +70,11 @@ class HubBrowseTest {
 
         // A registered game opens its detail (stat row with the Last
         // label); otherwise the stable empty state is showing.
-        val badge = device.wait(
-            Until.findObject(By.text(INSTALLED_BADGE)),
-            NAV_TIMEOUT_MS,
-        ) ?: device.wait(Until.findObject(By.text(NOT_INSTALLED_BADGE)), GATE_TIMEOUT_MS)
+        val badge =
+            device.wait(
+                Until.findObject(By.text(INSTALLED_BADGE)),
+                NAV_TIMEOUT_MS,
+            ) ?: device.wait(Until.findObject(By.text(NOT_INSTALLED_BADGE)), GATE_TIMEOUT_MS)
         if (badge != null) {
             badge.click()
             assertTrue(
@@ -93,7 +93,10 @@ class HubBrowseTest {
         assertEquals(packageName, device.currentPackageName)
     }
 
-    private fun clickBottomMost(device: UiDevice, text: String) {
+    private fun clickBottomMost(
+        device: UiDevice,
+        text: String,
+    ) {
         val matches: List<UiObject2> = device.findObjects(By.text(text))
         assertTrue("no object with text \"$text\" found", matches.isNotEmpty())
         val target = matches.maxByOrNull { it.visibleBounds.centerY() }
@@ -106,11 +109,12 @@ class HubBrowseTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -144,9 +148,10 @@ class HubBrowseTest {
         private const val EMPTY_STATE_PREFIX = "No games registered"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

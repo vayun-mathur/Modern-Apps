@@ -125,7 +125,7 @@
     <!-- DiscoverGameCard: short install button; install=add missing game app to device, verb. -->
     <string name="install">Install</string>
     <!-- ProfileScreen level table: suffix marking own level, includes leading space; you=the current player, pronoun. -->
-    <string name="you"> (you)</string>
+    <string name="you">" (you)"</string>
     <!-- XpProgressBar: level header; {level}=level number, {title}=level title; level=progression rank. -->
     <string name="level_3">Level <xliff:g id="level" example="5">%1$s</xliff:g> • <xliff:g id="title" example="Adventurer">%2$s</xliff:g></string>
     <!-- XpProgressBar: progress text; {needed_xp}=XP still needed, {next_level}=next level number; L=level abbreviation. -->

@@ -22,16 +22,17 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class HubAchievementsE2eTest {
-
     @Before
-    fun setUp() = runBlocking {
-        HubE2eHarness.clearAllHubData()
-    }
+    fun setUp() =
+        runBlocking {
+            HubE2eHarness.clearAllHubData()
+        }
 
     @After
-    fun tearDown() = runBlocking {
-        HubE2eHarness.clearAllHubData()
-    }
+    fun tearDown() =
+        runBlocking {
+            HubE2eHarness.clearAllHubData()
+        }
 
     @Test
     fun achievements_emptyState_statusFilterChipsToggleAndKeepEmptyMessage() {
@@ -84,109 +85,110 @@ class HubAchievementsE2eTest {
     }
 
     @Test
-    fun achievements_seeded_statusChipsGameChipsSearchAndSecretMasking() = runBlocking {
-        seedAchievementsFixture()
-        val device = HubE2eHarness.launchHub()
-        HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_ACHIEVEMENTS)
+    fun achievements_seeded_statusChipsGameChipsSearchAndSecretMasking() =
+        runBlocking {
+            seedAchievementsFixture()
+            val device = HubE2eHarness.launchHub()
+            HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_ACHIEVEMENTS)
 
-        HubE2eHarness.waitText(device, "All games", HubE2eHarness.NAV_TIMEOUT_MS)
-        HubE2eHarness.waitText(device, "Checkmate Master")
-        HubE2eHarness.waitText(device, "Completed!")
-        HubE2eHarness.waitText(device, "Speed Solver")
-        HubE2eHarness.scrollUntilVisible(device, "Opening Scholar")
-        HubE2eHarness.waitText(device, "4 / 10")
-        HubE2eHarness.scrollUntilVisible(device, "???")
-        HubE2eHarness.waitText(device, "Keep playing to reveal")
-        // Secret locked achievement must never leak its raw title or description.
-        assertNull(
-            "secret locked achievement leaked its title",
-            device.findObject(By.text("Hidden Gambit")),
-        )
-        HubE2eHarness.scrollUpUntilVisible(device, "All")
+            HubE2eHarness.waitText(device, "All games", HubE2eHarness.NAV_TIMEOUT_MS)
+            HubE2eHarness.waitText(device, "Checkmate Master")
+            HubE2eHarness.waitText(device, "Completed!")
+            HubE2eHarness.waitText(device, "Speed Solver")
+            HubE2eHarness.scrollUntilVisible(device, "Opening Scholar")
+            HubE2eHarness.waitText(device, "4 / 10")
+            HubE2eHarness.scrollUntilVisible(device, "???")
+            HubE2eHarness.waitText(device, "Keep playing to reveal")
+            // Secret locked achievement must never leak its raw title or description.
+            assertNull(
+                "secret locked achievement leaked its title",
+                device.findObject(By.text("Hidden Gambit")),
+            )
+            HubE2eHarness.scrollUpUntilVisible(device, "All")
 
-        // Status filter: Unlocked keeps only unlocked rows.
-        HubE2eHarness.clickTopMost(device, "Unlocked")
-        assertTrue(
-            "Unlocked chip not selected",
-            HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
-                HubE2eHarness.isChipSelected(device, "Unlocked")
-            },
-        )
-        HubE2eHarness.waitText(device, "Checkmate Master")
-        HubE2eHarness.waitText(device, "Speed Solver")
-        assertTrue(
-            "locked row stayed visible under Unlocked filter",
-            HubE2eHarness.waitGone(device, "Opening Scholar"),
-        )
-        assertTrue(
-            "secret locked row stayed visible under Unlocked filter",
-            HubE2eHarness.waitGone(device, "???"),
-        )
+            // Status filter: Unlocked keeps only unlocked rows.
+            HubE2eHarness.clickTopMost(device, "Unlocked")
+            assertTrue(
+                "Unlocked chip not selected",
+                HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
+                    HubE2eHarness.isChipSelected(device, "Unlocked")
+                },
+            )
+            HubE2eHarness.waitText(device, "Checkmate Master")
+            HubE2eHarness.waitText(device, "Speed Solver")
+            assertTrue(
+                "locked row stayed visible under Unlocked filter",
+                HubE2eHarness.waitGone(device, "Opening Scholar"),
+            )
+            assertTrue(
+                "secret locked row stayed visible under Unlocked filter",
+                HubE2eHarness.waitGone(device, "???"),
+            )
 
-        // Status filter: Locked keeps only locked rows (normal + secret).
-        HubE2eHarness.clickTopMost(device, "Locked")
-        assertTrue(
-            "Locked chip not selected",
-            HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
-                HubE2eHarness.isChipSelected(device, "Locked")
-            },
-        )
-        HubE2eHarness.waitText(device, "Opening Scholar")
-        HubE2eHarness.waitText(device, "???")
-        assertTrue(
-            "unlocked row stayed visible under Locked filter",
-            HubE2eHarness.waitGone(device, "Checkmate Master"),
-        )
-        assertTrue(
-            "unlocked Sudoku row stayed visible under Locked filter",
-            HubE2eHarness.waitGone(device, "Speed Solver"),
-        )
+            // Status filter: Locked keeps only locked rows (normal + secret).
+            HubE2eHarness.clickTopMost(device, "Locked")
+            assertTrue(
+                "Locked chip not selected",
+                HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
+                    HubE2eHarness.isChipSelected(device, "Locked")
+                },
+            )
+            HubE2eHarness.waitText(device, "Opening Scholar")
+            HubE2eHarness.waitText(device, "???")
+            assertTrue(
+                "unlocked row stayed visible under Locked filter",
+                HubE2eHarness.waitGone(device, "Checkmate Master"),
+            )
+            assertTrue(
+                "unlocked Sudoku row stayed visible under Locked filter",
+                HubE2eHarness.waitGone(device, "Speed Solver"),
+            )
 
-        // Reset to All, then filter by game chip "Sudoku".
-        HubE2eHarness.clickTopMost(device, "All")
-        HubE2eHarness.clickTopMost(device, "Sudoku")
-        assertTrue(
-            "Sudoku game chip not selected",
-            HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
-                HubE2eHarness.isChipSelected(device, "Sudoku")
-            },
-        )
-        HubE2eHarness.waitText(device, "Speed Solver")
-        assertTrue(
-            "Chess achievement stayed visible under Sudoku game filter",
-            HubE2eHarness.waitGone(device, "Checkmate Master"),
-        )
+            // Reset to All, then filter by game chip "Sudoku".
+            HubE2eHarness.clickTopMost(device, "All")
+            HubE2eHarness.clickTopMost(device, "Sudoku")
+            assertTrue(
+                "Sudoku game chip not selected",
+                HubE2eHarness.pollUntil(HubE2eHarness.EFFECT_TIMEOUT_MS) {
+                    HubE2eHarness.isChipSelected(device, "Sudoku")
+                },
+            )
+            HubE2eHarness.waitText(device, "Speed Solver")
+            assertTrue(
+                "Chess achievement stayed visible under Sudoku game filter",
+                HubE2eHarness.waitGone(device, "Checkmate Master"),
+            )
 
-        // Combined filter: Chess + Unlocked shows only Checkmate Master.
-        HubE2eHarness.clickTopMost(device, "Chess")
-        HubE2eHarness.clickTopMost(device, "Unlocked")
-        HubE2eHarness.waitText(device, "Checkmate Master")
-        assertTrue(
-            "Sudoku row stayed visible under Chess + Unlocked",
-            HubE2eHarness.waitGone(device, "Speed Solver"),
-        )
-        assertTrue(
-            "locked Chess row stayed visible under Chess + Unlocked",
-            HubE2eHarness.waitGone(device, "Opening Scholar"),
-        )
+            // Combined filter: Chess + Unlocked shows only Checkmate Master.
+            HubE2eHarness.clickTopMost(device, "Chess")
+            HubE2eHarness.clickTopMost(device, "Unlocked")
+            HubE2eHarness.waitText(device, "Checkmate Master")
+            assertTrue(
+                "Sudoku row stayed visible under Chess + Unlocked",
+                HubE2eHarness.waitGone(device, "Speed Solver"),
+            )
+            assertTrue(
+                "locked Chess row stayed visible under Chess + Unlocked",
+                HubE2eHarness.waitGone(device, "Opening Scholar"),
+            )
 
-        // Reset filters via All games + All, then exercise Search + No matching achievements.
-        HubE2eHarness.clickTopMost(device, "All games")
-        HubE2eHarness.clickTopMost(device, "All")
-        HubE2eHarness.setSearchQuery(device, "Scholar")
-        HubE2eHarness.waitText(device, "Opening Scholar", HubE2eHarness.EFFECT_TIMEOUT_MS)
-        assertTrue(
-            "non-matching achievement stayed visible under Scholar query",
-            HubE2eHarness.waitGone(device, "Speed Solver"),
-        )
+            // Reset filters via All games + All, then exercise Search + No matching achievements.
+            HubE2eHarness.clickTopMost(device, "All games")
+            HubE2eHarness.clickTopMost(device, "All")
+            HubE2eHarness.setSearchQuery(device, "Scholar")
+            HubE2eHarness.waitText(device, "Opening Scholar", HubE2eHarness.EFFECT_TIMEOUT_MS)
+            assertTrue(
+                "non-matching achievement stayed visible under Scholar query",
+                HubE2eHarness.waitGone(device, "Speed Solver"),
+            )
 
-        HubE2eHarness.setSearchQuery(device, "zzz_unmatched_achievement")
-        HubE2eHarness.waitText(device, "No matching achievements", HubE2eHarness.EFFECT_TIMEOUT_MS)
+            HubE2eHarness.setSearchQuery(device, "zzz_unmatched_achievement")
+            HubE2eHarness.waitText(device, "No matching achievements", HubE2eHarness.EFFECT_TIMEOUT_MS)
 
-        HubE2eHarness.clearSearchQuery(device)
-        HubE2eHarness.waitText(device, "Checkmate Master", HubE2eHarness.EFFECT_TIMEOUT_MS)
-        assertEquals(HubE2eHarness.packageName, device.currentPackageName)
-    }
+            HubE2eHarness.clearSearchQuery(device)
+            HubE2eHarness.waitText(device, "Checkmate Master", HubE2eHarness.EFFECT_TIMEOUT_MS)
+            assertEquals(HubE2eHarness.packageName, device.currentPackageName)
+        }
 
     private suspend fun seedAchievementsFixture() {
         val repo = HubE2eHarness.repository

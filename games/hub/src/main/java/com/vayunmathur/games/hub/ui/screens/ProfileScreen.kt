@@ -286,8 +286,10 @@ fun ProfileScreen(
                 selectedAvatar = null
             }
             val saveProfile = {
-                if (editName.isNotBlank()) actions.updateDisplayName(editName.trim())
-                actions.updateAvatarSymbol(selectedAvatar)
+                actions.updateProfile(
+                    displayName = editName.trim().takeIf { it.isNotEmpty() },
+                    avatarSymbol = selectedAvatar,
+                )
                 closeDialog()
             }
             AlertDialog(
@@ -359,7 +361,7 @@ private fun LevelTableRow(
                     R.string.level_2,
                     lvl,
                     XpLevelCalculator.title(lvl),
-                    if (isCurrent) stringResource(R.string.you) else "",
+                    if (isCurrent) " ${stringResource(R.string.you).trimStart()}" else "",
                 ),
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,

@@ -24,55 +24,57 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class HubProfileSettingsDialogsAndYuuE2eTest {
-
     @Before
-    fun setUp() = runBlocking {
-        HubE2eHarness.clearAllHubData()
-    }
+    fun setUp() =
+        runBlocking {
+            HubE2eHarness.clearAllHubData()
+        }
 
     @After
-    fun tearDown() = runBlocking {
-        HubE2eHarness.clearAllHubData()
-    }
+    fun tearDown() =
+        runBlocking {
+            HubE2eHarness.clearAllHubData()
+        }
 
     @Test
-    fun profile_emptyVsSeeded_showsAccurateStatsXpAndLevelTableMarker() = runBlocking {
-        // 1. Empty state on a clean profile.
-        val device = HubE2eHarness.launchHub()
-        HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_PROFILE)
+    fun profile_emptyVsSeeded_showsAccurateStatsXpAndLevelTableMarker() =
+        runBlocking {
+            // 1. Empty state on a clean profile.
+            val device = HubE2eHarness.launchHub()
+            HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_PROFILE)
 
-        HubE2eHarness.waitText(device, "Player", HubE2eHarness.NAV_TIMEOUT_MS)
-        HubE2eHarness.waitText(device, "Level 1 • Beginner")
-        HubE2eHarness.waitText(device, "0 XP total")
-        HubE2eHarness.scrollUntilVisible(device, "Stats")
-        HubE2eHarness.waitText(device, "0m")
-        HubE2eHarness.waitText(device, "0/0")
-        HubE2eHarness.waitText(device, "0d")
-        HubE2eHarness.scrollUntilVisible(device, "Level table")
-        HubE2eHarness.scrollUntilVisible(device, "Level 1 — Beginner (you)")
+            HubE2eHarness.waitText(device, "Player", HubE2eHarness.NAV_TIMEOUT_MS)
+            HubE2eHarness.waitText(device, "Level 1 • Beginner")
+            HubE2eHarness.waitText(device, "0 XP total")
+            HubE2eHarness.scrollUntilVisible(device, "Stats")
+            HubE2eHarness.waitText(device, "0m")
+            HubE2eHarness.waitText(device, "0/0")
+            HubE2eHarness.waitText(device, "0d")
+            HubE2eHarness.scrollUntilVisible(device, "Level table")
+            HubE2eHarness.scrollUntilVisible(device, "Level 1 — Beginner (you)")
 
-        // 2. Seed deterministic games, 950 XP (Level 4 Casual Gamer), and 3-day streak.
-        seedProfileStatsFixture()
-        val relaunched = HubE2eHarness.launchHub()
-        HubE2eHarness.clickBottomMost(relaunched, HubE2eHarness.TAB_PROFILE)
+            // 2. Seed deterministic games, 950 XP (Level 4 Casual Gamer), and 3-day streak.
+            seedProfileStatsFixture()
+            val relaunched = HubE2eHarness.launchHub()
+            HubE2eHarness.clickBottomMost(relaunched, HubE2eHarness.TAB_PROFILE)
 
-        HubE2eHarness.waitText(relaunched, "Level 4 • Casual Gamer", HubE2eHarness.NAV_TIMEOUT_MS)
-        HubE2eHarness.waitText(relaunched, "950 XP total")
-        HubE2eHarness.waitText(relaunched, "650 XP to L5")
-        HubE2eHarness.waitText(relaunched, "Next: 1600 XP")
+            HubE2eHarness.waitText(relaunched, "Level 4 • Casual Gamer", HubE2eHarness.NAV_TIMEOUT_MS)
+            HubE2eHarness.waitText(relaunched, "950 XP total")
+            HubE2eHarness.waitText(relaunched, "650 XP to L5")
+            HubE2eHarness.waitText(relaunched, "Next: 1600 XP")
 
-        HubE2eHarness.scrollUntilVisible(relaunched, "Stats")
-        HubE2eHarness.waitText(relaunched, "1h 30m")
-        HubE2eHarness.waitText(relaunched, "4")
-        HubE2eHarness.waitText(relaunched, "3/5")
-        HubE2eHarness.waitText(relaunched, "2")
-        HubE2eHarness.waitText(relaunched, "950")
-        HubE2eHarness.waitText(relaunched, "3d")
+            HubE2eHarness.scrollUntilVisible(relaunched, "Stats")
+            HubE2eHarness.waitText(relaunched, "1h 30m")
+            HubE2eHarness.waitText(relaunched, "4")
+            HubE2eHarness.waitText(relaunched, "3/5")
+            HubE2eHarness.waitText(relaunched, "2")
+            HubE2eHarness.waitText(relaunched, "950")
+            HubE2eHarness.waitText(relaunched, "3d")
 
-        HubE2eHarness.scrollUntilVisible(relaunched, "Level table")
-        HubE2eHarness.scrollUntilVisible(relaunched, "Level 4 — Casual Gamer (you)")
-        assertEquals(HubE2eHarness.packageName, relaunched.currentPackageName)
-    }
+            HubE2eHarness.scrollUntilVisible(relaunched, "Level table")
+            HubE2eHarness.scrollUntilVisible(relaunched, "Level 4 — Casual Gamer (you)")
+            assertEquals(HubE2eHarness.packageName, relaunched.currentPackageName)
+        }
 
     @Test
     fun profileEditDialog_cancel_discardsNameAndAvatarEdits() {
@@ -88,6 +90,7 @@ class HubProfileSettingsDialogsAndYuuE2eTest {
 
         // Mutate both name and avatar choice, then tap Cancel.
         HubE2eHarness.setEditText(device, 0, "Unsaved Pilot")
+        HubE2eHarness.scrollRowUntilVisible(device, anchorText = "Person", targetText = "Trophy")
         HubE2eHarness.clickText(device, "Trophy")
         assertTrue(
             "Trophy avatar chip did not select inside Edit profile dialog",
