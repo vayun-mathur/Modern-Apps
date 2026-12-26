@@ -121,8 +121,8 @@ class SettingsAndEditExtraPass2Test {
     fun editPageWithSimDraftShowsSimFields() {
         val vm = vm()
         vm.accountsState.value = listOf(ContactAccount("5", SIM_ACCOUNT_TYPE))
-        vm.lastSelectedAccountState.value = ContactAccount("5", SIM_ACCOUNT_TYPE)
         vm.initEditDraft(null)
+        vm.updateEditDraft { it.copy(accountName = "5", accountType = SIM_ACCOUNT_TYPE) }
         assertEquals(SIM_ACCOUNT_TYPE, vm.editDraft.value?.accountType)
         val backStack = NavBackStack<Route>(arrayOf(Route.ContactsList))
         rule.setContent {

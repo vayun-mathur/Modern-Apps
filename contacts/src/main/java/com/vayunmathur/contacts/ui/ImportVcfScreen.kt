@@ -59,8 +59,11 @@ import com.vayunmathur.contacts.platform.ContactAccount
 import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.contacts.platform.clearParsedVcf
 import com.vayunmathur.contacts.platform.createAccount
+import com.vayunmathur.contacts.platform.defaultImportAccount
 import com.vayunmathur.contacts.platform.importVcfContacts
+import com.vayunmathur.contacts.platform.loadLastSelectedAccount
 import com.vayunmathur.contacts.platform.parseVcfUris
+import com.vayunmathur.contacts.platform.refreshNewContactRestriction
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.launch
 import com.vayunmathur.library.ui.EmptyState
@@ -105,12 +108,32 @@ fun ImportVcfScreen(
         onDispose { viewModel.clearParsedVcf() }
     }
 
-    // Auto-select the first account that can take new contacts (Android 16+ refuses the
-    // device account while the default account is a cloud account, #916).
-    LaunchedEffect(accounts, restriction) {
+    // Always include On-Device so devices with no existing NULL-account contacts
+    // (or fresh installs with an active SIM) still offer and default to On-Device
+    // instead of auto-selecting a SIM/eSIM card.
+    val importAccounts =
+        remember(accounts) {
+            if (accounts.any { it.name.isBlank() && it.type.isBlank() }) {
+                accounts
+            } else {
+                listOf(ContactAccount("", "")) + accounts
+            }
+        }
+
+    var accountContextReady by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        viewModel.loadLastSelectedAccount()
+        viewModel.refreshNewContactRestriction()
+        accountContextReady = true
+    }
+
+    // Auto-select a safe non-SIM destination (cloud default when restricted, else
+    // eligible last-selected / On-Device / first non-SIM account).
+    LaunchedEffect(accountContextReady, importAccounts, restriction) {
+        if (!accountContextReady) return@LaunchedEffect
         val current = selectedAccount
         if (current == null || restriction?.blocks(current.name, current.type) == true) {
-            selectedAccount = accounts.firstOrNull { restriction?.blocks(it.name, it.type) != true }
+            selectedAccount = viewModel.defaultImportAccount(importAccounts)
         }
     }
     // A refused import stays on this screen with the reason so another account can be picked.
@@ -264,7 +287,7 @@ fun ImportVcfScreen(
                         when (importMode) {
                             ImportMode.Existing -> {
                                 AccountSelectorDropdown(
-                                    accounts = accounts,
+                                    accounts = importAccounts,
                                     selectedAccount = selectedAccount,
                                     simLabels = simLabels,
                                     restriction = restriction,

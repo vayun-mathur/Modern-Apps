@@ -15,7 +15,10 @@ import com.vayunmathur.contacts.data.SaveOutcome
 import com.vayunmathur.contacts.data.SimPhonebookStore
 import com.vayunmathur.contacts.data.SimWriteResult
 import com.vayunmathur.contacts.data.VcfUtils
+import com.vayunmathur.contacts.data.isMessengerAccountType
 import com.vayunmathur.contacts.data.isSimAccountType
+import com.vayunmathur.contacts.domain.AccountPolicy
+import com.vayunmathur.contacts.domain.DefaultImportAccountRequest
 import com.vayunmathur.contacts.domain.GroupRename
 import com.vayunmathur.contacts.domain.GroupRenamePlan
 import com.vayunmathur.contacts.domain.SimRecord
@@ -418,6 +421,24 @@ fun ContactViewModel.importVcfContacts(
     }
 }
 
+internal fun ContactViewModel.defaultImportAccount(availableAccounts: List<ContactAccount>): ContactAccount? {
+    val restriction = newContactRestrictionState.value
+    val resolved =
+        AccountPolicy.defaultImportAccount(
+            DefaultImportAccountRequest(
+                accounts = availableAccounts.map { it.name to it.type },
+                lastSelected = lastSelectedAccountState.value?.let { it.name to it.type },
+                isMessengerType = ::isMessengerAccountType,
+                isSimAccount = { name, type ->
+                    isSimAccountType(type) || syncCoordinator.isProviderSimAccount(name, type)
+                },
+                isRestricted = { n, t -> restriction?.blocks(n, t) == true },
+                cloudFallback = restriction?.cloudAccount?.let { it.name to it.type },
+            ),
+        )
+    return resolved?.let { ContactAccount(it.first, it.second) }
+}
+
 private fun ContactViewModel.importVcfToSim(
     app: Application,
     contacts: List<Contact>,
@@ -428,35 +449,14 @@ private fun ContactViewModel.importVcfToSim(
     var failed = 0
     var firstFailure: SimWriteFailureReason? = null
     for (contact in contacts) {
-        val name =
-            contact.name.value.trim().ifEmpty {
-                contact.details.phoneNumbers
-                    .firstOrNull()
-                    ?.number
-                    .orEmpty()
-            }
-        val number =
-            contact.details.phoneNumbers
-                .firstOrNull()
-                ?.number
-                ?.trim()
-                .orEmpty()
-        val email =
-            contact.details.emails
-                .firstOrNull()
-                ?.address
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-        if (name.isBlank() && number.isBlank()) continue
-        when (val res = SimPhonebookStore.insertRecord(app, name, number, email, subId)) {
-            is SimWriteResult.Success -> {
-                imported++
-                syncCoordinator.onSimInserted(viewModelScope, res.record, isFavorite = false)
-            }
-            is SimWriteResult.Failed -> {
-                failed++
-                if (firstFailure == null) firstFailure = res.reason
-            }
+        val result = insertVcfContactToSim(app, contact, subId)
+        if (result is SimWriteResult.Success) {
+            imported++
+            syncCoordinator.onSimInserted(viewModelScope, result.record, isFavorite = false)
+        } else if (result is SimWriteResult.Failed) {
+            failed++
+            if (firstFailure == null) firstFailure = result.reason
+            if (isTerminalSimImportFailure(result.reason)) break
         }
     }
     if (failed == 0) return null
@@ -468,6 +468,34 @@ private fun ContactViewModel.importVcfToSim(
         null
     }
 }
+
+private fun insertVcfContactToSim(
+    app: Application,
+    contact: Contact,
+    subId: Int?,
+): SimWriteResult? {
+    val number =
+        contact.details.phoneNumbers
+            .firstOrNull()
+            ?.number
+            ?.trim()
+            .orEmpty()
+    val name =
+        contact.name.value
+            .trim()
+            .ifEmpty { number }
+    val email =
+        contact.details.emails
+            .firstOrNull()
+            ?.address
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    if (name.isBlank() && number.isBlank()) return null
+    return SimPhonebookStore.insertRecord(app, name, number, email, subId)
+}
+
+private fun isTerminalSimImportFailure(reason: SimWriteFailureReason): Boolean =
+    reason == SimWriteFailureReason.STORAGE_FULL || reason == SimWriteFailureReason.NOT_WRITABLE
 
 private fun importVcfToProvider(
     app: Application,

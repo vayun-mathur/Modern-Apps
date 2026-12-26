@@ -14,6 +14,7 @@ import com.vayunmathur.contacts.data.SimPhonebookStore
 import com.vayunmathur.contacts.data.isDefaultLocalAccount
 import com.vayunmathur.contacts.data.isLocalAccountType
 import com.vayunmathur.contacts.data.isMessengerAccountType
+import com.vayunmathur.contacts.data.isSimAccountType
 import com.vayunmathur.contacts.data.rewriteNoYearSentinel
 import com.vayunmathur.contacts.data.toSimProfile
 import com.vayunmathur.contacts.domain.AccountPolicy
@@ -155,6 +156,10 @@ private suspend fun ContactViewModel.resolveSimProfilesForAccounts(
 }
 
 internal suspend fun ContactViewModel.refreshNewContactRestriction() {
+    val lastType = lastSelectedAccountState.value?.type.orEmpty()
+    if (lastType.isNotEmpty() && lastType != SIM_ACCOUNT_TYPE && lastType != LOCAL_ACCOUNT_TYPE) {
+        syncCoordinator.refreshProviderSimAccountsIfEmpty()
+    }
     if (defaultAccountSource is com.vayunmathur.contacts.data.SystemDefaultAccountSource &&
         android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.BAKLAVA
     ) {
@@ -203,6 +208,9 @@ internal fun ContactViewModel.newContactDefaultAccount(): ContactAccount {
                 type != SIM_ACCOUNT_TYPE ||
                     name in availableSimAccountNames
             },
+            isSimAccount = { name, type ->
+                isSimAccountType(type) || syncCoordinator.isProviderSimAccount(name, type)
+            },
         )
     return ContactAccount(resolved.first, resolved.second)
 }
@@ -217,6 +225,9 @@ fun ContactViewModel.setLastSelectedAccount(
     name: String,
     type: String,
 ) {
+    // Never remember a SIM/eSIM account as the sticky default for future new contacts:
+    // SIM EF_ADN storage has ~100-250 slots and drops most contact fields.
+    if (isSimAccountType(type) || syncCoordinator.isProviderSimAccount(name, type)) return
     viewModelScope.launch {
         dataStore.setString("last_account_name", name)
         dataStore.setString("last_account_type", type)

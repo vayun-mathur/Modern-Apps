@@ -233,4 +233,134 @@ class SimAdnPolicyAndEdgeCasesTest {
         assertEquals(listOf("S1"), afterRetain.effectiveRecords.map { it.name })
         assertTrue(afterRetain.hasPendingMutations)
     }
+
+    @Test
+    fun defaultNewContactAccountNeverDefaultsToSimOrProviderSimAccount() {
+        val isSim: (String, String) -> Boolean = { name, type ->
+            type == "com.vayunmathur.contacts.sim" || (name == "SIM1" && type == "com.android.sim")
+        }
+        assertEquals(
+            "" to "",
+            AccountPolicy.defaultNewContactAccount(
+                lastSelected = "1" to "com.vayunmathur.contacts.sim",
+                isMessengerType = { false },
+                isRestricted = { _, _ -> false },
+                cloudFallback = null,
+                isSimAccount = isSim,
+            ),
+        )
+        assertEquals(
+            "vayun@gmail.com" to "com.google",
+            AccountPolicy.defaultNewContactAccount(
+                lastSelected = "1" to "com.vayunmathur.contacts.sim",
+                isMessengerType = { false },
+                isRestricted = { n, t -> n.isEmpty() && t.isEmpty() },
+                cloudFallback = "vayun@gmail.com" to "com.google",
+                isSimAccount = isSim,
+            ),
+        )
+        assertEquals(
+            "" to "",
+            AccountPolicy.defaultNewContactAccount(
+                lastSelected = "SIM1" to "com.android.sim",
+                isMessengerType = { false },
+                isRestricted = { _, _ -> false },
+                cloudFallback = null,
+                isSimAccount = isSim,
+            ),
+        )
+    }
+
+    @Test
+    fun defaultImportAccountNeverAutoSelectsSimOrProviderSimAccount() {
+        val sim = "1" to "com.vayunmathur.contacts.sim"
+        val esim = "2" to "com.vayunmathur.contacts.sim"
+        val providerSim = "SIM1" to "com.android.sim"
+        val onDevice = "" to ""
+        val cloud = "vayun@gmail.com" to "com.google"
+        val isSim: (String, String) -> Boolean = { n, t ->
+            t == "com.vayunmathur.contacts.sim" || (n == "SIM1" && t == "com.android.sim")
+        }
+
+        // Fresh device: SIM sorts first, no cloud default -> picks On-Device, never SIM.
+        assertEquals(
+            onDevice,
+            AccountPolicy.defaultImportAccount(
+                DefaultImportAccountRequest(
+                    accounts = listOf(esim, sim, cloud),
+                    lastSelected = sim,
+                    isMessengerType = { false },
+                    isSimAccount = isSim,
+                    isRestricted = { _, _ -> false },
+                    cloudFallback = null,
+                ),
+            ),
+        )
+
+        // Android 16 cloud default blocks On-Device but not virtual SIM -> picks cloud, never SIM.
+        assertEquals(
+            cloud,
+            AccountPolicy.defaultImportAccount(
+                DefaultImportAccountRequest(
+                    accounts = listOf(onDevice, esim, sim, cloud),
+                    lastSelected = onDevice,
+                    isMessengerType = { false },
+                    isSimAccount = isSim,
+                    isRestricted = { n, t -> n.isEmpty() && t.isEmpty() },
+                    cloudFallback = cloud,
+                ),
+            ),
+        )
+
+        // When only SIM accounts are unrestricted and On-Device is blocked with no cloud fallback -> null.
+        assertNull(
+            AccountPolicy.defaultImportAccount(
+                DefaultImportAccountRequest(
+                    accounts = listOf(onDevice, sim, providerSim),
+                    lastSelected = sim,
+                    isMessengerType = { false },
+                    isSimAccount = isSim,
+                    isRestricted = { n, t -> n.isEmpty() && t.isEmpty() },
+                    cloudFallback = null,
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun mirrorDedupSuppressesUnnamedSimContactsWhoseProviderDisplayNameIsPhoneNumber() {
+        val profiles =
+            listOf(
+                SimProfile(subscriptionId = 1, slotIndex = 0, displayName = "SIM 1", carrierName = "Carrier"),
+            )
+        val providerSims =
+            listOf(
+                ProviderSimAccount(name = "SIM1", type = "com.android.sim", simSlotIndex = 0, efType = 1),
+            )
+        val directSim =
+            listOf(
+                SimRecord(rawId = 1, name = "", number = "+14155550100", subscriptionId = 1, recordNumber = 1),
+            )
+        val providerContacts =
+            listOf(
+                ProviderContactSummary(101L, "SIM1", "com.android.sim", "+1 (415) 555-0100", "+1 415-555-0100"),
+            )
+
+        val suppressed =
+            AccountPolicy.suppressedMirroredProviderSimContactIds(
+                providerContacts = providerContacts,
+                directSimRecords = directSim,
+                providerSimAccounts = providerSims,
+                simProfiles = profiles,
+            )
+        assertEquals(setOf(101L), suppressed)
+
+        val redundant =
+            AccountPolicy.redundantProviderSimAccounts(
+                providerSimAccounts = providerSims,
+                simProfiles = profiles,
+                remainingProviderContacts = emptyList(),
+            )
+        assertEquals(setOf("SIM1" to "com.android.sim"), redundant)
+    }
 }

@@ -142,34 +142,38 @@ internal object LegacyIccAdnBackend {
         try {
             val old = request.old
             val uri = uriFor(targetSubId)
-            val preRows = query(context, uri, old.subscriptionId)
+            val preRows = query(context, uri, targetSubId)
             val preEditOldCount = preRows.count { sameEditableFields(it, old.name, old.number, old.emails) }
-            val oldAnrs = SimIdentity.normalizeDelimited(old.anrs, ':').orEmpty()
-            val values =
-                ContentValues().apply {
-                    put("tag", old.name)
-                    put("number", old.number)
-                    put("emails", SimIdentity.normalizeDelimited(old.emails, ',').orEmpty())
-                    put("anrs", oldAnrs)
-                    put("newTag", request.name)
-                    put("newNumber", request.number)
-                    put("newEmails", cleanEmail.orEmpty())
-                    put("newAnrs", oldAnrs)
-                }
+            val values = buildUpdateValues(old, request, cleanEmail)
             if (context.contentResolver.update(uri, values, null, null) <= 0) {
                 null
             } else {
-                when (cleanupInsertingDuplicate(context, uri, request, cleanEmail, preEditOldCount)) {
+                val cleanup =
+                    cleanupInsertingDuplicate(
+                        CleanupParams(
+                            context = context,
+                            uri = uri,
+                            targetSubId = targetSubId,
+                            request = request,
+                            cleanEmail = cleanEmail,
+                            preRowCount = preRows.size,
+                            preEditOldCount = preEditOldCount,
+                        ),
+                    )
+                val effectiveEmail = if (cleanup.emailDropped) null else cleanEmail
+                when (cleanup.outcome) {
                     DuplicateCleanupOutcome.FAILED -> SimWriteResult.Failed(SimWriteFailureReason.UNKNOWN)
                     DuplicateCleanupOutcome.NOT_NEEDED -> {
                         SimPhonebookStore.notifySimChanged(context, uri, targetSubId)
                         SimWriteResult.Success(
-                            old.copy(
-                                name = request.name,
-                                number = request.number,
-                                emails = cleanEmail,
-                                subscriptionId = targetSubId,
-                            ),
+                            record =
+                                old.copy(
+                                    name = request.name,
+                                    number = request.number,
+                                    emails = effectiveEmail,
+                                    subscriptionId = targetSubId,
+                                ),
+                            emailDropped = cleanup.emailDropped,
                         )
                     }
                     DuplicateCleanupOutcome.RELOCATED -> {
@@ -177,14 +181,16 @@ internal object LegacyIccAdnBackend {
                         // The old slot was removed after an insert-on-miss into a new slot;
                         // do not pin the deleted old recordNumber in the optimistic overlay.
                         SimWriteResult.Success(
-                            old.copy(
-                                rawId = -1L,
-                                name = request.name,
-                                number = request.number,
-                                emails = cleanEmail,
-                                subscriptionId = targetSubId,
-                                recordNumber = null,
-                            ),
+                            record =
+                                old.copy(
+                                    rawId = -1L,
+                                    name = request.name,
+                                    number = request.number,
+                                    emails = effectiveEmail,
+                                    subscriptionId = targetSubId,
+                                    recordNumber = null,
+                                ),
+                            emailDropped = cleanup.emailDropped,
                         )
                     }
                 }
@@ -193,6 +199,24 @@ internal object LegacyIccAdnBackend {
             Log.status(TAG, "Legacy ICC update failed", e)
             null
         }
+
+    private fun buildUpdateValues(
+        old: SimRecord,
+        request: SimUpdateRequest,
+        cleanEmail: String?,
+    ): ContentValues {
+        val oldAnrs = SimIdentity.normalizeDelimited(old.anrs, ':').orEmpty()
+        return ContentValues().apply {
+            put("tag", old.name)
+            put("number", old.number)
+            put("emails", SimIdentity.normalizeDelimited(old.emails, ',').orEmpty())
+            put("anrs", oldAnrs)
+            put("newTag", request.name)
+            put("newNumber", request.number)
+            put("newEmails", cleanEmail.orEmpty())
+            put("newAnrs", oldAnrs)
+        }
+    }
 
     fun delete(
         context: Context,
@@ -250,33 +274,89 @@ internal object LegacyIccAdnBackend {
 
     private enum class DuplicateCleanupOutcome { NOT_NEEDED, RELOCATED, FAILED }
 
-    private fun cleanupInsertingDuplicate(
-        context: Context,
-        uri: Uri,
-        request: SimUpdateRequest,
-        cleanEmail: String?,
-        preEditOldCount: Int,
-    ): DuplicateCleanupOutcome {
-        val old = request.old
-        val edited =
-            old.name != request.name ||
-                SimAdnPolicy.sanitizePhoneNumber(old.number) != SimAdnPolicy.sanitizePhoneNumber(request.number) ||
-                SimIdentity.normalizeDelimited(old.emails, ',').orEmpty() != cleanEmail.orEmpty()
-        if (!edited || preEditOldCount <= 0) return DuplicateCleanupOutcome.NOT_NEEDED
-        val postRows = query(context, uri, old.subscriptionId)
+    private data class CleanupParams(
+        val context: Context,
+        val uri: Uri,
+        val targetSubId: Int?,
+        val request: SimUpdateRequest,
+        val cleanEmail: String?,
+        val preRowCount: Int,
+        val preEditOldCount: Int,
+    )
+
+    private data class DuplicateCleanupResult(
+        val outcome: DuplicateCleanupOutcome,
+        val emailDropped: Boolean = false,
+    )
+
+    private fun cleanupInsertingDuplicate(params: CleanupParams): DuplicateCleanupResult {
+        val old = params.request.old
+        val editedNameOrNumber =
+            old.name != params.request.name ||
+                SimAdnPolicy.sanitizePhoneNumber(old.number) != SimAdnPolicy.sanitizePhoneNumber(params.request.number)
+        val editedEmail = SimIdentity.normalizeDelimited(old.emails, ',').orEmpty() != params.cleanEmail.orEmpty()
+        if ((!editedNameOrNumber && !editedEmail) || params.preEditOldCount <= 0) {
+            return DuplicateCleanupResult(DuplicateCleanupOutcome.NOT_NEEDED)
+        }
+        val postRows = query(params.context, params.uri, params.targetSubId)
         val postOldRows = postRows.filter { sameEditableFields(it, old.name, old.number, old.emails) }
-        if (postOldRows.size < preEditOldCount) return DuplicateCleanupOutcome.NOT_NEEDED
-        val newPresent = postRows.any { sameEditableFields(it, request.name, request.number, cleanEmail) }
-        if (!newPresent) return DuplicateCleanupOutcome.NOT_NEEDED
+        val newPresentExact =
+            postRows.any { sameEditableFields(it, params.request.name, params.request.number, params.cleanEmail) }
+        val emailDropped =
+            detectDroppedEmail(params, postRows, postOldRows.size, editedNameOrNumber, newPresentExact)
+        val rowCountGrew = postRows.size > params.preRowCount
+        val duplicateInserted =
+            postOldRows.size > params.preEditOldCount ||
+                (postOldRows.size == params.preEditOldCount && (rowCountGrew || newPresentExact))
+        if (!duplicateInserted) {
+            return DuplicateCleanupResult(DuplicateCleanupOutcome.NOT_NEEDED, emailDropped = emailDropped)
+        }
+        val deleted = deleteStaleOldCopy(params, postOldRows)
+        val outcome = if (deleted) DuplicateCleanupOutcome.RELOCATED else DuplicateCleanupOutcome.FAILED
+        return DuplicateCleanupResult(outcome, emailDropped = emailDropped)
+    }
+
+    private fun detectDroppedEmail(
+        params: CleanupParams,
+        postRows: List<SimRecord>,
+        postOldCount: Int,
+        editedNameOrNumber: Boolean,
+        newPresentExact: Boolean,
+    ): Boolean {
+        if (params.cleanEmail == null || newPresentExact) return false
+        return if (editedNameOrNumber) {
+            postRows.any {
+                sameNameAndNumber(it, params.request.name, params.request.number) && it.emails.isNullOrEmpty()
+            }
+        } else {
+            postOldCount > params.preEditOldCount
+        }
+    }
+
+    private fun deleteStaleOldCopy(
+        params: CleanupParams,
+        postOldRows: List<SimRecord>,
+    ): Boolean {
+        val old = params.request.old
+        if (params.targetSubId != null &&
+            old.hasSlotAddress &&
+            SimPhonebookStore.deleteSlotIfMatchesOld(params.context, params.targetSubId, old)
+        ) {
+            return true
+        }
         val target =
             postOldRows.firstOrNull { old.rawId >= 0L && it.rawId == old.rawId }
                 ?: postOldRows.first()
-        return if (deleteSingle(context, uri, target)) {
-            DuplicateCleanupOutcome.RELOCATED
-        } else {
-            DuplicateCleanupOutcome.FAILED
-        }
+        return deleteSingle(params.context, params.uri, target)
     }
+
+    private fun sameNameAndNumber(
+        row: SimRecord,
+        name: String,
+        number: String,
+    ): Boolean =
+        row.name.trim() == name.trim() &&
+            SimAdnPolicy.sanitizePhoneNumber(row.number) == SimAdnPolicy.sanitizePhoneNumber(number)
 
     private fun sameEditableFields(
         row: SimRecord,
@@ -284,8 +364,7 @@ internal object LegacyIccAdnBackend {
         number: String,
         email: String?,
     ): Boolean =
-        row.name.trim() == name.trim() &&
-            SimAdnPolicy.sanitizePhoneNumber(row.number) == SimAdnPolicy.sanitizePhoneNumber(number) &&
+        sameNameAndNumber(row, name, number) &&
             SimIdentity.normalizeDelimited(row.emails, ',').orEmpty() ==
             SimIdentity.normalizeDelimited(email, ',').orEmpty()
 

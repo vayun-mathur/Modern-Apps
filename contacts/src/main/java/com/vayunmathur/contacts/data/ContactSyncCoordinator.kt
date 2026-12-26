@@ -252,6 +252,30 @@ internal class ContactSyncCoordinator(
     fun currentProviderSimAccounts(): List<ProviderSimAccount> =
         synchronized(snapshotLock) { latestProviderSimAccounts }
 
+    /** Returns true when ([name], [type]) matches any provider-registered SIM account. */
+    fun isProviderSimAccount(
+        name: String?,
+        type: String?,
+    ): Boolean {
+        val n = name.orEmpty()
+        val t = type.orEmpty()
+        return synchronized(snapshotLock) { latestProviderSimAccounts }.any { it.name == n && it.type == t }
+    }
+
+    /** Lazily loads ContactsProvider SIM accounts if not yet cached (e.g. cold-start intents). */
+    internal suspend fun refreshProviderSimAccountsIfEmpty() {
+        val hasCached = synchronized(snapshotLock) { latestProviderSimAccounts.isNotEmpty() }
+        if (hasCached) return
+        val loaded =
+            sourceLoader.load(
+                sourceName = "provider-sim-accounts",
+                timeoutMillis = sourceTimeoutMillis,
+            ) { defaultAccountSource.providerSimAccountDetails() }
+        if (loaded != null) {
+            synchronized(snapshotLock) { latestProviderSimAccounts = loaded }
+        }
+    }
+
     /**
      * Immediately applies a confirmed SIM insert to the live snapshot, persists its local
      * favourite flag, schedules bounded convergence, and returns the exact contact ID.

@@ -230,7 +230,10 @@ object SimPhonebookStore {
         if (cleanEmail == null && simPhonebookUp) {
             when (val modern = insertViaSimPhonebook(context, targetSubId, trimmedName, sanitizedNumber)) {
                 is SimWriteResult.Success -> return modern
-                is SimWriteResult.Failed -> lastFailure = modern.reason
+                is SimWriteResult.Failed -> {
+                    if (modern.reason != SimWriteFailureReason.UNKNOWN) return modern
+                    lastFailure = modern.reason
+                }
             }
         }
         LegacyIccAdnBackend
@@ -291,14 +294,10 @@ object SimPhonebookStore {
             requirePhoneOverride = slotAvailable,
         )?.let { return SimWriteResult.Failed(it) }
 
-        var lastFailure: SimWriteFailureReason = SimWriteFailureReason.UNKNOWN
         if (slotAvailable && !hasEmailOrAnrFields(old, cleanEmail)) {
-            val modern =
-                updateViaSimPhonebook(context, targetSubId, old, request.name, request.number, null, false)
-            when (modern) {
-                is SimWriteResult.Success -> return modern
-                is SimWriteResult.Failed -> lastFailure = modern.reason
-            }
+            // Never fall through to search-based LegacyIccAdnBackend when exact slot addressing
+            // is available: Android 16's IccProvider inserts a duplicate row on search miss.
+            return updateViaSimPhonebook(context, targetSubId, old, request.name, request.number, null, false)
         }
         LegacyIccAdnBackend
             .updateWithCleanup(context, targetSubId, request, cleanEmail)
@@ -315,7 +314,7 @@ object SimPhonebookStore {
                 emailDropped = cleanEmail != oldCleanEmail,
             )
         }
-        return SimWriteResult.Failed(lastFailure)
+        return SimWriteResult.Failed(SimWriteFailureReason.UNKNOWN)
     }
 
     private fun validateForSubscription(
@@ -366,6 +365,27 @@ object SimPhonebookStore {
             Log.error(TAG, "deleteRecord failed", e)
             false
         }
+
+    /**
+     * Deletes [old]'s exact `SimPhonebookContract` slot if and only if that slot still holds
+     * [old]'s name and phone number. Used to clean up un-replaced old rows left behind by
+     * `IccProvider`'s insert-on-miss email updates without risking deletion of a newly updated slot.
+     */
+    internal fun deleteSlotIfMatchesOld(
+        context: Context,
+        subId: Int,
+        old: SimRecord,
+    ): Boolean {
+        val slot = old.recordNumber?.takeIf { it > 0 } ?: return false
+        if (!isSimPhonebookAvailable(context)) return false
+        val current = querySimPhonebook(context, subId) ?: return false
+        val atSlot = current.firstOrNull { it.recordNumber == slot } ?: return false
+        val sameSlotContent =
+            atSlot.name.trim() == old.name.trim() &&
+                SimAdnPolicy.sanitizePhoneNumber(atSlot.number) == SimAdnPolicy.sanitizePhoneNumber(old.number)
+        if (!sameSlotContent) return false
+        return deleteViaSimPhonebook(context, subId, slot)
+    }
 
     /** Best-effort change broadcast to SIM and ContactsContract observers after a SIM write. */
     @Suppress("TooGenericExceptionCaught")
@@ -469,36 +489,11 @@ object SimPhonebookStore {
                     null,
                     null,
                 ) ?: return null
-            cursor.use { readAdnCapabilitiesCursor(it) }
+            cursor.use { readAdnCapabilitiesCursor(it, EF_ADN) }
         } catch (e: Exception) {
             Log.status(TAG, "ElementaryFiles query failed", e)
             null
         }
-    }
-
-    private fun readAdnCapabilitiesCursor(cursor: Cursor): Map<Int, SimAdnCapabilities> {
-        val subIdx = cursor.getColumnIndex(SimPhonebookContract.ElementaryFiles.SUBSCRIPTION_ID)
-        val efIdx = cursor.getColumnIndex(SimPhonebookContract.ElementaryFiles.EF_TYPE)
-        val maxIdx = cursor.getColumnIndex(SimPhonebookContract.ElementaryFiles.MAX_RECORDS)
-        val countIdx = cursor.getColumnIndex(SimPhonebookContract.ElementaryFiles.RECORD_COUNT)
-        val nameLenIdx = cursor.getColumnIndex(SimPhonebookContract.ElementaryFiles.NAME_MAX_LENGTH)
-        val phoneLenIdx =
-            cursor.getColumnIndex(SimPhonebookContract.ElementaryFiles.PHONE_NUMBER_MAX_LENGTH)
-        if (subIdx == -1 || efIdx == -1 || maxIdx == -1) return emptyMap()
-
-        val result = mutableMapOf<Int, SimAdnCapabilities>()
-        while (cursor.moveToNext()) {
-            if (cursor.getInt(efIdx) != EF_ADN) continue
-            val subId = cursor.getInt(subIdx)
-            result[subId] =
-                SimAdnCapabilities(
-                    maxRecords = cursor.getInt(maxIdx),
-                    recordCount = if (countIdx != -1) cursor.getInt(countIdx) else 0,
-                    nameMaxLength = if (nameLenIdx != -1) cursor.getInt(nameLenIdx) else 0,
-                    phoneNumberMaxLength = if (phoneLenIdx != -1) cursor.getInt(phoneLenIdx) else 0,
-                )
-        }
-        return result
     }
 
     private fun listRecordsForSubscription(
@@ -693,3 +688,31 @@ private fun hasEmailOrAnrFields(
     old: SimRecord,
     cleanEmail: String?,
 ): Boolean = !old.emails.isNullOrEmpty() || cleanEmail != null || !old.anrs.isNullOrEmpty()
+
+private fun readAdnCapabilitiesCursor(
+    cursor: Cursor,
+    efAdn: Int,
+): Map<Int, SimAdnCapabilities> {
+    val subIdx = cursor.getColumnIndex(SimPhonebookContract.ElementaryFiles.SUBSCRIPTION_ID)
+    val efIdx = cursor.getColumnIndex(SimPhonebookContract.ElementaryFiles.EF_TYPE)
+    val maxIdx = cursor.getColumnIndex(SimPhonebookContract.ElementaryFiles.MAX_RECORDS)
+    val countIdx = cursor.getColumnIndex(SimPhonebookContract.ElementaryFiles.RECORD_COUNT)
+    val nameLenIdx = cursor.getColumnIndex(SimPhonebookContract.ElementaryFiles.NAME_MAX_LENGTH)
+    val phoneLenIdx =
+        cursor.getColumnIndex(SimPhonebookContract.ElementaryFiles.PHONE_NUMBER_MAX_LENGTH)
+    if (subIdx == -1 || efIdx == -1 || maxIdx == -1) return emptyMap()
+
+    val result = mutableMapOf<Int, SimAdnCapabilities>()
+    while (cursor.moveToNext()) {
+        if (cursor.getInt(efIdx) != efAdn) continue
+        val subId = cursor.getInt(subIdx)
+        result[subId] =
+            SimAdnCapabilities(
+                maxRecords = cursor.getInt(maxIdx),
+                recordCount = if (countIdx != -1) cursor.getInt(countIdx) else 0,
+                nameMaxLength = if (nameLenIdx != -1) cursor.getInt(nameLenIdx) else 0,
+                phoneNumberMaxLength = if (phoneLenIdx != -1) cursor.getInt(phoneLenIdx) else 0,
+            )
+    }
+    return result
+}

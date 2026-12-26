@@ -28,6 +28,16 @@ data class LocalRenameRequest(
     val existingAccounts: List<Pair<String, String>>,
 )
 
+/** Input fields for [AccountPolicy.defaultImportAccount]. */
+data class DefaultImportAccountRequest(
+    val accounts: List<Pair<String, String>>,
+    val lastSelected: Pair<String, String>?,
+    val isMessengerType: (String?) -> Boolean,
+    val isSimAccount: (String, String) -> Boolean,
+    val isRestricted: (String, String) -> Boolean,
+    val cloudFallback: Pair<String, String>?,
+)
+
 /**
  * Pure policies for account key encoding, hidden-account matching, local-account rename
  * validation, default new-contact account selection, and deduplicating Android's
@@ -117,21 +127,29 @@ object AccountPolicy {
     }
 
     /**
-     * Selects the initial `(name, type)` for a new contact draft: last picked account,
-     * falling back to on-device if it was a messenger account or is no longer available
-     * (e.g. a removed SIM or ADN-less eSIM), or to [cloudFallback] when the system
+     * Selects the initial `(name, type)` for a new contact draft: last picked non-SIM
+     * account, falling back to on-device if it was a messenger account, a SIM/eSIM
+     * account, or is no longer available, or to [cloudFallback] when the system
      * cloud-default restriction blocks the candidate.
+     *
+     * Never defaults new contacts to a SIM/eSIM account so limited `EF_ADN` storage
+     * cannot silently fill up.
      */
+    @Suppress("LongParameterList")
     fun defaultNewContactAccount(
         lastSelected: Pair<String, String>?,
         isMessengerType: (String?) -> Boolean,
         isRestricted: (String, String) -> Boolean,
         cloudFallback: Pair<String, String>?,
         isAvailable: (String, String) -> Boolean = { _, _ -> true },
+        isSimAccount: (String, String) -> Boolean = { _, _ -> false },
     ): Pair<String, String> {
         val rawLast = lastSelected ?: ("" to "")
         val candidate =
-            if (isMessengerType(rawLast.second) || !isAvailable(rawLast.first, rawLast.second)) {
+            if (isMessengerType(rawLast.second) ||
+                isSimAccount(rawLast.first, rawLast.second) ||
+                !isAvailable(rawLast.first, rawLast.second)
+            ) {
                 "" to ""
             } else {
                 rawLast
@@ -140,6 +158,29 @@ object AccountPolicy {
             return cloudFallback
         }
         return candidate
+    }
+
+    /**
+     * Picks the initial `(name, type)` destination for a vCard import.
+     *
+     * Never auto-selects a SIM/eSIM account (neither the app's virtual SIM type nor
+     * provider-registered SIM accounts) so bulk vCard imports cannot fill up `EF_ADN`
+     * SIM card storage. Preference order: cloud fallback -> eligible last-selected
+     * account -> On-Device -> first eligible non-SIM account.
+     */
+    fun defaultImportAccount(request: DefaultImportAccountRequest): Pair<String, String>? {
+        fun isEligible(acc: Pair<String, String>): Boolean =
+            !request.isMessengerType(acc.second) &&
+                !request.isSimAccount(acc.first, acc.second) &&
+                !request.isRestricted(acc.first, acc.second)
+
+        val cloud = request.cloudFallback
+        if (cloud != null && isEligible(cloud)) return cloud
+        val last = request.lastSelected
+        if (last != null && last in request.accounts && isEligible(last)) return last
+        val onDevice = "" to ""
+        if (isEligible(onDevice)) return onDevice
+        return request.accounts.firstOrNull(::isEligible)
     }
 
     /**
@@ -231,7 +272,25 @@ object AccountPolicy {
     private fun mirrorSignature(
         name: String,
         phone: String,
-    ): Pair<String, String> = name.trim().lowercase() to SimIdentity.normalizePhoneDigits(phone)
+    ): Pair<String, String> {
+        val normalizedPhone = SimIdentity.normalizePhoneDigits(phone)
+        val trimmedName = name.trim()
+        val normalizedName =
+            if (trimmedName.isEmpty() || isPhoneOnlyDisplayName(trimmedName, normalizedPhone)) {
+                ""
+            } else {
+                trimmedName.lowercase()
+            }
+        return normalizedName to normalizedPhone
+    }
+
+    private fun isPhoneOnlyDisplayName(
+        trimmedName: String,
+        normalizedPhone: String,
+    ): Boolean =
+        normalizedPhone.isNotEmpty() &&
+            trimmedName.none { it.isLetter() } &&
+            SimIdentity.normalizePhoneDigits(trimmedName) == normalizedPhone
 
     private const val UNKNOWN_SLOT = Int.MIN_VALUE
 }
