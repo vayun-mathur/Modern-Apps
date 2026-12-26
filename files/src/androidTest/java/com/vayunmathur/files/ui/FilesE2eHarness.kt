@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.os.Build
 import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -15,7 +16,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -54,7 +54,28 @@ internal class FilesE2eHarness {
         }
     }
 
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    fun waitFor(
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(selector)
+    }
+
     fun grantAllPermissions() {
+        if (permissionsGranted && Environment.isExternalStorageManager()) return
         val pm = targetContext.packageManager
         val info =
             try {
@@ -63,6 +84,9 @@ internal class FilesE2eHarness {
                 throw AssertionError("package $packageName not installed", e)
             }
         for (permission in info.requestedPermissions.orEmpty()) {
+            if (targetContext.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+                continue
+            }
             try {
                 runShell("pm grant $packageName $permission")
             } catch (_: SecurityException) {
@@ -77,41 +101,17 @@ internal class FilesE2eHarness {
                 // Appop absent on this Android release.
             }
         }
+        permissionsGranted = true
     }
 
     fun grantAllFilesAccess() {
+        if (Environment.isExternalStorageManager()) return
         runShell("appops set $packageName MANAGE_EXTERNAL_STORAGE allow")
         waitUntil(
             timeoutMs = GATE_TIMEOUT_MS,
             message = "Environment.isExternalStorageManager() did not become true after appops allow",
         ) {
             Environment.isExternalStorageManager()
-        }
-    }
-
-    fun revokeAllFilesAccess() {
-        runShell("appops set $packageName MANAGE_EXTERNAL_STORAGE deny")
-        waitUntil(
-            timeoutMs = GATE_TIMEOUT_MS,
-            message = "Environment.isExternalStorageManager() did not become false after appops deny",
-        ) {
-            !Environment.isExternalStorageManager()
-        }
-    }
-
-    fun grantNotificationsPermission() {
-        try {
-            runShell("pm grant $packageName android.permission.POST_NOTIFICATIONS")
-        } catch (_: SecurityException) {
-            // Permission unavailable on older SDKs.
-        }
-    }
-
-    fun revokeNotificationsPermission() {
-        try {
-            runShell("pm revoke $packageName android.permission.POST_NOTIFICATIONS")
-        } catch (_: SecurityException) {
-            // Permission unavailable on older SDKs.
         }
     }
 
@@ -152,16 +152,28 @@ internal class FilesE2eHarness {
         assertNotNull("no launcher intent for $packageName", intent)
         intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
-        device.waitForIdle()
         if (expectHome) {
+            var sawHome = false
+            var sawGate = false
+            waitUntil(
+                timeoutMs = CONTENT_TIMEOUT_MS,
+                message = "Home screen never appeared; app may have crashed on launch",
+            ) {
+                if (device.findObject(By.text(CATEGORIES_HEADER)) != null) {
+                    sawHome = true
+                    true
+                } else if (device.findObject(By.text(GRANT_ALL_FILES_BUTTON)) != null) {
+                    sawGate = true
+                    true
+                } else {
+                    false
+                }
+            }
             assertNull(
                 "all-files permission gate is showing; appops grant did not clear it",
-                device.wait(Until.findObject(By.text(GRANT_ALL_FILES_BUTTON)), GATE_TIMEOUT_MS),
+                if (sawGate) GRANT_ALL_FILES_BUTTON else device.findObject(By.text(GRANT_ALL_FILES_BUTTON)),
             )
-            assertNotNull(
-                "Home screen never appeared; app may have crashed on launch",
-                device.wait(Until.findObject(By.text(CATEGORIES_HEADER)), CONTENT_TIMEOUT_MS),
-            )
+            assertTrue("Home screen never appeared; app may have crashed on launch", sawHome)
         }
     }
 
@@ -178,7 +190,7 @@ internal class FilesE2eHarness {
         row!!.click()
         assertNotNull(
             "directory listing never appeared after tapping $INTERNAL_STORAGE_TITLE",
-            device.wait(Until.findObject(By.desc(SEARCH_DESC)), CONTENT_TIMEOUT_MS),
+            waitFor(By.desc(SEARCH_DESC), CONTENT_TIMEOUT_MS),
         )
     }
 
@@ -199,16 +211,16 @@ internal class FilesE2eHarness {
         ) {
             device.findObject(By.text(name)) != null && device.findObject(By.desc(SEARCH_DESC)) != null
         }
-        device.waitForIdle()
+        SystemClock.sleep(SETTLE_DELAY_MS)
     }
 
     fun openDrawer() {
-        val menu = device.wait(Until.findObject(By.desc(MENU_DESC)), CONTENT_TIMEOUT_MS)
+        val menu = waitFor(By.desc(MENU_DESC), CONTENT_TIMEOUT_MS)
         assertNotNull("navigation drawer button ('$MENU_DESC') never appeared", menu)
         menu!!.click()
         assertNotNull(
             "navigation drawer did not open",
-            device.wait(Until.findObject(By.text(HOME_LABEL)), CONTENT_TIMEOUT_MS),
+            waitFor(By.text(HOME_LABEL), CONTENT_TIMEOUT_MS),
         )
     }
 
@@ -221,13 +233,14 @@ internal class FilesE2eHarness {
         val minDrawerRowWidth = device.displayWidth / 3
         val deadline = SystemClock.uptimeMillis() + CONTENT_TIMEOUT_MS
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             val candidates =
                 device.findObjects(By.clickable(true).text(pattern)).orEmpty() +
                     device.findObjects(By.clickable(true).hasDescendant(By.text(label))).orEmpty()
             val drawerRow = candidates.firstOrNull { it.visibleBounds.width() >= minDrawerRowWidth }
             if (drawerRow != null) {
                 drawerRow.click()
-                device.waitForIdle()
+                SystemClock.sleep(SETTLE_DELAY_MS)
                 return
             }
             SystemClock.sleep(POLL_INTERVAL_MS)
@@ -235,21 +248,21 @@ internal class FilesE2eHarness {
         val fallback = findClickableRow(label)
         assertNotNull("drawer item '$label' never appeared", fallback)
         fallback!!.click()
-        device.waitForIdle()
+        SystemClock.sleep(SETTLE_DELAY_MS)
     }
 
     fun openOverflowMenu() {
-        val more = device.wait(Until.findObject(By.desc(MORE_DESC)), CONTENT_TIMEOUT_MS)
+        val more = waitFor(By.desc(MORE_DESC), CONTENT_TIMEOUT_MS)
         assertNotNull("overflow button ('$MORE_DESC') never appeared", more)
         more!!.click()
-        device.waitForIdle()
+        SystemClock.sleep(SETTLE_DELAY_MS)
     }
 
     fun clickMenuItem(label: String) {
-        val item = device.wait(Until.findObject(By.text(label)), CONTENT_TIMEOUT_MS)
+        val item = waitFor(By.text(label), CONTENT_TIMEOUT_MS)
         assertNotNull("menu item '$label' never appeared", item)
         item!!.click()
-        device.waitForIdle()
+        SystemClock.sleep(SETTLE_DELAY_MS)
     }
 
     fun openOverflowAndClick(label: String) {
@@ -268,6 +281,7 @@ internal class FilesE2eHarness {
         val pattern = itemPattern(title)
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             device.findObject(By.clickable(true).text(pattern))?.let { return it }
             device.findObject(By.clickable(true).hasDescendant(By.text(title)))?.let { return it }
             val matches = device.findObjects(By.text(pattern)).orEmpty()
@@ -276,6 +290,7 @@ internal class FilesE2eHarness {
             }
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearAccessibilityCache()
         return device.findObjects(By.text(pattern)).orEmpty().maxByOrNull { it.visibleBounds.top }
     }
 
@@ -292,7 +307,7 @@ internal class FilesE2eHarness {
         name: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val node = device.wait(Until.findObject(itemSelector(name)), timeoutMs)
+        val node = waitFor(itemSelector(name), timeoutMs)
         assertNotNull("item '$name' never appeared in listing", node)
         return node!!
     }
@@ -301,12 +316,13 @@ internal class FilesE2eHarness {
         name: String,
         maxSwipes: Int = 6,
     ): UiObject2? {
-        device.wait(Until.findObject(itemSelector(name)), SHORT_WAIT_MS)?.let { return it }
+        waitFor(itemSelector(name), SHORT_WAIT_MS)?.let { return it }
         repeat(maxSwipes) {
             swipeListUp()
+            clearAccessibilityCache()
             device.findObject(itemSelector(name))?.let { return it }
         }
-        return device.wait(Until.findObject(itemSelector(name)), SHORT_WAIT_MS)
+        return waitFor(itemSelector(name), SHORT_WAIT_MS)
     }
 
     fun waitItemGone(
@@ -322,7 +338,7 @@ internal class FilesE2eHarness {
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val node = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val node = waitFor(By.text(text), timeoutMs)
         assertNotNull("text '$text' never appeared", node)
         return node!!
     }
@@ -331,7 +347,7 @@ internal class FilesE2eHarness {
         substring: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val node = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+        val node = waitFor(By.textContains(substring), timeoutMs)
         assertNotNull("text containing '$substring' never appeared", node)
         return node!!
     }
@@ -349,7 +365,7 @@ internal class FilesE2eHarness {
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val node = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val node = waitFor(By.desc(desc), timeoutMs)
         assertNotNull("content description '$desc' never appeared", node)
         return node!!
     }
@@ -365,16 +381,16 @@ internal class FilesE2eHarness {
 
     /** Long-presses [name] to enter selection mode, retrying once if needed. */
     fun longPressItem(name: String) {
-        val node = waitItem(name)
+        val node = waitFor(By.longClickable(true).text(itemPattern(name)), SHORT_WAIT_MS) ?: waitItem(name)
         node.longClick()
-        if (device.wait(Until.findObject(By.desc(CLEAR_SELECTION_DESC)), SHORT_WAIT_MS) == null) {
+        if (waitFor(By.desc(CLEAR_SELECTION_DESC), SHORT_WAIT_MS) == null) {
             val refreshed = waitItem(name)
             val bounds = refreshed.visibleBounds
             device.swipe(bounds.centerX(), bounds.centerY(), bounds.centerX(), bounds.centerY(), LONG_PRESS_STEPS)
         }
         assertNotNull(
             "selection mode never activated after long-pressing '$name'",
-            device.wait(Until.findObject(By.desc(CLEAR_SELECTION_DESC)), CONTENT_TIMEOUT_MS),
+            waitFor(By.desc(CLEAR_SELECTION_DESC), CONTENT_TIMEOUT_MS),
         )
     }
 
@@ -386,35 +402,43 @@ internal class FilesE2eHarness {
     fun clickDialogConfirm(label: String) {
         val deadline = SystemClock.uptimeMillis() + CONTENT_TIMEOUT_MS
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             val clickable = device.findObject(By.text(label).clickable(true).enabled(true))
             if (clickable != null) {
                 clickable.click()
-                device.waitForIdle()
+                SystemClock.sleep(SETTLE_DELAY_MS)
+                return
+            }
+            val container = device.findObject(By.clickable(true).enabled(true).hasDescendant(By.text(label)))
+            if (container != null) {
+                container.click()
+                SystemClock.sleep(SETTLE_DELAY_MS)
                 return
             }
             val matches = device.findObjects(By.text(label)).orEmpty()
             if (matches.size > 1) {
                 matches.maxByOrNull { it.visibleBounds.bottom }?.click()
-                device.waitForIdle()
+                SystemClock.sleep(SETTLE_DELAY_MS)
                 return
             }
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearAccessibilityCache()
         val fallback =
             device.findObjects(By.text(label)).orEmpty().maxByOrNull { it.visibleBounds.bottom }
         assertNotNull("dialog button '$label' never appeared", fallback)
         fallback!!.click()
-        device.waitForIdle()
+        SystemClock.sleep(SETTLE_DELAY_MS)
     }
 
     fun setEditText(value: String) {
         val field =
-            device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
-                ?: device.wait(Until.findObject(By.focused(true)), SHORT_WAIT_MS)
+            waitFor(By.clazz(EDIT_TEXT_CLASS), CONTENT_TIMEOUT_MS)
+                ?: waitFor(By.focused(true), SHORT_WAIT_MS)
         assertNotNull("text input field never appeared", field)
         field!!.click()
         field.text = value
-        device.waitForIdle()
+        SystemClock.sleep(SETTLE_DELAY_MS)
     }
 
     fun swipeListUp() {
@@ -422,7 +446,7 @@ internal class FilesE2eHarness {
         val startY = (device.displayHeight * 0.78).toInt()
         val endY = (device.displayHeight * 0.25).toInt()
         device.swipe(x, startY, x, endY, SWIPE_STEPS)
-        device.waitForIdle()
+        SystemClock.sleep(SETTLE_DELAY_MS)
     }
 
     fun waitUntil(
@@ -432,9 +456,11 @@ internal class FilesE2eHarness {
     ) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (predicate()) return
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearAccessibilityCache()
         assertTrue(message, predicate())
     }
 
@@ -486,10 +512,14 @@ internal class FilesE2eHarness {
     }
 
     companion object {
+        @Volatile
+        private var permissionsGranted = false
+
         const val CONTENT_TIMEOUT_MS = 15_000L
         const val GATE_TIMEOUT_MS = 4_000L
         const val SHORT_WAIT_MS = 3_000L
         const val POLL_INTERVAL_MS = 150L
+        const val SETTLE_DELAY_MS = 200L
         const val SWIPE_STEPS = 18
         const val LONG_PRESS_STEPS = 120
 

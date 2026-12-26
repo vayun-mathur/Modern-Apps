@@ -80,8 +80,15 @@ class FilesFeatureGapTest {
         }
 
         // Open the newly archived zip in the UI and verify read-only browsing.
+        // Both bundle.zip and pack_me.txt exist in the parent folder, so wait until bundle.zip
+        // moves into the top-bar breadcrumb (Route.Zip active) before tapping pack_me.txt.
         harness.waitItem("bundle.zip").click()
-        harness.waitText("bundle.zip")
+        val topBarCeiling = harness.device.displayHeight / 6
+        harness.waitUntil(message = "bundle.zip breadcrumb never appeared in top bar") {
+            harness.device.findObjects(By.text("bundle.zip")).orEmpty().any {
+                it.visibleBounds.top < topBarCeiling
+            }
+        }
         harness.waitItem("pack_me.txt")
 
         // Tapping a file inside a zip reports read-only hint instead of launching external viewer.
@@ -93,8 +100,8 @@ class FilesFeatureGapTest {
         harness.waitText(FilesE2eHarness.SORT_NAME)
         assertNull(
             "zip overflow must hide 'New folder'",
-            harness.device.wait(
-                Until.findObject(By.text(FilesE2eHarness.NEW_FOLDER_ITEM)),
+            harness.waitFor(
+                By.text(FilesE2eHarness.NEW_FOLDER_ITEM),
                 FilesE2eHarness.SHORT_WAIT_MS,
             ),
         )
@@ -103,6 +110,7 @@ class FilesFeatureGapTest {
             harness.device.findObject(By.text(FilesE2eHarness.SELECT_ALL_ITEM)),
         )
         harness.device.pressBack()
+        harness.waitTextGone(FilesE2eHarness.SORT_NAME)
 
         // Tap parent real-folder breadcrumb to exit zip mode.
         harness.waitText(FilesE2eHarness.SANDBOX_DIR_NAME).click()

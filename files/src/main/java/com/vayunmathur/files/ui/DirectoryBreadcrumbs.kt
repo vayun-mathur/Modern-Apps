@@ -4,12 +4,13 @@ import android.content.ClipDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -136,16 +137,18 @@ internal fun DirectoryTitle(
             overflow = TextOverflow.Ellipsis,
         )
     } else {
-        val scrollState = rememberScrollState()
-        LaunchedEffect(breadcrumbs.size) {
-            scrollState.scrollTo(scrollState.maxValue)
+        val listState = rememberLazyListState()
+        LaunchedEffect(breadcrumbs) {
+            if (breadcrumbs.isNotEmpty()) {
+                listState.scrollToItem(breadcrumbs.lastIndex)
+            }
         }
         val currentFolderLabel = stringResource(R.string.cd_current_folder)
-        Row(
+        LazyRow(
+            state = listState,
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.horizontalScroll(scrollState),
         ) {
-            breadcrumbs.forEachIndexed { index, crumb ->
+            itemsIndexed(breadcrumbs) { index, crumb ->
                 var isBreadcrumbDraggingOver by remember(crumb) {
                     mutableStateOf(false)
                 }
@@ -153,66 +156,68 @@ internal fun DirectoryTitle(
                 val canDrop = !isReadOnly && crumb.realFile != null && crumb.zipInternalPath == null
                 val isCurrentCrumb = index == breadcrumbs.lastIndex
 
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier =
-                        Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .background(
-                                if (isBreadcrumbDraggingOver) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                                } else {
-                                    Color.Transparent
-                                },
-                                shape = MaterialTheme.shapes.small,
-                            ).then(
-                                if (canDrop) {
-                                    Modifier.dragAndDropTarget(
-                                        shouldStartDragAndDrop = { event ->
-                                            event.mimeTypes().contains(
-                                                ClipDescription.MIMETYPE_TEXT_PLAIN,
-                                            )
-                                        },
-                                        target =
-                                            remember(crumb.realFile.absolutePath) {
-                                                dropTarget(
-                                                    onDragStateChange = { isBreadcrumbDraggingOver = it },
-                                                    onDrop = { sources ->
-                                                        actions.moveToBreadcrumb(sources, crumb.realFile)
-                                                    },
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier =
+                            Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .background(
+                                    if (isBreadcrumbDraggingOver) {
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                    shape = MaterialTheme.shapes.small,
+                                ).then(
+                                    if (canDrop) {
+                                        Modifier.dragAndDropTarget(
+                                            shouldStartDragAndDrop = { event ->
+                                                event.mimeTypes().contains(
+                                                    ClipDescription.MIMETYPE_TEXT_PLAIN,
                                                 )
                                             },
-                                    )
-                                } else {
-                                    Modifier
-                                },
-                            ).semantics {
-                                role = Role.Button
-                                if (isCurrentCrumb) {
-                                    stateDescription = currentFolderLabel
-                                }
-                            }.clickable {
-                                val rf = crumb.realFile
-                                if (rf != null) {
-                                    if (zipPath != null) {
-                                        actions.navigateToZipParentRealFolder(rf)
+                                            target =
+                                                remember(crumb.realFile.absolutePath) {
+                                                    dropTarget(
+                                                        onDragStateChange = { isBreadcrumbDraggingOver = it },
+                                                        onDrop = { sources ->
+                                                            actions.moveToBreadcrumb(sources, crumb.realFile)
+                                                        },
+                                                    )
+                                                },
+                                        )
                                     } else {
-                                        actions.navigateTo(rf)
+                                        Modifier
+                                    },
+                                ).semantics {
+                                    role = Role.Button
+                                    if (isCurrentCrumb) {
+                                        stateDescription = currentFolderLabel
                                     }
-                                } else {
-                                    actions.navigateToZipInternalPath(crumb.zipInternalPath ?: "")
-                                }
-                            }.padding(horizontal = 6.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = crumb.displayName,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                    )
-                }
-                if (index < breadcrumbs.size - 1) {
-                    Box(Modifier.clearAndSetSemantics {}) {
-                        IconChevronRight(tint = MaterialTheme.colorScheme.outline)
+                                }.clickable {
+                                    val rf = crumb.realFile
+                                    if (rf != null) {
+                                        if (zipPath != null) {
+                                            actions.navigateToZipParentRealFolder(rf)
+                                        } else {
+                                            actions.navigateTo(rf)
+                                        }
+                                    } else {
+                                        actions.navigateToZipInternalPath(crumb.zipInternalPath ?: "")
+                                    }
+                                }.padding(horizontal = 6.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = crumb.displayName,
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                        )
+                    }
+                    if (index < breadcrumbs.size - 1) {
+                        Box(Modifier.clearAndSetSemantics {}) {
+                            IconChevronRight(tint = MaterialTheme.colorScheme.outline)
+                        }
                     }
                 }
             }
