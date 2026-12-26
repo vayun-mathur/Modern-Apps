@@ -11,7 +11,6 @@ import com.vayunmathur.remote.domain.TvKeyCode
 import com.vayunmathur.remote.domain.TvQuickApps
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -200,9 +199,11 @@ class RemoteControlsAndDialogsE2eTest {
                 "active IME field banner missing",
                 device.wait(Until.findObject(By.text("Active TV field: Search")), RemoteE2eHarness.SHORT_TIMEOUT_MS),
             )
-            assertFalse(
+            assertTrue(
                 "Send must be disabled while text is empty",
-                device.findObject(By.text(KEYBOARD_SEND))!!.isEnabled,
+                RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
+                    RemoteE2eHarness.isControlEnabled(device, By.text(KEYBOARD_SEND)) == false
+                },
             )
 
             device.findObject(By.text("Backspace"))!!.click()
@@ -226,7 +227,7 @@ class RemoteControlsAndDialogsE2eTest {
             assertTrue(
                 "Send did not enable after typing text",
                 RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
-                    device.findObject(By.text(KEYBOARD_SEND))?.isEnabled == true
+                    RemoteE2eHarness.isControlEnabled(device, By.text(KEYBOARD_SEND)) == true
                 },
             )
             device.findObject(By.text(KEYBOARD_SEND))!!.click()
@@ -269,7 +270,7 @@ class RemoteControlsAndDialogsE2eTest {
             assertTrue(
                 "Send did not enable for fallback text",
                 RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
-                    device.findObject(By.text(KEYBOARD_SEND))?.isEnabled == true
+                    RemoteE2eHarness.isControlEnabled(device, By.text(KEYBOARD_SEND)) == true
                 },
             )
             device.findObject(By.text(KEYBOARD_SEND))!!.click()
@@ -302,9 +303,11 @@ class RemoteControlsAndDialogsE2eTest {
             for (preset in TvQuickApps.PRESETS) {
                 assertNotNull("preset ${preset.name} missing in AppsDialog", device.findObject(By.text(preset.name)))
             }
-            assertFalse(
+            assertTrue(
                 "Open must be disabled while custom URL is empty",
-                device.findObject(By.text(APPS_OPEN))!!.isEnabled,
+                RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
+                    RemoteE2eHarness.isControlEnabled(device, By.text(APPS_OPEN)) == false
+                },
             )
 
             // Custom URL launch sends AppLinkLaunchRequest and closes dialog.
@@ -317,7 +320,7 @@ class RemoteControlsAndDialogsE2eTest {
             assertTrue(
                 "Open did not enable after typing custom URL",
                 RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
-                    device.findObject(By.text(APPS_OPEN))?.isEnabled == true
+                    RemoteE2eHarness.isControlEnabled(device, By.text(APPS_OPEN)) == true
                 },
             )
             device.findObject(By.text(APPS_OPEN))!!.click()
@@ -379,7 +382,10 @@ class RemoteControlsAndDialogsE2eTest {
         assertTrue(
             "Power button never became enabled after connect",
             RemoteE2eHarness.pollUntil(RemoteE2eHarness.CONTENT_TIMEOUT_MS) {
-                device.findObject(By.desc("Power"))?.isEnabled == true
+                RemoteE2eHarness.isControlEnabled(
+                    device,
+                    By.pkg(RemoteE2eHarness.packageName()).desc("Power"),
+                ) == true
             },
         )
         return device
@@ -391,8 +397,17 @@ class RemoteControlsAndDialogsE2eTest {
         desc: String,
         expectedKeyCode: Int,
     ) {
-        val control = RemoteE2eHarness.scrollToObject(device, By.desc(desc))
-        assertNotNull("control with desc '$desc' not found", control)
+        val selector = By.pkg(RemoteE2eHarness.packageName()).desc(desc)
+        val firstMatch = RemoteE2eHarness.scrollToObject(device, selector)
+        assertNotNull("control with desc '$desc' not found", firstMatch)
+        // RemoteScreen has both a TopAppBar "Back" navigation arrow and a remote-pad "Back" key;
+        // pick the lower control inside the app package when multiple matches share the same desc.
+        val control =
+            if (desc == "Back") {
+                device.findObjects(selector).orEmpty().maxByOrNull { it.visibleBounds.top } ?: firstMatch
+            } else {
+                firstMatch
+            }
         control!!.click()
         assertTrue(
             "tapping '$desc' did not transmit keyCode $expectedKeyCode",

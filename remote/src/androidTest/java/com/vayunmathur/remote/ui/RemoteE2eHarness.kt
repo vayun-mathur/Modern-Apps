@@ -4,9 +4,11 @@ import android.app.Instrumentation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -142,8 +144,7 @@ internal object RemoteE2eHarness {
         }
     }
 
-    fun readSavedTvs(): List<SavedTv> =
-        runBlocking { RemotePrefs(targetContext()).readStartupSnapshot().savedTvs }
+    fun readSavedTvs(): List<SavedTv> = runBlocking { RemotePrefs(targetContext()).readStartupSnapshot().savedTvs }
 
     fun launchApp(
         deviceIdExtra: String? = null,
@@ -167,15 +168,45 @@ internal object RemoteE2eHarness {
         return uiDevice
     }
 
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching { instrumentation().uiAutomation.clearCache() }
+        }
+    }
+
+    /**
+     * Resolves the clickable ancestor container for a Compose Material3 button/icon-button node
+     * and returns its `enabled` state, since Material3 places `enabled=false` on the outer
+     * clickable container rather than inner `TextView` or `contentDescription` children.
+     */
+    fun isControlEnabled(
+        device: UiDevice,
+        selector: BySelector,
+    ): Boolean? {
+        clearA11yCache()
+        return try {
+            val node = device.findObject(selector) ?: return null
+            var current: UiObject2? = node
+            while (current != null && !current.isClickable) {
+                current = current.parent
+            }
+            (current ?: node).isEnabled
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }
+
     fun pollUntil(
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
         condition: () -> Boolean,
     ): Boolean {
         val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
         while (System.nanoTime() < deadline) {
+            clearA11yCache()
             if (condition()) return true
             Thread.sleep(POLL_MS)
         }
+        clearA11yCache()
         return condition()
     }
 
@@ -184,6 +215,7 @@ internal object RemoteE2eHarness {
         selector: BySelector,
     ): UiObject2? {
         repeat(MAX_SCROLLS) {
+            clearA11yCache()
             device.findObject(selector)?.let { return it }
             device.swipe(
                 device.displayWidth / 2,
@@ -194,6 +226,7 @@ internal object RemoteE2eHarness {
             )
             Thread.sleep(SCROLL_SETTLE_MS)
         }
+        clearA11yCache()
         return device.findObject(selector)
     }
 
@@ -206,8 +239,7 @@ internal object RemoteE2eHarness {
     }
 
     /** Returns a loopback port that is closed so TCP connects fail immediately with ECONNREFUSED. */
-    fun allocateRefusedLoopbackPort(): Int =
-        ServerSocket(0, 1, loopbackAddress).use { it.localPort }
+    fun allocateRefusedLoopbackPort(): Int = ServerSocket(0, 1, loopbackAddress).use { it.localPort }
 
     /**
      * Binds two contiguous loopback SSL server sockets `(remotePort, remotePort + 1)` so

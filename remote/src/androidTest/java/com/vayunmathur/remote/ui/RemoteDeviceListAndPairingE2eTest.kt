@@ -7,7 +7,6 @@ import com.vayunmathur.remote.domain.HostValidation
 import com.vayunmathur.remote.domain.SavedTv
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -77,7 +76,12 @@ class RemoteDeviceListAndPairingE2eTest {
         )
         val continueButton = device.findObject(By.text(MANUAL_CONTINUE))
         assertNotNull("Continue to pair button missing", continueButton)
-        assertFalse("Continue must be disabled when host is blank", continueButton!!.isEnabled)
+        assertTrue(
+            "Continue must be disabled when host is blank",
+            RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
+                RemoteE2eHarness.isControlEnabled(device, By.text(MANUAL_CONTINUE)) == false
+            },
+        )
 
         val fields =
             device.wait(
@@ -93,9 +97,11 @@ class RemoteDeviceListAndPairingE2eTest {
             "invalid host validation error never appeared",
             device.wait(Until.findObject(By.text(MANUAL_ERROR_HOST)), RemoteE2eHarness.SHORT_TIMEOUT_MS),
         )
-        assertFalse(
+        assertTrue(
             "Continue must stay disabled for invalid host",
-            device.findObject(By.text(MANUAL_CONTINUE))!!.isEnabled,
+            RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
+                RemoteE2eHarness.isControlEnabled(device, By.text(MANUAL_CONTINUE)) == false
+            },
         )
 
         // Valid host with out-of-range port shows port error and keeps submit disabled.
@@ -105,9 +111,11 @@ class RemoteDeviceListAndPairingE2eTest {
             "invalid port validation error never appeared for port 0",
             device.wait(Until.findObject(By.text(MANUAL_ERROR_PORT)), RemoteE2eHarness.SHORT_TIMEOUT_MS),
         )
-        assertFalse(
+        assertTrue(
             "Continue must stay disabled for port 0",
-            device.findObject(By.text(MANUAL_CONTINUE))!!.isEnabled,
+            RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
+                RemoteE2eHarness.isControlEnabled(device, By.text(MANUAL_CONTINUE)) == false
+            },
         )
 
         RemoteE2eHarness.setFieldText(fields[2], "70000")
@@ -122,7 +130,7 @@ class RemoteDeviceListAndPairingE2eTest {
         assertTrue(
             "Continue did not enable for valid host and port",
             RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
-                device.findObject(By.text(MANUAL_CONTINUE))?.isEnabled == true
+                RemoteE2eHarness.isControlEnabled(device, By.text(MANUAL_CONTINUE)) == true
             },
         )
 
@@ -185,9 +193,11 @@ class RemoteDeviceListAndPairingE2eTest {
                 "pair dialog never reached awaiting-code state",
                 device.wait(Until.findObject(By.text(PAIR_WAITING_CODE)), RemoteE2eHarness.CONTENT_TIMEOUT_MS),
             )
-            assertFalse(
+            assertTrue(
                 "Pair button must be disabled before entering a code",
-                device.findObject(By.text(PAIR_CONFIRM))!!.isEnabled,
+                RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
+                    RemoteE2eHarness.isControlEnabled(device, By.text(PAIR_CONFIRM)) == false
+                },
             )
 
             val codeField =
@@ -203,9 +213,11 @@ class RemoteDeviceListAndPairingE2eTest {
                 "code format error never appeared for short code",
                 device.wait(Until.findObject(By.text(PAIR_CODE_INVALID)), RemoteE2eHarness.SHORT_TIMEOUT_MS),
             )
-            assertFalse(
+            assertTrue(
                 "Pair button must stay disabled for short code",
-                device.findObject(By.text(PAIR_CONFIRM))!!.isEnabled,
+                RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
+                    RemoteE2eHarness.isControlEnabled(device, By.text(PAIR_CONFIRM)) == false
+                },
             )
 
             // Non-hex characters -> format error, Pair disabled.
@@ -214,9 +226,11 @@ class RemoteDeviceListAndPairingE2eTest {
                 "code format error missing for non-hex code",
                 device.wait(Until.findObject(By.text(PAIR_CODE_INVALID)), RemoteE2eHarness.SHORT_TIMEOUT_MS),
             )
-            assertFalse(
+            assertTrue(
                 "Pair button must stay disabled for non-hex code",
-                device.findObject(By.text(PAIR_CONFIRM))!!.isEnabled,
+                RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
+                    RemoteE2eHarness.isControlEnabled(device, By.text(PAIR_CONFIRM)) == false
+                },
             )
 
             // Syntactically valid wrong 6-char hex code -> Pair enables, submitting shows bad-code error.
@@ -225,7 +239,7 @@ class RemoteDeviceListAndPairingE2eTest {
             assertTrue(
                 "Pair button did not enable for 6-char hex code",
                 RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
-                    device.findObject(By.text(PAIR_CONFIRM))?.isEnabled == true
+                    RemoteE2eHarness.isControlEnabled(device, By.text(PAIR_CONFIRM)) == true
                 },
             )
             device.findObject(By.text(PAIR_CONFIRM))!!.click()
@@ -272,7 +286,7 @@ class RemoteDeviceListAndPairingE2eTest {
                 assertTrue(
                     "Pair button never enabled for valid code",
                     RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
-                        device.findObject(By.text(PAIR_CONFIRM))?.isEnabled == true
+                        RemoteE2eHarness.isControlEnabled(device, By.text(PAIR_CONFIRM)) == true
                     },
                 )
                 device.findObject(By.text(PAIR_CONFIRM))!!.click()
@@ -381,7 +395,7 @@ class RemoteDeviceListAndPairingE2eTest {
         assertTrue(
             "Continue to pair never enabled",
             RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
-                device.findObject(By.text(MANUAL_CONTINUE))?.isEnabled == true
+                RemoteE2eHarness.isControlEnabled(device, By.text(MANUAL_CONTINUE)) == true
             },
         )
         device.findObject(By.text(MANUAL_CONTINUE))!!.click()

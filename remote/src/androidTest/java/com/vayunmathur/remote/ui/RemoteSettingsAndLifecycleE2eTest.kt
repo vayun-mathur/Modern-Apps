@@ -10,7 +10,6 @@ import com.vayunmathur.remote.domain.SavedTv
 import com.vayunmathur.remote.domain.TvKeyCode
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -49,7 +48,10 @@ class RemoteSettingsAndLifecycleE2eTest {
             assertTrue(
                 "controls never enabled after connect",
                 RemoteE2eHarness.pollUntil(RemoteE2eHarness.CONTENT_TIMEOUT_MS) {
-                    device.findObject(By.desc("Power"))?.isEnabled == true
+                    RemoteE2eHarness.isControlEnabled(
+                        device,
+                        By.pkg(RemoteE2eHarness.packageName()).desc("Power"),
+                    ) == true
                 },
             )
 
@@ -175,9 +177,14 @@ class RemoteSettingsAndLifecycleE2eTest {
             )
             val repairButton = device.wait(Until.findObject(By.text(ACTION_REPAIR)), RemoteE2eHarness.SHORT_TIMEOUT_MS)
             assertNotNull("Pair again button missing on cert mismatch", repairButton)
-            assertFalse(
+            assertTrue(
                 "Power button must stay disabled on cert mismatch",
-                device.findObject(By.desc("Power"))!!.isEnabled,
+                RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
+                    RemoteE2eHarness.isControlEnabled(
+                        device,
+                        By.pkg(RemoteE2eHarness.packageName()).desc("Power"),
+                    ) == false
+                },
             )
 
             // Tapping Pair again opens PairTvDialog for the same TV.
@@ -209,13 +216,23 @@ class RemoteSettingsAndLifecycleE2eTest {
                     device.findObject(By.text(STATUS_CONNECTING)) != null
             },
         )
-        assertFalse(
+        assertTrue(
             "Power must be disabled while disconnected/reconnecting",
-            device.findObject(By.desc("Power"))!!.isEnabled,
+            RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
+                RemoteE2eHarness.isControlEnabled(
+                    device,
+                    By.pkg(RemoteE2eHarness.packageName()).desc("Power"),
+                ) == false
+            },
         )
-        assertFalse(
+        assertTrue(
             "Navigate up must be disabled while disconnected/reconnecting",
-            device.findObject(By.desc("Navigate up"))!!.isEnabled,
+            RemoteE2eHarness.pollUntil(RemoteE2eHarness.SHORT_TIMEOUT_MS) {
+                RemoteE2eHarness.isControlEnabled(
+                    device,
+                    By.pkg(RemoteE2eHarness.packageName()).desc("Navigate up"),
+                ) == false
+            },
         )
 
         // Local preference controls remain usable even while offline.
