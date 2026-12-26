@@ -55,7 +55,7 @@ class ActivationAndQrE2eTest {
             EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.activation_code_title))
             EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.activation_code_text))
             EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.activation_code_hint))
-            assertFalse(EuiccE2eSupport.waitText(continueLabel).isEnabled)
+            assertFalse(EuiccE2eSupport.isControlEnabled(EuiccE2eSupport.waitText(continueLabel)))
 
             // Malformed codes keep Continue disabled.
             val badCodes =
@@ -68,14 +68,14 @@ class ActivationAndQrE2eTest {
             for (bad in badCodes) {
                 EuiccE2eSupport.fillField(0, bad)
                 EuiccE2eSupport.waitCondition("Continue must remain disabled for '$bad'") {
-                    EuiccE2eSupport.device.findObject(By.text(continueLabel))?.isEnabled == false
+                    !EuiccE2eSupport.isControlEnabled(EuiccE2eSupport.device.findObject(By.text(continueLabel)))
                 }
             }
 
             // Valid padded $1 code enables Continue, flips CC hint, and trims on submit.
             EuiccE2eSupport.fillField(0, "  ${EuiccE2eSupport.VALID_LPA_CODE_WITH_CC}  ")
             EuiccE2eSupport.waitCondition("Continue must enable for valid padded LPA code") {
-                EuiccE2eSupport.device.findObject(By.text(continueLabel))?.isEnabled == true
+                EuiccE2eSupport.isControlEnabled(EuiccE2eSupport.device.findObject(By.text(continueLabel)))
             }
             EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.confirmation_code_title))
 

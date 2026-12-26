@@ -45,7 +45,7 @@ class ComprehensiveEffectE2eTest {
         val continueButton = EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.continue_label))
         assertFalse(
             "Continue must stay disabled for an invalid activation code",
-            continueButton.isEnabled,
+            EuiccE2eSupport.isControlEnabled(continueButton),
         )
 
         // Tapping where Continue sits must not start a download or leave the screen.
@@ -84,28 +84,28 @@ class ComprehensiveEffectE2eTest {
         for (sample in invalidSamples) {
             EuiccE2eSupport.fillField(0, sample)
             EuiccE2eSupport.waitCondition("Continue must remain disabled for '$sample'") {
-                device.findObject(By.text(continueLabel))?.isEnabled == false
+                !EuiccE2eSupport.isControlEnabled(device.findObject(By.text(continueLabel)))
             }
         }
 
         // Valid raw code with surrounding whitespace trims and enables Continue.
         EuiccE2eSupport.fillField(0, "  ${EuiccE2eSupport.VALID_RAW_CODE}  ")
         EuiccE2eSupport.waitCondition("Continue must enable for padded valid raw code") {
-            device.findObject(By.text(continueLabel))?.isEnabled == true
+            EuiccE2eSupport.isControlEnabled(device.findObject(By.text(continueLabel)))
         }
         EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.wizard_confirmation_code_hint))
 
         // Valid LPA code with $1 confirmation-code flag flips the supporting hint.
         EuiccE2eSupport.fillField(0, EuiccE2eSupport.VALID_LPA_CODE_WITH_CC)
         EuiccE2eSupport.waitCondition("Continue must stay enabled for $1 LPA code") {
-            device.findObject(By.text(continueLabel))?.isEnabled == true
+            EuiccE2eSupport.isControlEnabled(device.findObject(By.text(continueLabel)))
         }
         EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.confirmation_code_title))
 
         // Clearing back to blank disables Continue again.
         EuiccE2eSupport.fillField(0, "")
         EuiccE2eSupport.waitCondition("Continue must disable when input is cleared") {
-            device.findObject(By.text(continueLabel))?.isEnabled == false
+            !EuiccE2eSupport.isControlEnabled(device.findObject(By.text(continueLabel)))
         }
         assertEquals(EuiccE2eSupport.packageName, device.currentPackageName)
     }
@@ -204,7 +204,9 @@ class ComprehensiveEffectE2eTest {
 
         // Wait until live reload settles (`Add` toolbar button enabled => loading == false).
         EuiccE2eSupport.waitCondition("initial reload must settle so profile actions are enabled") {
-            device.findObject(By.desc(EuiccE2eSupport.DESC_ADD))?.isEnabled == true
+            EuiccE2eSupport.isControlEnabled(
+                device.findObject(By.pkg(EuiccE2eSupport.packageName).desc(EuiccE2eSupport.DESC_ADD)),
+            )
         }
 
         // Open enabled profile -> verify detail + Rename/Disable/Erase dialogs -> cancel each.

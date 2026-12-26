@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
@@ -16,9 +17,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import com.vayunmathur.euicc.R
 import com.vayunmathur.euicc.data.EuiccInfo
 import com.vayunmathur.euicc.data.EuiccSnapshot
@@ -175,6 +176,43 @@ internal object EuiccE2eSupport {
         }
     }
 
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    /**
+     * Material3 `Button`/`TextButton`/`IconButton` puts `enabled=false` on the clickable or
+     * `android.widget.Button` container rather than on an inner `TextView` or icon child.
+     */
+    fun isControlEnabled(node: UiObject2?): Boolean {
+        if (node == null) return false
+        var current: UiObject2? = node
+        while (current != null) {
+            if (!current.isEnabled) return false
+            if (current.isClickable) return true
+            current = current.parent
+        }
+        val buttonChild = node.findObject(By.clazz("android.widget.Button"))
+        if (buttonChild != null && !buttonChild.isEnabled) return false
+        return node.isEnabled
+    }
+
+    fun findFresh(
+        selector: BySelector,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearA11yCache()
+        return device.findObject(selector)
+    }
+
     fun launchAddEsim(
         intent: Intent? = null,
         expectChooser: Boolean = true,
@@ -189,7 +227,7 @@ internal object EuiccE2eSupport {
         targetContext.startActivity(launchIntent)
         assertNull(
             "permission gate showing",
-            uiDevice.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_MS),
+            findFresh(By.text(PERMISSION_GATE_TITLE), GATE_MS),
         )
         if (expectChooser) {
             waitText(str(R.string.scan_qr_button))
@@ -209,7 +247,7 @@ internal object EuiccE2eSupport {
         targetContext.startActivity(launchIntent)
         assertNull(
             "permission gate showing",
-            uiDevice.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_MS),
+            findFresh(By.text(PERMISSION_GATE_TITLE), GATE_MS),
         )
         return uiDevice
     }
@@ -246,7 +284,7 @@ internal object EuiccE2eSupport {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = findFresh(By.text(text), timeoutMs)
         return checkNotNull(obj) { "never appeared: $text" }
     }
 
@@ -254,7 +292,7 @@ internal object EuiccE2eSupport {
         substring: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+        val obj = findFresh(By.textContains(substring), timeoutMs)
         return checkNotNull(obj) { "never appeared (contains): $substring" }
     }
 
@@ -262,7 +300,8 @@ internal object EuiccE2eSupport {
         description: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(description)), timeoutMs)
+        val selector = By.pkg(packageName).desc(description)
+        val obj = findFresh(selector, timeoutMs)
         return checkNotNull(obj) { "never appeared (desc): $description" }
     }
 
@@ -272,6 +311,7 @@ internal object EuiccE2eSupport {
     ): String {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             for (t in texts) {
                 if (device.findObject(By.text(t)) != null) return t
             }
@@ -287,9 +327,12 @@ internal object EuiccE2eSupport {
     ) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             if (condition()) return
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearA11yCache()
+        if (condition()) return
         throw AssertionError("condition never satisfied: $description")
     }
 
@@ -341,6 +384,7 @@ internal object EuiccE2eSupport {
         maxSwipes: Int = 6,
     ): UiObject2 {
         repeat(maxSwipes) {
+            clearA11yCache()
             device.findObject(By.text(text))?.let { return it }
             swipeUp()
         }
@@ -352,6 +396,7 @@ internal object EuiccE2eSupport {
         maxSwipes: Int = 6,
     ): UiObject2 {
         repeat(maxSwipes) {
+            clearA11yCache()
             device.findObject(By.textContains(substring))?.let { return it }
             swipeUp()
         }
@@ -369,10 +414,11 @@ internal object EuiccE2eSupport {
         index: Int,
         value: String,
     ) {
-        val fields =
-            checkNotNull(device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)) {
-                "no edit fields"
-            }
+        var fields: List<UiObject2> = emptyList()
+        waitCondition("no edit fields", TIMEOUT_MS) {
+            fields = device.findObjects(By.clazz(EDIT_TEXT_CLASS))
+            fields.size > index
+        }
         assertTrue("missing field $index of ${fields.size}", fields.size > index)
         fields[index].click()
         fields[index].setText(value)

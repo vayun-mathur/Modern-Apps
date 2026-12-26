@@ -40,14 +40,18 @@ class CoreJourneyTest {
         // Continue starts disabled while the activation code field is empty.
         assertFalse(
             "Continue must start disabled on empty input",
-            EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.continue_label)).isEnabled,
+            EuiccE2eSupport.isControlEnabled(EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.continue_label))),
         )
 
         EuiccE2eSupport.fillField(0, EuiccE2eSupport.VALID_LPA_CODE)
         EuiccE2eSupport.waitCondition("Continue should become enabled for valid LPA code") {
-            device.findObject(By.text(EuiccE2eSupport.str(R.string.continue_label)))?.isEnabled == true
+            EuiccE2eSupport.isControlEnabled(
+                device.findObject(By.text(EuiccE2eSupport.str(R.string.continue_label))),
+            )
         }
-        assertTrue(EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.continue_label)).isEnabled)
+        assertTrue(
+            EuiccE2eSupport.isControlEnabled(EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.continue_label))),
+        )
 
         // Back returns cleanly to the Add SIM chooser without starting a download.
         EuiccE2eSupport.clickDesc(EuiccE2eSupport.DESC_BACK)

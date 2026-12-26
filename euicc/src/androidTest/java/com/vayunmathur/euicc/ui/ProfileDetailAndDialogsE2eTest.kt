@@ -208,13 +208,14 @@ class ProfileDetailAndDialogsE2eTest {
             // Whitespace-only input disables Save.
             EuiccE2eSupport.fillField(0, "   ")
             EuiccE2eSupport.waitCondition("Save must disable for blank nickname") {
-                EuiccE2eSupport.device.findObject(By.text(saveLabel))?.isEnabled == false
+                val saveNode = EuiccE2eSupport.device.findObject(By.text(saveLabel))
+                saveNode != null && !EuiccE2eSupport.isControlEnabled(saveNode)
             }
 
             // Valid padded input enables Save and trims on confirm.
             EuiccE2eSupport.fillField(0, "  Travel Primary  ")
             EuiccE2eSupport.waitCondition("Save must enable for non-blank nickname") {
-                EuiccE2eSupport.device.findObject(By.text(saveLabel))?.isEnabled == true
+                EuiccE2eSupport.isControlEnabled(EuiccE2eSupport.device.findObject(By.text(saveLabel)))
             }
             EuiccE2eSupport.clickText(saveLabel)
             EuiccE2eSupport.waitGone(title)

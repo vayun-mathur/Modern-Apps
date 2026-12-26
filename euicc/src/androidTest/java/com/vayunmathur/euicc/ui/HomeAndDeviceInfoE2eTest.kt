@@ -31,11 +31,11 @@ class HomeAndDeviceInfoE2eTest {
             EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.app_name))
             assertFalse(
                 "Add toolbar button must be disabled while loading",
-                EuiccE2eSupport.waitDesc(EuiccE2eSupport.DESC_ADD).isEnabled,
+                EuiccE2eSupport.isControlEnabled(EuiccE2eSupport.waitDesc(EuiccE2eSupport.DESC_ADD)),
             )
             assertFalse(
                 "Refresh toolbar button must be disabled while loading",
-                EuiccE2eSupport.waitDesc(EuiccE2eSupport.DESC_REFRESH).isEnabled,
+                EuiccE2eSupport.isControlEnabled(EuiccE2eSupport.waitDesc(EuiccE2eSupport.DESC_REFRESH)),
             )
             assertNull(
                 "Loading screen must never flash the empty-state setup prompt",
@@ -211,9 +211,13 @@ class HomeAndDeviceInfoE2eTest {
                     EuiccE2eSupport.device.findObject(
                         By.text(EuiccE2eSupport.str(R.string.add_profile_title)),
                     )
-                addButton?.isEnabled == false
+                addButton != null && !EuiccE2eSupport.isControlEnabled(addButton)
             }
-            assertTrue(EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.device_info_title)).isEnabled)
+            assertTrue(
+                EuiccE2eSupport.isControlEnabled(
+                    EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.device_info_title)),
+                ),
+            )
         }
     }
 
@@ -330,7 +334,7 @@ class HomeAndDeviceInfoE2eTest {
             EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.operation_failed))
             assertFalse(
                 "Remove notification button must be disabled while loading",
-                EuiccE2eSupport.waitDesc(removeInstallDesc).isEnabled,
+                EuiccE2eSupport.isControlEnabled(EuiccE2eSupport.waitDesc(removeInstallDesc)),
             )
         }
     }

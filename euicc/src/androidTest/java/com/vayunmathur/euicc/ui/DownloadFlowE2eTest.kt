@@ -82,18 +82,18 @@ class DownloadFlowE2eTest {
             val continueLabel = EuiccE2eSupport.str(R.string.continue_label)
             EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.confirmation_code_title))
             EuiccE2eSupport.waitText(EuiccE2eSupport.str(R.string.confirmation_code_text, "Example Mobile"))
-            assertFalse(EuiccE2eSupport.waitText(continueLabel).isEnabled)
+            assertFalse(EuiccE2eSupport.isControlEnabled(EuiccE2eSupport.waitText(continueLabel)))
 
             // Whitespace-only input keeps Continue disabled.
             EuiccE2eSupport.fillField(0, "   ")
             EuiccE2eSupport.waitCondition("Continue must remain disabled for whitespace") {
-                EuiccE2eSupport.device.findObject(By.text(continueLabel))?.isEnabled == false
+                !EuiccE2eSupport.isControlEnabled(EuiccE2eSupport.device.findObject(By.text(continueLabel)))
             }
 
             // Valid code enables Continue and submits trimmed text.
             EuiccE2eSupport.fillField(0, "  ${EuiccE2eSupport.FIXED_CONFIRMATION_CODE}  ")
             EuiccE2eSupport.waitCondition("Continue must enable for non-blank code") {
-                EuiccE2eSupport.device.findObject(By.text(continueLabel))?.isEnabled == true
+                EuiccE2eSupport.isControlEnabled(EuiccE2eSupport.device.findObject(By.text(continueLabel)))
             }
             EuiccE2eSupport.clickText(continueLabel)
             assertEquals(EuiccE2eSupport.FIXED_CONFIRMATION_CODE, submittedCode)
