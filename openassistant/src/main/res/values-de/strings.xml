@@ -64,4 +64,6 @@
     <string name="enrollment_done">Trainiert. Das Aktivierungswort wird jetzt erkannt.\n</string>
     <string name="enrollment_storing">Speichere Ihr Stimmen-Modell...</string>
     <string name="wake_word_enroll">\"Hey Assistant\" trainieren</string>
+    <string name="wake_word_state_needs_enrollment">Schlüsselphrase ist auf diesem Gerät nicht registriert</string>
+    <string name="wake_word_state_error">Aktivierungswort nicht verfügbar (Fehler im Erkennungsmodul)</string>
 </resources>
