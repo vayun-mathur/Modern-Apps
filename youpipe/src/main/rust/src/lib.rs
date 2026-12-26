@@ -48,7 +48,7 @@ pub mod title_t5_tok;
 /// boundary — failures come back as `{"ok":false,"error":"..."}`.
 #[cfg(target_os = "android")]
 mod android {
-    use jni::objects::{JByteArray, JClass, JString};
+    use jni::objects::{JByteArray, JObject, JString};
     use jni::sys::{jboolean, jstring};
     use jni::{Env, EnvUnowned};
 
@@ -103,14 +103,14 @@ mod android {
 
     #[no_mangle]
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_search<'l>(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         query: JString<'l>,
         filter: JString<'l>,
         hl: JString<'l>,
         gl: JString<'l>,
     ) -> jstring {
-        with_attached_env(env, |env| {
+        with_attached_env(&mut env, |env| {
             let query = text(env, &query);
             let filter = optional_text(env, &filter);
             let hl = text(env, &hl);
@@ -125,13 +125,13 @@ mod android {
 
     #[no_mangle]
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_searchPage<'l>(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         token: JString<'l>,
         hl: JString<'l>,
         gl: JString<'l>,
     ) -> jstring {
-        with_attached_env(env, |env| {
+        with_attached_env(&mut env, |env| {
             let token = text(env, &token);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
@@ -145,13 +145,13 @@ mod android {
 
     #[no_mangle]
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_suggestions<'l>(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         query: JString<'l>,
         hl: JString<'l>,
         gl: JString<'l>,
     ) -> jstring {
-        with_attached_env(env, |env| {
+        with_attached_env(&mut env, |env| {
             let query = text(env, &query);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
@@ -165,13 +165,13 @@ mod android {
 
     #[no_mangle]
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_channelInfo<'l>(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         id: JString<'l>,
         hl: JString<'l>,
         gl: JString<'l>,
     ) -> jstring {
-        with_attached_env(env, |env| {
+        with_attached_env(&mut env, |env| {
             let id = text(env, &id);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
@@ -185,13 +185,13 @@ mod android {
 
     #[no_mangle]
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_playlistInfo<'l>(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         id: JString<'l>,
         hl: JString<'l>,
         gl: JString<'l>,
     ) -> jstring {
-        with_attached_env(env, |env| {
+        with_attached_env(&mut env, |env| {
             let id = text(env, &id);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
@@ -205,12 +205,12 @@ mod android {
 
     #[no_mangle]
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_trending<'l>(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         hl: JString<'l>,
         gl: JString<'l>,
     ) -> jstring {
-        with_attached_env(env, |env| {
+        with_attached_env(&mut env, |env| {
             let hl = text(env, &hl);
             let gl = text(env, &gl);
 
@@ -225,13 +225,13 @@ mod android {
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_browseContinuation<
         'l,
     >(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         token: JString<'l>,
         hl: JString<'l>,
         gl: JString<'l>,
     ) -> jstring {
-        with_attached_env(env, |env| {
+        with_attached_env(&mut env, |env| {
             let token = text(env, &token);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
@@ -245,13 +245,13 @@ mod android {
 
     #[no_mangle]
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_comments<'l>(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         video_id: JString<'l>,
         hl: JString<'l>,
         gl: JString<'l>,
     ) -> jstring {
-        with_attached_env(env, |env| {
+        with_attached_env(&mut env, |env| {
             let video_id = text(env, &video_id);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
@@ -265,13 +265,13 @@ mod android {
 
     #[no_mangle]
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_commentsPage<'l>(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         token: JString<'l>,
         hl: JString<'l>,
         gl: JString<'l>,
     ) -> jstring {
-        with_attached_env(env, |env| {
+        with_attached_env(&mut env, |env| {
             let token = text(env, &token);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
@@ -288,13 +288,13 @@ mod android {
     /// non-fatal — playback still works without those fields, so it is recorded and ignored.
     #[no_mangle]
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_streamInfo<'l>(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         video_id: JString<'l>,
         hl: JString<'l>,
         gl: JString<'l>,
     ) -> jstring {
-        with_attached_env(env, |env| {
+        with_attached_env(&mut env, |env| {
             let video_id = text(env, &video_id);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
@@ -319,8 +319,8 @@ mod android {
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_initSponsorBlockModel<
         'l,
     >(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         bytes: JByteArray<'l>,
     ) -> jboolean {
         env.with_env(|env| {
@@ -336,11 +336,11 @@ mod android {
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_detectSponsorSegmentsJson<
         'l,
     >(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         input_json: JString<'l>,
     ) -> jstring {
-        with_attached_env(env, |env| {
+        with_attached_env(&mut env, |env| {
             let input = text(env, &input_json);
             crate::sb_v5_model::detect_json(&input)
         })
@@ -350,8 +350,8 @@ mod android {
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_initTitleModel<
         'l,
     >(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         bytes: JByteArray<'l>,
     ) -> jboolean {
         env.with_env(|env| {
@@ -367,13 +367,65 @@ mod android {
     pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_rewriteTitleJson<
         'l,
     >(
-        env: &mut EnvUnowned<'l>,
-        _class: JClass<'l>,
+        mut env: EnvUnowned<'l>,
+        _this: JObject<'l>,
         input_json: JString<'l>,
     ) -> jstring {
-        with_attached_env(env, |env| {
+        with_attached_env(&mut env, |env| {
             let input = text(env, &input_json);
             crate::title_t5_model::rewrite_json(&input)
         })
+    }
+}
+
+#[cfg(test)]
+mod jni_abi_tests {
+    fn check_jni_env_by_value(src: &str) -> Result<usize, String> {
+        let marker = "extern \"system\" fn Java_";
+        let mut rest = src;
+        let mut count = 0usize;
+        while let Some(idx) = rest.find(marker) {
+            let after_marker = &rest[idx + marker.len()..];
+            let open = after_marker
+                .find('(')
+                .ok_or_else(|| "missing '(' in JNI export signature".to_string())?;
+            let fn_name = after_marker[..open].trim();
+            let after_open = &after_marker[open + 1..];
+            let close =
+                after_open.find(')').ok_or_else(|| format!("missing ')' in Java_{fn_name}"))?;
+            let params = &after_open[..close];
+            let first_param = params.split(',').next().unwrap_or("").trim();
+            let (_, param_ty) = first_param
+                .split_once(':')
+                .ok_or_else(|| format!("Java_{fn_name}: missing ':' in first param"))?;
+            let compact_ty: String = param_ty.chars().filter(|c| !c.is_whitespace()).collect();
+            if compact_ty.starts_with('&') || !compact_ty.starts_with("EnvUnowned") {
+                return Err(format!(
+                    "Java_{fn_name}: first param must pass EnvUnowned by value, got `{}`",
+                    param_ty.trim()
+                ));
+            }
+            count += 1;
+            rest = &after_open[close + 1..];
+        }
+        Ok(count)
+    }
+
+    #[test]
+    fn all_jni_exports_pass_env_unowned_by_value() {
+        let src = include_str!("lib.rs");
+        let prod_src = src.split("#[cfg(test)]").next().unwrap_or(src);
+        let count = check_jni_env_by_value(prod_src).expect("JNI ABI check failed");
+        assert_eq!(count, 14, "expected 14 YouPipeNative JNI exports");
+    }
+
+    #[test]
+    fn rejects_borrowed_env_unowned_in_jni_export() {
+        let bad_mut =
+            "pub extern \"system\" fn Java_example_foo<'l>(env: &mut EnvUnowned<'l>, _this: JObject<'l>) {}";
+        let bad_ref =
+            "pub extern \"system\" fn Java_example_bar<'l>(env: &EnvUnowned<'l>, _this: JObject<'l>) {}";
+        assert!(check_jni_env_by_value(bad_mut).is_err());
+        assert!(check_jni_env_by_value(bad_ref).is_err());
     }
 }
