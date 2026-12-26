@@ -1,5 +1,6 @@
 package com.vayunmathur.youpipe.ui
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,12 +10,15 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.invisibleClickable
 import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.SubscriptionFeedActions
 import com.vayunmathur.youpipe.platform.SubscriptionFeedUiState
 
@@ -26,6 +30,13 @@ fun SubscriptionVideosScreen(
     actions: SubscriptionFeedActions,
 ) {
     AppScaffold(topBar = {}) { paddingValues ->
+        if (!state.isLoading && state.videos.isEmpty() && state.fetchProgress !in 0f..1f) {
+            EmptyState(
+                title = stringResource(R.string.empty_videos),
+                modifier = Modifier.fillMaxSize().padding(paddingValues),
+            )
+            return@AppScaffold
+        }
         if (isExpandedWidth() && !state.isLoading) {
             // Desktop: the feed fills the window with an adaptive grid instead of
             // stretching one column across it. Any active refresh bar spans full width.

@@ -10,6 +10,7 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.ListItem
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -39,6 +40,7 @@ fun SubscriptionsPage(
     youPipeViewModel: YouPipeViewModel,
 ) {
     val subscriptions by youPipeViewModel.subscriptions.collectAsState()
+    val hasLoadedSubscriptions by youPipeViewModel.hasLoadedSubscriptions.collectAsState()
     val categories by youPipeViewModel.categoryNames.collectAsState()
     val fetchProgress by youPipeViewModel.fetchProgress.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -93,6 +95,16 @@ fun SubscriptionsPage(
             }
             item {
                 ListItem { Text(stringResource(R.string.label_channels)) }
+            }
+            if (hasLoadedSubscriptions && subscriptions.isEmpty()) {
+                item(key = "empty-subscriptions") {
+                    ListItem {
+                        Text(
+                            stringResource(R.string.empty_subscriptions),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
             items(subscriptions, key = { it.id }) {
                 // Only this list is keyed, not the channel rows in the search overlay on the next

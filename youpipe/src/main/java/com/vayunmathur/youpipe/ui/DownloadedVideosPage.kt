@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import com.vayunmathur.library.ui.LinearProgressIndicator
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconClose
@@ -61,6 +63,7 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
     val downloadedVideos by youPipeViewModel.downloadedVideos.collectAsState()
     val activeDownloads by DownloadManager.activeDownloads.collectAsState()
     val downloads by youPipeViewModel.downloadedVideosByRecency.collectAsState()
+    val hasLoadedDownloads by youPipeViewModel.hasLoadedDownloads.collectAsState()
     val clickbaitEnabled by youPipeViewModel.clickbaitEnabled.collectAsState()
     val clickbaitCache by youPipeViewModel.clickbaitCache.collectAsState()
     val videosToScore = remember(downloads, activeDownloads) {
@@ -89,6 +92,7 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
             backStack = backStack,
             youPipeViewModel = youPipeViewModel,
             downloads = downloads,
+            hasLoadedDownloads = hasLoadedDownloads,
             onStartSelection = { id -> selectedIds = setOf(id) },
         )
         return
@@ -135,6 +139,15 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
             )
         },
     ) {
+            if (hasLoadedDownloads && activeDownloads.isEmpty() && downloads.isEmpty()) {
+                item(key = "empty-downloads") {
+                    EmptyState(
+                        title = stringResource(R.string.empty_downloads),
+                        modifier = Modifier.fillParentMaxSize(),
+                    )
+                }
+            }
+
             // Active downloads
             items(activeDownloads.toList(), key = { (videoID, _) -> "active-$videoID" }) { (videoID, status) ->
                 val isSelected = videoID in selectedActiveIds
@@ -237,6 +250,7 @@ private fun DownloadedGrid(
     backStack: NavBackStack<Route>,
     youPipeViewModel: YouPipeViewModel,
     downloads: List<com.vayunmathur.youpipe.data.DownloadedVideo>,
+    hasLoadedDownloads: Boolean,
     onStartSelection: (Long) -> Unit,
 ) {
     com.vayunmathur.library.ui.AppScaffold(
@@ -247,28 +261,35 @@ private fun DownloadedGrid(
             )
         },
     ) { paddingValues ->
-        LazyVerticalGrid(
-            columns = adaptiveGridCells(320.dp),
-            modifier = Modifier.padding(paddingValues),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(downloads, key = { it.id }) { downloadItem ->
-                VideoItem(
-                    backStack = backStack,
-                    youPipeViewModel = youPipeViewModel,
-                    videoInfo = downloadItem.videoItem,
-                    showAuthor = true,
-                    modifier = Modifier.combinedClickable(
-                        onClick = { backStack.add(Route.VideoPage(downloadItem.id)) },
-                        onLongClick = { onStartSelection(downloadItem.id) },
-                    ),
-                    onClick = null,
-                    backupOnClick = false,
-                    // No shared-element key: the compact list composes the same videos and
-                    // one key needs one origin (see VideoRow's titleSharedKey note).
-                    vertical = true,
-                )
+        if (hasLoadedDownloads && downloads.isEmpty()) {
+            EmptyState(
+                title = stringResource(R.string.empty_downloads),
+                modifier = Modifier.fillMaxSize().padding(paddingValues),
+            )
+        } else {
+            LazyVerticalGrid(
+                columns = adaptiveGridCells(320.dp),
+                modifier = Modifier.padding(paddingValues),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(downloads, key = { it.id }) { downloadItem ->
+                    VideoItem(
+                        backStack = backStack,
+                        youPipeViewModel = youPipeViewModel,
+                        videoInfo = downloadItem.videoItem,
+                        showAuthor = true,
+                        modifier = Modifier.combinedClickable(
+                            onClick = { backStack.add(Route.VideoPage(downloadItem.id)) },
+                            onLongClick = { onStartSelection(downloadItem.id) },
+                        ),
+                        onClick = null,
+                        backupOnClick = false,
+                        // No shared-element key: the compact list composes the same videos and
+                        // one key needs one origin (see VideoRow's titleSharedKey note).
+                        vertical = true,
+                    )
+                }
             }
         }
     }
