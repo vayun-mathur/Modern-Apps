@@ -11,13 +11,13 @@ import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_HISTORY
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_HOME
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_KEY
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_SAVED
-import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.time.Instant
 
 /**
  * End-to-end coverage for all YouPipe Settings sub-pages:
@@ -28,7 +28,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class YouPipeSettingsE2eTest {
-
     @Test
     fun generalSettings_defaultPage_playerToggles_language_andPlaybackSpeedPref() {
         YouPipeE2eHarness.resetDataStorePrefs()
@@ -157,11 +156,12 @@ class YouPipeSettingsE2eTest {
         YouPipeE2eHarness.clearAllLocalData()
         val repo = YouPipeE2eHarness.repository
         runBlocking {
-            val video = YouPipeE2eHarness.fixedVideo(
-                id = 303_001L,
-                title = "Rust compiler architecture deep dive",
-                author = "Systems Lab",
-            )
+            val video =
+                YouPipeE2eHarness.fixedVideo(
+                    id = 303_001L,
+                    title = "Rust compiler architecture deep dive",
+                    author = "Systems Lab",
+                )
             repo.historyStore.upsertHistoryVideo(
                 HistoryVideo(
                     id = video.videoID,
@@ -269,7 +269,10 @@ class YouPipeSettingsE2eTest {
         YouPipeE2eHarness.assertStillInApp(device)
     }
 
-    private fun triggerPickerAndReturn(device: androidx.test.uiautomator.UiDevice, rowTitle: String) {
+    private fun triggerPickerAndReturn(
+        device: androidx.test.uiautomator.UiDevice,
+        rowTitle: String,
+    ) {
         YouPipeE2eHarness.clickText(device, rowTitle)
         Thread.sleep(1_000)
         if (device.currentPackageName != YouPipeE2eHarness.packageName) {
@@ -289,16 +292,17 @@ class YouPipeSettingsE2eTest {
     }
 
     private companion object {
-        val ALL_EIGHT_CATEGORY_LABELS = listOf(
-            "Sponsors",
-            "Self-promotion",
-            "Interaction reminders",
-            "Intros",
-            "Outros",
-            "Previews",
-            "Non-music",
-            "Filler",
-        )
+        val ALL_EIGHT_CATEGORY_LABELS =
+            listOf(
+                "Sponsors",
+                "Self-promotion",
+                "Interaction reminders",
+                "Intros",
+                "Outros",
+                "Previews",
+                "Non-music",
+                "Filler",
+            )
         const val BLOCKED_CHANNEL = "blocked e2e chan"
         const val MUTED_KEYWORD = "spoilerword"
     }

@@ -5,7 +5,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import com.vayunmathur.youpipe.data.HistoryVideo
 import com.vayunmathur.youpipe.data.Subscription
-import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -13,6 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.time.Instant
 
 /**
  * End-to-end user-action coverage for Saved / Playlists, Watch Later, Downloads,
@@ -21,7 +21,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class YouPipeLibraryActionsE2eTest {
-
     @Test
     fun savedPlaylists_createDialogCancelAndConfirm_openDetailAndDelete() {
         YouPipeE2eHarness.resetDataStorePrefs()
@@ -34,7 +33,7 @@ class YouPipeLibraryActionsE2eTest {
             // 1. Open Create playlist dialog -> Create disabled while blank -> dismiss/cancel.
             YouPipeE2eHarness.clickDesc(device, "Add")
             YouPipeE2eHarness.waitText(device, "Create playlist")
-            val disabledCreate = YouPipeE2eHarness.waitText(device, "Create")
+            val disabledCreate = YouPipeE2eHarness.waitButton(device, "Create")
             assertFalse("Create must be disabled when playlist name is empty", disabledCreate.isEnabled)
 
             YouPipeE2eHarness.fillFirstField(device, CANCELLED_PLAYLIST)
@@ -55,7 +54,7 @@ class YouPipeLibraryActionsE2eTest {
             YouPipeE2eHarness.clickDesc(device, "Add")
             YouPipeE2eHarness.waitText(device, "Create playlist")
             YouPipeE2eHarness.fillFirstField(device, CONFIRMED_PLAYLIST)
-            val enabledCreate = YouPipeE2eHarness.waitText(device, "Create")
+            val enabledCreate = YouPipeE2eHarness.waitButton(device, "Create")
             assertTrue("Create must be enabled for a fresh non-blank name", enabledCreate.isEnabled)
             YouPipeE2eHarness.clickCenter(device, enabledCreate)
 
@@ -171,7 +170,7 @@ class YouPipeLibraryActionsE2eTest {
             YouPipeE2eHarness.clickDesc(device, "Add")
             YouPipeE2eHarness.waitText(device, "Create subscription category")
             YouPipeE2eHarness.waitText(device, "Select subscriptions:")
-            val disabledBtn = YouPipeE2eHarness.waitText(device, "Create")
+            val disabledBtn = YouPipeE2eHarness.waitButton(device, "Create")
             assertFalse("Create must be disabled without name and subscriptions", disabledBtn.isEnabled)
             device.pressBack()
             YouPipeE2eHarness.waitGone(device, "Create subscription category")
@@ -199,7 +198,7 @@ class YouPipeLibraryActionsE2eTest {
             assertTrue("expected at least one subscription checkbox", checkboxes!!.isNotEmpty())
             YouPipeE2eHarness.clickCenter(refreshed, checkboxes.first())
 
-            val createBtn = YouPipeE2eHarness.waitText(refreshed, "Create")
+            val createBtn = YouPipeE2eHarness.waitButton(refreshed, "Create")
             assertTrue("Create must be enabled with name + selected subscription", createBtn.isEnabled)
             YouPipeE2eHarness.clickCenter(refreshed, createBtn)
 

@@ -17,7 +17,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class YouPipeNativeStartupE2eTest {
-
     @Test
     fun nativeLibrary_isAvailable_andLoadsBothAiModelsAndRunsInference() {
         assertTrue("libyoupipe_extractor.so failed to load", YouPipeNative.available)

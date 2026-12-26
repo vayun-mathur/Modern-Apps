@@ -16,7 +16,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Test
     fun downloadsScreen_fromSaved_showsEmptyDownloads() {
         YouPipeE2eHarness.resetDataStorePrefs()

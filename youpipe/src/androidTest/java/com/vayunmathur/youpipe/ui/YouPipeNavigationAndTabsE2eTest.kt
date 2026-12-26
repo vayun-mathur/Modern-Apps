@@ -11,12 +11,12 @@ import com.vayunmathur.youpipe.data.PlaylistItem
 import com.vayunmathur.youpipe.data.Subscription
 import com.vayunmathur.youpipe.data.SubscriptionCategory
 import com.vayunmathur.youpipe.data.SubscriptionVideo
-import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.time.Instant
 
 /**
  * End-to-end coverage for all 5 bottom-bar tabs (Home, Subscriptions, History,
@@ -25,7 +25,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class YouPipeNavigationAndTabsE2eTest {
-
     @Test
     fun bottomBarTabs_emptyStates_allFiveTabsRenderCleanly() {
         YouPipeE2eHarness.resetDataStorePrefs()
@@ -84,9 +83,10 @@ class YouPipeNavigationAndTabsE2eTest {
         val fixedInstant = Instant.fromEpochMilliseconds(YouPipeE2eHarness.FIXED_TS_MS)
         val repo = YouPipeE2eHarness.repository
         runBlocking {
-            val subId = repo.subscriptionStore.upsertSubscription(
-                Subscription(name = SEEDED_CHANNEL, channelID = "UCe2eScience", avatarURL = ""),
-            )
+            val subId =
+                repo.subscriptionStore.upsertSubscription(
+                    Subscription(name = SEEDED_CHANNEL, channelID = "UCe2eScience", avatarURL = ""),
+                )
             repo.categoryStore.upsertSubscriptionCategories(
                 listOf(SubscriptionCategory(subId, SEEDED_CATEGORY)),
             )
@@ -104,11 +104,12 @@ class YouPipeNavigationAndTabsE2eTest {
                     ),
                 ),
             )
-            val historyInfo = YouPipeE2eHarness.fixedVideo(
-                id = 101_002L,
-                title = SEEDED_HISTORY_VIDEO,
-                author = SEEDED_CHANNEL,
-            )
+            val historyInfo =
+                YouPipeE2eHarness.fixedVideo(
+                    id = 101_002L,
+                    title = SEEDED_HISTORY_VIDEO,
+                    author = SEEDED_CHANNEL,
+                )
             repo.historyStore.upsertHistoryVideo(
                 HistoryVideo(
                     id = historyInfo.videoID,
@@ -117,11 +118,12 @@ class YouPipeNavigationAndTabsE2eTest {
                     timestamp = fixedInstant,
                 ),
             )
-            val relatedInfo = YouPipeE2eHarness.fixedVideo(
-                id = 101_003L,
-                title = SEEDED_HOME_VIDEO,
-                author = SEEDED_CHANNEL,
-            )
+            val relatedInfo =
+                YouPipeE2eHarness.fixedVideo(
+                    id = 101_003L,
+                    title = SEEDED_HOME_VIDEO,
+                    author = SEEDED_CHANNEL,
+                )
             repo.recommendationStore.upsertCachedRelatedVideos(
                 listOf(
                     CachedRelatedVideo(
@@ -131,11 +133,12 @@ class YouPipeNavigationAndTabsE2eTest {
                     ),
                 ),
             )
-            val offlineInfo = YouPipeE2eHarness.fixedVideo(
-                id = 101_004L,
-                title = SEEDED_DOWNLOAD_VIDEO,
-                author = SEEDED_CHANNEL,
-            )
+            val offlineInfo =
+                YouPipeE2eHarness.fixedVideo(
+                    id = 101_004L,
+                    title = SEEDED_DOWNLOAD_VIDEO,
+                    author = SEEDED_CHANNEL,
+                )
             repo.historyStore.upsertDownloadedVideo(
                 DownloadedVideo(
                     id = offlineInfo.videoID,
@@ -144,14 +147,16 @@ class YouPipeNavigationAndTabsE2eTest {
                     timestamp = fixedInstant,
                 ),
             )
-            val playlistId = repo.playlistStore.upsertPlaylist(
-                Playlist(name = SEEDED_PLAYLIST, position = 10.0, mandatory = false),
-            )
-            val savedSong = YouPipeE2eHarness.fixedVideo(
-                id = 101_005L,
-                title = SEEDED_PLAYLIST_VIDEO,
-                author = SEEDED_CHANNEL,
-            )
+            val playlistId =
+                repo.playlistStore.upsertPlaylist(
+                    Playlist(name = SEEDED_PLAYLIST, position = 10.0, mandatory = false),
+                )
+            val savedSong =
+                YouPipeE2eHarness.fixedVideo(
+                    id = 101_005L,
+                    title = SEEDED_PLAYLIST_VIDEO,
+                    author = SEEDED_CHANNEL,
+                )
             repo.playlistStore.upsertPlaylistItem(
                 PlaylistItem(
                     playlistId = playlistId,
@@ -227,18 +232,30 @@ class YouPipeNavigationAndTabsE2eTest {
             YouPipeE2eHarness.waitText(device, "Watch videos to get recommendations")
 
             // Expand search bar and enter a query.
-            val searchField = device.wait(Until.findObject(By.clazz(YouPipeE2eHarness.EDIT_TEXT_CLASS)), YouPipeE2eHarness.TIMEOUT_MS)
+            val searchField =
+                device.wait(
+                    Until.findObject(By.clazz(YouPipeE2eHarness.EDIT_TEXT_CLASS)),
+                    YouPipeE2eHarness.TIMEOUT_MS,
+                )
             assertNotNull("search input missing on Home", searchField)
             searchField!!.click()
             Thread.sleep(500)
 
-            val expandedField = device.wait(Until.findObject(By.clazz(YouPipeE2eHarness.EDIT_TEXT_CLASS)), YouPipeE2eHarness.TIMEOUT_MS)
+            val expandedField =
+                device.wait(
+                    Until.findObject(By.clazz(YouPipeE2eHarness.EDIT_TEXT_CLASS)),
+                    YouPipeE2eHarness.TIMEOUT_MS,
+                )
             assertNotNull("expanded search input missing", expandedField)
             expandedField!!.setText(SEARCH_QUERY)
             YouPipeE2eHarness.waitTextContains(device, SEARCH_QUERY)
 
             // Clear the query and verify placeholder returns.
-            val activeField = device.wait(Until.findObject(By.clazz(YouPipeE2eHarness.EDIT_TEXT_CLASS)), YouPipeE2eHarness.SHORT_MS)
+            val activeField =
+                device.wait(
+                    Until.findObject(By.clazz(YouPipeE2eHarness.EDIT_TEXT_CLASS)),
+                    YouPipeE2eHarness.SHORT_MS,
+                )
             assertNotNull("search input lost before clear", activeField)
             activeField!!.clear()
             if (device.findObject(By.textContains(SEARCH_QUERY)) != null) {

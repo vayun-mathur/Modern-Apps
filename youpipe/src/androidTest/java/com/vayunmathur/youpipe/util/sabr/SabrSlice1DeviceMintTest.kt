@@ -2,9 +2,9 @@ package com.vayunmathur.youpipe.network.sabr
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -15,8 +15,6 @@ import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import org.schabi.newpipe.extractor.services.youtube.sabrng.exception.SabrProtocolException
 
 /**
@@ -29,9 +27,9 @@ import org.schabi.newpipe.extractor.services.youtube.sabrng.exception.SabrProtoc
  */
 @RunWith(AndroidJUnit4::class)
 class SabrSlice1DeviceMintTest {
-
     companion object {
-        val FAKE_VM_JS = """
+        val FAKE_VM_JS =
+            """
             window.MyVM = {
               a: function(program, vmFunctionsCallback, arg2, el, noop, arr, undef, bool, loggers) {
                 var asyncSnapshot = function(onSuccess, args) {
@@ -44,9 +42,11 @@ class SabrSlice1DeviceMintTest {
                 return [function(){}];
               }
             };
-        """.trimIndent()
+            """.trimIndent()
 
-        private fun bootstrap(binding: YoutubePoTokenBinding = YoutubePoTokenBinding.CONTENT): YoutubePageAttestationBootstrap =
+        private fun bootstrap(
+            binding: YoutubePoTokenBinding = YoutubePoTokenBinding.CONTENT,
+        ): YoutubePageAttestationBootstrap =
             YoutubePageAttestationBootstrap(
                 visitorData = "visitor-data",
                 clientName = "WEB",
@@ -57,22 +57,37 @@ class SabrSlice1DeviceMintTest {
             )
 
         fun homePage(): String {
-            val challengeJson = kotlinx.serialization.json.buildJsonObject {
-                put("bgChallenge", kotlinx.serialization.json.buildJsonObject {
-                    put("program", "PROG"); put("globalName", "MyVM")
-                    put("interpreterJavascript", kotlinx.serialization.json.buildJsonObject {
-                        put("privateDoNotAccessOrElseSafeScriptWrappedValue", FAKE_VM_JS.replace("\n", " "))
-                    })
-                })
-            }.toString()
+            val challengeJson =
+                kotlinx.serialization.json
+                    .buildJsonObject {
+                        put(
+                            "bgChallenge",
+                            kotlinx.serialization.json.buildJsonObject {
+                                put("program", "PROG")
+                                put("globalName", "MyVM")
+                                put(
+                                    "interpreterJavascript",
+                                    kotlinx.serialization.json.buildJsonObject {
+                                        put(
+                                            "privateDoNotAccessOrElseSafeScriptWrappedValue",
+                                            FAKE_VM_JS.replace("\n", " "),
+                                        )
+                                    },
+                                )
+                            },
+                        )
+                    }.toString()
             return "<html><script>" +
-                "ytcfg.set({\"EVENT_ID\":\"evt-1\",\"EOM_VISITOR_DATA\":\"visitor-data\",\"INNERTUBE_CONTEXT\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"2.5.1\"}}});" +
+                "ytcfg.set({\"EVENT_ID\":\"evt-1\",\"EOM_VISITOR_DATA\":\"visitor-data\"," +
+                "\"INNERTUBE_CONTEXT\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"2.5.1\"}}});" +
                 "window.ytAtN({'R': '" + challengeJson.replace("\\", "\\\\").replace("'", "\\'") + "'});" +
                 "</script></html>"
         }
 
         /** Routes by URL: GenerateIT -> integrity token, everything else -> UMP or home by caller. */
-        class RoutingDownloader(private val fallback: (Request) -> Response) : Downloader() {
+        class RoutingDownloader(
+            private val fallback: (Request) -> Response,
+        ) : Downloader() {
             override fun execute(request: Request): Response {
                 if (request.url.contains("jnn-pa.googleapis.com")) {
                     return Response(200, null, null, "[\"aGk=\", \"3600\"]", request.url)
@@ -89,9 +104,11 @@ class SabrSlice1DeviceMintTest {
         assertTrue(!generator.isExpired())
         assertTrue(generator.mint("vid-1").contentEquals(byteArrayOf(1, 2, 3, 4)))
         assertTrue(generator.mint("vid-2").contentEquals(byteArrayOf(1, 2, 3, 4)))
-        generator.close(); generator.close()
+        generator.close()
+        generator.close()
         try {
-            generator.mint("vid-3"); fail("closed generator must refuse")
+            generator.mint("vid-3")
+            fail("closed generator must refuse")
         } catch (expected: SabrProtocolException) {
             assertTrue(expected.message!!.contains("closed"))
         }
@@ -99,9 +116,11 @@ class SabrSlice1DeviceMintTest {
 
     @Test fun providerMintsContentAndSessionTokens() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        NewPipe.init(RoutingDownloader { request ->
-            Response(200, null, null, homePage(), request.url)
-        })
+        NewPipe.init(
+            RoutingDownloader { request ->
+                Response(200, null, null, homePage(), request.url)
+            },
+        )
         val provider = LocalDomPoTokenProvider(context)
         val bytes = provider.getPoTokenBytes("vid-9")
         assertTrue(bytes!!.contentEquals(byteArrayOf(1, 2, 3, 4)))
