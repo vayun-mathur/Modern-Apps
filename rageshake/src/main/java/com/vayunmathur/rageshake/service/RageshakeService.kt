@@ -17,6 +17,7 @@ import com.vayunmathur.library.rageshake.RageshakeContract
 import com.vayunmathur.library.rageshake.ShakePatternDetector
 import com.vayunmathur.rageshake.domain.RageshakeClientRegistry
 import com.vayunmathur.rageshake.intents.RageshakeServiceContract
+import java.lang.ref.WeakReference
 
 /**
  * Bound system service providing shake-to-report triggers on MAOS without
@@ -62,9 +63,16 @@ class RageshakeService :
             },
         )
 
+    internal val registeredClientCount: Int
+        get() = registry.size
+
+    internal val isSensorRegistered: Boolean
+        get() = sensorRegistered
+
     override fun onCreate() {
         super.onCreate()
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        activeInstanceRef = WeakReference(this)
     }
 
     override fun onBind(intent: Intent?): IBinder? {
@@ -80,21 +88,32 @@ class RageshakeService :
     override fun onDestroy() {
         registry.clear()
         stopAccelerometer()
+        if (activeInstanceRef?.get() === this) {
+            activeInstanceRef = null
+        }
         super.onDestroy()
     }
 
     override fun onSensorChanged(event: SensorEvent) {
         if (event.values.size < ACCELEROMETER_AXES) return
-        val nowMillis = System.currentTimeMillis()
-        if (detector.onSample(event.values[0], event.values[1], event.values[2], nowMillis)) {
-            Log.debug(TAG, "shake recognised; notifying ${registry.size} client(s)")
-            registry.notifyAll { entry ->
-                runCatching {
-                    entry.messenger.send(Message.obtain(null, RageshakeContract.MSG_SHAKE))
-                    true
-                }.getOrDefault(false)
-            }
+        onAccelerometerSample(event.values[0], event.values[1], event.values[2], System.currentTimeMillis())
+    }
+
+    internal fun onAccelerometerSample(
+        x: Float,
+        y: Float,
+        z: Float,
+        nowMillis: Long,
+    ): Boolean {
+        if (!detector.onSample(x, y, z, nowMillis)) return false
+        Log.debug(TAG, "shake recognised; notifying ${registry.size} client(s)")
+        registry.notifyAll { entry ->
+            runCatching {
+                entry.messenger.send(Message.obtain(null, RageshakeContract.MSG_SHAKE))
+                true
+            }.getOrDefault(false)
         }
+        return true
     }
 
     override fun onAccuracyChanged(
@@ -131,8 +150,13 @@ class RageshakeService :
         detector.reset()
     }
 
-    private companion object {
-        const val TAG = "RageshakeService"
-        const val ACCELEROMETER_AXES = 3
+    internal companion object {
+        private const val TAG = "RageshakeService"
+        private const val ACCELEROMETER_AXES = 3
+
+        @Volatile
+        private var activeInstanceRef: WeakReference<RageshakeService>? = null
+
+        internal fun activeInstanceOrNull(): RageshakeService? = activeInstanceRef?.get()
     }
 }
