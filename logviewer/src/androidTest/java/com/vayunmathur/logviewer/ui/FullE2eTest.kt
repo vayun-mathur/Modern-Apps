@@ -1,127 +1,46 @@
 package com.vayunmathur.logviewer.ui
 
-import android.app.UiAutomation
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import com.vayunmathur.logviewer.R
+import com.vayunmathur.logviewer.intents.LogViewerIntents
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
 
 /**
- * Full e2e test: launches the viewer, grants every requested permission,
- * and asserts it lands on real content rather than a permission screen.
+ * Designated full e2e launch test for `:logviewer`.
  *
- * There is deliberately no launcher intent to launch: both entry points are
+ * There is deliberately no launcher intent: both entry points are
  * permission-guarded and reached from elsewhere (Settings, the crash dialog,
  * another priv-app), so `getLaunchIntentForPackage` returns null. The
- * narrowest deterministic direct entry is the whole-device logcat action
- * (`com.vayunmathur.logviewer.LOGCAT`, see LogViewerIntents) with no extras:
- * it needs no crashed-app report payload, and the test APK is signed with the
- * app's key, which is what the SHOW_LOGCAT (signature|privileged) activity
- * permission requires of its caller. That entry renders the log under the
- * "System log" title once the `logcat -d` snapshot has loaded, so the content
- * wait keys on that title.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * narrowest deterministic direct entry is `LogViewerIntents.ACTION_LOGCAT`
+ * with no extras: the test APK is signed with the app's key, satisfying
+ * `SHOW_LOGCAT`. Once `Route.Loading` ("Log Viewer") resolves to `Route.Viewer`,
+ * the top bar shows `R.string.system_log_title` ("System log") alongside the
+ * logcat filter controls and share FAB.
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
     @Test
     fun launch_grantsPermissions_showsSystemLog() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+        val device = LogViewerE2eHarness.device()
+        val targetContext = LogViewerE2eHarness.targetContext()
+        val packageName = LogViewerE2eHarness.packageName()
 
-        // Clean state is provided by the runner: ./test clears the app's
-        // data before instrumenting (clearing from inside the test would
-        // kill the instrumentation, which runs in the app process).
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
+        LogViewerE2eHarness.grantAllRequestedPermissions()
 
         val intent =
-            Intent(ACTION_LOGCAT)
+            Intent(LogViewerIntents.ACTION_LOGCAT)
                 .setPackage(packageName)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
 
-        // Past the permission screen: the gate wall never appears and the
-        // system log title is showing.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "system log never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(SYSTEM_LOG_TITLE)), CONTENT_TIMEOUT_MS),
-        )
-        // Still alive in front: the process did not crash after painting content.
+        // Past any permission screen: no gate wall appears and Route.Loading
+        // resolves to Route.Viewer with the system log title and controls.
+        LogViewerE2eHarness.assertGateAbsent(device)
+        LogViewerE2eHarness.waitText(device, LogViewerE2eHarness.str(R.string.system_log_title))
+        LogViewerE2eHarness.waitDesc(device, LogViewerE2eHarness.DESC_SHARE)
         assertEquals(packageName, device.currentPackageName)
-    }
-
-    /**
-     * Clean app state for this launch: the assertions below are written for a
-     * fresh install, so any data (or stopped state) a previous test left
-     * behind is cleared before permissions are granted and the app launches.
-     */
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info =
-            try {
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            } catch (e: PackageManager.NameNotFoundException) {
-                throw AssertionError("package $packageName not installed", e)
-            }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
-    }
-
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val ACTION_LOGCAT = "com.vayunmathur.logviewer.LOGCAT"
-        private const val SYSTEM_LOG_TITLE = "System log"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS =
-            arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-            )
     }
 }

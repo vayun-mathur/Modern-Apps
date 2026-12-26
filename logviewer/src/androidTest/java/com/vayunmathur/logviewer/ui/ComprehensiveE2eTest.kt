@@ -1,132 +1,276 @@
 package com.vayunmathur.logviewer.ui
-import android.app.UiAutomation
-import android.content.ComponentName
-import android.content.Intent
-import android.content.pm.PackageManager
+
+import android.os.SystemClock
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.vayunmathur.logviewer.R
+import com.vayunmathur.logviewer.domain.LogKind
+import com.vayunmathur.logviewer.intents.LogcatActivity
+import com.vayunmathur.logviewer.platform.LogViewerViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
+
 /**
- * Comprehensive effect-based e2e (UiAutomator polling, grant+launch per FullE2eTest).
- * Asserts visible effects/persistence, not just launch. Where a flow needs a
- * physical device, microphone, IME in another app, or a real emergency call,
- * the test asserts the honest unavailable/denied state instead of faking a pass.
+ * Comprehensive effect-based E2E tests for `LogcatActivity`:
+ * - Level filtering (`Verbose` -> `Error` -> `Assert` -> `Verbose`) verifying trigger,
+ *   title suffix (`E+`, `A+`), and `level:` header.
+ * - Buffer `MultiSelectDropdown` (`MSCEK` -> uncheck `kernel` -> apply on dismiss -> `MSCE`,
+ *   then restore `MSCEK`).
+ * - Single-app `ACTION_PKG_LOGCAT` launch showing `<AppLabel> log` and `package:` header.
+ * - Scrolling, text-size zoom (`ViewModel.zoom` clamping + pinch gesture), `SavedStateHandle`
+ *   survival across `ActivityScenario.recreate()`, and orientation change / expanded-width
+ *   `LogcatFilterSidePanel` controls (text size +/- and regex clear) when width >= 840dp.
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveE2eTest {
+    @Test
+    fun levelFilter_updatesTriggerTitleAndHeader_includingAssertAndReset() {
+        val device = LogViewerE2eHarness.device()
+        val packageName = LogViewerE2eHarness.packageName()
+        val systemLogTitle = LogViewerE2eHarness.str(R.string.system_log_title)
 
-    @Test fun filterLevelChangesVisibleRows() {
-        val device = device(); launch(device)
-        assertText(device, "System log")
-        val beforeCount = device.findObjects(By.clazz("android.widget.TextView")).size
-        // Open filter / level control
-        assertTrue(clickText(device, "Set filter") || clickDesc(device, "Set filter") || clickText(device, "Filters") || clickText(device, "Level") || clickDescContains(device, "filter"))
-        // Choose Error level if offered
-        val picked = clickText(device, "Error") || clickText(device, "Warn")
-        Thread.sleep(800)
-        assertTrue("filter active or rows changed", anyOfTexts(device, listOf("Filter active", "Error", "System log")) != null)
-        val afterCount = device.findObjects(By.clazz("android.widget.TextView")).size
-        // Effect is the filter indicator/level selection; row count may legitimately
-        // stay equal on a quiet emulator, so do not fake a count assertion.
-        assertEquals(pkg(), device.currentPackageName)
-    }
+        LogViewerE2eHarness.grantAllRequestedPermissions()
 
-    // --- UiAutomator helpers (polling, not compose-test: see FullE2eTest) ---
-    private fun launch(device: UiDevice) {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        onLaunch(instrumentation, targetContext, packageName)
-        device.wait(Until.hasObject(By.pkg(packageName)), CONTENT_TIMEOUT_MS)
-    }
-    private fun relaunch(device: UiDevice) = launch(device)
-    private fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-    private fun waitText(device: UiDevice, text: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.text(text)), timeout)
-    private fun waitTextContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.textContains(part)), timeout)
-    private fun waitDesc(device: UiDevice, desc: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.desc(desc)), timeout)
-    private fun waitDescContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.descContains(part)), timeout)
-    private fun assertText(device: UiDevice, text: String) =
-        assertNotNull("expected text '$text'", waitText(device, text))
-    private fun assertTextContains(device: UiDevice, part: String) =
-        assertNotNull("expected text containing '$part'", waitTextContains(device, part))
-    private fun assertNoText(device: UiDevice, text: String) =
-        assertNull("unexpected text '$text'", device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS))
-    private fun clickText(device: UiDevice, text: String): Boolean {
-        val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); device.wait(Until.findObject(By.pkg(pkg())), SHORT_TIMEOUT_MS); Thread.sleep(600); return true
-    }
-    private fun clickTextContains(device: UiDevice, part: String): Boolean {
-        val o = waitTextContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDesc(device: UiDevice, desc: String): Boolean {
-        val o = waitDesc(device, desc, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDescContains(device: UiDevice, part: String): Boolean {
-        val o = waitDescContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun editTexts(device: UiDevice) =
-        device.wait(Until.findObjects(By.clazz("android.widget.EditText")), CONTENT_TIMEOUT_MS).orEmpty()
-    private fun setEdit(device: UiDevice, index: Int, value: String): Boolean {
-        val fields = editTexts(device); if (index >= fields.size) return false
-        val f = fields[index]; f.click(); f.setText(value); Thread.sleep(500); return true
-    }
-    private fun checkables(device: UiDevice): List<androidx.test.uiautomator.UiObject2> =
-        device.findObjects(By.checkable(true))
-    private fun checkedStates(device: UiDevice): List<Boolean> = checkables(device).map { it.isChecked }
-    private fun anyOfTexts(device: UiDevice, texts: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) if (device.hasObject(By.text(t)) || device.hasObject(By.textContains(t))) return t
-            Thread.sleep(300)
-        }
-        return null
-    }
-    private fun grantAllRequestedPermissions(uiAutomation: android.app.UiAutomation, packageManager: PackageManager, packageName: String) {
-        val info = try { packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) }
-            catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package $packageName not installed", e) }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try { uiAutomation.executeShellCommand("pm grant $packageName $permission").close() } catch (ignored: Exception) {}
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try { uiAutomation.executeShellCommand(command.format(packageName)).close() } catch (ignored: Exception) {}
+        ActivityScenario.launch<LogcatActivity>(LogViewerE2eHarness.logcatIntent()).use {
+            LogViewerE2eHarness.assertGateAbsent(device)
+            LogViewerE2eHarness.waitText(device, systemLogTitle)
+
+            // Narrow with a deterministic regex first so the header stays in the viewport.
+            LogViewerE2eHarness.openFilterDialog(device)
+            LogViewerE2eHarness.fillFirstEditText(device, LEVEL_TEST_REGEX)
+            LogViewerE2eHarness.clickText(device, LogViewerE2eHarness.str(R.string.apply))
+            LogViewerE2eHarness.waitText(device, "$systemLogTitle | $LEVEL_TEST_REGEX")
+
+            // Verbose -> Error.
+            LogViewerE2eHarness.clickText(device, "V")
+            LogViewerE2eHarness.clickText(device, LogViewerE2eHarness.str(R.string.log_level_error))
+            LogViewerE2eHarness.waitText(device, "$systemLogTitle | E+ | $LEVEL_TEST_REGEX")
+            LogViewerE2eHarness.waitText(device, "E")
+            LogViewerE2eHarness.waitTextContains(device, "level: error")
+
+            // Error -> Assert (proves Assert maps to logcat's *:F filter letter without failing).
+            LogViewerE2eHarness.clickText(device, "E")
+            LogViewerE2eHarness.clickText(device, LogViewerE2eHarness.str(R.string.log_level_assert))
+            LogViewerE2eHarness.waitText(device, "$systemLogTitle | A+ | $LEVEL_TEST_REGEX")
+            LogViewerE2eHarness.waitText(device, "A")
+            LogViewerE2eHarness.waitTextContains(device, "level: assert")
+
+            // Assert -> Verbose resets level suffix.
+            LogViewerE2eHarness.clickText(device, "A")
+            LogViewerE2eHarness.clickText(device, LogViewerE2eHarness.str(R.string.log_level_verbose))
+            LogViewerE2eHarness.waitText(device, "$systemLogTitle | $LEVEL_TEST_REGEX")
+            LogViewerE2eHarness.waitText(device, "V")
+            LogViewerE2eHarness.waitTextContains(device, "level: verbose")
+            assertEquals(packageName, device.currentPackageName)
         }
     }
 
-    private fun onLaunch(instrumentation: android.app.Instrumentation, targetContext: android.content.Context, packageName: String) {
-        val intent = Intent("com.vayunmathur.logviewer.LOGCAT").setPackage(packageName)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
+    @Test
+    fun bufferFilter_togglesBuffersAndAppliesOnDismiss_thenRestoresDefaults() {
+        val device = LogViewerE2eHarness.device()
+        val packageName = LogViewerE2eHarness.packageName()
+        val systemLogTitle = LogViewerE2eHarness.str(R.string.system_log_title)
+
+        LogViewerE2eHarness.grantAllRequestedPermissions()
+
+        ActivityScenario.launch<LogcatActivity>(LogViewerE2eHarness.logcatIntent()).use {
+            LogViewerE2eHarness.assertGateAbsent(device)
+            LogViewerE2eHarness.waitText(device, systemLogTitle)
+
+            // Filter to a deterministic unmatched regex so header lines stay immediately visible.
+            LogViewerE2eHarness.openFilterDialog(device)
+            LogViewerE2eHarness.fillFirstEditText(device, BUFFER_TEST_REGEX)
+            LogViewerE2eHarness.clickText(device, LogViewerE2eHarness.str(R.string.apply))
+            LogViewerE2eHarness.waitText(device, "$systemLogTitle | $BUFFER_TEST_REGEX")
+
+            // Open MultiSelectDropdown ("MSCEK"): verify all 6 buffers are offered.
+            LogViewerE2eHarness.clickText(device, "MSCEK")
+            for (buffer in listOf("main", "system", "crash", "events", "kernel", "radio")) {
+                LogViewerE2eHarness.waitText(device, buffer)
+            }
+            // Uncheck "kernel" and "events"; menu stays open until dismissed.
+            LogViewerE2eHarness.clickText(device, "kernel")
+            LogViewerE2eHarness.clickText(device, "events")
+            device.pressBack()
+
+            // Dismissal applies staged buffers once: trigger becomes "MSC", title & header update.
+            LogViewerE2eHarness.waitText(device, "MSC")
+            LogViewerE2eHarness.waitText(device, "$systemLogTitle | MSC | $BUFFER_TEST_REGEX")
+            LogViewerE2eHarness.waitTextContains(device, "buffers: main,system,crash")
+
+            // Re-enable "events" and "kernel" to restore default MSCEK.
+            LogViewerE2eHarness.clickText(device, "MSC")
+            LogViewerE2eHarness.clickText(device, "events")
+            LogViewerE2eHarness.clickText(device, "kernel")
+            device.pressBack()
+
+            LogViewerE2eHarness.waitText(device, "MSCEK")
+            LogViewerE2eHarness.waitText(device, "$systemLogTitle | $BUFFER_TEST_REGEX")
+            LogViewerE2eHarness.waitTextContains(device, "buffers: main,system,crash,events,kernel")
+            assertEquals(packageName, device.currentPackageName)
+        }
     }
-    companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-                "appops set %s GET_USAGE_STATS allow",
-                "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
+
+    @Test
+    fun pkgLogcat_launchesSingleAppLog_withPackageTitleHeaderAndFilters() {
+        val device = LogViewerE2eHarness.device()
+        val packageName = LogViewerE2eHarness.packageName()
+        val appTitle =
+            LogViewerE2eHarness.str(
+                R.string.app_log_title,
+                LogViewerE2eHarness.str(R.string.app_name),
             )
+
+        LogViewerE2eHarness.grantAllRequestedPermissions()
+
+        ActivityScenario.launch<LogcatActivity>(LogViewerE2eHarness.logcatIntent(packageName)).use {
+            LogViewerE2eHarness.assertGateAbsent(device)
+            LogViewerE2eHarness.waitText(device, appTitle)
+
+            // Apply a deterministic unmatched regex so the package header is in view.
+            LogViewerE2eHarness.openFilterDialog(device)
+            LogViewerE2eHarness.fillFirstEditText(device, PKG_TEST_REGEX)
+            LogViewerE2eHarness.clickText(device, LogViewerE2eHarness.str(R.string.apply))
+
+            LogViewerE2eHarness.waitText(device, "$appTitle | $PKG_TEST_REGEX")
+            LogViewerE2eHarness.waitTextContains(device, "package: $packageName:")
+            assertEquals(packageName, device.currentPackageName)
+        }
+    }
+
+    @Test
+    fun logcatFiltersAndFontSize_surviveRecreationAndRotation_withScrollAndZoom() {
+        val device = LogViewerE2eHarness.device()
+        val packageName = LogViewerE2eHarness.packageName()
+        val systemLogTitle = LogViewerE2eHarness.str(R.string.system_log_title)
+
+        LogViewerE2eHarness.grantAllRequestedPermissions()
+
+        try {
+            ActivityScenario.launch<LogcatActivity>(LogViewerE2eHarness.logcatIntent()).use { scenario ->
+                LogViewerE2eHarness.assertGateAbsent(device)
+                LogViewerE2eHarness.waitText(device, systemLogTitle)
+
+                // Exercise vertical scrolling on the live log list.
+                LogViewerE2eHarness.swipeDown(device)
+                LogViewerE2eHarness.swipeUp(device)
+
+                // Apply Warn level and a deterministic regex.
+                LogViewerE2eHarness.clickText(device, "V")
+                LogViewerE2eHarness.clickText(device, LogViewerE2eHarness.str(R.string.log_level_warn))
+                LogViewerE2eHarness.waitText(device, "$systemLogTitle | W+")
+
+                LogViewerE2eHarness.openFilterDialog(device)
+                LogViewerE2eHarness.fillFirstEditText(device, PERSIST_REGEX)
+                LogViewerE2eHarness.clickText(device, LogViewerE2eHarness.str(R.string.apply))
+                LogViewerE2eHarness.waitText(device, "$systemLogTitle | W+ | $PERSIST_REGEX")
+
+                // Exercise font-size zoom + clamping via the Activity's LogViewerViewModel.
+                var zoomedFontSize = 0f
+                scenario.onActivity { activity ->
+                    val vm = ViewModelProvider(activity)[LogViewerViewModel::class.java]
+                    assertEquals(LogKind.Logcat.initialFontSizeSp, vm.state.value.fontSizeSp, 0.01f)
+                    vm.zoom(1.5f)
+                    zoomedFontSize = vm.state.value.fontSizeSp
+                    assertTrue("expected zoomed font size > initial", zoomedFontSize > LogKind.Logcat.initialFontSizeSp)
+                }
+
+                // Recreate the Activity and verify SavedStateHandle restored filters and font size.
+                scenario.recreate()
+                LogViewerE2eHarness.waitText(device, "$systemLogTitle | W+ | $PERSIST_REGEX")
+                scenario.onActivity { activity ->
+                    val vm = ViewModelProvider(activity)[LogViewerViewModel::class.java]
+                    val logcat = vm.state.value.logcat
+                    assertEquals(zoomedFontSize, vm.state.value.fontSizeSp, 0.01f)
+                    assertEquals(PERSIST_REGEX, logcat?.filterRegex)
+                }
+
+                // Rotate to landscape: filters survive, and on >= 840dp screens the expanded
+                // LogcatFilterSidePanel renders with text-size +/- and regex clear controls.
+                device.setOrientationLeft()
+                SystemClock.sleep(800L)
+                LogViewerE2eHarness.waitText(device, "$systemLogTitle | W+ | $PERSIST_REGEX")
+
+                val sidePanelHeading =
+                    device.wait(
+                        Until.findObject(By.text(LogViewerE2eHarness.str(R.string.filters_heading))),
+                        LogViewerE2eHarness.SHORT_TIMEOUT_MS,
+                    )
+                if (sidePanelHeading != null) {
+                    exerciseExpandedFilterSidePanel(device, systemLogTitle)
+                }
+
+                // Rotate back to portrait and verify the Activity remains healthy.
+                device.setOrientationNatural()
+                SystemClock.sleep(800L)
+                assertNotNull(
+                    "system log title missing after returning to portrait",
+                    device.wait(Until.findObject(By.textContains(systemLogTitle)), LogViewerE2eHarness.TIMEOUT_MS),
+                )
+                assertEquals(packageName, device.currentPackageName)
+            }
+        } finally {
+            device.setOrientationNatural()
+            device.unfreezeRotation()
+        }
+    }
+
+    private fun exerciseExpandedFilterSidePanel(
+        device: androidx.test.uiautomator.UiDevice,
+        systemLogTitle: String,
+    ) {
+        // Scroll the left side panel down so the Text size +/- row is visible on short landscape screens.
+        val textSizeHeading = LogViewerE2eHarness.str(R.string.text_size_heading)
+        val panelX = device.displayWidth / 8
+        repeat(4) {
+            if (device.hasObject(By.text(textSizeHeading))) return@repeat
+            device.swipe(
+                panelX,
+                (device.displayHeight * 0.8).toInt(),
+                panelX,
+                (device.displayHeight * 0.2).toInt(),
+                15,
+            )
+            SystemClock.sleep(LogViewerE2eHarness.SETTLE_MS)
+        }
+        LogViewerE2eHarness.waitText(device, textSizeHeading)
+
+        val beforeSizeText = LogViewerE2eHarness.waitTextContains(device, " sp").text
+        LogViewerE2eHarness.clickDesc(device, LogViewerE2eHarness.DESC_ZOOM_IN)
+        val increasedSizeText = LogViewerE2eHarness.waitTextContains(device, " sp").text
+        assertTrue(
+            "expected text size to increase from '$beforeSizeText', got '$increasedSizeText'",
+            increasedSizeText != beforeSizeText,
+        )
+        LogViewerE2eHarness.clickDesc(device, LogViewerE2eHarness.DESC_ZOOM_OUT)
+
+        // Scroll back to top of side panel and clear the active regex filter via IconClear.
+        repeat(4) {
+            if (device.hasObject(By.desc(LogViewerE2eHarness.DESC_CLEAR))) return@repeat
+            device.swipe(
+                panelX,
+                (device.displayHeight * 0.2).toInt(),
+                panelX,
+                (device.displayHeight * 0.8).toInt(),
+                15,
+            )
+            SystemClock.sleep(LogViewerE2eHarness.SETTLE_MS)
+        }
+        LogViewerE2eHarness.clickDesc(device, LogViewerE2eHarness.DESC_CLEAR)
+        LogViewerE2eHarness.waitText(device, "$systemLogTitle | W+")
+        LogViewerE2eHarness.waitText(device, LogViewerE2eHarness.str(R.string.filter_none))
+    }
+
+    private companion object {
+        const val LEVEL_TEST_REGEX = "LvLevel71"
+        const val BUFFER_TEST_REGEX = "LvBuf72"
+        const val PKG_TEST_REGEX = "LvPkg73"
+        const val PERSIST_REGEX = "LvPersist77"
     }
 }

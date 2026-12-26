@@ -1,186 +1,176 @@
 package com.vayunmathur.logviewer.ui
 
-import android.app.UiAutomation
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.ByteArrayOutputStream
-import java.io.IOException
-import java.util.zip.GZIPOutputStream
+import com.vayunmathur.logviewer.R
+import com.vayunmathur.logviewer.intents.ErrorReportActivity
+import com.vayunmathur.logviewer.intents.LogcatActivity
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Feature-gap e2e for Log Viewer: the regex filter and the tombstone screen.
- *
- * Regex filter: the Set-filter dialog is driven for real — an invalid regex
- * shows its inline error, then a deterministic valid regex that matches no
- * log line is applied and the viewer honestly reports an empty result. No
- * log content is asserted, because logcat content is device-dependent.
- *
- * Tombstone screen: the error-report entry point is launched with a
- * deterministic synthetic tombstone payload (gzipped message extra, the
- * exact wire format in LogViewerIntents). The fixture text is visibly
- * rendered by the report viewer; no real crash is triggered and no real
- * tombstone file is read.
- *
- * UiDevice polling, not compose-test (see FullE2eTest for why).
+ * Feature-gap E2E for `:logviewer`:
+ * - Regex filter dialog (`Route.SetFilterDialog`): inline invalid-regex validation
+ *   disabling `Apply`, `Cancel` preserving prior filter, applying a valid unmatched
+ *   regex updating the title and `filterRegex:` header (note: logcat documents always
+ *   carry header lines, so `EmptyState` is not shown), and clearing back to default.
+ * - Synthetic tombstone report rendering via `ACTION_ERROR_REPORT`.
+ * - `ShareFabMenu`: expand/collapse via Back, Copy with real `ClipboardManager`
+ *   verification + snackbar, Share chooser launch/dismiss, and Save picker launch/fallback.
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Test
-    fun regexFilter_invalidShowsError_thenValidUnmatchedFilterEmptiesLog() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAll(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        launchLogcat(device, targetContext, packageName)
-        waitText(device, SYSTEM_LOG)
-        openFilterDialog(device)
-        waitText(device, SET_FILTER)
-        fillField(device, 0, INVALID_REGEX)
-        waitText(device, INVALID_REGEX_MESSAGE)
-        // Fix it in place: a valid regex matching no real log line.
-        fillField(device, 0, UNMATCHED_REGEX)
-        clickText(device, APPLY)
-        waitText(device, EMPTY_LOG)
-        assertEquals(packageName, device.currentPackageName)
+    fun regexFilter_invalidDisablesApply_cancelPreserves_applyAndClearUpdateState() {
+        val device = LogViewerE2eHarness.device()
+        val packageName = LogViewerE2eHarness.packageName()
+        val systemLogTitle = LogViewerE2eHarness.str(R.string.system_log_title)
+        val setFilterTitle = LogViewerE2eHarness.str(R.string.set_filter)
+        val invalidRegexMessage = LogViewerE2eHarness.str(R.string.error_invalid_filter_regex)
+        val applyLabel = LogViewerE2eHarness.str(R.string.apply)
+        val cancelLabel = LogViewerE2eHarness.str(R.string.cancel)
+
+        LogViewerE2eHarness.grantAllRequestedPermissions()
+
+        ActivityScenario.launch<LogcatActivity>(LogViewerE2eHarness.logcatIntent()).use {
+            LogViewerE2eHarness.assertGateAbsent(device)
+            LogViewerE2eHarness.waitText(device, systemLogTitle)
+
+            // Open SetFilterDialog via real Search icon, enter an invalid regex.
+            LogViewerE2eHarness.openFilterDialog(device)
+            LogViewerE2eHarness.fillFirstEditText(device, INVALID_REGEX)
+            LogViewerE2eHarness.waitText(device, invalidRegexMessage)
+
+            // Apply button must be disabled while the regex is invalid.
+            val applyButton = LogViewerE2eHarness.findClickableWithText(device, applyLabel)
+            assertFalse("Apply should be disabled for invalid regex", applyButton.isEnabled)
+
+            // Fix in place to a valid regex, then Cancel -> prior unfiltered title stays intact.
+            LogViewerE2eHarness.fillFirstEditText(device, UNMATCHED_REGEX)
+            LogViewerE2eHarness.clickText(device, cancelLabel)
+            LogViewerE2eHarness.waitTextGone(device, setFilterTitle)
+            LogViewerE2eHarness.waitText(device, systemLogTitle)
+
+            // Re-open, apply the valid regex -> title & filterRegex header both reflect it.
+            LogViewerE2eHarness.openFilterDialog(device)
+            LogViewerE2eHarness.fillFirstEditText(device, UNMATCHED_REGEX)
+            LogViewerE2eHarness.clickText(device, applyLabel)
+            LogViewerE2eHarness.waitTextGone(device, setFilterTitle)
+            LogViewerE2eHarness.waitText(device, "$systemLogTitle | $UNMATCHED_REGEX")
+            LogViewerE2eHarness.waitTextContains(device, "filterRegex: $UNMATCHED_REGEX")
+            LogViewerE2eHarness.waitTextContains(device, "type: logcat")
+
+            // Re-open -> pre-populated with active regex; clear with trailing Close icon & Apply.
+            LogViewerE2eHarness.openFilterDialog(device)
+            LogViewerE2eHarness.waitText(device, UNMATCHED_REGEX)
+            LogViewerE2eHarness.clickDesc(device, LogViewerE2eHarness.DESC_CLOSE)
+            LogViewerE2eHarness.clickText(device, applyLabel)
+            LogViewerE2eHarness.waitText(device, systemLogTitle)
+            assertEquals(packageName, device.currentPackageName)
+        }
     }
 
     @Test
     fun tombstoneScreen_rendersSyntheticTombstonePayload() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAll(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        val intent = Intent(ACTION_ERROR_REPORT)
-            .setComponent(ComponentName(packageName, ERROR_REPORT_ACTIVITY))
-            .putExtra(Intent.EXTRA_TITLE, TOMBSTONE_TITLE)
-            .putExtra(EXTRA_GZIPPED_MESSAGE, gzip(TOMBSTONE_BODY))
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-        assertGateAbsent(device)
-        waitText(device, TOMBSTONE_TITLE)
-        val body = device.wait(Until.findObject(By.textContains(TOMBSTONE_MARKER)), TIMEOUT_MS)
-        assertNotNull("synthetic tombstone body never rendered", body)
-        assertEquals(packageName, device.currentPackageName)
-    }
+        val device = LogViewerE2eHarness.device()
+        val packageName = LogViewerE2eHarness.packageName()
 
-    private fun launchLogcat(device: UiDevice, ctx: Context, pkg: String) {
-        val intent = Intent(ACTION_LOGCAT)
-            .setPackage(pkg)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        assertGateAbsent(device)
-    }
+        LogViewerE2eHarness.grantAllRequestedPermissions()
 
-    private fun openFilterDialog(device: UiDevice) {
-        if (clickTextIfPresent(device, SET_FILTER)) return
-        // Compact top bar exposes the filter as an icon action, not text
-        // (same approach as CoreJourneyTest): tap the top-right clickable.
-        val clickables = device.wait(Until.findObjects(By.clickable(true)), TIMEOUT_MS)
-        assertNotNull("no clickable actions on log screen", clickables)
-        val topRight = requireNotNull(clickables).maxByOrNull {
-            it.visibleBounds.centerX() - it.visibleBounds.centerY() * TOP_BAR_WEIGHT
+        val intent =
+            LogViewerE2eHarness.errorReportIntent(
+                message = TOMBSTONE_BODY,
+                title = TOMBSTONE_TITLE,
+                errorType = "tombstone",
+            )
+        ActivityScenario.launch<ErrorReportActivity>(intent).use {
+            LogViewerE2eHarness.assertGateAbsent(device)
+            LogViewerE2eHarness.waitText(device, TOMBSTONE_TITLE)
+            LogViewerE2eHarness.waitTextContains(device, "type: tombstone")
+            LogViewerE2eHarness.waitTextContains(device, "signal 11 (SIGSEGV)")
+            LogViewerE2eHarness.waitTextContains(device, TOMBSTONE_MARKER)
+            assertEquals(packageName, device.currentPackageName)
         }
-        assertNotNull("no top-bar action found", topRight)
-        val bounds = requireNotNull(topRight).visibleBounds
-        device.click(bounds.centerX(), bounds.centerY())
-        Thread.sleep(CLICK_SETTLE_MS)
     }
 
-    private fun gzip(text: String): ByteArray {
-        val out = ByteArrayOutputStream()
-        GZIPOutputStream(out).use { it.write(text.toByteArray(Charsets.UTF_8)) }
-        return out.toByteArray()
-    }
+    @Test
+    fun shareFabMenu_expandBackCollapse_copyShareAndSave() {
+        val device = LogViewerE2eHarness.device()
+        val packageName = LogViewerE2eHarness.packageName()
+        val copyLabel = LogViewerE2eHarness.str(R.string.copy)
+        val shareLabel = LogViewerE2eHarness.str(R.string.share)
+        val saveLabel = LogViewerE2eHarness.str(R.string.save)
+        val copiedMessage = LogViewerE2eHarness.str(R.string.copied_to_clipboard)
 
-    fun assertGateAbsent(device: UiDevice) {
-        org.junit.Assert.assertNull(
-            "permission gate showing",
-            device.wait(Until.findObject(By.text(GATE)), GATE_MS),
-        )
-    }
+        LogViewerE2eHarness.grantAllRequestedPermissions()
+        LogViewerE2eHarness.clearClipboard()
 
-    fun waitText(device: UiDevice, text: String): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
-        assertNotNull("never appeared: $text", o)
-        return requireNotNull(o)
-    }
+        val intent =
+            LogViewerE2eHarness.errorReportIntent(
+                message = SHARE_BODY,
+                title = SHARE_TITLE,
+                errorType = "crash",
+            )
+        ActivityScenario.launch<ErrorReportActivity>(intent).use {
+            LogViewerE2eHarness.assertGateAbsent(device)
+            LogViewerE2eHarness.waitText(device, SHARE_TITLE)
+            LogViewerE2eHarness.waitTextContains(device, SHARE_MARKER)
 
-    fun clickText(device: UiDevice, text: String) {
-        val o = waitText(device, text)
-        val b = o.visibleBounds
-        device.click(b.centerX(), b.centerY())
-        Thread.sleep(CLICK_SETTLE_MS)
-    }
+            // Expand ShareFabMenu and verify all 3 actions + Close toggle appear.
+            LogViewerE2eHarness.clickDesc(device, LogViewerE2eHarness.DESC_SHARE)
+            LogViewerE2eHarness.waitText(device, copyLabel)
+            LogViewerE2eHarness.waitText(device, shareLabel)
+            LogViewerE2eHarness.waitText(device, saveLabel)
+            LogViewerE2eHarness.waitDesc(device, LogViewerE2eHarness.DESC_CLOSE)
 
-    fun clickTextIfPresent(device: UiDevice, text: String): Boolean {
-        val o = device.wait(Until.findObject(By.text(text)), SHORT_MS) ?: return false
-        val b = o.visibleBounds
-        device.click(b.centerX(), b.centerY())
-        Thread.sleep(CLICK_SETTLE_MS)
-        return true
-    }
+            // Pressing Back collapses the FAB menu without leaving the activity.
+            device.pressBack()
+            LogViewerE2eHarness.waitTextGone(device, copyLabel)
+            LogViewerE2eHarness.waitText(device, SHARE_TITLE)
+            assertEquals(packageName, device.currentPackageName)
 
-    fun fillField(device: UiDevice, index: Int, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT)), TIMEOUT_MS)
-        assertNotNull("no edit fields", fields)
-        assertTrue("missing field $index", requireNotNull(fields).size > index)
-        fields[index].click()
-        fields[index].setText(value)
-        Thread.sleep(FIELD_SETTLE_MS)
-    }
+            // Copy writes a triple-backtick-fenced snapshot to ClipboardManager and shows snackbar.
+            LogViewerE2eHarness.clickDesc(device, LogViewerE2eHarness.DESC_SHARE)
+            LogViewerE2eHarness.clickText(device, copyLabel)
+            LogViewerE2eHarness.waitText(device, copiedMessage)
+            val clip = LogViewerE2eHarness.waitClipboardContains(SHARE_MARKER)
+            assertTrue("expected fenced clipboard text, got: $clip", clip.startsWith("```\n") && clip.endsWith("```\n"))
+            assertTrue("expected type header in clip", clip.contains("type: crash"))
 
-    fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        for (p in info.requestedPermissions.orEmpty()) {
-            try {
-                ua.executeShellCommand("pm grant $pkg $p").close()
-            } catch (_: Exception) {
-            }
-        }
-        for (c in SPECIAL) {
-            try {
-                ua.executeShellCommand(c.format(pkg)).close()
-            } catch (_: Exception) {
-            }
+            // Share compresses into BlobProvider and launches the OS share chooser (or honest fallback).
+            LogViewerE2eHarness.clickDesc(device, LogViewerE2eHarness.DESC_SHARE)
+            LogViewerE2eHarness.clickText(device, shareLabel)
+            // Wait briefly for external chooser or fallback snackbar, then return to Log Viewer.
+            device.wait(Until.hasObject(By.text(LogViewerE2eHarness.str(R.string.error_unable_to_share))), 1_500L)
+            LogViewerE2eHarness.returnToPackage(device, packageName)
+            LogViewerE2eHarness.waitText(device, SHARE_TITLE)
+
+            // Save launches CreateDocument picker (or shows "Unable to open file" if none installed).
+            LogViewerE2eHarness.clickDesc(device, LogViewerE2eHarness.DESC_SHARE)
+            LogViewerE2eHarness.clickText(device, saveLabel)
+            device.wait(
+                Until.hasObject(By.text(LogViewerE2eHarness.str(R.string.toast_unable_to_open_file))),
+                1_500L,
+            )
+            LogViewerE2eHarness.returnToPackage(device, packageName)
+            LogViewerE2eHarness.waitText(device, SHARE_TITLE)
+            assertNull(
+                "FAB menu should stay closed after Save",
+                device.wait(Until.findObject(By.text(copyLabel)), 500L),
+            )
+            assertEquals(packageName, device.currentPackageName)
         }
     }
 
     private companion object {
-        const val TIMEOUT_MS = 20_000L
-        const val SHORT_MS = 3_000L
-        const val GATE_MS = 5_000L
-        const val CLICK_SETTLE_MS = 600L
-        const val FIELD_SETTLE_MS = 400L
-        const val TOP_BAR_WEIGHT = 10
-        const val GATE = "Grant Required Permissions"
-        const val EDIT_TEXT = "android.widget.EditText"
-        const val ACTION_LOGCAT = "com.vayunmathur.logviewer.LOGCAT"
-        const val ACTION_ERROR_REPORT = "com.vayunmathur.logviewer.ERROR_REPORT"
-        const val ERROR_REPORT_ACTIVITY = "com.vayunmathur.logviewer.intents.ErrorReportActivity"
-        const val EXTRA_GZIPPED_MESSAGE = "gzipped_msg"
-        const val SYSTEM_LOG = "System log"
-        const val SET_FILTER = "Set filter"
-        const val APPLY = "Apply"
-        const val EMPTY_LOG = "No log entries"
         const val INVALID_REGEX = "[unclosed"
-        const val INVALID_REGEX_MESSAGE = "Invalid regular expression"
-        const val UNMATCHED_REGEX = "FeatureGapNoSuchLogLine7f3a"
+        const val UNMATCHED_REGEX = "LvGapNoMatch7f3a"
         const val TOMBSTONE_TITLE = "FeatureGap Tombstone"
         const val TOMBSTONE_MARKER = "FEATURE_GAP_TOMBSTONE_MARKER"
         const val TOMBSTONE_BODY =
@@ -188,9 +178,10 @@ class FeatureGapE2eTest {
                 "FeatureGap synthetic tombstone\n" +
                 "signal 11 (SIGSEGV), code 1 (SEGV_MAPERR)\n" +
                 "$TOMBSTONE_MARKER\n"
-        val SPECIAL = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        const val SHARE_TITLE = "Share Flow Report"
+        const val SHARE_MARKER = "LV_SHARE_FAB_MARKER_881"
+        const val SHARE_BODY =
+            "java.lang.IllegalStateException: synthetic report\n" +
+                "\tat sample.App.run($SHARE_MARKER:42)"
     }
 }
