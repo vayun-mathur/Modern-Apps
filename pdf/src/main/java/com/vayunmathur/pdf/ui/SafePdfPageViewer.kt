@@ -78,6 +78,7 @@ internal fun SafePdfPageViewer(
     val latestTool by rememberUpdatedState(state.tool)
 
     scroll.pageCount = state.pageCount
+    scroll.lastZoom = zoom.zoom
     val doc = bundle.document
     scroll.ratioAt = { doc?.knownAspectRatio(it) }
     // Page-granular: recompose the list only when the composed window changes.

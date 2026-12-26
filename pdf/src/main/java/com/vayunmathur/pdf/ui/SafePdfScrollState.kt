@@ -31,6 +31,7 @@ internal class SafePdfScrollState {
     var viewportSize by mutableStateOf(IntSize.Zero)
     var scrollPx by mutableFloatStateOf(0f)
     var topPaddingPx by mutableFloatStateOf(0f)
+    var lastZoom by mutableFloatStateOf(1f)
     var isScrolling by mutableStateOf(false)
     var pageCount by mutableIntStateOf(0)
     var ratioAt: (Int) -> Float? = { null }
@@ -70,6 +71,7 @@ internal class SafePdfScrollState {
     }
 
     fun scrollTo(v: Float, zoom: Float) {
+        lastZoom = zoom.coerceAtLeast(0.01f)
         val clamped = v.coerceIn(0f, range(zoom))
         if (clamped != scrollPx) scrollPx = clamped
     }
@@ -110,8 +112,29 @@ internal class SafePdfScrollState {
         return if (idx >= 0) idx.coerceAtMost(count - 1) else (-idx - 2).coerceIn(0, count - 1)
     }
 
-    /** Page containing the viewport top (matches old firstVisibleItem semantics). */
-    fun currentPage(): Int = pageAt(scrollPx)
+    /**
+     * Active page for indicators and saved reading position.
+     *
+     * Reports page 0 at scroll 0, otherwise the page spanning the viewport midpoint
+     * (and the last page when scrolled all the way to the bottom with the last page
+     * fully visible), so short documents on tall screens can still reach their final
+     * page when `scrollPx` clamps at `range(zoom)`.
+     */
+    fun currentPage(zoom: Float = lastZoom): Int {
+        if (pageCount <= 1 || scrollPx <= 0f) return 0
+        val z = zoom.coerceAtLeast(0.01f)
+        val effectiveH = (viewportSize.height.toFloat() - topPaddingPx).coerceAtLeast(0f) / z
+        val centerPage = pageAt(scrollPx + effectiveH * 0.5f)
+        val totalRange = range(z)
+        if (totalRange > 0f &&
+            scrollPx >= totalRange - 0.5f &&
+            effectiveH > 0f &&
+            contentHeightPx() - pageTop(pageCount - 1) <= effectiveH
+        ) {
+            return maxOf(centerPage, pageCount - 1)
+        }
+        return centerPage
+    }
 
     /**
      * Visible page range with half-screen overscan. Page-granular so readers

@@ -10,16 +10,15 @@ import androidx.test.uiautomator.Until
 import com.vayunmathur.pdf.platform.PdfPrimitive
 import com.vayunmathur.pdf.platform.PdfSubstituteFonts
 import com.vayunmathur.pdf.platform.SafePdfDocument
-import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * Expanded E2E coverage for `:pdf`:
@@ -36,7 +35,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class PdfViewerAndFontsE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -52,11 +50,12 @@ class PdfViewerAndFontsE2eTest {
     @Test
     fun bundledLiberationFonts_resolveAllStandard14Variants_andRenderStandard14Pdf() {
         PdfSubstituteFonts.init(targetContext)
-        val families = listOf(
-            PdfSubstituteFonts.FAMILY_SANS,
-            PdfSubstituteFonts.FAMILY_SERIF,
-            PdfSubstituteFonts.FAMILY_MONO,
-        )
+        val families =
+            listOf(
+                PdfSubstituteFonts.FAMILY_SANS,
+                PdfSubstituteFonts.FAMILY_SERIF,
+                PdfSubstituteFonts.FAMILY_MONO,
+            )
         for (family in families) {
             for (bold in listOf(false, true)) {
                 for (italic in listOf(false, true)) {
@@ -139,50 +138,53 @@ class PdfViewerAndFontsE2eTest {
             "Chapter Two bookmark missing",
             device.wait(Until.findObject(By.text("Chapter Two")), SHORT_TIMEOUT_MS),
         )
-        val chapter3 = device.wait(Until.findObject(By.text("Chapter Three")), SHORT_TIMEOUT_MS)
+        val chapter3 = waitObj(By.text("Chapter Three"), SHORT_TIMEOUT_MS)
         assertNotNull("Chapter Three bookmark missing", chapter3)
         chapter3!!.click()
         assertNotNull(
             "tapping Chapter Three must jump viewer to page 3 pill '1 (3/3)'",
-            device.wait(Until.findObject(By.text("1 (3/3)")), TIMEOUT_MS),
+            waitObj(By.text("1 (3/3)"), TIMEOUT_MS),
         )
 
         // In-document Search: switches to ScaffoldSearch bar with match count, Aa toggle, next/prev.
-        device.wait(Until.findObject(By.desc("Search")), SHORT_TIMEOUT_MS)!!.click()
-        val searchField = device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)
+        waitObj(By.desc("Search"), SHORT_TIMEOUT_MS)!!.click()
+        val searchField = waitObj(By.clazz(EDIT_TEXT_CLASS), TIMEOUT_MS)
         assertNotNull("PDF search EditText never appeared", searchField)
         searchField!!.click()
         searchField.setText("Keyword")
         assertNotNull(
             "search match counter '1/3' never appeared for 'Keyword'",
-            device.wait(Until.findObject(By.text("1/3")), TIMEOUT_MS),
+            waitObj(By.text("1/3"), TIMEOUT_MS),
         )
-        val nextMatch = device.wait(Until.findObject(By.desc("Next match")), SHORT_TIMEOUT_MS)
+        val nextMatch = waitObj(By.desc("Next match"), SHORT_TIMEOUT_MS)
         assertNotNull("Next match button missing", nextMatch)
         nextMatch!!.click()
         assertNotNull(
             "match counter should advance to '2/3'",
-            device.wait(Until.findObject(By.text("2/3")), SHORT_TIMEOUT_MS),
+            waitObj(By.text("2/3"), SHORT_TIMEOUT_MS),
         )
-        val prevMatch = device.wait(Until.findObject(By.desc("Previous match")), SHORT_TIMEOUT_MS)
+        val prevMatch = waitObj(By.desc("Previous match"), SHORT_TIMEOUT_MS)
         assertNotNull("Previous match button missing", prevMatch)
         prevMatch!!.click()
         assertNotNull(
             "match counter should return to '1/3'",
-            device.wait(Until.findObject(By.text("1/3")), SHORT_TIMEOUT_MS),
+            waitObj(By.text("1/3"), SHORT_TIMEOUT_MS),
         )
         // Toggle case-sensitive search (Aa) with wrong case -> 0/0.
-        device.wait(Until.findObject(By.desc("Case-sensitive search")), SHORT_TIMEOUT_MS)!!.click()
-        searchField.setText("keyword")
+        waitObj(By.desc("Case-sensitive search"), SHORT_TIMEOUT_MS)!!.click()
+        waitObj(By.clazz(EDIT_TEXT_CLASS), SHORT_TIMEOUT_MS)!!.setText("keyword")
         assertNotNull(
             "case-sensitive mismatch should report '0/0'",
-            device.wait(Until.findObject(By.text("0/0")), TIMEOUT_MS),
+            waitObj(By.text("0/0"), TIMEOUT_MS),
         )
-        // Exit search via Back -> floating overlay bar returns.
+        // Exit search via Back -> floating overlay bar returns (first Back may dismiss IME).
         device.pressBack()
+        if (waitObj(By.pkg(packageName).desc("Edit PDF"), 2_000L) == null) {
+            device.pressBack()
+        }
         assertNotNull(
             "floating overlay Edit PDF button did not return after closing search",
-            device.wait(Until.findObject(By.desc("Edit PDF")), TIMEOUT_MS),
+            waitObj(By.pkg(packageName).desc("Edit PDF"), TIMEOUT_MS),
         )
 
         // Zoom interaction: double-tap centre of PDF page, confirm viewer remains live.
@@ -195,51 +197,48 @@ class PdfViewerAndFontsE2eTest {
         assertEquals(packageName, device.currentPackageName)
 
         // Edit mode & Style dialog.
-        device.wait(Until.findObject(By.desc("Edit PDF")), SHORT_TIMEOUT_MS)!!.click()
+        waitObj(By.pkg(packageName).desc("Edit PDF"), SHORT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "Exit edit mode button never appeared",
-            device.wait(Until.findObject(By.desc("Exit edit mode")), TIMEOUT_MS),
+            waitObj(By.pkg(packageName).desc("Exit edit mode"), TIMEOUT_MS),
         )
-        assertNotNull(
-            "Edit toolbar Draw button missing",
-            device.wait(Until.findObject(By.desc("Draw")), SHORT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "Edit toolbar Red swatch missing",
-            device.wait(Until.findObject(By.desc("Red")), SHORT_TIMEOUT_MS),
-        )
-        val styleBtn = device.wait(Until.findObject(By.desc("Style")), SHORT_TIMEOUT_MS)
+        val drawBtn = waitObj(By.pkg(packageName).desc("Draw"), SHORT_TIMEOUT_MS)
+        assertNotNull("Edit toolbar Draw button missing", drawBtn)
+        val toolbarY = drawBtn!!.visibleBounds.centerY()
+        val redSwatch = scrollHorizontalToolbarTo(toolbarY, By.pkg(packageName).desc("Red"))
+        assertNotNull("Edit toolbar Red swatch missing", redSwatch)
+        val styleBtn = scrollHorizontalToolbarTo(toolbarY, By.pkg(packageName).desc("Style"))
         assertNotNull("Edit toolbar Style button missing", styleBtn)
         styleBtn!!.click()
         assertNotNull(
             "Style dialog title missing",
-            device.wait(Until.findObject(By.text("Style")), SHORT_TIMEOUT_MS),
+            waitObj(By.text("Style"), SHORT_TIMEOUT_MS),
         )
         assertNotNull(
             "Style dialog Done button missing",
-            device.wait(Until.findObject(By.text("Done")), SHORT_TIMEOUT_MS),
+            waitObj(By.text("Done"), SHORT_TIMEOUT_MS),
         )
-        device.findObject(By.text("Done"))!!.click()
-        device.wait(Until.findObject(By.desc("Exit edit mode")), SHORT_TIMEOUT_MS)!!.click()
+        waitObj(By.text("Done"), SHORT_TIMEOUT_MS)!!.click()
+        waitObj(By.pkg(packageName).desc("Exit edit mode"), SHORT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "Edit PDF button should return after exiting edit mode",
-            device.wait(Until.findObject(By.desc("Edit PDF")), TIMEOUT_MS),
+            waitObj(By.pkg(packageName).desc("Edit PDF"), TIMEOUT_MS),
         )
 
         // Encrypt with password dialog opens and cancels cleanly.
-        device.wait(Until.findObject(By.desc("Encrypt with password")), SHORT_TIMEOUT_MS)!!.click()
+        waitObj(By.pkg(packageName).desc("Encrypt with password"), SHORT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "Encrypt dialog title missing",
-            device.wait(Until.findObject(By.text("Encrypt with password")), SHORT_TIMEOUT_MS),
+            waitObj(By.text("Encrypt with password"), SHORT_TIMEOUT_MS),
         )
         assertNotNull(
             "Encrypt dialog Save encrypted button missing",
-            device.wait(Until.findObject(By.text("Save encrypted")), SHORT_TIMEOUT_MS),
+            waitObj(By.text("Save encrypted"), SHORT_TIMEOUT_MS),
         )
-        device.wait(Until.findObject(By.text("Cancel")), SHORT_TIMEOUT_MS)!!.click()
-        assertNull(
+        waitObj(By.text("Cancel"), SHORT_TIMEOUT_MS)!!.click()
+        assertTrue(
             "Encrypt dialog should dismiss on Cancel",
-            device.wait(Until.findObject(By.text("Save encrypted")), 2_000L),
+            waitGone(By.text("Save encrypted"), 2_000L),
         )
         assertEquals(packageName, device.currentPackageName)
     }
@@ -250,13 +249,43 @@ class PdfViewerAndFontsE2eTest {
         openPdfViaViewIntent(badFile)
         assertNotNull(
             "invalid PDF should show honest 'This file isn't a PDF' error",
-            device.wait(Until.findObject(By.text("This file isn't a PDF")), TIMEOUT_MS)
-                ?: device.wait(Until.findObject(By.text("Couldn't open this PDF")), SHORT_TIMEOUT_MS),
+            waitObj(By.text("This file isn't a PDF"), TIMEOUT_MS)
+                ?: waitObj(By.text("Couldn't open this PDF"), SHORT_TIMEOUT_MS),
         )
         assertEquals(packageName, device.currentPackageName)
     }
 
-    private fun writeExternalPdf(name: String, bytes: ByteArray): File {
+    private fun waitObj(
+        selector: androidx.test.uiautomator.BySelector,
+        timeoutMs: Long,
+    ): androidx.test.uiautomator.UiObject2? {
+        val deadline = android.os.SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            runCatching { instrumentation.uiAutomation.clearCache() }
+            device.findObject(selector)?.let { return it }
+            if (android.os.SystemClock.uptimeMillis() >= deadline) return null
+            android.os.SystemClock.sleep(200L)
+        }
+    }
+
+    private fun waitGone(
+        selector: androidx.test.uiautomator.BySelector,
+        timeoutMs: Long,
+    ): Boolean {
+        val deadline = android.os.SystemClock.uptimeMillis() + timeoutMs
+        while (android.os.SystemClock.uptimeMillis() < deadline) {
+            runCatching { instrumentation.uiAutomation.clearCache() }
+            if (device.findObject(selector) == null) return true
+            android.os.SystemClock.sleep(200L)
+        }
+        runCatching { instrumentation.uiAutomation.clearCache() }
+        return device.findObject(selector) == null
+    }
+
+    private fun writeExternalPdf(
+        name: String,
+        bytes: ByteArray,
+    ): File {
         val dir = targetContext.externalCacheDir ?: targetContext.cacheDir
         dir.mkdirs()
         val file = File(dir, name)
@@ -265,12 +294,33 @@ class PdfViewerAndFontsE2eTest {
         return file
     }
 
-    private fun openPdfViaViewIntent(file: File) {
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(Uri.fromFile(file), "application/pdf")
-            setPackage(packageName)
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun scrollHorizontalToolbarTo(
+        toolbarY: Int,
+        selector: androidx.test.uiautomator.BySelector,
+        maxSwipes: Int = 5,
+    ): androidx.test.uiautomator.UiObject2? {
+        waitObj(selector, 1_000L)?.let { return it }
+        val startX = (device.displayWidth * 0.85).toInt()
+        val endX = (device.displayWidth * 0.15).toInt()
+        repeat(maxSwipes) {
+            device.swipe(startX, toolbarY, endX, toolbarY, 20)
+            android.os.SystemClock.sleep(300L)
+            waitObj(selector, 1_000L)?.let { return it }
         }
+        return waitObj(selector, SHORT_TIMEOUT_MS)
+    }
+
+    private fun openPdfViaViewIntent(file: File) {
+        runBlocking {
+            com.vayunmathur.pdf.platform.PdfStateStore
+                .saveSafePage(targetContext, Uri.fromFile(file), 0)
+        }
+        val intent =
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(Uri.fromFile(file), "application/pdf")
+                setPackage(packageName)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         targetContext.startActivity(intent)
     }
 

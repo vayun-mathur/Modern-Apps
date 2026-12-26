@@ -94,12 +94,7 @@ internal fun currentScrollPageIndex(
     pageCount: Int,
 ): Int {
     val maxIdx = (pageCount - 1).coerceAtLeast(0)
-    val pageH = scroll.contentHeightPx() / pageCount.coerceAtLeast(1)
-    return if (pageH > 0f) {
-        (scroll.scrollPx / pageH).toInt().coerceIn(0, maxIdx)
-    } else {
-        scroll.currentPage().coerceIn(0, maxIdx)
-    }
+    return scroll.currentPage().coerceIn(0, maxIdx)
 }
 
 /**

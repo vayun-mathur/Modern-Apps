@@ -64,6 +64,19 @@ class ScrollZoomGlyphTest {
         SafePdfScrollState().scrollToPage(1, 1f) // no pages, no crash
     }
 
+    @Test fun currentPageReachesLastPageOnTallPhoneViewport() {
+        // Tall phone viewport (1080x2400 with top overlay padding) is taller than one Letter page
+        // (~1398px), so scrolling to page 3 clamps scrollPx to range(1f) inside page 2's top half.
+        // currentPage() must still report page 3 (index 2) once page 3 dominates/bottoms the viewport.
+        val s = scrollState(pages = 3, w = 1080, h = 2400).apply { topPaddingPx = 280f }
+        assertEquals(0, s.currentPage())
+        s.scrollToPage(1, 1f)
+        assertEquals(1, s.currentPage())
+        s.scrollToPage(2, 1f)
+        assertEquals(s.range(1f), s.scrollPx, 0.5f)
+        assertEquals(2, s.currentPage())
+    }
+
     @Test fun composedWindowStaysBoundedForHugeDocuments() {
         // The reported book (issue #942) at phone width: opening must
         // compose only a window of pages, never one slot per page.

@@ -37,8 +37,14 @@ suspend fun savePdfToUri(
     val pdfDocument = PdfDocument()
     val ocr = if (addOcr) OcrEngine(context).takeIf { it.isAvailable() } else null
     try {
+        var renderedPages = 0
         for ((index, capturedImage) in images.withIndex()) {
-            renderImagePage(context, pdfDocument, capturedImage, index, filter, ocr)
+            if (renderImagePage(context, pdfDocument, capturedImage, index, filter, ocr)) {
+                renderedPages++
+            }
+        }
+        if (images.isNotEmpty() && renderedPages == 0) {
+            return@withContext false
         }
 
         val pfd = runCatching { context.contentResolver.openFileDescriptor(targetUri, "wt") }.getOrNull()
@@ -76,10 +82,10 @@ private suspend fun renderImagePage(
     index: Int,
     filter: ScanFilter,
     ocr: OcrEngine?,
-) {
+): Boolean {
     val uri = capturedImage.uri
-    try {
-        val bitmap = decodeSource(context, uri) ?: return
+    return try {
+        val bitmap = decodeSource(context, uri) ?: return false
         val pageBitmap: Bitmap
         val targetWidth: Int
         val targetHeight: Int
@@ -116,12 +122,16 @@ private suspend fun renderImagePage(
         } finally {
             pageBitmap.recycle()
         }
+        true
     } catch (expected: java.io.IOException) {
         Log.error("PdfExporter", "Error processing image $uri", expected)
+        false
     } catch (expected: SecurityException) {
         Log.error("PdfExporter", "Error processing image $uri", expected)
+        false
     } catch (expected: IllegalStateException) {
         Log.error("PdfExporter", "Error processing image $uri", expected)
+        false
     }
 }
 

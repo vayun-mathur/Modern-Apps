@@ -8,13 +8,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * Comprehensive e2e: writes a generated 3-page PDF with Standard-14 fonts
@@ -25,7 +25,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -42,12 +41,17 @@ class ComprehensiveE2eTest {
     fun generatedPdf_openViaViewIntent_pageNavigationChangesIndicator() {
         val file = writeThreePageStandard14Pdf("e2e-nav-test.pdf")
         generatedFile = file
-        grantAll()
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(Uri.fromFile(file), "application/pdf")
-            setPackage(packageName)
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        kotlinx.coroutines.runBlocking {
+            com.vayunmathur.pdf.platform.PdfStateStore
+                .saveSafePage(targetContext, Uri.fromFile(file), 0)
         }
+        grantAll()
+        val intent =
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(Uri.fromFile(file), "application/pdf")
+                setPackage(packageName)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         targetContext.startActivity(intent)
 
         // Viewer opens cleanly with floating overlay controls and page-1 label pill.
@@ -65,33 +69,45 @@ class ComprehensiveE2eTest {
         )
 
         // Swipe down through pages until page 2 or 3 pill is visible.
-        var advanced = false
+        var advancedObj =
+            pollObject(SHORT_TIMEOUT_MS / 4) {
+                device.findObject(By.text("ii (2/3)")) ?: device.findObject(By.text("1 (3/3)"))
+            }
         repeat(6) {
+            if (advancedObj != null) return@repeat
             device.swipe(
                 device.displayWidth / 2,
                 (device.displayHeight * 0.80).toInt(),
                 device.displayWidth / 2,
                 (device.displayHeight * 0.20).toInt(),
-                18,
+                24,
             )
             Thread.sleep(600)
-            if (device.findObject(By.text("ii (2/3)")) != null ||
-                device.findObject(By.text("1 (3/3)")) != null
-            ) {
-                advanced = true
-                return@repeat
-            }
+            advancedObj =
+                pollObject(1_500L) {
+                    device.findObject(By.text("ii (2/3)")) ?: device.findObject(By.text("1 (3/3)"))
+                }
         }
         assertNotNull(
             "page indicator never advanced past page 1 after scrolling",
-            if (advanced) {
+            advancedObj ?: pollObject(SHORT_TIMEOUT_MS) {
                 device.findObject(By.text("ii (2/3)")) ?: device.findObject(By.text("1 (3/3)"))
-            } else {
-                device.wait(Until.findObject(By.text("ii (2/3)")), SHORT_TIMEOUT_MS)
-                    ?: device.wait(Until.findObject(By.text("1 (3/3)")), SHORT_TIMEOUT_MS)
             },
         )
         assertEquals(packageName, device.currentPackageName)
+    }
+
+    private fun pollObject(
+        timeoutMs: Long,
+        finder: () -> androidx.test.uiautomator.UiObject2?,
+    ): androidx.test.uiautomator.UiObject2? {
+        val deadline = android.os.SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            runCatching { instrumentation.uiAutomation.clearCache() }
+            finder()?.let { return it }
+            if (android.os.SystemClock.uptimeMillis() >= deadline) return null
+            android.os.SystemClock.sleep(200L)
+        }
     }
 
     private fun writeThreePageStandard14Pdf(name: String): File {
@@ -105,11 +121,12 @@ class ComprehensiveE2eTest {
     private fun grantAll() {
         val ua = instrumentation.uiAutomation
         val pm = targetContext.packageManager
-        val info = try {
-            pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (p in info.requestedPermissions.orEmpty()) {
             try {
                 ua.executeShellCommand("pm grant $packageName $p").close()
@@ -127,9 +144,10 @@ class ComprehensiveE2eTest {
     private companion object {
         const val TIMEOUT_MS = 20_000L
         const val SHORT_TIMEOUT_MS = 4_000L
-        val SPECIAL = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        val SPECIAL =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

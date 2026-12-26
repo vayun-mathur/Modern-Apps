@@ -14,10 +14,6 @@ import androidx.test.uiautomator.Until
 import com.vayunmathur.pdf.data.CapturedImage
 import com.vayunmathur.pdf.platform.SafePdfDocument
 import com.vayunmathur.pdf.platform.savePdfToUri
-import java.io.File
-import java.io.IOException
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,6 +24,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Feature-gap journeys for PDF: Capture route (including Scan options menu when
@@ -36,7 +36,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class PdfFeatureGapTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -71,13 +70,14 @@ class PdfFeatureGapTest {
         val pageA = pngFile("e2e-gap-a.png", Color.WHITE)
         val pageB = pngFile("e2e-gap-b.png", Color.LTGRAY)
         val out = trackFile(File(targetContext.cacheDir, "e2e-gap-glue.pdf"))
-        val ok = sync {
-            savePdfToUri(
-                targetContext,
-                listOf(CapturedImage(Uri.fromFile(pageA)), CapturedImage(Uri.fromFile(pageB))),
-                Uri.fromFile(out),
-            )
-        }
+        val ok =
+            sync {
+                savePdfToUri(
+                    targetContext,
+                    listOf(CapturedImage(Uri.fromFile(pageA)), CapturedImage(Uri.fromFile(pageB))),
+                    Uri.fromFile(out),
+                )
+            }
         assertTrue("CutGlue export must succeed for two added pages", ok)
         assertTrue("exported PDF must be non-empty", out.length() > 100)
         assertEquals("%PDF", out.inputStream().use { String(it.readNBytes(4)) })
@@ -99,8 +99,9 @@ class PdfFeatureGapTest {
             "Cut & Glue empty hint never appeared",
             device.wait(Until.findObject(By.text("Tap + to append a PDF or image")), CONTENT_TIMEOUT_MS),
         )
-        val addMenu = device.wait(Until.findObject(By.desc("Add PDF or image")), SHORT_TIMEOUT_MS)
-            ?: device.wait(Until.findObject(By.clickable(true).hasDescendant(By.desc("Add"))), SHORT_TIMEOUT_MS)
+        val addMenu =
+            device.wait(Until.findObject(By.desc("Add PDF or image")), SHORT_TIMEOUT_MS)
+                ?: device.wait(Until.findObject(By.clickable(true).hasDescendant(By.desc("Add"))), SHORT_TIMEOUT_MS)
         if (addMenu != null) {
             addMenu.click()
             assertNotNull(
@@ -120,9 +121,10 @@ class PdfFeatureGapTest {
     fun viewer_generatedPdf_reopensAndHomeAffordancesCompose() {
         val page = pngFile("e2e-gap-view.png", Color.WHITE)
         val out = trackFile(File(targetContext.cacheDir, "e2e-gap-view.pdf"))
-        val ok = sync {
-            savePdfToUri(targetContext, listOf(CapturedImage(Uri.fromFile(page))), Uri.fromFile(out))
-        }
+        val ok =
+            sync {
+                savePdfToUri(targetContext, listOf(CapturedImage(Uri.fromFile(page))), Uri.fromFile(out))
+            }
         assertTrue("generated PDF must export", ok)
         val doc = sync { SafePdfDocument.open(targetContext, Uri.fromFile(out)) }
         assertNotNull("generated PDF must reopen", doc)
@@ -138,12 +140,17 @@ class PdfFeatureGapTest {
         return f
     }
 
-    private fun pngFile(name: String, color: Int): File {
+    private fun pngFile(
+        name: String,
+        color: Int,
+    ): File {
         val f = trackFile(File(targetContext.cacheDir, name))
         f.outputStream().use {
-            Bitmap.createBitmap(60, 80, Bitmap.Config.ARGB_8888).apply {
-                eraseColor(color)
-            }.compress(Bitmap.CompressFormat.PNG, 100, it)
+            Bitmap
+                .createBitmap(60, 80, Bitmap.Config.ARGB_8888)
+                .apply {
+                    eraseColor(color)
+                }.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         return f
     }
@@ -193,12 +200,17 @@ class PdfFeatureGapTest {
         return result as T
     }
 
-    private fun grantAll(uiAutomation: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = try {
-            pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
+    private fun grantAll(
+        uiAutomation: UiAutomation,
+        pm: PackageManager,
+        pkg: String,
+    ) {
+        val info =
+            try {
+                pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $pkg not installed", e)
+            }
         for (p in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $pkg $p").close()
@@ -220,9 +232,10 @@ class PdfFeatureGapTest {
         private const val SHORT_TIMEOUT_MS = 5_000L
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val POLL_MS = 250L
-        private val SPECIAL = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }
