@@ -5,6 +5,7 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -160,6 +161,40 @@ internal object SudokuE2eHarness {
         env.targetContext.startActivity(intent)
     }
 
+    /**
+     * Leaves the app for the launcher. On fresh headless AVDs (`user_setup_complete=0`)
+     * `UiDevice.pressHome()` can be ignored, so fall back to `ACTION_MAIN`/`CATEGORY_HOME`.
+     */
+    fun goHome(env: Env) {
+        env.device.pressHome()
+        if (pollUntil(1_500L) { env.device.currentPackageName != env.packageName }) return
+        val homeIntent =
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        env.targetContext.startActivity(homeIntent)
+    }
+
+    fun clearA11yCache(instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    /**
+     * Material3 `Button`/`OutlinedButton`/`IconButton` puts `enabled=false` on the clickable
+     * ancestor container, not the inner `TextView` or `contentDescription` child.
+     */
+    fun isControlEnabled(node: UiObject2): Boolean {
+        var current: UiObject2? = node
+        while (current != null) {
+            if (!current.isEnabled) return false
+            if (current.isClickable) return true
+            current = current.parent
+        }
+        return node.isEnabled
+    }
+
     fun selectBoardSize(
         device: UiDevice,
         sizeLabel: String,
@@ -207,11 +242,11 @@ internal object SudokuE2eHarness {
         selector: BySelector,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2? {
-        device.wait(Until.findObject(selector), SHORT_TIMEOUT_MS)?.let { return it }
+        pollForValue(SHORT_TIMEOUT_MS) { device.findObject(selector) }?.let { return it }
         val w = device.displayWidth
         val h = device.displayHeight
         device.swipe(w / 2, (h * 0.78f).toInt(), w / 2, (h * 0.25f).toInt(), 12)
-        return device.wait(Until.findObject(selector), timeoutMs)
+        return pollForValue(timeoutMs) { device.findObject(selector) }
     }
 
     fun waitOrScrollUpFor(
@@ -219,11 +254,11 @@ internal object SudokuE2eHarness {
         selector: BySelector,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2? {
-        device.wait(Until.findObject(selector), SHORT_TIMEOUT_MS)?.let { return it }
+        pollForValue(SHORT_TIMEOUT_MS) { device.findObject(selector) }?.let { return it }
         val w = device.displayWidth
         val h = device.displayHeight
         device.swipe(w / 2, (h * 0.25f).toInt(), w / 2, (h * 0.78f).toInt(), 12)
-        return device.wait(Until.findObject(selector), timeoutMs)
+        return pollForValue(timeoutMs) { device.findObject(selector) }
     }
 
     fun clickDialogButton(
@@ -274,7 +309,7 @@ internal object SudokuE2eHarness {
         for (given in givens) {
             if (requireEnabledKey) {
                 val key = env.device.findObject(By.desc("Enter ${given.value}"))
-                if (key == null || !key.isEnabled) continue
+                if (key == null || !isControlEnabled(key)) continue
             }
             val peerEmpty = empties.firstOrNull { given.isPeerOf(it, size) }
             if (peerEmpty != null) return given to peerEmpty
@@ -318,31 +353,67 @@ internal object SudokuE2eHarness {
             node.contentDescription?.toString()?.startsWith(descPrefix) == true
         }?.stateDescription?.toString()
 
+    @Suppress("DEPRECATION")
     fun isSelectedByDescPrefix(
         instrumentation: Instrumentation,
         descPrefix: String,
-    ): Boolean =
-        findAccessibilityNode(instrumentation) { node ->
-            node.contentDescription?.toString()?.startsWith(descPrefix) == true
-        }?.isSelected == true
+    ): Boolean {
+        val node =
+            findAccessibilityNode(instrumentation) { node ->
+                node.contentDescription?.toString()?.startsWith(descPrefix) == true
+            } ?: return false
+        // Compose maps SemanticsProperties.Selected on Role.Button nodes to checkable+checked.
+        return node.isSelected || (node.isCheckable && node.isChecked)
+    }
 
     @Suppress("DEPRECATION")
     fun isCheckedByTextContains(
         instrumentation: Instrumentation,
         textFragment: String,
-    ): Boolean? =
-        findAccessibilityNode(instrumentation) { node ->
-            node.isCheckable && node.text?.toString()?.contains(textFragment) == true
-        }?.isChecked
+    ): Boolean? {
+        val textNode =
+            findAccessibilityNode(instrumentation) { node ->
+                node.text?.toString()?.contains(textFragment) == true
+            } ?: return null
+        var current: AccessibilityNodeInfo? = textNode
+        while (current != null) {
+            if (current.isCheckable) return current.isChecked
+            current = current.parent
+        }
+        // Fallback: checkable sibling inside the same clickable/container parent (e.g. Switch row).
+        val container = textNode.parent
+        if (container != null) {
+            val checkableChild = findInSubtree(container) { it.isCheckable }
+            if (checkableChild != null) return checkableChild.isChecked
+        }
+        return null
+    }
 
     fun findStatsCardText(
         instrumentation: Instrumentation,
         sizeLabel: String,
-    ): String? =
-        findAccessibilityNode(instrumentation) { node ->
-            val text = node.text?.toString() ?: return@findAccessibilityNode false
-            text.contains(sizeLabel) && text.contains(WON_LABEL)
-        }?.text?.toString()
+    ): String? {
+        clearA11yCache(instrumentation)
+        val root = instrumentation.uiAutomation.rootInActiveWindow ?: return null
+        var bestText: String? = null
+        var bestDepth = -1
+        val queue = ArrayDeque<Pair<AccessibilityNodeInfo, Int>>()
+        queue.add(root to 0)
+        while (queue.isNotEmpty()) {
+            val (node, depth) = queue.removeFirst()
+            val combined = collectSubtreeText(node)
+            if (combined.contains(sizeLabel) && combined.contains(WON_LABEL)) {
+                if (depth > bestDepth) {
+                    bestDepth = depth
+                    bestText = combined
+                }
+            }
+            for (i in 0 until node.childCount) {
+                node.getChild(i)?.let { queue.add(it to depth + 1) }
+            }
+        }
+        return bestText
+    }
 
     fun pollUntil(
         timeoutMs: Long,
@@ -350,9 +421,11 @@ internal object SudokuE2eHarness {
     ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            clearA11yCache()
             if (condition()) return true
             Thread.sleep(POLL_MS)
         }
+        clearA11yCache()
         return condition()
     }
 
@@ -362,9 +435,11 @@ internal object SudokuE2eHarness {
     ): T? {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            clearA11yCache()
             supplier()?.let { return it }
             Thread.sleep(POLL_MS)
         }
+        clearA11yCache()
         return supplier()
     }
 
@@ -372,7 +447,15 @@ internal object SudokuE2eHarness {
         instrumentation: Instrumentation,
         predicate: (AccessibilityNodeInfo) -> Boolean,
     ): AccessibilityNodeInfo? {
+        clearA11yCache(instrumentation)
         val root = instrumentation.uiAutomation.rootInActiveWindow ?: return null
+        return findInSubtree(root, predicate)
+    }
+
+    private fun findInSubtree(
+        root: AccessibilityNodeInfo,
+        predicate: (AccessibilityNodeInfo) -> Boolean,
+    ): AccessibilityNodeInfo? {
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(root)
         while (queue.isNotEmpty()) {
@@ -383,6 +466,23 @@ internal object SudokuE2eHarness {
             }
         }
         return null
+    }
+
+    private fun collectSubtreeText(root: AccessibilityNodeInfo): String {
+        val parts = mutableListOf<String>()
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        while (queue.isNotEmpty()) {
+            val node = queue.removeFirst()
+            node.text
+                ?.toString()
+                ?.takeIf { it.isNotBlank() }
+                ?.let { parts += it }
+            for (i in 0 until node.childCount) {
+                node.getChild(i)?.let { queue.add(it) }
+            }
+        }
+        return parts.joinToString(" ")
     }
 
     private fun findTextInTree(

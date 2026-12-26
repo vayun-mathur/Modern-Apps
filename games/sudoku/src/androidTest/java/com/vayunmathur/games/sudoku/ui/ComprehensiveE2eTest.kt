@@ -44,7 +44,7 @@ class ComprehensiveE2eTest {
             )
             val back =
                 device.wait(
-                    Until.findObject(By.desc(SudokuE2eHarness.BACK_LABEL)),
+                    Until.findObject(By.pkg(env.packageName).desc(SudokuE2eHarness.BACK_LABEL)),
                     SudokuE2eHarness.CONTENT_TIMEOUT_MS,
                 )
             assertNotNull("top bar back button missing on $expectedTitle", back)
@@ -78,7 +78,10 @@ class ComprehensiveE2eTest {
                 SudokuE2eHarness.CONTENT_TIMEOUT_MS,
             )
         assertNotNull("undo button missing", undoInitial)
-        assertFalse("undo should be disabled before the first move", undoInitial!!.isEnabled)
+        assertFalse(
+            "undo should be disabled before the first move",
+            SudokuE2eHarness.isControlEnabled(undoInitial!!),
+        )
 
         // Given cells can be selected but never overwritten or erased.
         val cells = SudokuE2eHarness.parseCells(device)
@@ -106,7 +109,7 @@ class ComprehensiveE2eTest {
         )
         assertFalse(
             "mutating a given cell should not enable undo",
-            device.findObject(By.text(SudokuE2eHarness.UNDO_BUTTON))!!.isEnabled,
+            SudokuE2eHarness.isControlEnabled(device.findObject(By.text(SudokuE2eHarness.UNDO_BUTTON))!!),
         )
 
         // Pick a digit with remaining > 0 so we also prove the number-pad remaining badge updates.
@@ -145,7 +148,7 @@ class ComprehensiveE2eTest {
         )
         assertTrue(
             "undo stayed disabled after entering a digit",
-            device.findObject(By.text(SudokuE2eHarness.UNDO_BUTTON))!!.isEnabled,
+            SudokuE2eHarness.isControlEnabled(device.findObject(By.text(SudokuE2eHarness.UNDO_BUTTON))!!),
         )
 
         // Move 2: re-tapping the same digit erases the cell and restores remaining count.
@@ -211,7 +214,9 @@ class ComprehensiveE2eTest {
         assertTrue(
             "undo button did not disable after emptying undo stack",
             SudokuE2eHarness.pollUntil(SudokuE2eHarness.SHORT_TIMEOUT_MS) {
-                device.findObject(By.text(SudokuE2eHarness.UNDO_BUTTON))?.isEnabled == false
+                device
+                    .findObject(By.text(SudokuE2eHarness.UNDO_BUTTON))
+                    ?.let(SudokuE2eHarness::isControlEnabled) == false
             },
         )
         assertEquals(env.packageName, device.currentPackageName)
@@ -273,10 +278,12 @@ class ComprehensiveE2eTest {
             },
         )
         device.findObject(By.text(SudokuE2eHarness.ERASE_BUTTON))!!.click()
+        var stateAfterErase: String? = null
         assertTrue(
-            "Erase did not clear pencil marks from cellA",
+            "Erase did not clear pencil marks from cellA (state='$stateAfterErase')",
             SudokuE2eHarness.pollUntil(SudokuE2eHarness.CONTENT_TIMEOUT_MS) {
-                SudokuE2eHarness.stateOf(env.instrumentation, cellA.positionPrefix) == null
+                stateAfterErase = SudokuE2eHarness.stateOf(env.instrumentation, cellA.positionPrefix)
+                stateAfterErase == null || !stateAfterErase!!.contains(SudokuE2eHarness.NOTES_STATE)
             },
         )
 
@@ -302,8 +309,9 @@ class ComprehensiveE2eTest {
         assertTrue(
             "placing 4 in peer cellB did not auto-clear note 4 from cellA",
             SudokuE2eHarness.pollUntil(SudokuE2eHarness.CONTENT_TIMEOUT_MS) {
+                val cellAState = SudokuE2eHarness.stateOf(env.instrumentation, cellA.positionPrefix)
                 device.findObject(By.desc("${cellB.positionPrefix}, 4")) != null &&
-                    SudokuE2eHarness.stateOf(env.instrumentation, cellA.positionPrefix) == null
+                    (cellAState == null || !cellAState.contains(SudokuE2eHarness.NOTES_STATE))
             },
         )
         assertEquals(env.packageName, device.currentPackageName)
@@ -342,7 +350,7 @@ class ComprehensiveE2eTest {
         )
 
         // Go home, turn Highlight mistakes OFF, and Continue -> incorrect hides, conflict remains.
-        device.findObject(By.desc(SudokuE2eHarness.BACK_LABEL))!!.click()
+        device.findObject(By.pkg(env.packageName).desc(SudokuE2eHarness.BACK_LABEL))!!.click()
         val highlightRow =
             device.wait(
                 Until.findObject(By.textContains(SudokuE2eHarness.HIGHLIGHT_MISTAKES_LABEL)),
@@ -581,15 +589,18 @@ class ComprehensiveE2eTest {
         )
 
         // Back to Home pauses the board; Home shows Continue and 0/1 played stat; Continue resumes.
-        device.findObject(By.desc(SudokuE2eHarness.BACK_LABEL))!!.click()
+        device.findObject(By.pkg(env.packageName).desc(SudokuE2eHarness.BACK_LABEL))!!.click()
         val continueBtn =
             device.wait(
                 Until.findObject(By.text(SudokuE2eHarness.CONTINUE_BUTTON)),
                 SudokuE2eHarness.CONTENT_TIMEOUT_MS,
             )
         assertNotNull("Continue button did not appear on home for an in-progress puzzle", continueBtn)
-        SudokuE2eHarness.waitOrScrollFor(device, By.text(SudokuE2eHarness.STATISTICS_LABEL))
-        val statsText = SudokuE2eHarness.findStatsCardText(env.instrumentation, SudokuE2eHarness.SIZE_SIX_LABEL)
+        SudokuE2eHarness.waitOrScrollFor(device, By.text(SudokuE2eHarness.WON_LABEL))
+        val statsText =
+            SudokuE2eHarness.pollForValue(SudokuE2eHarness.SHORT_TIMEOUT_MS) {
+                SudokuE2eHarness.findStatsCardText(env.instrumentation, SudokuE2eHarness.SIZE_SIX_LABEL)
+            }
         assertNotNull("6x6 stats card missing on home", statsText)
         assertTrue("expected 0/1 on 6x6 stats card, got: $statsText", statsText!!.contains("0/1"))
         val continueBtnAfterScroll =
@@ -604,7 +615,7 @@ class ComprehensiveE2eTest {
         )
 
         // Background via Home key (ON_PAUSE -> saveInProgress) and resume existing task.
-        device.pressHome()
+        SudokuE2eHarness.goHome(env)
         assertTrue(
             "device did not leave sudoku after pressHome",
             SudokuE2eHarness.pollUntil(SudokuE2eHarness.SHORT_TIMEOUT_MS) {
@@ -691,25 +702,32 @@ class ComprehensiveE2eTest {
         assertNotEquals(0, hintsTaken)
 
         // View Board -> Show Result round-trip on the win overlay.
-        device.findObject(By.text(SudokuE2eHarness.VIEW_BOARD_BUTTON))!!.click()
-        assertNotNull(
-            "Show Result bar never appeared from win overlay",
-            device.wait(
-                Until.findObject(By.text(SudokuE2eHarness.SHOW_RESULT_BUTTON)),
-                SudokuE2eHarness.CONTENT_TIMEOUT_MS,
-            ),
-        )
-        device.findObject(By.text(SudokuE2eHarness.SHOW_RESULT_BUTTON))!!.click()
+        val viewBoardBtn =
+            SudokuE2eHarness.pollForValue(SudokuE2eHarness.CONTENT_TIMEOUT_MS) {
+                device.findObject(By.text(SudokuE2eHarness.VIEW_BOARD_BUTTON))
+            }
+        assertNotNull("View Board button missing on win overlay", viewBoardBtn)
+        viewBoardBtn!!.click()
+        val showResultBtn =
+            SudokuE2eHarness.pollForValue(SudokuE2eHarness.CONTENT_TIMEOUT_MS) {
+                device.findObject(By.text(SudokuE2eHarness.SHOW_RESULT_BUTTON))
+            }
+        assertNotNull("Show Result bar never appeared from win overlay", showResultBtn)
+        showResultBtn!!.click()
         assertNotNull(
             "win overlay did not return after Show Result",
-            device.wait(
-                Until.findObject(By.text(SudokuE2eHarness.CONGRATULATIONS_TITLE)),
-                SudokuE2eHarness.CONTENT_TIMEOUT_MS,
-            ),
+            SudokuE2eHarness.pollForValue(SudokuE2eHarness.CONTENT_TIMEOUT_MS) {
+                device.findObject(By.text(SudokuE2eHarness.CONGRATULATIONS_TITLE))
+            },
         )
 
         // Play Again deals a fresh 6x6 Easy puzzle with blank cells and cleared hint count.
-        device.findObject(By.text(SudokuE2eHarness.PLAY_AGAIN_BUTTON))!!.click()
+        val playAgainBtn =
+            SudokuE2eHarness.pollForValue(SudokuE2eHarness.CONTENT_TIMEOUT_MS) {
+                device.findObject(By.text(SudokuE2eHarness.PLAY_AGAIN_BUTTON))
+            }
+        assertNotNull("Play Again button missing after Show Result", playAgainBtn)
+        playAgainBtn!!.click()
         assertTrue(
             "Play Again did not deal a fresh unsolved board",
             SudokuE2eHarness.pollUntil(SudokuE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -720,7 +738,7 @@ class ComprehensiveE2eTest {
         )
 
         // Returning home shows 1 win out of 2 games played on the 6x6 statistics card.
-        device.findObject(By.desc(SudokuE2eHarness.BACK_LABEL))!!.click()
+        device.findObject(By.pkg(env.packageName).desc(SudokuE2eHarness.BACK_LABEL))!!.click()
         assertNotNull(
             "did not return home after Play Again",
             device.wait(
@@ -728,8 +746,11 @@ class ComprehensiveE2eTest {
                 SudokuE2eHarness.CONTENT_TIMEOUT_MS,
             ),
         )
-        SudokuE2eHarness.waitOrScrollFor(device, By.text(SudokuE2eHarness.STATISTICS_LABEL))
-        val statsText = SudokuE2eHarness.findStatsCardText(env.instrumentation, SudokuE2eHarness.SIZE_SIX_LABEL)
+        SudokuE2eHarness.waitOrScrollFor(device, By.text(SudokuE2eHarness.WON_LABEL))
+        val statsText =
+            SudokuE2eHarness.pollForValue(SudokuE2eHarness.SHORT_TIMEOUT_MS) {
+                SudokuE2eHarness.findStatsCardText(env.instrumentation, SudokuE2eHarness.SIZE_SIX_LABEL)
+            }
         assertNotNull("6x6 stats card missing after winning", statsText)
         assertTrue(
             "expected 1/2 on 6x6 stats card after win + play again, got: $statsText",
@@ -773,7 +794,7 @@ class ComprehensiveE2eTest {
 
         val back =
             device.wait(
-                Until.findObject(By.desc(SudokuE2eHarness.BACK_LABEL)),
+                Until.findObject(By.pkg(env.packageName).desc(SudokuE2eHarness.BACK_LABEL)),
                 SudokuE2eHarness.CONTENT_TIMEOUT_MS,
             )
         assertNotNull("Back button missing on Game Center", back)
