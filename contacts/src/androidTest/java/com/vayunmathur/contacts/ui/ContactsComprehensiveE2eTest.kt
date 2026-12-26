@@ -3,12 +3,10 @@ package com.vayunmathur.contacts.ui
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -129,13 +127,13 @@ class ContactsComprehensiveE2eTest {
                     harness.providerContactIds(MULTI_B_FIRST).isEmpty()
             },
         )
-        assertNull(
+        assertTrue(
             "first deleted contact still visible",
-            harness.device.wait(Until.findObject(By.text(MULTI_A_FIRST)), ContactsE2eHarness.ABSENT_TIMEOUT_MS),
+            harness.waitGoneText(MULTI_A_FIRST, ContactsE2eHarness.CONTENT_TIMEOUT_MS),
         )
-        assertNull(
+        assertTrue(
             "second deleted contact still visible",
-            harness.device.wait(Until.findObject(By.text(MULTI_B_FIRST)), ContactsE2eHarness.ABSENT_TIMEOUT_MS),
+            harness.waitGoneText(MULTI_B_FIRST, ContactsE2eHarness.CONTENT_TIMEOUT_MS),
         )
         assertEquals(harness.packageName, harness.device.currentPackageName)
     }
@@ -199,17 +197,14 @@ class ContactsComprehensiveE2eTest {
         // Settings FAB opens AddContactsAccountDialog; blank confirm is disabled.
         harness.clickDesc(ContactsE2eHarness.ADD_DESC)
         harness.waitText("Add Contacts Account")
-        val addBtn = harness.waitText("Add")
+        val addBtn = harness.waitButtonByText("Add")
         assertFalse("Add must be disabled when account name is blank", addBtn.isEnabled)
 
         // Cancel dismisses without creating an account.
         harness.clickText("Cancel")
-        assertNull(
+        assertTrue(
             "Add Contacts Account dialog did not dismiss on Cancel",
-            harness.device.wait(
-                Until.findObject(By.text("Add Contacts Account")),
-                ContactsE2eHarness.SHORT_TIMEOUT_MS,
-            ),
+            harness.waitGoneText("Add Contacts Account", ContactsE2eHarness.SHORT_TIMEOUT_MS),
         )
 
         // Re-open and create a deterministic local account.

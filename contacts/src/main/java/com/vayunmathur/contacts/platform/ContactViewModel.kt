@@ -452,11 +452,15 @@ class ContactViewModel internal constructor(
         }
     }
 
-    private fun haystackMatchesToken(
+    internal fun haystackMatchesToken(
         haystack: String,
         token: String,
     ): Boolean {
         if (haystack.contains(token)) return true
+        // Only apply phone-digit normalization to phone-shaped tokens (no letters);
+        // otherwise an alphanumeric query like "E2ESearchAlpha" or "3M" would strip
+        // all letters down to "2" / "3" and falsely match unrelated contacts.
+        if (token.any { it.isLetter() }) return false
         val normalizedToken = normalizePhoneForCompare(token)
         return normalizedToken.isNotEmpty() &&
             normalizedToken != token &&

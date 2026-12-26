@@ -71,9 +71,27 @@ internal class ContactsE2eHarness {
         )
     }
 
+    fun clearAccessibilityCache() {
+        runCatching { instrumentation.uiAutomation.clearCache() }
+    }
+
+    fun waitForObject(
+        selector: androidx.test.uiautomator.BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            if (SystemClock.uptimeMillis() >= deadline) return null
+            SystemClock.sleep(POLL_MS)
+        }
+    }
+
     private fun waitLoaded() {
         val deadline = SystemClock.uptimeMillis() + CONTENT_TIMEOUT_MS
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (device.findObject(By.desc(ADD_DESC)) != null ||
                 device.findObject(By.text(NO_CONTACTS_YET)) != null
             ) {
@@ -87,7 +105,7 @@ internal class ContactsE2eHarness {
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = waitForObject(By.text(text), timeoutMs)
         assertNotNull("text never appeared: $text", obj)
         return obj!!
     }
@@ -96,7 +114,7 @@ internal class ContactsE2eHarness {
         substring: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+        val obj = waitForObject(By.textContains(substring), timeoutMs)
         assertNotNull("text containing '$substring' never appeared", obj)
         return obj!!
     }
@@ -105,9 +123,34 @@ internal class ContactsE2eHarness {
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val obj = waitForObject(By.desc(desc), timeoutMs)
         assertNotNull("contentDescription never appeared: $desc", obj)
         return obj!!
+    }
+
+    fun waitButtonByText(
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        waitText(text, timeoutMs)
+        val clickable = waitForObject(By.clickable(true).hasDescendant(By.text(text)), SHORT_TIMEOUT_MS)
+        if (clickable != null) return clickable
+        val label = waitText(text, SHORT_TIMEOUT_MS)
+        return label.parent ?: label
+    }
+
+    fun waitGoneText(
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            if (device.findObject(By.text(text)) == null) return true
+            SystemClock.sleep(POLL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.text(text)) == null
     }
 
     fun waitAny(
@@ -116,6 +159,7 @@ internal class ContactsE2eHarness {
     ): String? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (t in texts) {
                 if (device.findObject(By.text(t)) != null) return t
             }
@@ -129,11 +173,7 @@ internal class ContactsE2eHarness {
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ) {
         val obj = waitText(text, timeoutMs)
-        val clickable =
-            device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.text(text))),
-                SHORT_TIMEOUT_MS,
-            )
+        val clickable = waitForObject(By.clickable(true).hasDescendant(By.text(text)), SHORT_TIMEOUT_MS)
         if (clickable != null) {
             clickable.click()
         } else {
@@ -149,10 +189,11 @@ internal class ContactsE2eHarness {
     ) {
         val obj = waitDesc(desc, timeoutMs)
         val clickable =
-            device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.desc(desc))),
-                SHORT_TIMEOUT_MS,
-            )
+            if (obj.isClickable) {
+                obj
+            } else {
+                waitForObject(By.clickable(true).hasDescendant(By.desc(desc)), SHORT_TIMEOUT_MS)
+            }
         if (clickable != null) {
             clickable.click()
         } else {
@@ -166,11 +207,7 @@ internal class ContactsE2eHarness {
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ) {
         waitText(firstNameToken, timeoutMs)
-        val row =
-            device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.text(firstNameToken))),
-                timeoutMs,
-            )
+        val row = waitForObject(By.clickable(true).hasDescendant(By.text(firstNameToken)), timeoutMs)
         assertNotNull("contact row '$firstNameToken' is not tappable", row)
         row!!.click()
         SystemClock.sleep(SETTLE_MS)
@@ -181,11 +218,7 @@ internal class ContactsE2eHarness {
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ) {
         waitText(firstNameToken, timeoutMs)
-        val row =
-            device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.text(firstNameToken))),
-                timeoutMs,
-            )
+        val row = waitForObject(By.clickable(true).hasDescendant(By.text(firstNameToken)), timeoutMs)
         assertNotNull("contact row '$firstNameToken' is not found for long-click", row)
         val b = row!!.visibleBounds
         // A zero-distance drag over 60 steps (~300ms+) reliably triggers Compose combinedClickable.onLongClick.
@@ -200,7 +233,7 @@ internal class ContactsE2eHarness {
         val labelled = scrollToText(label)
         labelled.click()
         SystemClock.sleep(250L)
-        val focused = device.wait(Until.findObject(By.focused(true)), CONTENT_TIMEOUT_MS)
+        val focused = waitForObject(By.focused(true), CONTENT_TIMEOUT_MS)
         assertNotNull("form field '$label' never took focus", focused)
         focused!!.text = value
         SystemClock.sleep(250L)
@@ -211,11 +244,24 @@ internal class ContactsE2eHarness {
         value: String,
     ) {
         scrollToText(label)
-        val matches = device.findObjects(By.text(label))
-        assertTrue("form field '$label' never appeared", matches.isNotEmpty())
-        matches.last().click()
+        val deadline = SystemClock.uptimeMillis() + SHORT_TIMEOUT_MS
+        var target: UiObject2? = null
+        while (SystemClock.uptimeMillis() < deadline && target == null) {
+            clearAccessibilityCache()
+            val fields = device.findObjects(By.clazz(EDIT_TEXT_CLASS).hasDescendant(By.text(label)))
+            target = fields.lastOrNull { it.text.isNullOrEmpty() || it.text == label }
+            if (target == null) SystemClock.sleep(POLL_MS)
+        }
+        if (target != null) {
+            target.click()
+        } else {
+            clearAccessibilityCache()
+            val matches = device.findObjects(By.text(label))
+            assertTrue("form field '$label' never appeared", matches.isNotEmpty())
+            matches.last().click()
+        }
         SystemClock.sleep(250L)
-        val focused = device.wait(Until.findObject(By.focused(true)), CONTENT_TIMEOUT_MS)
+        val focused = waitForObject(By.focused(true), CONTENT_TIMEOUT_MS)
         assertNotNull("last form field '$label' never took focus", focused)
         focused!!.text = value
         SystemClock.sleep(250L)
@@ -225,6 +271,7 @@ internal class ContactsE2eHarness {
         index: Int,
         value: String,
     ) {
+        clearAccessibilityCache()
         val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
         assertNotNull("no EditText fields found", fields)
         assertTrue("missing EditText index $index of ${fields!!.size}", fields.size > index)
@@ -234,12 +281,13 @@ internal class ContactsE2eHarness {
     }
 
     fun scrollDown() {
+        // Keep the drag slow (no fling momentum) and inside the upper half so an open soft keyboard never intercepts it.
         device.swipe(
             device.displayWidth / 2,
-            (device.displayHeight * 0.78).toInt(),
+            (device.displayHeight * 0.48).toInt(),
             device.displayWidth / 2,
-            (device.displayHeight * 0.28).toInt(),
-            16,
+            (device.displayHeight * 0.20).toInt(),
+            40,
         )
         SystemClock.sleep(350L)
     }
@@ -247,25 +295,28 @@ internal class ContactsE2eHarness {
     fun scrollUp() {
         device.swipe(
             device.displayWidth / 2,
-            (device.displayHeight * 0.28).toInt(),
+            (device.displayHeight * 0.22).toInt(),
             device.displayWidth / 2,
-            (device.displayHeight * 0.78).toInt(),
-            16,
+            (device.displayHeight * 0.50).toInt(),
+            40,
         )
         SystemClock.sleep(350L)
     }
 
     fun scrollToText(
         text: String,
-        maxSwipes: Int = 8,
+        maxSwipes: Int = 12,
     ): UiObject2 {
+        clearAccessibilityCache()
         device.findObject(By.text(text))?.let { return it }
         repeat(maxSwipes) {
             scrollDown()
+            clearAccessibilityCache()
             device.findObject(By.text(text))?.let { return it }
         }
         repeat(maxSwipes) {
             scrollUp()
+            clearAccessibilityCache()
             device.findObject(By.text(text))?.let { return it }
         }
         return waitText(text, SHORT_TIMEOUT_MS)
@@ -273,15 +324,18 @@ internal class ContactsE2eHarness {
 
     fun scrollToTextContains(
         substring: String,
-        maxSwipes: Int = 8,
+        maxSwipes: Int = 12,
     ): UiObject2 {
+        clearAccessibilityCache()
         device.findObject(By.textContains(substring))?.let { return it }
         repeat(maxSwipes) {
             scrollDown()
+            clearAccessibilityCache()
             device.findObject(By.textContains(substring))?.let { return it }
         }
         repeat(maxSwipes) {
             scrollUp()
+            clearAccessibilityCache()
             device.findObject(By.textContains(substring))?.let { return it }
         }
         return waitTextContains(substring, SHORT_TIMEOUT_MS)

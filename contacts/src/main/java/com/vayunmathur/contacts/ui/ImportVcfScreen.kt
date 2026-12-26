@@ -71,12 +71,27 @@ import com.vayunmathur.library.ui.EmptyState
 /** Import target choice on the vCard import screen: an existing account or a newly created one. */
 enum class ImportMode { Existing, New }
 
+/**
+ * Completes navigation after a successful vCard import: pops back to the caller when
+ * `Route.ImportVcf` was pushed on top of another destination (e.g. Settings), or lands
+ * on [Route.ContactsList] when cold-launched as the sole root route from a VCF intent
+ * so the back stack is never emptied.
+ */
+internal fun finishImportVcfAfterSuccess(backStack: NavBackStack<Route>) {
+    if (backStack.backStack.size > 1) {
+        backStack.pop()
+    } else {
+        backStack.reset(Route.ContactsList)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImportVcfScreen(
     viewModel: ContactViewModel,
     backStack: NavBackStack<Route>,
     uris: List<String>,
+    onExit: () -> Unit = { finishImportVcfAfterSuccess(backStack) },
 ) {
     val uriList = remember(uris) { uris.map { it.toUri() } }
     val parsedContacts by viewModel.parsedVcfContacts.collectAsStateWithLifecycle()
@@ -139,7 +154,7 @@ fun ImportVcfScreen(
     // A refused import stays on this screen with the reason so another account can be picked.
     val onImportDone: (String?) -> Unit = { error ->
         isImporting = false
-        if (error != null) messenger.show(error) else backStack.pop()
+        if (error != null) messenger.show(error) else finishImportVcfAfterSuccess(backStack)
     }
 
     val contacts = parsedContacts
@@ -153,7 +168,7 @@ fun ImportVcfScreen(
     AppScaffold(
         isRefreshing = contacts == null,
         title = stringResource(R.string.import_contacts),
-        onNavigateBack = { backStack.pop() },
+        onNavigateBack = onExit,
         floatingActionButton = {
             if (canImport) {
                 FloatingActionButton(onClick = {

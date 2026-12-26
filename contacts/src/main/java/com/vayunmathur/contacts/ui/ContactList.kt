@@ -59,7 +59,7 @@ fun ContactList(
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val hasLoadedContacts by viewModel.hasLoadedContacts.collectAsStateWithLifecycle()
 
-    val last = backStack.last()
+    val last = backStack.backStack.lastOrNull()
 
     var moveContactIds by rememberSaveable { mutableStateOf<List<Long>?>(null) }
     moveContactIds?.let { ids ->

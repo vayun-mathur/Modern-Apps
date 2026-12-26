@@ -30,6 +30,7 @@ class ContactSearchFilterTest {
 
     private fun matches(haystackLower: String, token: String): Boolean {
         if (haystackLower.contains(token)) return true
+        if (token.any { it.isLetter() }) return false
         val normalizedToken = normalizePhone(token)
         return normalizedToken.isNotEmpty() && normalizedToken != token &&
             haystackLower.contains(normalizedToken)

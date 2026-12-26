@@ -12,7 +12,7 @@ internal fun Route?.shouldPushOnto(backStack: NavBackStack<Route>): Boolean {
     if (this is Route.ContactsList || this is Route.GroupsList || this is Route.Settings || this is Route.Loading) {
         return false
     }
-    return backStack.last() != this
+    return backStack.backStack.lastOrNull() != this
 }
 
 internal class TabsCallbacks(
@@ -33,7 +33,7 @@ internal fun rememberTabsCallbacks(
             }
         },
         onAddContactClick = {
-            if (backStack.last() is Route.ContactDetail) {
+            if (backStack.backStack.lastOrNull() is Route.ContactDetail) {
                 backStack.pop()
             }
             backStack.add(Route.EditContact(null))

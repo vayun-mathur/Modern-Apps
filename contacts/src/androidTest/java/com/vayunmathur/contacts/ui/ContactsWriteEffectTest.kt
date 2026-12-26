@@ -8,7 +8,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -68,14 +67,14 @@ class ContactsWriteEffectTest {
 
         // First phone + add second phone.
         harness.fillFieldByLabel(PHONE_LABEL, ORIGINAL_PHONE)
-        harness.scrollToText(ADD_PHONE_BUTTON).click()
-        SystemClock.sleep(ContactsE2eHarness.SETTLE_MS)
+        harness.scrollToText(ADD_PHONE_BUTTON)
+        harness.clickText(ADD_PHONE_BUTTON)
         harness.fillLastFieldByLabel(PHONE_LABEL, SECOND_PHONE)
 
         // First email + add second email.
         harness.fillFieldByLabel(EMAIL_LABEL, FIRST_EMAIL)
-        harness.scrollToText(ADD_EMAIL_BUTTON).click()
-        SystemClock.sleep(ContactsE2eHarness.SETTLE_MS)
+        harness.scrollToText(ADD_EMAIL_BUTTON)
+        harness.clickText(ADD_EMAIL_BUTTON)
         harness.fillLastFieldByLabel(EMAIL_LABEL, SECOND_EMAIL)
 
         // Note field sits directly below the "Note" label.
@@ -134,9 +133,9 @@ class ContactsWriteEffectTest {
         harness.waitText(DELETE_CONTACT_TITLE)
         harness.clickText(DELETE_BUTTON)
 
-        assertNull(
+        assertTrue(
             "deleted contact still shows in the list",
-            harness.device.wait(Until.findObject(By.text(FIRST_NAME)), ContactsE2eHarness.GATE_TIMEOUT_MS),
+            harness.waitGoneText(FIRST_NAME, ContactsE2eHarness.CONTENT_TIMEOUT_MS),
         )
         assertFalse(
             "deleted contact phone still in ContactsProvider",

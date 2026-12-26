@@ -53,6 +53,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -241,6 +242,12 @@ class ContactViewModelPass2Test {
         assertEquals(0, emptyArgs.size)
         assertEquals("+14155550102", vm.normalizePhoneForCompare("+1 (415) 555-0102"))
         assertEquals("", vm.normalizePhoneForCompare("abc"))
+
+        // Alphanumeric query tokens must not fall back to digit-only phone matching.
+        assertFalse(vm.haystackMatchesToken("e2esearchbeta jones 5550144556", "e2esearchalpha"))
+        assertFalse(vm.haystackMatchesToken("alice 5550199990", "zzznosuchcontact9999"))
+        assertTrue(vm.haystackMatchesToken("alice +14155550102", "(415) 555-0102"))
+        assertTrue(vm.haystackMatchesToken("e2esearchalpha smith 5550112233", "e2esearchalpha"))
     }
 
     @Test

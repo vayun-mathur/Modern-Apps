@@ -63,13 +63,14 @@ fun Navigation(
     // Contacts is the home tab: system back from Groups/Settings returns
     // there instead of exiting the app (the pager's old behaviour). Back from
     // Contacts falls through to the nav host, which exits at the root.
-    BackHandler(enabled = backStack.last() is Route.GroupsList || backStack.last() is Route.Settings) {
+    val currentRoute = backStack.backStack.lastOrNull()
+    BackHandler(enabled = currentRoute is Route.GroupsList || currentRoute is Route.Settings) {
         backStack.reset(Route.ContactsList)
     }
 
     // Clear import URIs when leaving ImportVcf screen
-    LaunchedEffect(backStack.backStack) {
-        if (backStack.backStack.lastOrNull() !is Route.ImportVcf) {
+    LaunchedEffect(currentRoute) {
+        if (currentRoute !is Route.ImportVcf) {
             onImportClear()
         }
     }

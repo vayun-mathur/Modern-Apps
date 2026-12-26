@@ -1,12 +1,12 @@
 package com.vayunmathur.contacts.ui
 
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,22 +53,28 @@ class ContactsSearchTest {
         setSearchQuery(ALPHA_FIRST)
         assertNotNull(
             "matching contact missing when searching by name",
-            harness.device.wait(Until.findObject(By.text(ALPHA_FIRST)), ContactsE2eHarness.CONTENT_TIMEOUT_MS),
+            harness.waitForObject(
+                By.clickable(true).hasDescendant(By.text(ALPHA_FIRST)),
+                ContactsE2eHarness.CONTENT_TIMEOUT_MS,
+            ),
         )
-        assertNull(
+        assertTrue(
             "non-matching contact still listed after name filter",
-            harness.device.wait(Until.findObject(By.text(BETA_FIRST)), ContactsE2eHarness.ABSENT_TIMEOUT_MS),
+            harness.waitGoneText(BETA_FIRST, ContactsE2eHarness.CONTENT_TIMEOUT_MS),
         )
 
         // 2. Search by phone digits (Beta's unique trailing digits).
         setSearchQuery(BETA_PHONE_QUERY)
         assertNotNull(
             "matching contact missing when searching by phone digits",
-            harness.device.wait(Until.findObject(By.text(BETA_FIRST)), ContactsE2eHarness.CONTENT_TIMEOUT_MS),
+            harness.waitForObject(
+                By.clickable(true).hasDescendant(By.text(BETA_FIRST)),
+                ContactsE2eHarness.CONTENT_TIMEOUT_MS,
+            ),
         )
-        assertNull(
+        assertTrue(
             "non-matching contact still listed after phone-digit filter",
-            harness.device.wait(Until.findObject(By.text(ALPHA_FIRST)), ContactsE2eHarness.ABSENT_TIMEOUT_MS),
+            harness.waitGoneText(ALPHA_FIRST, ContactsE2eHarness.CONTENT_TIMEOUT_MS),
         )
 
         // 3. Non-matching query shows the empty search state.
@@ -84,14 +90,25 @@ class ContactsSearchTest {
     }
 
     private fun setSearchQuery(query: String) {
+        // Clear any existing query via the SearchBar trailing clear button first.
+        harness.clearAccessibilityCache()
+        if (harness.device.findObject(By.desc("Close")) != null) {
+            harness.clickDesc("Close", ContactsE2eHarness.SHORT_TIMEOUT_MS)
+        }
+        if (query.isEmpty()) return
         val searchField =
-            harness.device.wait(
-                Until.findObject(By.clazz(ContactsE2eHarness.EDIT_TEXT_CLASS)),
+            harness.waitForObject(
+                By.clazz(ContactsE2eHarness.EDIT_TEXT_CLASS),
                 ContactsE2eHarness.CONTENT_TIMEOUT_MS,
             )
         assertNotNull("search field never appeared", searchField)
         searchField!!.click()
-        searchField.text = query
+        harness.waitForObject(
+            By.clazz(ContactsE2eHarness.EDIT_TEXT_CLASS).focused(true),
+            ContactsE2eHarness.SHORT_TIMEOUT_MS,
+        )
+        harness.device.executeShellCommand("input text $query")
+        SystemClock.sleep(ContactsE2eHarness.SETTLE_MS)
     }
 
     private companion object {

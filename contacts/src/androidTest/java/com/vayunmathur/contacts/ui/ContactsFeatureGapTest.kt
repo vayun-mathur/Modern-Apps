@@ -16,7 +16,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -46,6 +45,7 @@ class ContactsFeatureGapTest {
     fun cleanup() {
         harness.deleteProviderContactsNamed(IMPORTED_FIRST)
         harness.deleteProviderContactsNamed(GROUP_MEMBER_FIRST)
+        harness.deleteProviderContactsNamed(SETTINGS_SEED_FIRST)
         harness.deleteProviderGroupsNamed(GROUP_NAME)
         harness.deleteProviderGroupsNamed(GROUP_RENAMED)
         File(harness.targetContext.cacheDir, "shared_vcf/e2e_import.vcf").delete()
@@ -125,7 +125,7 @@ class ContactsFeatureGapTest {
         harness.waitText("Add Group")
 
         // Confirm button is disabled while group name is blank.
-        val addBtn = harness.waitText("Add")
+        val addBtn = harness.waitButtonByText("Add")
         assertFalse("Add button must be disabled for blank group name", addBtn.isEnabled)
 
         harness.fillEditTextAt(0, GROUP_NAME)
@@ -184,9 +184,9 @@ class ContactsFeatureGapTest {
         harness.waitText("Delete this group? Contacts won't be deleted.")
         harness.clickText("Delete")
 
-        assertNull(
+        assertTrue(
             "deleted group still appears on Groups tab",
-            harness.device.wait(Until.findObject(By.text(GROUP_RENAMED)), ContactsE2eHarness.ABSENT_TIMEOUT_MS),
+            harness.waitGoneText(GROUP_RENAMED, ContactsE2eHarness.CONTENT_TIMEOUT_MS),
         )
         assertTrue(
             "member contact must survive group deletion",
@@ -197,6 +197,12 @@ class ContactsFeatureGapTest {
 
     @Test
     fun settingsJourney_displaySortAndExportImportEntryPoints() {
+        // Seed an On-Device raw contact so ContactsProvider reports the On-Device account
+        // under Settings -> Visible Accounts (empty accounts with zero contacts are omitted).
+        harness.insertRawContact(
+            firstName = SETTINGS_SEED_FIRST,
+            phones = listOf("5550133099"),
+        )
         harness.launchList()
         harness.clickText(ContactsE2eHarness.SETTINGS_TAB)
 
@@ -222,9 +228,9 @@ class ContactsFeatureGapTest {
         harness.waitText("Export all contacts")
         harness.waitText("Import .vcf file")
 
-        // Visible Accounts section with On-Device always listed.
+        // Visible Accounts section lists On-Device when an On-Device contact exists.
         harness.scrollToText("Visible Accounts")
-        harness.waitText("On-Device")
+        harness.scrollToText("On-Device")
 
         // Back from Settings returns to Contacts tab.
         harness.device.pressBack()
@@ -279,6 +285,7 @@ class ContactsFeatureGapTest {
         const val IMPORTED_PHONE = "5550120202"
         const val IMPORTED_EMAIL = "e2e.import@example.test"
         const val GROUP_MEMBER_FIRST = "E2EGapMember"
+        const val SETTINGS_SEED_FIRST = "E2EGapSettings"
         const val GROUP_NAME = "E2EGapGroup"
         const val GROUP_RENAMED = "E2EGapGroupRenamed"
     }

@@ -183,7 +183,7 @@ internal fun NavGraphEntries(
         }
 
         entry<Route.ImportVcf> { key ->
-            ImportVcfScreen(viewModel, backStack, key.uris)
+            ImportVcfScreen(viewModel, backStack, key.uris, onExit = goBack)
         }
     }
     }
